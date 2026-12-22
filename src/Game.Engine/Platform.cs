@@ -14,6 +14,11 @@ public class Platform
     /// <summary>A touch screen: landscape asks the person to turn it.</summary>
     public bool Touch { get; set; }
 
+    public virtual bool HasFullscreen => false;
+
+    /// <summary>Whether the game covers the whole screen now. A browser may refuse, or leave it on its own.</summary>
+    public virtual bool Fullscreen { get => false; set { } }
+
     /// <summary>True when <see cref="Ask"/> and <see cref="Show"/> do something.</summary>
     public virtual bool HasText => false;
 

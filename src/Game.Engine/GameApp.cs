@@ -18,7 +18,7 @@ public sealed partial class GameApp : IDisposable
     private readonly DebugStats _stats = new();
     private readonly Atlas _atlas;
     private readonly Stage _stage;
-    private readonly BitmapFont _font;
+    private readonly GameFont _font;
     private readonly Ui _ui;
     private readonly Platform _platform;
     private Content _content = null!;
@@ -52,7 +52,7 @@ public sealed partial class GameApp : IDisposable
         OpenContent();
         _debug = _profile.Debug || _platform.DebugByDefault;
         _atlas = new Atlas("assets/sprites/atlas.json");
-        _font = new BitmapFont(_atlas);
+        _font = new GameFont("assets/fonts/ShareTechMono-Regular.ttf");
         _ui = new Ui(_font);
         _stage = new Stage(new ModelLibrary("assets/models/models.json"));
         _theme = _content.Themes[0];
@@ -68,6 +68,9 @@ public sealed partial class GameApp : IDisposable
         else if (phase == 1) _input.Drag(id, new Vector2(x, y));
         else _input.Up(id, nowSeconds);
     }
+
+    /// <summary>The person turned the full screen off in the options.</summary>
+    public bool PrefersWindow => _profile.Windowed;
 
     /// <summary>Starts a run at once, for automated checks.</summary>
     public void AutoStart(int monster, bool idle, int map = 0, int difficulty = 0)
@@ -96,10 +99,15 @@ public sealed partial class GameApp : IDisposable
             Model3D body = _stage.Models.Get(models[i]);
             Matrix4x4 world = Matrix4x4.CreateRotationY(_galleryYaw);
             world.Translation = _stage.OnScreen(new((i % columns + 0.5f) * step, (i / columns + 0.85f) * _gallerySize), 40);
-            Play play = new(body.Clip(_galleryAction, body.Clips.ContainsKey("move") ? "move" : "idle"), (float)_now + i * 0.13f, 1);
-            _stage.Add(body, world, [play, new Play(body.Clips.GetValueOrDefault("always"), (float)_now, 1, true)], Look.Plain);
+            Play play = new(body.Clip(_galleryAction, body.Clips.ContainsKey("move") ? "move" : "idle"), Held + i * 0.13f, 1);
+            _stage.Add(body, world, [play, new Play(body.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
         }
     }
+
+    private float AnimationStep => _content.Graphics.AnimationStep / 1000f;
+
+    /// <summary>The animation frame that bodies outside a run are showing.</summary>
+    private float Held => AnimationClock.Hold((float)_now, AnimationStep);
 
     /// <summary>For automated checks: opens a menu screen.</summary>
     public void Open(string scene) => _scene = Enum.Parse<Scene>(scene, ignoreCase: true);
@@ -179,8 +187,20 @@ public sealed partial class GameApp : IDisposable
         _clock.Reset();
     }
 
+    private readonly FramePacer _pacer = new();
+    private int _limit = -1;
+
+    /// <summary>Draws one frame, unless the chosen frame rate says this refresh is not needed.</summary>
     public void Frame(double nowSeconds)
     {
+        int limit = FramePacer.Limit(_profile.FrameLimit);
+        if (OperatingSystem.IsBrowser())
+        {
+            // A new size clears the canvas, so that refresh is always drawn.
+            bool resized = PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight()) != _view;
+            if (!_pacer.Due(nowSeconds, limit) && !resized) return;
+        }
+        else if (limit != _limit) Raylib.SetTargetFPS(_limit = limit);
         long started = Stopwatch.GetTimestamp();
         _delta = (float)Math.Clamp(nowSeconds - _now, 0, 0.1);
         _now = nowSeconds;
@@ -192,10 +212,16 @@ public sealed partial class GameApp : IDisposable
         _ui.Tap = _input.Tap;
 
         int steps = _clock.Advance(nowSeconds) * (_scene == Scene.Play ? _speed : 1);
+        _stage.AnimationStep = AnimationStep;
         _stage.Begin(_view, _content.Graphics, Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
         // The flat layer is drawn first, over nothing; bodies are only collected and drawn afterwards.
         Raylib.BeginTextureMode(_target);
         Raylib.ClearBackground(Color.Blank);
+        // Soft letter edges need the layer to keep true opacity: colours are stored multiplied by it.
+        Rlgl.SetBlendFactorsSeparate(Rlgl.SRC_ALPHA, Rlgl.ONE_MINUS_SRC_ALPHA, Rlgl.ONE, Rlgl.ONE_MINUS_SRC_ALPHA, Rlgl.FUNC_ADD, Rlgl.FUNC_ADD);
+        Raylib.BeginBlendMode(BlendMode.CustomSeparate);
+        // A camera and not Rlgl.Scalef, which the web build cannot call.
+        Raylib.BeginMode2D(new Camera2D { Zoom = _view.Scale });
         if (_gallery is { } models) DrawGallery(models);
         else switch (_scene)
         {
@@ -224,6 +250,8 @@ public sealed partial class GameApp : IDisposable
             _font.Draw(_stats.Line1, 4, _view.Height - 90, Ui.Soft);
             _font.Draw(_stats.Line2, 4, _view.Height - 79, Ui.Soft);
         }
+        Raylib.EndMode2D();
+        Raylib.EndBlendMode();
         Raylib.EndTextureMode();
         _stage.Render(_content.Graphics, _theme);
 
@@ -234,10 +262,12 @@ public sealed partial class GameApp : IDisposable
         Raylib.DrawTexturePro(scene, new Rectangle(0, 0, scene.Width, -scene.Height),
             new Rectangle(_view.OffsetX, _view.OffsetY, scene.Width * _stage.Pixel, scene.Height * _stage.Pixel), Vector2.Zero, 0, Color.White);
         // Render textures are stored bottom-up, hence the negative source height.
+        Raylib.BeginBlendMode(BlendMode.AlphaPremultiply);
         Raylib.DrawTexturePro(_target.Texture,
-            new Rectangle(0, 0, _view.Width, -_view.Height),
+            new Rectangle(0, 0, _target.Texture.Width, -_target.Texture.Height),
             new Rectangle(_view.OffsetX, _view.OffsetY, _view.Width * _view.Scale, _view.Height * _view.Scale),
             Vector2.Zero, 0, Color.White);
+        Raylib.EndBlendMode();
         Raylib.EndScissorMode();
         double cpu = Stopwatch.GetElapsedTime(started).TotalSeconds;
         Raylib.EndDrawing();
@@ -248,11 +278,12 @@ public sealed partial class GameApp : IDisposable
     {
         PixelViewport view = PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
         if (view == _view) return;
-        bool newSize = view.Width != _view.Width || view.Height != _view.Height;
+        bool newSize = view.Width != _view.Width || view.Height != _view.Height || view.Scale != _view.Scale;
         _view = view;
         if (!newSize) return;
+        _font.Fit(view.Scale);
         if (_target.Id != 0) Raylib.UnloadRenderTexture(_target);
-        _target = Raylib.LoadRenderTexture(view.Width, view.Height);
+        _target = Raylib.LoadRenderTexture(view.Width * view.Scale, view.Height * view.Scale);
         Raylib.SetTextureFilter(_target.Texture, TextureFilter.Point);
     }
 
@@ -266,6 +297,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.UnloadRenderTexture(_target);
         _stage.Dispose();
         _atlas.Dispose();
+        _font.Dispose();
         _sim?.Dispose();
     }
 }

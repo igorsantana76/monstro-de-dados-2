@@ -121,7 +121,7 @@ public sealed partial class GameApp
         int top = 28;
         if (_tuneError.Length > 0)
         {
-            foreach (string line in BitmapFont.Wrap(_content.Text("badValue") + " " + _tuneError, w - 8).Take(3))
+            foreach (string line in GameFont.Wrap(_content.Text("badValue") + " " + _tuneError, w - 8).Take(3))
             {
                 _font.Draw(line, 4, top, Color.Red);
                 top += 10;
@@ -205,7 +205,7 @@ public sealed partial class GameApp
         int below = top + (i + 1) / 2 * 22 + 2;
         if (_platform.ContentDirectory is not null)
         {
-            foreach (string line in BitmapFont.Wrap(_content.Text("writesFiles"), _view.Width - 8))
+            foreach (string line in GameFont.Wrap(_content.Text("writesFiles"), _view.Width - 8))
             {
                 _font.Draw(line, 4, below, Ui.Soft);
                 below += 10;
@@ -272,9 +272,9 @@ public sealed partial class GameApp
     {
         int width = _view.Width - 16;
         string[]? choices = Choices(s);
-        var comment = BitmapFont.Wrap(s.Comment.Replace('—', '-'), width);
+        var comment = GameFont.Wrap(s.Comment.Replace('—', '-'), width);
         // A free text is shown whole above its edit button.
-        var text = s.Kind == SettingKind.Text && choices is null ? BitmapFont.Wrap(Settings.Unquote(s.Value), width) : [];
+        var text = s.Kind == SettingKind.Text && choices is null ? GameFont.Wrap(Settings.Unquote(s.Value), width) : [];
         return new Row(s, comment, text, choices, 17 + comment.Count * 10 + text.Count * 10 + 24);
     }
 
@@ -290,7 +290,7 @@ public sealed partial class GameApp
             bool changed = _files.Changed(file, s.Path);
             int w = _view.Width;
             Ui.Box(4, y, w - 8, row.Height, Ui.Panel, changed ? Ui.Gold : Ui.Border);
-            string label = s.Key.Length * BitmapFont.Advance > w - (changed ? 70 : 16) ? s.Key[(s.Key.LastIndexOf('.') + 1)..] : s.Key;
+            string label = s.Key.Length * GameFont.Advance > w - (changed ? 70 : 16) ? s.Key[(s.Key.LastIndexOf('.') + 1)..] : s.Key;
             _font.Draw(label, 8, y + 4, Ui.Bright);
             if (changed && _ui.Button(w - 62, y + 2, 56, 14, _content.Text("undo"), Ui.Gold))
             {

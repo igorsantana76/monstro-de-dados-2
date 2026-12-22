@@ -45,10 +45,5 @@ public sealed class Atlas : IDisposable
             new Rectangle(sprite.X + frame * sprite.W, sprite.Y, flipX ? -sprite.W : sprite.W, sprite.H),
             new System.Numerics.Vector2(x, y), tint);
 
-    /// <summary>Draws part of a sprite, used for the glyphs of the font strip.</summary>
-    public void DrawPart(SpriteInfo sprite, int offsetX, int width, int x, int y, Color tint) =>
-        Raylib.DrawTextureRec(_texture, new Rectangle(sprite.X + offsetX, sprite.Y, width, sprite.H),
-            new System.Numerics.Vector2(x, y), tint);
-
     public void Dispose() => Raylib.UnloadTexture(_texture);
 }

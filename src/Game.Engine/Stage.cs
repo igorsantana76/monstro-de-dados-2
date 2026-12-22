@@ -170,8 +170,12 @@ public sealed unsafe class Stage : IDisposable
         for (int i = 0; i < model.Bones; i++) model.Meshes[i]?.Add(bones[i], tint, bits);
     }
 
+    /// <summary>Seconds each animation frame is held; 0 is continuous.</summary>
+    public float AnimationStep { get; set; }
+
     public void Add(Model3D model, Vector3 at, float yaw, float seconds, in Look look, float scale = 1)
     {
+        seconds = AnimationClock.Hold(seconds, AnimationStep);
         Matrix4x4 world = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateRotationY(yaw);
         world.Translation = at;
         Add(model, world, [new Play(model.Clip("move"), seconds, 1)], look);

@@ -13,7 +13,7 @@ public sealed partial class GameApp
     private const float MenuFov = 26;
 
     /// <summary>A quiet corner of the forest behind the menus, darkened where text needs contrast.</summary>
-    private void Backdrop(byte dark = 196, bool dim = false, int map = 0)
+    private void Backdrop(byte dark = 151, bool dim = false, int map = 0)
     {
         _theme = _content.Themes.First(t => t.Id == _content.Maps[map].Id);
         float time = (float)_now;
@@ -39,7 +39,7 @@ public sealed partial class GameApp
     {
         Matrix4x4 world = Matrix4x4.CreateScale(size) * Matrix4x4.CreateRotationY(yaw);
         world.Translation = _stage.OnScreen(feet, 60);
-        float time = (float)_now;
+        float time = Held;
         _stage.Add(body, world, [new Play(body.Clip(action), time, 1), new Play(body.Clips.GetValueOrDefault("always"), time, 1, true)],
             new Look(lit ? Color.White : new Color(70, 74, 110, 255)));
     }
@@ -73,11 +73,11 @@ public sealed partial class GameApp
             float side = i - (shown - 1) / 2f;
             Model3D body = _monsters[i][0];
             // Each one takes a turn at jumping for joy.
-            bool turn = (int)(_now / 1.6) % shown == i;
+            bool turn = (int)(Held / 1.6f) % shown == i;
             float away = MathF.Abs(side), front = Math.Max(122, h - 190) - 16;
             Vector3 place = _stage.OnFloor(new(mid + side * 31, front - (front - 124) * 0.3f * away));
             _stage.Add(body, Matrix4x4.CreateScale(1.5f) * Matrix4x4.CreateRotationY(-side * 0.15f) * Matrix4x4.CreateTranslation(place),
-                [new Play(body.Clip(turn ? "win" : "idle"), (float)(_now % 1.6) + (turn ? 0 : i * 0.4f), 1), new Play(body.Clips.GetValueOrDefault("always"), (float)_now, 1, true)], Look.Plain);
+                [new Play(body.Clip(turn ? "win" : "idle"), Held % 1.6f + (turn ? 0 : i * 0.4f), 1), new Play(body.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
             _stage.Lamp(place + new Vector3(0, 24, 18), 50, Auras[i], 0.5f);
         }
         int y = Math.Max(122, h - 190), w = _view.Width - 60, half = (w - 4) / 2;
@@ -110,7 +110,7 @@ public sealed partial class GameApp
         float big = MathF.Min(3, (floor - 70) / 32f);
         Model3D star = _monsters[_monster][0];
         _stage.Add(star, Matrix4x4.CreateScale(big) * Matrix4x4.CreateRotationY(MathF.Sin((float)_now * 0.7f) * 0.7f) * Matrix4x4.CreateTranslation(pedestal),
-            [new Play(star.Clip("idle"), (float)_now, 1), new Play(star.Clips.GetValueOrDefault("always"), (float)_now, 1, true)], Look.Plain);
+            [new Play(star.Clip("idle"), Held, 1), new Play(star.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
         pedestal.Y = 0.6f;
         _stage.Disc(pedestal, 30, Auras[_monster], 0.5f);
         _stage.Ring(pedestal, 33, Auras[_monster], 1.6f, (float)_now * 0.6f);
@@ -124,10 +124,10 @@ public sealed partial class GameApp
         y += 14;
         string about = available ? chosen.Text
             : _content.Text("unlockMonster") + " " + _content.Missions.FirstOrDefault(x => x.Id == chosen.Unlock)?.Name;
-        foreach (string line in BitmapFont.Wrap(about, _view.Width - 16).Take(3)) { _font.Draw(line, 8, y, Ui.Bright); y += 10; }
+        foreach (string line in GameFont.Wrap(about, _view.Width - 16).Take(3)) { _font.Draw(line, 8, y, Ui.Bright); y += 10; }
         y += 3;
         if (ult is not null)
-            foreach (string line in BitmapFont.Wrap($"{_content.Text("ultName")}: {ult.Name}. {ult.Text}", _view.Width - 16).Take(3)) { _font.Draw(line, 8, y, Ui.Gold); y += 10; }
+            foreach (string line in GameFont.Wrap($"{_content.Text("ultName")}: {ult.Name}. {ult.Text}", _view.Width - 16).Take(3)) { _font.Draw(line, 8, y, Ui.Gold); y += 10; }
 
         if (_ui.Button(64, _view.Height - 28, _view.Width - 72, 24, _content.Text("map") + " >>", available ? Ui.Gold : null) && available)
         {
@@ -172,10 +172,10 @@ public sealed partial class GameApp
         }
         y += 28;
         DifficultyDef chosen = _content.Difficulties[_difficulty];
-        var about = BitmapFont.Wrap(chosen.Text, w - 12);
-        if (chosen.Objective != 0) about.AddRange(BitmapFont.Wrap($"{_content.Text("objective")}: {_content.Maps[_map].ObjectiveName}", w - 12));
-        else if (_content.Maps.Length > _map + 1 && !_profile.MapOpen(_content, _map + 1)) about.AddRange(BitmapFont.Wrap(_content.Text("unlockDiff"), w - 12));
-        Raylib.DrawRectangle(4, y - 3, w - 8, Math.Min(4, about.Count) * 10 + 6, new Color((byte)8, (byte)10, (byte)28, (byte)210));
+        var about = GameFont.Wrap(chosen.Text, w - 12);
+        if (chosen.Objective != 0) about.AddRange(GameFont.Wrap($"{_content.Text("objective")}: {_content.Maps[_map].ObjectiveName}", w - 12));
+        else if (_content.Maps.Length > _map + 1 && !_profile.MapOpen(_content, _map + 1)) about.AddRange(GameFont.Wrap(_content.Text("unlockDiff"), w - 12));
+        Raylib.DrawRectangle(4, y - 3, w - 8, Math.Min(4, about.Count) * 10 + 6, new Color((byte)8, (byte)10, (byte)28, (byte)173));
         foreach (string line in about.Take(4)) { _font.Draw(line, 6, y, Ui.Soft); y += 10; }
 
         y = _view.Height - 80;
@@ -223,7 +223,7 @@ public sealed partial class GameApp
         foreach (MissionDef mission in _content.Missions)
         {
             bool done = _profile.Missions.Contains(mission.Id);
-            var lines = BitmapFont.Wrap(mission.Name, _view.Width - 20);
+            var lines = GameFont.Wrap(mission.Name, _view.Width - 20);
             int height = lines.Count * 10 + 14;
             if (y + height > _view.Height - 30) break;
             Ui.Box(6, y, _view.Width - 12, height - 1, Ui.Panel, done ? Ui.Gold : Ui.Border);
@@ -240,13 +240,24 @@ public sealed partial class GameApp
         Header("options");
         int w = _view.Width - 24;
         string State(bool on) => _content.Text(on ? "on" : "off");
-        if (_ui.Button(12, 60, w, 26, $"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); Play("tap"); }
-        if (_ui.Button(12, 88, w, 26, $"{_content.Text("music")}: {State(!_profile.NoMusic)}")) { _profile.NoMusic = !_profile.NoMusic; Persist(); }
-        if (_ui.Button(12, 116, w, 26, $"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; Persist(); }
-        if (_ui.Button(12, 144, w, 26, $"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; Persist(); }
-        if (_ui.Button(12, 172, w, 26, $"{_content.Text("stick")}: {_content.Text(_profile.FloatingStick ? "stickFree" : "stickFixed")}")) { _profile.FloatingStick = !_profile.FloatingStick; Persist(); }
-        if (_ui.Button(12, 200, w, 26, $"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; Persist(); }
-        if (_ui.Button(12, 236, w, 26, _content.Text(_confirmReset ? "resetConfirm" : "reset"), _confirmReset ? Color.Red : null))
+        if (_ui.Button(12, 44, w, 23, $"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); Play("tap"); }
+        if (_ui.Button(12, 69, w, 23, $"{_content.Text("music")}: {State(!_profile.NoMusic)}")) { _profile.NoMusic = !_profile.NoMusic; Persist(); }
+        if (_ui.Button(12, 94, w, 23, $"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; Persist(); }
+        if (_ui.Button(12, 119, w, 23, $"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; Persist(); }
+        if (_ui.Button(12, 144, w, 23, $"{_content.Text("stick")}: {_content.Text(_profile.FloatingStick ? "stickFree" : "stickFixed")}")) { _profile.FloatingStick = !_profile.FloatingStick; Persist(); }
+        if (_ui.Button(12, 169, w, 23, $"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; Persist(); }
+        string rate = _profile.FrameLimit == 0 ? _content.Text("fpsFree") : $"{_profile.FrameLimit}";
+        if (_ui.Button(12, 194, w, 23, $"{_content.Text("fps")}: {rate}")) { _profile.FrameLimit = FramePacer.After(_profile.FrameLimit); Persist(); Play("tap"); }
+        string full = !_platform.HasFullscreen ? _content.Text("missing") : State(_platform.Fullscreen);
+        if (_ui.Button(12, 219, w, 23, $"{_content.Text("fullscreen")}: {full}") && _platform.HasFullscreen)
+        {
+            // Compared with what is on now: the back gesture also leaves the full screen.
+            _profile.Windowed = _platform.Fullscreen;
+            _platform.Fullscreen = !_profile.Windowed;
+            Play("tap");
+            Persist();
+        }
+        if (_ui.Button(12, 254, w, 23, _content.Text(_confirmReset ? "resetConfirm" : "reset"), _confirmReset ? Color.Red : null))
         {
             if (!_confirmReset) _confirmReset = true;
             else
@@ -273,8 +284,8 @@ public sealed partial class GameApp
         var cards = new List<(Card Card, List<string> Title, List<string> Text, int Height)>();
         foreach (Card card in decision.Cards)
         {
-            var title = BitmapFont.Wrap(card.Title, width - 12);
-            var text = card.Text.Length == 0 ? [] : BitmapFont.Wrap(card.Text, width - 12);
+            var title = GameFont.Wrap(card.Title, width - 12);
+            var text = card.Text.Length == 0 ? [] : GameFont.Wrap(card.Text, width - 12);
             int extra = card.Rarity >= 0 || card.Kind is CardKind.NewPower ? 1 : 0;
             cards.Add((card, title, text, Math.Max(30, 10 + (title.Count + text.Count + extra) * 10)));
         }

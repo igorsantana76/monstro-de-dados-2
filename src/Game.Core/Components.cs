@@ -30,6 +30,9 @@ public struct Enemy
     /// <summary>For the renderer: how far the walking animation has come; it stands still while frozen.</summary>
     public float Stride;
     public bool Still;
+    /// <summary>For drawing only: the animation frame on show and the stride it was taken at.</summary>
+    public int PoseTick;
+    public float PoseStride;
 }
 
 public enum ProjectileKind : byte { Homing, EnemyShot, Boomerang, Saw, Bolt }

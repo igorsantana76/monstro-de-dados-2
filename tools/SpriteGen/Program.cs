@@ -16,11 +16,10 @@ var entries = new List<(string Name, int Frames, Func<int, Canvas> Draw)>
     ("stick_base", 1, _ => Sprites.StickBase()),
     ("stick_knob", 1, _ => Sprites.StickKnob()),
     ("button", 2, Sprites.Button),
-    ("font", 1, _ => Font.Sheet()),
 };
 
 // Shelf packing: one strip of frames per sprite, tallest rows first.
-var atlas = new Canvas(512, 128);
+var atlas = new Canvas(256, 64);
 var metadata = new SortedDictionary<string, object>(StringComparer.Ordinal);
 int x = 0, row = 0, shelf = 0;
 foreach ((string name, int frames, Func<int, Canvas> draw) in entries)

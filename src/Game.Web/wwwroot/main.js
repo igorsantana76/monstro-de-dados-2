@@ -58,6 +58,63 @@ globalThis.gameText = {
     show: (title, text) => { boxText.rows = 12; openBox(title, text, 'Copiar'); boxText.dataset.mode = 'show'; },
 };
 
+/**
+ * Full screen, and a screen that does not turn itself off. The browser allows the first only just after a touch.
+ * The second has its own API, but a page inside another page may be refused it; a playing video stream does the same.
+ */
+const root = document.documentElement;
+let wantsFull = false, lock = null, asking = false, video = null;
+const isFull = () => Boolean(document.fullscreenElement ?? document.webkitFullscreenElement);
+async function fill(on) {
+    wantsFull = on;
+    try {
+        if (on && !isFull()) await (root.requestFullscreen ?? root.webkitRequestFullscreen).call(root, { navigationUI: 'hide' });
+        else if (!on && isFull()) await (document.exitFullscreen ?? document.webkitExitFullscreen).call(document);
+    } catch { wantsFull = false; /* refused here: play in the page */ }
+}
+async function stayAwake() {
+    if (document.hidden || asking || (lock && !lock.released)) return;
+    asking = true;
+    try {
+        lock = await navigator.wakeLock.request('screen');
+        video?.pause();
+    } catch {
+        lock = null;
+        try { await playStill(); } catch { /* tried again at the next touch */ }
+    }
+    asking = false;
+}
+async function playStill() {
+    if (!video) {
+        const still = document.createElement('canvas');
+        still.width = still.height = 16;
+        const pen = still.getContext('2d');
+        // A stream needs new pictures to count as playing.
+        const paint = () => { pen.fillStyle = Date.now() % 2 ? '#0c0e22' : '#0c0e23'; pen.fillRect(0, 0, 16, 16); };
+        paint();
+        video = document.createElement('video');
+        video.muted = video.playsInline = true;
+        video.id = 'awake';
+        video.srcObject = still.captureStream(2);
+        document.body.prepend(video);
+        setInterval(paint, 1000);
+    }
+    if (video.paused) await video.play();
+}
+globalThis.gameScreen = {
+    can: () => Boolean(document.fullscreenEnabled ?? document.webkitFullscreenEnabled),
+    isFull,
+    fill: on => { fill(on); },
+    fillOnTouch: wanted => { wantsFull = wanted; },
+};
+document.addEventListener('visibilitychange', stayAwake);
+// Leaving with the back gesture is respected until the next visit or the button in the options.
+document.addEventListener('fullscreenchange', () => { if (!isFull() && !document.hidden) wantsFull = false; stayAwake(); });
+addEventListener('pointerup', () => {
+    if (wantsFull && !isFull() && globalThis.gameScreen.can()) fill(true);
+    stayAwake();
+}, true);
+
 async function start() {
     const { getAssemblyExports, getConfig, runMain, Module } = await dotnet
         .withModuleConfig({

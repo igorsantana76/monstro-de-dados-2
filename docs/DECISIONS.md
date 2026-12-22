@@ -64,3 +64,15 @@ breaks shadows and outlines on phones though desktops hide it.
 
 **18. Look and light are content.** `content/graphics.json` (camera, outline, shadows, glow, resolution) and `content/themes.json` (light per map) are
 edited in Ajustes like everything else. For a slow phone, lower `sceneDensity` and `lights` or turn `shadows` off.
+
+**19. Animation frames of 66 ms (2026-12-22).** Replaces the first part of 16. `AnimationClock` holds each pose for `animationStep`
+milliseconds; 0 brings the continuous animation back. Each enemy changes pose at its own moment.
+
+**20. Frame rate.** The browser calls once per screen refresh; `FramePacer` skips the refreshes the chosen rate does not need. A browser
+cannot draw faster than the screen refreshes, so "ilimitado" means the rate of the screen, capped at 240.
+
+**21. Text.** Share Tech Mono (SIL Open Font License, `assets/fonts/OFL.txt`) replaces our 5x7 bitmap font. Glyphs are rasterized
+at the exact screen size when the scale changes. The panel layer therefore has the full resolution and premultiplied colours.
+
+**22. Full screen and a screen that stays on.** The first touch enters full screen unless it was turned off in the options. `main.js` asks for a screen
+wake lock; where a frame is refused it, a tiny playing video stream keeps the screen on instead (Chromium's video wake lock).

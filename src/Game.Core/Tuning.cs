@@ -258,6 +258,7 @@ public sealed record Graphics(
     float FogEnd,
     int Lights,
     int Particles,
+    float AnimationStep,
     float BlendSeconds,
     float WalkRate,
     float EnemyRate,

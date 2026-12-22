@@ -32,6 +32,9 @@ public sealed class Profile
     public bool NoMusic { get; set; }
     public bool NoShake { get; set; }
     public bool FloatingStick { get; set; }
+    /// <summary>Frames per second; 0 is as many as the screen shows.</summary>
+    public int FrameLimit { get; set; }
+    public bool Windowed { get; set; }
 
     public int Owned(string id) => Bought.GetValueOrDefault(id);
 

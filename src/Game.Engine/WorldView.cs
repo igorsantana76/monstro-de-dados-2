@@ -272,6 +272,9 @@ public sealed partial class GameApp
 
     // ---- Bodies --------------------------------------------------------------------------------------------------
 
+    private float _walkShown;
+    private int _walkTick;
+
     private void DrawPlayer(Simulation sim, Vector2 focus, float alpha, float ahead)
     {
         PlayerState p = sim.Player;
@@ -291,17 +294,22 @@ public sealed partial class GameApp
         // Weights glide instead of switching, so the body never jumps from one clip to another.
         bool moving = p.WalkTime > 0;
         _walking += ((moving ? 1 : 0) - _walking) * (1 - MathF.Exp(-_delta / (g.BlendSeconds * 0.6f)));
-        float attack = body.Clip("attack") is { } hit ? Pulse(p.AttackAge + ahead, hit.Seconds) * (p.RollTime > 0 ? 0 : 0.85f) : 0;
-        float ult = body.Clip("ult") is { } big ? Pulse(p.UltAge + ahead, big.Seconds) : 0;
-        float rolled = sim.Balance.RollSeconds > 0 && p.RollTime > 0 ? Math.Clamp(1 - (p.RollTime - ahead) / sim.Balance.RollSeconds, 0, 1) : 0;
+        // The pose is held between animation frames; the place, the turn and the effects are not.
+        float clock = sim.Time + ahead, held = AnimationClock.Hold(clock, AnimationStep), lag = clock - held;
+        int tick = AnimationClock.Tick(clock, AnimationStep);
+        if (tick != _walkTick || AnimationStep <= 0) (_walkTick, _walkShown) = (tick, _walking);
+        float then = ahead - lag;
+        float attack = body.Clip("attack") is { } hit ? Pulse(p.AttackAge + then, hit.Seconds) * (p.RollTime > 0 ? 0 : 0.85f) : 0;
+        float ult = body.Clip("ult") is { } big ? Pulse(p.UltAge + then, big.Seconds) : 0;
+        float rolled = sim.Balance.RollSeconds > 0 && p.RollTime > 0 ? Math.Clamp(1 - (p.RollTime - then) / sim.Balance.RollSeconds, 0, 1) : 0;
         float roll = p.RollTime > 0 ? MathF.Min(1, MathF.Sin(rolled * MathF.PI) * 4) : 0;
         float rest = (1 - roll) * (1 - ult) * (1 - attack);
-        float walkTime = (moving ? p.WalkTime + ahead : (float)_now) * g.WalkRate;
+        float walkTime = (moving ? MathF.Max(0, p.WalkTime + then) : held) * g.WalkRate;
         Span<Play> plays =
         [
-            new(body.Clip("idle"), (float)_now, rest * (1 - _walking)), new(body.Clip("walk"), walkTime, rest * _walking),
-            new(body.Clip("attack"), p.AttackAge + ahead, (1 - roll) * (1 - ult) * attack), new(body.Clip("ult"), p.UltAge + ahead, (1 - roll) * ult),
-            new(body.Clip("roll"), rolled, roll), new(body.Clips.GetValueOrDefault("always"), (float)_now, 1, true),
+            new(body.Clip("idle"), held, rest * (1 - _walkShown)), new(body.Clip("walk"), walkTime, rest * _walkShown),
+            new(body.Clip("attack"), p.AttackAge + then, (1 - roll) * (1 - ult) * attack), new(body.Clip("ult"), p.UltAge + then, (1 - roll) * ult),
+            new(body.Clip("roll"), rolled, roll), new(body.Clips.GetValueOrDefault("always"), held, 1, true),
         ];
 
         float yaw = Angles.Lerp(p.PreviousYaw, p.Yaw, alpha);
@@ -418,13 +426,18 @@ public sealed partial class GameApp
                 if (!Seen(at, boss ? 90 : 26)) continue;
                 Model3D body = e.Miniboss ? _bigTank : _enemies[e.Type];
                 float age = e.Age + ahead, stride = (e.Stride + (e.Still ? 0 : ahead)) * g.EnemyRate, offset = chunk.Entity(i).Id * 0.37f;
-                float mix = Ease(Math.Clamp((e.StateAge + ahead) / g.BlendSeconds, 0, 1));
+                // Each one changes pose at its own moment, so a crowd does not tick together.
+                float clock = sim.Time + ahead + offset, held = AnimationClock.Hold(clock, AnimationStep), then = ahead - (clock - held);
+                int tick = AnimationClock.Tick(clock, AnimationStep);
+                if (tick != e.PoseTick || AnimationStep <= 0) (e.PoseTick, e.PoseStride) = (tick, stride);
+                stride = e.PoseStride;
+                float mix = Ease(Math.Clamp((e.StateAge + then) / g.BlendSeconds, 0, 1));
                 // Bosses walk between attacks: the attack shows while its timer runs.
                 float calm = boss ? 0.25f : 0;
                 Span<Play> plays =
                 [
-                    new(body.Clip(ActionOf(def, e.FormerState)), stride + offset, (1 - mix) * (1 - calm)), new(body.Clip(ActionOf(def, e.ShownState)), e.State is 0 && !boss ? stride + offset : e.StateAge + ahead, mix * (1 - calm)),
-                    new(boss ? body.Clip("move") : null, stride, calm), new(body.Clips.GetValueOrDefault("always"), (float)_now + offset, 1, true),
+                    new(body.Clip(ActionOf(def, e.FormerState)), stride + offset, (1 - mix) * (1 - calm)), new(body.Clip(ActionOf(def, e.ShownState)), e.State is 0 && !boss ? stride + offset : MathF.Max(0, e.StateAge + then), mix * (1 - calm)),
+                    new(boss ? body.Clip("move") : null, stride, calm), new(body.Clips.GetValueOrDefault("always"), held, 1, true),
                 ];
 
                 float size = e.Elite ? sim.Balance.EliteSize : 1, opacity = Math.Clamp(age / g.SpawnFade, 0, 1), lift = 0;
@@ -486,7 +499,7 @@ public sealed partial class GameApp
             if (!s.Used && s.Kind != StructureKind.Cache) _stage.Lamp(At(s.Position, 22), 60, color, 0.55f + 0.1f * MathF.Sin(time * 3 + offset));
             Vector2 label = Screen(s.Position);
             if (s.Kind == StructureKind.Zip && !s.Used)
-                _font.Center(Offers.ZipPrice(sim).ToString(), (int)label.X, (int)label.Y + 5, p.Bits >= Offers.ZipPrice(sim) ? Ui.Gold : Ui.Soft);
+                _font.Center(Offers.ZipPrice(sim).ToString(), label.X, label.Y + 5, p.Bits >= Offers.ZipPrice(sim) ? Ui.Gold : Ui.Soft);
             if (s.Charge > 0 && !s.Used && need > 0) Bar((int)label.X - 12, (int)label.Y + 14, 24, s.Charge / need, Ui.Bright);
         }
     }
@@ -651,7 +664,7 @@ public sealed partial class GameApp
                 Span<char> digits = stackalloc char[11];
                 effect.Value.TryFormat(digits, out int length);
                 Vector2 at = Screen(effect.From, 16 + (1 - (1 - age) * (1 - age)) * 14);
-                _font.Center(digits[..length], (int)at.X, (int)at.Y - 5, effect.Kind == EffectKind.Crit ? Ui.Gold : Color.White);
+                _font.Center(digits[..length], at.X, at.Y - 5, effect.Kind == EffectKind.Crit ? Ui.Gold : Color.White);
                 break;
             }
             case EffectKind.Death:

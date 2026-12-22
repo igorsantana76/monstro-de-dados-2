@@ -9,11 +9,10 @@ string[] size = Option("--size", "450x800").Split('x');
 int frames = int.Parse(Option("--frames", "0"), CultureInfo.InvariantCulture);
 string screenshot = Option("--screenshot", "");
 
-Raylib.SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.VSyncHint);
+Raylib.SetConfigFlags(ConfigFlags.ResizableWindow);
 Raylib.InitWindow(int.Parse(size[0], CultureInfo.InvariantCulture), int.Parse(size[1], CultureInfo.InvariantCulture), "Game");
-Raylib.SetTargetFPS(Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor()));
 
-using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirectory, "save.json")), new Platform
+using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirectory, "save.json")), new DesktopPlatform
 {
     // Edits go to the repository's own files, so they are picked up at once and kept by git.
     ContentDirectory = FindContent(startDirectory) ?? FindContent(AppContext.BaseDirectory),
@@ -70,4 +69,15 @@ static string? FindContent(string from)
     for (var folder = new DirectoryInfo(from); folder is not null; folder = folder.Parent)
         if (File.Exists(Path.Combine(folder.FullName, "Game.slnx"))) return Path.Combine(folder.FullName, "content");
     return null;
+}
+
+internal sealed class DesktopPlatform : Platform
+{
+    private bool _full;
+    public override bool HasFullscreen => true;
+    public override bool Fullscreen
+    {
+        get => _full;
+        set { if (value != _full) { Raylib.ToggleBorderlessWindowed(); _full = value; } }
+    }
 }

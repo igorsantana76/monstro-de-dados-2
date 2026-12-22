@@ -13,7 +13,7 @@ dotnet workload install wasm-tools                 # once, needed only for the w
 dotnet run --project src/Game.Desktop              # play on desktop
 dotnet test tests/Game.Core.Tests                  # unit tests
 dotnet run --project tools/ModelGen                # regenerate 3D models, textures and animations
-dotnet run --project tools/SpriteGen               # regenerate the panel sprites, font and sound
+dotnet run --project tools/SpriteGen               # regenerate the panel sprites and sound
 dotnet publish src/Game.Web -c Release             # web build, about a minute
 npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serve it
 ```
@@ -39,11 +39,12 @@ Modern retro: low-poly 3D bodies with pixel-art textures, seen through a low-res
 
 - 1 world unit = 1 virtual pixel. The simulation is flat: its (x, y) is the world's (x, z), and y points up.
 - The scene is drawn at a low resolution (`sceneDensity`) and upscaled by a whole number with nearest-neighbor filtering.
-  The panel, text and numbers are drawn at 180 virtual pixels of width on top. Scale is computed in **physical** pixels.
+  The panel is laid out at 180 virtual pixels of width on top; its text is drawn from a TTF at the real pixel size (`GameFont`). Scale is computed in **physical** pixels.
 - Textures are pixel art at 1.5 texels per unit, never filtered. Hue-shifted ramps of 4-6 tones per material.
-- Opacity, light bands and colour steps use a 4x4 dither pattern. No smooth gradients and no system fonts.
-- **Every animation is interpolated.** Clips are keyframes; the pose is sampled from smooth curves at the time of each drawn
-  frame, and clips blend into each other. Never step through held frames. Positions and turns use the previous and current simulation step.
+- Opacity, light bands and colour steps use a 4x4 dither pattern. No smooth gradients in the scene and no system fonts.
+- **Three separate rates.** Logic runs at 60 Hz. Drawing runs at the chosen frame rate (30, 60, 120 or unlimited, never above 240).
+  Poses change every `animationStep` (66 ms, asked for by Igor): each one is sampled from smooth curves with clips blended, then held.
+  Places, turns, camera and particles are interpolated at every drawn frame and never held.
 - Every enemy must be recognizable by its shape. Enemy shots, player shots and pickups use separate color families.
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
@@ -60,7 +61,7 @@ tests/
   Game.Core.Tests/
 content/           JSON: monsters, enemies, weapons, upgrades, waves, strings
 assets/            Generated models, textures, panel sprites and audio
-tools/             ModelGen (models, textures, clips) and SpriteGen (panel, font, sound)
+tools/             ModelGen (models, textures, clips) and SpriteGen (panel, sound)
 docs/DECISIONS.md  One short entry per architectural decision
 ```
 

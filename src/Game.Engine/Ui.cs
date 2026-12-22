@@ -4,7 +4,7 @@ using Raylib_cs;
 namespace Game.Engine;
 
 /// <summary>Immediate-mode panels and buttons; a button reports a tap released inside it.</summary>
-public sealed class Ui(BitmapFont font)
+public sealed class Ui(GameFont font)
 {
     public static readonly Color Panel = new(22, 26, 54, 255);
     public static readonly Color Border = new(60, 127, 140, 255);
@@ -30,7 +30,7 @@ public sealed class Ui(BitmapFont font)
     public bool Button(int x, int y, int w, int h, string label, Color? border = null)
     {
         Box(x, y, w, h, Panel, border ?? Border);
-        font.Center(label, x + w / 2, y + (h - BitmapFont.LineHeight) / 2, Bright);
+        font.Center(label, x + w / 2, y + (h - GameFont.LineHeight) / 2, Bright);
         return Hit(x, y, w, h);
     }
 }

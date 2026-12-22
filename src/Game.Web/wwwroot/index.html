@@ -11,6 +11,7 @@
   body, canvas { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   /* !important: raylib writes inline sizes, but the page decides how large the canvas is shown. */
   canvas { display: block; width: 100% !important; height: 100% !important; outline: none; image-rendering: pixelated; }
+  #awake { position: fixed; left: 0; top: 0; width: 16px; height: 16px; z-index: -1; pointer-events: none; }
   #loading { position: fixed; left: 50%; top: 50%; width: 128px; height: 8px; margin: -8px 0 0 -68px; padding: 4px; border: 4px solid #3c7f8c; }
   #loading div { width: 0; height: 100%; background: #a8ece0; }
   #error { position: fixed; inset: 0; margin: 0; padding: 24px; color: #ffb4a0; background: #0c0e22; white-space: pre-wrap; font: 14px monospace; overflow: auto; user-select: text; -webkit-user-select: text; }

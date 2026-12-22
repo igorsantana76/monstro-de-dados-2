@@ -38,6 +38,18 @@ public static partial class Host
     [JSImport("globalThis.gameText.show")]
     internal static partial void ShowText(string title, string text);
 
+    [JSImport("globalThis.gameScreen.can")]
+    internal static partial bool CanFill();
+
+    [JSImport("globalThis.gameScreen.isFull")]
+    internal static partial bool IsFull();
+
+    [JSImport("globalThis.gameScreen.fillOnTouch")]
+    internal static partial void FillOnTouch(bool wanted);
+
+    [JSImport("globalThis.gameScreen.fill")]
+    internal static partial void Fill(bool on);
+
     private sealed class BrowserChanges : ISaveStore
     {
         public string? Load() => LoadChanges();
@@ -48,6 +60,8 @@ public static partial class Host
     {
         public Action<string>? Pending;
         public override bool HasText => true;
+        public override bool HasFullscreen => CanFill();
+        public override bool Fullscreen { get => IsFull(); set => Fill(value); }
         public override void Ask(string title, string current, Action<string> done)
         {
             Pending = done;
@@ -84,6 +98,7 @@ public static partial class Host
         s_platform.Touch = touch;
         Raylib.InitWindow(width, height, "Game");
         s_app = new GameApp((ulong)seed, new BrowserSaveStore(), s_platform);
+        FillOnTouch(touch && !s_app.PrefersWindow);
     }
 
     [JSExport]
