@@ -223,10 +223,10 @@ public sealed partial class Simulation : IDisposable
         Player.Hp = MathF.Min(Player.Hp, MaxHp);
     }
 
-    public void Step(in InputSnapshot input) => Step([input]);
+    public void Step(in InputSnapshot input) => StepAll([input]);
 
     // System order is declared here and nowhere else.
-    public void Step(ReadOnlySpan<InputSnapshot> inputs)
+    public void StepAll(ReadOnlySpan<InputSnapshot> inputs)
     {
         if (Outcome != Outcome.Running) return;
         if (AnyDecision)

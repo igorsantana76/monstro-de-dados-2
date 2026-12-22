@@ -139,6 +139,10 @@ public sealed class CoopSession
         Begin();
     }
 
+    /// <summary>Whether everyone who is still here has received the end of the run.</summary>
+    public bool CanReturn => IsHost ? Stage == CoopStage.Lobby || Members.All(m => !m.Present || m.Peer < 0 || m.Acked >= _frames.Count || _now - m.HeardAt > _network.AwaySeconds)
+        : Stage == CoopStage.Lobby;
+
     /// <summary>After a run, the host takes everyone back to the room.</summary>
     public void BackToRoom()
     {
@@ -612,6 +616,8 @@ public sealed class CoopSession
                 Close(why is "net_version" or "net_full" or "net_started" ? why : "net_unreachable");
                 break;
             case Note.Lobby:
+                // The run is over for the host: show its last moments before going back.
+                while (Stage == CoopStage.Running && Sim is { Outcome: Outcome.Running } && _next < _frames.Count) { Wire.Play(Sim, _frames[_next]); _next++; }
                 ReadLobby(r);
                 Stage = CoopStage.Lobby;
                 break;

@@ -261,7 +261,10 @@ public sealed record Network(
     int BufferSteps,
     float AwaySeconds,
     float LostSeconds,
-    float ConnectSeconds);
+    float ConnectSeconds)
+{
+    public string Serialize() => System.Text.Json.JsonSerializer.Serialize(this, ContentJson.Default.Network);
+}
 
 /// <summary>A public helper that tells a phone its own address (STUN) or passes data along (TURN).</summary>
 public sealed record IceServer(string Urls, string Username, string Credential);

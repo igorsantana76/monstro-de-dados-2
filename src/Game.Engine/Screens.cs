@@ -1,5 +1,6 @@
 using System.Numerics;
 using Game.Core;
+using Game.Core.Net;
 using Raylib_cs;
 
 namespace Game.Engine;
@@ -35,10 +36,11 @@ public sealed partial class GameApp
     }
 
     /// <summary>A monster standing at a place of the screen, in front of the backdrop.</summary>
-    private void Show(Model3D body, Vector2 feet, float size, string action, float yaw = 0, bool lit = true)
+    /// <param name="depth">Distance from the camera. Low places of the screen need a short one, or the floor hides the body. The size on the screen stays the same.</param>
+    private void Show(Model3D body, Vector2 feet, float size, string action, float yaw = 0, bool lit = true, float depth = 90)
     {
-        Matrix4x4 world = Matrix4x4.CreateScale(size) * Matrix4x4.CreateRotationY(yaw);
-        world.Translation = _stage.OnScreen(feet, 60);
+        Matrix4x4 world = Matrix4x4.CreateScale(size * depth / 90) * Matrix4x4.CreateRotationY(yaw);
+        world.Translation = _stage.OnScreen(feet, 150 - depth);
         float time = Held;
         _stage.Add(body, world, [new Play(body.Clip(action), time, 1), new Play(body.Clips.GetValueOrDefault("always"), time, 1, true)],
             new Look(lit ? Color.White : new Color(70, 74, 110, 255)));
@@ -74,14 +76,16 @@ public sealed partial class GameApp
             Model3D body = _monsters[i][0];
             // Each one takes a turn at jumping for joy.
             bool turn = (int)(Held / 1.6f) % shown == i;
-            float away = MathF.Abs(side), front = Math.Max(122, h - 190) - 16;
+            float away = MathF.Abs(side), front = Math.Max(122, h - 218) - 16;
             Vector3 place = _stage.OnFloor(new(mid + side * 31, front - (front - 124) * 0.3f * away));
             _stage.Add(body, Matrix4x4.CreateScale(1.5f) * Matrix4x4.CreateRotationY(-side * 0.15f) * Matrix4x4.CreateTranslation(place),
                 [new Play(body.Clip(turn ? "win" : "idle"), Held % 1.6f + (turn ? 0 : i * 0.4f), 1), new Play(body.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
             _stage.Lamp(place + new Vector3(0, 24, 18), 50, Auras[i], 0.5f);
         }
-        int y = Math.Max(122, h - 190), w = _view.Width - 60, half = (w - 4) / 2;
+        int y = Math.Max(122, h - 218), w = _view.Width - 60, half = (w - 4) / 2;
         if (_ui.Button(30, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
+        if (_ui.Button(30, y + 32, w, 24, _content.Text("online"), Ui.Bright)) { Play("tap"); _scene = Scene.Online; }
+        y += 28;
         if (_ui.Button(30, y + 32, half, 24, _content.Text("shop"))) { Play("tap"); _scene = Scene.Shop; }
         if (_ui.Button(34 + half, y + 32, half, 24, _content.Text("missions"))) { Play("tap"); _scene = Scene.Missions; }
         if (_ui.Button(30, y + 60, w, 24, _content.Text("options"))) { Play("tap"); _scene = Scene.Options; }
@@ -294,7 +298,8 @@ public sealed partial class GameApp
         // Stacked in the lower part of the screen, within reach of one thumb.
         int y = Math.Max(52, _view.Height - total - 30);
         Ui.Box(8, y - 22, width, 18, Ui.Panel, Ui.Gold);
-        _font.Center(_banning ? _content.Text("banPick") : decision.Title, _view.Width / 2, y - 19, Ui.Gold);
+        _font.Center((_banning ? _content.Text("banPick") : decision.Title)
+            + (InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : ""), _view.Width / 2, y - 19, Ui.Gold);
         // A short guard so a thumb already on the screen does not pick by accident.
         bool armed = _now - _decisionOpened > 0.35;
         for (int i = 0; i < cards.Count; i++)
@@ -310,10 +315,10 @@ public sealed partial class GameApp
             if (armed && _ui.Hit(8, y, width, height))
             {
                 Play("tap");
-                if (_banning) { _banning = false; sim.Ban(i); }
+                if (_banning) { _banning = false; Do(sim, CommandKind.Ban, i); }
                 else
                 {
-                    sim.Choose(i);
+                    Do(sim, CommandKind.Choose, i);
                 }
                 return;
             }
@@ -321,18 +326,18 @@ public sealed partial class GameApp
         }
         if (!tools) return;
         int third = (width - 4) / 3;
-        if (sim.Rules.CanReroll && _ui.Button(8, y, third + 12, 22, $"R ${sim.RerollCost}") && armed) sim.Reroll();
-        if (sim.Rules.CanSkip && _ui.Button(8 + third + 14, y, third - 12, 22, _content.Text("skip")) && armed) sim.Skip();
+        if (sim.Rules.CanReroll && _ui.Button(8, y, third + 12, 22, $"R ${sim.RerollCost}") && armed) Do(sim, CommandKind.Reroll);
+        if (sim.Rules.CanSkip && _ui.Button(8 + third + 14, y, third - 12, 22, _content.Text("skip")) && armed) Do(sim, CommandKind.Skip);
         if (sim.Rules.CanBan && _ui.Button(8 + 2 * third + 4, y, third, 22, _content.Text("ban"), _banning ? Color.Red : null) && armed) _banning = !_banning;
     }
 
     private void DrawPause()
     {
         if (_sim is not { } sim) { _scene = Scene.Title; return; }
-        DrawWorld(sim, 1);
+        DrawWorld(sim, InCoop ? _coop!.Alpha : 1);
         int mid = _view.Width / 2, y = 30;
         Ui.Box(8, y - 8, _view.Width - 16, _view.Height - y - 8, Ui.Panel, Ui.Border);
-        _font.Center(_content.Text("pause"), mid, y, Ui.Gold);
+        _font.Center(_content.Text(InCoop ? "pauseCoop" : "pause"), mid, y, Ui.Gold);
         y += 18;
         foreach (PowerSlot slot in sim.Player.Powers)
             _font.Draw($"{slot.Def.Name} {_content.Text("level")}{slot.Level}", 16, y += 11, Ui.Bright);
@@ -344,14 +349,16 @@ public sealed partial class GameApp
             if (y < _view.Height - 140) _font.Draw($"{group.Key} x{group.Count()}", 16, y += 11, Ui.Soft);
 
         int bottom = _view.Height - 122;
-        if (_idle && _ui.Button(24, bottom, _view.Width - 48, 24, _content.Text("style" + sim.Autopilot.Style)))
-            sim.Autopilot.Style = (sim.Autopilot.Style + 1) % 3;
+        if (sim.Idle && _ui.Button(24, bottom, _view.Width - 48, 24, _content.Text("style" + sim.Autopilot.Style)))
+            Do(sim, CommandKind.Style, (sim.Autopilot.Style + 1) % 3);
         if (_ui.Button(24, bottom + 30, _view.Width - 48, 28, _content.Text("resume"), Ui.Gold)) { _scene = Scene.Play; _clock.Reset(); }
         if (_ui.Button(24, bottom + 64, _view.Width - 48, 24, _content.Text("quit")))
         {
             _earned = _profile.Finish(sim, _content);
             Persist();
             _scene = Scene.Result;
+            _coopDone = true;
+            if (InCoop) _coop!.Leave();
         }
     }
 
@@ -376,14 +383,30 @@ public sealed partial class GameApp
         _font.Center($"{_content.Text("seed")} {sim.Seed}", mid, y + 110, Ui.Soft);
         _font.Center($"+{_earned} {_content.Text("chips")}", mid, y + 124, Ui.Gold);
         int line = y + 140;
-        _font.Center(_content.Text("damageBy"), mid, line, Ui.Soft);
-        foreach ((string id, float damage) in sim.DamageBy.OrderByDescending(d => d.Value).Take(Math.Max(0, (_view.Height - 80 - line) / 10 - 1)))
+        if (sim.Coop) DrawTeamResult(sim, line);
+        else _font.Center(_content.Text("damageBy"), mid, line, Ui.Soft);
+        if (!sim.Coop) foreach ((string id, float damage) in sim.DamageBy.OrderByDescending(d => d.Value).Take(Math.Max(0, (_view.Height - 80 - line) / 10 - 1)))
         {
             string name = id == "ult" ? sim.Ult.Name : _content.Powers.FirstOrDefault(p => p.Id == id)?.Name ?? id;
             _font.Draw($"{name} {(int)damage}", 16, line += 10, Ui.Bright);
         }
-        if (_ui.Button(30, _view.Height - 62, _view.Width - 60, 28, _content.Text("again"), Ui.Gold)) StartRun();
-        if (_ui.Button(30, _view.Height - 30, _view.Width - 60, 24, _content.Text("menu"))) _scene = Scene.Title;
+        if (InCoop)
+        {
+            // The host takes the group back to the room; the guests follow.
+            bool open = _coop!.Stage != CoopStage.Closed && !_coop.Solo, back = open && _coop.CanReturn;
+            if (open && _ui.Button(14, _view.Height - 62, _view.Width - 28, 28, _content.Text(back ? "backToRoom" : _coop.IsHost ? "waitReady" : "waitHost"), back ? Ui.Gold : null) && back)
+            {
+                Play("tap");
+                _coop.BackToRoom();
+                _content = _files.Load();
+                _sim = null;
+                _coop.DisposeRun();
+                _scene = Scene.Room;
+                return;
+            }
+        }
+        else if (_ui.Button(30, _view.Height - 62, _view.Width - 60, 28, _content.Text("again"), Ui.Gold)) StartRun();
+        if (_ui.Button(30, _view.Height - 30, _view.Width - 60, 24, _content.Text("menu"))) { LeaveRoom(); _scene = Scene.Title; }
     }
 
     private static string Clock(float seconds) => $"{(int)seconds / 60:00}:{(int)seconds % 60:00}";

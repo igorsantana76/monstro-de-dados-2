@@ -1,6 +1,7 @@
 using System.Numerics;
 using Arch.Core;
 using Game.Core;
+using Game.Core.Net;
 using Game.Core.Systems;
 using Raylib_cs;
 
@@ -28,11 +29,18 @@ public sealed partial class GameApp
         _orb = null!, _shot = null!, _shotEnemy = null!, _crown = null!, _bigTank = null!, _copier = null!, _contact = null!, _boomerang = null!,
         _saw = null!, _bolt = null!, _drone = null!, _mine = null!, _node = null!, _backup = null!, _guardian = null!, _meteor = null!, _shard = null!;
     private readonly Particles _particles = new();
-    private float _walking, _smoothHp = 1;
-    private int _shownForm;
-    private double _formAt = -9;
+    /// <summary>What the drawing remembers about each hero from one frame to the next.</summary>
+    private sealed class HeroLook
+    {
+        public float Walking, SmoothHp = 1, WalkShown;
+        public int Form, WalkTick;
+        public double FormAt = -9;
+        public Vector2 Shown, Dust, Drift;
+        public bool Ghost, Placed;
+    }
+
+    private HeroLook[] _looks = [];
     private float _stepTime;       // simulated seconds since the last frame
-    private Vector2 _lastDust;
 
     private void LoadModels()
     {
@@ -67,7 +75,7 @@ public sealed partial class GameApp
     private void PlayFrame(InputSnapshot input, int steps)
     {
         Simulation sim = _sim!;
-        bool paused = sim.Decision is not null;
+        bool paused = sim.AnyDecision;
         _moved |= input.Move != Vector2.Zero;
 
         // In Idle, tapping a structure sends the monster there.
@@ -75,23 +83,25 @@ public sealed partial class GameApp
         {
             Vector3 floor = _stage.OnFloor(tap, 6);
             if (sim.Map.Structures.FirstOrDefault(s => !s.Used && Vector2.Distance(s.Position, new(floor.X, floor.Z)) < 24) is { } target)
-                sim.Autopilot.Order(target);
+                Do(sim, CommandKind.Order, sim.Map.Structures.IndexOf(target));
         }
 
-        float hpBefore = sim.Player.Hp, ultBefore = sim.Player.UltCooldown;
-        long first = sim.StepCount;
-        bool pressed = input.Roll || input.Ult;
-        for (int i = 0; i < steps; i++) sim.Step(i == 0 ? input : input with { Roll = false, Ult = false });
-        if (pressed && steps == 0 && !paused) sim.Step(input);
-        _stepTime = (sim.StepCount - first) * Simulation.StepSeconds;
-        if (sim.Player.Hp < hpBefore - 1 && sim.StepCount - _lastHurtSound is > 20 or < 0)
+        if (!InCoop)
+        {
+            NoteBefore();
+            bool pressed = input.Roll || input.Ult;
+            for (int i = 0; i < steps; i++) sim.Step(i == 0 ? input : input with { Roll = false, Ult = false });
+            if (pressed && steps == 0 && !paused) sim.Step(input);
+        }
+        _stepTime = (sim.StepCount - _before.Step) * Simulation.StepSeconds;
+        if (sim.Player.Hp < _before.Hp - 1 && sim.StepCount - _lastHurtSound is > 20 or < 0)
         {
             _lastHurtSound = (int)sim.StepCount;
             _shake = 0.15f;
             Play("hit");
             _particles.Burst(At(sim.Player.Position, 9), 10, 60, Danger, 1.8f);
         }
-        if (sim.Player.UltCooldown > ultBefore + 1) _shake = 0.4f;
+        if (sim.Player.UltCooldown > _before.Ult + 1) _shake = 0.4f;
         foreach (string key in sim.Messages)
         {
             _message = _content.Text(key);
@@ -102,18 +112,45 @@ public sealed partial class GameApp
         sim.Messages.Clear();
         if (_profile.NoShake) _shake = 0;
 
-        DrawWorld(sim, paused ? 1 : _clock.Alpha);
+        DrawWorld(sim, paused ? 1 : InCoop ? _coop!.Alpha : _clock.Alpha);
         _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
         DrawHud(sim);
-        if (sim.Outcome != Outcome.Running)
+        if (InCoop) DrawWaiting(sim);
+        else if (sim.Outcome != Outcome.Running)
         {
             _earned = _profile.Finish(sim, _content);
             Persist();
             _scene = Scene.Result;
             return;
         }
-        if (sim.Decision is { } decision) DrawCards(sim, decision);
-        else if (!sim.Idle) DrawGamepad(sim);
+        if (Choosing(sim)) DrawCards(sim, sim.Decision!);
+        else if (!sim.Idle && !sim.AnyDecision && !sim.Player.Downed) DrawGamepad(sim);
+    }
+
+    private (float Hp, float Ult, long Step) _before;
+
+    /// <summary>Remembers the player before the steps of this frame, to react to what they change.</summary>
+    private void NoteBefore()
+    {
+        if (_sim is { } sim) _before = (sim.Player.Hp, sim.Player.UltCooldown, sim.StepCount);
+    }
+
+    /// <summary>
+    /// Where a hero is drawn. In co-op, this device's own hero answers to the controls at once: it is drawn where it will be
+    /// when the host confirms the inputs.
+    /// </summary>
+    private Vector2 Place(Simulation sim, PlayerState p, float alpha)
+    {
+        HeroLook look = _looks[p.Index];
+        PlayerState? ghost = InCoop && p.Index == sim.Local ? _coop!.Ghost : null;
+        Vector2 at = ghost is null ? Vector2.Lerp(p.Previous, p.Position, alpha)
+            : Vector2.Lerp(ghost.Previous, ghost.Position, _coop!.GhostAlpha) + _coop.GhostOffset;
+        // Switching between the two glides.
+        if (look.Placed && ghost is not null != look.Ghost) look.Drift = look.Shown - at;
+        if (look.Drift.Length() > 48) look.Drift = Vector2.Zero;
+        look.Drift *= MathF.Exp(-_delta * 12);
+        (look.Ghost, look.Placed, look.Shown) = (ghost is not null, true, at + look.Drift);
+        return look.Shown;
     }
 
     private static Vector3 At(Vector2 place, float height = 0) => new(place.X, height, place.Y);
@@ -135,12 +172,12 @@ public sealed partial class GameApp
 
     private void DrawWorld(Simulation sim, float alpha)
     {
-        PlayerState p = sim.Player;
         Graphics g = _content.Graphics;
         _theme = _content.Themes.First(t => t.Id == sim.Area.Id);
         // Everything below is drawn at this in-between moment, not at the last simulated step.
         float ahead = alpha * Simulation.StepSeconds, time = sim.Time + ahead;
-        Vector2 focus = Vector2.Lerp(p.Previous, p.Position, alpha);
+        foreach (PlayerState p in sim.Players) Place(sim, p, alpha);
+        Vector2 focus = _looks[sim.Local].Shown;
         Vector3 shake = Vector3.Zero;
         if (_shake > 0 && _scene == Scene.Play)
         {
@@ -149,9 +186,15 @@ public sealed partial class GameApp
         }
         _stage.Camera(At(focus, 6) + shake, g.CameraWidth, g.CameraPitch, 0, g.CameraFov);
         _particles.Limit(g.Particles);
-        if (_scene == Scene.Play && sim.Decision is null) _particles.Advance(_delta);
+        if (_scene == Scene.Play && !sim.AnyDecision) _particles.Advance(_delta);
 
-        DrawPlayer(sim, focus, alpha, ahead);
+        foreach (PlayerState p in sim.Players)
+        {
+            // The rules below ask the simulation about "the player": lend it each one in turn.
+            sim.Use(p.Index);
+            DrawPlayer(sim, _looks[p.Index].Shown, alpha, ahead);
+        }
+        sim.Use(sim.Local);
         foreach (Effect effect in sim.Effects) DrawEffect(sim, effect, ahead);
         foreach (Zone zone in sim.Zones) DrawZone(zone, ahead, time);
         foreach (Zone strike in sim.Strikes)
@@ -272,49 +315,68 @@ public sealed partial class GameApp
 
     // ---- Bodies --------------------------------------------------------------------------------------------------
 
-    private float _walkShown;
-    private int _walkTick;
-
     private void DrawPlayer(Simulation sim, Vector2 focus, float alpha, float ahead)
     {
-        PlayerState p = sim.Player;
+        PlayerState p = sim.Player, motion = p.Index == sim.Local && InCoop ? _coop!.Ghost ?? p : p;
+        if (motion != p) alpha = _coop!.GhostAlpha;
+        HeroLook look = _looks[p.Index];
+        bool local = p.Index == sim.Local;
+        if (sim.Coop && !Seen(focus, 60)) return;
         Graphics g = _content.Graphics;
         int kind = KindOf(sim), form = FormOf(sim);
         Model3D body = _monsters[kind][form];
         Color aura = Auras[kind % Auras.Length];
-        if (form != _shownForm)
+        if (form != look.Form)
         {
-            _shownForm = form;
-            _formAt = _now;
-            _shake = MathF.Max(_shake, 0.4f);
+            look.Form = form;
+            look.FormAt = _now;
+            if (local) _shake = MathF.Max(_shake, 0.4f);
             _particles.Burst(At(focus, 10), 46, 130, aura, 2.6f, 1);
         }
-        float evolving = (float)Math.Clamp((_now - _formAt) / 0.9, 0, 1);
+        if (sim.Coop)
+        {
+            Vector2 tag = Screen(focus, body.Height + 5);
+            if (!local) _font.Center(p.Name, tag.X, tag.Y - 8, PlayerColors[p.Index]);
+            _stage.Ring(At(focus, 0.7f), 9, PlayerColors[p.Index], 1.2f, 0, 0.7f);
+        }
+        if (p.Downed)
+        {
+            // Lies on the floor; the circle fills while a friend helps.
+            Coop rules = sim.Content.Coop;
+            Matrix4x4 fallen = Matrix4x4.CreateRotationX(-MathF.PI * 0.42f) * Matrix4x4.CreateRotationY(p.Yaw) * Matrix4x4.CreateTranslation(At(focus, 3));
+            _stage.Add(body, fallen, [new Play(body.Clip("lose", "idle"), Held, 1)], new Look(Ash));
+            _stage.Ring(At(focus, 0.8f), rules.ReviveRadius, Danger, 1.6f, (float)_now * 0.5f);
+            _stage.Disc(At(focus, 0.5f), rules.ReviveRadius * MathF.Min(1, p.Rescue / rules.ReviveSeconds), Ui.Bright, 0.35f);
+            _stage.Lamp(At(focus, 14), 60, Danger, 0.6f + 0.2f * MathF.Sin((float)_now * 5));
+            look.SmoothHp = 0;
+            return;
+        }
+        float evolving = (float)Math.Clamp((_now - look.FormAt) / 0.9, 0, 1);
 
         // Weights glide instead of switching, so the body never jumps from one clip to another.
-        bool moving = p.WalkTime > 0;
-        _walking += ((moving ? 1 : 0) - _walking) * (1 - MathF.Exp(-_delta / (g.BlendSeconds * 0.6f)));
+        bool moving = motion.WalkTime > 0;
+        look.Walking += ((moving ? 1 : 0) - look.Walking) * (1 - MathF.Exp(-_delta / (g.BlendSeconds * 0.6f)));
         // The pose is held between animation frames; the place, the turn and the effects are not.
         float clock = sim.Time + ahead, held = AnimationClock.Hold(clock, AnimationStep), lag = clock - held;
         int tick = AnimationClock.Tick(clock, AnimationStep);
-        if (tick != _walkTick || AnimationStep <= 0) (_walkTick, _walkShown) = (tick, _walking);
+        if (tick != look.WalkTick || AnimationStep <= 0) (look.WalkTick, look.WalkShown) = (tick, look.Walking);
         float then = ahead - lag;
-        float attack = body.Clip("attack") is { } hit ? Pulse(p.AttackAge + then, hit.Seconds) * (p.RollTime > 0 ? 0 : 0.85f) : 0;
+        float attack = body.Clip("attack") is { } hit ? Pulse(p.AttackAge + then, hit.Seconds) * (motion.RollTime > 0 ? 0 : 0.85f) : 0;
         float ult = body.Clip("ult") is { } big ? Pulse(p.UltAge + then, big.Seconds) : 0;
-        float rolled = sim.Balance.RollSeconds > 0 && p.RollTime > 0 ? Math.Clamp(1 - (p.RollTime - then) / sim.Balance.RollSeconds, 0, 1) : 0;
-        float roll = p.RollTime > 0 ? MathF.Min(1, MathF.Sin(rolled * MathF.PI) * 4) : 0;
+        float rolled = sim.Balance.RollSeconds > 0 && motion.RollTime > 0 ? Math.Clamp(1 - (motion.RollTime - then) / sim.Balance.RollSeconds, 0, 1) : 0;
+        float roll = motion.RollTime > 0 ? MathF.Min(1, MathF.Sin(rolled * MathF.PI) * 4) : 0;
         float rest = (1 - roll) * (1 - ult) * (1 - attack);
-        float walkTime = (moving ? MathF.Max(0, p.WalkTime + then) : held) * g.WalkRate;
+        float walkTime = (moving ? MathF.Max(0, motion.WalkTime + then) : held) * g.WalkRate;
         Span<Play> plays =
         [
-            new(body.Clip("idle"), held, rest * (1 - _walkShown)), new(body.Clip("walk"), walkTime, rest * _walkShown),
+            new(body.Clip("idle"), held, rest * (1 - look.WalkShown)), new(body.Clip("walk"), walkTime, rest * look.WalkShown),
             new(body.Clip("attack"), p.AttackAge + then, (1 - roll) * (1 - ult) * attack), new(body.Clip("ult"), p.UltAge + then, (1 - roll) * ult),
             new(body.Clip("roll"), rolled, roll), new(body.Clips.GetValueOrDefault("always"), held, 1, true),
         ];
 
-        float yaw = Angles.Lerp(p.PreviousYaw, p.Yaw, alpha);
+        float yaw = Angles.Lerp(motion.PreviousYaw, motion.Yaw, alpha);
         Matrix4x4 world = Matrix4x4.Identity;
-        if (p.RollTime > 0)
+        if (motion.RollTime > 0)
         {
             // A full forward somersault around the middle of the body.
             float middle = body.Height * 0.42f;
@@ -344,9 +406,9 @@ public sealed partial class GameApp
         }
 
         Vector2 at = Screen(focus);
-        _smoothHp += (p.Hp / sim.MaxHp - _smoothHp) * (1 - MathF.Exp(-_delta * 14));
-        Bar((int)at.X - 10, (int)at.Y + 9, 20, _smoothHp, new Color(100, 220, 100, 255));
-        if (p.RollCooldown > 0) Bar((int)at.X - 10, (int)at.Y + 12, 20, 1 - (p.RollCooldown - ahead) / sim.Balance.RollCooldown, Ui.Soft);
+        look.SmoothHp += (p.Hp / sim.MaxHp - look.SmoothHp) * (1 - MathF.Exp(-_delta * 14));
+        Bar((int)at.X - 10, (int)at.Y + 9, 20, look.SmoothHp, new Color(100, 220, 100, 255));
+        if (motion.RollCooldown > 0) Bar((int)at.X - 10, (int)at.Y + 12, 20, 1 - (motion.RollCooldown - ahead) / sim.Balance.RollCooldown, Ui.Soft);
         if (p.Shield > 0 || p.Proxy > 0)
         {
             _stage.Ball(At(focus, body.Height * 0.42f), body.Height * 0.72f, Cold, 0.16f + 0.05f * MathF.Sin((float)_now * 4));
@@ -354,10 +416,10 @@ public sealed partial class GameApp
         }
 
         // Footsteps and the trail of a roll.
-        if (_stepTime > 0 && Vector2.Distance(focus, _lastDust) > (p.RollTime > 0 ? 5 : 11))
+        if (_stepTime > 0 && Vector2.Distance(focus, look.Dust) > (motion.RollTime > 0 ? 5 : 11))
         {
-            _lastDust = focus;
-            if (p.RollTime > 0) _particles.Burst(At(focus, 6), 3, 26, aura, 2.2f, 0.35f, 0);
+            look.Dust = focus;
+            if (motion.RollTime > 0) _particles.Burst(At(focus, 6), 3, 26, aura, 2.2f, 0.35f, 0);
             else if (moving) _particles.Burst(At(focus, 1), 2, 16, new Color(190, 200, 220, 255), 1.3f, 0.35f, 40);
         }
 
@@ -584,7 +646,7 @@ public sealed partial class GameApp
             case EffectKind.Arc:
             {
                 float yaw = MathF.Atan2(way.X, way.Y), sweep = Ease(age);
-                Vector3 at = At(Vector2.Lerp(sim.Player.Previous, sim.Player.Position, _clock.Alpha), 8);
+                Vector3 at = At(_looks[Math.Min(effect.Owner, _looks.Length - 1)].Shown, 8);
                 _stage.Slash(at, yaw + 0.55f - sweep * 1.1f, effect.Size * (0.8f + 0.2f * sweep), 0.12f, Mix(Spark, Fire, age), 1 - age * age);
                 _stage.Slash(at + new Vector3(0, 1.5f, 0), yaw + 0.75f - sweep * 1.3f, effect.Size * (0.62f + 0.2f * sweep), 0.12f, Fire, 0.7f * (1 - age));
                 _stage.Lamp(at + At(Vector2.Normalize(way)) * effect.Size * 0.6f, 70, Fire, 1 - age);

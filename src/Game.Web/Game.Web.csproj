@@ -30,6 +30,7 @@
     <!-- The AOT compiler in workload 10.0.16 crashes on Raylib-cs.dll, so its thin bindings stay interpreted. -->
     <_AOT_InternalForceInterpretAssemblies Include="Raylib-cs.dll" />
     <WasmExtraFilesToDeploy Include="wwwroot\index.html" TargetPath="index.html" />
+    <WasmExtraFilesToDeploy Include="wwwroot\net.js" TargetPath="net.js" />
     <WasmExtraFilesToDeploy Include="..\..\content\*.json" TargetPath="content\%(Filename)%(Extension)" />
     <WasmFilesToIncludeInFileSystem Include="..\..\assets\**\*.*" TargetPath="assets\%(RecursiveDir)%(Filename)%(Extension)" />
     <WasmFilesToIncludeInFileSystem Include="..\..\content\**\*.*" TargetPath="content\%(RecursiveDir)%(Filename)%(Extension)" />

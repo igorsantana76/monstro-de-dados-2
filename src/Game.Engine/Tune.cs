@@ -41,7 +41,8 @@ public sealed partial class GameApp
     {
         _content = content;
         LoadModels();
-        _sim?.Reload(content);
+        // A co-op run keeps the rules it started with, the same on every phone.
+        if (!InCoop) _sim?.Reload(content);
         _shownDecision = null;
         _settings = null;
         _monster = Math.Min(_monster, content.Monsters.Length - 1);

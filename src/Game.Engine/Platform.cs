@@ -1,3 +1,5 @@
+using Game.Core.Net;
+
 namespace Game.Engine;
 
 /// <summary>What the debug tools need from the host. Every member is optional.</summary>
@@ -18,6 +20,15 @@ public class Platform
 
     /// <summary>Whether the game covers the whole screen now. A browser may refuse, or leave it on its own.</summary>
     public virtual bool Fullscreen { get => false; set { } }
+
+    /// <summary>How to reach other players; null where the host does not allow it.</summary>
+    public virtual ITransport? Transport => null;
+
+    /// <summary>The room in the link that opened the game, or empty.</summary>
+    public virtual string InvitedRoom => "";
+
+    /// <summary>Sends an invitation to a room. True when it was copied, for the person to paste somewhere.</summary>
+    public virtual bool Invite(string room, string text) => false;
 
     /// <summary>True when <see cref="Ask"/> and <see cref="Show"/> do something.</summary>
     public virtual bool HasText => false;

@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Tune, Tools, MapSelect }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Tune, Tools, MapSelect, Online, Room }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -24,6 +24,7 @@ public sealed partial class GameApp : IDisposable
     private Content _content = null!;
 
     private Simulation? _sim;
+    private bool _simOfRoom; // the co-op room owns it
     private Scene _scene = Scene.Title;
     private RenderTexture2D _target;
     private PixelViewport _view;
@@ -58,6 +59,8 @@ public sealed partial class GameApp : IDisposable
         _theme = _content.Themes[0];
         LoadModels();
         UpdateViewport();
+        _invited = _platform.Transport is null ? "" : _platform.InvitedRoom;
+        if (_invited != "") _scene = Scene.Online;
     }
 
     /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
@@ -157,7 +160,8 @@ public sealed partial class GameApp : IDisposable
     {
         _input.Clear();
         _clock.Reset();
-        if (_scene == Scene.Play) _scene = Scene.Pause;
+        // Friends do not stop because this phone looked away.
+        if (_scene == Scene.Play && !InCoop) _scene = Scene.Pause;
     }
 
     private void StartRun()
@@ -171,7 +175,15 @@ public sealed partial class GameApp : IDisposable
 
     private void Begin(Simulation sim)
     {
+        LeaveRoom();
         _sim?.Dispose();
+        _simOfRoom = false;
+        Show(sim);
+    }
+
+    /// <summary>Puts a run on the screen.</summary>
+    private void Show(Simulation sim)
+    {
         _sim = sim;
         _banning = false;
         _scene = Scene.Play;
@@ -180,10 +192,7 @@ public sealed partial class GameApp : IDisposable
         _shownDecision = null;
         _shake = 0;
         _particles.Clear();
-        _shownForm = 0;
-        _formAt = -9;
-        _walking = 0;
-        _smoothHp = 1;
+        _looks = [.. sim.Players.Select(_ => new HeroLook())];
         _clock.Reset();
     }
 
@@ -207,11 +216,13 @@ public sealed partial class GameApp : IDisposable
         _stepTime = 0;
         UpdateViewport();
         WatchFiles();
-        _input.Gamepad = _scene == Scene.Play && _sim is { Decision: null, Idle: false } ? Layout() : null;
+        _input.Gamepad = _scene == Scene.Play && _sim is { AnyDecision: false, Idle: false, Player.Downed: false } ? Layout() : null;
         InputSnapshot input = _input.Read(_view, nowSeconds);
         _ui.Tap = _input.Tap;
 
+        AdvanceCoop(input);
         int steps = _clock.Advance(nowSeconds) * (_scene == Scene.Play ? _speed : 1);
+        if (InCoop) steps = _coopSteps;
         _stage.AnimationStep = AnimationStep;
         _stage.Begin(_view, _content.Graphics, Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
         // The flat layer is drawn first, over nothing; bodies are only collected and drawn afterwards.
@@ -236,6 +247,8 @@ public sealed partial class GameApp : IDisposable
             case Scene.Tune: DrawTune(); break;
             case Scene.Tools: DrawTools(); break;
             case Scene.MapSelect: DrawMapSelect(); break;
+            case Scene.Online: DrawOnline(); break;
+            case Scene.Room: DrawRoom(); break;
         }
         // Phones held sideways are asked to turn back.
         if (_platform.Touch && Raylib.GetRenderWidth() > Raylib.GetRenderHeight() * 1.1f)
@@ -298,6 +311,7 @@ public sealed partial class GameApp : IDisposable
         _stage.Dispose();
         _atlas.Dispose();
         _font.Dispose();
+        LeaveRoom();
         _sim?.Dispose();
     }
 }

@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
+using Game.Core.Net;
 using Game.Engine;
 using Raylib_cs;
 
@@ -56,8 +57,53 @@ public static partial class Host
         public void Save(string text) => StoreChanges(text);
     }
 
+    [JSImport("globalThis.gameNet.can")]
+    internal static partial bool CanConnect();
+
+    [JSImport("globalThis.gameNet.host")]
+    internal static partial void HostRoom(string room, string config);
+
+    [JSImport("globalThis.gameNet.join")]
+    internal static partial void JoinRoom(string room, string config);
+
+    [JSImport("globalThis.gameNet.send")]
+    internal static partial void SendTo(int peer, byte[] data, bool reliable);
+
+    [JSImport("globalThis.gameNet.drop")]
+    internal static partial void DropPeer(int peer);
+
+    [JSImport("globalThis.gameNet.close")]
+    internal static partial void CloseRoom();
+
+    [JSImport("globalThis.gameNet.invited")]
+    internal static partial string InvitedTo();
+
+    [JSImport("globalThis.gameNet.share")]
+    internal static partial bool ShareInvite(string room, string text);
+
+    /// <summary>WebRTC, through net.js.</summary>
+    private sealed class BrowserTransport : ITransport
+    {
+        public readonly Queue<NetEvent> Events = new();
+        public void Host(string room, Game.Core.Network network) { Events.Clear(); HostRoom(room, network.Serialize()); }
+        public void Join(string room, Game.Core.Network network) => JoinRoom(room, network.Serialize());
+        public void Send(int peer, byte[] data, bool reliable) => SendTo(peer, data, reliable);
+        public void Drop(int peer) => DropPeer(peer);
+        public void Close() { CloseRoom(); Events.Clear(); }
+        public bool Poll(out NetEvent e) => Events.TryDequeue(out e);
+    }
+
+    private static readonly BrowserTransport s_transport = new();
+
+    [JSExport]
+    internal static void Deliver(int kind, int peer, byte[] data, string text) =>
+        s_transport.Events.Enqueue(new NetEvent((NetEventKind)kind, peer, data, text));
+
     private sealed class BrowserPlatform : Platform
     {
+        public override ITransport? Transport => CanConnect() ? s_transport : null;
+        public override string InvitedRoom => InvitedTo();
+        public override bool Invite(string room, string text) => ShareInvite(room, text);
         public Action<string>? Pending;
         public override bool HasText => true;
         public override bool HasFullscreen => CanFill();

@@ -1,4 +1,5 @@
 import { dotnet } from './framework/dotnet.js';
+import { startNet } from './net.js';
 
 const root = document.documentElement;
 const canvas = document.getElementById('canvas');
@@ -171,6 +172,7 @@ async function start() {
         navigator.clipboard?.writeText(boxText.value).then(() => { boxOk.textContent = 'Copiado'; }, () => { document.execCommand('copy'); });
     };
 
+    startNet((kind, peer, data, text) => host.Deliver(kind, peer, data ?? new Uint8Array(0), text));
     host.Start(...physicalSize(), crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, matchMedia('(pointer: coarse)').matches);
     loading.hidden = true;
 

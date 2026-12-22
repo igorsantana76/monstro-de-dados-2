@@ -75,7 +75,7 @@ public static class Wire
             inputs[i] = Unpack(packed);
             sim.Players[i].Away = IsAway(packed);
         }
-        sim.Step(inputs);
+        sim.StepAll(inputs);
         return frame[3 + sim.Local * 3];
     }
 

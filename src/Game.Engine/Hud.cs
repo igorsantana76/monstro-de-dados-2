@@ -1,6 +1,7 @@
 using System.Numerics;
 using Arch.Core;
 using Game.Core;
+using Game.Core.Net;
 using Game.Core.Systems;
 using Raylib_cs;
 
@@ -61,7 +62,7 @@ public sealed partial class GameApp
         int w = _view.Width;
         // Experience across the top, then clock, level and bits.
         Raylib.DrawRectangle(0, 0, w, 4, Color.Black);
-        Raylib.DrawRectangle(0, 1, (int)(w * (float)p.Xp / LevelSystem.XpFor(sim.Balance, p.Level)), 2, Ui.Bright);
+        Raylib.DrawRectangle(0, 1, (int)(w * (float)p.Xp / sim.XpNeeded(p.Level)), 2, Ui.Bright);
         _font.Draw($"{_content.Text("level")}{p.Level}", 4, 8, Ui.Bright);
         _font.Draw($"${p.Bits}", 4, 20, Ui.Gold);
         float left = sim.FormatStart - sim.Time;
@@ -70,14 +71,12 @@ public sealed partial class GameApp
             _font.Center($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, 36, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
 
         if (_ui.Button(w - 26, 8, 22, 22, "II")) _scene = Scene.Pause;
-        if (_debug && _ui.Button(4, 33, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
+        if (_debug && !InCoop && _ui.Button(4, 33, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
         if (_ui.Button(w - 66, 8, 38, 22, _content.Text(sim.Idle ? "idle" : "manual"), sim.Idle ? Ui.Gold : null))
-        {
-            sim.Idle = _idle = !sim.Idle;
-            sim.Autopilot.Forget();
-        }
+            Do(sim, CommandKind.Idle, sim.Idle ? 0 : 1);
 
         int y = 54;
+        if (sim.Coop) y = Math.Max(y, DrawGroup(sim) + 2);
         foreach (Entity entity in sim.Bosses)
         {
             if (!sim.World.IsAlive(entity)) continue;
@@ -87,7 +86,7 @@ public sealed partial class GameApp
             y += 19;
         }
         if (_now < _messageUntil) _font.Center(_message, w / 2, y + 2, Ui.Gold);
-        if (!_moved && !sim.Idle && sim.Time < 8 && sim.Decision is null)
+        if (!_moved && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
         {
             _font.Center(_content.Text("hint"), w / 2, _view.Height * 2 / 3 - 20, Ui.Bright);
             _font.Center(_content.Text("hint2"), w / 2, _view.Height * 2 / 3 - 8, Ui.Soft);
@@ -117,6 +116,8 @@ public sealed partial class GameApp
             };
             Mark(s.Position, color, goal ? 7 : s.Kind == StructureKind.Portal ? 5 : 3, goal || s.Kind == StructureKind.Portal ? float.MaxValue : 320);
         }
+        foreach (PlayerState friend in sim.Players)
+            if (friend.Index != sim.Local) Mark(friend.Position, friend.Downed ? Danger : PlayerColors[friend.Index], friend.Downed ? 7 : 5, float.MaxValue);
         foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
         {
             Span<Position> positions = chunk.GetSpan<Position>();

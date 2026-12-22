@@ -1,0 +1,318 @@
+using System.Numerics;
+using Game.Core;
+using Game.Core.Net;
+using Raylib_cs;
+
+namespace Game.Engine;
+
+// Playing with friends: the way in, the room, and what the run shows about the group.
+public sealed partial class GameApp
+{
+    // One colour per place in the room, used for names, bars and marks on the screen edge.
+    private static readonly Color[] PlayerColors = [new(255, 216, 80, 255), new(110, 210, 255, 255), new(150, 235, 120, 255), new(255, 140, 190, 255)];
+
+    private CoopSession? _coop;
+    private int _coopRun, _coopSteps, _roomSize, _answered = -1;
+    private bool _coopDone, _toldSolo;
+    private string _invited = "", _onlineNote = "";
+
+    /// <summary>The run on the screen belongs to the co-op room.</summary>
+    private bool InCoop => _coop is not null && _sim is not null && _sim == _coop.Sim;
+
+    private Guest Me(bool ready) => new(_profile.Name, _content.Monsters[_monster].Id, _profile.Rules(_content), ready);
+
+    private void EnterRoom(string? room)
+    {
+        if (_platform.Transport is not { } transport) return;
+        LeaveRoom();
+        if (_profile.DeviceId == 0) _profile.DeviceId = (ulong)Random.Shared.NextInt64(1, long.MaxValue);
+        if (_profile.Name == "") _profile.Name = $"{_content.Text("guestName")}{_profile.DeviceId % 90 + 10}";
+        Persist();
+        _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
+        _onlineNote = "";
+        _roomSize = 1;
+        _coopRun = 0;
+        _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, room);
+        if (room is null)
+        {
+            if (!_profile.DifficultyOpen(_content, _map, _difficulty)) (_map, _difficulty) = (0, 0);
+            _coop.Choose(new RunSetup(_seed, _map, _difficulty));
+        }
+        _scene = Scene.Room;
+    }
+
+    private void LeaveRoom()
+    {
+        if (_coop is null) return;
+        _coop.Leave();
+        if (InCoop) _sim = null;
+        _coop.DisposeRun();
+        _coop = null;
+        _content = _files.Load();
+    }
+
+    /// <summary>Keeps the room and its run going, whatever screen is open.</summary>
+    private void AdvanceCoop(InputSnapshot input)
+    {
+        _coopSteps = 0;
+        if (_coop is null) return;
+        NoteBefore();
+        _coopSteps = _coop.Advance(_now, _scene == Scene.Play ? input : default);
+        if (_coop.Runs != _coopRun)
+        {
+            _coopRun = _coop.Runs;
+            if (_sim is not null && !_simOfRoom) _sim.Dispose();
+            _content = _coop.Sim!.Content;
+            Show(_coop.Sim);
+            _simOfRoom = true;
+            _coopDone = _toldSolo = false;
+            _answered = -1;
+            NoteBefore();
+        }
+        if (_coop.Members.Count > _roomSize && _scene == Scene.Room) Play("level");
+        _roomSize = _coop.Members.Count;
+        if (!InCoop) return;
+        if (_coop.Solo && !_toldSolo)
+        {
+            _toldSolo = true;
+            Say(_content.Text("net_solo"));
+        }
+        if ((_sim!.Outcome != Outcome.Running || _coop.Stage == CoopStage.Lobby) && !_coopDone)
+        {
+            _coopDone = true;
+            _earned = _profile.Finish(_sim, _content);
+            Persist();
+            _scene = Scene.Result;
+        }
+        // The cards wait for nobody, so they come back over the pause screen.
+        else if (_scene == Scene.Pause && Choosing(_sim)) _scene = Scene.Play;
+    }
+
+    /// <summary>This device's player still has cards to answer.</summary>
+    private bool Choosing(Simulation sim) => sim.Decision is not null && !(InCoop && sim.Player.DecisionSerial == _answered);
+
+    /// <summary>Anything the player does besides moving: at once when alone, through the room in co-op.</summary>
+    private void Do(Simulation sim, CommandKind kind, int value = 0)
+    {
+        if (InCoop)
+        {
+            if (kind is CommandKind.Choose or CommandKind.Ban or CommandKind.Reroll or CommandKind.Skip) _answered = sim.Player.DecisionSerial;
+            _coop!.Do(new Command(kind, (byte)value, (byte)sim.Player.DecisionSerial));
+            return;
+        }
+        switch (kind)
+        {
+            case CommandKind.Choose: sim.Choose(value); break;
+            case CommandKind.Ban: sim.Ban(value); break;
+            case CommandKind.Reroll: sim.Reroll(); break;
+            case CommandKind.Skip: sim.Skip(); break;
+            case CommandKind.Style: sim.Autopilot.Style = value; break;
+            case CommandKind.Order: sim.Autopilot.Order(sim.Map.Structures[value]); break;
+            case CommandKind.Idle:
+                sim.Idle = _idle = value != 0;
+                sim.Autopilot.Forget();
+                break;
+        }
+    }
+
+    // ---- Screens -------------------------------------------------------------------------------------------------
+
+    private void DrawOnline()
+    {
+        Backdrop();
+        int mid = _view.Width / 2, w = _view.Width - 24, y = 14;
+        _font.Center(_content.Text("online"), mid, y, Ui.Gold);
+        y += 20;
+        bool can = _platform.Transport is not null;
+        foreach (string line in GameFont.Wrap(_content.Text(can ? "onlineText" : "onlineBlocked"), w)) { _font.Draw(line, 12, y, Ui.Bright); y += 10; }
+        y += 8;
+        if (_onlineNote != "")
+        {
+            foreach (string line in GameFont.Wrap(_content.Text(_onlineNote), w)) { _font.Draw(line, 12, y, Ui.Gold); y += 10; }
+            y += 8;
+        }
+        if (can)
+        {
+            if (_ui.Button(12, y, w, 24, $"{_content.Text("yourName")}: {(_profile.Name == "" ? "-" : _profile.Name)}")) AskName();
+            y += 34;
+            if (_invited != "")
+            {
+                if (_ui.Button(12, y, w, 30, $"{_content.Text("enterRoom")} {_invited}", Ui.Gold)) { Play("tap"); string room = _invited; _invited = ""; EnterRoom(room); return; }
+                y += 36;
+            }
+            if (_ui.Button(12, y, w, 30, _content.Text("createRoom"), _invited == "" ? Ui.Gold : null)) { Play("tap"); EnterRoom(null); return; }
+            if (_ui.Button(12, y + 36, w, 30, _content.Text("typeRoom")))
+            {
+                Play("tap");
+                _platform.Ask(_content.Text("typeRoomHint"), "", typed =>
+                {
+                    string code = CoopSession.CleanRoom(typed);
+                    if (code == "") _onlineNote = "net_badCode";
+                    else EnterRoom(code);
+                });
+            }
+        }
+        if (BackButton()) _onlineNote = "";
+    }
+
+    private void AskName() => _platform.Ask(_content.Text("yourName"), _profile.Name, typed =>
+    {
+        string name = CoopSession.CleanName(typed);
+        if (name == "") return;
+        _profile.Name = name;
+        Persist();
+        if (_coop is { Stage: CoopStage.Lobby } room && room.Slot < room.Members.Count) room.Update(Me(room.Members[room.Slot].Guest.Ready));
+    });
+
+    private void DrawRoom()
+    {
+        if (_coop is not { } room) { _scene = Scene.Online; return; }
+        if (room.Stage == CoopStage.Closed)
+        {
+            string why = room.Reason;
+            LeaveRoom();
+            _onlineNote = why;
+            _scene = Scene.Online;
+            return;
+        }
+        int w = _view.Width, h = _view.Height, mid = w / 2;
+        Backdrop(0, true, room.Setup.Map < _content.Maps.Length ? room.Setup.Map : 0);
+        bool leave = _ui.Button(8, h - 28, 52, 24, _content.Text("back"));
+        _font.Center(_content.Text("room"), mid, 5, Ui.Soft);
+        Ui.Box(mid - 46, 16, 92, 20, Ui.Panel, Ui.Gold);
+        _font.Center(string.Join(' ', room.Room.ToCharArray()), mid, 21, Ui.Gold);
+        if (leave) { Play("tap"); LeaveRoom(); _scene = Scene.Online; return; }
+        if (room.Stage == CoopStage.Connecting)
+        {
+            _font.Center(_content.Text(room.IsHost ? "opening" : "searching") + new string('.', (int)(_now * 2) % 4), mid, h / 2, Ui.Bright);
+            return;
+        }
+        if (_ui.Button(8, 40, w - 16, 22, _content.Text("invite"), room.IsHost && room.Members.Count == 1 ? Ui.Gold : null))
+        {
+            Play("tap");
+            if (_platform.Invite(room.Room, _content.Text("inviteText"))) Say(_content.Text("inviteCopied"));
+        }
+
+        int top = 67, row = Math.Clamp((h - 28 - 96 - top) / CoopSession.MaxPlayers, 27, 44);
+        for (int i = 0; i < CoopSession.MaxPlayers; i++)
+        {
+            int y = top + i * row;
+            // Open frames, so the body behind them shows.
+            Raylib.DrawRectangle(44, y, w - 50, row - 3, new Color((byte)8, (byte)10, (byte)28, (byte)170));
+            Raylib.DrawRectangleLines(6, y, w - 12, row - 3, i < room.Members.Count ? PlayerColors[i] : Ui.Border);
+            if (i >= room.Members.Count) { _font.Draw(_content.Text("freeSlot"), 50, y + row / 2 - 7, Ui.Soft); continue; }
+            Guest guest = room.Members[i].Guest;
+            int kind = Math.Max(0, Array.FindIndex(_content.Monsters, m => m.Id == guest.Monster));
+            Show(_monsters[kind][0], new(25, y + row - 7), row / 40f, guest.Ready ? "walk" : "idle", 0.3f, depth: 40);
+            _font.Draw(guest.Name + (i == room.Slot ? $" ({_content.Text("you")})" : ""), 50, y + 3, PlayerColors[i]);
+            _font.Draw(_content.Monsters[kind].Name, 50, y + 13, Ui.Bright);
+            string state = _content.Text(i == 0 ? "hostName" : guest.Ready ? "ready" : "choosing");
+            _font.Draw(state, w - 12 - GameFont.Width(state), y + row - 14, guest.Ready ? Ui.Gold : Ui.Soft);
+        }
+
+        int at = top + CoopSession.MaxPlayers * row + 2;
+        _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
+        int change = Picker(at, _content.Monsters[_monster].Name);
+        if (change != 0)
+        {
+            do _monster = (_monster + change + _content.Monsters.Length) % _content.Monsters.Length;
+            while (!_profile.MonsterOpen(_content, _content.Monsters[_monster]));
+            room.Update(Me(room.Members[room.Slot].Guest.Ready));
+        }
+        at += 24;
+        if (room.IsHost)
+        {
+            change = Picker(at, _content.Maps[_map].Name);
+            if (change != 0)
+            {
+                do _map = (_map + change + _content.Maps.Length) % _content.Maps.Length;
+                while (!_profile.MapOpen(_content, _map));
+            }
+            if (!_profile.DifficultyOpen(_content, _map, _difficulty)) _difficulty = 0;
+            int third = (w - 16) / 3;
+            for (int d = 0; d < 3; d++)
+            {
+                bool open = _profile.DifficultyOpen(_content, _map, d);
+                if (_ui.Button(6 + d * (third + 2), at + 24, third, 20, open ? _content.Difficulties[d].Name : "-", d == _difficulty ? Ui.Gold : null) && open) _difficulty = d;
+            }
+            room.Choose(new RunSetup(_seed, _map, _difficulty));
+            if (_ui.Button(64, h - 28, w - 72, 24, _content.Text(room.CanStart ? "play" : room.Members.Count < 2 ? "waitFriends" : "waitReady"), room.CanStart ? Ui.Gold : null) && room.CanStart)
+            {
+                Play("tap");
+                room.Start();
+                _seed = (_seed * 7919 + (ulong)(_now * 1000) + 1) % 1_000_000; // another map next time
+            }
+        }
+        else
+        {
+            bool ready = room.Members[room.Slot].Guest.Ready;
+            _font.Center($"{_content.Maps[Math.Min(room.Setup.Map, _content.Maps.Length - 1)].Name} - {_content.Difficulties[Math.Min(room.Setup.Difficulty, 2)].Name}", mid, at + 6, Ui.Bright);
+            _font.Center(_content.Text(ready ? "waitHost" : "tapReady"), mid, at + 24, Ui.Soft);
+            if (_ui.Button(64, h - 28, w - 72, 24, _content.Text(ready ? "notReady" : "ready"), ready ? null : Ui.Gold)) { Play("tap"); room.Update(Me(!ready)); }
+        }
+        if (_now < _messageUntil) _font.Center(_message, mid, h - 42, Ui.Gold);
+
+        int Picker(int y, string label)
+        {
+            Ui.Box(38, y, w - 76, 21, Ui.Panel, Ui.Border);
+            _font.Center(label, mid, y + 5, Ui.Bright);
+            int step = _ui.Button(8, y, 28, 21, "<") ? -1 : _ui.Button(w - 36, y, 28, 21, ">") ? 1 : 0;
+            if (step != 0) Play("tap");
+            return step;
+        }
+    }
+
+    // ---- During the run ------------------------------------------------------------------------------------------
+
+    /// <summary>The friends: name, health and state, under the level and the bits. Returns where the next line can go.</summary>
+    private int DrawGroup(Simulation sim)
+    {
+        int y = 34;
+        foreach (PlayerState p in sim.Players)
+        {
+            if (p.Index == sim.Local) continue;
+            Color color = PlayerColors[p.Index];
+            _font.Draw(p.Name, 4, y, p.Away ? Ui.Soft : color);
+            float health = p.Downed ? p.Rescue / sim.Content.Coop.ReviveSeconds : p.Hp / (p.Monster.MaxHp + p.Stats["maxHp"]);
+            Bar(5, y + 11, 44, health, p.Downed ? Danger : new Color(100, 220, 100, 255));
+            string state = p.Away ? "stateAway" : p.Downed ? "stateDown" : "";
+            if (state != "") _font.Draw(_content.Text(state), Math.Max(54, 10 + GameFont.Width(p.Name)), y, p.Downed && !p.Away ? Danger : Ui.Soft);
+            y += 16;
+        }
+        return y;
+    }
+
+    /// <summary>What the group is waiting for, in the middle of the screen.</summary>
+    private void DrawWaiting(Simulation sim)
+    {
+        int mid = _view.Width / 2, y = _view.Height / 2 + 24;
+        void Panel(params string[] lines)
+        {
+            int height = lines.Length * 11 + 8;
+            Ui.Box(14, y, _view.Width - 28, height, Ui.Panel, Ui.Border);
+            for (int i = 0; i < lines.Length; i++) _font.Center(lines[i], mid, y + 5 + i * 11, i == 0 ? Ui.Gold : Ui.Bright);
+        }
+        if (_coop!.Silence > 1.2) { Panel(_content.Text("waitSignal"), $"{Math.Max(0, (int)(_content.Network.LostSeconds - _coop.Silence))} s"); return; }
+        if (_coop.Backlog > 150) { Panel(_content.Text("catchingUp"), $"{100L * _coop.Played / (_coop.Played + _coop.Backlog)}%"); return; }
+        if (sim.AnyDecision && !Choosing(sim))
+        {
+            PlayerState[] slow = [.. sim.Players.Where(p => p.Decision is not null && (p.Index != sim.Local || Choosing(sim)))];
+            if (slow.Length == 0) return;
+            float left = slow.Max(p => (p.Away || p.Idle ? sim.Content.Coop.IdleDecisionSeconds : sim.Content.Coop.DecisionSeconds) - p.DecisionAge);
+            Panel([_content.Text("waitChoice"), .. GameFont.Wrap(string.Join(", ", slow.Select(p => p.Name)), _view.Width - 40), $"{Math.Max(0, (int)MathF.Ceiling(left))} s"]);
+        }
+        else if (sim.Player.Downed) Panel(_content.Text("youFell"), _content.Text("youFellText"));
+    }
+
+    private void DrawTeamResult(Simulation sim, int y)
+    {
+        _font.Center(_content.Text("team"), _view.Width / 2, y, Ui.Soft);
+        foreach (PlayerState p in sim.Players)
+        {
+            y += 12;
+            _font.Draw(p.Name, 16, y, PlayerColors[p.Index]);
+            string score = $"{p.Kills} {_content.Text("killsShort")}  {(int)p.DamageBy.Values.Sum()}";
+            _font.Draw(score, _view.Width - 16 - GameFont.Width(score), y, Ui.Bright);
+        }
+    }
+}

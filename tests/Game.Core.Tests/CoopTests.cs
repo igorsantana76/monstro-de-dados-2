@@ -322,15 +322,15 @@ public sealed class CoopTests
         using Simulation sim = Pair();
         var still = new InputSnapshot[2];
         sim.Players[1].Hp = -50;
-        sim.Step(still);
+        sim.StepAll(still);
         Assert.True(sim.Players[1].Downed);
         Assert.Equal(Outcome.Running, sim.Outcome);
         sim.Players[1].Position = sim.Players[0].Position + new Vector2(5, 0);
-        for (int i = 0; i < 60 * (Data.Coop.ReviveSeconds + 1); i++) { sim.Players[0].Hp = 90; sim.Step(still); }
+        for (int i = 0; i < 60 * (Data.Coop.ReviveSeconds + 1); i++) { sim.Players[0].Hp = 90; sim.StepAll(still); }
         Assert.False(sim.Players[1].Downed);
         Assert.True(sim.Players[1].Hp > 0);
         sim.Players[0].Hp = sim.Players[1].Hp = -50;
-        sim.Step(still);
+        sim.StepAll(still);
         Assert.Equal(Outcome.Lost, sim.Outcome);
     }
 
@@ -340,13 +340,13 @@ public sealed class CoopTests
         using Simulation sim = Pair();
         var still = new InputSnapshot[2];
         Spawning(sim, sim.Players[0].Position, 40);
-        for (int i = 0; i < 30 && !sim.AnyDecision; i++) sim.Step(still);
+        for (int i = 0; i < 30 && !sim.AnyDecision; i++) sim.StepAll(still);
         Assert.All(sim.Players, p => Assert.NotNull(p.Decision));
         Assert.Equal(sim.Players[0].Level, sim.Players[1].Level);
         float time = sim.Time;
         sim.Use(0);
         sim.Choose(0);
-        sim.Step(still);
+        sim.StepAll(still);
         Assert.Equal(time, sim.Time); // the other one is still choosing
     }
 
@@ -368,7 +368,7 @@ public sealed class CoopTests
             {
                 foreach (PlayerState p in sim.Players) if (p.Decision is not null) { sim.Use(p.Index); sim.Choose(0); }
                 sim.Use(0);
-                sim.Step(still);
+                sim.StepAll(still);
             }
             Assert.True(sim.World.Size < 3000, $"{sim.World.Size}");
             Assert.True(sim.TotalTime > 20, $"map {map}: fell after {sim.TotalTime} s");
