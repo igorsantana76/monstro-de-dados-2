@@ -1,7 +1,9 @@
 // Connects the phones of a co-op room. The meeting service (PeerServer protocol) only passes the first messages along;
-// after that everything goes straight from one phone to the other over WebRTC.
+// after that everything goes straight from one phone to the other over WebRTC, or through a relay (relay.js) where no direct way opens.
 
-const prefix = 'monstro-de-dados-2-';
+import { idLength, RelayLine, Relays } from './relay.js';
+
+const prefix = 'monstro-de-dados-2-', hostTopic = 'host';
 const Kind = { open: 0, joined: 1, left: 2, data: 3, failed: 4, step: 5, path: 6 };
 let emit = () => {};
 let current = null; // the room being hosted or joined
@@ -95,10 +97,13 @@ class Signal {
     }
 }
 
-/** One direct connection with two channels: one that never loses anything and one that never waits. */
+/**
+ * One friend. The direct connection is tried first, with two channels: one that never loses anything and one that never waits.
+ * If it does not open in time, the line moves to a relay where both have already met.
+ */
 class Line {
     constructor(room, peer, remote, link, servers) {
-        Object.assign(this, { room, peer, remote, link, joined: false, over: false, early: [] });
+        Object.assign(this, { room, peer, remote, link, joined: false, over: false, early: [], ways: [], relay: null, startedAt: Date.now() });
         this.pc = new RTCPeerConnection({ iceServers: servers });
         // Both sides declare the channels with fixed numbers, so neither has to announce them.
         this.sure = this.pc.createDataChannel('sure', { negotiated: true, id: 0 });
@@ -108,142 +113,249 @@ class Line {
             channel.onmessage = event => { if (!this.over && event.data instanceof ArrayBuffer) emit(Kind.data, this.peer, new Uint8Array(event.data), ''); };
             channel.onopen = () => {
                 if (this.joined || this.over || this.sure.readyState !== 'open' || this.fast.readyState !== 'open') return;
-                this.joined = true;
-                clearTimeout(this.timer);
-                emit(Kind.joined, this.peer, null, '');
+                this.enter();
                 this.tellPath();
             };
-            channel.onclose = () => this.end();
+            channel.onclose = () => this.noDirect();
         }
-        this.pc.onicecandidate = event => { if (event.candidate) room.signal.send('CANDIDATE', remote, { candidate: event.candidate.toJSON(), type: 'data', connectionId: link }); };
-        this.pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(this.pc.connectionState)) this.end(); };
-        this.timer = setTimeout(() => { if (!this.joined) this.end(); }, 30000);
+        this.pc.onicecandidate = event => { if (event.candidate) room.tell('CANDIDATE', remote, { candidate: event.candidate.toJSON(), type: 'data', connectionId: link }); };
+        this.pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(this.pc.connectionState)) this.noDirect(); };
+        this.timer = setTimeout(() => { if (!this.joined) this.end(); }, 40000);
+        if (!room.isHost) this.patience = setTimeout(() => { this.impatient = true; this.tryRelay(); }, room.config.relayAfterSeconds * 1000);
     }
+    enter() {
+        if (this.joined) return;
+        this.joined = true;
+        clearTimeout(this.timer);
+        clearTimeout(this.patience);
+        emit(Kind.joined, this.peer, null, '');
+    }
+    /** The direct way is closed. Before anybody came in, a relay may still do. */
+    noDirect() {
+        if (this.relay || this.over) return;
+        if (this.joined) { this.end(); return; }
+        this.impatient = true;
+        this.tryRelay();
+    }
+    /** A guest moves to the first relay where the host answered. */
+    tryRelay() {
+        if (this.room.isHost || this.joined || this.over || this.relay || this.ways.length === 0) return;
+        this.useRelay(this.ways[0]);
+    }
+    useRelay(index) {
+        if (this.relay || this.over) return;
+        this.relay = new RelayLine(this.room.relays, index, this.remoteTopic, {
+            data: data => { if (!this.over) emit(Kind.data, this.peer, data, ''); },
+            lost: () => this.end(),
+        });
+        this.pc.close();
+        // The sign of life also tells the host that this line is in use, in case the first one is lost.
+        if (!this.room.isHost) {
+            const use = () => this.room.relays.note(index, this.remoteTopic, { type: 'USE', payload: { connectionId: this.link } });
+            use();
+            this.using = setInterval(use, 2000);
+        }
+        this.enter();
+        emit(Kind.path, this.peer, null, 'pathRelay');
+    }
+    get remoteTopic() { return this.room.isHost ? this.remote : hostTopic; }
     async tellPath() {
         // A better way may still win in the first seconds.
         for (const wait of [300, 4000]) {
             await new Promise(done => setTimeout(done, wait));
-            if (this.over) return;
+            if (this.over || this.relay) return;
             const path = await pathOf(this.pc).catch(() => '');
-            if (path && !this.over) emit(Kind.path, this.peer, null, path);
+            if (path && !this.over && !this.relay) emit(Kind.path, this.peer, null, path);
         }
     }
     async describe(sdp) {
+        // The same description comes by every way that works.
+        if (this.described || this.relay) return;
+        this.described = true;
         await this.pc.setRemoteDescription(sdp);
         for (const candidate of this.early.splice(0)) await this.pc.addIceCandidate(candidate).catch(() => {});
     }
     async candidate(candidate) {
+        if (this.relay) return;
         if (!this.pc.remoteDescription) this.early.push(candidate);
         else await this.pc.addIceCandidate(candidate).catch(() => {});
     }
     send(data, reliable) {
+        if (this.relay) { this.relay.send(data, reliable); return; }
         const channel = reliable ? this.sure : this.fast;
         if (channel.readyState !== 'open' || (!reliable && channel.bufferedAmount > 65536)) return;
         try { channel.send(data); } catch { /* closing */ }
     }
+    /** Stops the clocks and says goodbye where nobody would notice the silence. */
+    release() {
+        this.over = true;
+        for (const clock of [this.timer, this.patience]) clearTimeout(clock);
+        clearInterval(this.using);
+        this.room.lines.delete(this.peer);
+        if (this.relay) {
+            this.relay.close();
+            this.room.relays.note(this.relay.index, this.remoteTopic, { type: 'GONE', payload: { connectionId: this.link } });
+        }
+    }
     end(quiet) {
         if (this.over) return;
-        this.over = true;
-        clearTimeout(this.timer);
-        this.room.lines.delete(this.peer);
+        this.release();
         this.pc.close();
         if (!quiet && this.joined) emit(Kind.left, this.peer, null, '');
+    }
+}
+
+/** A room, hosted or joined, with every way to meet: the meeting service and all the relays, used at the same time. */
+class Room {
+    constructor(isHost, code, config) {
+        Object.assign(this, { isHost, code, config, target: prefix + code, lines: new Map(), servers: iceServers(config), expired: 0, expiredAt: 0 });
+        this.id = isHost ? this.target : random().padEnd(idLength, '0');
+        this.signal = new Signal(this.id, config, {
+            open: () => this.met(),
+            fail: reason => this.failed(reason),
+            message: message => { if (message.payload || message.type === 'EXPIRE') this.hear(message); },
+        });
+        this.relays = new Relays(config.relays, code, isHost ? hostTopic : this.id, {
+            open: index => {
+                this.met();
+                const line = this.lines.get(0);
+                if (!isHost && line && !line.joined) this.knock(index, line);
+            },
+            note: (index, src, message) => { if (message?.payload) this.hear({ ...message, src: isHost ? src : this.target }, index); },
+            data: (index, src, body) => {
+                for (const line of this.lines.values()) if (line.relay?.index === index && (!isHost || line.remote === src)) line.relay.take(body);
+            },
+        });
+    }
+    met() {
+        if (current !== this || !this.isHost || this.announced) return;
+        this.announced = true;
+        emit(Kind.open, 0, null, '');
+    }
+    failed(reason) {
+        if (reason === 'net_taken') { if (current === this) emit(Kind.failed, 0, null, reason); return; }
+        // The relays can introduce the phones too. Only without any of them is it over.
+        setTimeout(() => { if (current === this && !this.relays.alive) emit(Kind.failed, 0, null, reason); }, 8000);
+    }
+    tell(type, to, payload) {
+        this.signal.send(type, to, payload);
+        this.relays.note(-1, this.isHost ? to : hostTopic, { type, payload });
+    }
+    knock(index, line) { this.relays.note(index, hostTopic, { type: 'KNOCK', payload: { connectionId: line.link } }); }
+    async hear(message, way = -1) {
+        if (current !== this) return;
+        try { await (this.isHost ? this.hearGuest(message, way) : this.hearHost(message, way)); }
+        catch (error) { console.warn('co-op', error); }
+    }
+    /** The host's line to a guest, made at the first word from them, whatever way it came. */
+    async lineOf(src, link) {
+        const servers = await this.servers;
+        const known = [...this.lines.values()].find(l => l.remote === src && l.link === link);
+        if (known || current !== this) return known;
+        for (const old of [...this.lines.values()]) if (old.remote === src && !old.joined) old.end(true);
+        if (this.lines.size >= 8) return undefined;
+        const line = new Line(this, nextPeer++, src, link, servers);
+        this.lines.set(line.peer, line);
+        return line;
+    }
+    async hearGuest({ type, src, payload }, way) {
+        const link = payload?.connectionId;
+        if (typeof src !== 'string' || typeof link !== 'string') return;
+        if (type === 'OFFER' || type === 'KNOCK') {
+            const line = await this.lineOf(src, link);
+            if (!line) return;
+            if (type === 'KNOCK') { this.relays.note(way, src, { type: 'HERE', payload: { connectionId: link } }); return; }
+            if (line.described || line.relay) return;
+            await line.describe(payload.sdp);
+            await line.pc.setLocalDescription(await line.pc.createAnswer());
+            this.tell('ANSWER', src, { sdp: line.pc.localDescription.toJSON(), type: 'data', connectionId: link });
+            return;
+        }
+        if (type === 'CANDIDATE') { await (await this.lineOf(src, link))?.candidate(payload.candidate); return; }
+        const line = [...this.lines.values()].find(l => l.remote === src && l.link === link);
+        if (type === 'USE' && way >= 0) {
+            if (line) line.useRelay(way);
+            else this.relays.note(way, src, { type: 'GONE', payload: { connectionId: link } });
+        }
+        else if (type === 'GONE' && line?.relay) line.end();
+    }
+    async hearHost({ type, src, payload }, way) {
+        if (src !== this.target) return;
+        const line = this.lines.get(0);
+        if (type === 'EXPIRE') {
+            // Nobody answers by that code. During a run the host may still be coming back.
+            // Whoever opened it may be in another app, sending the code: ask again a few times.
+            if (this.answered || line?.joined || Date.now() - this.expiredAt < 1500) return;
+            this.expiredAt = Date.now();
+            if (++this.expired >= 5) { line?.end(true); emit(Kind.failed, 0, null, 'net_noRoom'); }
+            else setTimeout(() => { if (current === this && !this.answered) this.call(); }, 1500);
+            return;
+        }
+        if (!line || payload?.connectionId !== line.link) return;
+        if (type === 'CANDIDATE') { await line.candidate(payload.candidate); return; }
+        if (type === 'GONE') { if (line.relay) line.end(); return; }
+        if (type !== 'ANSWER' && type !== 'HERE') return;
+        if (!this.answered) { this.answered = true; emit(Kind.step, 0, null, 'linking'); }
+        if (type === 'ANSWER') await line.describe(payload.sdp);
+        else {
+            line.ways.push(way);
+            if (line.impatient) line.tryRelay();
+        }
+    }
+    /** A guest calls the host by every way at once. */
+    async call() {
+        this.lines.get(0)?.end(true);
+        this.answered = false;
+        const turn = this.turn = (this.turn ?? 0) + 1;
+        try {
+            const servers = await this.servers;
+            if (current !== this || this.turn !== turn) return;
+            const line = new Line(this, 0, this.target, `dc_${random()}`, servers);
+            this.lines.set(0, line);
+            this.knock(-1, line);
+            await line.pc.setLocalDescription(await line.pc.createOffer());
+            // The names and fields are those of the PeerJS library: the public service hangs up on anything else.
+            this.tell('OFFER', this.target, { sdp: line.pc.localDescription.toJSON(), type: 'data', connectionId: line.link, label: line.link, reliable: true, serialization: 'binary' });
+            // Whatever was said while a service was still connecting is lost there: a second round finds it ready.
+            for (const wait of [2500, 5000, 10000]) {
+                setTimeout(() => {
+                    if (line.over || line.joined) return;
+                    this.knock(-1, line);
+                    if (!line.described && line.pc.localDescription) {
+                        this.relays.note(-1, hostTopic, { type: 'OFFER', payload: { sdp: line.pc.localDescription.toJSON(), connectionId: line.link } });
+                    }
+                }, wait);
+            }
+        } catch (error) { console.warn('co-op', error); }
+    }
+    close() {
+        this.signal.close();
+        // Leaves time for a goodbye that was just sent.
+        for (const line of [...this.lines.values()]) {
+            line.release();
+            setTimeout(() => line.pc.close(), 400);
+        }
+        this.relays.close();
     }
 }
 
 function close() {
     const room = current;
     current = null;
-    if (!room) return;
-    room.signal.close();
-    // Leaves time for a goodbye that was just sent.
-    for (const line of [...room.lines.values()]) {
-        const { peer } = line;
-        room.lines.delete(peer);
-        line.over = true;
-        clearTimeout(line.timer);
-        setTimeout(() => line.pc.close(), 400);
-    }
+    room?.close();
 }
 
 function host(code, config) {
     close();
-    const room = current = { config, lines: new Map() };
-    room.signal = new Signal(prefix + code, config, {
-        open: () => { if (current === room && !room.announced) { room.announced = true; emit(Kind.open, 0, null, ''); } },
-        fail: reason => { if (current === room) emit(Kind.failed, 0, null, reason); },
-        message: async ({ type, src, payload }) => {
-            if (current !== room || !payload) return;
-            try {
-                if (type === 'OFFER') {
-                    const servers = await iceServers(config);
-                    if (current !== room || room.lines.size >= 8) return;
-                    const line = new Line(room, nextPeer++, src, payload.connectionId, servers);
-                    room.lines.set(line.peer, line);
-                    await line.describe(payload.sdp);
-                    await line.pc.setLocalDescription(await line.pc.createAnswer());
-                    room.signal.send('ANSWER', src, { sdp: line.pc.localDescription.toJSON(), type: 'data', connectionId: line.link });
-                } else if (type === 'CANDIDATE') {
-                    // The first ones may overtake the line that is being prepared for them.
-                    for (let wait = 0; wait < 20; wait++) {
-                        const line = [...room.lines.values()].find(l => l.remote === src && l.link === payload.connectionId);
-                        if (line) { await line.candidate(payload.candidate); return; }
-                        await new Promise(done => setTimeout(done, 100));
-                    }
-                }
-            } catch (error) { console.warn('co-op', error); }
-        },
-    });
+    current = new Room(true, code, config);
 }
 
 function join(code, config) {
-    const target = prefix + code;
-    let room = current;
-    if (room?.target !== target) {
+    if (!current || current.isHost || current.code !== code) {
         close();
-        room = current = { config, target, lines: new Map(), expired: 0, expiredAt: 0 };
-        room.signal = new Signal(random(), config, {
-            // The service was lost on the way in: what was sent may be lost too.
-            open: () => {
-                const again = room.entered;
-                room.entered = true;
-                if (again && current === room && !room.answered && !room.lines.get(0)?.joined) join(code, config);
-            },
-            fail: reason => { if (current === room) emit(Kind.failed, 0, null, reason); },
-            message: async ({ type, src, payload }) => {
-                if (current !== room || src !== target) return;
-                const line = room.lines.get(0);
-                if (type === 'EXPIRE') {
-                    // Nobody answers by that code. During a run the host may still be coming back.
-                    // Whoever opened it may be in another app, sending the code: ask again a few times.
-                    if (line?.joined || Date.now() - room.expiredAt < 1500) return;
-                    room.expiredAt = Date.now();
-                    if (++room.expired >= 5) { line?.end(true); emit(Kind.failed, 0, null, 'net_noRoom'); }
-                    else setTimeout(() => { if (current === room && !room.lines.get(0)?.joined) join(code, config); }, 1500);
-                    return;
-                }
-                if (!line || !payload || payload.connectionId !== line.link) return;
-                try {
-                    if (type === 'ANSWER') { room.answered = true; emit(Kind.step, 0, null, 'linking'); await line.describe(payload.sdp); }
-                    else if (type === 'CANDIDATE') await line.candidate(payload.candidate);
-                } catch (error) { console.warn('co-op', error); }
-            },
-        });
+        current = new Room(false, code, config);
     }
-    room.lines.get(0)?.end(true);
-    room.answered = false;
-    const turn = room.turn = (room.turn ?? 0) + 1;
-    (async () => {
-        try {
-            const servers = await iceServers(config);
-            if (current !== room || room.turn !== turn) return;
-            // The names and fields are those of the PeerJS library: the public service hangs up on anything else.
-            const line = new Line(room, 0, target, `dc_${random()}`, servers);
-            room.lines.set(0, line);
-            await line.pc.setLocalDescription(await line.pc.createOffer());
-            room.signal.send('OFFER', target, { sdp: line.pc.localDescription.toJSON(), type: 'data', connectionId: line.link, label: line.link, reliable: true, serialization: 'binary' });
-        } catch (error) { console.warn('co-op', error); }
-    })();
+    current.call();
 }
 
 /** @param {(kind: number, peer: number, data: Uint8Array | null, text: string) => void} deliver */

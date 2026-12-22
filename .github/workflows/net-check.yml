@@ -1,0 +1,19 @@
+# Checks that the public services used by the co-op still work, whenever its files change or by hand.
+name: Check the co-op services
+on:
+  push:
+    branches: [main]
+    paths: [content/network.json, src/Game.Web/wwwroot/net.js, src/Game.Web/wwwroot/relay.js, tools/net-check/**, .github/workflows/net-check.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/net-check/check.mjs
