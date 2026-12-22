@@ -29,7 +29,7 @@
   "arenaRadius": 92, // raio da arena de Quarentena
   "copierUses": 3, // usos de cada Copiadora
   "contactRarityPrice": 0.6, // Contato: preço extra por nível de raridade (0.6 = +60%)
-  "contactSectorPrice": 0.25, // Contato: preço extra por mapa (deserto = 1, núcleo = 2)
+  "contactSectorPrice": 0.25, // Contato: preço extra por mapa (segundo mapa = 1, terceiro = 2)
   "sandSpeed": 0.6, // velocidade na areia (0.6 = 60%)
   "iceGrip": 2.5, // aderência no gelo (menor = desliza mais)
   "fanPush": 42, // força do empurrão da ventoinha

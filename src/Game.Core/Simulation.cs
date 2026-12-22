@@ -53,6 +53,18 @@ public sealed partial class Simulation : IDisposable
     public int MapIndex { get; private set; }
     public int DifficultyIndex { get; }
     public MapDef Area => Content.Maps[MapIndex];
+    /// <summary>Who lives on this map, in the order of the file.</summary>
+    public NpcDef[] Residents
+    {
+        get
+        {
+            if (_residentsOf != Content) (_residents, _residentsOf) = ([.. Content.Npcs.Where(n => n.Map == Area.Id)], Content);
+            return _residents;
+        }
+    }
+
+    private NpcDef[] _residents = [];
+    private Content? _residentsOf;
     public DifficultyDef Difficulty => Content.Difficulties[DifficultyIndex];
     public float RunLength => Balance.RunSeconds;
     /// <summary>When the final swarm begins: at zero on the clock, or when the player stays after the boss.</summary>
@@ -74,6 +86,9 @@ public sealed partial class Simulation : IDisposable
     public List<Entity> Bosses { get; } = new(2);
     public int BossesLeft;
     public float FreezeAll;
+    /// <summary>The map event under way, and how long ago it began.</summary>
+    public EventDef? Event { get; set; }
+    public float EventAge { get; set; }
     public bool Idle { get => Player.Idle; set => Player.Idle = value; }
     public long StepCount { get; private set; }
     /// <summary>Damage dealt, by power or ult id, for the result screen.</summary>
@@ -113,7 +128,7 @@ public sealed partial class Simulation : IDisposable
             UploadCount = Scaled(World_.UploadCount), DownloadCount = Scaled(World_.DownloadCount), ZipCount = Scaled(World_.ZipCount),
             CacheCount = Scaled(World_.CacheCount),
         };
-        Map = new Map(Seed, world, Area, ObjectiveRequired);
+        Map = new Map(Seed, world, Area, ObjectiveRequired, Residents.Length);
         FormatStart = RunLength;
         ObjectiveTotal = ObjectiveRequired ? Map.Structures.Count(s => s.Kind is StructureKind.Node or StructureKind.Backup or StructureKind.Guardian) : 0;
         foreach (PlayerState p in Players)
@@ -240,6 +255,7 @@ public sealed partial class Simulation : IDisposable
         StepCount++;
         if (Formatting && !wasFormatting) Messages.Add("format");
         FreezeAll = MathF.Max(0, FreezeAll - StepSeconds);
+        EventSystem.Watch(this);
 
         Span<bool> casts = stackalloc bool[Players.Length];
         foreach (PlayerState p in Players)
@@ -265,6 +281,7 @@ public sealed partial class Simulation : IDisposable
         Commands.Playback(World);
         StructureSystem.Run(this);
         LevelSystem.Run(this);
+        EventSystem.Run(this);
         SpawnSystem.Run(this);
         Commands.Playback(World);
         EffectSystem.Run(this);
@@ -315,6 +332,7 @@ public sealed partial class Simulation : IDisposable
         Mix((uint)StepCount);
         Mix((uint)Rng.State);
         Mix((uint)(Rng.State >> 32));
+        Mix(BitConverter.SingleToUInt32Bits(EventAge));
         foreach (PlayerState p in Players)
         {
             Mix(BitConverter.SingleToUInt32Bits(p.Position.X));
@@ -441,6 +459,7 @@ public sealed partial class Simulation : IDisposable
             if (p.Decision is { LevelUp: true }) p.PendingLevels++;
             p.Decision = null;
         }
+        if (Event is { } running) Event = content.Events.FirstOrDefault(x => x.Id == running.Id);
         _bossAsked = false;
         MapIndex = Math.Min(MapIndex, content.Maps.Length - 1);
         Everyone(sim => sim.RecomputeStats());

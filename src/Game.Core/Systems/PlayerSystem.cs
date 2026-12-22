@@ -58,7 +58,7 @@ public static class PlayerSystem
 
         (int tx, int ty) = Map.TileOf(p.Position);
         Tile under = sim.Map[tx, ty];
-        Vector2 velocity = move * balance.PlayerSpeed * p.Stats.MoveSpeed * (p.Turbo > 0 ? sim.Drops.TurboSpeed : 1);
+        Vector2 velocity = move * balance.PlayerSpeed * p.Stats.MoveSpeed * (p.Turbo > 0 ? sim.Drops.TurboSpeed : 1) * (sim.Event?.PlayerSpeed ?? 1);
         if (under == Tile.Sand) velocity *= world.SandSpeed;
         if (p.RollTime > 0)
         {

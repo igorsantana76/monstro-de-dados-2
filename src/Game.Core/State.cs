@@ -87,12 +87,16 @@ public struct Zone
     public float Radius, Life, Tick, Damage, Pull;
     public int Owner;
     public ZoneKind Kind;
+    /// <summary>Strikes of a map event: what they do to enemies, and the fragments they leave.</summary>
+    public float EnemyDamage;
+    public int Gifts;
+    public bool Weather;
 }
 
 public readonly record struct Hit(Entity Target, float Damage, bool Freeze, bool Slow, string Source = "", int Owner = 0);
 
 public enum CardKind : byte { NewPower, PowerUp, Protocol, Heal, Bits, Evolve, Stat, Module, Mine, OpenZip, CallBoss, Leave,
-    LeaveWin, Stay, Pirate, Quarantine, Copy, Buy }
+    LeaveWin, Stay, Pirate, Quarantine, Copy, Buy, Npc }
 
 public sealed record Card(CardKind Kind, string Title, string Text, int Rarity = -1, string Id = "", float Value = 0);
 

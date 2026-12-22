@@ -73,14 +73,14 @@
   },
   {
     "id": "map2", // identificador usado pelo código; não mude
-    "name": "Vencer o Desafio do Deserto", // nome mostrado no jogo
+    "name": "Vencer o Desafio da Acrópole", // nome mostrado no jogo
     "type": "winMap", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
     "target": 2, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 200 // Chips pagos
   },
   {
     "id": "map3", // identificador usado pelo código; não mude
-    "name": "Vencer o Desafio do Núcleo", // nome mostrado no jogo
+    "name": "Vencer o Desafio da Órbita", // nome mostrado no jogo
     "type": "winMap", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
     "target": 3, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 300 // Chips pagos

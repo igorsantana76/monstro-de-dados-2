@@ -393,6 +393,7 @@ public sealed partial class GameApp
         if (Tool(_content.Text("restart"))) StartRun();
         if (Tool(_content.Text("cheatUlt"))) { sim.CheatUlt(); Back(); }
         if (Tool(_content.Text("cheatGoal"))) { sim.CheatObjective(); Back(); }
+        if (Tool(_content.Text("cheatEvent"))) { sim.CheatEvent(); Back(); }
         if (Tool(_content.Text("resume"), true)) Back();
     }
 }

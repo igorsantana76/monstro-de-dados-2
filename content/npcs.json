@@ -1,0 +1,167 @@
+// PERSONAGENS DOS MAPAS: quem mora em cada mapa, o que diz e o que oferece. Cada um ajuda uma vez por partida.
+// Preços: "bits" cobra Bits e "hp" cobra uma fração da vida atual (0.2 = 20%). Vale para a próxima partida.
+// "gives" é um atributo (como em upload.json) ou: heal (cura uma fração da vida), bits, module (um módulo) ou level (sobe níveis).
+[
+  {
+    "id": "musgo", // identificador usado pelo código; não mude
+    "map": "cabos", // mapa onde mora
+    "model": "npc_musgo", // modelo 3D
+    "name": "Musgo, o andarilho", // nome mostrado no jogo
+    "hello": "Psiu! Descansa aqui.", // o que diz quando você chega perto
+    "thanks": "Bons ventos, amigo!", // o que diz depois de ajudar
+    "offers": [ // até três ofertas
+      { "title": "Descansar na sombra", // título da carta 1
+        "text": "Recupera metade da vida", // explicação da carta 1
+        "gives": "heal", // o que dá
+        "value": 0.5, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0 }, // preço em vida
+      { "title": "Botas de vento", // título da carta 2
+        "text": "+10% de velocidade", // explicação da carta 2
+        "gives": "moveSpeed", // o que dá
+        "value": 0.1, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0 }, // preço em vida
+      { "title": "Mapa dos achados", // título da carta 3
+        "text": "+35% de coleta", // explicação da carta 3
+        "gives": "pickup", // o que dá
+        "value": 0.35, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0 } // preço em vida
+    ]
+  },
+  {
+    "id": "brasa", // identificador usado pelo código; não mude
+    "map": "cabos", // mapa onde mora
+    "model": "npc_brasa", // modelo 3D
+    "name": "Dona Brasa, cozinheira", // nome mostrado no jogo
+    "hello": "O caldeirão está quente!", // o que diz quando você chega perto
+    "thanks": "Volte sempre com fome!", // o que diz depois de ajudar
+    "offers": [ // até três ofertas
+      { "title": "Ensopado de raízes", // título da carta 1
+        "text": "+30 de vida máxima", // explicação da carta 1
+        "gives": "maxHp", // o que dá
+        "value": 30, // quanto dá
+        "bits": 20, // preço em Bits
+        "hp": 0 }, // preço em vida
+      { "title": "Espetinho picante", // título da carta 2
+        "text": "+12% de dano", // explicação da carta 2
+        "gives": "damage", // o que dá
+        "value": 0.12, // quanto dá
+        "bits": 20, // preço em Bits
+        "hp": 0 }, // preço em vida
+      { "title": "Provar de graça", // título da carta 3
+        "text": "Recupera 25% da vida", // explicação da carta 3
+        "gives": "heal", // o que dá
+        "value": 0.25, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0 } // preço em vida
+    ]
+  },
+  {
+    "id": "pitia", // identificador usado pelo código; não mude
+    "map": "deserto", // mapa onde mora
+    "model": "npc_pitia", // modelo 3D
+    "name": "Pítia-9, o oráculo", // nome mostrado no jogo
+    "hello": "Eu calculei sua vinda.", // o que diz quando você chega perto
+    "thanks": "O destino foi compilado.", // o que diz depois de ajudar
+    "offers": [ // até três ofertas
+      { "title": "Profecia da lâmina", // título da carta 1
+        "text": "+18% de dano. Custa 25% da vida atual", // explicação da carta 1
+        "gives": "damage", // o que dá
+        "value": 0.18, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0.25 }, // preço em vida
+      { "title": "Profecia da fortuna", // título da carta 2
+        "text": "+25% de sorte. Custa 25% da vida atual", // explicação da carta 2
+        "gives": "luck", // o que dá
+        "value": 0.25, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0.25 }, // preço em vida
+      { "title": "Bênção do néon", // título da carta 3
+        "text": "Recupera 30% da vida", // explicação da carta 3
+        "gives": "heal", // o que dá
+        "value": 0.3, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0 } // preço em vida
+    ]
+  },
+  {
+    "id": "ajax", // identificador usado pelo código; não mude
+    "map": "deserto", // mapa onde mora
+    "model": "npc_ajax", // modelo 3D
+    "name": "Sir Ajax, cavaleiro", // nome mostrado no jogo
+    "hello": "Alto! Mostre seu valor.", // o que diz quando você chega perto
+    "thanks": "Pela Acrópole!", // o que diz depois de ajudar
+    "offers": [ // até três ofertas
+      { "title": "Escudo de bronze", // título da carta 1
+        "text": "+12% de armadura", // explicação da carta 1
+        "gives": "armor", // o que dá
+        "value": 0.12, // quanto dá
+        "bits": 30, // preço em Bits
+        "hp": 0 }, // preço em vida
+      { "title": "Lança de fótons", // título da carta 2
+        "text": "+10% de crítico", // explicação da carta 2
+        "gives": "crit", // o que dá
+        "value": 0.1, // quanto dá
+        "bits": 30, // preço em Bits
+        "hp": 0 }, // preço em vida
+      { "title": "Treino do cavaleiro", // título da carta 3
+        "text": "Sobe um nível", // explicação da carta 3
+        "gives": "level", // o que dá
+        "value": 1, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0 } // preço em vida
+    ]
+  },
+  {
+    "id": "k7", // identificador usado pelo código; não mude
+    "map": "nucleo", // mapa onde mora
+    "model": "npc_k7", // modelo 3D
+    "name": "K-7, robô sucateiro", // nome mostrado no jogo
+    "hello": "Bip. Compro e vendo sucata.", // o que diz quando você chega perto
+    "thanks": "Bip bip! Negócio fechado.", // o que diz depois de ajudar
+    "offers": [ // até três ofertas
+      { "title": "Peça recuperada", // título da carta 1
+        "text": "Um módulo aleatório", // explicação da carta 1
+        "gives": "module", // o que dá
+        "value": 1, // quanto dá
+        "bits": 45, // preço em Bits
+        "hp": 0 }, // preço em vida
+      { "title": "Vender sucata", // título da carta 2
+        "text": "+40 Bits", // explicação da carta 2
+        "gives": "bits", // o que dá
+        "value": 40, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0 } // preço em vida
+    ]
+  },
+  {
+    "id": "nara", // identificador usado pelo código; não mude
+    "map": "nucleo", // mapa onde mora
+    "model": "npc_nara", // modelo 3D
+    "name": "Nara, última astronauta", // nome mostrado no jogo
+    "hello": "Alguém vivo? Aqui!", // o que diz quando você chega perto
+    "thanks": "Câmbio e obrigada.", // o que diz depois de ajudar
+    "offers": [ // até três ofertas
+      { "title": "Kit de emergência", // título da carta 1
+        "text": "Recupera 60% da vida", // explicação da carta 1
+        "gives": "heal", // o que dá
+        "value": 0.6, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0 }, // preço em vida
+      { "title": "Propulsor do traje", // título da carta 2
+        "text": "+12% de velocidade", // explicação da carta 2
+        "gives": "moveSpeed", // o que dá
+        "value": 0.12, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0 }, // preço em vida
+      { "title": "Bateria reserva", // título da carta 3
+        "text": "+10% vel. de ataque", // explicação da carta 3
+        "gives": "attackSpeed", // o que dá
+        "value": 0.1, // quanto dá
+        "bits": 0, // preço em Bits
+        "hp": 0 } // preço em vida
+    ]
+  }
+]

@@ -2,7 +2,7 @@
 // {0} é trocado por um número ou nome.
 {
   "title": "MONSTRO DE DADOS 2", // texto "title"
-  "subtitle": "Três mundos corrompidos", // frase abaixo do título na tela inicial
+  "subtitle": "Campos, ruínas e estrelas", // frase abaixo do título na tela inicial
   "play": "Jogar", // texto "play"
   "choose": "Escolha seu monstro", // texto "choose"
   "seed": "Seed", // texto "seed"
@@ -166,8 +166,8 @@
   "ultReady": "Ult liberada!", // texto "ultReady"
   "ultUp": "Ult subiu de grau!", // texto "ultUp"
   "guardian": "Guardião à vista!", // texto "guardian"
-  "backup": "Backup recuperado", // texto "backup"
-  "node": "Nó restaurado", // texto "node"
+  "backup": "Relíquia recuperada", // texto "backup"
+  "node": "Marco religado", // texto "node"
   "stolen": "Bits roubados!", // texto "stolen"
   "music": "Música", // texto "music"
   "shake": "Tremor de tela", // texto "shake"
@@ -234,6 +234,9 @@
   "ultName": "Ult", // texto "ultName"
   "cheatUlt": "Ult +1", // texto "cheatUlt"
   "cheatGoal": "Objetivo", // texto "cheatGoal"
+  "cheatEvent": "Evento", // texto "cheatEvent"
+  "file_npcs": "Personagens", // texto "file_npcs"
+  "file_events": "Eventos", // texto "file_events"
   "ultCast": "Ult!", // texto "ultCast"
   "file_coop": "Co-op", // texto do co-op "file_coop"
   "file_network": "Rede", // texto do co-op "file_network"

@@ -17,6 +17,16 @@ public sealed partial class Simulation
         Player.UltCooldown = 0;
     }
 
+    /// <summary>Starts the next event of this map, one after the other.</summary>
+    public void CheatEvent()
+    {
+        EventDef[] here = [.. Content.Events.Where(e => e.Map == Area.Id)];
+        if (here.Length > 0) EventSystem.Begin(this, here[(Array.FindIndex(here, e => e.Id == _lastEvent) + 1) % here.Length]);
+        _lastEvent = Event?.Id ?? "";
+    }
+
+    private string _lastEvent = "";
+
     public void CheatObjective() => ObjectiveDone = ObjectiveTotal;
 
     public void CheatBits(int amount) => Player.Bits += amount;
