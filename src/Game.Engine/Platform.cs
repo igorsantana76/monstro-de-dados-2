@@ -21,6 +21,22 @@ public class Platform
     /// <summary>Whether the game covers the whole screen now. A browser may refuse, or leave it on its own.</summary>
     public virtual bool Fullscreen { get => false; set { } }
 
+    /// <summary>Whether the game wants the mouse for turning the camera.</summary>
+    public bool WantsMouse { get; private set; }
+
+    /// <summary>Whether the pointer is hidden and held now. A browser may refuse until the next click.</summary>
+    public virtual bool MouseHeld => false;
+
+    /// <summary>Called every frame.</summary>
+    public void HoldMouse(bool on)
+    {
+        if (on == WantsMouse) return;
+        WantsMouse = on;
+        OnHoldMouse(on);
+    }
+
+    protected virtual void OnHoldMouse(bool on) { }
+
     /// <summary>How to reach other players; null where the host does not allow it.</summary>
     public virtual ITransport? Transport => null;
 

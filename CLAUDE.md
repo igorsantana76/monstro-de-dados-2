@@ -49,6 +49,7 @@ Modern retro: low-poly 3D bodies with pixel-art textures, seen through a low-res
   Poses change every `animationStep` (66 ms, asked for by Igor): each one is sampled from smooth curves with clips blended, then held.
   Places, turns, camera and particles are interpolated at every drawn frame and never held.
 - Every enemy must be recognizable by its shape. Enemy shots, player shots and pickups use separate color families.
+- Two cameras: from above and behind the hero (`Chase.cs`, decision 35). Everything must look right from both, so check scenery and effects in each (`--chase 90` on desktop).
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
 

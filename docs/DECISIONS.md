@@ -133,7 +133,17 @@ dynamic resolution, and Gráficos opens from the pause with the run in sight beh
 the changes made in Ajustes, as a file or as text to copy, because claude.ai pages may block downloads. A text is checked whole and shown before it replaces
 anything, can be undone, and never brings the device's co-op number along. The last monster, map, difficulty and mode are now saved too.
 
-**35. Every way to connect at once (2026-12-22).** Igor's first real test, on mobile data, failed. The public PeerServer closes the line of anybody whose
+**35. Third person (2026-12-22).** Asked for by Igor, in the manner of Megabonk, without touching the view from above. `Chase.cs` holds it: a low camera behind the hero.
+- Only the drawing and the meaning of the stick change. `Steer` turns the stick to a world direction before the input enters the run, so both views play the same
+  simulation and may meet in one co-op room (a test compares the checksums).
+- A finger on the right half turns the camera. With one thumb it comes round by itself towards where the hero goes. On a PC the mouse is held (pointer lock) while
+  the run is played and let go for cards and menus; its buttons roll and cast. Where a page refuses that, dragging and the arrow keys turn it.
+- Fog hides everything at `chaseFogEnd`, a little past where enemies appear, so they do not pop up. Walls between the camera and the hero are seen through, and
+  what the camera is inside of is not drawn. Enemies near and out of sight get a mark on the edge.
+- The outline pass allows for the floor getting deeper from pixel to pixel at a low angle, and ends with the fog.
+- New scenery must look right from both: whatever is drawn needs all its sides, and a tile must cover its floor.
+
+**36. Every way to connect at once (2026-12-22).** Igor's first real test, on mobile data, failed. The public PeerServer closes the line of anybody whose
 messages lack the fields of the PeerJS library, which a local server did not show; and the PeerJS relays no longer exist. Replaces the relay part of 25.
 - The browser tries the local network, the internet and a TURN relay (Open Relay, public secret) together and keeps the shortest way.
 - Asked for by Igor: a list of further relays, all tried at once. `relay.js` speaks MQTT over secure WebSocket to the brokers in `relays`. They also

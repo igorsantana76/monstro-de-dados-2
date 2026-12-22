@@ -39,6 +39,12 @@ public static partial class Host
     [JSImport("globalThis.gameText.show")]
     internal static partial void ShowText(string title, string text);
 
+    [JSImport("globalThis.gameMouse.hold")]
+    internal static partial void HoldPointer(bool on);
+
+    [JSImport("globalThis.gameMouse.isHeld")]
+    internal static partial bool IsMouseHeld();
+
     [JSImport("globalThis.gameFile.save")]
     internal static partial void SaveTextFile(string name, string text);
 
@@ -117,6 +123,8 @@ public static partial class Host
             Pending = done;
             AskText(title, current);
         }
+        public override bool MouseHeld => IsMouseHeld();
+        protected override void OnHoldMouse(bool on) => HoldPointer(on);
         public override bool HasFiles => true;
         public override void SaveFile(string name, string text) => SaveTextFile(name, text);
         public override void OpenFile(Action<string> done)
@@ -169,6 +177,19 @@ public static partial class Host
     [JSExport]
     internal static void Pointer(int phase, double x, double y, double milliseconds, int id) =>
         s_app?.Pointer(phase, (float)x, (float)y, milliseconds / 1000, id);
+
+    /// <summary>Whether a click here may hide the pointer and hand the mouse to the camera.</summary>
+    [JSExport]
+    internal static bool TakesMouse(double x, double y) => s_app?.TakesMouse((float)x, (float)y) ?? false;
+
+    [JSExport]
+    internal static void MouseTurn(double x, double y) => s_app?.MouseTurn((float)x, (float)y);
+
+    [JSExport]
+    internal static void MouseClick(bool left) => s_app?.MouseClick(left);
+
+    [JSExport]
+    internal static void MouseLost() => s_app?.MouseLost();
 
     [JSExport]
     internal static void StartAudio() => s_app?.StartAudio();

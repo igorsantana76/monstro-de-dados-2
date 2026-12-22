@@ -137,7 +137,8 @@ uniform sampler2D uDepth;
 uniform sampler2D uGlow;
 uniform vec2 uTexel;
 uniform vec4 uTuning;  // outline, outline depth, glow, colour steps
-uniform vec4 uRange;   // near, far, vignette
+uniform vec2 uFade;    // depths where outlines start to go and are gone, with the fog
+uniform vec4 uRange;   // near, far, vignette, how fast the floor itself gets deeper
 float deep(vec2 at)
 {
     float z = texture2D(uDepth, at).r * 2.0 - 1.0;
@@ -149,9 +150,10 @@ void main()
     vec3 color = c.rgb;
     if (uTuning.x > 0.0)
     {
+        float here = deep(fragTexCoord);
         float gap = max(max(deep(fragTexCoord + vec2(uTexel.x, 0.0)), deep(fragTexCoord - vec2(uTexel.x, 0.0))),
-            max(deep(fragTexCoord + vec2(0.0, uTexel.y)), deep(fragTexCoord - vec2(0.0, uTexel.y)))) - deep(fragTexCoord);
-        if (gap > uTuning.y) color *= 1.0 - uTuning.x * (1.0 - c.a);
+            max(deep(fragTexCoord + vec2(0.0, uTexel.y)), deep(fragTexCoord - vec2(0.0, uTexel.y)))) - here;
+        if (gap > uTuning.y + uRange.w * here * here) color *= 1.0 - uTuning.x * (1.0 - c.a) * clamp((uFade.y - here) / (uFade.y - uFade.x), 0.0, 1.0);
     }
     if (uTuning.z > 0.0) color += texture2D(uGlow, fragTexCoord).rgb * uTuning.z;
     vec2 off = fragTexCoord - 0.5;

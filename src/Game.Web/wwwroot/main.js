@@ -85,6 +85,25 @@ globalThis.gameText = {
     show: (title, text) => { boxText.rows = 12; openBox(title, text, 'Copiar'); boxText.dataset.mode = 'show'; },
 };
 
+/**
+ * The mouse that turns the camera in third person, hidden and held by the page. The first time a browser asks for a click;
+ * after the game itself lets it go, for cards or a menu, it may take it back alone. Touch screens never get here.
+ */
+let mouseWanted = false, mouseUsed = false;
+const mouseHeld = () => document.pointerLockElement === canvas;
+async function takeMouse() {
+    try { await canvas.requestPointerLock(); } catch { /* refused: dragging and the arrow keys turn the camera */ }
+    if (mouseHeld() && !mouseWanted) document.exitPointerLock();
+}
+globalThis.gameMouse = {
+    isHeld: mouseHeld,
+    hold: on => {
+        mouseWanted = on;
+        if (!on && mouseHeld()) document.exitPointerLock();
+        else if (on && mouseUsed) takeMouse();
+    },
+};
+
 let picked = () => {}; // set once the game runs
 // Kept on the page: a loose one can be thrown away before the person has picked a file. No filter, since some phones grey out .json files.
 const fileInput = document.createElement('input');
@@ -221,10 +240,16 @@ async function start() {
         host.Pointer(phase, (event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio, event.timeStamp, event.pointerId);
     };
     canvas.addEventListener('pointerdown', event => {
+        if (mouseHeld()) return;
         if (event.button > 0) return;
         fingers.add(event.pointerId);
         canvas.setPointerCapture(event.pointerId);
         send(0, event);
+        // Last, because holding the mouse ends the capture. Until it is held, the same click drags the camera.
+        if (event.pointerType === 'mouse' && canvas.requestPointerLock) {
+            const bounds = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+            if (host.TakesMouse((event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio)) takeMouse();
+        }
     });
     canvas.addEventListener('pointermove', event => { if (fingers.has(event.pointerId)) send(1, event); });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
@@ -232,6 +257,15 @@ async function start() {
             if (fingers.delete(event.pointerId)) send(2, event);
         });
     }
+    // While held, a mouse has no place: only movement and buttons.
+    document.addEventListener('mousemove', event => { if (mouseHeld()) host.MouseTurn(event.movementX, event.movementY); });
+    document.addEventListener('mousedown', event => { if (mouseHeld() && event.button !== 1) host.MouseClick(event.button === 0); });
+    document.addEventListener('pointerlockchange', () => {
+        for (const id of fingers) host.Pointer(2, 0, 0, performance.now(), id); // the click that started it is over
+        fingers.clear();
+        if (mouseHeld()) mouseUsed = true;
+        else if (mouseWanted) { mouseUsed = false; host.MouseLost(); } // Esc
+    });
     // The game must know it uses these events before the first touch.
     host.Pointer(2, 0, 0, 0, -1);
 
