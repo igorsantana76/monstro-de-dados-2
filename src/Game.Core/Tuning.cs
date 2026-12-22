@@ -319,8 +319,11 @@ public sealed record Graphics(
 
 /// <summary>Light and colours of one map, as "#rrggbb".</summary>
 public sealed record ThemeDef(string Id, string Sun, float SunPower, string Sky, string Ground, float AmbientPower, string Fog,
-    float SunAngle, float SunHeight, string Motes)
+    float SunAngle, float SunHeight, string Motes, string Air, string SkyTop, string Patch, string Path, float PathWidth, float Clouds, float Lamps,
+    float Wind, float Tufts, string Panel, string Border)
 {
+    public static readonly string[] Airs = ["day", "dusk", "space"];
+
     public static (float R, float G, float B) Color(string hex) =>
         hex.Length == 7 && hex[0] == '#' && int.TryParse(hex.AsSpan(1), System.Globalization.NumberStyles.HexNumber, null, out int v)
             ? ((v >> 16 & 255) / 255f, (v >> 8 & 255) / 255f, (v & 255) / 255f)

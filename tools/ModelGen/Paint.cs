@@ -22,8 +22,8 @@ internal static class Ramps
         ["peach"] = [0x9A5A4AFF, 0xC47E60FF, 0xE6A67EFF, 0xF8C8A0FF, 0xFFE4C4FF],
         ["dune"] = [0x6C4428FF, 0x946236FF, 0xB88448FF, 0xD8A862FF, 0xF4D08CFF],
         ["ruin"] = [0x4C3430FF, 0x6C4C40FF, 0x906C54FF, 0xB4906CFF, 0xD8B88CFF],
-        ["meadow"] = [0x4E9A34FF, 0x66B03CFF, 0x80C648FF, 0x9AD858FF, 0xC0EC78FF],
-        ["leaf"] = [0x2C7038FF, 0x3E9040FF, 0x5CB048FF, 0x86CC54FF, 0xBCE670FF],
+        ["meadow"] = [0x4E7440FF, 0x6B9148FF, 0x8DB054FF, 0xB2CB69FF, 0xDCE596FF],
+        ["leaf"] = [0x2E6248FF, 0x43844CFF, 0x66A552FF, 0x94C260FF, 0xC8E07EFF],
         ["autumn"] = [0xB0482CFF, 0xDC6C30FF, 0xF4943CFF, 0xFFBC54FF, 0xFFE088FF],
         ["blossom"] = [0xB05088FF, 0xD878A8FF, 0xF4A0C4FF, 0xFFC4DCFF, 0xFFE8F0FF],
         ["bark"] = [0x54382CFF, 0x74503AFF, 0x966C4AFF, 0xB88C60FF, 0xD8B484FF],
@@ -172,9 +172,16 @@ internal sealed class Sheet
                     }
                     case "leaf":
                     {
-                        // Clumps of leaves, each lit from above.
-                        int row = y / 3, cell = (x + row % 2 * 2) / 4;
-                        level = 0.34f + Hash(cell, row, 31) * 0.34f + (y % 3 == 0 ? 0.24f : y % 3 == 2 ? -0.14f : 0) + n * 0.12f;
+                        // Round clumps of leaves of any size, each lit from above. They repeat every 48 pixels.
+                        const int cell = 6, cells = 8;
+                        float best = 9, lift = 0, shade = 0;
+                        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
+                        {
+                            int cx = x / cell + i, cy = y / cell + j, hx = (cx + cells) % cells, hy = (cy + cells) % cells;
+                            float dx = (x - (cx + 0.15f + Hash(hx, hy, 31) * 0.7f) * cell) / cell, dy = (y - (cy + 0.15f + Hash(hx, hy, 32) * 0.7f) * cell) / cell, d = dx * dx + dy * dy;
+                            if (d < best) (best, lift, shade) = (d, -dy - dx * 0.3f, Hash(hx, hy, 33));
+                        }
+                        level = 0.46f + shade * 0.16f + lift * 0.55f - best * 0.25f + n * 0.1f;
                         break;
                     }
                     case "grass": level = 0.56f + n * 0.1f + (Hash(x, y / 2, 41) > 0.86f ? 0.17f : Hash(x, y / 2, 42) > 0.88f ? -0.14f : 0); break;

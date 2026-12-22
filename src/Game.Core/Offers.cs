@@ -320,7 +320,7 @@ public static class Offers
         switch (o.Gives)
         {
             case "heal": p.Hp = MathF.Min(sim.MaxHp, p.Hp + sim.MaxHp * o.Value); break;
-            case "bits": p.Bits += (int)o.Value; break;
+            case "coins": p.Bits += (int)o.Value; break;
             case "level": p.Xp += (int)(sim.XpNeeded(p.Level) * o.Value); break;
             case "module": sim.Decision = new Decision(sim.Content.Text("zipGot"), [ModuleCard(sim, [])]); break;
             default: sim.Bonus.Add(o.Gives, o.Value); break;

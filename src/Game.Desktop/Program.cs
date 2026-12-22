@@ -27,6 +27,9 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
         app.AutoStart(int.Parse(monster, CultureInfo.InvariantCulture), idle: true,
             int.Parse(Option("--map", "0"), CultureInfo.InvariantCulture), int.Parse(Option("--difficulty", "0"), CultureInfo.InvariantCulture));
         app.FastForward(float.Parse(Option("--ahead", "0"), CultureInfo.InvariantCulture));
+        // --at Npc stands next to the first one; --event stars begins that event.
+        if (Option("--at", "") is { Length: > 0 } kind) app.Visit(kind);
+        if (Option("--event", "") is { Length: > 0 } id) app.StartEvent(id);
     }
     // --show name,name [--action walk --yaw 0.5 --cell 40] lines up models; --open Shop opens a menu.
     if (Option("--show", "") is { Length: > 0 } models)

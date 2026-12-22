@@ -1,6 +1,6 @@
 // PERSONAGENS DOS MAPAS: quem mora em cada mapa, o que diz e o que oferece. Cada um ajuda uma vez por partida.
 // Preços: "bits" cobra Bits e "hp" cobra uma fração da vida atual (0.2 = 20%). Vale para a próxima partida.
-// "gives" é um atributo (como em upload.json) ou: heal (cura uma fração da vida), bits, module (um módulo) ou level (sobe níveis).
+// "gives" é um atributo (como em upload.json) ou: heal (cura uma fração da vida), coins (Bits), module (um módulo) ou level (sobe níveis).
 [
   {
     "id": "musgo", // identificador usado pelo código; não mude
@@ -130,7 +130,7 @@
         "hp": 0 }, // preço em vida
       { "title": "Vender sucata", // título da carta 2
         "text": "+40 Bits", // explicação da carta 2
-        "gives": "bits", // o que dá
+        "gives": "coins", // o que dá
         "value": 40, // quanto dá
         "bits": 0, // preço em Bits
         "hp": 0 } // preço em vida

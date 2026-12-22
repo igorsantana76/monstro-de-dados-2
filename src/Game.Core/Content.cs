@@ -74,7 +74,7 @@ public sealed class Content
     public static readonly string[] BossAttacks = ["ring", "charge", "strikes", "summon", "spiral", "cross"];
     public static readonly string[] UltKinds = ["meteor", "storm", "blizzard", "singularity", "swarm"];
     public static readonly string[] Objectives = ["charge", "collect", "hunt"];
-    public static readonly string[] Gifts = ["heal", "bits", "module", "level"];
+    public static readonly string[] Gifts = ["heal", "coins", "module", "level"];
     public static readonly string[] EventLooks = ["storm", "stars", "judgement", "gods", "debris", "gravity"];
     public static readonly string[] MissionTypes = ["kills", "level", "win", "winMonster", "winMap"];
     public static readonly string[] EnemyBehaviors = ["chase", "explode", "split", "shoot", "popup", "charger", "thief", "rage", "zombie", "boss"];
@@ -191,7 +191,8 @@ public sealed class Content
             Check(q.Pixels >= 50_000 && q.Shadows is 0 or (>= 128 and <= 4096) && q.Lights is >= 0 and <= 6
                 && q.Particles is >= 0 and <= 4000 && q.Details is >= 0 and <= 2, $"quality.json: {q.Id}");
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
-        foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes]) ThemeDef.Color(colour);
+        foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border]) ThemeDef.Color(colour);
+        foreach (ThemeDef t in Themes) Check(ThemeDef.Airs.Contains(t.Air), $"themes.json {t.Id}: unknown air '{t.Air}'");
 
         Check(Coop.DecisionSeconds > 0 && Coop.IdleDecisionSeconds >= 0 && Coop.ReviveSeconds > 0 && Coop.ReviveRadius > 0
             && Coop.ReviveHealth is > 0 and <= 1 && Coop.TowersPerPlayer is >= 0 and <= 1 && Coop.XpPerPlayer >= 0, "coop.json: values");

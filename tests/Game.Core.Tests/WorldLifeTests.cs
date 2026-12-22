@@ -42,7 +42,7 @@ public class WorldLifeTests
                 Assert.Equal(npc.Offers.Length + 1, sim.Decision!.Cards.Length);
                 sim.Choose(i);
                 Assert.True(place.Used);
-                Assert.Equal(100 - offer.Bits + (offer.Gives == "bits" ? (int)offer.Value : 0), sim.Player.Bits);
+                Assert.Equal(100 - offer.Bits + (offer.Gives == "coins" ? (int)offer.Value : 0), sim.Player.Bits);
                 if (Stats.Exists(offer.Gives)) Assert.Equal(stat + offer.Value, sim.Bonus[offer.Gives], 0.001f);
                 if (offer.Hp > 0) Assert.Equal(50 * (1 - offer.Hp), sim.Player.Hp, 0.1f);
                 if (offer.Gives == "module") Assert.Equal(CardKind.Module, sim.Decision!.Cards[0].Kind);
