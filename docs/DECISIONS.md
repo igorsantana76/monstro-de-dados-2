@@ -168,3 +168,9 @@ space station. The ids of the maps did not change, so saves still work. Replaces
 strikes everybody under it, enemies too, and one that helps. They are rules, so they live in `Game.Core`, follow the seed and are in the `Checksum`.
 People are placed last on the map, so that a known seed keeps its layout. The autopilot's win rates stayed about the same.
 Animals, birds, petals and rain are only drawing. `--at Npc` and `--event storm` on the desktop show them for checks.
+
+**39. Icons (2026-12-22).** Asked for by Igor: a 16-bit icon for every upgrade, weapon, offer, item, character and challenge.
+- `tools/IconGen` draws them from shapes: few tones per material, light from the top left, a dark line around each part. Monsters, people and bosses are
+  portraits taken from their 3D bodies and brought down to 24x24 and 15-bit colour, so they always match the game; run it again after changing a body.
+- "Challenge" was read as missions, difficulties and objectives; maps got icons too.
+- The pause shows what the hero carries as a grid of icons, and a touch on one tells what it is. Messages wait while cards are open.

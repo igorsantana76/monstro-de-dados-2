@@ -8,6 +8,7 @@ public sealed class ScreenProbe
 {
     public List<(Rectangle Area, string Label)> Touch { get; } = [];
     public List<(string Text, Vector2 At)> Text { get; } = [];
+    public List<(Rectangle Area, string Name)> Icons { get; } = [];
     /// <summary>The panel, as a picture.</summary>
     public Texture2D Panel { get; internal set; }
     /// <summary>The 3D scene, as a picture.</summary>
@@ -19,5 +20,5 @@ public sealed class ScreenProbe
     /// <summary>Leaves the 3D scene out, which is slow without a graphics card.</summary>
     public bool FlatOnly { get; init; } = true;
 
-    internal void Clear() { Touch.Clear(); Text.Clear(); }
+    internal void Clear() { Touch.Clear(); Text.Clear(); Icons.Clear(); }
 }

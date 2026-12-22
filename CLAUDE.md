@@ -14,6 +14,7 @@ dotnet run --project src/Game.Desktop              # play on desktop
 dotnet test tests/Game.Core.Tests                  # unit tests
 dotnet test tests/Game.Screen.Tests                # every screen on 12 window sizes, both ways up; needs a screen (xvfb-run -a on a server)
 dotnet run --project tools/ModelGen                # regenerate 3D models, textures and animations
+dotnet run --project tools/IconGen                 # regenerate the icons, after ModelGen (portraits come from its bodies)
 dotnet run --project tools/SpriteGen               # regenerate the panel sprites and sound
 dotnet publish src/Game.Web -c Release             # web build, about a minute
 npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serve it
@@ -51,6 +52,8 @@ Modern retro: low-poly 3D bodies with pixel-art textures, seen through a low-res
 - Every enemy must be recognizable by its shape. Enemy shots, player shots and pickups use separate color families.
 - Two cameras: from above and behind the hero (`Chase.cs`, decision 35). Everything must look right from both, so check scenery and effects in each (`--chase 90` on desktop).
 - Each map is a world of its own (decision 37): its light, sky and panel colours are in `content/themes.json`, its place in `Landscape.cs`. Keep the scenes light and clear, never dark.
+- Everything to choose has a 24x24 icon in a 16-bit style (`Icons.cs`, decision 39): named by group and content id, such as `power_saw`. Draw it at 24 virtual
+  pixels. New content without one shows a question mark, and a test names it.
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
 
@@ -67,7 +70,7 @@ tests/
   Game.Screen.Tests/   Plays the real game in a hidden window: layout, touch, rotation, graphics
 content/           JSON: monsters, enemies, weapons, upgrades, waves, strings
 assets/            Generated models, textures, panel sprites and audio
-tools/             ModelGen (models, textures, clips) and SpriteGen (panel, sound)
+tools/             ModelGen (models, textures, clips), IconGen (icons) and SpriteGen (panel, sound)
 docs/DECISIONS.md  One short entry per architectural decision
 ```
 
@@ -82,7 +85,7 @@ Rules:
 - Use a uniform spatial grid for collision and target search. No all-pairs loops.
 - Avoid allocations in the per-frame path. Pool projectiles, particles and damage numbers.
 - The floor is a chunked tile array, not entities.
-- Adding an enemy, weapon or upgrade that reuses existing behaviors must require only JSON and a model in `tools/ModelGen`.
+- Adding an enemy, weapon or upgrade that reuses existing behaviors must require only JSON, a model in `tools/ModelGen` and an icon in `tools/IconGen`.
 
 Co-op (up to 4 players, decisions 24-26):
 

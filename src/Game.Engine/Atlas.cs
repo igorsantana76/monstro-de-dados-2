@@ -36,6 +36,12 @@ public sealed class Atlas : IDisposable
     public SpriteInfo Get(string name) =>
         _sprites.TryGetValue(name, out SpriteInfo? sprite) ? sprite : throw new KeyNotFoundException($"atlas has no sprite '{name}'");
 
+    public SpriteInfo? Find(string name) => _sprites.GetValueOrDefault(name);
+
+    /// <summary>Draws the first frame as a square of this side.</summary>
+    public void DrawSized(SpriteInfo sprite, int x, int y, int side, Color tint) =>
+        Raylib.DrawTexturePro(_texture, new Rectangle(sprite.X, sprite.Y, sprite.W, sprite.H), new Rectangle(x, y, side, side), System.Numerics.Vector2.Zero, 0, tint);
+
     /// <summary>Draws with the top-left corner on a whole virtual pixel.</summary>
     public void Draw(SpriteInfo sprite, int frame, int x, int y, bool flipX = false) =>
         Draw(sprite, frame, x, y, Color.White, flipX);

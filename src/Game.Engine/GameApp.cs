@@ -357,6 +357,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.UnloadRenderTexture(_target);
         _stage.Dispose();
         _atlas.Dispose();
+        _icons.Dispose();
         _font.Dispose();
         LeaveRoom();
         _sim?.Dispose();

@@ -43,16 +43,17 @@ public sealed partial class GameApp
             DrawCentered(_stickKnob, 0, pad.Stick);
         }
 
-        Button(pad.Roll, _content.Text("roll"), p.RollCooldown <= 0, p.RollCooldown / sim.Balance.RollCooldown, Ui.Bright);
+        Button(pad.Roll, "roll", "", p.RollCooldown <= 0, p.RollCooldown / sim.Balance.RollCooldown, Ui.Bright);
         bool locked = p.UltRank == 0;
-        string label = locked ? $"{_content.Text("level")}{(sim.Balance.UltLevels.Length > 0 ? sim.Balance.UltLevels[0] : 0)}" : _content.Text("ult");
-        Button(pad.Ult, label, UltSystem.Ready(sim), locked ? 1 : p.UltCooldown / sim.Ult.Cooldown, Ui.Gold);
+        string label = locked ? $"{_content.Text("level")}{(sim.Balance.UltLevels.Length > 0 ? sim.Balance.UltLevels[0] : 0)}" : "";
+        Button(pad.Ult, "ult_" + sim.Ult.Id, label, UltSystem.Ready(sim), locked ? 1 : p.UltCooldown / sim.Ult.Cooldown, Ui.Gold);
         for (int i = 0; i < p.UltRank; i++) Pixel(pad.Ult + new Vector2((i - (p.UltRank - 1) / 2f) * 6, -21), Ui.Gold, 3);
 
-        void Button(Vector2 at, string text, bool ready, float waiting, Color color)
+        void Button(Vector2 at, string icon, string text, bool ready, float waiting, Color color)
         {
             DrawCentered(_button, ready && (int)(_now * 3) % 2 == 0 ? 1 : 0, at);
-            _font.Center(text, (int)at.X, (int)at.Y - 5, ready ? color : Ui.Soft);
+            Icon(icon, (int)at.X - IconSize / 2, (int)at.Y - IconSize / 2, ready ? Color.White : Dim);
+            if (text != "") _font.Center(text, (int)at.X, (int)at.Y - 5, Color.White);
             if (!ready) Bar((int)at.X - 10, (int)at.Y + 8, 20, 1 - waiting, color);
         }
     }
@@ -86,12 +87,16 @@ public sealed partial class GameApp
         {
             if (!sim.World.IsAlive(entity)) continue;
             ref Enemy boss = ref sim.World.Get<Enemy>(entity);
-            Heading(_content.Enemies[boss.Type].Name, w / 2, y, Danger);
-            int length = Math.Min(w - 32, 220);
-            Bar((w - length) / 2, y + 13, length, boss.Hp / boss.MaxHp, Danger);
-            y += 19;
+            // The face on the left, the name and the life beside it.
+            int length = Math.Min(w - 64, 220), from = (w - length) / 2;
+            Heading(_content.Enemies[boss.Type].Name, w / 2, y + 3, Danger);
+            Bar(from, y + 18, length, boss.Hp / boss.MaxHp, Danger);
+            IconSlot("body_" + _content.Enemies[boss.Type].Sprite, from - SlotSize - 2, y - 3, Danger);
+            y += 30;
         }
-        if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
+        // A message waits until the cards are gone: they need the room.
+        if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
+        else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
         if (!_moved && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
         {
             Heading(_content.Text("hint"), w / 2, _view.Height * 2 / 3 - 23, Ui.Bright);
