@@ -36,8 +36,9 @@ public sealed unsafe class Stage : IDisposable
 
     public ModelLibrary Models => _library;
     public Texture2D Image => _finished.Texture;
-    /// <summary>Screen pixels per scene pixel.</summary>
-    public int Pixel { get; private set; } = 1;
+    /// <summary>Size of the scene for each 100 pixels of the window.</summary>
+    public int Percent { get; private set; } = 100;
+    private int _most = int.MaxValue; // the largest percentage this device could draw
     public (int Width, int Height) Size => (_scene.Texture.Width, _scene.Texture.Height);
     public int Triangles { get; private set; }
     public Vector3 Right { get; private set; }
@@ -59,35 +60,48 @@ public sealed unsafe class Stage : IDisposable
 
     // ---- Filling the frame ---------------------------------------------------------------------------------------
 
-    public void Begin(in PixelViewport viewport, QualityDef quality, int pixel)
+    public void Begin(in PixelViewport viewport, QualityDef quality, int percent)
     {
         _viewport = viewport;
         Fog = true;
         foreach (MeshBatch batch in _library.Batches) batch.Clear();
         _lights = 0;
-        Pixel = pixel;
-        int w = (viewport.Width * viewport.Scale + Pixel - 1) / Pixel, h = (viewport.Height * viewport.Scale + Pixel - 1) / Pixel;
+        Percent = Math.Min(percent, _most);
+        int w = (viewport.Width * viewport.Scale * Percent + 99) / 100, h = (viewport.Height * viewport.Scale * Percent + 99) / 100;
         if (_scene.Id != 0 && _scene.Texture.Width == w && _scene.Texture.Height == h) { MatchShadow(quality); return; }
         foreach (RenderTexture2D old in (RenderTexture2D[])[_scene, _finished, _glowA, _glowB]) Drop(old);
         _scene = Target(w, h);
+        if (_scene.Id == 0)
+        {
+            if (Percent <= 100) throw new InvalidOperationException("this device cannot draw the 3D scene to a texture");
+            _most = 100; // more pixels than this device allows in one picture
+            _finished = _glowA = _glowB = default;
+            Begin(viewport, quality, percent);
+            return;
+        }
         _finished = Raylib.LoadRenderTexture(w, h);
         _glowA = Raylib.LoadRenderTexture(Math.Max(1, w / 4), Math.Max(1, h / 4));
         _glowB = Raylib.LoadRenderTexture(Math.Max(1, w / 4), Math.Max(1, h / 4));
-        Raylib.SetTextureFilter(_finished.Texture, TextureFilter.Point);
+        // Whole steps keep every scene pixel square and sharp; the others would come out uneven.
+        Raylib.SetTextureFilter(_finished.Texture, Percent is 75 or > 100 ? TextureFilter.Bilinear : TextureFilter.Point);
         Raylib.SetTextureFilter(_glowA.Texture, TextureFilter.Bilinear);
         Raylib.SetTextureFilter(_glowB.Texture, TextureFilter.Bilinear);
         MatchShadow(quality);
     }
 
+    private int _shadowSize;
+
     private void MatchShadow(QualityDef quality)
     {
         int size = Math.Max(16, quality.Shadows); // without shadows, an empty map
-        if (_shadowMap.Id != 0 && _shadowMap.Texture.Width == size) return;
+        if (_shadowMap.Id != 0 && _shadowSize == size) return;
+        _shadowSize = size;
         Drop(_shadowMap);
         _shadowMap = Target(size, size);
+        if (_shadowMap.Id == 0) _shadowMap = Target(1024, 1024);
     }
 
-    /// <summary>A colour target whose depth can be read back by a shader.</summary>
+    /// <summary>A colour target whose depth can be read back by a shader. Its Id is 0 when the device cannot make it.</summary>
     private static RenderTexture2D Target(int w, int h)
     {
         uint id = Rlgl.LoadFramebuffer();
@@ -95,8 +109,14 @@ public sealed unsafe class Stage : IDisposable
         Rlgl.EnableFramebuffer(id);
         Rlgl.FramebufferAttach(id, color, FramebufferAttachType.ColorChannel0, FramebufferAttachTextureType.Texture2D, 0);
         Rlgl.FramebufferAttach(id, depth, FramebufferAttachType.Depth, FramebufferAttachTextureType.Texture2D, 0);
-        if (!Rlgl.FramebufferComplete(id)) throw new InvalidOperationException("this device cannot draw the 3D scene to a texture");
+        bool complete = color != 0 && depth != 0 && Rlgl.FramebufferComplete(id);
         Rlgl.DisableFramebuffer();
+        if (!complete)
+        {
+            if (color != 0) Rlgl.UnloadTexture(color);
+            Rlgl.UnloadFramebuffer(id);
+            return default;
+        }
         var target = new RenderTexture2D
         {
             Id = id,

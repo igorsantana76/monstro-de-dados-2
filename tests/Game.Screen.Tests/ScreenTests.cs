@@ -16,6 +16,8 @@ public sealed class ScreenTests(GameWindow window)
     public static TheoryData<int, int> Sizes() => Data(Tall.Concat(Wide));
     public static TheoryData<int, int> OneOfEach() => Data([(720, 1280), (1080, 2340), (2340, 1080), (1920, 950)]);
 
+    public static TheoryData<int, int> BothWays() => Data([(360, 640), (640, 400)]);
+
     private static TheoryData<int, int> Data(IEnumerable<(int, int)> sizes)
     {
         var data = new TheoryData<int, int>();
@@ -28,7 +30,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Frames();
         Assert.Equal(Wide.Contains((width, height)), p.View.Wide);
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Graphics, Scene.Online, Scene.Tune])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -123,18 +125,42 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.App.Open("Graphics");
         p.Frames(2);
-        var seen = new HashSet<string>();
-        for (int i = 0; i < 5; i++)
+        foreach ((string option, string[] values) in new[]
         {
-            Fits(p);
-            string label = p.Seen.Touch.Single(t => t.Label.StartsWith("Resolução 3D", StringComparison.Ordinal)).Label;
-            Assert.True(seen.Add(label), $"{label} twice");
-            p.Tap("Resolução 3D");
+            ("Resolução 3D", new[] { "25%", "50%", "75%", "100%", "200%" }),
+            ("Meta de FPS", ["desligado", "30", "40", "60"]),
+        })
+        {
+            var seen = new HashSet<string>();
+            for (int i = 0; i < values.Length; i++)
+            {
+                Fits(p);
+                seen.Add(p.Seen.Touch.Single(t => t.Label.StartsWith(option, StringComparison.Ordinal)).Label);
+                p.Tap(option);
+            }
+            Assert.Equal(values.Select(v => $"{option}: {v}").Order(), seen.Order());
         }
-        Assert.Contains("Resolução 3D: 100%", seen);
-        Assert.Contains("Resolução 3D: 25%", seen);
-        Assert.Contains(seen, s => s.Contains("auto"));
     });
+
+    [Theory, MemberData(nameof(Sizes))]
+    public void TheFrameRateFitsInEveryCorner(int width, int height)
+    {
+        for (int corner = 1; corner <= 4; corner++)
+            foreach (string debug in (string[])["false", "true"])
+                window.Play(width, height, p =>
+                {
+                    StartRun(p);
+                    p.Frames(40);
+                    (string text, Vector2 at) = p.Seen.Text.Single(t => t.Text.EndsWith(" FPS", StringComparison.Ordinal));
+                    Assert.Equal(corner is 1 or 3, at.X < p.View.Width / 2f);
+                    Assert.Equal(corner <= 2, at.Y < p.View.Height / 2f);
+                    Fits(p);
+                    var area = new Rectangle(at.X, at.Y + 1, GameFont.Width(text), 8);
+                    foreach ((Rectangle button, string label) in p.Seen.Touch) Assert.False(Raylib.CheckCollisionRecs(area, button), $"corner {corner}: over \"{label}\"");
+                    GamepadLayout pad = p.Seen.Gamepad!.Value;
+                    Assert.False(Raylib.CheckCollisionCircleRec(pad.Roll, pad.ButtonRadius, area) || Raylib.CheckCollisionCircleRec(pad.Ult, pad.ButtonRadius, area), $"corner {corner}: over a control");
+                }, $$"""{"version":1,"fpsCorner":{{corner}},"debug":{{debug}}}""");
+    }
 
     [Theory, MemberData(nameof(OneOfEach))]
     public void EveryQualityDraws(int width, int height) => window.Play(width, height, p =>
@@ -142,6 +168,7 @@ public sealed class ScreenTests(GameWindow window)
         p.App.Probe = new ScreenProbe { FlatOnly = false };
         p.App.Open("Graphics");
         p.Frames(2);
+        for (int i = 0; i < 5; i++) { p.Tap("Resolução 3D"); ButtonsShow(p); }
         var seen = new List<string>();
         for (int i = 0; i < 6; i++)
         {
@@ -150,8 +177,7 @@ public sealed class ScreenTests(GameWindow window)
             seen.Add(p.Seen.Touch[0].Label);
             ButtonsShow(p);
         }
-        Assert.Equal(["Baixa", "Média", "Alta", "Ultra", "Máxima"], seen.Take(5).Select(s => s["Qualidade: ".Length..]));
-        Assert.StartsWith("Qualidade: auto", seen[5]);
+        Assert.Equal(["Ultra", "Máxima", "Baixa", "Média", "Alta", "Ultra"], seen.Select(s => s["Qualidade: ".Length..]));
         // Each part can be changed alone, and choosing a quality brings them all back.
         p.Tap("Qualidade");
         foreach (string part in (string[])["Sombras", "Luzes", "Brilho", "Contorno", "Partículas", "Enfeites"])
@@ -164,6 +190,129 @@ public sealed class ScreenTests(GameWindow window)
         p.Tap("Voltar");
         Assert.Equal(Scene.Options, p.Seen.Scene);
     });
+
+    /// <summary>Every option of the graphics changes the picture of the run, not only the menus.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    public void EveryGraphicsOptionReachesTheRun(int width, int height)
+    {
+        (Color[] Pixels, int Width) Picture(string options)
+        {
+            (Color[], int) result = default;
+            window.Play(width, height, p =>
+            {
+                p.App.AutoStart(0, idle: true);
+                p.App.FastForward(40);
+                p.App.Probe = new ScreenProbe { FlatOnly = false };
+                p.Frames(8);
+                Assert.Equal(Scene.Play, p.Seen.Scene);
+                result = Pixels(p.Seen.World);
+            }, $$"""{"version":1,"quality":4{{options}}}""");
+            return result;
+        }
+        (Color[] usual, int side) = Picture("");
+        Assert.Equal(width, side);
+        Assert.Equal(usual, Picture("").Pixels); // the same run gives the same picture
+        foreach (int percent in SceneScale.Steps) Assert.InRange(Picture($",\"resolution\":{percent}").Width, width * percent / 100, width * percent / 100 + 1);
+        foreach (string change in (string[])["shadows\":0", "lights\":0", "glow\":0", "outline\":0", "particles\":0", "details\":0"])
+            Assert.True(!usual.SequenceEqual(Picture($",\"looks\":{{\"{change}}}").Pixels), $"{change} changes nothing in the run");
+        for (int quality = 1; quality <= 5; quality++)
+            if (quality != 4) Assert.True(!usual.SequenceEqual(Picture($",\"quality\":{quality}").Pixels), $"quality {quality} changes nothing in the run");
+    }
+
+    [Theory, MemberData(nameof(BothWays))]
+    public void GraphicsCanBeChangedDuringARun(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.Probe = new ScreenProbe { FlatOnly = false };
+        StartRun(p);
+        Assert.Equal(width, p.Seen.World.Width); // full resolution unless the person says otherwise
+        Vector2 hero = p.App.Hero!.Value;
+        p.Tap("II");
+        Fits(p);
+        p.Tap("Gráficos");
+        Fits(p);
+        Color[] before = Pixels(p.Seen.World).Pixels;
+        p.Tap("Contorno");
+        Assert.NotEqual(before, Pixels(p.Seen.World).Pixels); // seen at once, behind the options
+        p.Tap("Resolução 3D");
+        p.Tap("Resolução 3D");
+        Assert.Contains("Resolução 3D: 25%", p.Seen.Touch.Select(t => t.Label));
+        p.Tap("Voltar");
+        Assert.Equal(Scene.Pause, p.Seen.Scene);
+        p.Tap("Continuar");
+        p.Frames(200);
+        Assert.Equal(Scene.Play, p.Seen.Scene);
+        Assert.InRange(p.Seen.World.Width, width / 4, width / 4 + 1);
+        Assert.Equal(hero, p.App.Hero);
+    });
+
+    [Theory, MemberData(nameof(OneOfEach))]
+    public void ASuggestionChangesNothingUntilAccepted(int width, int height) => window.Play(width, height, p =>
+    {
+        string[] Chosen() => [.. p.Seen.Touch.Take(10).Select(t => t.Label)];
+        p.App.Open("Graphics");
+        p.Frames(2);
+        p.Tap("Qualidade");
+        p.Tap("Qualidade");
+        p.Tap("Qualidade"); // Baixa
+        string[] mine = Chosen();
+        Assert.Contains("Qualidade: Baixa", mine);
+        foreach (string reply in (string[])["Não", "Usar"])
+        {
+            p.Tap("Ver gráficos sugeridos");
+            Fits(p);
+            p.Frames(600);
+            Fits(p);
+            Assert.Equal(mine, Chosen());
+            p.Tap(reply);
+            Fits(p);
+            Assert.Equal(reply == "Não", mine.SequenceEqual(Chosen()));
+        }
+        Assert.Contains("Qualidade: Máxima", Chosen()); // this test machine never misses a frame
+    });
+
+    [Theory, MemberData(nameof(Sizes))]
+    public void TheSaveGoesOutAndComesBack(int width, int height)
+    {
+        string kept = "";
+        window.Play(width, height, p =>
+        {
+            p.App.Open("Save");
+            p.Frames(2);
+            p.Tap("Copiar como texto");
+            kept = p.Platform.Text;
+        }, """{"version":1,"chips":4321,"fpsCorner":2,"missions":["a"],"deviceId":5}""");
+        window.Play(width, height, p =>
+        {
+            void Paste(string text) { p.Platform.Text = text; p.Tap("Abrir arquivo"); Fits(p); }
+            p.App.Open("Save");
+            p.Frames(2);
+            Fits(p);
+            Paste(kept[..^9]);
+            Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Não é um", StringComparison.Ordinal));
+            Assert.Contains("\"chips\":7", p.Save.Text);
+            Paste(kept);
+            p.Tap("Cancelar");
+            Assert.Contains("\"chips\":7", p.Save.Text);
+            Paste(kept);
+            p.Tap("Carregar");
+            Fits(p);
+            Assert.Contains("\"chips\":4321", p.Save.Text);
+            Assert.Contains("\"fpsCorner\":2", p.Save.Text);
+            Assert.Contains("\"deviceId\":9", p.Save.Text); // still this device
+            p.Tap("Desfazer");
+            Fits(p);
+            Assert.Contains("\"chips\":7", p.Save.Text);
+        }, """{"version":1,"chips":7,"deviceId":9}""");
+    }
+
+    private static (Color[] Pixels, int Width) Pixels(Texture2D texture)
+    {
+        Image picture = Raylib.LoadImageFromTexture(texture);
+        var pixels = new Color[picture.Width * picture.Height];
+        for (int i = 0; i < pixels.Length; i++) pixels[i] = Raylib.GetImageColor(picture, i % picture.Width, i / picture.Width);
+        Raylib.UnloadImage(picture);
+        return (pixels, texture.Width);
+    }
 
     /// <summary>The 3D scene really draws, at every scale and both ways up.</summary>
     [Theory, MemberData(nameof(OneOfEach))]

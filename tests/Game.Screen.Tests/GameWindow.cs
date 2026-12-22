@@ -46,8 +46,10 @@ public sealed class GameWindow : IDisposable
     /// <summary>Runs a test on a fresh game with a window of this size, in physical pixels.</summary>
     public void Play(int width, int height, Action<Player> test, string? save = null) => Do(() =>
     {
-        using var app = new GameApp(1, new MemorySave(save), new TestPlatform()) { PretendSize = (width, height), Probe = new ScreenProbe() };
-        test(new Player(app));
+        var store = new MemorySave(save);
+        var platform = new TestPlatform();
+        using var app = new GameApp(1, store, platform) { PretendSize = (width, height), Probe = new ScreenProbe() };
+        test(new Player(app, store, platform));
     });
 
     public void Dispose()
@@ -57,39 +59,47 @@ public sealed class GameWindow : IDisposable
         _thread.Join();
         _work.Dispose();
     }
+}
 
-    private sealed class MemorySave(string? text) : ISaveStore
-    {
-        public string? Load() => text;
-        public void Save(string value) => text = value;
-    }
+public sealed class MemorySave(string? text) : ISaveStore
+{
+    public string? Text => text;
+    public string? Load() => text;
+    public void Save(string value) => text = value;
+}
 
-    /// <summary>Offers everything a browser offers, so every button is on the screen.</summary>
-    private sealed class TestPlatform : Platform
-    {
-        public override bool HasFullscreen => true;
-        public override bool Fullscreen { get; set; }
-        public override bool HasText => true;
-        public override ITransport? Transport { get; } = new Nobody();
-    }
+/// <summary>Offers everything a browser offers, so every button is on the screen.</summary>
+public sealed class TestPlatform : Platform
+{
+    /// <summary>What was shown to be copied, and what the next file holds.</summary>
+    public string Text { get; set; } = "";
+    public override bool HasFullscreen => true;
+    public override bool Fullscreen { get; set; }
+    public override bool HasText => true;
+    public override void Show(string title, string text) => Text = text;
+    public override bool HasFiles => true;
+    public override void OpenFile(Action<string> done) => done(Text);
+    public override ITransport? Transport { get; } = new Nobody();
+}
 
-    /// <summary>A network where no one ever answers.</summary>
-    private sealed class Nobody : ITransport
-    {
-        public void Host(string room, Core.Network network) { }
-        public void Join(string room, Core.Network network) { }
-        public void Send(int peer, byte[] data, bool reliable) { }
-        public void Drop(int peer) { }
-        public void Close() { }
-        public bool Poll(out NetEvent e) { e = default; return false; }
-    }
+/// <summary>A network where no one ever answers.</summary>
+internal sealed class Nobody : ITransport
+{
+    public void Host(string room, Core.Network network) { }
+    public void Join(string room, Core.Network network) { }
+    public void Send(int peer, byte[] data, bool reliable) { }
+    public void Drop(int peer) { }
+    public void Close() { }
+    public bool Poll(out NetEvent e) { e = default; return false; }
 }
 
 /// <summary>Someone in front of the game: sees what is drawn and touches the screen.</summary>
-public sealed class Player(GameApp app)
+public sealed class Player(GameApp app, MemorySave save, TestPlatform platform)
 {
     private double _now = 10;
     public GameApp App => app;
+    public MemorySave Save => save;
+    public TestPlatform Platform => platform;
     public ScreenProbe Seen => app.Probe!;
     public PixelViewport View => Seen.View;
 

@@ -200,6 +200,19 @@ public sealed class ContentStore
         return hash;
     }
 
+    /// <summary>Replaces every change. Null, with everything as it was, when the content does not load with the new ones.</summary>
+    public Content? TryImport(string changes)
+    {
+        string before = Export();
+        Import(changes);
+        try { return Load(); }
+        catch (Exception) // whatever is wrong in someone's file, the changes in use must survive it
+        {
+            Import(before);
+            return null;
+        }
+    }
+
     public void Import(string? text)
     {
         _changes.Clear();

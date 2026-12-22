@@ -85,6 +85,33 @@ globalThis.gameText = {
     show: (title, text) => { boxText.rows = 12; openBox(title, text, 'Copiar'); boxText.dataset.mode = 'show'; },
 };
 
+let picked = () => {}; // set once the game runs
+// Kept on the page: a loose one can be thrown away before the person has picked a file. No filter, since some phones grey out .json files.
+const fileInput = document.createElement('input');
+fileInput.type = 'file';
+fileInput.hidden = true;
+document.body.append(fileInput);
+fileInput.onchange = async () => {
+    const file = fileInput.files[0];
+    // An empty text is an invalid one, and the game says so.
+    if (file) picked(file.size < 4e6 ? await file.text().catch(() => '') : '');
+};
+globalThis.gameFile = {
+    save: (name, text) => {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+        link.download = name;
+        document.body.append(link); // Firefox ignores a link outside the page
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    },
+    open: () => {
+        fileInput.value = ''; // the same file may be picked twice
+        fileInput.click();
+    },
+};
+
 /**
  * Full screen, and a screen that does not turn itself off. Only the game's own button turns the first on.
  * The second has its own API, but a page inside another page may be refused it; a playing video stream does the same.
@@ -158,6 +185,7 @@ async function start() {
         } catch { /* the built-in copy is used */ }
     }));
 
+    picked = text => host.Answer(text);
     boxCancel.onclick = () => { box.hidden = true; };
     boxOk.onclick = () => {
         if (boxText.dataset.mode === 'ask') {
@@ -172,6 +200,9 @@ async function start() {
     startNet((kind, peer, data, text) => host.Deliver(kind, peer, data ?? new Uint8Array(0), text));
     host.Start(...physicalSize(), crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, matchMedia('(pointer: coarse)').matches);
     loading.hidden = true;
+
+    // Asks the browser not to throw the save away when the device is short of space. Only where that opens no question.
+    if (navigator.userAgentData) navigator.storage?.persist?.().catch(() => {});
 
     // Audio must open inside the gesture handler itself, or Safari keeps it silent.
     const unlock = () => {

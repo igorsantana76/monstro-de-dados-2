@@ -110,10 +110,7 @@ used. `index.html` has the no-cache tags and also asks the server for the curren
 
 **30. Graphics quality (2026-12-22).** Asked for by Igor: the game was heavy on a PC. A maximised browser on a 1080p screen drew the scene at full
 resolution, 3.5 times the pixels of the full screen, because the scene scale was rounded to a whole number. Now `content/quality.json` has five levels
-(Baixa to Máxima) and Opções > Gráficos changes each part alone. Two automatic parts never act on the same slow frame:
-- `QualityPilot` works in the menus. It draws each frame several times, the work of twice the refresh rate, and keeps the best level that holds the pace
-  (a browser cannot show more than the refresh rate, and cannot time the GPU). During a run it only steps down, when fewer pixels no longer help.
-- `SceneScale` works in the run. It raises or lowers the scene's pixels to hold 30, 60 or 120 frames per second, never above what the screen shows.
+(Baixa to Máxima) and Opções > Gráficos changes each part alone. The automatic quality of the first version is gone, see 33.
 
 **31. Screen tests (2026-12-22).** `tests/Game.Screen.Tests` plays the real game in a hidden window at 12 sizes, both ways up, through `GameApp.PretendSize`
 and `ScreenProbe`. It found boxes that vanished after a resize: raylib's render textures keep their depth in a renderbuffer, and freeing it as a texture
@@ -122,3 +119,16 @@ erased another texture with the same number.
 **32. Harder on every level (2026-12-22).** Asked for by Igor. Enemies hit harder and last longer, more each minute, with more elites and tougher bosses;
 the number of enemies did not change. Runs won by the autopilot (75 per level, all maps and monsters): Normal 76% -> 59%, Desafio 69% -> 36%,
 Hardcore 64% -> 20%. Early deaths (first minute) come mostly from the autopilot. How it feels to a person is for Igor to say.
+
+**33. The person's graphics are never overruled (2026-12-22).** Asked for by Igor: the automatic parts of 30 lowered the picture during the run, so an option
+seemed to work in the menus only, and the pause screen had no way to the options. Now the game starts at Alta, 100% of the window, unlimited frame rate and no
+dynamic resolution, and Gráficos opens from the pause with the run in sight behind it.
+- The scene is 25, 50, 75, 100 or 200% of the window. 75% and 200% are filtered when put on the screen, because their pixels would come out uneven.
+- "Meta de FPS" is off by default. With 30, 40, 60 or 120, never above what the screen shows, `SceneScale` goes down to hold it, not under 25%, and back up
+  to the chosen size.
+- "Ver gráficos sugeridos" runs `QualityPilot`: it draws each frame several times, the work of twice the refresh rate (a browser cannot show more than the
+  refresh rate, and cannot time the GPU), and offers the best level that holds the pace. Nothing changes until it is accepted.
+
+**34. The save can leave the device (2026-12-22).** Asked for by Igor. Opções > Salvar e carregar writes one JSON text (`Backup`) with options, progress and
+the changes made in Ajustes, as a file or as text to copy, because claude.ai pages may block downloads. A text is checked whole and shown before it replaces
+anything, can be undone, and never brings the device's co-op number along. The last monster, map, difficulty and mode are now saved too.

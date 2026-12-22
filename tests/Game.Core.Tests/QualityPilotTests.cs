@@ -5,12 +5,12 @@ namespace Game.Core.Tests;
 public sealed class QualityPilotTests
 {
     /// <summary>A machine that takes <paramref name="cost"/>[level] seconds to draw a frame once, on a screen with vertical sync.</summary>
-    private static void Run(QualityPilot pilot, float[] cost, float seconds, bool menu = true, int refresh = 60, bool exhausted = true)
+    private static void Run(QualityPilot pilot, float[] cost, float seconds, int refresh = 60)
     {
         for (float t = 0; t < seconds;)
         {
             float frame = MathF.Max(1f / refresh, cost[pilot.Level] * pilot.Load);
-            pilot.Update(menu, refresh, refresh, exhausted, frame);
+            pilot.Update(refresh, refresh, frame);
             t += frame;
         }
     }
@@ -24,31 +24,24 @@ public sealed class QualityPilotTests
     {
         float[] cost = [.. Enumerable.Range(1, 5).Select(i => i * unit / 1000)];
         var pilot = new QualityPilot(5);
+        pilot.Start();
         Run(pilot, cost, 60);
-        Assert.True(pilot.Settled);
+        Assert.False(pilot.Testing);
         Assert.Equal(1, pilot.Load);
-        Assert.Equal(level, pilot.Level);
+        Assert.Equal(level, pilot.Found);
         if (level > 0) Assert.True(cost[level] * 2 <= 1 / 60f * 1.09f);
     }
 
     [Fact]
-    public void ARunIsNeverTested()
+    public void NothingIsTestedUntilAsked()
     {
         var pilot = new QualityPilot(5);
-        for (int i = 0; i < 60 * 30; i++) { pilot.Update(false, 60, 60, true, 1 / 60f); Assert.Equal(1, pilot.Load); }
-        Assert.Equal(1, pilot.Level);
-    }
-
-    [Fact]
-    public void ASlowRunLowersTheQualityOnlyAfterTheSceneSizeCannotHelp()
-    {
-        float[] cost = [0.01f, 0.03f, 0.04f, 0.05f, 0.06f];
-        var pilot = new QualityPilot(5);
-        pilot.Resume(3);
-        Run(pilot, cost, 30, menu: false, exhausted: false);
-        Assert.Equal(3, pilot.Level);
-        Run(pilot, cost, 60, menu: false);
-        Assert.Equal(0, pilot.Level);
+        for (int i = 0; i < 60 * 30; i++) { pilot.Update(60, 60, 1 / 20f); Assert.Equal(1, pilot.Load); }
+        Assert.Null(pilot.Found);
+        pilot.Start();
+        Run(pilot, [1, 1, 1, 1, 1], 1);
+        pilot.Cancel();
+        Assert.Equal((false, null, 1), (pilot.Testing, pilot.Found, pilot.Load));
     }
 
     [Theory]

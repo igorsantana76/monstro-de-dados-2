@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Graphics, Tune, Tools, MapSelect, Online, Room }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Save, Graphics, Tune, Tools, MapSelect, Online, Room }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -40,7 +40,7 @@ public sealed partial class GameApp : IDisposable
     private float _shake, _delta;
     private ThemeDef _theme = null!;
     private readonly ISaveStore _store;
-    private readonly Profile _profile;
+    private Profile _profile;
     private bool _banning, _confirmReset;
 
     /// <summary>Requires an open raylib window.</summary>
@@ -51,7 +51,7 @@ public sealed partial class GameApp : IDisposable
         _profile = Profile.Parse(store.Load());
         _seed = seed % 1_000_000;
         OpenContent();
-        _debug = _profile.Debug || _platform.DebugByDefault;
+        UseProfile();
         _atlas = new Atlas("assets/sprites/atlas.json");
         _font = new GameFont("assets/fonts/ShareTechMono-Regular.ttf");
         _ui = new Ui(_font);
@@ -142,7 +142,7 @@ public sealed partial class GameApp : IDisposable
     private void PlayMusic()
     {
         if (_sounds.Count == 0) return;
-        bool inRun = _sim is not null && _scene is Scene.Play or Scene.Pause or Scene.Tools;
+        bool inRun = _sim is not null && (_scene is Scene.Play or Scene.Pause or Scene.Tools || GraphicsInRun);
         string wanted = _profile.Muted || _profile.NoMusic ? "" : inRun ? "music_" + _sim!.Area.Id : "music_menu";
         if (wanted != "" && !_sounds.ContainsKey(wanted)) wanted = "music_cabos";
         if (wanted != _music)
@@ -166,6 +166,8 @@ public sealed partial class GameApp : IDisposable
     {
         _map = Math.Clamp(_map, 0, _content.Maps.Length - 1);
         _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
+        (_profile.LastMonster, _profile.LastMap, _profile.LastDifficulty, _profile.LastIdle) = (_monster, _map, _difficulty, _idle);
+        Persist();
         Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty) { Idle = _idle });
     }
 
@@ -225,7 +227,7 @@ public sealed partial class GameApp : IDisposable
         if (InCoop) steps = _coopSteps;
         _stage.AnimationStep = AnimationStep;
         CalibrateGraphics(limit, took);
-        if (Probe is { } probe) { probe.Clear(); (probe.View, probe.Gamepad, probe.Scene, probe.Panel) = (_view, _input.Gamepad, _scene, _target.Texture); }
+        if (Probe is { } probe) { probe.Clear(); (probe.View, probe.Gamepad, probe.Scene, probe.Panel, probe.World) = (_view, _input.Gamepad, _scene, _target.Texture, _stage.Image); }
         // The flat layer is drawn first, over nothing; bodies are only collected and drawn afterwards.
         Raylib.BeginTextureMode(_target);
         Raylib.ClearBackground(Color.Blank);
@@ -245,6 +247,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.Shop: DrawShop(); break;
             case Scene.Missions: DrawMissions(); break;
             case Scene.Options: DrawOptions(); break;
+            case Scene.Save: DrawSave(); break;
             case Scene.Graphics: DrawGraphics(); break;
             case Scene.Tune: DrawTune(); break;
             case Scene.Tools: DrawTools(); break;
@@ -252,11 +255,13 @@ public sealed partial class GameApp : IDisposable
             case Scene.Online: DrawOnline(); break;
             case Scene.Room: DrawRoom(); break;
         }
+        if (_scene == Scene.Play) DrawFps();
         PlayMusic();
         if (_debug && _scene == Scene.Play)
         {
             _font.Draw(_stats.Line1, 4, _view.Height - (_view.Wide ? 24 : 90), Ui.Soft);
             _font.Draw(_stats.Line2, 4, _view.Height - (_view.Wide ? 13 : 79), Ui.Soft);
+            _font.Draw(_stats.Line3, 4, _view.Height - (_view.Wide ? 35 : 68), Ui.Soft);
         }
         Raylib.EndMode2D();
         Raylib.EndBlendMode();
@@ -284,7 +289,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.BeginScissorMode(_view.OffsetX, _view.OffsetY, _view.Width * _view.Scale, _view.Height * _view.Scale);
         Texture2D scene = _stage.Image;
         Raylib.DrawTexturePro(scene, new Rectangle(0, 0, scene.Width, -scene.Height),
-            new Rectangle(_view.OffsetX, _view.OffsetY, scene.Width * _stage.Pixel, scene.Height * _stage.Pixel), Vector2.Zero, 0, Color.White);
+            new Rectangle(_view.OffsetX, _view.OffsetY, scene.Width * 100f / _stage.Percent, scene.Height * 100f / _stage.Percent), Vector2.Zero, 0, Color.White);
         // Render textures are stored bottom-up, hence the negative source height.
         Raylib.BeginBlendMode(BlendMode.AlphaPremultiply);
         Raylib.DrawTexturePro(_target.Texture,

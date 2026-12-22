@@ -270,7 +270,7 @@ public sealed record Network(
 public sealed record IceServer(string Urls, string Username, string Credential);
 
 /// <summary>One level of graphics quality: how much work the 3D scene may be. The simulation never reads it.</summary>
-public sealed record QualityDef(string Id, string Name, float Density, int Pixels, int Shadows, int Lights, int Glow, int Outline, int Particles, int Details);
+public sealed record QualityDef(string Id, string Name, int Pixels, int Shadows, int Lights, int Glow, int Outline, int Particles, int Details);
 
 /// <summary>How the 3D scene looks. The simulation never reads it.</summary>
 public sealed record Graphics(

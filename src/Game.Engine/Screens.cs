@@ -290,7 +290,7 @@ public sealed partial class GameApp
         bool Option(string label, Color? border = null)
         {
             int i = next++;
-            return _view.Wide ? _ui.Button(12 + i % 2 * (w + 4), 42 + i / 2 * 26, w, 23, label, border) : _ui.Button(12, 44 + i * 25 + (i == 8 ? 10 : 0), w, 23, label, border);
+            return _view.Wide ? _ui.Button(12 + i % 2 * (w + 4), 42 + i / 2 * 26, w, 23, label, border) : _ui.Button(12, 44 + i * 23 + (i == 9 ? 8 : 0), w, 21, label, border);
         }
         string State(bool on) => _content.Text(on ? "on" : "off");
         if (Option($"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); Play("tap"); }
@@ -299,7 +299,7 @@ public sealed partial class GameApp
         if (Option($"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; Persist(); }
         if (Option($"{_content.Text("stick")}: {_content.Text(_profile.FixedStick ? "stickFixed" : "stickFree")}")) { _profile.FixedStick = !_profile.FixedStick; Persist(); }
         if (Option($"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; Persist(); }
-        if (Option(_content.Text("graphics"), Ui.Bright)) { Play("tap"); _scene = Scene.Graphics; return; }
+        if (Option(_content.Text("graphics"), Ui.Bright)) { OpenGraphics(); return; }
         string full = !_platform.HasFullscreen ? _content.Text("missing") : State(_platform.Fullscreen);
         if (Option($"{_content.Text("fullscreen")}: {full}") && _platform.HasFullscreen)
         {
@@ -307,6 +307,7 @@ public sealed partial class GameApp
             Play("tap");
             Persist();
         }
+        if (Option(_content.Text("save"), Ui.Bright)) { Play("tap"); OpenSave(); return; }
         if (Option(_content.Text(_confirmReset ? "resetConfirm" : "reset"), _confirmReset ? Color.Red : null))
         {
             if (!_confirmReset) _confirmReset = true;
@@ -401,14 +402,16 @@ public sealed partial class GameApp
             _font.Draw($"{p.Name} {_content.Text("level")}{level}", 16, y += 11, Ui.Soft);
         y = wide ? first : y + 6;
         foreach (IGrouping<string, ModuleDef> group in sim.Player.Modules.GroupBy(m => m.Name))
-            if (y < _view.Height - (wide ? 58 : 140)) _font.Draw($"{group.Key} x{group.Count()}", second, y += 11, Ui.Soft);
+            if (y < _view.Height - (wide ? 58 : 166)) _font.Draw($"{group.Key} x{group.Count()}", second, y += 11, Ui.Soft);
 
         // Tall: one button over the other. Wide: a row of three.
-        int bottom = _view.Height - (wide ? 48 : 122), third = (_view.Width - 40) / 3;
-        (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : (24, bottom + new[] { 0, 30, 64 }[i], _view.Width - 48);
+        int bottom = _view.Height - (wide ? 48 : 146), third = (_view.Width - 40) / 3;
+        (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : (24, bottom + new[] { 0, 54, 88 }[i], _view.Width - 48);
         (int X, int Y, int W) style = Place(0), resume = Place(wide ? 2 : 1), quit = Place(wide ? 1 : 2);
         if (sim.Idle && _ui.Button(style.X, style.Y, style.W, 24, _content.Text("style" + sim.Autopilot.Style)))
             Do(sim, CommandKind.Style, (sim.Autopilot.Style + 1) % 3);
+        // A wide window has room for it only beside the title.
+        if (wide ? _ui.Button(_view.Width - 92, 13, 76, 18, _content.Text("graphics")) : _ui.Button(24, bottom + 27, _view.Width - 48, 24, _content.Text("graphics"))) OpenGraphics();
         if (_ui.Button(resume.X, resume.Y, resume.W, wide ? 24 : 28, _content.Text("resume"), Ui.Gold)) { _scene = Scene.Play; _clock.Reset(); }
         if (_ui.Button(quit.X, quit.Y, quit.W, 24, _content.Text("quit")))
         {

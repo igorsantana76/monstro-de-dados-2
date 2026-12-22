@@ -39,6 +39,12 @@ public static partial class Host
     [JSImport("globalThis.gameText.show")]
     internal static partial void ShowText(string title, string text);
 
+    [JSImport("globalThis.gameFile.save")]
+    internal static partial void SaveTextFile(string name, string text);
+
+    [JSImport("globalThis.gameFile.open")]
+    internal static partial void OpenTextFile();
+
     [JSImport("globalThis.gameScreen.can")]
     internal static partial bool CanFill();
 
@@ -111,6 +117,13 @@ public static partial class Host
             Pending = done;
             AskText(title, current);
         }
+        public override bool HasFiles => true;
+        public override void SaveFile(string name, string text) => SaveTextFile(name, text);
+        public override void OpenFile(Action<string> done)
+        {
+            Pending = done;
+            OpenTextFile();
+        }
         public override void Show(string title, string text) => ShowText(title, text);
     }
 
@@ -127,7 +140,7 @@ public static partial class Host
         File.WriteAllText(Path.Combine("content", file), text);
     }
 
-    /// <summary>What the person typed in the box opened by <see cref="AskText"/>.</summary>
+    /// <summary>What the person typed in the box opened by <see cref="AskText"/>, or the file they picked.</summary>
     [JSExport]
     internal static void Answer(string text)
     {

@@ -10,6 +10,8 @@ public sealed class ScreenProbe
     public List<(string Text, Vector2 At)> Text { get; } = [];
     /// <summary>The panel, as a picture.</summary>
     public Texture2D Panel { get; internal set; }
+    /// <summary>The 3D scene, as a picture.</summary>
+    public Texture2D World { get; internal set; }
     public PixelViewport View { get; internal set; }
     public GamepadLayout? Gamepad { get; internal set; }
     public Scene Scene { get; internal set; }

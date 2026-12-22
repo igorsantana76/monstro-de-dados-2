@@ -12,12 +12,13 @@ public sealed record RunRules(int ExtraPowerSlots = 0, int ExtraProtocolSlots = 
 [System.Text.Json.Serialization.JsonSourceGenerationOptions(PropertyNamingPolicy = System.Text.Json.Serialization.JsonKnownNamingPolicy.CamelCase,
     RespectRequiredConstructorParameters = true)]
 [System.Text.Json.Serialization.JsonSerializable(typeof(Profile))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(Backup))]
 internal sealed partial class ProfileJson : System.Text.Json.Serialization.JsonSerializerContext;
 
 /// <summary>Everything kept between runs, as versioned JSON.</summary>
 public sealed class Profile
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 1, DefaultQuality = 3;
 
     public int Version { get; set; } = CurrentVersion;
     public int Chips { get; set; }
@@ -35,17 +36,21 @@ public sealed class Profile
     public bool FixedStick { get; set; }
     /// <summary>Frames per second; 0 is as many as the screen shows.</summary>
     public int FrameLimit { get; set; }
-    /// <summary>Graphics quality: 0 lets the game choose, then the levels of quality.json counted from 1.</summary>
-    public int Quality { get; set; }
+    /// <summary>Graphics quality: a level of quality.json counted from 1. Older saves have 0, "automatic", and get the default.</summary>
+    public int Quality { get; set; } = DefaultQuality;
     /// <summary>Parts of the graphics chosen one by one; a part that is missing follows the quality.</summary>
     public Dictionary<string, int> Looks { get; set; } = [];
-    /// <summary>What the automatic quality found, counted from 1, and for which screen.</summary>
-    public int AutoQuality { get; set; }
-    public string AutoQualityFor { get; set; } = "";
-    /// <summary>Screen pixels per pixel of the 3D scene; 0 lets the game choose.</summary>
-    public int SceneScale { get; set; }
-    /// <summary>Frames per second that the automatic scene scale aims at.</summary>
-    public int SceneTarget { get; set; } = 60;
+    /// <summary>Size of the 3D scene in percent of the window. A new name in the save, so that sizes chosen by the old automatic are forgotten.</summary>
+    public int Resolution { get; set; } = 100;
+    /// <summary>Corner that shows the frame rate; 0 is none.</summary>
+    public int FpsCorner { get; set; }
+    /// <summary>Frames per second to hold by changing the size of the scene; 0 never changes it.</summary>
+    public int HoldFps { get; set; }
+    /// <summary>The choices of the last run, offered again in the next.</summary>
+    public int LastMonster { get; set; }
+    public int LastMap { get; set; }
+    public int LastDifficulty { get; set; }
+    public bool LastIdle { get; set; }
     /// <summary>Co-op: the name others see, and a random number that lets this device come back to a run it fell out of.</summary>
     public string Name { get; set; } = "";
     public ulong DeviceId { get; set; }
@@ -61,12 +66,20 @@ public sealed class Profile
         try
         {
             Profile? p = JsonSerializer.Deserialize(json, ProfileJson.Default.Profile);
-            if (p is not { Version: CurrentVersion } || p.Bought is null || p.Missions is null) return new Profile();
-            p.Cleared ??= [];
-            p.Looks ??= [];
-            return p;
+            return p is not null && p.Usable() ? p : new Profile();
         }
         catch (JsonException) { return new Profile(); }
+    }
+
+    /// <summary>Fills in what an older save lacks. False when it cannot be used.</summary>
+    internal bool Usable()
+    {
+        if (Version != CurrentVersion || Bought is null || Missions is null || Chips < 0 || Kills < 0) return false;
+        Cleared ??= [];
+        Looks ??= [];
+        Name ??= "";
+        if (Quality <= 0) Quality = DefaultQuality;
+        return true;
     }
 
     public bool Buy(ShopDef item)

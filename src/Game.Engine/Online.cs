@@ -85,7 +85,7 @@ public sealed partial class GameApp
             _scene = Scene.Result;
         }
         // The cards wait for nobody, so they come back over the pause screen.
-        else if (_scene == Scene.Pause && Choosing(_sim)) _scene = Scene.Play;
+        else if ((_scene == Scene.Pause || GraphicsInRun) && Choosing(_sim)) _scene = Scene.Play;
     }
 
     /// <summary>This device's player still has cards to answer.</summary>

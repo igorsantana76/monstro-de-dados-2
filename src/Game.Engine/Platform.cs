@@ -36,6 +36,14 @@ public class Platform
     /// <summary>Lets the person type a value; <paramref name="done"/> is not called if they give up.</summary>
     public virtual void Ask(string title, string current, Action<string> done) { }
 
+    /// <summary>True when <see cref="SaveFile"/> and <see cref="OpenFile"/> do something.</summary>
+    public virtual bool HasFiles => false;
+
+    public virtual void SaveFile(string name, string text) { }
+
+    /// <summary>Lets the person pick a text file; <paramref name="done"/> is not called if they give up.</summary>
+    public virtual void OpenFile(Action<string> done) { }
+
     /// <summary>Shows text that the person can copy.</summary>
     public virtual void Show(string title, string text) { }
 }

@@ -1,73 +1,62 @@
 namespace Game.Engine;
 
 /// <summary>
-/// Chooses how many screen pixels, per side, make one pixel of the 3D scene. Always whole, so every scene pixel has the same
-/// size. The panel and its text are not affected.
+/// The size of the 3D scene, as a percentage of the window's own pixels per side. The panel and its text are not affected.
+/// With a target of frames per second it goes down to hold the target, and back up to the chosen size when there is room.
 /// </summary>
 public sealed class SceneScale
 {
-    public const int Auto = 0, Coarsest = 4;
-    /// <summary>The frame rates the automatic choice can aim at.</summary>
-    public static readonly int[] Targets = [30, 60, 120];
+    /// <summary>The sizes offered in the options. The smallest is the least the game ever uses.</summary>
+    public static readonly int[] Steps = [25, 50, 75, 100, 200];
+    /// <summary>The frame rates to hold; <see cref="Off"/> keeps the chosen size.</summary>
+    public static readonly int[] Targets = [Off, 30, 40, 60, 120];
+    public const int Off = 0;
     private const float Window = 2, Worthwhile = 1.08f, Hidden = 1, LongestWait = 300;
 
-    private enum Trial { None, Coarser, Finer }
+    private enum Trial { None, Lower, Higher }
 
-    private int _choice = -1, _target, _budget, _slow, _frames;
+    private int _chosen = -1, _target, _slow, _frames, _step;
     private PixelViewport _view;
-    private float _density, _elapsed, _rest, _before, _good, _wait;
+    private float _elapsed, _rest, _before, _good, _wait;
     private Trial _trial;
 
-    /// <summary>True when a coarser scene is not possible or did not help: only a lower quality can.</summary>
-    public bool Exhausted => _choice != Auto || Pixel >= _view.Scale || _helpless;
-    private bool _helpless;
+    /// <summary>The size in use.</summary>
+    public int Percent => Steps[_step];
 
-    /// <summary>Screen pixels per scene pixel now.</summary>
-    public int Pixel { get; private set; } = 1;
-
-    public static int Percent(int pixel) => (int)MathF.Round(100f / pixel);
-
-    /// <summary>A scene pixel never gets bigger than a pixel of the panel.</summary>
-    private static int Most(in PixelViewport view) => Math.Min(Coarsest, view.Scale);
-
-    private static int Finest(in PixelViewport view, float density) => Math.Max(1, (int)MathF.Round(view.Scale / density));
-
-    /// <summary>The next choice of the options: automatic, then from the finest to the coarsest.</summary>
-    public static int After(int choice, in PixelViewport view) => choice >= Most(view) ? Auto : Math.Max(choice, 0) + 1;
+    public static int After(int[] choices, int current) => choices[(Array.IndexOf(choices, current) + 1) % choices.Length];
 
     /// <summary>The target in use: the wish, or the nearest below it that the screen can show.</summary>
-    public static int Target(int wish, int refresh) => Targets.LastOrDefault(t => t <= wish && t <= refresh * 1.03f, Targets[0]);
+    public static int Target(int wish, int refresh) => wish <= Off ? Off : Targets.LastOrDefault(t => t != Off && t <= wish && t <= refresh * 1.03f, Targets[1]);
 
     /// <summary>The next target of the options, never above what the screen shows.</summary>
-    public static int TargetAfter(int wish, int refresh)
+    public static int TargetAfter(int current, int refresh)
     {
-        int next = Targets.FirstOrDefault(t => t > Target(wish, refresh), Targets[0]);
-        return Target(next, refresh) == next ? next : Targets[0];
+        int next = After(Targets, current);
+        return Target(next, refresh) == next ? next : Off;
     }
 
-    /// <summary>Where the automatic choice starts: at most <paramref name="density"/> scene pixels per panel pixel and <paramref name="budget"/> in all.</summary>
-    public static int Start(in PixelViewport view, float density, int budget)
+    /// <summary>The largest size with at most this many pixels, up to one to one.</summary>
+    public static int ForBudget(in PixelViewport view, int pixels)
     {
-        int pixel = Finest(view, density);
-        while (pixel < view.Scale && (long)view.Width * view.Scale / pixel * (view.Height * view.Scale / pixel) > budget) pixel++;
-        return pixel;
+        long whole = (long)view.Width * view.Scale * view.Height * view.Scale;
+        return Steps.LastOrDefault(s => s <= 100 && whole * s * s / 10_000 <= pixels, Steps[0]);
     }
 
     /// <summary>Call once per drawn frame.</summary>
-    /// <param name="target">Frames per second the automatic choice holds.</param>
-    /// <param name="patience">Seconds at the target before it tries a finer scene. A try that fails doubles the wait.</param>
-    public void Update(int choice, int target, in PixelViewport view, float density, int budget, float patience, float seconds)
+    /// <param name="chosen">One of <see cref="Steps"/>, the most the scene may be.</param>
+    /// <param name="patience">Seconds at the target before it tries a larger scene. A try that fails doubles the wait.</param>
+    public void Update(int chosen, int target, in PixelViewport view, float patience, float seconds)
     {
-        if (choice != _choice || target != _target || view != _view || density != _density || budget != _budget)
+        if (chosen != _chosen || target != _target || view != _view)
         {
-            (_choice, _target, _view, _density, _budget) = (choice, target, view, density, budget);
-            Pixel = choice == Auto ? Start(view, density, budget) : Math.Clamp(choice, 1, Most(view));
-            (_slow, _good, _wait, _trial, _helpless) = (0, 0, patience, Trial.None, false);
+            (_chosen, _target, _view) = (chosen, target, view);
+            _step = Math.Max(0, Array.IndexOf(Steps, chosen));
+            (_slow, _good, _wait, _trial) = (0, 0, patience, Trial.None);
             Rest(Window); // a new size stutters at first
             return;
         }
         // A long pause is a hidden page or a load, not a slow scene.
-        if (choice != Auto || seconds > Hidden) return;
+        if (target == Off || seconds > Hidden) return;
         if (_rest > 0) { _rest -= seconds; return; }
         _elapsed += seconds;
         _frames++;
@@ -78,37 +67,36 @@ public sealed class SceneScale
 
         Trial trial = _trial;
         _trial = Trial.None;
-        if (trial == Trial.Finer && slow || trial == Trial.Coarser && rate < _before * Worthwhile)
+        if (trial == Trial.Higher && slow || trial == Trial.Lower && rate < _before * Worthwhile)
         {
             // Too heavy, or no faster with fewer pixels because something else is the limit: go back.
-            Pixel += trial == Trial.Finer ? 1 : -1;
+            _step += trial == Trial.Higher ? -1 : 1;
             _wait = MathF.Min(_wait * 2, LongestWait);
-            (_good, _slow, _helpless) = (0, 0, trial == Trial.Coarser);
-            Rest(trial == Trial.Finer ? 0.5f : 30);
+            (_good, _slow) = (0, 0);
+            Rest(trial == Trial.Higher ? 0.5f : 30);
             return;
         }
         if (slow)
         {
             _good = 0;
-            if (++_slow < 2 || Pixel >= view.Scale) return;
+            if (++_slow < 2 || _step == 0) return;
             (_before, _slow) = (rate, 0);
-            Try(Trial.Coarser);
+            Try(Trial.Lower);
         }
         else
         {
-            _helpless = false;
             _slow = 0;
             _good += Window;
-            if (_good < _wait || Pixel <= Finest(view, density)) return;
+            if (_good < _wait || Percent >= chosen) return;
             _good = 0;
-            Try(Trial.Finer);
+            Try(Trial.Higher);
         }
     }
 
     private void Try(Trial trial)
     {
         _trial = trial;
-        Pixel += trial == Trial.Finer ? -1 : 1;
+        _step += trial == Trial.Higher ? 1 : -1;
         Rest(0.5f);
     }
 

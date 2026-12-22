@@ -8,8 +8,11 @@ public sealed class DebugStats
     private long _lastAllocated;
     private int _frames;
 
+    /// <summary>Frames drawn in the last second.</summary>
+    public int Rate { get; private set; }
     public string Line1 { get; private set; } = "";
     public string Line2 { get; private set; } = "";
+    public string Line3 { get; private set; } = "";
 
     public void Frame(double now, double cpuSeconds, int entities, in PixelViewport view, int triangles, (int Width, int Height) scene)
     {
@@ -23,8 +26,10 @@ public sealed class DebugStats
 
         long allocated = GC.GetAllocatedBytesForCurrentThread();
         long perFrame = (allocated - _lastAllocated) / _frames;
+        Rate = (int)Math.Round(_frames / elapsed);
         Line1 = $"FPS {_frames / elapsed:0} CPU {_cpu / _frames * 1000:0.0}MS MAX {_worst * 1000:0}";
-        Line2 = $"ENT {entities} TRI {triangles / 1000}K 3D {scene.Width}X{scene.Height} ALLOC {perFrame}B";
+        Line3 = $"3D {scene.Width}X{scene.Height}";
+        Line2 = $"ENT {entities} TRI {triangles / 1000}K ALLOC {perFrame}B";
         // Measured after building the text, so the overlay does not report itself.
         _lastAllocated = GC.GetAllocatedBytesForCurrentThread();
         _windowStart = now;
