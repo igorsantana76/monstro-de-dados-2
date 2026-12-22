@@ -1,8 +1,76 @@
+// PODERES.
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 [
- {"id": "fire_arc", "name": "Arco de Fogo", "text": "Corta à frente com fogo.", "behavior": "arc", "damage": 16, "damagePerLevel": 4, "cooldown": 0.95, "range": 42, "count": 1, "countEvery": 0},
- {"id": "chain", "name": "Raio em Cadeia", "text": "Salta entre inimigos.", "behavior": "chain", "damage": 16, "damagePerLevel": 3, "cooldown": 0.95, "range": 95, "count": 3, "countEvery": 3},
- {"id": "ice_orbit", "name": "Orbes de Gelo", "text": "Giram ao redor e atrasam.", "behavior": "orbit", "damage": 11, "damagePerLevel": 2.2, "cooldown": 0.4, "range": 30, "count": 4, "countEvery": 3},
- {"id": "homing", "name": "Pacote Teleguiado", "text": "Persegue o inimigo próximo.", "behavior": "homing", "damage": 12, "damagePerLevel": 3.5, "cooldown": 1.2, "range": 140, "count": 1, "countEvery": 3},
- {"id": "glitch_zone", "name": "Zona de Glitch", "text": "Área que fere quem pisa.", "behavior": "zone", "damage": 5, "damagePerLevel": 1.6, "cooldown": 3.2, "range": 24, "count": 1, "countEvery": 4},
- {"id": "beam", "name": "Feixe Perfurante", "text": "Atravessa uma linha inteira.", "behavior": "beam", "damage": 18, "damagePerLevel": 5, "cooldown": 2.2, "range": 150, "count": 1, "countEvery": 5}
+  {
+    "id": "fire_arc", // identificador usado pelo código; não mude
+    "name": "Arco de Fogo", // nome mostrado no jogo
+    "text": "Corta à frente com fogo.", // descrição mostrada no jogo
+    "behavior": "arc", // comportamento: arc, chain, orbit, homing, zone ou beam
+    "damage": 16, // dano no nível 1
+    "damagePerLevel": 4, // dano a mais por nível
+    "cooldown": 0.95, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 42, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos ou orbes no nível 1
+    "countEvery": 0 // ganha +1 projétil a cada (2 x este número) níveis; 0 = nunca
+  },
+  {
+    "id": "chain", // identificador usado pelo código; não mude
+    "name": "Raio em Cadeia", // nome mostrado no jogo
+    "text": "Salta entre inimigos.", // descrição mostrada no jogo
+    "behavior": "chain", // comportamento: arc, chain, orbit, homing, zone ou beam
+    "damage": 16, // dano no nível 1
+    "damagePerLevel": 3, // dano a mais por nível
+    "cooldown": 0.95, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 95, // alcance ou raio, em pixels
+    "count": 3, // projéteis, saltos ou orbes no nível 1
+    "countEvery": 3 // ganha +1 projétil a cada (2 x este número) níveis; 0 = nunca
+  },
+  {
+    "id": "ice_orbit", // identificador usado pelo código; não mude
+    "name": "Orbes de Gelo", // nome mostrado no jogo
+    "text": "Giram ao redor e atrasam.", // descrição mostrada no jogo
+    "behavior": "orbit", // comportamento: arc, chain, orbit, homing, zone ou beam
+    "damage": 11, // dano no nível 1
+    "damagePerLevel": 2.2, // dano a mais por nível
+    "cooldown": 0.4, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 30, // alcance ou raio, em pixels
+    "count": 4, // projéteis, saltos ou orbes no nível 1
+    "countEvery": 3 // ganha +1 projétil a cada (2 x este número) níveis; 0 = nunca
+  },
+  {
+    "id": "homing", // identificador usado pelo código; não mude
+    "name": "Pacote Teleguiado", // nome mostrado no jogo
+    "text": "Persegue o inimigo próximo.", // descrição mostrada no jogo
+    "behavior": "homing", // comportamento: arc, chain, orbit, homing, zone ou beam
+    "damage": 12, // dano no nível 1
+    "damagePerLevel": 3.5, // dano a mais por nível
+    "cooldown": 1.2, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 140, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos ou orbes no nível 1
+    "countEvery": 3 // ganha +1 projétil a cada (2 x este número) níveis; 0 = nunca
+  },
+  {
+    "id": "glitch_zone", // identificador usado pelo código; não mude
+    "name": "Zona de Glitch", // nome mostrado no jogo
+    "text": "Área que fere quem pisa.", // descrição mostrada no jogo
+    "behavior": "zone", // comportamento: arc, chain, orbit, homing, zone ou beam
+    "damage": 5, // dano no nível 1
+    "damagePerLevel": 1.6, // dano a mais por nível
+    "cooldown": 3.2, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 24, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos ou orbes no nível 1
+    "countEvery": 4 // ganha +1 projétil a cada (2 x este número) níveis; 0 = nunca
+  },
+  {
+    "id": "beam", // identificador usado pelo código; não mude
+    "name": "Feixe Perfurante", // nome mostrado no jogo
+    "text": "Atravessa uma linha inteira.", // descrição mostrada no jogo
+    "behavior": "beam", // comportamento: arc, chain, orbit, homing, zone ou beam
+    "damage": 18, // dano no nível 1
+    "damagePerLevel": 5, // dano a mais por nível
+    "cooldown": 2.2, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 150, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos ou orbes no nível 1
+    "countEvery": 5 // ganha +1 projétil a cada (2 x este número) níveis; 0 = nunca
+  }
 ]

@@ -19,6 +19,14 @@ Screenshot from desktop: `dotnet run --project src/Game.Desktop -- --size 360x80
 Always check web changes in a published Release build; Debug is neither trimmed nor AOT compiled.
 The site is `index.html`, `main.js` and `framework/` from the AppBundle folder.
 
+## Tuning
+
+- Every gameplay number lives in `content/*.json`, never in code, with a comment on its own line saying what it does
+  (a test enforces it). See `content/LEIA-ME.md`.
+- The in-game Ajustes screen lists whatever the files contain; a new value needs no screen code.
+- Debug mode: desktop writes to and watches `content/`; the web build fetches `content/` next to the page and keeps
+  in-game changes in `localStorage`.
+
 ## Pixel-art rules
 
 These apply to **everything on screen**, including UI, text, particles and effects.

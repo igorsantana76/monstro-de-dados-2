@@ -26,12 +26,63 @@ public static partial class Host
         public void Save(string text) => StoreSave(text);
     }
 
+    [JSImport("globalThis.gameSave.loadChanges")]
+    internal static partial string? LoadChanges();
+
+    [JSImport("globalThis.gameSave.storeChanges")]
+    internal static partial void StoreChanges(string text);
+
+    [JSImport("globalThis.gameText.ask")]
+    internal static partial void AskText(string title, string current);
+
+    [JSImport("globalThis.gameText.show")]
+    internal static partial void ShowText(string title, string text);
+
+    private sealed class BrowserChanges : ISaveStore
+    {
+        public string? Load() => LoadChanges();
+        public void Save(string text) => StoreChanges(text);
+    }
+
+    private sealed class BrowserPlatform : Platform
+    {
+        public Action<string>? Pending;
+        public override bool HasText => true;
+        public override void Ask(string title, string current, Action<string> done)
+        {
+            Pending = done;
+            AskText(title, current);
+        }
+        public override void Show(string title, string text) => ShowText(title, text);
+    }
+
+    private static readonly BrowserPlatform s_platform = new() { Changes = new BrowserChanges() };
+
+    /// <summary>The content files the page should fetch before starting, so they can change without a rebuild.</summary>
+    [JSExport]
+    internal static string ContentFiles() => string.Join(',', Game.Core.Content.Files);
+
+    [JSExport]
+    internal static void SetContent(string file, string text)
+    {
+        Directory.CreateDirectory("content");
+        File.WriteAllText(Path.Combine("content", file), text);
+    }
+
+    /// <summary>What the person typed in the box opened by <see cref="AskText"/>.</summary>
+    [JSExport]
+    internal static void Answer(string text)
+    {
+        s_platform.Pending?.Invoke(text);
+        s_platform.Pending = null;
+    }
+
     /// <summary>Opens the canvas at its size in physical pixels.</summary>
     [JSExport]
     internal static void Start(int width, int height, int seed)
     {
         Raylib.InitWindow(width, height, "Game");
-        s_app = new GameApp((ulong)seed, new BrowserSaveStore());
+        s_app = new GameApp((ulong)seed, new BrowserSaveStore(), s_platform);
     }
 
     [JSExport]

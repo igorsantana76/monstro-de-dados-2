@@ -13,7 +13,14 @@ Raylib.SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.VSyncHint);
 Raylib.InitWindow(int.Parse(size[0], CultureInfo.InvariantCulture), int.Parse(size[1], CultureInfo.InvariantCulture), "Game");
 Raylib.SetTargetFPS(Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor()));
 
-using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirectory, "save.json"))))
+using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirectory, "save.json")), new Platform
+{
+    // Edits go to the repository's own files, so they are picked up at once and kept by git.
+    ContentDirectory = FindContent(startDirectory) ?? FindContent(AppContext.BaseDirectory),
+#if DEBUG
+    DebugByDefault = true,
+#endif
+}))
 {
     // Automated checks: --run 0|1|2 starts a run in Idle mode, --ahead N simulates N seconds first.
     if (Option("--run", "") is { Length: > 0 } monster)
@@ -50,4 +57,11 @@ string Option(string name, string fallback)
 {
     int index = Array.IndexOf(args, name);
     return index >= 0 && index + 1 < args.Length ? args[index + 1] : fallback;
+}
+
+static string? FindContent(string from)
+{
+    for (var folder = new DirectoryInfo(from); folder is not null; folder = folder.Parent)
+        if (File.Exists(Path.Combine(folder.FullName, "Game.slnx"))) return Path.Combine(folder.FullName, "content");
+    return null;
 }

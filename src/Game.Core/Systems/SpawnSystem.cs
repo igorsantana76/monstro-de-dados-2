@@ -10,7 +10,7 @@ public static class SpawnSystem
     {
         Balance balance = sim.Balance;
         float time = sim.Time, dt = Simulation.StepSeconds;
-        float progress = MathF.Min(1, time / sim.SectorLength + 0.25f * sim.Sector);
+        float progress = MathF.Min(1, time / sim.SectorLength + balance.SpawnSectorProgress * sim.Sector);
 
         foreach (float at in balance.MinibossTimes)
             if (Crossed(time, at) && !sim.BossDefeated)
@@ -22,14 +22,14 @@ public static class SpawnSystem
         foreach (float at in balance.HordeTimes)
         {
             if (Crossed(time, at)) sim.Messages.Add("horde");
-            horde |= time >= at && time < at + 25;
+            horde |= time >= at && time < at + balance.HordeSeconds;
         }
 
         float rate = balance.SpawnStart + (balance.SpawnEnd - balance.SpawnStart) * progress;
         rate *= 1 + sim.Stats["corruption"];
-        if (horde) rate *= 2.2f;
-        if (sim.Formatting) rate *= 2;
-        if (sim.BossCalled) rate *= 0.25f;
+        if (horde) rate *= balance.HordeMultiplier;
+        if (sim.Formatting) rate *= balance.FormationSpawnMultiplier;
+        if (sim.BossCalled) rate *= balance.BossSpawnMultiplier;
 
         if (sim.Rng.NextFloat() >= rate * dt || sim.World.CountEntities(in GridSystem.Enemies) >= balance.EnemyCap) return;
         int total = 0;
@@ -40,7 +40,7 @@ public static class SpawnSystem
             EnemyDef def = sim.Content.Enemies[i];
             if (time < def.From) continue;
             if ((roll -= def.Weight) >= 0) continue;
-            SpawnNear(sim, i, elite: time > 90 && sim.Rng.NextFloat() < 0.012f);
+            SpawnNear(sim, i, elite: time > balance.EliteFromSeconds && sim.Rng.NextFloat() < balance.EliteChance);
             return;
         }
     }
@@ -54,11 +54,12 @@ public static class SpawnSystem
         for (int attempt = 0; attempt < 12; attempt++)
         {
             float angle = sim.Rng.Range(0, MathF.Tau);
-            float distance = popup ? sim.Rng.Range(40f, 70f) : sim.Rng.Range(175f, 220f);
+            float distance = popup ? sim.Rng.Range(sim.Combat.PopupMinDistance, sim.Combat.PopupMaxDistance)
+                : sim.Rng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance);
             Vector2 at = sim.Player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
             (int x, int y) = Map.TileOf(at);
             if (sim.Map[x, y] == Tile.Cable || !sim.ToPlayer.Reaches(x, y)) continue;
-            if (popup) sim.Effect(EffectKind.Warning, at, at, 7, 0.8f);
+            if (popup) sim.Effect(EffectKind.Warning, at, at, 7, sim.Combat.PopupWarning);
             Spawning.At(sim, at, Spawning.Make(sim, type, elite, miniboss));
             return;
         }
@@ -69,7 +70,7 @@ public static class SpawnSystem
         sim.BossCalled = true;
         sim.Messages.Add("bossComing");
         Enemy boss = Spawning.Make(sim, sim.Content.EnemyIndex("root"));
-        boss.Hp = boss.MaxHp = boss.MaxHp * sim.Balance.BossScale[sim.Sector] * (1 + 0.16f * sim.Pirated);
+        boss.Hp = boss.MaxHp = boss.MaxHp * sim.Balance.BossScale[sim.Sector] * (1 + sim.World_.PirateBossHp * sim.Pirated);
         Entity entity = sim.World.Create(new Position { Value = at }, new PreviousPosition { Value = at }, boss);
         sim.Boss = entity;
     }

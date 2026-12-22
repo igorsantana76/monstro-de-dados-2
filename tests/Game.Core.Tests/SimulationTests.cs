@@ -56,7 +56,7 @@ public class SimulationTests
     {
         for (ulong seed = 0; seed < 100; seed++)
         {
-            var map = new Map(seed);
+            var map = new Map(seed, Content.Load(SimulationTests.FindContent()).World);
             var field = new FlowField();
             field.Build(map, map.Start);
             Assert.Single(map.Structures, s => s.Kind == StructureKind.Portal);

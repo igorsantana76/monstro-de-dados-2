@@ -8,6 +8,7 @@ public static class DeathSystem
 {
     public static void Run(Simulation sim)
     {
+        Drops drops = sim.Drops;
         Span<int> found = stackalloc int[32];
         int count = sim.Hits.Count; // blasts below append new hits for the next step
         for (int h = 0; h < count; h++)
@@ -30,33 +31,35 @@ public static class DeathSystem
                 sim.BossDefeated = true;
                 continue;
             }
-            Spawning.Pickup(sim, at, PickupKind.Xp, e.Elite || e.Miniboss ? def.Xp * 10 : def.Xp);
-            if (sim.Rng.NextFloat() < 0.14f || e.Elite) Spawning.Pickup(sim, at + new Vector2(5, 0), PickupKind.Bits, e.Elite ? 25 : 3);
+            Spawning.Pickup(sim, at, PickupKind.Xp, e.Elite || e.Miniboss ? def.Xp * drops.EliteXpMultiplier : def.Xp);
+            if (sim.Rng.NextFloat() < drops.BitsChance || e.Elite) Spawning.Pickup(sim, at + new Vector2(5, 0), PickupKind.Bits, e.Elite ? drops.EliteBits : drops.BitsValue);
             if (e.Miniboss)
             {
-                for (int i = 0; i < 8; i++) Spawning.Pickup(sim, at + new Vector2(sim.Rng.Range(-18f, 18f), sim.Rng.Range(-18f, 18f)), PickupKind.Bits, 10);
+                for (int i = 0; i < drops.MinibossBitsPiles; i++) Spawning.Pickup(sim, at + new Vector2(sim.Rng.Range(-18f, 18f), sim.Rng.Range(-18f, 18f)), PickupKind.Bits, drops.MinibossBitsValue);
                 Offers.FreeModule(sim);
             }
             if (sim.Stats["freeZip"] > 0 && e.Elite && sim.Rng.NextFloat() < sim.Stats["freeZip"]) Offers.FreeModule(sim);
             float roll = sim.Rng.NextFloat();
-            if (roll < 0.004f) Spawning.Pickup(sim, at, PickupKind.Heal, 25);
-            else if (roll < 0.006f) Spawning.Pickup(sim, at, PickupKind.Magnet, 0);
-            else if (roll < 0.0075f) Spawning.Pickup(sim, at, PickupKind.Bomb, 0);
-            else if (roll < 0.009f) Spawning.Pickup(sim, at, PickupKind.Freeze, 0);
-            else if (roll < 0.0105f) Spawning.Pickup(sim, at, PickupKind.Turbo, 0);
-            else if (roll < 0.0118f) Spawning.Pickup(sim, at, PickupKind.Overclock, 0);
-            else if (roll < 0.0128f) Spawning.Pickup(sim, at, PickupKind.Proxy, 0);
-            else if (roll < 0.014f) Spawning.Pickup(sim, at, PickupKind.Stonks, 0);
+            // One roll decides which power-up falls, if any.
+            if ((roll -= drops.HealChance) < 0) Spawning.Pickup(sim, at, PickupKind.Heal, drops.HealValue);
+            else if ((roll -= drops.MagnetChance) < 0) Spawning.Pickup(sim, at, PickupKind.Magnet, 0);
+            else if ((roll -= drops.BombChance) < 0) Spawning.Pickup(sim, at, PickupKind.Bomb, 0);
+            else if ((roll -= drops.FreezeChance) < 0) Spawning.Pickup(sim, at, PickupKind.Freeze, 0);
+            else if ((roll -= drops.TurboChance) < 0) Spawning.Pickup(sim, at, PickupKind.Turbo, 0);
+            else if ((roll -= drops.OverclockChance) < 0) Spawning.Pickup(sim, at, PickupKind.Overclock, 0);
+            else if ((roll -= drops.ProxyChance) < 0) Spawning.Pickup(sim, at, PickupKind.Proxy, 0);
+            else if ((roll -= drops.StonksChance) < 0) Spawning.Pickup(sim, at, PickupKind.Stonks, 0);
 
             if (def.Behavior == "split")
                 for (int i = 0; i < 2; i++) Spawning.Around(sim, sim.Content.EnemyIndex("swarm"), at, 8);
 
             if (sim.Stats["deathBlast"] > 0 && sim.Rng.NextFloat() < sim.Stats["deathBlast"])
             {
-                sim.Effect(EffectKind.Blast, at, at, 22, 0.25f);
-                int near = sim.Grid.Query(at, 22, found);
+                float blast = sim.Combat.DeathBlastRadius;
+                sim.Effect(EffectKind.Blast, at, at, blast, 0.25f);
+                int near = sim.Grid.Query(at, blast, found);
                 for (int i = 0; i < near; i++)
-                    if (sim.Grid[found[i]].Entity != entity) sim.Hits.Add(new Hit(sim.Grid[found[i]].Entity, 10 * sim.Stats.Damage, false, false));
+                    if (sim.Grid[found[i]].Entity != entity) sim.Hits.Add(new Hit(sim.Grid[found[i]].Entity, sim.Combat.DeathBlastDamage * sim.Stats.Damage, false, false));
             }
         }
         sim.Hits.RemoveRange(0, count);

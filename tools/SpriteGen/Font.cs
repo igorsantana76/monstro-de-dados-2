@@ -5,7 +5,7 @@ internal static class Font
 {
     public const int CellWidth = 6, CellHeight = 11;
 
-    public const string Characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:;!?+-%/()>x'ÁÀÂÃÉÊÍÓÔÕÚÇº$";
+    public const string Characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:;!?+-%/()>x'ÁÀÂÃÉÊÍÓÔÕÚÇº$=<_{}[]\"*#&";
 
     // Seven rows per glyph, five bits per row.
     private static readonly string[] Shapes =
@@ -22,6 +22,21 @@ internal static class Font
         "08040202020408", "08040201020408", "0000110A040A11", "04040800000000",
     ];
 
+    private static readonly Dictionary<char, string> Symbols = new()
+    {
+        ['='] = "00001F001F0000",
+        ['<'] = "02040810080402",
+        ['_'] = "0000000000001F",
+        ['{'] = "06040418040406",
+        ['}'] = "0C04040304040C",
+        ['['] = "0E08080808080E",
+        [']'] = "0E02020202020E",
+        ['"'] = "0A0A0000000000",
+        ['*'] = "0004150E150400",
+        ['#'] = "0A0A1F0A1F0A0A",
+        ['&'] = "0C12140815120D",
+    };
+
     public static Canvas Sheet()
     {
         var sheet = new Canvas(Characters.Length * CellWidth, CellHeight);
@@ -33,9 +48,9 @@ internal static class Font
                 'Á' => ('A', "0204"), 'À' => ('A', "0804"), 'Â' => ('A', "040A"), 'Ã' => ('A', "0D16"),
                 'É' => ('E', "0204"), 'Ê' => ('E', "040A"), 'Í' => ('I', "0204"), 'Ó' => ('O', "0204"),
                 'Ô' => ('O', "040A"), 'Õ' => ('O', "0D16"), 'Ú' => ('U', "0204"), 'Ç' => ('C', ""),
-                'º' => (' ', ""), '$' => (' ', ""), _ => (c, ""),
+                'º' => (' ', ""), '$' => (' ', ""), _ => Symbols.ContainsKey(c) ? (' ', "") : (c, ""),
             };
-            string shape = c == 'º' ? "0C120C00000000" : c == '$' ? "040F140E051E04" : Shapes[Characters.IndexOf(plain)];
+            string shape = c == 'º' ? "0C120C00000000" : c == '$' ? "040F140E051E04" : Symbols.TryGetValue(c, out string? symbol) ? symbol : Shapes[Characters.IndexOf(plain)];
             Rows(sheet, i * CellWidth, 2, shape);
             if (accent != "") Rows(sheet, i * CellWidth, 0, accent);
             if (c == 'Ç') Rows(sheet, i * CellWidth, 9, "0408");

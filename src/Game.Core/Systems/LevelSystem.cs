@@ -30,7 +30,7 @@ public static class LevelSystem
             return;
         }
         // Evolution comes before the ordinary cards of the same level.
-        if ((p.Stage == 0 && p.Level >= 10) || (p.Stage == 1 && p.Level >= 20)) sim.Decision = Offers.Evolution(sim);
+        if (p.Stage < 2 && p.Level >= sim.Balance.EvolutionLevels[p.Stage]) sim.Decision = Offers.Evolution(sim);
         else if (sim.PendingLevels > 0)
         {
             sim.PendingLevels--;

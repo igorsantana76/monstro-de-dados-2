@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Tune, Tools }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -19,7 +19,8 @@ public sealed partial class GameApp : IDisposable
     private readonly Atlas _atlas;
     private readonly BitmapFont _font;
     private readonly Ui _ui;
-    private readonly Content _content;
+    private readonly Platform _platform;
+    private Content _content = null!;
 
     private Simulation? _sim;
     private Scene _scene = Scene.Title;
@@ -38,12 +39,14 @@ public sealed partial class GameApp : IDisposable
     private bool _banning, _confirmReset;
 
     /// <summary>Requires an open raylib window.</summary>
-    public GameApp(ulong seed, ISaveStore store)
+    public GameApp(ulong seed, ISaveStore store, Platform? platform = null)
     {
+        _platform = platform ?? new Platform();
         _store = store;
         _profile = Profile.Parse(store.Load());
         _seed = seed % 1_000_000;
-        _content = Content.Load("content");
+        OpenContent();
+        _debug = _profile.Debug || _platform.DebugByDefault;
         _atlas = new Atlas("assets/sprites/atlas.json");
         _font = new BitmapFont(_atlas);
         _ui = new Ui(_font);
@@ -136,10 +139,11 @@ public sealed partial class GameApp : IDisposable
         long started = Stopwatch.GetTimestamp();
         _now = nowSeconds;
         UpdateViewport();
+        WatchFiles();
         InputSnapshot input = _input.Read(_view, nowSeconds);
         _ui.Tap = _input.Tap;
 
-        int steps = _clock.Advance(nowSeconds);
+        int steps = _clock.Advance(nowSeconds) * (_scene == Scene.Play ? _speed : 1);
         Raylib.BeginTextureMode(_target);
         Raylib.ClearBackground(Background);
         switch (_scene)
@@ -152,8 +156,10 @@ public sealed partial class GameApp : IDisposable
             case Scene.Shop: DrawShop(); break;
             case Scene.Missions: DrawMissions(); break;
             case Scene.Options: DrawOptions(); break;
+            case Scene.Tune: DrawTune(); break;
+            case Scene.Tools: DrawTools(); break;
         }
-        if (_debug)
+        if (_debug && _scene == Scene.Play)
         {
             _font.Draw(_stats.Line1, 4, _view.Height - 24, Ui.Bright);
             _font.Draw(_stats.Line2, 4, _view.Height - 13, Ui.Bright);

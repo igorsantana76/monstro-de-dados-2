@@ -41,17 +41,19 @@ public sealed partial class GameApp
         _font.Center(_content.Text("subtitle"), mid, 52, Ui.Soft);
         for (int i = 0; i < 3; i++)
             DrawCentered(_monsters[i][0], (int)(_now * 6 + i) % 4, new(mid - 44 + i * 44, 96));
-        int y = Math.Max(122, h - 196), w = _view.Width - 60;
+        int y = Math.Max(122, h - 190), w = _view.Width - 60;
         if (_profile.Run is not null)
         {
             if (_ui.Button(30, y, w, 26, _content.Text("continue"), Ui.Gold)) { Play("tap"); ContinueRun(); }
             y += 30;
         }
+        int half = (w - 4) / 2;
         if (_ui.Button(30, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
-        if (_ui.Button(30, y + 32, w, 24, _content.Text("shop"))) { Play("tap"); _scene = Scene.Shop; }
-        if (_ui.Button(30, y + 60, w, 24, _content.Text("missions"))) { Play("tap"); _scene = Scene.Missions; }
-        if (_ui.Button(30, y + 88, w, 24, _content.Text("options"))) { Play("tap"); _scene = Scene.Options; }
-        _font.Center($"{_content.Text("chips")} {_profile.Chips}", mid, y + 118, Ui.Soft);
+        if (_ui.Button(30, y + 32, half, 24, _content.Text("shop"))) { Play("tap"); _scene = Scene.Shop; }
+        if (_ui.Button(34 + half, y + 32, half, 24, _content.Text("missions"))) { Play("tap"); _scene = Scene.Missions; }
+        if (_ui.Button(30, y + 60, w, 24, _content.Text("options"))) { Play("tap"); _scene = Scene.Options; }
+        if (_ui.Button(30, y + 90, w, 26, _content.Text("tune"), Ui.Bright)) { Play("tap"); OpenTune(Scene.Title); }
+        _font.Center($"{_content.Text("chips")} {_profile.Chips}", mid, y + 124, Ui.Soft);
     }
 
     private void DrawSelect()
@@ -147,14 +149,14 @@ public sealed partial class GameApp
         string State(bool on) => _content.Text(on ? "on" : "off");
         if (_ui.Button(12, 60, w, 26, $"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); Play("tap"); }
         if (_ui.Button(12, 90, w, 26, $"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; Persist(); }
-        if (_ui.Button(12, 120, w, 26, $"{_content.Text("debug")}: {State(_debug)}")) _debug = !_debug;
+        if (_ui.Button(12, 120, w, 26, $"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; Persist(); }
         if (_ui.Button(12, 170, w, 26, _content.Text(_confirmReset ? "resetConfirm" : "reset"), _confirmReset ? Color.Red : null))
         {
             if (!_confirmReset) _confirmReset = true;
             else
             {
                 _confirmReset = false;
-                var fresh = new Profile { Muted = _profile.Muted, HideNumbers = _profile.HideNumbers };
+                var fresh = new Profile { Muted = _profile.Muted, HideNumbers = _profile.HideNumbers, Debug = _profile.Debug };
                 (_profile.Chips, _profile.Kills, _profile.Unlocked, _profile.Bought, _profile.Missions, _profile.Run) =
                     (fresh.Chips, fresh.Kills, fresh.Unlocked, fresh.Bought, fresh.Missions, fresh.Run);
                 Persist();

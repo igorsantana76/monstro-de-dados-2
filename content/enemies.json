@@ -1,10 +1,108 @@
+// INIMIGOS E CHEFE.
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 [
- {"id": "chaser", "name": "Perseguidor", "sprite": "e_chaser", "hp": 12, "speed": 27, "damage": 6, "xp": 1, "radius": 6, "behavior": "chase", "from": 0, "weight": 10},
- {"id": "swarm", "name": "Enxame", "sprite": "e_swarm", "hp": 6, "speed": 44, "damage": 4, "xp": 1, "radius": 4, "behavior": "chase", "from": 60, "weight": 7},
- {"id": "exploder", "name": "Explosivo", "sprite": "e_exploder", "hp": 12, "speed": 36, "damage": 14, "xp": 2, "radius": 6, "behavior": "explode", "from": 120, "weight": 3},
- {"id": "splitter", "name": "Divisor", "sprite": "e_splitter", "hp": 30, "speed": 24, "damage": 7, "xp": 2, "radius": 7, "behavior": "split", "from": 180, "weight": 4},
- {"id": "shooter", "name": "Atirador", "sprite": "e_shooter", "hp": 20, "speed": 22, "damage": 7, "xp": 2, "radius": 6, "behavior": "shoot", "from": 240, "weight": 3},
- {"id": "popup", "name": "Pop-up", "sprite": "e_popup", "hp": 24, "speed": 30, "damage": 9, "xp": 2, "radius": 6, "behavior": "popup", "from": 300, "weight": 3},
- {"id": "tank", "name": "Tanque", "sprite": "e_tank", "hp": 90, "speed": 17, "damage": 13, "xp": 5, "radius": 9, "behavior": "chase", "from": 360, "weight": 2},
- {"id": "root", "name": "Raiz Mestra", "sprite": "boss", "hp": 2600, "speed": 20, "damage": 20, "xp": 40, "radius": 22, "behavior": "boss", "from": 0, "weight": 0}
+  {
+    "id": "chaser", // identificador usado pelo código; não mude
+    "name": "Perseguidor", // nome mostrado no jogo
+    "sprite": "e_chaser", // desenho usado (nome no atlas)
+    "hp": 12, // vida no minuto 0
+    "speed": 27, // velocidade em pixels por segundo
+    "damage": 6, // dano por golpe no minuto 0
+    "xp": 1, // fragmentos que solta
+    "radius": 6, // raio do corpo para colisão
+    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup ou boss
+    "from": 0, // segundo em que começa a surgir
+    "weight": 10 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "swarm", // identificador usado pelo código; não mude
+    "name": "Enxame", // nome mostrado no jogo
+    "sprite": "e_swarm", // desenho usado (nome no atlas)
+    "hp": 6, // vida no minuto 0
+    "speed": 44, // velocidade em pixels por segundo
+    "damage": 4, // dano por golpe no minuto 0
+    "xp": 1, // fragmentos que solta
+    "radius": 4, // raio do corpo para colisão
+    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup ou boss
+    "from": 60, // segundo em que começa a surgir
+    "weight": 7 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "exploder", // identificador usado pelo código; não mude
+    "name": "Explosivo", // nome mostrado no jogo
+    "sprite": "e_exploder", // desenho usado (nome no atlas)
+    "hp": 12, // vida no minuto 0
+    "speed": 36, // velocidade em pixels por segundo
+    "damage": 14, // dano por golpe no minuto 0
+    "xp": 2, // fragmentos que solta
+    "radius": 6, // raio do corpo para colisão
+    "behavior": "explode", // comportamento: chase, explode, split, shoot, popup ou boss
+    "from": 120, // segundo em que começa a surgir
+    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "splitter", // identificador usado pelo código; não mude
+    "name": "Divisor", // nome mostrado no jogo
+    "sprite": "e_splitter", // desenho usado (nome no atlas)
+    "hp": 30, // vida no minuto 0
+    "speed": 24, // velocidade em pixels por segundo
+    "damage": 7, // dano por golpe no minuto 0
+    "xp": 2, // fragmentos que solta
+    "radius": 7, // raio do corpo para colisão
+    "behavior": "split", // comportamento: chase, explode, split, shoot, popup ou boss
+    "from": 180, // segundo em que começa a surgir
+    "weight": 4 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "shooter", // identificador usado pelo código; não mude
+    "name": "Atirador", // nome mostrado no jogo
+    "sprite": "e_shooter", // desenho usado (nome no atlas)
+    "hp": 20, // vida no minuto 0
+    "speed": 22, // velocidade em pixels por segundo
+    "damage": 7, // dano por golpe no minuto 0
+    "xp": 2, // fragmentos que solta
+    "radius": 6, // raio do corpo para colisão
+    "behavior": "shoot", // comportamento: chase, explode, split, shoot, popup ou boss
+    "from": 240, // segundo em que começa a surgir
+    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "popup", // identificador usado pelo código; não mude
+    "name": "Pop-up", // nome mostrado no jogo
+    "sprite": "e_popup", // desenho usado (nome no atlas)
+    "hp": 24, // vida no minuto 0
+    "speed": 30, // velocidade em pixels por segundo
+    "damage": 9, // dano por golpe no minuto 0
+    "xp": 2, // fragmentos que solta
+    "radius": 6, // raio do corpo para colisão
+    "behavior": "popup", // comportamento: chase, explode, split, shoot, popup ou boss
+    "from": 300, // segundo em que começa a surgir
+    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "tank", // identificador usado pelo código; não mude
+    "name": "Tanque", // nome mostrado no jogo
+    "sprite": "e_tank", // desenho usado (nome no atlas)
+    "hp": 90, // vida no minuto 0
+    "speed": 17, // velocidade em pixels por segundo
+    "damage": 13, // dano por golpe no minuto 0
+    "xp": 5, // fragmentos que solta
+    "radius": 9, // raio do corpo para colisão
+    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup ou boss
+    "from": 360, // segundo em que começa a surgir
+    "weight": 2 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "root", // identificador usado pelo código; não mude
+    "name": "Raiz Mestra", // nome mostrado no jogo
+    "sprite": "boss", // desenho usado (nome no atlas)
+    "hp": 2600, // vida no minuto 0
+    "speed": 20, // velocidade em pixels por segundo
+    "damage": 20, // dano por golpe no minuto 0
+    "xp": 40, // fragmentos que solta
+    "radius": 22, // raio do corpo para colisão
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup ou boss
+    "from": 0, // segundo em que começa a surgir
+    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+  }
 ]

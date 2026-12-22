@@ -1,20 +1,238 @@
+// MONSTROS JOGÁVEIS. baseStats: atributos com que o monstro já começa (0 = nada).
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 [
- {"id":"brasito","name":"Brasito","text":"Arco de fogo. Mais dano a cada nível, menos vida.","power":"fire_arc","maxHp":90,"passiveStat":"damage","passivePerLevel":0.015,
-  "branches":[
-   {"name":"Brasadon","text":"Arco duplo: ataca para os dois lados.","stat":"count","value":1,"stat2":"maxHp","value2":20},
-   {"name":"Cometix","text":"Arco enorme e veloz.","stat":"area","value":0.4,"stat2":"moveSpeed","value2":0.1},
-   {"name":"Vulkaron","text":"Muito mais dano.","stat":"damage","value":0.6,"stat2":"maxHp","value2":30},
-   {"name":"Solarix","text":"Ataca bem mais rápido.","stat":"attackSpeed","value":0.45,"stat2":"area","value2":0.2}]},
- {"id":"voltik","name":"Voltik","text":"Raio em cadeia. Fica mais veloz e a velocidade vira dano.","power":"chain","maxHp":90,"passiveStat":"moveSpeed","passivePerLevel":0.007,
-  "branches":[
-   {"name":"Teslon","text":"A cadeia salta em mais inimigos.","stat":"count","value":2,"stat2":"damage","value2":0.1},
-   {"name":"Raiopé","text":"Muito mais veloz.","stat":"moveSpeed","value":0.2,"stat2":"damage","value2":0.15},
-   {"name":"Tempestrix","text":"Raios o tempo todo.","stat":"attackSpeed","value":0.5,"stat2":"area","value2":0.15},
-   {"name":"Fulgurão","text":"Golpes críticos.","stat":"crit","value":0.35,"stat2":"damage","value2":0.25}]},
- {"id":"nevi","name":"Nevi","text":"Orbes de gelo. Muita vida para aguentar o enxame.","power":"ice_orbit","maxHp":120,"passiveStat":"maxHp","passivePerLevel":3,
-  "branches":[
-   {"name":"Glaciur","text":"Mais um orbe e armadura.","stat":"count","value":2,"stat2":"armor","value2":0.2},
-   {"name":"Nevasca","text":"Orbes giram mais longe.","stat":"area","value":0.45,"stat2":"regen","value2":1},
-   {"name":"Icebergon","text":"Uma muralha de gelo.","stat":"maxHp","value":80,"stat2":"armor","value2":0.3},
-   {"name":"Zerion","text":"Frio que corta: muito dano.","stat":"damage","value":0.55,"stat2":"attackSpeed","value2":0.2}]}
+  {
+    "id": "brasito", // identificador usado pelo código; não mude
+    "name": "Brasito", // nome mostrado no jogo
+    "text": "Arco de fogo. Mais dano a cada nível, menos vida.", // descrição mostrada no jogo
+    "power": "fire_arc", // poder inicial (id em powers.json)
+    "maxHp": 90, // vida máxima inicial
+    "baseStats": { // atributos iniciais
+      "damage": 0, // dano (0.1 = +10%)
+      "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
+      "area": 0, // tamanho das áreas de ataque
+      "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
+      "maxHp": 0, // vida máxima (pontos)
+      "regen": 0, // vida por segundo
+      "armor": 0, // armadura
+      "pickup": 0, // alcance de coleta (1 = +100%)
+      "xp": 0, // fragmentos ganhos
+      "luck": 0, // sorte: melhora raridades
+      "crit": 0, // chance de crítico (1 = 100%)
+      "count": 0, // projéteis a mais
+      "freeze": 0, // chance de congelar
+      "deathBlast": 0, // chance de o inimigo explodir ao morrer
+      "fatal": 0, // chance de Erro Fatal
+      "revive": 0, // reviver (1 = uma vez)
+      "corruption": 0, // Corrupção: mais inimigos e mais fortes
+      "duration": 0, // duração dos efeitos
+      "projSpeed": 0, // velocidade dos projéteis
+      "knockback": 0, // empurrão
+      "shield": 0, // escudo (pontos)
+      "lifesteal": 0, // chance de recuperar vida ao acertar
+      "evasion": 0, // esquiva
+      "thorns": 0, // dano de espinhos (pontos)
+      "bits": 0, // Bits ganhos
+      "chips": 0, // Chips ganhos
+      "shock": 0, // chance de choque em cadeia
+      "freeZip": 0, // chance de Zip grátis
+      "doubleAttack": 0, // chance de repetir o ataque
+      "eliteDamage": 0, // dano extra em elites
+      "maxLevel": 0, // níveis a mais no teto dos poderes
+      "killCooldown": 0 // segundos de recarga reduzidos por abate
+    },
+    "passiveStat": "damage", // passiva: atributo alterado: damage = dano (0.1 = +10%)
+    "passivePerLevel": 0.015, // quanto a passiva soma a cada nível
+    "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+    "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
+      {
+        "name": "Brasadon", // nome da forma evoluída
+        "text": "Arco duplo: ataca para os dois lados.", // descrição mostrada no jogo
+        "stat": "count", // 1º atributo alterado: count = projéteis a mais
+        "value": 1, // quanto soma no 1º atributo
+        "stat2": "maxHp", // 2º atributo alterado: maxHp = vida máxima (pontos)
+        "value2": 20 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Cometix", // nome da forma evoluída
+        "text": "Arco enorme e veloz.", // descrição mostrada no jogo
+        "stat": "area", // 1º atributo alterado: area = tamanho das áreas de ataque
+        "value": 0.4, // quanto soma no 1º atributo
+        "stat2": "moveSpeed", // 2º atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
+        "value2": 0.1 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Vulkaron", // nome da forma evoluída
+        "text": "Muito mais dano.", // descrição mostrada no jogo
+        "stat": "damage", // 1º atributo alterado: damage = dano (0.1 = +10%)
+        "value": 0.6, // quanto soma no 1º atributo
+        "stat2": "maxHp", // 2º atributo alterado: maxHp = vida máxima (pontos)
+        "value2": 30 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Solarix", // nome da forma evoluída
+        "text": "Ataca bem mais rápido.", // descrição mostrada no jogo
+        "stat": "attackSpeed", // 1º atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
+        "value": 0.45, // quanto soma no 1º atributo
+        "stat2": "area", // 2º atributo alterado: area = tamanho das áreas de ataque
+        "value2": 0.2 // quanto soma no 2º atributo
+      }
+    ]
+  },
+  {
+    "id": "voltik", // identificador usado pelo código; não mude
+    "name": "Voltik", // nome mostrado no jogo
+    "text": "Raio em cadeia. Fica mais veloz e a velocidade vira dano.", // descrição mostrada no jogo
+    "power": "chain", // poder inicial (id em powers.json)
+    "maxHp": 90, // vida máxima inicial
+    "baseStats": { // atributos iniciais
+      "damage": 0, // dano (0.1 = +10%)
+      "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
+      "area": 0, // tamanho das áreas de ataque
+      "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
+      "maxHp": 0, // vida máxima (pontos)
+      "regen": 0, // vida por segundo
+      "armor": 0, // armadura
+      "pickup": 0, // alcance de coleta (1 = +100%)
+      "xp": 0, // fragmentos ganhos
+      "luck": 0, // sorte: melhora raridades
+      "crit": 0, // chance de crítico (1 = 100%)
+      "count": 0, // projéteis a mais
+      "freeze": 0, // chance de congelar
+      "deathBlast": 0, // chance de o inimigo explodir ao morrer
+      "fatal": 0, // chance de Erro Fatal
+      "revive": 0, // reviver (1 = uma vez)
+      "corruption": 0, // Corrupção: mais inimigos e mais fortes
+      "duration": 0, // duração dos efeitos
+      "projSpeed": 0, // velocidade dos projéteis
+      "knockback": 0, // empurrão
+      "shield": 0, // escudo (pontos)
+      "lifesteal": 0, // chance de recuperar vida ao acertar
+      "evasion": 0, // esquiva
+      "thorns": 0, // dano de espinhos (pontos)
+      "bits": 0, // Bits ganhos
+      "chips": 0, // Chips ganhos
+      "shock": 0, // chance de choque em cadeia
+      "freeZip": 0, // chance de Zip grátis
+      "doubleAttack": 0, // chance de repetir o ataque
+      "eliteDamage": 0, // dano extra em elites
+      "maxLevel": 0, // níveis a mais no teto dos poderes
+      "killCooldown": 0 // segundos de recarga reduzidos por abate
+    },
+    "passiveStat": "moveSpeed", // passiva: atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
+    "passivePerLevel": 0.007, // quanto a passiva soma a cada nível
+    "speedToDamage": 0.5, // fração da velocidade extra que vira dano (0 = não vira)
+    "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
+      {
+        "name": "Teslon", // nome da forma evoluída
+        "text": "A cadeia salta em mais inimigos.", // descrição mostrada no jogo
+        "stat": "count", // 1º atributo alterado: count = projéteis a mais
+        "value": 2, // quanto soma no 1º atributo
+        "stat2": "damage", // 2º atributo alterado: damage = dano (0.1 = +10%)
+        "value2": 0.1 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Raiopé", // nome da forma evoluída
+        "text": "Muito mais veloz.", // descrição mostrada no jogo
+        "stat": "moveSpeed", // 1º atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
+        "value": 0.2, // quanto soma no 1º atributo
+        "stat2": "damage", // 2º atributo alterado: damage = dano (0.1 = +10%)
+        "value2": 0.15 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Tempestrix", // nome da forma evoluída
+        "text": "Raios o tempo todo.", // descrição mostrada no jogo
+        "stat": "attackSpeed", // 1º atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
+        "value": 0.5, // quanto soma no 1º atributo
+        "stat2": "area", // 2º atributo alterado: area = tamanho das áreas de ataque
+        "value2": 0.15 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Fulgurão", // nome da forma evoluída
+        "text": "Golpes críticos.", // descrição mostrada no jogo
+        "stat": "crit", // 1º atributo alterado: crit = chance de crítico (1 = 100%)
+        "value": 0.35, // quanto soma no 1º atributo
+        "stat2": "damage", // 2º atributo alterado: damage = dano (0.1 = +10%)
+        "value2": 0.25 // quanto soma no 2º atributo
+      }
+    ]
+  },
+  {
+    "id": "nevi", // identificador usado pelo código; não mude
+    "name": "Nevi", // nome mostrado no jogo
+    "text": "Orbes de gelo. Muita vida para aguentar o enxame.", // descrição mostrada no jogo
+    "power": "ice_orbit", // poder inicial (id em powers.json)
+    "maxHp": 120, // vida máxima inicial
+    "baseStats": { // atributos iniciais
+      "damage": 0, // dano (0.1 = +10%)
+      "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
+      "area": 0, // tamanho das áreas de ataque
+      "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
+      "maxHp": 0, // vida máxima (pontos)
+      "regen": 0, // vida por segundo
+      "armor": 0, // armadura
+      "pickup": 0, // alcance de coleta (1 = +100%)
+      "xp": 0, // fragmentos ganhos
+      "luck": 0, // sorte: melhora raridades
+      "crit": 0, // chance de crítico (1 = 100%)
+      "count": 0, // projéteis a mais
+      "freeze": 0, // chance de congelar
+      "deathBlast": 0, // chance de o inimigo explodir ao morrer
+      "fatal": 0, // chance de Erro Fatal
+      "revive": 0, // reviver (1 = uma vez)
+      "corruption": 0, // Corrupção: mais inimigos e mais fortes
+      "duration": 0, // duração dos efeitos
+      "projSpeed": 0, // velocidade dos projéteis
+      "knockback": 0, // empurrão
+      "shield": 0, // escudo (pontos)
+      "lifesteal": 0, // chance de recuperar vida ao acertar
+      "evasion": 0, // esquiva
+      "thorns": 0, // dano de espinhos (pontos)
+      "bits": 0, // Bits ganhos
+      "chips": 0, // Chips ganhos
+      "shock": 0, // chance de choque em cadeia
+      "freeZip": 0, // chance de Zip grátis
+      "doubleAttack": 0, // chance de repetir o ataque
+      "eliteDamage": 0, // dano extra em elites
+      "maxLevel": 0, // níveis a mais no teto dos poderes
+      "killCooldown": 0 // segundos de recarga reduzidos por abate
+    },
+    "passiveStat": "maxHp", // passiva: atributo alterado: maxHp = vida máxima (pontos)
+    "passivePerLevel": 3, // quanto a passiva soma a cada nível
+    "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+    "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
+      {
+        "name": "Glaciur", // nome da forma evoluída
+        "text": "Mais um orbe e armadura.", // descrição mostrada no jogo
+        "stat": "count", // 1º atributo alterado: count = projéteis a mais
+        "value": 2, // quanto soma no 1º atributo
+        "stat2": "armor", // 2º atributo alterado: armor = armadura
+        "value2": 0.2 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Nevasca", // nome da forma evoluída
+        "text": "Orbes giram mais longe.", // descrição mostrada no jogo
+        "stat": "area", // 1º atributo alterado: area = tamanho das áreas de ataque
+        "value": 0.45, // quanto soma no 1º atributo
+        "stat2": "regen", // 2º atributo alterado: regen = vida por segundo
+        "value2": 1 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Icebergon", // nome da forma evoluída
+        "text": "Uma muralha de gelo.", // descrição mostrada no jogo
+        "stat": "maxHp", // 1º atributo alterado: maxHp = vida máxima (pontos)
+        "value": 80, // quanto soma no 1º atributo
+        "stat2": "armor", // 2º atributo alterado: armor = armadura
+        "value2": 0.3 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Zerion", // nome da forma evoluída
+        "text": "Frio que corta: muito dano.", // descrição mostrada no jogo
+        "stat": "damage", // 1º atributo alterado: damage = dano (0.1 = +10%)
+        "value": 0.55, // quanto soma no 1º atributo
+        "stat2": "attackSpeed", // 2º atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
+        "value2": 0.2 // quanto soma no 2º atributo
+      }
+    ]
+  }
 ]

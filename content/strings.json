@@ -1,121 +1,160 @@
+// TEXTOS do jogo em português. A chave (esquerda) é usada pelo código; mude só o texto (direita).
+// {0} é trocado por um número ou nome.
 {
- "title": "MONSTROS DE DADOS",
- "subtitle": "Floresta de Cabos",
- "play": "Jogar",
- "choose": "Escolha seu monstro",
- "seed": "Seed",
- "newSeed": "Novo mapa",
- "back": "Voltar",
- "manual": "Manual",
- "idle": "Idle",
- "pause": "PAUSA",
- "resume": "Continuar",
- "quit": "Sair da partida",
- "debug": "Debug",
- "style0": "Cauteloso",
- "style1": "Equilibrado",
- "style2": "Ganancioso",
- "levelUp": "NÍVEL {0}!",
- "evolve": "EVOLUÇÃO!",
- "upload": "TORRE DE UPLOAD",
- "mining": "TORRE DE MINERAÇÃO",
- "download": "TORRE DE DOWNLOAD",
- "zip": "ARQUIVO ZIP",
- "portal": "PORTAL",
- "zipGot": "MÓDULO EXTRAÍDO",
- "mine": "Minerar",
- "mineText": "+{0} Bits, +5% Corrupção",
- "open": "Extrair ({0} Bits)",
- "openText": "Um módulo aleatório",
- "leave": "Agora não",
- "call": "Chamar o chefe",
- "callText": "Raiz Mestra vai surgir",
- "ok": "Pegar",
- "new": "NOVO",
- "level": "Nv",
- "heal": "Reparo",
- "healText": "Recupera 40 de vida",
- "bitsCard": "Trocado",
- "bitsText": "+25 Bits",
- "r0": "Comum",
- "r1": "Incomum",
- "r2": "Rara",
- "r3": "Épica",
- "r4": "Lendária",
- "st_damage": "+{0}% de dano",
- "st_attackSpeed": "+{0}% vel. de ataque",
- "st_area": "+{0}% de área",
- "st_moveSpeed": "+{0}% de velocidade",
- "st_maxHp": "+{0} de vida",
- "st_crit": "+{0}% de crítico",
- "st_armor": "+{0}% de armadura",
- "st_luck": "+{0}% de sorte",
- "st_pickup": "+{0}% de coleta",
- "format": "FORMATAÇÃO!",
- "bossComing": "A RAIZ MESTRA ACORDOU",
- "horde": "HORDA!",
- "miniboss": "MINICHEFE!",
- "syncDone": "SINCRONIZADO",
- "revived": "RESTAURADO",
- "frozenMsg": "TELA CONGELADA",
- "turboMsg": "TURBO!",
- "bombMsg": "BOMBA LÓGICA",
- "magnetMsg": "ÍMÃ DE DADOS",
- "win": "SETOR LIMPO!",
- "lose": "DADOS PERDIDOS",
- "time": "Tempo",
- "kills": "Abates",
- "levelLabel": "Nível",
- "again": "Jogar de novo",
- "menu": "Menu",
- "hint": "Arraste para mover",
- "hint2": "Toque rápido: Impulso",
- "hint3": "Pare perto de torres e Zips",
- "shop": "Loja",
- "missions": "Missões",
- "options": "Opções",
- "monsters": "Monstros",
- "continue": "Continuar partida",
- "chips": "Chips",
- "buy": "Comprar",
- "max": "MÁXIMO",
- "done": "FEITA",
- "sound": "Som",
- "on": "ligado",
- "off": "desligado",
- "numbers": "Números de dano",
- "reset": "Apagar progresso",
- "resetConfirm": "Toque de novo para apagar",
- "access": "Nível de Acesso",
- "sectors": "{0} setor(es)",
- "sector": "Setor",
- "locked": "Vença o nível anterior",
- "reroll": "Recarregar ({0})",
- "skip": "Pular",
- "ban": "Excluir",
- "banPick": "Toque na carta a excluir",
- "bossDown": "CHEFE DERROTADO",
- "nextSector": "Atravessar o portal",
- "nextSectorText": "Próximo setor",
- "leaveWin": "Sair vitorioso",
- "leaveWinText": "Guardar os Chips",
- "stay": "Ficar na Formatação",
- "stayText": "Mais Chips, muito perigo",
- "pirate": "TORRE PIRATA",
- "pirateDo": "Piratear",
- "pirateText": "Minichefe agora, chefe +16% de vida",
- "quarantine": "QUARENTENA",
- "quarantineDo": "Entrar",
- "quarantineText": "Vença a arena e ganhe um módulo",
- "cleared": "QUARENTENA LIMPA",
- "copier": "COPIADORA",
- "copyText": "Perde: {0}",
- "copy": "Copiar {0}",
- "contact": "CONTATO ANÔNIMO",
- "price": "{0} Bits",
- "noBits": "Faltam Bits",
- "overclockMsg": "OVERCLOCK!",
- "proxyMsg": "PROXY ATIVO",
- "stonksMsg": "BITS EM ALTA",
- "st_count": "+{0} projétil"
+  "title": "MONSTROS DE DADOS", // texto "title"
+  "subtitle": "Floresta de Cabos", // texto "subtitle"
+  "play": "Jogar", // texto "play"
+  "choose": "Escolha seu monstro", // texto "choose"
+  "seed": "Seed", // texto "seed"
+  "newSeed": "Novo mapa", // texto "newSeed"
+  "back": "Voltar", // texto "back"
+  "manual": "Manual", // texto "manual"
+  "idle": "Idle", // texto "idle"
+  "pause": "PAUSA", // texto "pause"
+  "resume": "Continuar", // texto "resume"
+  "quit": "Sair da partida", // texto "quit"
+  "debug": "Debug", // texto "debug"
+  "style0": "Cauteloso", // texto "style0"
+  "style1": "Equilibrado", // texto "style1"
+  "style2": "Ganancioso", // texto "style2"
+  "levelUp": "NÍVEL {0}!", // texto "levelUp"
+  "evolve": "EVOLUÇÃO!", // texto "evolve"
+  "upload": "TORRE DE UPLOAD", // texto "upload"
+  "mining": "TORRE DE MINERAÇÃO", // texto "mining"
+  "download": "TORRE DE DOWNLOAD", // texto "download"
+  "zip": "ARQUIVO ZIP", // texto "zip"
+  "portal": "PORTAL", // texto "portal"
+  "zipGot": "MÓDULO EXTRAÍDO", // texto "zipGot"
+  "mine": "Minerar", // texto "mine"
+  "mineText": "+{0} Bits, +5% Corrupção", // texto "mineText"
+  "open": "Extrair ({0} Bits)", // texto "open"
+  "openText": "Um módulo aleatório", // texto "openText"
+  "leave": "Agora não", // texto "leave"
+  "call": "Chamar o chefe", // texto "call"
+  "callText": "Raiz Mestra vai surgir", // texto "callText"
+  "ok": "Pegar", // texto "ok"
+  "new": "NOVO", // texto "new"
+  "level": "Nv", // texto "level"
+  "heal": "Reparo", // texto "heal"
+  "healText": "Recupera 40 de vida", // texto "healText"
+  "bitsCard": "Trocado", // texto "bitsCard"
+  "bitsText": "+25 Bits", // texto "bitsText"
+  "r0": "Comum", // texto "r0"
+  "r1": "Incomum", // texto "r1"
+  "r2": "Rara", // texto "r2"
+  "r3": "Épica", // texto "r3"
+  "r4": "Lendária", // texto "r4"
+  "st_damage": "+{0}% de dano", // texto "st_damage"
+  "st_attackSpeed": "+{0}% vel. de ataque", // texto "st_attackSpeed"
+  "st_area": "+{0}% de área", // texto "st_area"
+  "st_moveSpeed": "+{0}% de velocidade", // texto "st_moveSpeed"
+  "st_maxHp": "+{0} de vida", // texto "st_maxHp"
+  "st_crit": "+{0}% de crítico", // texto "st_crit"
+  "st_armor": "+{0}% de armadura", // texto "st_armor"
+  "st_luck": "+{0}% de sorte", // texto "st_luck"
+  "st_pickup": "+{0}% de coleta", // texto "st_pickup"
+  "format": "FORMATAÇÃO!", // texto "format"
+  "bossComing": "A RAIZ MESTRA ACORDOU", // texto "bossComing"
+  "horde": "HORDA!", // texto "horde"
+  "miniboss": "MINICHEFE!", // texto "miniboss"
+  "syncDone": "SINCRONIZADO", // texto "syncDone"
+  "revived": "RESTAURADO", // texto "revived"
+  "frozenMsg": "TELA CONGELADA", // texto "frozenMsg"
+  "turboMsg": "TURBO!", // texto "turboMsg"
+  "bombMsg": "BOMBA LÓGICA", // texto "bombMsg"
+  "magnetMsg": "ÍMÃ DE DADOS", // texto "magnetMsg"
+  "win": "SETOR LIMPO!", // texto "win"
+  "lose": "DADOS PERDIDOS", // texto "lose"
+  "time": "Tempo", // texto "time"
+  "kills": "Abates", // texto "kills"
+  "levelLabel": "Nível", // texto "levelLabel"
+  "again": "Jogar de novo", // texto "again"
+  "menu": "Menu", // texto "menu"
+  "hint": "Arraste para mover", // texto "hint"
+  "hint2": "Toque rápido: Impulso", // texto "hint2"
+  "hint3": "Pare perto de torres e Zips", // texto "hint3"
+  "shop": "Loja", // texto "shop"
+  "missions": "Missões", // texto "missions"
+  "options": "Opções", // texto "options"
+  "monsters": "Monstros", // texto "monsters"
+  "continue": "Continuar partida", // texto "continue"
+  "chips": "Chips", // texto "chips"
+  "buy": "Comprar", // texto "buy"
+  "max": "MÁXIMO", // texto "max"
+  "done": "FEITA", // texto "done"
+  "sound": "Som", // texto "sound"
+  "on": "ligado", // texto "on"
+  "off": "desligado", // texto "off"
+  "numbers": "Números de dano", // texto "numbers"
+  "reset": "Apagar progresso", // texto "reset"
+  "resetConfirm": "Toque de novo para apagar", // texto "resetConfirm"
+  "access": "Nível de Acesso", // texto "access"
+  "sectors": "{0} setor(es)", // texto "sectors"
+  "sector": "Setor", // texto "sector"
+  "locked": "Vença o nível anterior", // texto "locked"
+  "reroll": "Recarregar ({0})", // texto "reroll"
+  "skip": "Pular", // texto "skip"
+  "ban": "Excluir", // texto "ban"
+  "banPick": "Toque na carta a excluir", // texto "banPick"
+  "bossDown": "CHEFE DERROTADO", // texto "bossDown"
+  "nextSector": "Atravessar o portal", // texto "nextSector"
+  "nextSectorText": "Próximo setor", // texto "nextSectorText"
+  "leaveWin": "Sair vitorioso", // texto "leaveWin"
+  "leaveWinText": "Guardar os Chips", // texto "leaveWinText"
+  "stay": "Ficar na Formatação", // texto "stay"
+  "stayText": "Mais Chips, muito perigo", // texto "stayText"
+  "pirate": "TORRE PIRATA", // texto "pirate"
+  "pirateDo": "Piratear", // texto "pirateDo"
+  "pirateText": "Minichefe agora, chefe +16% de vida", // texto "pirateText"
+  "quarantine": "QUARENTENA", // texto "quarantine"
+  "quarantineDo": "Entrar", // texto "quarantineDo"
+  "quarantineText": "Vença a arena e ganhe um módulo", // texto "quarantineText"
+  "cleared": "QUARENTENA LIMPA", // texto "cleared"
+  "copier": "COPIADORA", // texto "copier"
+  "copyText": "Perde: {0}", // texto "copyText"
+  "copy": "Copiar {0}", // texto "copy"
+  "contact": "CONTATO ANÔNIMO", // texto "contact"
+  "price": "{0} Bits", // texto "price"
+  "noBits": "Faltam Bits", // texto "noBits"
+  "overclockMsg": "OVERCLOCK!", // texto "overclockMsg"
+  "proxyMsg": "PROXY ATIVO", // texto "proxyMsg"
+  "stonksMsg": "BITS EM ALTA", // texto "stonksMsg"
+  "st_count": "+{0} projétil", // texto "st_count"
+  "tune": "Ajustes", // texto "tune"
+  "tools": "Ferramentas de teste", // texto "tools"
+  "test": "Teste", // texto "test"
+  "cheatLevel": "Subir nível", // texto "cheatLevel"
+  "cheatBits": "+100 Bits", // texto "cheatBits"
+  "cheatBoss": "Chefe", // texto "cheatBoss"
+  "cheatTime": "+1 minuto", // texto "cheatTime"
+  "cheatKill": "Matar tudo", // texto "cheatKill"
+  "immortal": "Imortal", // texto "immortal"
+  "speed": "Tempo", // texto "speed"
+  "restart": "Reiniciar", // texto "restart"
+  "edit": "Editar texto", // texto "edit"
+  "editInFile": "Edite no arquivo.", // texto "editInFile"
+  "undo": "Desfazer", // texto "undo"
+  "undoAll": "Desfazer tudo", // texto "undoAll"
+  "changed": "Valores alterados:", // texto "changed"
+  "export": "Exportar", // texto "export"
+  "exportHint": "Copie e cole na conversa com o Claude para gravar nos arquivos.", // texto "exportHint"
+  "badValue": "Valor não aceito:", // texto "badValue"
+  "reloaded": "Arquivos recarregados", // texto "reloaded"
+  "writesFiles": "Cada mudança é gravada nos arquivos da pasta content/.", // texto "writesFiles"
+  "file_balance": "Partida", // texto "file_balance"
+  "file_combat": "Combate", // texto "file_combat"
+  "file_drops": "Drops", // texto "file_drops"
+  "file_world": "Mapa/torres", // texto "file_world"
+  "file_cards": "Cartas", // texto "file_cards"
+  "file_autopilot": "Modo Idle", // texto "file_autopilot"
+  "file_economy": "Chips", // texto "file_economy"
+  "file_upload": "Upload", // texto "file_upload"
+  "file_monsters": "Monstros", // texto "file_monsters"
+  "file_powers": "Poderes", // texto "file_powers"
+  "file_enemies": "Inimigos", // texto "file_enemies"
+  "file_protocols": "Protocolos", // texto "file_protocols"
+  "file_modules": "Módulos", // texto "file_modules"
+  "file_shop": "Loja", // texto "file_shop"
+  "file_missions": "Missões", // texto "file_missions"
+  "file_strings": "Textos" // texto "file_strings"
 }

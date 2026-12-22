@@ -10,6 +10,7 @@ public static class ProjectileSystem
     public static void Run(Simulation sim)
     {
         const float dt = Simulation.StepSeconds;
+        Combat c = sim.Combat;
         Span<int> found = stackalloc int[4];
         foreach (ref Chunk chunk in sim.World.Query(in Projectiles))
         {
@@ -26,8 +27,8 @@ public static class ProjectileSystem
                     int nearest = sim.Grid.Nearest(positions[i].Value, 120, default);
                     if (nearest >= 0)
                     {
-                        Vector2 want = Vector2.Normalize(sim.Grid[nearest].Position - positions[i].Value + new Vector2(0.01f, 0)) * 130;
-                        velocities[i].Value = Vector2.Lerp(velocities[i].Value, want, 0.12f);
+                        Vector2 want = Vector2.Normalize(sim.Grid[nearest].Position - positions[i].Value + new Vector2(0.01f, 0)) * c.HomingSpeed;
+                        velocities[i].Value = Vector2.Lerp(velocities[i].Value, want, c.HomingTurn);
                     }
                 }
                 previous[i].Value = positions[i].Value;
@@ -36,7 +37,7 @@ public static class ProjectileSystem
                 bool spent = shot.Life <= 0;
                 if (shot.Kind == ProjectileKind.EnemyShot)
                 {
-                    if (Vector2.Distance(positions[i].Value, sim.Player.Position) < PlayerSystem.Radius + 2)
+                    if (Vector2.Distance(positions[i].Value, sim.Player.Position) < sim.Balance.PlayerRadius + 2)
                     {
                         DamageSystem.HurtPlayer(sim, shot.Damage);
                         spent = true;

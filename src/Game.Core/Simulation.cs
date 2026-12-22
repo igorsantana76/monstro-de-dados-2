@@ -6,15 +6,19 @@ using Game.Core.Systems;
 namespace Game.Core;
 
 /// <summary>One run: the world, the player and the pause-for-decision rule.</summary>
-public sealed class Simulation : IDisposable
+public sealed partial class Simulation : IDisposable
 {
     public const float StepSeconds = 1f / 60f;
 
     public World World { get; private set; } = World.Create();
     public CommandBuffer Commands { get; } = new();
-    public Content Content { get; }
+    public Content Content { get; private set; }
     public Balance Balance => Content.Balance;
-    public MonsterDef Monster { get; }
+    public Combat Combat => Content.Combat;
+    public Drops Drops => Content.Drops;
+    public WorldConfig World_ => Content.World;
+    public Cards CardRules => Content.Cards;
+    public MonsterDef Monster { get; private set; }
     public ulong Seed { get; }
     public Rng Rng { get; private set; } = null!;
     public Map Map { get; private set; } = null!;
@@ -46,7 +50,6 @@ public sealed class Simulation : IDisposable
     public bool BossDefeated;
     private bool _bossAsked;
     public int Pirated;
-    public const float ArenaRadius = 92;
     public Vector2 ArenaCenter;
     public int ArenaLeft;
     public bool ArenaReward;
@@ -82,7 +85,7 @@ public sealed class Simulation : IDisposable
         Sector = sector;
         ulong sectorSeed = Seed + (ulong)sector * 1000003;
         Rng = new Rng(sectorSeed);
-        Map = new Map(sectorSeed);
+        Map = new Map(sectorSeed, World_);
         Time = 0;
         FormatStart = SectorLength;
         BossCalled = BossDefeated = _bossAsked = false;
@@ -108,6 +111,7 @@ public sealed class Simulation : IDisposable
         var s = new Stats();
         foreach (string name in Stats.All)
             s.Add(name, Bonus[name]);
+        foreach ((string stat, float value) in Monster.BaseStats) s.Add(stat, value);
         s.Add(Monster.PassiveStat, Monster.PassivePerLevel * (Player.Level - 1));
         foreach ((ProtocolDef p, int level) in Player.Protocols) s.Add(p.Stat, p.Value * level);
         foreach (ModuleDef m in Player.Modules)
@@ -122,7 +126,7 @@ public sealed class Simulation : IDisposable
             s.Add(b.Stat2, b.Value2);
         }
         // Voltik's extra speed turns into damage.
-        if (Monster.PassiveStat == "moveSpeed") s.Add("damage", s["moveSpeed"] * 0.5f);
+        if (Monster.SpeedToDamage > 0) s.Add("damage", s["moveSpeed"] * Monster.SpeedToDamage);
         Stats = s;
         if (s["maxHp"] > before) Player.Hp = MathF.Min(MaxHp, Player.Hp + s["maxHp"] - before);
         Player.Hp = MathF.Min(Player.Hp, MaxHp);
@@ -186,7 +190,7 @@ public sealed class Simulation : IDisposable
         Autopilot.Forget();
     }
 
-    public int RerollCost => 10 + Rerolls * 10;
+    public int RerollCost => CardRules.RerollBaseCost + Rerolls * CardRules.RerollStepCost;
 
     /// <summary>Level-up cards only, when unlocked in the shop.</summary>
     public void Reroll()
@@ -200,7 +204,7 @@ public sealed class Simulation : IDisposable
     public void Skip()
     {
         if (Decision is not { LevelUp: true } || !Rules.CanSkip) return;
-        Player.Bits += 10;
+        Player.Bits += CardRules.SkipBits;
         Decision = null;
     }
 
@@ -217,6 +221,42 @@ public sealed class Simulation : IDisposable
     {
         if (Effects.Count < 250)
             Effects.Add(new Effect { Kind = kind, From = from, To = to, Size = size, Life = duration, Duration = duration, Value = value });
+    }
+
+    /// <summary>
+    /// Swaps in freshly edited files in the middle of a run. Living enemies take their new numbers; the map
+    /// keeps its layout until the next sector.
+    /// </summary>
+    public void Reload(Content content)
+    {
+        Content old = Content;
+        Content = content;
+        Monster = content.Monsters.FirstOrDefault(m => m.Id == Monster.Id) ?? Monster;
+        foreach (PowerSlot slot in Player.Powers) slot.Def = content.Powers.FirstOrDefault(d => d.Id == slot.Def.Id) ?? slot.Def;
+        var protocols = Player.Protocols.ToArray();
+        Player.Protocols.Clear();
+        foreach ((ProtocolDef def, int level) in protocols)
+            Player.Protocols[content.Protocols.FirstOrDefault(d => d.Id == def.Id) ?? def] = level;
+        for (int i = 0; i < Player.Modules.Count; i++)
+            Player.Modules[i] = content.Modules.FirstOrDefault(d => d.Id == Player.Modules[i].Id) ?? Player.Modules[i];
+
+        foreach (ref Chunk chunk in World.Query(in Systems.GridSystem.Enemies))
+        {
+            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                ref Enemy e = ref enemies[i];
+                int type = content.EnemyIndex(old.Enemies[e.Type].Id);
+                e.Type = Math.Max(0, type);
+                Enemy fresh = Spawning.Make(this, e.Type, e.Elite, e.Miniboss);
+                (e.Speed, e.Radius, e.Damage) = (fresh.Speed, fresh.Radius, fresh.Damage);
+            }
+        }
+        // Open cards were written from the old numbers: deal level-up cards again, close the rest.
+        if (Decision is { LevelUp: true }) PendingLevels++;
+        if (Decision is not null) Decision = null;
+        _bossAsked = false;
+        RecomputeStats();
     }
 
     public RunSave Save() => new(Seed, Monster.Id, AccessLevel, Sector, Player.Level, Player.Xp, Player.Bits, Player.Kills,

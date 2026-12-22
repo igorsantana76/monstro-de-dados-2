@@ -9,16 +9,17 @@ public static class DamageSystem
     public static void HurtPlayer(Simulation sim, float damage, bool boss = false)
     {
         PlayerState p = sim.Player;
-        if (p.Invulnerable > 0 || p.Proxy > 0) return;
+        if (sim.Immortal || p.Invulnerable > 0 || p.Proxy > 0) return;
         float evasion = sim.Stats["evasion"];
-        if (evasion > 0 && sim.Rng.NextFloat() < evasion / (evasion + 1)) { p.Invulnerable = 0.3f; return; }
-        float armor = sim.Stats["armor"] * (boss || sim.BossCalled ? 0.6f : 1); // armour counts for less against bosses
-        damage *= 1 - armor / (armor + 0.75f);
-        p.ShieldDelay = 4;
+        Combat rules = sim.Combat;
+        if (evasion > 0 && sim.Rng.NextFloat() < evasion / (evasion + rules.EvasionConstant)) { p.Invulnerable = sim.Balance.DodgeSafetySeconds; return; }
+        float armor = sim.Stats["armor"] * (boss || sim.BossCalled ? rules.ArmorAgainstBoss : 1); // armour counts for less against bosses
+        damage *= 1 - armor / (armor + rules.ArmorConstant);
+        p.ShieldDelay = rules.ShieldDelay;
         float absorbed = MathF.Min(p.Shield, damage);
         p.Shield -= absorbed;
         p.Hp -= damage - absorbed;
-        p.Invulnerable = 0.7f;
+        p.Invulnerable = sim.Balance.HurtSafetySeconds;
         p.Flash = 0.15f;
     }
 
@@ -32,11 +33,12 @@ public static class DamageSystem
             {
                 float damage = hit.Damage;
                 // Every 100% of chance guarantees one more tier of critical: x2, x4, x6.25.
-                float chance = 0.01f + sim.Stats["crit"];
+                float chance = sim.Balance.BaseCrit + sim.Stats["crit"];
                 int tier = (int)chance + (sim.Rng.NextFloat() < chance - (int)chance ? 1 : 0);
                 bool crit = tier > 0;
-                if (crit) damage *= (tier + 1) * (tier + 1) * (tier >= 3 ? 25f / 64 : tier == 2 ? 4f / 9 : 0.5f);
-                if (sim.Stats["fatal"] > 0 && sim.Rng.NextFloat() < sim.Stats["fatal"]) { damage *= 20; crit = true; }
+                float[] multipliers = sim.Combat.CritMultipliers;
+                if (crit) damage *= multipliers[Math.Min(tier, multipliers.Length) - 1];
+                if (sim.Stats["fatal"] > 0 && sim.Rng.NextFloat() < sim.Stats["fatal"]) { damage *= sim.Combat.FatalMultiplier; crit = true; }
                 if (e.Elite || e.Miniboss) damage *= 1 + sim.Stats["eliteDamage"];
                 // Lifesteal is a chance to recover one point per hit.
                 if (sim.Stats["lifesteal"] > 0 && sim.Rng.NextFloat() < sim.Stats["lifesteal"])
@@ -44,14 +46,14 @@ public static class DamageSystem
                 e.Hp -= damage;
                 e.Flash = 0.08f;
                 bool boss = sim.Content.Enemies[e.Type].Behavior == "boss";
-                if (hit.Freeze && !boss) e.Freeze = 1.5f;
-                if (hit.Slow && !boss) e.Slow = 1;
+                if (hit.Freeze && !boss) e.Freeze = sim.Combat.FreezeSeconds;
+                if (hit.Slow && !boss) e.Slow = sim.Combat.SlowSeconds;
                 ref Position body = ref sim.World.Get<Position>(hit.Target);
                 Vector2 at = body.Value;
                 if (sim.Stats["knockback"] > 0 && !boss && !e.Miniboss)
                 {
                     Vector2 away = at - sim.Player.Position;
-                    if (away != Vector2.Zero) body.Value = sim.Map.Move(at, Vector2.Normalize(away) * 6 * sim.Stats["knockback"], e.Radius * 0.7f);
+                    if (away != Vector2.Zero) body.Value = sim.Map.Move(at, Vector2.Normalize(away) * sim.Combat.KnockbackDistance * sim.Stats["knockback"], e.Radius * 0.7f);
                 }
                 sim.Effect(crit ? EffectKind.Crit : EffectKind.Number, at, at, 0, 0.45f, (int)MathF.Ceiling(damage));
             }

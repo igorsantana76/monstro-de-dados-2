@@ -5,7 +5,7 @@ namespace Game.Core.Systems;
 /// <summary>Weapons fire on their own; each behaviour is driven entirely by its JSON numbers.</summary>
 public static class WeaponSystem
 {
-    public static float OrbitAngle(Simulation sim) => sim.Time * 3.2f;
+    public static float OrbitAngle(Simulation sim) => sim.Time * sim.Combat.OrbitSpeed;
     public static float OrbitRadius(Simulation sim, PowerDef def) => def.Range * sim.Stats.Area;
 
     public static int Count(Simulation sim, PowerSlot slot)
@@ -18,12 +18,13 @@ public static class WeaponSystem
     public static void Run(Simulation sim)
     {
         PlayerState p = sim.Player;
+        Combat c = sim.Combat;
         Span<int> found = stackalloc int[96];
         Span<int> struck = stackalloc int[32];
         foreach (PowerSlot slot in p.Powers)
         {
             PowerDef def = slot.Def;
-            float damage = (def.Damage + def.DamagePerLevel * (slot.Level - 1)) * sim.Stats.Damage * (p.Overclock > 0 ? 1.5f : 1);
+            float damage = (def.Damage + def.DamagePerLevel * (slot.Level - 1)) * sim.Stats.Damage * (p.Overclock > 0 ? sim.Drops.OverclockDamage : 1);
             float area = sim.Stats.Area;
             int count = Count(sim, slot);
             slot.Timer -= Simulation.StepSeconds;
@@ -34,7 +35,7 @@ public static class WeaponSystem
                 {
                     float a = OrbitAngle(sim) + k * MathF.Tau / count;
                     Vector2 orb = p.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * OrbitRadius(sim, def);
-                    int hits = sim.Grid.Query(orb, 6, found);
+                    int hits = sim.Grid.Query(orb, c.OrbSize, found);
                     for (int i = 0; i < hits; i++)
                     {
                         var item = sim.Grid[found[i]];
@@ -53,7 +54,7 @@ public static class WeaponSystem
             {
                 case "arc":
                 {
-                    int nearest = sim.Grid.Nearest(p.Position, 70, default);
+                    int nearest = sim.Grid.Nearest(p.Position, c.ArcAimRange, default);
                     Vector2 aim = nearest >= 0 ? Vector2.Normalize(sim.Grid[nearest].Position - p.Position + new Vector2(0.01f, 0)) : p.Facing;
                     float reach = def.Range * area;
                     for (int k = 0; k < count; k++)
@@ -65,7 +66,7 @@ public static class WeaponSystem
                         {
                             var item = sim.Grid[found[i]];
                             Vector2 to = item.Position - p.Position;
-                            if (to.Length() < 12 || Vector2.Dot(Vector2.Normalize(to), dir) > 0.3f) Strike(sim, item.Entity, damage);
+                            if (to.Length() < 12 || Vector2.Dot(Vector2.Normalize(to), dir) > c.ArcWidth) Strike(sim, item.Entity, damage);
                         }
                     }
                     break;
@@ -76,7 +77,7 @@ public static class WeaponSystem
                     int jumps = 0;
                     for (; jumps < Math.Min(count, struck.Length); jumps++)
                     {
-                        int next = sim.Grid.Nearest(from, jumps == 0 ? def.Range * area : 50 * area, struck[..jumps]);
+                        int next = sim.Grid.Nearest(from, jumps == 0 ? def.Range * area : c.ChainJumpRange * area, struck[..jumps]);
                         if (next < 0) break;
                         struck[jumps] = next;
                         var item = sim.Grid[next];
@@ -93,8 +94,8 @@ public static class WeaponSystem
                     for (int k = 0; k < count; k++)
                     {
                         float a = k * MathF.Tau / count + sim.Time;
-                        Spawning.Projectile(sim, p.Position, new Vector2(MathF.Cos(a), MathF.Sin(a)) * 90 * (1 + sim.Stats["projSpeed"]),
-                            new Projectile { Kind = ProjectileKind.Homing, Damage = damage, Life = 2.5f * (1 + sim.Stats["duration"]) });
+                        Spawning.Projectile(sim, p.Position, new Vector2(MathF.Cos(a), MathF.Sin(a)) * c.HomingSpawnSpeed * (1 + sim.Stats["projSpeed"]),
+                            new Projectile { Kind = ProjectileKind.Homing, Damage = damage, Life = c.HomingLife * (1 + sim.Stats["duration"]) });
                     }
                     break;
                 }
@@ -102,10 +103,10 @@ public static class WeaponSystem
                 {
                     for (int k = 0; k < count; k++)
                     {
-                        int nearest = sim.Grid.Nearest(p.Position, 110, default);
+                        int nearest = sim.Grid.Nearest(p.Position, c.ZoneAimRange, default);
                         Vector2 at = nearest >= 0 ? sim.Grid[nearest].Position : p.Position;
                         at += new Vector2(sim.Rng.Range(-14f, 14f), sim.Rng.Range(-14f, 14f)) * k;
-                        sim.Zones.Add(new Zone { Position = at, Radius = def.Range * area, Life = 3 * (1 + sim.Stats["duration"]), Damage = damage });
+                        sim.Zones.Add(new Zone { Position = at, Radius = def.Range * area, Life = c.ZoneSeconds * (1 + sim.Stats["duration"]), Damage = damage });
                     }
                     break;
                 }
@@ -133,7 +134,7 @@ public static class WeaponSystem
             }
             slot.Timer = cooldown;
             // Processador Duplo: the same attack again almost at once.
-            if (sim.Stats["doubleAttack"] > 0 && sim.Rng.NextFloat() < sim.Stats["doubleAttack"]) slot.Timer = 0.12f;
+            if (sim.Stats["doubleAttack"] > 0 && sim.Rng.NextFloat() < sim.Stats["doubleAttack"]) slot.Timer = c.DoubleAttackDelay;
         }
 
         for (int i = sim.Zones.Count - 1; i >= 0; i--)
@@ -143,7 +144,7 @@ public static class WeaponSystem
             zone.Tick -= Simulation.StepSeconds;
             if (zone.Tick <= 0)
             {
-                zone.Tick = 0.5f;
+                zone.Tick = c.ZoneTick;
                 int hits = sim.Grid.Query(zone.Position, zone.Radius, found);
                 for (int k = 0; k < hits; k++) Strike(sim, sim.Grid[found[k]].Entity, zone.Damage);
             }
@@ -159,13 +160,13 @@ public static class WeaponSystem
         if (sim.Stats["shock"] <= 0 || sim.Rng.NextFloat() >= sim.Stats["shock"] || !sim.World.IsAlive(target)) return;
         Vector2 from = sim.World.Get<Position>(target).Value;
         Span<int> near = stackalloc int[2];
-        int count = sim.Grid.Query(from, 34, near);
+        int count = sim.Grid.Query(from, sim.Combat.SparkRange, near);
         for (int i = 0; i < count; i++)
         {
             var other = sim.Grid[near[i]];
             if (other.Entity == target) continue;
             sim.Effect(EffectKind.Bolt, from, other.Position, 1, 0.12f);
-            sim.Hits.Add(new Hit(other.Entity, damage * 0.6f, false, false));
+            sim.Hits.Add(new Hit(other.Entity, damage * sim.Combat.SparkDamage, false, false));
             return;
         }
     }

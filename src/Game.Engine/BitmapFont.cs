@@ -7,7 +7,7 @@ public sealed class BitmapFont(Atlas atlas)
 {
     public const int Advance = 6, LineHeight = 11;
     // Must match tools/SpriteGen/Font.cs.
-    private const string Characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:;!?+-%/()>x'ÁÀÂÃÉÊÍÓÔÕÚÇº$";
+    private const string Characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:;!?+-%/()>x'ÁÀÂÃÉÊÍÓÔÕÚÇº$=<_{}[]\"*#&";
     private readonly SpriteInfo _sheet = atlas.Get("font");
 
     public static int Width(ReadOnlySpan<char> text) => text.Length * Advance - 1;

@@ -62,7 +62,7 @@ public sealed partial class GameApp
         Simulation sim = _sim!;
         bool paused = sim.Decision is not null;
         // Taps on the HUD must not also dash.
-        bool hud = _input.Tap is { } tap && tap.Y < 46;
+        bool hud = _input.Tap is { } tap && tap.Y < (_debug ? 70 : 46);
         bool dash = input.Dash || (_input.Tap is not null && !hud && !paused);
         input = input with { Dash = false };
         _moved |= input.Move != Vector2.Zero;
@@ -124,7 +124,7 @@ public sealed partial class GameApp
                 }
             }
 
-        if (sim.ArenaLeft > 0) Ring(Screen(sim.ArenaCenter), Simulation.ArenaRadius + 8, Danger, 2);
+        if (sim.ArenaLeft > 0) Ring(Screen(sim.ArenaCenter), sim.World_.ArenaRadius + 8, Danger, 2);
         foreach (Zone zone in sim.Zones) Pattern(Screen(zone.Position), zone.Radius, Glitch, frame);
         foreach (Zone strike in sim.Strikes) Ring(Screen(strike.Position), strike.Radius, Danger, 2);
 
@@ -134,7 +134,7 @@ public sealed partial class GameApp
             if (at.X < -40 || at.Y < -40 || at.X > _view.Width + 40 || at.Y > _view.Height + 40) continue;
             if (s.Kind == StructureKind.Cache) { if (!s.Used) DrawCentered(_cache, 0, at); continue; }
             Color tint = s.Used ? new Color(90, 90, 110, 255) : Color.White;
-            if (s.Kind == StructureKind.Upload && !s.Used) Ring(at, StructureSystem.UploadReach, Ui.Border, 1);
+            if (s.Kind == StructureKind.Upload && !s.Used) Ring(at, sim.World_.UploadReach, Ui.Border, 1);
             SpriteInfo sprite = s.Kind switch
             {
                 StructureKind.Zip => _zip,
@@ -149,7 +149,7 @@ public sealed partial class GameApp
             _atlas.Draw(sprite, animation, (int)at.X - sprite.W / 2, (int)at.Y - sprite.H / 2 - (sprite.H > 16 ? 4 : 0), tint);
             if (s.Kind == StructureKind.Zip && !s.Used)
                 _font.Center(Offers.ZipPrice(sim).ToString(), (int)at.X, (int)at.Y + 8, p.Bits >= Offers.ZipPrice(sim) ? Ui.Gold : Ui.Soft);
-            float need = StructureSystem.ChargeSeconds(s.Kind);
+            float need = StructureSystem.ChargeSeconds(sim.World_, s.Kind);
             if (s.Charge > 0 && !s.Used && need > 0) Bar((int)at.X - 12, (int)at.Y + 18, 24, s.Charge / need, Ui.Bright);
         }
 
@@ -301,6 +301,7 @@ public sealed partial class GameApp
         _font.Center(Clock(MathF.Abs(left)), w / 2, 8, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);
 
         if (_ui.Button(w - 26, 8, 22, 22, "II")) _scene = Scene.Pause;
+        if (_debug && _ui.Button(4, 46, 44, 20, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
         if (_ui.Button(w - 66, 8, 38, 22, _content.Text(sim.Idle ? "idle" : "manual"), sim.Idle ? Ui.Gold : null))
         {
             sim.Idle = _idle = !sim.Idle;

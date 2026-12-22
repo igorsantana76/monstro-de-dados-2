@@ -32,3 +32,7 @@ joystick stuck. `main.js` sends pointer events to `Host.Pointer`; desktop polls 
 when it enters a new sector.
 
 **10. Balance** was tuned with seeded Idle runs at access level 1 and no shop bonuses: about half are won.
+
+**11. Tuning.** Values are commented JSON in `content/`. The in-game editor rewrites single values by their position in
+the text, so comments survive; a change is kept only if the whole content still loads. On the web the changes are stored
+apart from the files and can be exported as text to be folded back into them.

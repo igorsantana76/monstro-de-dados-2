@@ -5,16 +5,14 @@ namespace Game.Core.Systems;
 /// <summary>Towers, Zips and the portal: stand next to one to use it.</summary>
 public static class StructureSystem
 {
-    public const float Reach = 22;
-    public const float UploadReach = 34;
+    public static float ReachOf(WorldConfig world, StructureKind kind) =>
+        kind == StructureKind.Upload ? world.UploadReach : kind == StructureKind.Cache ? world.CacheReach : world.TowerReach;
 
-    public static float ReachOf(StructureKind kind) => kind == StructureKind.Upload ? UploadReach : kind == StructureKind.Cache ? 12 : Reach;
-
-    public static float ChargeSeconds(StructureKind kind) => kind switch
+    public static float ChargeSeconds(WorldConfig world, StructureKind kind) => kind switch
     {
-        StructureKind.Upload => 3.5f,
+        StructureKind.Upload => world.UploadSeconds,
         StructureKind.Cache => 0,
-        _ => 0.5f,
+        _ => world.UseSeconds,
     };
 
     public static void Run(Simulation sim)
@@ -23,7 +21,7 @@ public static class StructureSystem
         foreach (Structure s in sim.Map.Structures)
         {
             if (s.Used) continue;
-            if (Vector2.Distance(s.Position, sim.Player.Position) > ReachOf(s.Kind))
+            if (Vector2.Distance(s.Position, sim.Player.Position) > ReachOf(sim.World_, s.Kind))
             {
                 s.Declined = false;
                 s.Charge = MathF.Max(0, s.Charge - dt);
@@ -31,7 +29,7 @@ public static class StructureSystem
             }
             if (s.Declined || sim.Decision is not null) continue;
             s.Charge += dt;
-            if (s.Charge < ChargeSeconds(s.Kind)) continue;
+            if (s.Charge < ChargeSeconds(sim.World_, s.Kind)) continue;
             s.Charge = 0;
             Use(sim, s);
         }
@@ -43,10 +41,11 @@ public static class StructureSystem
         {
             case StructureKind.Cache: // temporary files: break on touch
                 s.Used = true;
+                Drops drops = sim.Drops;
                 float roll = sim.Rng.NextFloat();
-                if (roll < 0.55f) Spawning.Pickup(sim, s.Position, PickupKind.Bits, 8);
-                else if (roll < 0.85f) Spawning.Pickup(sim, s.Position, PickupKind.Xp, 6);
-                else Spawning.Pickup(sim, s.Position, PickupKind.Heal, 20);
+                if ((roll -= drops.CacheBitsChance) < 0) Spawning.Pickup(sim, s.Position, PickupKind.Bits, drops.CacheBits);
+                else if ((roll -= drops.CacheXpChance) < 0) Spawning.Pickup(sim, s.Position, PickupKind.Xp, drops.CacheXp);
+                else Spawning.Pickup(sim, s.Position, PickupKind.Heal, drops.CacheHeal);
                 break;
             case StructureKind.Sync:
                 s.Used = true;

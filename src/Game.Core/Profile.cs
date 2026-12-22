@@ -15,6 +15,11 @@ public sealed record RunSave(ulong Seed, string Monster, int AccessLevel, int Se
     Dictionary<string, int> Powers, Dictionary<string, int> Protocols, string[] Modules, Dictionary<string, float> Bonus,
     string[] Banned);
 
+[System.Text.Json.Serialization.JsonSourceGenerationOptions(PropertyNamingPolicy = System.Text.Json.Serialization.JsonKnownNamingPolicy.CamelCase,
+    RespectRequiredConstructorParameters = true)]
+[System.Text.Json.Serialization.JsonSerializable(typeof(Profile))]
+internal sealed partial class ProfileJson : System.Text.Json.Serialization.JsonSerializerContext;
+
 /// <summary>Everything kept between runs, as versioned JSON.</summary>
 public sealed class Profile
 {
@@ -29,11 +34,12 @@ public sealed class Profile
     public List<string> Missions { get; set; } = [];
     public bool Muted { get; set; }
     public bool HideNumbers { get; set; }
+    public bool Debug { get; set; }
     public RunSave? Run { get; set; }
 
     public int Owned(string id) => Bought.GetValueOrDefault(id);
 
-    public string Serialize() => JsonSerializer.Serialize(this, ContentJson.Default.Profile);
+    public string Serialize() => JsonSerializer.Serialize(this, ProfileJson.Default.Profile);
 
     /// <summary>A missing, damaged or newer save starts fresh instead of failing.</summary>
     public static Profile Parse(string? json)
@@ -41,7 +47,7 @@ public sealed class Profile
         if (string.IsNullOrWhiteSpace(json)) return new Profile();
         try
         {
-            Profile? p = JsonSerializer.Deserialize(json, ContentJson.Default.Profile);
+            Profile? p = JsonSerializer.Deserialize(json, ProfileJson.Default.Profile);
             if (p is not { Version: CurrentVersion } || p.Bought is null || p.Missions is null) return new Profile();
             p.Unlocked = Math.Clamp(p.Unlocked, 1, 3);
             return p;
@@ -72,8 +78,9 @@ public sealed class Profile
     {
         bool won = sim.Victorious;
         float overtime = MathF.Max(0, sim.Time - sim.FormatStart) / 60;
-        float earned = sim.Player.Kills / 60f + sim.TotalTime / 60 * 2 + sim.Player.Level / 2f + overtime * 10 +
-                       (won ? 40 * sim.AccessLevel : 15 * sim.Sector);
+        Economy e = content.Economy;
+        float earned = sim.Player.Kills / e.KillsPerChip + sim.TotalTime / 60 * e.ChipsPerMinute + sim.Player.Level * e.ChipsPerLevel +
+                       overtime * e.ChipsPerFormationMinute + (won ? e.WinChips * sim.AccessLevel : e.SectorChips * sim.Sector);
         int chips = (int)(earned * (1 + sim.Stats["chips"]));
         Kills += sim.Player.Kills;
         if (won) Unlocked = Math.Max(Unlocked, Math.Min(3, sim.AccessLevel + 1));

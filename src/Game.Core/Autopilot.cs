@@ -24,7 +24,7 @@ public sealed class Autopilot
     {
         if (_tick % 30 == 0) ChooseGoal(sim);
         if (_tick++ % 6 == 0) _heading = ChooseDirection(sim);
-        _smooth = Vector2.Lerp(_smooth, _heading, 0.2f);
+        _smooth = Vector2.Lerp(_smooth, _heading, sim.Content.Autopilot.Smoothing);
         bool dash = _dash;
         _dash = false;
         return new InputSnapshot(_smooth.Length() > 0.2f ? Vector2.Normalize(_smooth) : Vector2.Zero, dash);
@@ -32,6 +32,7 @@ public sealed class Autopilot
 
     private void ChooseGoal(Simulation sim)
     {
+        Pilot pilot = sim.Content.Autopilot;
         Vector2 me = sim.Player.Position;
         float health = sim.Player.Hp / sim.MaxHp;
         Structure? best = null;
@@ -41,16 +42,16 @@ public sealed class Autopilot
             if (s.Used || s.Declined) continue;
             float value = s.Kind switch
             {
-                StructureKind.Upload => health > 0.6f - 0.2f * Style ? 10 : 0,
-                StructureKind.Download => 11,
-                StructureKind.Quarantine => Style > 0 && health > 0.8f ? 6 : 0,
-                StructureKind.Pirate => Style == 2 && health > 0.8f ? 5 : 0,
-                StructureKind.Contact => Style > 0 && sim.Player.Bits >= Offers.ZipPrice(sim) * 2 ? 8 : 0,
-                StructureKind.Zip => sim.Player.Bits >= Offers.ZipPrice(sim) ? 14 : 0,
-                StructureKind.Mining => Style == 2 ? 6 : Style == 1 && health > 0.8f ? 3 : 0,
-                StructureKind.Cache => 2,
-                StructureKind.Sync => sim.World.CountEntities(in PickupSystem.Pickups) > 25 ? 9 : 0,
-                StructureKind.Portal => !sim.BossCalled && sim.Time > sim.SectorLength * (0.85f - 0.1f * Style) ? 40 : 0,
+                StructureKind.Upload => health > pilot.UploadMinHealth[Style] ? pilot.UploadValue : 0,
+                StructureKind.Download => pilot.DownloadValue,
+                StructureKind.Quarantine => Style > 0 && health > 0.8f ? pilot.QuarantineValue : 0,
+                StructureKind.Pirate => Style == 2 && health > 0.8f ? pilot.PirateValue : 0,
+                StructureKind.Contact => Style > 0 && sim.Player.Bits >= Offers.ZipPrice(sim) * 2 ? pilot.ContactValue : 0,
+                StructureKind.Zip => sim.Player.Bits >= Offers.ZipPrice(sim) ? pilot.ZipValue : 0,
+                StructureKind.Mining => Style == 2 ? pilot.MiningValue : Style == 1 && health > 0.8f ? pilot.MiningValue / 2 : 0,
+                StructureKind.Cache => pilot.CacheValue,
+                StructureKind.Sync => sim.World.CountEntities(in PickupSystem.Pickups) > pilot.SyncMinPickups ? pilot.SyncValue : 0,
+                StructureKind.Portal => !sim.BossCalled && sim.Time > sim.SectorLength * pilot.PortalTime[Style] ? pilot.PortalValue : 0,
                 _ => 0,
             };
             float score = value / (100 + Vector2.Distance(me, s.Position));
@@ -80,7 +81,7 @@ public sealed class Autopilot
         for (int i = 0; i < count; i++)
         {
             var item = sim.Grid[near[i]];
-            float gap = MathF.Max(0, Vector2.Distance(at, item.Position) - item.Radius - PlayerSystem.Radius);
+            float gap = MathF.Max(0, Vector2.Distance(at, item.Position) - item.Radius - sim.Balance.PlayerRadius);
             danger += gap < 6 ? 1.6f : 4 / (gap + 3);
         }
         return danger;
@@ -98,33 +99,33 @@ public sealed class Autopilot
             Vector2 to = sim.World.Get<Position>(sim.Boss).Value - me;
             float d = to.Length();
             Vector2 n = d > 0.1f ? to / d : Vector2.UnitX;
-            want = d > 90 ? n : d < 55 ? -n : new Vector2(-n.Y, n.X);
+            want = d > sim.Content.Autopilot.BossMaxDistance ? n : d < sim.Content.Autopilot.BossMinDistance ? -n : new Vector2(-n.Y, n.X);
         }
         else if (_goal is { Used: false, Declined: false } goal)
         {
             float d = Vector2.Distance(me, goal.Position);
             (int mx, int my) = Map.TileOf(me);
-            holding = d < StructureSystem.ReachOf(goal.Kind) * 0.7f && sim.Map[mx, my] != Tile.Shock;
+            holding = d < StructureSystem.ReachOf(sim.World_, goal.Kind) * 0.7f && sim.Map[mx, my] != Tile.Shock;
             if (!holding) want = d < 24 ? Vector2.Normalize(goal.Position - me) : _route.Direction(me);
         }
         else if (_shard is { } shard && Vector2.DistanceSquared(me, shard) > 16) want = Vector2.Normalize(shard - me);
         else want = new Vector2(MathF.Cos(sim.Time * 0.3f), MathF.Sin(sim.Time * 0.23f));
 
         // Powers only hit what is close, so a healthy monster hunts instead of only fleeing.
-        if (!holding && sim.Player.Hp > sim.MaxHp * 0.45f)
+        if (!holding && sim.Player.Hp > sim.MaxHp * sim.Content.Autopilot.HuntHealth)
         {
             int prey = sim.Grid.Nearest(me, 130, default);
             if (prey >= 0)
             {
                 Vector2 to = sim.Grid[prey].Position - me;
-                if (to.Length() > 40) want = want * 0.7f + Vector2.Normalize(to) * 0.5f;
+                if (to.Length() > sim.Content.Autopilot.HuntDistance) want = want * 0.7f + Vector2.Normalize(to) * 0.5f;
             }
         }
 
         // Charging a tower is not worth being mobbed.
         if (holding && Crowd(sim, me, stackalloc int[48]) > 1.2f) holding = false;
 
-        float fear = Style == 0 ? 1.6f : Style == 1 ? 1f : 0.65f;
+        float fear = sim.Content.Autopilot.Fear[Style];
         Span<int> near = stackalloc int[48];
         Vector2 best = Vector2.Zero;
         float bestScore = float.NegativeInfinity, standing = 0;
@@ -157,7 +158,7 @@ public sealed class Autopilot
             if (k == 0) standing = danger;
             if (score > bestScore) (best, bestScore) = (dir, score);
         }
-        if (standing > 2.2f && best != Vector2.Zero) _dash = true;
+        if (standing > sim.Content.Autopilot.DashDanger && best != Vector2.Zero) _dash = true;
         return best;
     }
 }

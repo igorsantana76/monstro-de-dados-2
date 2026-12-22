@@ -11,7 +11,8 @@ public static class Spawning
     private static readonly ComponentType[] EnemyTypes = [typeof(Position), typeof(PreviousPosition), typeof(Enemy)];
 
     public static void Shot(Simulation sim, Vector2 from, Vector2 direction, float damage) =>
-        Projectile(sim, from, direction * 58, new Projectile { Kind = ProjectileKind.EnemyShot, Damage = damage, Life = 3.5f });
+        Projectile(sim, from, direction * sim.Combat.EnemyShotSpeed,
+            new Projectile { Kind = ProjectileKind.EnemyShot, Damage = damage, Life = sim.Combat.EnemyShotSeconds });
 
     public static void Projectile(Simulation sim, Vector2 from, Vector2 velocity, Projectile projectile)
     {
@@ -33,17 +34,18 @@ public static class Spawning
     public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false)
     {
         EnemyDef def = sim.Content.Enemies[type];
+        Balance b = sim.Balance;
         float minutes = sim.TotalTime / 60;
         float over = MathF.Max(0, sim.Time - sim.FormatStart) / 60; // Formatação grows exponentially
         float corruption = 1 + sim.Stats["corruption"];
-        float hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * corruption * MathF.Pow(4, over);
-        float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * corruption * MathF.Pow(2, over);
-        if (elite) { hp *= 10; damage *= 1.5f; }
-        if (miniboss) { hp *= 8; damage *= 1.2f; }
+        float hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * corruption * MathF.Pow(b.FormationHpGrowth, over);
+        float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * corruption * MathF.Pow(b.FormationDamageGrowth, over);
+        if (elite) { hp *= b.EliteHp; damage *= b.EliteDamage; }
+        if (miniboss) { hp *= b.MinibossHp; damage *= b.MinibossDamage; }
         return new Enemy
         {
             Type = type, Hp = hp, MaxHp = hp, Damage = damage,
-            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f), Radius = def.Radius * (miniboss ? 1.5f : elite ? 1.35f : 1),
+            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f), Radius = def.Radius * (miniboss ? b.MinibossSize : elite ? b.EliteSize : 1),
             Elite = elite, Miniboss = miniboss, State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };
     }

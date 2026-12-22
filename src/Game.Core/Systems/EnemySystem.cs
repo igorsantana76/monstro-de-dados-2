@@ -11,6 +11,7 @@ public static class EnemySystem
     public static void Run(Simulation sim)
     {
         const float dt = Simulation.StepSeconds;
+        Combat c = sim.Combat;
         Vector2 target = sim.Player.Position;
         Span<int> near = stackalloc int[8];
         foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
@@ -29,7 +30,7 @@ public static class EnemySystem
                 e.Age += dt;
                 if (e.State == Rising)
                 {
-                    if (e.Age >= 0.8f) e.State = 0;
+                    if (e.Age >= c.PopupWarning) e.State = 0;
                     continue;
                 }
                 if (sim.FreezeAll > 0 || e.Freeze > 0) { e.Freeze = MathF.Max(0, e.Freeze - dt); continue; }
@@ -41,17 +42,17 @@ public static class EnemySystem
                 Vector2 flow = distance > 40 ? sim.ToPlayer.Direction(position) : Vector2.Zero;
                 Vector2 heading = flow == Vector2.Zero ? direct : flow;
                 if (e.Arena) heading = direct;
-                float speed = e.Speed * (e.Slow > 0 ? 0.5f : 1);
+                float speed = e.Speed * (e.Slow > 0 ? c.SlowFactor : 1);
 
                 switch (def.Behavior)
                 {
                     case "shoot":
-                        if (distance < 90) { heading = distance < 60 ? -direct : Vector2.Zero; }
+                        if (distance < c.ShooterStopDistance) { heading = distance < c.ShooterKeepDistance ? -direct : Vector2.Zero; }
                         e.Timer += dt;
-                        if (e.Timer >= 2.6f && distance < 130) { e.Timer = 0; Spawning.Shot(sim, position, direct, e.Damage); }
+                        if (e.Timer >= c.ShooterCooldown && distance < c.ShooterRange) { e.Timer = 0; Spawning.Shot(sim, position, direct, e.Damage); }
                         break;
                     case "explode":
-                        if (e.State == 0 && distance < 22) { e.State = 1; e.Timer = 0.55f; }
+                        if (e.State == 0 && distance < c.ExploderTrigger) { e.State = 1; e.Timer = c.ExploderFuse; }
                         if (e.State == 1)
                         {
                             heading = Vector2.Zero;
@@ -59,8 +60,8 @@ public static class EnemySystem
                             e.Timer -= dt;
                             if (e.Timer <= 0)
                             {
-                                sim.Effect(EffectKind.Blast, position, position, 30, 0.3f);
-                                if (distance < 30) DamageSystem.HurtPlayer(sim, e.Damage);
+                                sim.Effect(EffectKind.Blast, position, position, c.ExploderRadius, 0.3f);
+                                if (distance < c.ExploderRadius) DamageSystem.HurtPlayer(sim, e.Damage);
                                 e.Hp = 0;
                                 sim.Hits.Add(new Hit(chunk.Entity(i), 0, false, false));
                             }
@@ -84,12 +85,12 @@ public static class EnemySystem
                 positions[i].Value = sim.Map.Move(position, velocity * dt, e.Radius * 0.7f);
                 if (MathF.Abs(velocity.X) > 2) e.FacingLeft = velocity.X < 0;
 
-                if (distance < e.Radius + PlayerSystem.Radius - 1)
+                if (distance < e.Radius + sim.Balance.PlayerRadius - 1)
                 {
                     DamageSystem.HurtPlayer(sim, e.Damage, def.Behavior == "boss");
                     if (sim.Stats["thorns"] > 0 && e.OrbitCooldown <= 0)
                     {
-                        e.OrbitCooldown = 0.4f;
+                        e.OrbitCooldown = c.ThornsInterval;
                         sim.Hits.Add(new Hit(chunk.Entity(i), sim.Stats["thorns"], false, false));
                     }
                 }
@@ -102,41 +103,42 @@ public static class EnemySystem
         ref Vector2 heading, ref float speed)
     {
         const float dt = Simulation.StepSeconds;
+        Combat c = sim.Combat;
         e.Timer += dt;
         int pattern = e.State % 3;
         if (pattern == 0)
         {
-            if (e.Timer >= 2.2f)
+            if (e.Timer >= c.BossRingCooldown)
             {
-                for (int k = 0; k < 16; k++)
+                for (int k = 0; k < c.BossRingShots; k++)
                 {
-                    float a = k * MathF.Tau / 16 + e.State;
-                    Spawning.Shot(sim, position, new Vector2(MathF.Cos(a), MathF.Sin(a)), e.Damage * 0.6f);
+                    float a = k * MathF.Tau / c.BossRingShots + e.State;
+                    Spawning.Shot(sim, position, new Vector2(MathF.Cos(a), MathF.Sin(a)), e.Damage * c.BossRingDamage);
                 }
                 e.State++; e.Timer = 0;
             }
         }
         else if (pattern == 1)
         {
-            if (e.Timer < 1.0f) // telegraph
+            if (e.Timer < c.BossChargeWarning) // telegraph
             {
                 heading = Vector2.Zero;
                 e.Charge = direct;
                 e.Flash = e.Timer % 0.25f < 0.12f ? 0.05f : 0;
-                if (e.Timer < dt * 2) sim.Effect(EffectKind.Warning, position, position + direct * 110, 4, 1.0f);
+                if (e.Timer < dt * 2) sim.Effect(EffectKind.Warning, position, position + direct * c.BossChargeSpeed * c.BossChargeSeconds, 4, c.BossChargeWarning);
             }
-            else if (e.Timer < 1.8f) { heading = e.Charge; speed = 130; }
+            else if (e.Timer < c.BossChargeWarning + c.BossChargeSeconds) { heading = e.Charge; speed = c.BossChargeSpeed; }
             else { e.State++; e.Timer = 0; }
         }
-        else if (e.Timer >= 2.4f)
+        else if (e.Timer >= c.BossStrikeCooldown)
         {
-            for (int k = 0; k < 6; k++)
+            for (int k = 0; k < c.BossStrikes; k++)
             {
-                Vector2 at = sim.Player.Position + new Vector2(sim.Rng.Range(-60f, 60f), sim.Rng.Range(-60f, 60f));
+                Vector2 at = sim.Player.Position + new Vector2(sim.Rng.Range(-c.BossStrikeSpread, c.BossStrikeSpread), sim.Rng.Range(-c.BossStrikeSpread, c.BossStrikeSpread));
                 if (k == 0) at = sim.Player.Position;
-                sim.Strikes.Add(new Zone { Position = at, Radius = 16, Life = 1.1f, Damage = e.Damage });
+                sim.Strikes.Add(new Zone { Position = at, Radius = c.BossStrikeRadius, Life = c.BossStrikeDelay, Damage = e.Damage });
             }
-            for (int k = 0; k < 4; k++) Spawning.Around(sim, sim.Content.EnemyIndex("swarm"), position, 30);
+            for (int k = 0; k < c.BossHelpers; k++) Spawning.Around(sim, sim.Content.EnemyIndex("swarm"), position, 30);
             e.State++; e.Timer = 0;
         }
     }

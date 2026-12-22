@@ -50,17 +50,17 @@ public sealed class Map
         return Blocked(y, radius) ? from : y;
     }
 
-    public Map(ulong seed)
+    public Map(ulong seed, WorldConfig world)
     {
         var rng = new Rng(seed ^ 0x9E3779B97F4A7C15UL);
         for (int i = 0; i < Size; i++) Set(i, 0, Set(i, Size - 1, Set(0, i, Set(Size - 1, i, Tile.Cable))));
-        for (int n = 0; n < 130; n++) // cable runs
+        for (int n = 0; n < world.CableRuns; n++) // cable runs
         {
             int x = rng.Range(2, Size - 2), y = rng.Range(2, Size - 2), length = rng.Range(2, 8);
             bool horizontal = rng.NextFloat() < 0.5f;
             for (int i = 0; i < length; i++) Set(horizontal ? x + i : x, horizontal ? y : y + i, Tile.Cable);
         }
-        for (int n = 0; n < 40; n++) // live patches
+        for (int n = 0; n < world.ShockPatches; n++) // live patches
         {
             int x = rng.Range(2, Size - 4), y = rng.Range(2, Size - 4);
             for (int j = 0; j < 2; j++)
@@ -68,8 +68,9 @@ public sealed class Map
                     if (this[x + i, y + j] == Tile.Floor) Set(x + i, y + j, Tile.Shock);
         }
         const int mid = Size / 2;
-        for (int y = mid - 5; y <= mid + 5; y++)
-            for (int x = mid - 5; x <= mid + 5; x++) Set(x, y, Tile.Floor);
+        int clear = world.ClearStartTiles;
+        for (int y = mid - clear; y <= mid + clear; y++)
+            for (int x = mid - clear; x <= mid + clear; x++) Set(x, y, Tile.Floor);
 
         // Seal every pocket the player cannot walk to.
         var field = new FlowField();
@@ -78,17 +79,17 @@ public sealed class Map
             for (int x = 0; x < Size; x++)
                 if (this[x, y] != Tile.Cable && !field.Reaches(x, y)) Set(x, y, Tile.Cable);
 
-        Place(rng, StructureKind.Portal, 1, 20);
-        Place(rng, StructureKind.Upload, 7, 6);
-        Place(rng, StructureKind.Pirate, 1, 12);
-        Place(rng, StructureKind.Quarantine, 2, 10);
-        Place(rng, StructureKind.Copier, 1, 10);
-        Place(rng, StructureKind.Contact, 1, 8);
-        Place(rng, StructureKind.Mining, 3, 8);
-        Place(rng, StructureKind.Download, 2, 10);
-        Place(rng, StructureKind.Sync, 2, 10);
-        Place(rng, StructureKind.Zip, 12, 5);
-        Place(rng, StructureKind.Cache, 40, 4);
+        Place(rng, StructureKind.Portal, 1, world.PortalMinTiles);
+        Place(rng, StructureKind.Upload, world.UploadCount, 6);
+        Place(rng, StructureKind.Pirate, world.PirateCount, 12);
+        Place(rng, StructureKind.Quarantine, world.QuarantineCount, 10);
+        Place(rng, StructureKind.Copier, world.CopierCount, 10);
+        Place(rng, StructureKind.Contact, world.ContactCount, 8);
+        Place(rng, StructureKind.Mining, world.MiningCount, 8);
+        Place(rng, StructureKind.Download, world.DownloadCount, 10);
+        Place(rng, StructureKind.Sync, world.SyncCount, 10);
+        Place(rng, StructureKind.Zip, world.ZipCount, 5);
+        Place(rng, StructureKind.Cache, world.CacheCount, 4);
     }
 
     private Tile Set(int x, int y, Tile tile)
