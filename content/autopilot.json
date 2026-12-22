@@ -1,4 +1,4 @@
-// MODO IDLE: como o piloto automático decide. Estilos na ordem Cauteloso, Equilibrado, Ganancioso.
+// PILOTO AUTOMÁTICO: joga por quem perdeu a conexão no online e nos testes de equilíbrio. Estilos na ordem Cauteloso, Equilibrado, Ganancioso.
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
   "fear": [1.6, 1, 0.65], // peso do perigo em cada estilo; maior = foge mais

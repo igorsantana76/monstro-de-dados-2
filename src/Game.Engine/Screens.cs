@@ -215,7 +215,7 @@ public sealed partial class GameApp
         Raylib.DrawRectangle(from + 4, y - 3, w - 8, Math.Min(4, about.Count) * 10 + 6, Ui.Panel with { A = 190 });
         foreach (string line in about.Take(4)) { _font.Draw(line, from + 6, y, Ui.Soft); y += 10; }
 
-        y = _view.Height - 80;
+        y = _view.Height - 55;
         if (_ui.Button(from + 8, y, w - 16, 22, $"{_content.Text("seed")} {_seed}"))
         {
             Play("tap");
@@ -223,9 +223,6 @@ public sealed partial class GameApp
                 _platform.Ask(_content.Text("typeSeed"), _seed.ToString(), typed => { if (ulong.TryParse(typed.Trim(), out ulong s)) _seed = s % 1_000_000; });
             else _seed = (_seed * 7919 + (ulong)(_now * 1000) + 1) % 1_000_000;
         }
-        y += 25;
-        if (_ui.Button(from + 8, y, w / 2 - 12, 22, _content.Text("manual"), _idle ? null : Ui.Gold)) _idle = false;
-        if (_ui.Button(from + w / 2 + 4, y, w / 2 - 12, 22, _content.Text("idle"), _idle ? Ui.Gold : null)) _idle = true;
         if (_ui.Button(from + (wide ? 8 : 64), _view.Height - 28, w - (wide ? 16 : 72), 24, _content.Text("play"), Ui.Gold)) { Play("tap"); StartRun(); }
         if (_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) { Play("tap"); _scene = Scene.Select; }
     }
@@ -393,16 +390,13 @@ public sealed partial class GameApp
             _font.Draw($"{p.Name} {_content.Text("level")}{level}", 16, y += 11, Ui.Soft);
         y = wide ? first : y + 6;
         foreach (IGrouping<string, ModuleDef> group in sim.Player.Modules.GroupBy(m => m.Name))
-            if (y < _view.Height - (wide ? 58 : 166)) _font.Draw($"{group.Key} x{group.Count()}", second, y += 11, Ui.Soft);
+            if (y < _view.Height - (wide ? 58 : 139)) _font.Draw($"{group.Key} x{group.Count()}", second, y += 11, Ui.Soft);
 
         // Tall: one button over the other. Wide: a row of three.
-        int bottom = _view.Height - (wide ? 48 : 146), third = (_view.Width - 40) / 3;
-        (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : (24, bottom + new[] { 0, 54, 88 }[i], _view.Width - 48);
-        (int X, int Y, int W) style = Place(0), resume = Place(wide ? 2 : 1), quit = Place(wide ? 1 : 2);
-        if (sim.Idle && _ui.Button(style.X, style.Y, style.W, 24, _content.Text("style" + sim.Autopilot.Style)))
-            Do(sim, CommandKind.Style, (sim.Autopilot.Style + 1) % 3);
-        // A wide window has room for it only beside the title.
-        if (wide ? _ui.Button(_view.Width - 92, 13, 76, 18, _content.Text("graphics")) : _ui.Button(24, bottom + 27, _view.Width - 48, 24, _content.Text("graphics"))) OpenGraphics();
+        int bottom = _view.Height - (wide ? 48 : 119), third = (_view.Width - 40) / 3;
+        (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : (24, bottom + new[] { 0, 27, 61 }[i], _view.Width - 48);
+        (int X, int Y, int W) graphics = Place(0), resume = Place(wide ? 2 : 1), quit = Place(wide ? 1 : 2);
+        if (_ui.Button(graphics.X, graphics.Y, graphics.W, 24, _content.Text("graphics"))) OpenGraphics();
         if (_ui.Button(resume.X, resume.Y, resume.W, wide ? 24 : 28, _content.Text("resume"), Ui.Gold)) { _scene = Scene.Play; _clock.Reset(); }
         if (_ui.Button(quit.X, quit.Y, quit.W, 24, _content.Text("quit")))
         {

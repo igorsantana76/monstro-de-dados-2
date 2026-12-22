@@ -77,14 +77,6 @@ public sealed partial class GameApp
         bool paused = sim.AnyDecision;
         _moved |= input.Move != Vector2.Zero;
 
-        // In Idle, tapping a structure sends the monster there.
-        if (sim.Idle && !paused && _input.Tap is { } tap && tap.Y > 52)
-        {
-            Vector3 floor = _stage.OnFloor(tap, 6);
-            if (sim.Map.Structures.FirstOrDefault(s => !s.Used && Vector2.Distance(s.Position, new(floor.X, floor.Z)) < 24) is { } target)
-                Do(sim, CommandKind.Order, sim.Map.Structures.IndexOf(target));
-        }
-
         if (!InCoop)
         {
             NoteBefore();

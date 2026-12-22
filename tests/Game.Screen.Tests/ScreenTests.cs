@@ -17,6 +17,7 @@ public sealed class ScreenTests(GameWindow window)
     public static TheoryData<int, int> OneOfEach() => Data([(720, 1280), (1080, 2340), (2340, 1080), (1920, 950)]);
 
     public static TheoryData<int, int> BothWays() => Data([(360, 640), (640, 400)]);
+    public static TheoryData<int, int, bool> BothWaysAndViews() => new() { { 360, 640, false }, { 640, 400, false }, { 360, 640, true }, { 640, 400, true } };
 
     private static TheoryData<int, int> Data(IEnumerable<(int, int)> sizes)
     {
@@ -65,7 +66,8 @@ public sealed class ScreenTests(GameWindow window)
     [Theory, MemberData(nameof(OneOfEach))]
     public void CardsFitAndCanBeChosen(int width, int height) => window.Play(width, height, p =>
     {
-        StartRun(p, idle: true);
+        p.App.AutoStart(0, autopilot: true);
+        p.Frames(2);
         int chosen = 0;
         for (int second = 0; second < 240 && chosen < 6 && p.Seen.Scene == Scene.Play; second++)
         {
@@ -192,21 +194,21 @@ public sealed class ScreenTests(GameWindow window)
     });
 
     /// <summary>Every option of the graphics changes the picture of the run, not only the menus.</summary>
-    [Theory, MemberData(nameof(BothWays))]
-    public void EveryGraphicsOptionReachesTheRun(int width, int height)
+    [Theory, MemberData(nameof(BothWaysAndViews))]
+    public void EveryGraphicsOptionReachesTheRun(int width, int height, bool above)
     {
         (Color[] Pixels, int Width) Picture(string options)
         {
             (Color[], int) result = default;
             window.Play(width, height, p =>
             {
-                p.App.AutoStart(0, idle: true);
+                p.App.AutoStart(0, autopilot: true);
                 p.App.FastForward(40);
                 p.App.Probe = new ScreenProbe { FlatOnly = false };
                 p.Frames(8);
                 Assert.Equal(Scene.Play, p.Seen.Scene);
                 result = Pixels(p.Seen.World);
-            }, $$"""{"version":1,"quality":4{{options}}}""");
+            }, $$"""{"version":1,"quality":4,"topView":{{(above ? "true" : "false")}}{{options}}}""");
             return result;
         }
         (Color[] usual, int side) = Picture("");
@@ -336,23 +338,23 @@ public sealed class ScreenTests(GameWindow window)
         Assert.True(Walk(-Vector2.UnitY).X > 0.95f);
         Assert.True(Walk(Vector2.UnitX).Y > 0.95f);
         Assert.Equal(Scene.Play, p.Seen.Scene);
-    }, """{"version":1,"thirdPerson":true}""");
+    });
 
     [Theory, MemberData(nameof(Sizes))]
     public void TheViewCanBeChangedDuringTheRun(int width, int height) => window.Play(width, height, p =>
     {
         StartRun(p);
-        Assert.False(p.App.ChaseShown);
+        Assert.True(p.App.ChaseShown);
         for (int i = 0; i < 2; i++)
         {
             p.Tap(new Vector2(p.View.Width - 13, 62));
             p.Frames(5);
-            Assert.Equal(i == 0, p.App.ChaseShown);
-            Assert.Contains($"\"thirdPerson\":{(i == 0 ? "true" : "false")}", p.Save.Text);
+            Assert.Equal(i == 1, p.App.ChaseShown);
+            Assert.Contains($"\"topView\":{(i == 0 ? "true" : "false")}", p.Save.Text);
             Fits(p);
             ControlsAreFree(p);
         }
-    });
+    }, """{"version":1,"thirdPerson":false}"""); // a save from when the view from above was the default
 
     /// <summary>The same seed and touches give the same run in both views: the camera is only for the eyes.</summary>
     [Theory, MemberData(nameof(BothWays))]
@@ -363,14 +365,14 @@ public sealed class ScreenTests(GameWindow window)
             (Vector2?, uint) end = default;
             window.Play(width, height, p =>
             {
-                p.App.AutoStart(0, idle: true);
+                p.App.AutoStart(0, autopilot: true);
                 p.Frames(900);
                 p.App.FastForward(30);
                 end = (p.App.Hero, p.App.Checksum);
             }, save);
             return end;
         }
-        Assert.Equal(Run("""{"version":1}"""), Run("""{"version":1,"thirdPerson":true}"""));
+        Assert.Equal(Run("""{"version":1}"""), Run("""{"version":1,"topView":true}"""));
     }
 
     private static (Color[] Pixels, int Width) Pixels(Texture2D texture)
@@ -395,6 +397,7 @@ public sealed class ScreenTests(GameWindow window)
             p.Turn(width, height);
             ButtonsShow(p);
             if (i == 1) p.App.LookFromBehind(130);
+            if (i == 2) p.App.LookFromAbove();
         }
         Assert.Equal(Scene.Play, p.Seen.Scene);
     });
@@ -411,10 +414,10 @@ public sealed class ScreenTests(GameWindow window)
     }
 
     /// <summary>The whole way by touch: title, monster, map, run.</summary>
-    private static void StartRun(Player p, bool idle = false)
+    private static void StartRun(Player p)
     {
         p.Frames(2);
-        foreach (string button in (string[])["Jogar", "Mapa", idle ? "Idle" : "Manual", "Jogar"]) p.Tap(button);
+        foreach (string button in (string[])["Jogar", "Mapa", "Jogar"]) p.Tap(button);
         p.Frames(2);
         Assert.Equal(Scene.Play, p.Seen.Scene);
     }

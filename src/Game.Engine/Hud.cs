@@ -77,8 +77,6 @@ public sealed partial class GameApp
         FullscreenButton(w - 4, 33, 18, false);
         if (!sim.AnyDecision) ViewButton(w - 4, 53); // the cards need the room
         if (_debug && !InCoop && _ui.Button(4, 33, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
-        if (_ui.Button(w - 66, 8, 38, 22, _content.Text(sim.Idle ? "idle" : "manual"), sim.Idle ? Ui.Gold : null))
-            Do(sim, CommandKind.Idle, sim.Idle ? 0 : 1);
 
         int y = 54;
         if (sim.Coop) y = Math.Max(y, DrawGroup(sim) + 2);
@@ -94,9 +92,11 @@ public sealed partial class GameApp
         if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
         if (!_moved && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
         {
-            Heading(_content.Text("hint"), w / 2, _view.Height * 2 / 3 - 23, Ui.Bright);
-            Heading(_content.Text("hint2"), w / 2, _view.Height * 2 / 3 - 8, Ui.Soft);
-            Heading(_content.Text(ChaseView ? _platform.Touch ? "hintLook" : "hintMouse" : "hint3"), w / 2, _view.Height * 2 / 3 + 7, Ui.Soft);
+            // Seen from behind on a wide window, the hero stands where the words would be.
+            int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;
+            Heading(_content.Text("hint"), w / 2, hints, Ui.Bright);
+            Heading(_content.Text("hint2"), w / 2, hints + 15, Ui.Soft);
+            Heading(_content.Text(ChaseView ? _platform.Touch ? "hintLook" : "hintMouse" : "hint3"), w / 2, hints + 30, Ui.Soft);
         }
         DrawPointers(sim);
     }

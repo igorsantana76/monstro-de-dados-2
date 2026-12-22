@@ -168,3 +168,8 @@ space station. The ids of the maps did not change, so saves still work. Replaces
 strikes everybody under it, enemies too, and one that helps. They are rules, so they live in `Game.Core`, follow the seed and are in the `Checksum`.
 People are placed last on the map, so that a known seed keeps its layout. The autopilot's win rates stayed about the same.
 Animals, birds, petals and rain are only drawing. `--at Npc` and `--event storm` on the desktop show them for checks.
+
+**39. Behind the hero by default, no idle mode (2026-12-22).** Both asked for by Igor. The view from behind is what everybody gets, older saves too: the save
+has a new field, `topView`, and the old `thirdPerson` is ignored. The camera went from 96 to 112 away (`chaseDistance`). The view from above stays as an option.
+The idle mode is gone from the screens, the save and the room's commands. `Autopilot` stays, because it plays for whoever lost the connection in co-op, runs the
+balance checks and starts the automated runs (`--run`).

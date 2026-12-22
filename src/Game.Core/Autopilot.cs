@@ -5,7 +5,7 @@ using Game.Core.Systems;
 namespace Game.Core;
 
 /// <summary>
-/// Idle mode: picks somewhere worth going, then the safest of 16 directions (or standing still)
+/// Plays for somebody who lost the connection, and in the balance checks: picks somewhere worth going, then the safest of 16 directions (or standing still)
 /// ten times a second. It produces the same input a thumb would, with no hidden bonuses.
 /// </summary>
 public sealed class Autopilot
@@ -19,12 +19,7 @@ public sealed class Autopilot
     private int _tick;
     private bool _roll;
 
-    private Structure? _ordered;
-
     public void Forget() { _goal = null; _friend = null; _tick = 0; }
-
-    /// <summary>The person pointed at a place: go there before anything else.</summary>
-    public void Order(Structure target) { _ordered = target; Forget(); }
 
     public InputSnapshot Steer(Simulation sim)
     {
@@ -84,7 +79,6 @@ public sealed class Autopilot
             if (p.Downed && (_friend is null || Vector2.DistanceSquared(me, p.Position) < Vector2.DistanceSquared(me, _friend.Position))) _friend = p;
         if (_friend is not null) { _hunt = null; best = null; _route.Build(sim.Map, _friend.Position, avoidShock: true); }
         else if (_hunt is { } prey) { best = null; _route.Build(sim.Map, prey, avoidShock: true); }
-        if (_ordered is { Used: false } ordered && !ordered.Declined(sim.Player)) { best = ordered; _route.Build(sim.Map, ordered.Position, avoidShock: true); }
         _goal = best;
         if (best is not null) _route.Build(sim.Map, best.Position, avoidShock: true);
 

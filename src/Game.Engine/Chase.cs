@@ -5,19 +5,19 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-// The second way to see a run: from behind the hero. It only changes the drawing and what the stick means; the simulation gets world directions either way.
+// The usual way to see a run: from behind the hero. The other one is from above. It only changes the drawing and what the stick means; the simulation gets world directions either way.
 public sealed partial class GameApp
 {
     private float _chaseYaw, _chasePitch; // degrees; at 0 it looks the same way as the camera above
     private double _lookedAt = -9;
 
-    private bool ChaseView => _profile.ThirdPerson;
+    private bool ChaseView => !_profile.TopView;
     private Vector2 ChaseRight => new(MathF.Cos(_chaseYaw * MathF.PI / 180), -MathF.Sin(_chaseYaw * MathF.PI / 180));
     private Vector2 ChaseBack => new(MathF.Sin(_chaseYaw * MathF.PI / 180), MathF.Cos(_chaseYaw * MathF.PI / 180));
 
     private void SwitchView()
     {
-        _profile.ThirdPerson = !_profile.ThirdPerson;
+        _profile.TopView = !_profile.TopView;
         _input.Clear();
         ResetChase();
         Persist();
@@ -26,8 +26,14 @@ public sealed partial class GameApp
     /// <summary>For automated checks: the camera behind the hero, turned by this many degrees.</summary>
     public void LookFromBehind(float yaw)
     {
-        if (!_profile.ThirdPerson) SwitchView();
+        if (_profile.TopView) SwitchView();
         _chaseYaw = yaw;
+    }
+
+    /// <summary>For automated checks: the view from above.</summary>
+    public void LookFromAbove()
+    {
+        if (ChaseView) SwitchView();
     }
 
     private void ResetChase() => (_chaseYaw, _chasePitch, _lookedAt) = (0, _content.Graphics.ChasePitch, -9);
@@ -36,7 +42,7 @@ public sealed partial class GameApp
     private void PrepareLook()
     {
         _input.LookMode = ChaseView && _scene == Scene.Play && _sim is { AnyDecision: false };
-        // In Idle the pointer stays free, to send the monster to a structure.
+        // The automated checks play by themselves, so they need no pointer.
         _platform.HoldMouse(_input.LookMode && _sim is { Idle: false, Player.Downed: false });
         _input.MouseHeld = _platform.MouseHeld;
     }
