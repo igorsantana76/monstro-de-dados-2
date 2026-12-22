@@ -1,7 +1,7 @@
 export const config = /*json-start*/{
   "mainAssemblyName": "Game.Web.dll",
   "resources": {
-    "hash": "sha256-t9TvdvBaJDdMKjx7XX4VFtRnR9K2/uavGFixxgMAdkY=",
+    "hash": "sha256-wTJzPg1OeCohKiZz8hfNoe6db7eaZqObVjxtIKIkM6I=",
     "jsModuleNative": [
       {
         "name": "dotnet.native.js"
@@ -15,7 +15,7 @@ export const config = /*json-start*/{
     "wasmNative": [
       {
         "name": "dotnet.native.wasm",
-        "hash": "sha256-izWQADYp/P1IJ3dF21IMJs0hUJNLv+7eEPwkIl8fzrQ="
+        "hash": "sha256-KIZL0poxc9w5r6mdNEy9aK2kjwwPdjaK3VAlZfy8+9M="
       }
     ],
     "coreAssembly": [
@@ -42,17 +42,17 @@ export const config = /*json-start*/{
       {
         "virtualPath": "Game.Core.wasm",
         "name": "Game.Core.wasm",
-        "hash": "sha256-K9AQGSHOjGwc/gz1sFGVlql+DoewCA1/uqwA2Z7VBBQ="
+        "hash": "sha256-+WV3XgNT3zT9m/EYtgSxXukrjb7maVRZJ0cvTYeMg1U="
       },
       {
         "virtualPath": "Game.Engine.wasm",
         "name": "Game.Engine.wasm",
-        "hash": "sha256-PbuKf1fUxcaC3tlAtVEkGFVW9dlwwg/XnjkDNscUZqg="
+        "hash": "sha256-a33u9aqJuDkgdp0lVcGTfWw4pymc09AuE7wtKC+YzwE="
       },
       {
         "virtualPath": "Game.Web.wasm",
         "name": "Game.Web.wasm",
-        "hash": "sha256-3uIylFmv4740SdZe5k4ErxM2YJa5YL3fyGziotxxajY="
+        "hash": "sha256-FEgSQ7heUmg3qVDkG6qk3/2ab1Y3lU0Daf4qX8z+Aas="
       },
       {
         "virtualPath": "Schedulers.wasm",
@@ -77,7 +77,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "System.Linq.wasm",
         "name": "System.Linq.wasm",
-        "hash": "sha256-3WHcKCazeEZpJizv9mylxA55tSpMNEjOsWkG9vh9Mlg="
+        "hash": "sha256-kU6D0XqVauj37EHL8itEzgDR29rcFPsi97svkrsDMQ4="
       },
       {
         "virtualPath": "System.Memory.wasm",
@@ -92,7 +92,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "System.Private.CoreLib.wasm",
         "name": "System.Private.CoreLib.wasm",
-        "hash": "sha256-TAplkI4BPha0yPvqR6ZowGzA6Lw6U73felDmLj1nYlo="
+        "hash": "sha256-QUCQYFKQQ55NbjggL9okEXKBhoyjKUuOAvEgs6UJGVw="
       },
       {
         "virtualPath": "System.Runtime.InteropServices.JavaScript.wasm",
@@ -240,7 +240,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "content/graphics.json",
         "name": "supportFiles/24_graphics.json",
-        "hash": "sha256-ha3x84QTyGYJU+3JPCoXr6h53YucvmOY7fr0SuKArU0="
+        "hash": "sha256-D0Ub8DY2mRDGv+m0Kx7RGL/O/L20Cp+oD3AiLyKQXMc="
       },
       {
         "virtualPath": "content/maps.json",
@@ -285,7 +285,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "content/strings.json",
         "name": "supportFiles/33_strings.json",
-        "hash": "sha256-gPCMtjkIx/Idcrr7rc+0Fka0HekAwezOkNwtM+bsKxo="
+        "hash": "sha256-eSC0Mi4bYgTc4gonLsg/6X5E3OSEHtWvJRwHBSEZb64="
       },
       {
         "virtualPath": "content/themes.json",

@@ -3,6 +3,8 @@
 {
   "sceneDensity": 3, // pixels da cena 3D por pixel do painel (1 = bem quadriculado, 3 = mais nítido; o jogo ajusta para o tamanho da tela)
   "cameraWidth": 158, // largura do mundo visível, em pixels virtuais (menor = mais perto)
+  "cameraWideHeight": 150, // na horizontal: altura do mundo visível, em pixels virtuais (menor = mais perto)
+  "cameraWideMax": 330, // na horizontal: largura máxima do mundo visível; telas muito largas aproximam a câmera
   "cameraPitch": 54, // inclinação da câmera em graus (90 = vista de cima)
   "cameraFov": 32, // abertura da lente em graus (menor = menos perspectiva)
   "outline": 0.62, // força do contorno escuro dos objetos (0 = sem contorno, 1 = preto)
