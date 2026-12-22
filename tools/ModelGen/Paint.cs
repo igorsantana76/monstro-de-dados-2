@@ -22,6 +22,25 @@ internal static class Ramps
         ["peach"] = [0x9A5A4AFF, 0xC47E60FF, 0xE6A67EFF, 0xF8C8A0FF, 0xFFE4C4FF],
         ["dune"] = [0x6C4428FF, 0x946236FF, 0xB88448FF, 0xD8A862FF, 0xF4D08CFF],
         ["ruin"] = [0x4C3430FF, 0x6C4C40FF, 0x906C54FF, 0xB4906CFF, 0xD8B88CFF],
+        ["meadow"] = [0x4E9A34FF, 0x66B03CFF, 0x80C648FF, 0x9AD858FF, 0xC0EC78FF],
+        ["leaf"] = [0x2C7038FF, 0x3E9040FF, 0x5CB048FF, 0x86CC54FF, 0xBCE670FF],
+        ["autumn"] = [0xB0482CFF, 0xDC6C30FF, 0xF4943CFF, 0xFFBC54FF, 0xFFE088FF],
+        ["blossom"] = [0xB05088FF, 0xD878A8FF, 0xF4A0C4FF, 0xFFC4DCFF, 0xFFE8F0FF],
+        ["bark"] = [0x54382CFF, 0x74503AFF, 0x966C4AFF, 0xB88C60FF, 0xD8B484FF],
+        ["granite"] = [0x646E78FF, 0x828E94FF, 0xA0ACACFF, 0xBEC8C2FF, 0xDEE4D8FF],
+        ["earth"] = [0x8A6040FF, 0xA87C50FF, 0xC49A66FF, 0xDAB680FF, 0xEED2A0FF],
+        ["water"] = [0x2A78B4FF, 0x3C98CCFF, 0x58B8DEFF, 0x88D6ECFF, 0xD0F6FAFF],
+        ["marble"] = [0xA494B4FF, 0xC4B4C8FF, 0xDECED6FF, 0xF2E6E4FF, 0xFFFAF4FF],
+        ["sandstone"] = [0x9C7C68FF, 0xBC9A7CFF, 0xD8B894FF, 0xECD2ACFF, 0xFCEACCFF],
+        ["ivy"] = [0x1C5C54FF, 0x28786AFF, 0x389A74FF, 0x5CBC82FF, 0x98DEA0FF],
+        ["neon"] = [0xB020A0FF, 0xD834B8FF, 0xF858C8FF, 0xFF8CDCFF, 0xFFD0F4FF],
+        ["cyan"] = [0x1488C0FF, 0x1CB0DCFF, 0x34D8F0FF, 0x80F0F8FF, 0xD8FFFFFF],
+        ["amber"] = [0xD86820FF, 0xF48C28FF, 0xFFB040FF, 0xFFD070FF, 0xFFF0B8FF],
+        ["royal"] = [0x44289CFF, 0x5C38BCFF, 0x7C50DCFF, 0xA078F4FF, 0xCCB0FFFF],
+        ["bronze"] = [0x7C4C2CFF, 0xA06834FF, 0xC48A40FF, 0xE4B054FF, 0xFCDC90FF],
+        ["hull"] = [0x6C7490FF, 0x8A94ACFF, 0xA8B2C4FF, 0xC6CEDAFF, 0xE8EEF4FF],
+        ["carbon"] = [0x343850FF, 0x464C68FF, 0x5C6480FF, 0x7A84A0FF, 0xA4AEC4FF],
+        ["rust"] = [0x7C3428FF, 0xA04C30FF, 0xC06A3CFF, 0xDC9050FF, 0xF4BC7CFF],
         ["frost"] = [0x26304EFF, 0x364464FF, 0x4A5C7EFF, 0x6C829EFF, 0xA0BCD0FF],
     };
 }
@@ -144,6 +163,29 @@ internal sealed class Sheet
                         if (fine > 0.97f) level = 0.2f;
                         break;
                     }
+                    case "rock":
+                    {
+                        // Broad facets with chipped edges.
+                        float f = Noise(x / 8f, y / 8f, 6, 21), g = Noise(x / 3f, y / 3f, 16, 22);
+                        level = 0.34f + MathF.Floor(f * 4) / 4 * 0.6f + (g > 0.72f ? 0.14f : g < 0.2f ? -0.16f : 0);
+                        break;
+                    }
+                    case "leaf":
+                    {
+                        // Clumps of leaves, each lit from above.
+                        int row = y / 3, cell = (x + row % 2 * 2) / 4;
+                        level = 0.34f + Hash(cell, row, 31) * 0.34f + (y % 3 == 0 ? 0.24f : y % 3 == 2 ? -0.14f : 0) + n * 0.12f;
+                        break;
+                    }
+                    case "grass": level = 0.56f + n * 0.1f + (Hash(x, y / 2, 41) > 0.86f ? 0.17f : Hash(x, y / 2, 42) > 0.88f ? -0.14f : 0); break;
+                    case "marble":
+                    {
+                        // Pale stone with soft veins.
+                        float v = MathF.Abs(MathF.Sin((x + y * 0.6f) * MathF.Tau / 48 * 2 + Noise(x / 7f, y / 7f, 7, 51) * 6));
+                        level = v < 0.08f ? 0.42f : 0.74f + n * 0.14f;
+                        break;
+                    }
+                    case "flute": level = (x % 5) switch { 0 => 0.34f, 1 => 0.62f, 2 => 0.86f, 3 => 0.8f, _ => 0.56f } + n * 0.08f; break;
                     case "goo": level = 0.45f + Noise(x / 8f, y / 8f, 6, 9) * 0.5f; break;
                     case "stripe": level = x % 12 < 6 ? 0.8f : 0.25f; break;
                     case "glow": level = 0.62f + n * 0.42f; break;
