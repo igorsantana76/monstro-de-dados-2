@@ -173,3 +173,13 @@ Animals, birds, petals and rain are only drawing. `--at Npc` and `--event storm`
 has a new field, `topView`, and the old `thirdPerson` is ignored. The camera went from 96 to 112 away (`chaseDistance`). The view from above stays as an option.
 The idle mode is gone from the screens, the save and the room's commands. `Autopilot` stays, because it plays for whoever lost the connection in co-op, runs the
 balance checks and starts the automated runs (`--run`).
+
+**40. Modern sound (2026-12-22).** Asked for by Igor: less 8/16-bit, and a soundtrack for each map that fits its place. The square waves and the 11 kHz tunes are gone.
+- `tools/SoundGen` writes everything from code, as the models are: recorded instruments (the free MuseScore_General sound font, played by fluidsynth) mixed with our own
+  synthesizers, drums, room, echo and limiter. It needs three free programs on the machine that makes the sounds; the game itself has no new dependency.
+- Tunes, all original, 67 to 104 s, loop without a seam: menu (piano, strings), Campos da Aurora (flute, strings, plucked strings, soft drums), Acrópole Neon (santur, lyre and
+  choir over a synthwave engine), Órbita Partida (cello, glass, voices, growling bass, broken beat).
+- Attacks, deaths, pickups, the roll, the ults and the strikes of the sky were silent and now sound. `RunSounds.cs` compares the run before and after each
+  frame, so the rules do not know about it and co-op is not affected.
+- Volumes, pitch variation and minimum gaps are in `sounds.json` and `audio.json`, which belong to the person, not to the run.
+- Tunes are streamed (little memory) and sounds load over the first frames after the first touch. Ogg Vorbis: about 5 MB in all.

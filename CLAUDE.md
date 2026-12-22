@@ -14,7 +14,8 @@ dotnet run --project src/Game.Desktop              # play on desktop
 dotnet test tests/Game.Core.Tests                  # unit tests
 dotnet test tests/Game.Screen.Tests                # every screen on 12 window sizes, both ways up; needs a screen (xvfb-run -a on a server)
 dotnet run --project tools/ModelGen                # regenerate 3D models, textures and animations
-dotnet run --project tools/SpriteGen               # regenerate the panel sprites and sound
+dotnet run --project tools/SpriteGen               # regenerate the panel sprites
+dotnet run -c Release --project tools/SoundGen     # regenerate sounds and music, 2 minutes; name some to make only those (needs fluidsynth, ffmpeg, musescore-general-soundfont)
 dotnet publish src/Game.Web -c Release             # web build, about a minute
 npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serve it
 ```
@@ -54,6 +55,12 @@ Modern retro: low-poly 3D bodies with pixel-art textures, seen through a low-res
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
 
+## Sound
+
+- Modern and full, never 8-bit (asked for by Igor, decision 40): recorded instruments plus synthesizers, stereo, 44.1 kHz, Ogg Vorbis. Each map has its own tune.
+- `tools/SoundGen` writes `assets/audio`; levels, pitch variation and minimum gaps are in `content/sounds.json` and `content/audio.json`.
+- `RunSounds.cs` turns what changed in the run into sounds. A new sound needs an entry in `sounds.json` and in `SoundDef.Used`.
+
 ## Architecture
 
 ```
@@ -67,7 +74,7 @@ tests/
   Game.Screen.Tests/   Plays the real game in a hidden window: layout, touch, rotation, graphics
 content/           JSON: monsters, enemies, weapons, upgrades, waves, strings
 assets/            Generated models, textures, panel sprites and audio
-tools/             ModelGen (models, textures, clips) and SpriteGen (panel, sound)
+tools/             ModelGen (models, textures, clips) SpriteGen (panel) and SoundGen (sounds, music)
 docs/DECISIONS.md  One short entry per architectural decision
 ```
 

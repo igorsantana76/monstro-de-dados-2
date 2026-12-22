@@ -317,7 +317,7 @@ public sealed partial class GameApp
         {
             _shownDecision = decision;
             _decisionOpened = _now;
-            Play("level");
+            Play(decision.LevelUp ? "level" : "cards");
         }
         // Tall: stacked. Wide: side by side.
         bool wide = _view.Wide;
@@ -355,7 +355,7 @@ public sealed partial class GameApp
             else if (card.Rarity >= 0) _font.Draw(_content.Text("r" + card.Rarity), x + 6, line, color);
             if (armed && _ui.Hit(x, y, width, height))
             {
-                Play("tap");
+                Play(_banning ? "tap" : "pick");
                 if (_banning) { _banning = false; Do(sim, CommandKind.Ban, i); }
                 else
                 {

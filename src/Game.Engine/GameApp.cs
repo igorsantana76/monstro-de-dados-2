@@ -28,7 +28,6 @@ public sealed partial class GameApp : IDisposable
     private Scene _scene = Scene.Title;
     private RenderTexture2D _target;
     private PixelViewport _view;
-    private readonly Dictionary<string, Sound> _sounds = [];
     private ulong _seed;
     private bool _debug, _moved;
     private int _monster, _map, _difficulty;
@@ -36,7 +35,6 @@ public sealed partial class GameApp : IDisposable
     private string _message = "";
     private Decision? _shownDecision;
     private int _lastHurtSound, _earned;
-    private string _music = "";
     private float _shake, _delta;
     private ThemeDef _theme = null!;
     private readonly ISaveStore _store;
@@ -139,33 +137,7 @@ public sealed partial class GameApp : IDisposable
     }
 
     /// <summary>Browsers only allow sound after a user gesture, so audio opens on demand.</summary>
-    public void StartAudio()
-    {
-        if (_sounds.Count > 0) return;
-        Raylib.InitAudioDevice();
-        foreach (string name in (string[])["tap", "hit", "level", "warn", "music_menu", "music_cabos", "music_deserto", "music_nucleo"])
-            _sounds[name] = Raylib.LoadSound($"assets/audio/{name}.wav");
-    }
-
-    private void Play(string name)
-    {
-        if (!_profile.Muted && _sounds.TryGetValue(name, out Sound sound)) Raylib.PlaySound(sound);
-    }
-
-    /// <summary>One tune per map, looped. The menus have a calm one, then take the tune of the newest map.</summary>
-    private void PlayMusic()
-    {
-        if (_sounds.Count == 0) return;
-        bool inRun = _sim is not null && (_scene is Scene.Play or Scene.Pause or Scene.Tools || GraphicsInRun);
-        string wanted = _profile.Muted || _profile.NoMusic ? "" : inRun ? "music_" + _sim!.Area.Id : MenuMap == 0 ? "music_menu" : "music_" + _content.Maps[MenuMap].Id;
-        if (wanted != "" && !_sounds.ContainsKey(wanted)) wanted = "music_cabos";
-        if (wanted != _music)
-        {
-            if (_music != "") Raylib.StopSound(_sounds[_music]);
-            _music = wanted;
-        }
-        if (_music != "" && !Raylib.IsSoundPlaying(_sounds[_music])) Raylib.PlaySound(_sounds[_music]);
-    }
+    public void StartAudio() => _audio.Open(_content);
 
     /// <summary>Call when the window or tab loses or regains attention.</summary>
     public void ClearInput()
@@ -348,11 +320,7 @@ public sealed partial class GameApp : IDisposable
 
     public void Dispose()
     {
-        if (_sounds.Count > 0)
-        {
-            foreach (Sound sound in _sounds.Values) Raylib.UnloadSound(sound);
-            Raylib.CloseAudioDevice();
-        }
+        _audio.Dispose();
         Raylib.UnloadRenderTexture(_target);
         _stage.Dispose();
         _atlas.Dispose();

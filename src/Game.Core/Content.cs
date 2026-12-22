@@ -30,6 +30,19 @@ public sealed record NpcDef(string Id, string Map, string Model, string Name, st
 /// <summary>Something that happens on a map at set times. Its look is for the screen only.</summary>
 public sealed record EventDef(string Id, string Map, string Name, string Look, float[] Times, float Seconds, float Every, int Strikes, float Spread,
     float Radius, float Delay, float Damage, float EnemyDamage, float EnemySpeed, float PlayerSpeed, int Gifts, int GiftValue);
+/// <summary>One sound or tune: assets/audio/{Id}.ogg and how it is played. The rules never read it.</summary>
+public sealed record SoundDef(string Id, float Volume, float Pitch, float Gap)
+{
+    /// <summary>What the game plays by name.</summary>
+    public static readonly string[] Used =
+    [
+        "tap", "cards", "pick", "level", "hurt", "roll", "heal", "evolve", "gem", "coin", "power", "fire", "zap", "shot", "beam", "throw", "wave", "dark", "drop",
+        "kill", "blast", "bossfell", "warn", "boss", "gift", "ultready", "thunder", "pillar", "crash", "win", "lose", "music_menu",
+    ];
+    public bool IsMusic => Id.StartsWith("music_", StringComparison.Ordinal);
+}
+/// <summary>Levels of everything that is heard, from 0 to 1.</summary>
+public sealed record AudioDef(float Music, float Sounds, float Low, float Fade);
 public sealed record UltDef(string Id, string Name, string Text, string Kind, float Damage, float DamagePerRank, float Radius, int Count,
     int CountPerRank, float Seconds, float Cooldown, float SecondsPerKill);
 
@@ -64,6 +77,8 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(Graphics))]
 [JsonSerializable(typeof(QualityDef[]))]
 [JsonSerializable(typeof(ThemeDef[]))]
+[JsonSerializable(typeof(AudioDef))]
+[JsonSerializable(typeof(SoundDef[]))]
 internal sealed partial class ContentJson : JsonSerializerContext;
 
 /// <summary>Everything read from content/*.json, checked once at start-up.</summary>
@@ -106,6 +121,14 @@ public sealed class Content
     public required Graphics Graphics { get; init; }
     public required QualityDef[] Quality { get; init; }
     public required ThemeDef[] Themes { get; init; }
+    public required AudioDef Audio { get; init; }
+    public required SoundDef[] Sounds { get; init; }
+
+    public SoundDef Sound(string id)
+    {
+        foreach (SoundDef s in Sounds) if (s.Id == id) return s;
+        throw new InvalidDataException($"content/sounds.json: missing sound '{id}'");
+    }
 
     public string Text(string key) => Strings.TryGetValue(key, out string? value)
         ? value : throw new InvalidDataException($"content/strings.json: missing field '{key}'");
@@ -119,7 +142,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "events.json", "graphics.json", "quality.json", "themes.json", "coop.json", "network.json",
+        "npcs.json", "events.json", "graphics.json", "quality.json", "themes.json", "audio.json", "sounds.json", "coop.json", "network.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -165,6 +188,8 @@ public sealed class Content
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
             Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
+            Audio = Read("audio.json", ContentJson.Default.AudioDef),
+            Sounds = Read("sounds.json", ContentJson.Default.SoundDefArray),
         };
         content.Validate();
         return content;
@@ -193,6 +218,11 @@ public sealed class Content
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
         foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border]) ThemeDef.Color(colour);
         foreach (ThemeDef t in Themes) Check(ThemeDef.Airs.Contains(t.Air), $"themes.json {t.Id}: unknown air '{t.Air}'");
+
+        Check(Audio.Music is >= 0 and <= 1 && Audio.Sounds is >= 0 and <= 1 && Audio.Low is >= 0 and <= 1 && Audio.Fade >= 0, "audio.json: values from 0 to 1");
+        foreach (SoundDef s in Sounds) Check(s.Volume is >= 0 and <= 1 && s.Pitch is >= 0 and <= 12 && s.Gap >= 0, $"sounds.json {s.Id}: volume/pitch/gap");
+        foreach (string id in SoundDef.Used.Concat(UltKinds.Select(k => "ult_" + k)).Concat(Maps.Select(m => "music_" + m.Id)))
+            Check(Sounds.Any(s => s.Id == id), $"sounds.json: missing '{id}'");
 
         Check(Coop.DecisionSeconds > 0 && Coop.IdleDecisionSeconds >= 0 && Coop.ReviveSeconds > 0 && Coop.ReviveRadius > 0
             && Coop.ReviveHealth is > 0 and <= 1 && Coop.TowersPerPlayer is >= 0 and <= 1 && Coop.XpPerPlayer >= 0, "coop.json: values");

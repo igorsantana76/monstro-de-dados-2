@@ -89,17 +89,17 @@ public sealed partial class GameApp
         {
             _lastHurtSound = (int)sim.StepCount;
             _shake = 0.15f;
-            Play("hit");
+            Play("hurt");
             _particles.Burst(At(sim.Player.Position, 9), 10, 60, Danger, 1.8f);
         }
         if (sim.Player.UltCooldown > _before.Ult + 1) _shake = 0.4f;
+        ListenToRun(sim);
         foreach (string key in sim.Messages)
         {
             _message = key == "event" ? sim.Event?.Name ?? "" : _content.Text(key);
             _messageUntil = _now + 2.2;
-            if (key is "bossComing" or "format" or "horde" or "miniboss" or "guardian" or "bossFell") { Play("warn"); _shake = 0.4f; }
-            if (key == "event") Play(sim.Event is { Strikes: > 0 } ? "warn" : "level");
-            if (key is "objectiveDone" or "ultReady" or "ultUp") Play("level");
+            if (key is "bossComing" or "format" or "horde" or "miniboss" or "guardian" or "bossFell") _shake = 0.4f;
+            PlayMessage(sim, key);
         }
         sim.Messages.Clear();
         if (_profile.NoShake) _shake = 0;
@@ -112,6 +112,7 @@ public sealed partial class GameApp
         {
             _earned = _profile.Finish(sim, _content);
             Persist();
+            Play(sim.Outcome == Outcome.Won ? "win" : "lose");
             _scene = Scene.Result;
             return;
         }

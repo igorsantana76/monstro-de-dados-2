@@ -95,6 +95,7 @@ public sealed partial class GameApp
             _coopDone = true;
             _earned = _profile.Finish(_sim, _content);
             Persist();
+            Play(_sim.Outcome == Outcome.Won ? "win" : "lose");
             _scene = Scene.Result;
         }
         // The cards wait for nobody, so they come back over the pause screen.
