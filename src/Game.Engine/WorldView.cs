@@ -158,6 +158,7 @@ public sealed partial class GameApp
 
     private bool Seen(Vector2 place, float margin = 26)
     {
+        if (_stage.Chasing) return ChaseSees(place, margin);
         Vector2 at = Screen(place);
         return at.X > -margin && at.Y > -margin && at.X < _view.Width + margin && at.Y < _view.Height + margin * 2.4f;
     }
@@ -184,7 +185,8 @@ public sealed partial class GameApp
             float power = g.ShakePower * MathF.Min(1, _shake * 5);
             shake = new Vector3(MathF.Sin((float)_now * 71), 0, MathF.Sin((float)_now * 59 + 1)) * power;
         }
-        _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
+        if (ChaseView) ChaseCamera(g, focus, shake);
+        else _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
         _particles.Limit(_quality.Particles);
         if (_scene == Scene.Play && !sim.AnyDecision) _particles.Advance(_delta);
 
@@ -223,9 +225,18 @@ public sealed partial class GameApp
 
     private void DrawTiles(Simulation sim, Vector2 focus, float time)
     {
-        Vector3 farLeft = _stage.OnFloor(Vector2.Zero), farRight = _stage.OnFloor(new(_view.Width, 0)), near = _stage.OnFloor(new(0, _view.Height + 30));
         WorldModels world = _worlds[sim.MapIndex];
-        float swayTime = (float)_now;
+        if (_stage.Chasing)
+        {
+            float sight = _content.Graphics.ChaseFogEnd + 12;
+            (int left, int back) = Map.TileOf(focus - new Vector2(sight));
+            (int right, int front) = Map.TileOf(focus + new Vector2(sight));
+            for (int y = back; y <= front; y++)
+                for (int x = left; x <= right; x++)
+                    if (Vector2.DistanceSquared(Map.Center(x, y), focus) < sight * sight && ChaseSees(Map.Center(x, y), 14)) DrawTile(sim, world, x, y, focus, time);
+            return;
+        }
+        Vector3 farLeft = _stage.OnFloor(Vector2.Zero), farRight = _stage.OnFloor(new(_view.Width, 0)), near = _stage.OnFloor(new(0, _view.Height + 30));
         int top = (int)MathF.Floor(farLeft.Z / 16), bottom = (int)MathF.Floor(near.Z / 16) + 1;
         for (int ty = top; ty <= bottom; ty++)
         {
@@ -233,52 +244,56 @@ public sealed partial class GameApp
             float k = Math.Clamp((ty * 16 - farLeft.Z) / MathF.Max(1, near.Z - farLeft.Z), 0, 1);
             float half = (farRight.X - farLeft.X) / 2 * (1 - k) + (focus.X - near.X) * k + 20;
             for (int tx = (int)MathF.Floor((focus.X - half) / 16); tx <= (int)MathF.Floor((focus.X + half) / 16); tx++)
+                DrawTile(sim, world, tx, ty, focus, time);
+        }
+    }
+
+    private void DrawTile(Simulation sim, WorldModels world, int tx, int ty, Vector2 focus, float time)
+    {
+        float swayTime = (float)_now;
+        Vector2 center = Map.Center(tx, ty);
+        float roll = Chance(tx, ty, 1), turn = (int)(Chance(tx, ty, 2) * 4) * MathF.PI / 2;
+        switch (sim.Map[tx, ty])
+        {
+            case Tile.Cable: DrawWall(sim, world, tx, ty, center, roll, focus, swayTime); break;
+            case Tile.Shock:
             {
-                Vector2 center = Map.Center(tx, ty);
-                float roll = Chance(tx, ty, 1), turn = (int)(Chance(tx, ty, 2) * 4) * MathF.PI / 2;
-                switch (sim.Map[tx, ty])
+                Flat(_shock, center, 0);
+                // A spark runs over live floor now and then.
+                float beat = (time * 1.7f + roll * 9) % 1;
+                if (beat < 0.22f)
                 {
-                    case Tile.Cable: DrawWall(sim, world, tx, ty, center, roll, focus, swayTime); break;
-                    case Tile.Shock:
-                    {
-                        Flat(_shock, center, 0);
-                        // A spark runs over live floor now and then.
-                        float beat = (time * 1.7f + roll * 9) % 1;
-                        if (beat < 0.22f)
-                        {
-                            float a = roll * 40 + MathF.Floor(time * 1.7f + roll * 9) * 2.4f;
-                            Vector3 from = At(center, 1) + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 6, to = At(center, 1) - new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 6;
-                            Vector3 mid = (from + to) / 2 + new Vector3(0, 3 + beat * 20, 0);
-                            _stage.Rod(from, mid, 0.9f, Spark);
-                            _stage.Rod(mid, to, 0.9f, Spark);
-                        }
-                        break;
-                    }
-                    case Tile.Sand: Flat(_sand, center, turn * 0); break;
-                    case Tile.Ice: Flat(_ice, center, turn); break;
-                    case Tile.Fan:
-                    {
-                        Flat(_fan, center, 0);
-                        _stage.Add(_fanBlades, At(center, 0.4f), 0, time, Look.Plain, 1.25f);
-                        Vector2 way = Map.FanDirection(tx, ty);
-                        for (int i = 0; i < 2; i++)
-                        {
-                            float t = (time * 1.3f + roll * 3 + i * 0.5f) % 1;
-                            _stage.Cube(At(center + way * (t * 22 - 8) + new Vector2(way.Y, way.X) * ((i - 0.5f) * 7), 3 + t * 6),
-                                new Vector3(MathF.Abs(way.X) * 5 + 0.7f, 0.7f, MathF.Abs(way.Y) * 5 + 0.7f), Cold, MathF.Sin(t * MathF.PI) * 0.8f);
-                        }
-                        break;
-                    }
-                    default:
-                        Flat(world.Floors[roll < 0.56f ? 0 : 1 + (int)((roll - 0.56f) / 0.44f * 4)], center, turn);
-                        if (_quality.Details > 0 && Chance(tx, ty, 5) < 0.07f)
-                        {
-                            Vector2 spot = center + new Vector2(Chance(tx, ty, 6) - 0.5f, Chance(tx, ty, 7) - 0.5f) * 8;
-                            _stage.Add(world.Props[(int)(Chance(tx, ty, 8) * 3)], At(spot), turn, swayTime + roll * 7, Look.Plain);
-                        }
-                        break;
+                    float a = roll * 40 + MathF.Floor(time * 1.7f + roll * 9) * 2.4f;
+                    Vector3 from = At(center, 1) + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 6, to = At(center, 1) - new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 6;
+                    Vector3 mid = (from + to) / 2 + new Vector3(0, 3 + beat * 20, 0);
+                    _stage.Rod(from, mid, 0.9f, Spark);
+                    _stage.Rod(mid, to, 0.9f, Spark);
                 }
+                break;
             }
+            case Tile.Sand: Flat(_sand, center, turn * 0); break;
+            case Tile.Ice: Flat(_ice, center, turn); break;
+            case Tile.Fan:
+            {
+                Flat(_fan, center, 0);
+                _stage.Add(_fanBlades, At(center, 0.4f), 0, time, Look.Plain, 1.25f);
+                Vector2 way = Map.FanDirection(tx, ty);
+                for (int i = 0; i < 2; i++)
+                {
+                    float t = (time * 1.3f + roll * 3 + i * 0.5f) % 1;
+                    _stage.Cube(At(center + way * (t * 22 - 8) + new Vector2(way.Y, way.X) * ((i - 0.5f) * 7), 3 + t * 6),
+                        new Vector3(MathF.Abs(way.X) * 5 + 0.7f, 0.7f, MathF.Abs(way.Y) * 5 + 0.7f), Cold, MathF.Sin(t * MathF.PI) * 0.8f);
+                }
+                break;
+            }
+            default:
+                Flat(world.Floors[roll < 0.56f ? 0 : 1 + (int)((roll - 0.56f) / 0.44f * 4)], center, turn);
+                if (_quality.Details > 0 && Chance(tx, ty, 5) < 0.07f)
+                {
+                    Vector2 spot = center + new Vector2(Chance(tx, ty, 6) - 0.5f, Chance(tx, ty, 7) - 0.5f) * 8;
+                    _stage.Add(world.Props[(int)(Chance(tx, ty, 8) * 3)], At(spot), turn, swayTime + roll * 7, Look.Plain);
+                }
+                break;
         }
     }
 
@@ -291,7 +306,9 @@ public sealed partial class GameApp
         bool across = sim.Map[tx - 1, ty] != Tile.Cable && sim.Map[tx + 1, ty] != Tile.Cable;
         float yaw = tall ? Chance(tx, ty, 2) * MathF.Tau * 0 : across ? MathF.PI / 2 : 0;
         Vector2 off = center - focus;
-        float opacity = tall && off.Y is > 0 and < 58 && MathF.Abs(off.X) < 24 ? _content.Graphics.TreeFade : 1;
+        float opacity = _stage.Chasing ? ChaseOpacity(center, focus) : tall && off.Y is > 0 and < 58 && MathF.Abs(off.X) < 24 ? _content.Graphics.TreeFade : 1;
+        if (opacity < 1 && _stage.Chasing) Flat(world.Floors[0], center, 0); // or there would be a hole
+        if (opacity <= 0) return;
         _stage.Add(world.Walls[variant], At(center), yaw, time + roll * 30, new Look(Color.White, 0, 0, opacity, false));
     }
 
@@ -565,6 +582,7 @@ public sealed partial class GameApp
                 if (s.Charge > 0) _stage.Disc(At(s.Position, 0.5f), sim.World_.UploadReach * MathF.Min(1, s.Charge / need), color, 0.3f);
             }
             if (!s.Used && s.Kind != StructureKind.Cache) _stage.Lamp(At(s.Position, 22), 60, color, 0.55f + 0.1f * MathF.Sin(time * 3 + offset));
+            if (_stage.Chasing && Vector2.Distance(s.Position, p.Position) > _content.Graphics.ChaseFogStart) continue; // in the fog
             Vector2 label = Screen(s.Position);
             if (s.Kind == StructureKind.Zip && !s.Used)
                 _font.Center(Offers.ZipPrice(sim).ToString(), label.X, label.Y + 5, p.Bits >= Offers.ZipPrice(sim) ? Ui.Gold : Ui.Soft);

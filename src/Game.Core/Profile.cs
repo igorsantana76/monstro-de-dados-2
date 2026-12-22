@@ -34,6 +34,8 @@ public sealed class Profile
     public bool NoShake { get; set; }
     /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
     public bool FixedStick { get; set; }
+    /// <summary>The camera behind the hero instead of above.</summary>
+    public bool ThirdPerson { get; set; }
     /// <summary>Frames per second; 0 is as many as the screen shows.</summary>
     public int FrameLimit { get; set; }
     /// <summary>Graphics quality: a level of quality.json counted from 1. Older saves have 0, "automatic", and get the default.</summary>

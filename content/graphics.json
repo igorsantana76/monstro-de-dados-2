@@ -24,5 +24,19 @@
   "hitSquash": 0.22, // quanto um inimigo amassa ao levar um golpe
   "spawnFade": 0.45, // segundos que um inimigo leva para se materializar
   "treeFade": 0.25, // opacidade das paredes altas quando cobrem o monstro
-  "shakePower": 2.2 // força do tremor de tela, em pixels virtuais
+  "shakePower": 2.2, // força do tremor de tela, em pixels virtuais
+  "chaseDistance": 96, // terceira pessoa: distância da câmera até o monstro, em pixels virtuais
+  "chaseHeight": 17, // terceira pessoa: altura do ponto para onde a câmera olha (maior = monstro mais embaixo na tela)
+  "chasePitch": 20, // terceira pessoa: inclinação inicial em graus (0 = rente ao chão, 90 = de cima)
+  "chasePitchMin": 6, // terceira pessoa: menor inclinação que o jogador consegue
+  "chasePitchMax": 62, // terceira pessoa: maior inclinação que o jogador consegue
+  "chaseFov": 52, // terceira pessoa: abertura da lente em graus, na horizontal
+  "chaseFovTall": 70, // terceira pessoa: abertura da lente em graus, na vertical
+  "chaseTurn": 0.7, // terceira pessoa: graus que a câmera gira por pixel virtual arrastado (negativo inverte)
+  "chaseMouse": 0.12, // terceira pessoa: graus que a câmera gira por pixel do mouse (negativo inverte)
+  "chaseFollow": 55, // terceira pessoa: graus por segundo que a câmera gira sozinha quando o monstro anda de lado (0 = nunca)
+  "chaseFollowDelay": 1.2, // terceira pessoa: segundos sem girar a câmera na mão até ela voltar a girar sozinha
+  "chaseFogStart": 120, // terceira pessoa: distância do monstro onde a neblina começa
+  "chaseFogEnd": 215, // terceira pessoa: distância onde a neblina cobre tudo; inimigos surgem a partir de 175
+  "chaseWarn": 75 // terceira pessoa: distância em que um inimigo fora da vista ganha um aviso na borda da tela (0 = nenhum)
 }

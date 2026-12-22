@@ -32,6 +32,7 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
     if (Option("--show", "") is { Length: > 0 } models)
         app.Gallery(models.Split(','), Option("--action", "move"), float.Parse(Option("--yaw", "0.35"), CultureInfo.InvariantCulture),
             float.Parse(Option("--cell", "40"), CultureInfo.InvariantCulture));
+    if (args.Contains("--chase")) app.LookFromBehind(float.Parse(Option("--chase", "0"), CultureInfo.InvariantCulture));
     if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
     app.StartAudio();
     bool focused = true;
@@ -74,6 +75,13 @@ static string? FindContent(string from)
 internal sealed class DesktopPlatform : Platform
 {
     private bool _full;
+    private bool _held;
+    public override bool MouseHeld => _held;
+    protected override void OnHoldMouse(bool on)
+    {
+        _held = on;
+        if (on) Raylib.DisableCursor(); else Raylib.EnableCursor();
+    }
     public override bool HasFullscreen => true;
     public override bool Fullscreen
     {

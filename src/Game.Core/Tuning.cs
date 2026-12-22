@@ -298,7 +298,21 @@ public sealed record Graphics(
     float HitSquash,
     float SpawnFade,
     float TreeFade,
-    float ShakePower);
+    float ShakePower,
+    float ChaseDistance,
+    float ChaseHeight,
+    float ChasePitch,
+    float ChasePitchMin,
+    float ChasePitchMax,
+    float ChaseFov,
+    float ChaseFovTall,
+    float ChaseTurn,
+    float ChaseMouse,
+    float ChaseFollow,
+    float ChaseFollowDelay,
+    float ChaseFogStart,
+    float ChaseFogEnd,
+    float ChaseWarn);
 
 /// <summary>Light and colours of one map, as "#rrggbb".</summary>
 public sealed record ThemeDef(string Id, string Sun, float SunPower, string Sky, string Ground, float AmbientPower, string Fog,
