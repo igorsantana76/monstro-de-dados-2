@@ -187,6 +187,7 @@
   "fps": "FPS", // texto "fps"
   "fpsFree": "ilimitado", // texto "fpsFree"
   "fullscreen": "Tela cheia", // texto "fullscreen"
+  "fullscreenLeave": "Sair da tela cheia", // texto "fullscreenLeave"
   "missing": "indisponível", // texto "missing"
   "st_random": "+{0}% aleatório", // texto "st_random"
   "ultName": "Ult", // texto "ultName"
