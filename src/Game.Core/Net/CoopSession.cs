@@ -454,7 +454,7 @@ public sealed class CoopSession
         // Long silence on an open line means the line is dead even if nobody said so.
         if (_connected && Stage == CoopStage.Running && Sim is { Outcome: Outcome.Running } && _now - _heardHost > 6 && _now > _retryAt) _connected = false;
         if (_connected || _now < _retryAt || Stage == CoopStage.Connecting) return;
-        _retryAt = _now + 6;
+        _retryAt = _now + 10; // enough for a relay to take over from a direct way that no longer opens
         _net.Join(Room, _network);
     }
 

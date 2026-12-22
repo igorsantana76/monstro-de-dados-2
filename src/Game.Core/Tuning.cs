@@ -269,8 +269,7 @@ public sealed record Network(
 }
 
 /// <summary>A public helper that tells a phone its own address (STUN) or passes data along (TURN).</summary>
-/// <param name="Secret">For a relay that signs temporary passwords with a shared secret instead of keeping users.</param>
-public sealed record IceServer(string Urls, string Username, string Credential, string Secret);
+public sealed record IceServer(string Urls, string Username, string Credential);
 
 /// <summary>One level of graphics quality: how much work the 3D scene may be. The simulation never reads it.</summary>
 public sealed record QualityDef(string Id, string Name, int Pixels, int Shadows, int Lights, int Glow, int Outline, int Particles, int Details);

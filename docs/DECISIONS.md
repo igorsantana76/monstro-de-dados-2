@@ -145,9 +145,10 @@ anything, can be undone, and never brings the device's co-op number along. The l
 
 **36. Every way to connect at once (2026-12-22).** Igor's first real test, on mobile data, failed. The public PeerServer closes the line of anybody whose
 messages lack the fields of the PeerJS library, which a local server did not show; and the PeerJS relays no longer exist. Replaces the relay part of 25.
-- The browser tries the local network, the internet and a TURN relay (Open Relay, public secret) together and keeps the shortest way.
+- The browser tries the local network and the internet together and keeps the shortest way. A TURN relay can be added to `iceServers`; the free ones
+  without an account were all down (PeerJS, Open Relay).
 - Asked for by Igor: a list of further relays, all tried at once. `relay.js` speaks MQTT over secure WebSocket to the brokers in `relays`. They also
-  introduce the phones if the PeerServer is down. If nothing direct opens in `relayAfterSeconds`, the line moves to the first broker that answered, for
+  introduce the phones if the PeerServer is down. If nothing direct opens in `relayAfterSeconds`, the line moves to the first broker of the list that answered, for
   the rest of the connection. The brokers are free test services with no promises, and anybody can listen there, so all is encrypted with a key made
   from the room code. The code is short: this stops the curious, not a determined attacker. Only names, inputs and network addresses travel.
 - `KeepRoom` keeps the room answering, and the host's run going, while the page is out of sight, as when sending the code in another app.

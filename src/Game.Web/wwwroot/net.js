@@ -11,24 +11,12 @@ let nextPeer = 1;
 
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(36)).join('').slice(0, 16);
 
-/** The browser tries every way at once and prefers the shortest: the local network, then the internet, then a relay. */
-async function iceServers(config) {
-    const list = [];
-    for (const { urls: text, username, credential, secret } of config.iceServers) {
-        if (!text) continue;
-        const urls = text.split(',').map(u => u.trim());
-        if (secret) list.push({ urls, ...await passFor(secret) });
-        else list.push(username ? { urls, username, credential } : { urls });
-    }
-    return list;
-}
-
-/** A relay with a shared secret takes a user name that is an expiry date, signed with that secret. */
-async function passFor(secret) {
-    const username = String(Math.floor(Date.now() / 1000) + 12 * 3600), text = new TextEncoder();
-    const key = await crypto.subtle.importKey('raw', text.encode(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
-    const signed = new Uint8Array(await crypto.subtle.sign('HMAC', key, text.encode(username)));
-    return { username, credential: btoa(String.fromCharCode(...signed)) };
+/** The browser tries every way at once and prefers the shortest: the local network, then the internet, then a TURN relay if there is one. */
+function iceServers(config) {
+    return config.iceServers.filter(s => s.urls).map(s => {
+        const urls = s.urls.split(',').map(u => u.trim());
+        return s.username ? { urls, username: s.username, credential: s.credential } : { urls };
+    });
 }
 
 /** Which way the data takes: 'pathLocal', 'pathInternet' or 'pathRelay'. */
@@ -102,9 +90,9 @@ class Signal {
  * If it does not open in time, the line moves to a relay where both have already met.
  */
 class Line {
-    constructor(room, peer, remote, link, servers) {
+    constructor(room, peer, remote, link) {
         Object.assign(this, { room, peer, remote, link, joined: false, over: false, early: [], ways: [], relay: null, startedAt: Date.now() });
-        this.pc = new RTCPeerConnection({ iceServers: servers });
+        this.pc = new RTCPeerConnection({ iceServers: room.servers });
         // Both sides declare the channels with fixed numbers, so neither has to announce them.
         this.sure = this.pc.createDataChannel('sure', { negotiated: true, id: 0 });
         this.fast = this.pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
@@ -121,7 +109,7 @@ class Line {
         this.pc.onicecandidate = event => { if (event.candidate) room.tell('CANDIDATE', remote, { candidate: event.candidate.toJSON(), type: 'data', connectionId: link }); };
         this.pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(this.pc.connectionState)) this.noDirect(); };
         this.timer = setTimeout(() => { if (!this.joined) this.end(); }, 40000);
-        if (!room.isHost) this.patience = setTimeout(() => { this.impatient = true; this.tryRelay(); }, room.config.relayAfterSeconds * 1000);
+        if (!room.isHost) this.patience = setTimeout(() => { this.impatient = true; this.tryRelay(); }, (room.relayed ? 1.5 : room.config.relayAfterSeconds) * 1000); // no second wait for what already failed once
     }
     enter() {
         if (this.joined) return;
@@ -137,10 +125,10 @@ class Line {
         this.impatient = true;
         this.tryRelay();
     }
-    /** A guest moves to the first relay where the host answered. */
+    /** A guest moves to a relay where the host answered: the first in the list, which has the best ones first. */
     tryRelay() {
         if (this.room.isHost || this.joined || this.over || this.relay || this.ways.length === 0) return;
-        this.useRelay(this.ways[0]);
+        this.useRelay(Math.min(...this.ways));
     }
     useRelay(index) {
         if (this.relay || this.over) return;
@@ -148,6 +136,7 @@ class Line {
             data: data => { if (!this.over) emit(Kind.data, this.peer, data, ''); },
             lost: () => this.end(),
         });
+        this.room.relayed = true;
         this.pc.close();
         // The sign of life also tells the host that this line is in use, in case the first one is lost.
         if (!this.room.isHost) {
@@ -248,13 +237,12 @@ class Room {
         catch (error) { console.warn('co-op', error); }
     }
     /** The host's line to a guest, made at the first word from them, whatever way it came. */
-    async lineOf(src, link) {
-        const servers = await this.servers;
+    lineOf(src, link) {
         const known = [...this.lines.values()].find(l => l.remote === src && l.link === link);
         if (known || current !== this) return known;
         for (const old of [...this.lines.values()]) if (old.remote === src && !old.joined) old.end(true);
         if (this.lines.size >= 8) return undefined;
-        const line = new Line(this, nextPeer++, src, link, servers);
+        const line = new Line(this, nextPeer++, src, link);
         this.lines.set(line.peer, line);
         return line;
     }
@@ -262,7 +250,7 @@ class Room {
         const link = payload?.connectionId;
         if (typeof src !== 'string' || typeof link !== 'string') return;
         if (type === 'OFFER' || type === 'KNOCK') {
-            const line = await this.lineOf(src, link);
+            const line = this.lineOf(src, link);
             if (!line) return;
             if (type === 'KNOCK') { this.relays.note(way, src, { type: 'HERE', payload: { connectionId: link } }); return; }
             if (line.described || line.relay) return;
@@ -271,7 +259,7 @@ class Room {
             this.tell('ANSWER', src, { sdp: line.pc.localDescription.toJSON(), type: 'data', connectionId: link });
             return;
         }
-        if (type === 'CANDIDATE') { await (await this.lineOf(src, link))?.candidate(payload.candidate); return; }
+        if (type === 'CANDIDATE') { await this.lineOf(src, link)?.candidate(payload.candidate); return; }
         const line = [...this.lines.values()].find(l => l.remote === src && l.link === link);
         if (type === 'USE' && way >= 0) {
             if (line) line.useRelay(way);
@@ -306,11 +294,8 @@ class Room {
     async call() {
         this.lines.get(0)?.end(true);
         this.answered = false;
-        const turn = this.turn = (this.turn ?? 0) + 1;
         try {
-            const servers = await this.servers;
-            if (current !== this || this.turn !== turn) return;
-            const line = new Line(this, 0, this.target, `dc_${random()}`, servers);
+            const line = new Line(this, 0, this.target, `dc_${random()}`);
             this.lines.set(0, line);
             this.knock(-1, line);
             await line.pc.setLocalDescription(await line.pc.createOffer());
