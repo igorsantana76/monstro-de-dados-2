@@ -81,5 +81,5 @@ async function turn(url, { username, credential, secret }) {
 
 await Promise.all([meeting(), ...config.relays.split(',').map(u => relay(u.trim())), ...config.iceServers.flatMap(s => s.urls.split(',').filter(u => /^turn/.test(u.trim())).map(u => turn(u.trim(), s)))]);
 // TEMP
-await Promise.all([..."standard.relay.metered.ca global.relay.metered.ca".split(" ").flatMap(h => [`turn:${h}:80`, `turn:${h}:443?transport=tcp`, `turns:${h}:443?transport=tcp`].map(u => turn(u, { secret: "openrelayprojectsecret" }))), ...["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443?transport=tcp", "turns:openrelay.metered.ca:443?transport=tcp"].map(u => turn(u, { username: "openrelayproject", credential: "openrelayproject" })), relay("wss://broker.emqx.io:8084/mqtt"), relay("wss://broker.hivemq.com:8884/mqtt"), relay("wss://test.mosquitto.org:8081/mqtt")]);
+await Promise.all(["wss://mqtt.eclipseprojects.io:443/mqtt","wss://mqtt.eclipseprojects.io/mqtt","wss://public.mqtthq.com:8084/mqtt","wss://public.mqtthq.com:8083/mqtt","wss://mqtt-dashboard.com:8884/mqtt","wss://broker-cn.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081/","wss://test.mosquitto.org/mqtt","wss://broker.hivemq.com:8884/mqtt","wss://mqtt.bevywise.com:8443/mqtt"].map(relay));
 process.exit(failures ? 1 : 0);
