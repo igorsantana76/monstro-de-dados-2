@@ -5,7 +5,7 @@ namespace Game.Core;
 
 public enum Tile : byte { Floor, Cable, Shock, Sand, Ice, Fan }
 
-public enum StructureKind : byte { Upload, Mining, Download, Sync, Zip, Portal, Cache, Pirate, Quarantine, Copier, Contact, Node, Backup, Guardian }
+public enum StructureKind : byte { Upload, Mining, Download, Sync, Zip, Portal, Cache, Pirate, Quarantine, Copier, Contact, Node, Backup, Guardian, Npc }
 
 public sealed class Structure
 {
@@ -17,6 +17,8 @@ public sealed class Structure
     /// <summary>One bit per player: set after a refusal, cleared when that player walks away.</summary>
     public int DeclinedBy;
     public int Uses;
+    /// <summary>For someone living on the map: which one.</summary>
+    public int Variant;
 
     public bool Declined(PlayerState p) => (DeclinedBy & 1 << p.Index) != 0;
     public void Decline(PlayerState p) => DeclinedBy |= 1 << p.Index;
@@ -60,7 +62,7 @@ public sealed class Map
         0 => Vector2.UnitX, 1 => Vector2.UnitY, 2 => -Vector2.UnitX, _ => -Vector2.UnitY,
     };
 
-    public Map(ulong seed, WorldConfig world, MapDef def, bool withObjective = false)
+    public Map(ulong seed, WorldConfig world, MapDef def, bool withObjective = false, int npcs = 0)
     {
         var rng = new Rng(seed ^ 0x9E3779B97F4A7C15UL);
         for (int i = 0; i < Size; i++) Set(i, 0, Set(i, Size - 1, Set(0, i, Set(Size - 1, i, Tile.Cable))));
@@ -97,7 +99,15 @@ public sealed class Map
         Place(rng, StructureKind.Sync, world.SyncCount, 10);
         Place(rng, StructureKind.Zip, world.ZipCount + def.ExtraZips, 5);
         Place(rng, StructureKind.Cache, world.CacheCount, 4);
-        if (!withObjective) return;
+        if (withObjective) PlaceGoals(rng, def);
+        // Last, so that people never move anything else on a known seed.
+        int first = Structures.Count;
+        Place(rng, StructureKind.Npc, npcs, 6);
+        for (int i = first; i < Structures.Count; i++) Structures[i].Variant = i - first;
+    }
+
+    private void PlaceGoals(Rng rng, MapDef def)
+    {
         StructureKind goal = def.Objective switch { "collect" => StructureKind.Backup, "hunt" => StructureKind.Guardian, _ => StructureKind.Node };
         Place(rng, goal, def.ObjectiveCount, 14);
     }

@@ -4,12 +4,15 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
+/// <summary>What a body is to the light: Body has a lit rim, Plant is lit like the ground, Ground carries the patches and trails of the map, Distant stands on the horizon.</summary>
+public enum Surface : byte { Plain = 0, Distant = 64, Ground = 128, Plant = 192, Body = 255 }
+
 /// <summary>How a body is drawn: tint, white flash, own light and opacity (dithered).</summary>
-public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0, float Opacity = 1, bool Rim = true)
+public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0, float Opacity = 1, Surface Surface = Surface.Body)
 {
     public static readonly Look Plain = new(Color.White);
     internal uint TintBits => (uint)(Tint.R | Tint.G << 8 | Tint.B << 16 | Tint.A << 24);
-    internal uint Bits => Byte(Flash) | Byte(Light) << 8 | Byte(Opacity) << 16 | (Rim ? 255u : 0u) << 24;
+    internal uint Bits => Byte(Flash) | Byte(Light) << 8 | Byte(Opacity) << 16 | (uint)Surface << 24;
     private static uint Byte(float v) => (uint)(Math.Clamp(v, 0, 1) * 255);
 }
 
@@ -31,7 +34,7 @@ public sealed unsafe class Stage : IDisposable
     private int _lights;
     private RenderTexture2D _scene, _shadowMap, _finished, _glowA, _glowB;
     private Matrix4x4 _camera;
-    private Vector3 _eye, _focus;
+    private Vector3 _eye, _focus, _ahead, _half, _tall;
     private float _far = 1000;
     private PixelViewport _viewport;
 
@@ -64,7 +67,7 @@ public sealed unsafe class Stage : IDisposable
     public void Begin(in PixelViewport viewport, QualityDef quality, int percent)
     {
         _viewport = viewport;
-        Fog = true;
+        (Fog, FogSpan, Mood, Flash) = (true, null, Vector3.One, 0);
         foreach (MeshBatch batch in _library.Batches) batch.Clear();
         _lights = 0;
         Percent = Math.Min(percent, _most);
@@ -143,7 +146,7 @@ public sealed unsafe class Stage : IDisposable
         float aspect = (float)_viewport.Width / _viewport.Height, distance = width / aspect / 2 / MathF.Tan(fov * MathF.PI / 360);
         (Chasing, _near, _far) = (false, TopNear, distance + 900);
         Aim(focus, distance, pitch, yaw, fov);
-        _slope = 0;
+        _slope = pitch < 30 ? FloorSlope(fov) : 0;
     }
 
     /// <summary>A camera low behind the hero, that sees up to the horizon.</summary>
@@ -152,9 +155,11 @@ public sealed unsafe class Stage : IDisposable
     {
         (Chasing, _near, _far) = (true, ChaseNear, distance + sight + 60);
         Aim(focus, distance, pitch, yaw, fov);
-        // Seen from this low, the floor alone is deeper from one pixel to the next the further it is; that is not an edge.
-        _slope = 3 * MathF.Tan(fov * MathF.PI / 360) / (_scene.Texture.Height * MathF.Max(8, _eye.Y));
+        _slope = FloorSlope(fov);
     }
+
+    /// <summary>Seen from low, the floor alone is deeper from one pixel to the next the further it is; that is not an edge.</summary>
+    private float FloorSlope(float fov) => 3 * MathF.Tan(fov * MathF.PI / 360) / (_scene.Texture.Height * MathF.Max(8, _eye.Y));
 
     /// <summary>The camera in use is the one behind the hero.</summary>
     public bool Chasing { get; private set; }
@@ -163,15 +168,21 @@ public sealed unsafe class Stage : IDisposable
     /// <summary>How deep into the picture a point is; negative behind the camera.</summary>
     public float Depth(Vector3 world) => Vector4.Transform(new Vector4(world, 1), _camera).W;
 
+    private float _tan;
+
+    /// <summary>World units covered by one virtual pixel this deep into the picture.</summary>
+    public float UnitsPerPixel(float depth) => depth * _tan * 2 / _viewport.Height;
+
     private void Aim(Vector3 focus, float distance, float pitch, float yaw, float fov)
     {
         const float k = MathF.PI / 180;
         float aspect = (float)_viewport.Width / _viewport.Height, tan = MathF.Tan(fov * k / 2);
         var back = new Vector3(MathF.Sin(yaw * k) * MathF.Cos(pitch * k), MathF.Sin(pitch * k), MathF.Cos(yaw * k) * MathF.Cos(pitch * k));
-        _focus = focus;
+        (_focus, _tan) = (focus, tan);
         _eye = focus + back * distance;
         Right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, back));
         Up = Vector3.Cross(back, Right);
+        (_ahead, _half, _tall) = (-back, Right * tan * aspect, Up * tan);
         var lens = new Matrix4x4(1 / (tan * aspect), 0, 0, 0, 0, 1 / tan, 0, 0,
             0, 0, -(_far + _near) / (_far - _near), -1, 0, 0, -2 * _far * _near / (_far - _near), 0);
         _camera = Matrix4x4.CreateLookAt(_eye, focus, Vector3.UnitY) * lens;
@@ -199,6 +210,13 @@ public sealed unsafe class Stage : IDisposable
 
     /// <summary>Off for a frame whose bodies stand far from the point looked at, as in the co-op room.</summary>
     public bool Fog { get; set; } = true;
+    /// <summary>For this frame, how far from the camera the fog begins and hides everything, in place of the usual distances from the focus.</summary>
+    public Vector2? FogSpan { get; set; }
+    /// <summary>For this frame, a tint over everything and a flash of light: the weather.</summary>
+    public Vector3 Mood { get; set; } = Vector3.One;
+    public float Flash { get; set; }
+    /// <summary>Seconds that move the clouds and the sky.</summary>
+    public float Time { get; set; }
 
     /// <summary>Distance from the camera to what it looks at.</summary>
     public float FocusDepth => Vector3.Distance(_focus, _eye);
@@ -237,7 +255,7 @@ public sealed unsafe class Stage : IDisposable
         Matrix4x4 m = Matrix4x4.CreateScale(size);
         if (yaw != 0 || pitch != 0) m *= Matrix4x4.CreateFromYawPitchRoll(yaw, pitch, 0);
         m.Translation = at;
-        _cube.Add(m, Bits(color), new Look(color, 0, 1, opacity, false).Bits);
+        _cube.Add(m, Bits(color), new Look(color, 0, 1, opacity, Surface.Plain).Bits);
     }
 
     /// <summary>A thin glowing rod between two points.</summary>
@@ -253,14 +271,14 @@ public sealed unsafe class Stage : IDisposable
     {
         Matrix4x4 m = Matrix4x4.CreateScale(radius * 2, radius * 2 * height, radius * 2);
         m.Translation = at;
-        _ball.Add(m, Bits(color), new Look(color, 0, 1, opacity, false).Bits);
+        _ball.Add(m, Bits(color), new Look(color, 0, 1, opacity, Surface.Plain).Bits);
     }
 
     public void Disc(Vector3 at, float radius, Color color, float opacity)
     {
         Matrix4x4 m = Matrix4x4.CreateScale(radius, 1, radius);
         m.Translation = at;
-        _disc.Add(m, Bits(color), new Look(color, 0, 0.8f, opacity, false).Bits);
+        _disc.Add(m, Bits(color), new Look(color, 0, 0.8f, opacity, Surface.Plain).Bits);
     }
 
     /// <summary>A circle of dashes lying on the floor.</summary>
@@ -280,7 +298,7 @@ public sealed unsafe class Stage : IDisposable
     {
         Matrix4x4 m = Matrix4x4.CreateScale(radius, radius * 0.4f, radius) * Matrix4x4.CreateFromYawPitchRoll(yaw, 0, tilt);
         m.Translation = at;
-        _slash.Add(m, Bits(color), new Look(color, 0, 1, opacity, false).Bits);
+        _slash.Add(m, Bits(color), new Look(color, 0, 1, opacity, Surface.Plain).Bits);
     }
 
     /// <summary>A coloured lamp. The first ones added in a frame win.</summary>
@@ -383,10 +401,13 @@ public sealed unsafe class Stage : IDisposable
         Set(_body, "uSky", Rgb(theme.Sky) * theme.AmbientPower);
         Set(_body, "uGround", Rgb(theme.Ground) * theme.AmbientPower);
         Set(_body, "uFog", new Vector3(fog.r, fog.g, fog.b));
-        Set(_body, "uFocus", _focus);
+        Set(_body, "uFocus", FogSpan is null ? _focus : _eye);
         Set(_body, "uEye", _eye);
         Set(_body, "uTuning", new Vector4(g.LightBands, g.RimLight, g.ShadowDark, 1f / _shadowMap.Texture.Width));
-        Set(_body, "uFogRange", Fog ? Chasing ? new Vector2(g.ChaseFogStart, g.ChaseFogEnd) : new Vector2(g.FogStart, g.FogEnd) : new Vector2(1e5f, 2e5f));
+        Set(_body, "uFogRange", Fog ? FogSpan ?? (Chasing ? new Vector2(g.ChaseFogStart, g.ChaseFogEnd) : new Vector2(g.FogStart, g.FogEnd)) : new Vector2(1e5f, 2e5f));
+        Set(_body, "uPatch", Rgb(theme.Patch));
+        Set(_body, "uPath", new Vector4(Rgb(theme.Path), theme.PathWidth));
+        Set(_body, "uAir", new Vector4(theme.Clouds, Time * 0.14f, Time * 0.05f, theme.Lamps));
         SetSlot(_body, "uShadowMap", 1);
         Rlgl.EnableShader(_body.Id);
         Rlgl.ActiveTextureSlot(1);
@@ -414,6 +435,15 @@ public sealed unsafe class Stage : IDisposable
         Set(_finish, "uTuning", new Vector4(quality.Outline != 0 ? g.Outline : 0, g.OutlineDepth, glow, g.ColorSteps));
         Set(_finish, "uRange", new Vector4(_near, _far, g.Vignette, _slope));
         Set(_finish, "uFade", Chasing ? new Vector2(FocusDepth + g.ChaseFogStart * 0.5f, FocusDepth + g.ChaseFogEnd * 0.8f) : new Vector2(1e5f, 2e5f));
+        Set(_finish, "uAhead", _ahead);
+        Set(_finish, "uRight", _half);
+        Set(_finish, "uUp", _tall);
+        Set(_finish, "uEye", _eye);
+        Set(_finish, "uFog", new Vector3(fog.r, fog.g, fog.b));
+        Set(_finish, "uSkyTop", Rgb(theme.SkyTop));
+        Set(_finish, "uSunWay", sunWay);
+        Set(_finish, "uAir", new Vector2(Array.IndexOf(ThemeDef.Airs, theme.Air), Time));
+        Set(_finish, "uMood", new Vector4(Mood, Flash));
         SetSlot(_finish, "uDepth", 2);
         SetSlot(_finish, "uGlow", 3);
         Raylib.BeginTextureMode(_finished);

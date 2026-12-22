@@ -153,3 +153,18 @@ messages lack the fields of the PeerJS library, which a local server did not sho
   from the room code. The code is short: this stops the curious, not a determined attacker. Only names, inputs and network addresses travel.
 - `KeepRoom` keeps the room answering, and the host's run going, while the page is out of sight, as when sending the code in another app.
 - `.github/workflows/net-check.yml` checks all the services from a real network, with the game's own `relay.js`.
+
+**37. Three worlds (2026-12-22).** Asked for by Igor: the look was too dark and generic. Map 1 and the menu now recall open, windy fields with old lit stone
+markers (the mood of Breath of the Wild, with nothing copied from it); map 2 is a medieval Greek and cyberpunk acropolis above the clouds; map 3 is a broken
+space station. The ids of the maps did not change, so saves still work. Replaces the dark palettes of before.
+- `themes.json` holds light, sky, patches, trails, cloud shadows, wind, plants and the colours of the panel for each map. `Landscape.cs` draws the place:
+  ground, walls, plants that lean with the wind and away from the hero, air, animals, people, weather, horizon and the view behind the menus.
+- The sky is painted by the finishing shader wherever nothing was drawn. So every tile must cover its floor, and around the temple and the station there is nothing.
+- `Look.Surface` tells the body shader what it lights: a body, the ground (patches and trails), a thin plant or a landmark on the horizon.
+- The menus take the theme and the tune of the newest map the player has opened; choosing a map shows that map.
+- Text over the view stands on a plate (`Heading`, `Plate`), because the view is now light.
+
+**38. People and events (2026-12-22).** Two people per map (`npcs.json`) with offers, once per run each, and two kinds of event per map (`events.json`): one that
+strikes everybody under it, enemies too, and one that helps. They are rules, so they live in `Game.Core`, follow the seed and are in the `Checksum`.
+People are placed last on the map, so that a known seed keeps its layout. The autopilot's win rates stayed about the same.
+Animals, birds, petals and rain are only drawing. `--at Npc` and `--event storm` on the desktop show them for checks.

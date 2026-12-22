@@ -20,8 +20,6 @@ public sealed partial class GameApp
     // Life, fire, thunder, ice, leaf and rose: the light each monster carries.
     private static readonly Color[] Auras = [new(255, 140, 60, 255), new(255, 220, 90, 255), new(130, 200, 255, 255), new(130, 230, 110, 255), new(255, 120, 160, 255)];
 
-    private sealed record WorldModels(Model3D[] Floors, Model3D[] Walls, Model3D[] Props);
-
     private Model3D[][] _monsters = null!;
     private Model3D[] _enemies = null!, _towers = null!, _pickups = null!;
     private WorldModels[] _worlds = null!;
@@ -57,10 +55,11 @@ public sealed partial class GameApp
         _enemies = [.. _content.Enemies.Select(e => m.Get(e.Sprite))];
         _towers = [.. new[] { "upload", "mining", "download", "sync", "pirate", "quarantine" }.Select(t => m.Get("tower_" + t))];
         _pickups = [.. Enum.GetNames<PickupKind>().Select(n => m.Get("p_" + n.ToLowerInvariant()))];
-        _worlds = [.. _content.Maps.Select(w => new WorldModels(
-            [.. Enumerable.Range(0, 5).Select(i => m.Get($"floor_{w.Id}_{i}"))],
-            [.. Enumerable.Range(0, 5).Select(i => m.Get($"wall_{w.Id}_{i}"))],
-            [.. Enumerable.Range(0, 3).Select(i => m.Get($"prop_{w.Id}_{i}"))]))];
+        _worlds = [.. _content.Maps.Select(w => new WorldModels(Set("floor", w.Id, 6), Set("wall", w.Id, 7), Set("prop", w.Id, 4), Set("tuft", w.Id, 2), Set("far", w.Id, 3),
+            m.Get("base_" + w.Id), m.Get("edge_" + w.Id), m.Get("critter_" + w.Id), m.Get("flyer_" + w.Id), m.Get("scrap_" + w.Id)))];
+        _people = _content.Npcs.ToDictionary(n => n.Id, n => m.Get(n.Model));
+
+        Model3D[] Set(string kind, string world, int count) => [.. Enumerable.Range(0, count).Select(i => m.Get($"{kind}_{world}_{i}"))];
     }
 
     private static int FormOf(Simulation sim)
@@ -104,9 +103,10 @@ public sealed partial class GameApp
         if (sim.Player.UltCooldown > _before.Ult + 1) _shake = 0.4f;
         foreach (string key in sim.Messages)
         {
-            _message = _content.Text(key);
+            _message = key == "event" ? sim.Event?.Name ?? "" : _content.Text(key);
             _messageUntil = _now + 2.2;
             if (key is "bossComing" or "format" or "horde" or "miniboss" or "guardian" or "bossFell") { Play("warn"); _shake = 0.4f; }
+            if (key == "event") Play(sim.Event is { Strikes: > 0 } ? "warn" : "level");
             if (key is "objectiveDone" or "ultReady" or "ultUp") Play("level");
         }
         sim.Messages.Clear();
@@ -175,6 +175,7 @@ public sealed partial class GameApp
     {
         Graphics g = _content.Graphics;
         _theme = _content.Themes.First(t => t.Id == sim.Area.Id);
+        Ui.Dress(_theme);
         // Everything below is drawn at this in-between moment, not at the last simulated step.
         float ahead = alpha * Simulation.StepSeconds, time = sim.Time + ahead;
         foreach (PlayerState p in sim.Players) Place(sim, p, alpha);
@@ -187,6 +188,8 @@ public sealed partial class GameApp
         }
         if (ChaseView) ChaseCamera(g, focus, shake);
         else _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
+        _stage.Time = time;
+        DrawEvent(sim, focus, ahead, time);
         _particles.Limit(_quality.Particles);
         if (_scene == Scene.Play && !sim.AnyDecision) _particles.Advance(_delta);
 
@@ -201,6 +204,7 @@ public sealed partial class GameApp
         foreach (Zone zone in sim.Zones) DrawZone(zone, ahead, time);
         foreach (Zone strike in sim.Strikes)
         {
+            if (strike.Weather) { DrawWeatherStrike(sim, strike, ahead, time); continue; }
             float left = Math.Clamp((strike.Life - ahead) / sim.Combat.BossStrikeDelay, 0, 1);
             _stage.Disc(At(strike.Position, 0.5f), strike.Radius * (1 - left), Danger, 0.45f);
             _stage.Ring(At(strike.Position, 0.8f), strike.Radius, Danger, 2, time);
@@ -212,128 +216,11 @@ public sealed partial class GameApp
         DrawEnemies(sim, alpha, ahead);
         DrawShots(sim, alpha, time);
         DrawTiles(sim, focus, time);
-        DrawMotes(focus, time);
+        DrawAir(_worlds[sim.MapIndex], focus, time);
+        DrawLife(sim, focus, time);
+        if (_stage.Chasing) DrawHorizon(_worlds[sim.MapIndex], focus);
         _particles.Draw(_stage);
         Probe?.Text.Clear(); // names and numbers of the world are not part of the panel
-    }
-
-    // ---- The ground ----------------------------------------------------------------------------------------------
-
-    /// <summary>World units across the screen. A wide window sees further to the sides and less up and down.</summary>
-    private float SeenWidth(Graphics g) =>
-        _view.Wide ? MathF.Min(g.CameraWideMax, g.CameraWideHeight * _view.Width / _view.Height) : g.CameraWidth * MathF.Max(1, _view.Width / 240f);
-
-    private void DrawTiles(Simulation sim, Vector2 focus, float time)
-    {
-        WorldModels world = _worlds[sim.MapIndex];
-        if (_stage.Chasing)
-        {
-            float sight = _content.Graphics.ChaseFogEnd + 12;
-            (int left, int back) = Map.TileOf(focus - new Vector2(sight));
-            (int right, int front) = Map.TileOf(focus + new Vector2(sight));
-            for (int y = back; y <= front; y++)
-                for (int x = left; x <= right; x++)
-                    if (Vector2.DistanceSquared(Map.Center(x, y), focus) < sight * sight && ChaseSees(Map.Center(x, y), 14)) DrawTile(sim, world, x, y, focus, time);
-            return;
-        }
-        Vector3 farLeft = _stage.OnFloor(Vector2.Zero), farRight = _stage.OnFloor(new(_view.Width, 0)), near = _stage.OnFloor(new(0, _view.Height + 30));
-        int top = (int)MathF.Floor(farLeft.Z / 16), bottom = (int)MathF.Floor(near.Z / 16) + 1;
-        for (int ty = top; ty <= bottom; ty++)
-        {
-            // The view is a trapezoid: rows far away are wider.
-            float k = Math.Clamp((ty * 16 - farLeft.Z) / MathF.Max(1, near.Z - farLeft.Z), 0, 1);
-            float half = (farRight.X - farLeft.X) / 2 * (1 - k) + (focus.X - near.X) * k + 20;
-            for (int tx = (int)MathF.Floor((focus.X - half) / 16); tx <= (int)MathF.Floor((focus.X + half) / 16); tx++)
-                DrawTile(sim, world, tx, ty, focus, time);
-        }
-    }
-
-    private void DrawTile(Simulation sim, WorldModels world, int tx, int ty, Vector2 focus, float time)
-    {
-        float swayTime = (float)_now;
-        Vector2 center = Map.Center(tx, ty);
-        float roll = Chance(tx, ty, 1), turn = (int)(Chance(tx, ty, 2) * 4) * MathF.PI / 2;
-        switch (sim.Map[tx, ty])
-        {
-            case Tile.Cable: DrawWall(sim, world, tx, ty, center, roll, focus, swayTime); break;
-            case Tile.Shock:
-            {
-                Flat(_shock, center, 0);
-                // A spark runs over live floor now and then.
-                float beat = (time * 1.7f + roll * 9) % 1;
-                if (beat < 0.22f)
-                {
-                    float a = roll * 40 + MathF.Floor(time * 1.7f + roll * 9) * 2.4f;
-                    Vector3 from = At(center, 1) + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 6, to = At(center, 1) - new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * 6;
-                    Vector3 mid = (from + to) / 2 + new Vector3(0, 3 + beat * 20, 0);
-                    _stage.Rod(from, mid, 0.9f, Spark);
-                    _stage.Rod(mid, to, 0.9f, Spark);
-                }
-                break;
-            }
-            case Tile.Sand: Flat(_sand, center, turn * 0); break;
-            case Tile.Ice: Flat(_ice, center, turn); break;
-            case Tile.Fan:
-            {
-                Flat(_fan, center, 0);
-                _stage.Add(_fanBlades, At(center, 0.4f), 0, time, Look.Plain, 1.25f);
-                Vector2 way = Map.FanDirection(tx, ty);
-                for (int i = 0; i < 2; i++)
-                {
-                    float t = (time * 1.3f + roll * 3 + i * 0.5f) % 1;
-                    _stage.Cube(At(center + way * (t * 22 - 8) + new Vector2(way.Y, way.X) * ((i - 0.5f) * 7), 3 + t * 6),
-                        new Vector3(MathF.Abs(way.X) * 5 + 0.7f, 0.7f, MathF.Abs(way.Y) * 5 + 0.7f), Cold, MathF.Sin(t * MathF.PI) * 0.8f);
-                }
-                break;
-            }
-            default:
-                Flat(world.Floors[roll < 0.56f ? 0 : 1 + (int)((roll - 0.56f) / 0.44f * 4)], center, turn);
-                if (_quality.Details > 0 && Chance(tx, ty, 5) < 0.07f)
-                {
-                    Vector2 spot = center + new Vector2(Chance(tx, ty, 6) - 0.5f, Chance(tx, ty, 7) - 0.5f) * 8;
-                    _stage.Add(world.Props[(int)(Chance(tx, ty, 8) * 3)], At(spot), turn, swayTime + roll * 7, Look.Plain);
-                }
-                break;
-        }
-    }
-
-    private void DrawWall(Simulation sim, WorldModels world, int tx, int ty, Vector2 center, float roll, Vector2 focus, float time)
-    {
-        bool open = sim.Map[tx, ty - 1] != Tile.Cable || sim.Map[tx, ty - 2] != Tile.Cable;
-        // Tall landmarks stand where little is hidden behind them.
-        bool tall = roll < (open ? 0.05f : 0.2f);
-        int variant = tall ? 3 + (int)(Chance(tx, ty, 3) * 2) : (int)(Chance(tx, ty, 4) * 3);
-        bool across = sim.Map[tx - 1, ty] != Tile.Cable && sim.Map[tx + 1, ty] != Tile.Cable;
-        float yaw = tall ? Chance(tx, ty, 2) * MathF.Tau * 0 : across ? MathF.PI / 2 : 0;
-        Vector2 off = center - focus;
-        float opacity = _stage.Chasing ? ChaseOpacity(center, focus) : tall && off.Y is > 0 and < 58 && MathF.Abs(off.X) < 24 ? _content.Graphics.TreeFade : 1;
-        if (opacity < 1 && _stage.Chasing) Flat(world.Floors[0], center, 0); // or there would be a hole
-        if (opacity <= 0) return;
-        _stage.Add(world.Walls[variant], At(center), yaw, time + roll * 30, new Look(Color.White, 0, 0, opacity, false));
-    }
-
-    private void Flat(Model3D tile, Vector2 center, float yaw, Look? look = null)
-    {
-        Matrix4x4 m = Matrix4x4.CreateRotationY(yaw);
-        m.Translation = At(center);
-        Look how = look ?? Look.Plain;
-        tile.Meshes[0]!.Add(m, how.TintBits, how.Bits);
-    }
-
-    /// <summary>Dust of light floating around the camera, the same everywhere so it never pops.</summary>
-    private void DrawMotes(Vector2 focus, float time)
-    {
-        if (_quality.Details < 2) return;
-        (float r, float g, float b) = ThemeDef.Color(_theme.Motes);
-        var color = new Color((byte)(r * 255), (byte)(g * 255), (byte)(b * 255), (byte)255);
-        float box = _view.Wide ? 380 : 260;
-        for (int i = 0; i < 34; i++)
-        {
-            float x = Chance(i, 1, 9) * box + time * (3 + i % 5), z = Chance(i, 2, 9) * box + MathF.Sin(time * 0.5f + i) * 8, life = (Chance(i, 3, 9) + time * 0.06f) % 1;
-            x = focus.X + ((x - focus.X) % box + box) % box - box / 2;
-            z = focus.Y + ((z - focus.Y) % box + box) % box - box / 2;
-            _stage.Cube(new Vector3(x, 4 + life * 46, z), new Vector3(1.1f), color, MathF.Sin(life * MathF.PI), time + i, time);
-        }
     }
 
     // ---- Bodies --------------------------------------------------------------------------------------------------
@@ -413,7 +300,7 @@ public sealed partial class GameApp
             _stage.Ring(At(focus, 2), 8 + Ease(evolving) * 60, aura, 2.4f, evolving * 4, 1 - evolving);
             _stage.Rod(At(focus, 0), At(focus, 150), 14 * (1 - evolving), aura, 0.6f * (1 - evolving));
         }
-        world *= Matrix4x4.CreateRotationY(yaw) * Matrix4x4.CreateTranslation(At(focus));
+        world *= Matrix4x4.CreateRotationY(yaw) * Matrix4x4.CreateTranslation(At(focus, _afloat * (3 + 1.5f * MathF.Sin(clock * 1.9f))));
 
         // Hits blink smoothly; safety after a roll shimmers.
         float flash = MathF.Max(MathF.Max(0, p.Flash - ahead) / 0.15f * 0.8f, 1 - evolving);
@@ -532,6 +419,7 @@ public sealed partial class GameApp
                     lift = (Ease(up) - 1) * body.Height;
                     opacity = 1;
                 }
+                if (!boss) lift += _afloat * (5 + 2.5f * MathF.Sin((sim.Time + ahead) * 1.7f + offset));
                 // A blow squashes the body, which springs back.
                 float blow = Math.Clamp((e.Flash - ahead) / 0.08f, 0, 1), squash = blow * g.HitSquash;
                 Matrix4x4 world = Matrix4x4.CreateScale(size * (1 + squash * 0.7f), size * (1 - squash), size * (1 + squash * 0.7f))
@@ -563,6 +451,7 @@ public sealed partial class GameApp
         foreach (Structure s in sim.Map.Structures)
         {
             if (!Seen(s.Position, 60)) continue;
+            if (s.Kind == StructureKind.Npc) { DrawPerson(sim, s, time); continue; }
             if (s.Used && s.Kind is StructureKind.Cache or StructureKind.Backup or StructureKind.Guardian && s.Used) continue;
             Model3D body = s.Kind switch
             {
@@ -574,6 +463,8 @@ public sealed partial class GameApp
             bool node = s.Kind == StructureKind.Node;
             Color tint = !s.Used ? Color.White : node ? new Color(120, 255, 160, 255) : Ash;
             float offset = s.Position.X * 0.13f, lift = s.Kind == StructureKind.Guardian ? 12 + MathF.Sin(time * 2) * 1.5f : 0;
+            if (s.Kind is not (StructureKind.Cache or StructureKind.Zip or StructureKind.Backup or StructureKind.Guardian or StructureKind.Contact))
+                Flat(_worlds[sim.MapIndex].Base, s.Position, 0, new Look(Color.White, 0, 0, 1, Surface.Plain));
             _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint));
             float need = node ? sim.Area.ObjectiveSeconds : StructureSystem.ChargeSeconds(sim.World_, s.Kind);
             if (s.Kind == StructureKind.Upload && !s.Used)
@@ -598,6 +489,7 @@ public sealed partial class GameApp
         StructureKind.Sync => new Color(128, 216, 104, 255),
         StructureKind.Pirate or StructureKind.Node or StructureKind.Guardian => Danger,
         StructureKind.Quarantine => Fire,
+        StructureKind.Npc => new Color(150, 240, 150, 255),
         _ => Glitch,
     };
 

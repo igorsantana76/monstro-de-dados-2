@@ -124,6 +124,21 @@ public sealed partial class GameApp : IDisposable
         }
     }
 
+    /// <summary>For automated checks: takes the hero to the first structure of a kind.</summary>
+    public void Visit(string kind)
+    {
+        if (_sim is { } sim && sim.Map.Structures.Find(s => s.Kind == Enum.Parse<StructureKind>(kind, true)) is { } there)
+            sim.Player.Position = sim.Player.Previous = there.Position + new System.Numerics.Vector2(4, 30);
+    }
+
+    /// <summary>For automated checks: begins an event of the map, well into its course.</summary>
+    public void StartEvent(string id)
+    {
+        if (_sim is not { } sim) return;
+        Game.Core.Systems.EventSystem.Begin(sim, _content.Events.First(e => e.Id == id));
+        FastForward(5.6f);
+    }
+
     /// <summary>Browsers only allow sound after a user gesture, so audio opens on demand.</summary>
     public void StartAudio()
     {
@@ -138,12 +153,12 @@ public sealed partial class GameApp : IDisposable
         if (!_profile.Muted && _sounds.TryGetValue(name, out Sound sound)) Raylib.PlaySound(sound);
     }
 
-    /// <summary>One tune for the menus and one per map, looped.</summary>
+    /// <summary>One tune per map, looped. The menus have a calm one, then take the tune of the newest map.</summary>
     private void PlayMusic()
     {
         if (_sounds.Count == 0) return;
         bool inRun = _sim is not null && (_scene is Scene.Play or Scene.Pause or Scene.Tools || GraphicsInRun);
-        string wanted = _profile.Muted || _profile.NoMusic ? "" : inRun ? "music_" + _sim!.Area.Id : "music_menu";
+        string wanted = _profile.Muted || _profile.NoMusic ? "" : inRun ? "music_" + _sim!.Area.Id : MenuMap == 0 ? "music_menu" : "music_" + _content.Maps[MenuMap].Id;
         if (wanted != "" && !_sounds.ContainsKey(wanted)) wanted = "music_cabos";
         if (wanted != _music)
         {
@@ -192,6 +207,7 @@ public sealed partial class GameApp : IDisposable
         _shownDecision = null;
         _shake = 0;
         _particles.Clear();
+        Array.Clear(_animals);
         ResetChase();
         _looks = [.. sim.Players.Select(_ => new HeroLook())];
         _clock.Reset();

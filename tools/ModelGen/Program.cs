@@ -20,16 +20,20 @@ for (int i = 0; i < towers.Length; i++) models["tower_" + towers[i]] = Models.To
 foreach (string id in new[] { "zip", "cache", "copier", "contact", "goal_node", "goal_backup", "goal_guardian", "portal" }) models[id] = Models.Structure(sheet, id);
 foreach (string id in new[] { "p_xp", "p_bits", "p_heal", "p_magnet", "p_bomb", "p_freeze", "p_turbo", "p_overclock", "p_proxy", "p_stonks",
     "shot", "shot_enemy", "boomerang", "saw", "bolt", "orb", "drone", "mine", "meteor", "shard", "crown" }) models[id] = Models.Item(sheet, id);
-foreach (string world in new[] { "cabos", "deserto", "nucleo" })
+foreach (string world in Models.Worlds)
 {
-    for (int v = 0; v < 5; v++)
-    {
-        int variant = v;
-        models[$"floor_{world}_{v}"] = Models.Tile(sheet, $"{world}_{v}", () => Models.Floor(world, variant));
-        models[$"wall_{world}_{v}"] = Models.Wall(sheet, world, v);
-        if (v < 3) models[$"prop_{world}_{v}"] = Models.Prop(sheet, world, v);
-    }
+    for (int v = 0; v < Models.FloorKinds; v++) { int variant = v; models[$"floor_{world}_{v}"] = Models.Tile(sheet, $"{world}_{v}", () => Models.Floor(world, variant)); }
+    for (int v = 0; v < Models.LowWalls + Models.TallWalls; v++) models[$"wall_{world}_{v}"] = Models.Wall(sheet, world, v);
+    for (int v = 0; v < Models.Props; v++) models[$"prop_{world}_{v}"] = Models.Prop(sheet, world, v);
+    for (int v = 0; v < 2; v++) models[$"tuft_{world}_{v}"] = Models.Tuft(sheet, world, v);
+    for (int v = 0; v < 3; v++) models[$"far_{world}_{v}"] = Models.Far(sheet, world, v);
+    models["base_" + world] = Models.Base(sheet, world);
+    models["edge_" + world] = Models.Edge(sheet, world);
+    models["critter_" + world] = Models.Critter(sheet, world);
+    models["flyer_" + world] = Models.Flyer(sheet, world);
+    models["scrap_" + world] = Models.Scrap(sheet, world);
 }
+foreach (string id in Models.People) models["npc_" + id] = Models.Person(sheet, id);
 foreach (string kind in new[] { "shock", "sand", "ice", "fan" }) models["tile_" + kind] = Models.Tile(sheet, kind, () => Models.Special(kind));
 models["fan_blades"] = Models.FanBlades(sheet);
 sheet.Material("glow:snow"); // plain light for effects

@@ -95,8 +95,9 @@ public static class ProjectileSystem
             foreach (PlayerState p in sim.Players)
             {
                 sim.Use(p.Index);
-                if (Vector2.Distance(strike.Position, p.Position) < strike.Radius) DamageSystem.HurtPlayer(sim, strike.Damage);
+                if (strike.Damage > 0 && Vector2.Distance(strike.Position, p.Position) < strike.Radius) DamageSystem.HurtPlayer(sim, strike.Damage);
             }
+            if (strike.Weather) EventSystem.Land(sim, strike);
             sim.Strikes.RemoveAt(i);
         }
     }

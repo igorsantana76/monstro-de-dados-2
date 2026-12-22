@@ -229,6 +229,9 @@ public static class Offers
                 p.Modules.Remove(p.Modules.First(m => m.Id == card.Id.Split('|')[1]));
                 p.Modules.Add(c.Modules.First(m => m.Id == card.Id.Split('|')[0]));
                 break;
+            case CardKind.Npc:
+                GiveNpc(sim, c.Npcs.First(n => n.Id == card.Id).Offers[(int)card.Value]);
+                break;
             case CardKind.Buy:
                 p.Bits -= (int)card.Value;
                 p.Modules.Add(c.Modules.First(m => m.Id == card.Id));
@@ -289,6 +292,39 @@ public static class Offers
         if (cards.Count == 0) { source.Decline(sim.Player); return null; }
         cards.Add(Leave(sim));
         return new Decision($"{sim.Content.Text("copier")} - {sim.Content.Text("price", ZipPrice(sim))}", [.. cards], source);
+    }
+
+    /// <summary>What someone living on the map offers. Things the player cannot pay for are left out.</summary>
+    public static Decision? Npc(Simulation sim, Structure source)
+    {
+        NpcDef[] here = sim.Residents;
+        if (source.Variant >= here.Length) { source.Used = true; return null; }
+        NpcDef npc = here[source.Variant];
+        var cards = new List<Card>();
+        for (int i = 0; i < npc.Offers.Length; i++)
+        {
+            NpcOffer o = npc.Offers[i];
+            if (sim.Player.Bits < o.Bits) continue;
+            cards.Add(new Card(CardKind.Npc, o.Title, o.Bits > 0 ? $"{o.Text} ({sim.Content.Text("price", o.Bits)})" : o.Text, -1, npc.Id, i));
+        }
+        if (cards.Count == 0) { source.Decline(sim.Player); return null; }
+        cards.Add(Leave(sim));
+        return new Decision(npc.Name, [.. cards], source);
+    }
+
+    private static void GiveNpc(Simulation sim, NpcOffer o)
+    {
+        PlayerState p = sim.Player;
+        p.Bits = Math.Max(0, p.Bits - o.Bits);
+        p.Hp *= 1 - o.Hp;
+        switch (o.Gives)
+        {
+            case "heal": p.Hp = MathF.Min(sim.MaxHp, p.Hp + sim.MaxHp * o.Value); break;
+            case "coins": p.Bits += (int)o.Value; break;
+            case "level": p.Xp += (int)(sim.XpNeeded(p.Level) * o.Value); break;
+            case "module": sim.Decision = new Decision(sim.Content.Text("zipGot"), [ModuleCard(sim, [])]); break;
+            default: sim.Bonus.Add(o.Gives, o.Value); break;
+        }
     }
 
     public static Decision? Contact(Simulation sim, Structure source)

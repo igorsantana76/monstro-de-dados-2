@@ -64,7 +64,7 @@ public static class EnemySystem
                 Vector2 flow = distance > 40 ? sim.Player.Field.Direction(position) : Vector2.Zero;
                 Vector2 heading = flow == Vector2.Zero ? direct : flow;
                 if (e.Arena) heading = direct;
-                float speed = e.Speed * (e.Slow > 0 ? c.SlowFactor : 1);
+                float speed = e.Speed * (e.Slow > 0 ? c.SlowFactor : 1) * (sim.Event?.EnemySpeed ?? 1);
                 (int tx, int ty) = Map.TileOf(position);
                 if (sim.Map[tx, ty] == Tile.Sand) speed *= sim.World_.SandSpeed;
 

@@ -64,12 +64,14 @@ public sealed partial class GameApp
         // Experience across the top, then clock, level and bits.
         Raylib.DrawRectangle(0, 0, w, 4, Color.Black);
         Raylib.DrawRectangle(0, 1, (int)(w * (float)p.Xp / sim.XpNeeded(p.Level)), 2, Ui.Bright);
+        // Plates under the numbers: the worlds are light.
+        Plate(2, 6, Math.Max(GameFont.Width($"{_content.Text("level")}{p.Level}"), GameFont.Width($"${p.Bits}")) + 5, 25);
         _font.Draw($"{_content.Text("level")}{p.Level}", 4, 8, Ui.Bright);
         _font.Draw($"${p.Bits}", 4, 20, Ui.Gold);
         float left = sim.FormatStart - sim.Time;
-        _font.Center(Clock(MathF.Abs(left)), w / 2, 8, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);
+        Heading(Clock(MathF.Abs(left)), w / 2, 8, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);
         if (sim.ObjectiveRequired)
-            _font.Center($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, 36, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
+            Heading($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, 36, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
 
         if (_ui.Button(w - 26, 8, 22, 22, "II") || Raylib.IsKeyPressed(KeyboardKey.P)) _scene = Scene.Pause;
         FullscreenButton(w - 4, 33, 18, false);
@@ -84,17 +86,17 @@ public sealed partial class GameApp
         {
             if (!sim.World.IsAlive(entity)) continue;
             ref Enemy boss = ref sim.World.Get<Enemy>(entity);
-            _font.Center(_content.Enemies[boss.Type].Name, w / 2, y, Danger);
+            Heading(_content.Enemies[boss.Type].Name, w / 2, y, Danger);
             int length = Math.Min(w - 32, 220);
             Bar((w - length) / 2, y + 13, length, boss.Hp / boss.MaxHp, Danger);
             y += 19;
         }
-        if (_now < _messageUntil) _font.Center(_message, w / 2, y + 2, Ui.Gold);
+        if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
         if (!_moved && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
         {
-            _font.Center(_content.Text("hint"), w / 2, _view.Height * 2 / 3 - 20, Ui.Bright);
-            _font.Center(_content.Text("hint2"), w / 2, _view.Height * 2 / 3 - 8, Ui.Soft);
-            _font.Center(_content.Text(ChaseView ? _platform.Touch ? "hintLook" : "hintMouse" : "hint3"), w / 2, _view.Height * 2 / 3 + 4, Ui.Soft);
+            Heading(_content.Text("hint"), w / 2, _view.Height * 2 / 3 - 23, Ui.Bright);
+            Heading(_content.Text("hint2"), w / 2, _view.Height * 2 / 3 - 8, Ui.Soft);
+            Heading(_content.Text(ChaseView ? _platform.Touch ? "hintLook" : "hintMouse" : "hint3"), w / 2, _view.Height * 2 / 3 + 7, Ui.Soft);
         }
         DrawPointers(sim);
     }

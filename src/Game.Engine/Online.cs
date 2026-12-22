@@ -135,7 +135,7 @@ public sealed partial class GameApp
         Backdrop();
         bool wide = _view.Wide;
         int mid = _view.Width / 2, w = Math.Min(_view.Width - 24, wide ? 340 : int.MaxValue), left = (_view.Width - w) / 2, y = wide ? 8 : 14;
-        _font.Center(_content.Text("online"), mid, y, Ui.Gold);
+        Heading(_content.Text("online"), mid, y);
         y += 20;
         bool can = _platform.Transport is not null;
         foreach (string line in GameFont.Wrap(_content.Text(can ? "onlineText" : "onlineBlocked"), w)) { _font.Draw(line, left, y, Ui.Bright); y += 10; }
@@ -193,10 +193,9 @@ public sealed partial class GameApp
         // Wide: the people on the left, the choices on the right.
         bool wide = _view.Wide;
         int h = _view.Height, mid = _view.Width / 2, w = wide ? mid : _view.Width, from = wide ? mid : 0;
-        _stage.Fog = false;
-        Backdrop(0, true, room.Setup.Map < _content.Maps.Length ? room.Setup.Map : 0);
+        Backdrop(60, room.Setup.Map < _content.Maps.Length ? room.Setup.Map : null);
         bool leave = _ui.Button(8, h - 28, 52, 24, _content.Text("back"));
-        _font.Center(_content.Text("room"), mid, 5, Ui.Soft);
+        Heading(_content.Text("room"), mid, 4, Ui.Soft);
         Ui.Box(mid - 46, 16, 92, 20, Ui.Panel, Ui.Gold);
         _font.Center(string.Join(' ', room.Room.ToCharArray()), mid, 21, Ui.Gold);
         if (leave) { Play("tap"); LeaveRoom(); _scene = Scene.Online; return; }
@@ -216,12 +215,12 @@ public sealed partial class GameApp
         {
             int y = top + i * row;
             // Open frames, so the body behind them shows.
-            Raylib.DrawRectangle(44, y, w - 50, row - 3, new Color((byte)8, (byte)10, (byte)28, (byte)170));
+            Raylib.DrawRectangle(44, y, w - 50, row - 3, Ui.Panel with { A = 190 });
             Raylib.DrawRectangleLines(6, y, w - 12, row - 3, i < room.Members.Count ? PlayerColors[i] : Ui.Border);
             if (i >= room.Members.Count) { _font.Draw(_content.Text("freeSlot"), 50, y + row / 2 - 7, Ui.Soft); continue; }
             Guest guest = room.Members[i].Guest;
             int kind = Math.Max(0, Array.FindIndex(_content.Monsters, m => m.Id == guest.Monster));
-            Show(_monsters[kind][0], new(25, y + row - 7), row / 40f, guest.Ready ? "walk" : "idle", 0.3f, near: 0.2f);
+            Show(_monsters[kind][0], new(25, y + row - 7), row / 40f, guest.Ready ? "walk" : "idle", 0.3f);
             _font.Draw(guest.Name + (i == room.Slot ? $" ({_content.Text("you")})" : ""), 50, y + 3, PlayerColors[i]);
             _font.Draw(_content.Monsters[kind].Name, 50, y + 13, Ui.Bright);
             string state = _content.Text(i == 0 ? "hostName" : guest.Ready ? "ready" : "choosing");

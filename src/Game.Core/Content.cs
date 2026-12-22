@@ -24,6 +24,12 @@ public sealed record MapDef(string Id, string Name, string Text, int CableRuns, 
 public sealed record DifficultyDef(string Id, string Name, string Text, float EnemyHp, float EnemyDamage, float EnemySpeed, float SpawnRate,
     float BossHp, float Chips, float HealDrops, int CanRevive, int Objective, int Boss1, int Boss2);
 public sealed record BossDef(string Id, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo);
+/// <summary>What someone living on a map offers: an attribute, or heal, bits, module or level.</summary>
+public sealed record NpcOffer(string Title, string Text, string Gives, float Value, int Bits, float Hp);
+public sealed record NpcDef(string Id, string Map, string Model, string Name, string Hello, string Thanks, NpcOffer[] Offers);
+/// <summary>Something that happens on a map at set times. Its look is for the screen only.</summary>
+public sealed record EventDef(string Id, string Map, string Name, string Look, float[] Times, float Seconds, float Every, int Strikes, float Spread,
+    float Radius, float Delay, float Damage, float EnemyDamage, float EnemySpeed, float PlayerSpeed, int Gifts, int GiftValue);
 public sealed record UltDef(string Id, string Name, string Text, string Kind, float Damage, float DamagePerRank, float Radius, int Count,
     int CountPerRank, float Seconds, float Cooldown, float SecondsPerKill);
 
@@ -51,6 +57,8 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(DifficultyDef[]))]
 [JsonSerializable(typeof(BossDef[]))]
 [JsonSerializable(typeof(UltDef[]))]
+[JsonSerializable(typeof(NpcDef[]))]
+[JsonSerializable(typeof(EventDef[]))]
 [JsonSerializable(typeof(Coop))]
 [JsonSerializable(typeof(Network))]
 [JsonSerializable(typeof(Graphics))]
@@ -66,6 +74,8 @@ public sealed class Content
     public static readonly string[] BossAttacks = ["ring", "charge", "strikes", "summon", "spiral", "cross"];
     public static readonly string[] UltKinds = ["meteor", "storm", "blizzard", "singularity", "swarm"];
     public static readonly string[] Objectives = ["charge", "collect", "hunt"];
+    public static readonly string[] Gifts = ["heal", "coins", "module", "level"];
+    public static readonly string[] EventLooks = ["storm", "stars", "judgement", "gods", "debris", "gravity"];
     public static readonly string[] MissionTypes = ["kills", "level", "win", "winMonster", "winMap"];
     public static readonly string[] EnemyBehaviors = ["chase", "explode", "split", "shoot", "popup", "charger", "thief", "rage", "zombie", "boss"];
 
@@ -89,6 +99,8 @@ public sealed class Content
     public required DifficultyDef[] Difficulties { get; init; }
     public required BossDef[] Bosses { get; init; }
     public required UltDef[] Ults { get; init; }
+    public required NpcDef[] Npcs { get; init; }
+    public required EventDef[] Events { get; init; }
     public required Coop Coop { get; init; }
     public required Network Network { get; init; }
     public required Graphics Graphics { get; init; }
@@ -107,7 +119,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "graphics.json", "quality.json", "themes.json", "coop.json", "network.json",
+        "npcs.json", "events.json", "graphics.json", "quality.json", "themes.json", "coop.json", "network.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -146,6 +158,8 @@ public sealed class Content
             Difficulties = Read("difficulties.json", ContentJson.Default.DifficultyDefArray),
             Bosses = Read("bosses.json", ContentJson.Default.BossDefArray),
             Ults = Read("ults.json", ContentJson.Default.UltDefArray),
+            Npcs = Read("npcs.json", ContentJson.Default.NpcDefArray),
+            Events = Read("events.json", ContentJson.Default.EventDefArray),
             Coop = Read("coop.json", ContentJson.Default.Coop),
             Network = Read("network.json", ContentJson.Default.Network),
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
@@ -177,7 +191,8 @@ public sealed class Content
             Check(q.Pixels >= 50_000 && q.Shadows is 0 or (>= 128 and <= 4096) && q.Lights is >= 0 and <= 6
                 && q.Particles is >= 0 and <= 4000 && q.Details is >= 0 and <= 2, $"quality.json: {q.Id}");
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
-        foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes]) ThemeDef.Color(colour);
+        foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border]) ThemeDef.Color(colour);
+        foreach (ThemeDef t in Themes) Check(ThemeDef.Airs.Contains(t.Air), $"themes.json {t.Id}: unknown air '{t.Air}'");
 
         Check(Coop.DecisionSeconds > 0 && Coop.IdleDecisionSeconds >= 0 && Coop.ReviveSeconds > 0 && Coop.ReviveRadius > 0
             && Coop.ReviveHealth is > 0 and <= 1 && Coop.TowersPerPlayer is >= 0 and <= 1 && Coop.XpPerPlayer >= 0, "coop.json: values");
@@ -251,6 +266,15 @@ public sealed class Content
                 Check(EnemyIndex(boss) >= 0 && Enemies[EnemyIndex(boss)].Behavior == "boss" && Bosses.Any(b => b.Id == boss), $"maps.json {m.Id}: boss '{boss}'");
             Check(Objectives.Contains(m.Objective) && m.ObjectiveCount is >= 1 and <= 8, $"maps.json {m.Id}: objective");
         }
+        foreach (NpcDef n in Npcs)
+        {
+            Check(Maps.Any(m => m.Id == n.Map), $"npcs.json {n.Id}: map");
+            Check(n.Offers.Length is >= 1 and <= 3 && n.Offers.All(o => o.Bits >= 0 && o.Hp is >= 0 and < 1), $"npcs.json {n.Id}: offers");
+            foreach (NpcOffer o in n.Offers) if (!Gifts.Contains(o.Gives)) Stat(o.Gives, $"npcs.json {n.Id}");
+        }
+        foreach (EventDef e in Events)
+            Check(Maps.Any(m => m.Id == e.Map) && EventLooks.Contains(e.Look) && e.Seconds > 0 && e.Every >= 0.1f && e.Delay > 0 && e.Strikes is >= 0 and <= 12
+                && e.Gifts is >= 0 and <= 20 && e.EnemySpeed >= 0 && e.PlayerSpeed > 0 && e.Radius > 0, $"events.json {e.Id}: map/look/values");
         foreach (BossDef b in Bosses)
             Check(b.Attacks.Length > 0 && b.Attacks.All(BossAttacks.Contains) && b.Tempo > 0 && b.EnrageTempo > 0 && EnemyIndex(b.Summon) >= 0,
                 $"bosses.json {b.Id}: attacks/tempo/summon");

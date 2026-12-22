@@ -15,6 +15,7 @@
   "pirateValue": 5, // interesse na Torre Pirata (só ganancioso)
   "miningValue": 6, // interesse na Mineração (ganancioso; o equilibrado usa metade)
   "contactValue": 8, // interesse no Contato Anônimo quando sobra Bits
+  "npcValue": 7, // interesse nos personagens que moram no mapa
   "huntHealth": 0.45, // acima desta fração de vida ele se aproxima dos inimigos
   "huntDistance": 40, // distância que tenta manter ao caçar
   "bossMinDistance": 55, // distância mínima que mantém do chefe

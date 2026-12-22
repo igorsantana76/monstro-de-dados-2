@@ -100,6 +100,7 @@ public static class StructureSystem
                 if (sim.ArenaLeft == 0) sim.Decision = Offers.Quarantine(sim, s);
                 break;
             case StructureKind.Copier: sim.Decision = Offers.Copier(sim, s); break;
+            case StructureKind.Npc: sim.Decision = Offers.Npc(sim, s); break;
             case StructureKind.Contact: sim.Decision = Offers.Contact(sim, s); break;
             case StructureKind.Portal:
                 if (!sim.BossCalled) sim.Decision = Offers.Portal(sim, s);

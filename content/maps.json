@@ -3,13 +3,13 @@
 [
   {
     "id": "cabos", // identificador usado pelo código; não mude
-    "name": "Floresta de Cabos", // nome mostrado no jogo
-    "text": "Cabos fecham caminhos e alguns dão choque.", // descrição mostrada no jogo
-    "cableRuns": 130, // quantidade de paredes de cabo
-    "shockPatches": 40, // manchas de chão com choque
-    "sandPatches": 0, // manchas de areia (deixam lento)
-    "icePatches": 0, // manchas de gelo (fazem deslizar)
-    "fanPatches": 0, // ventoinhas que empurram
+    "name": "Campos da Aurora", // nome mostrado no jogo
+    "text": "Campos ao vento. As poças têm raios e dão choque.", // descrição mostrada no jogo
+    "cableRuns": 130, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
+    "shockPatches": 40, // poças com raios (dão choque)
+    "sandPatches": 0, // canteiros de hera (deixam lento)
+    "icePatches": 0, // placas sem gravidade (fazem deslizar)
+    "fanPatches": 0, // respiros de ar que empurram
     "extraZips": 0, // Arquivos Zip a mais neste mapa
     "enemies": [ // inimigos deste mapa (o tempo de entrada vem de enemies.json)
       "chaser", // inimigo 1 (id em enemies.json)
@@ -25,19 +25,19 @@
     "objective": "charge", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
     "objectiveCount": 3, // quantos alvos o objetivo pede
     "objectiveSeconds": 6, // segundos para carregar cada alvo (só charge)
-    "objectiveName": "Restaurar Nós de Rede", // nome do objetivo mostrado no jogo
+    "objectiveName": "Religar os Marcos", // nome do objetivo mostrado no jogo
     "enemyHp": 1, // multiplicador de vida dos inimigos neste mapa
     "enemyDamage": 1 // multiplicador de dano neste mapa
   },
   {
     "id": "deserto", // identificador usado pelo código; não mude
-    "name": "Deserto de Cache", // nome mostrado no jogo
-    "text": "A areia deixa lento. Há mais Zips nas ruínas.", // descrição mostrada no jogo
-    "cableRuns": 70, // quantidade de paredes de cabo
-    "shockPatches": 0, // manchas de chão com choque
-    "sandPatches": 90, // manchas de areia (deixam lento)
-    "icePatches": 0, // manchas de gelo (fazem deslizar)
-    "fanPatches": 0, // ventoinhas que empurram
+    "name": "Acrópole Neon", // nome mostrado no jogo
+    "text": "A hera deixa lento. Há mais Zips nas ruínas.", // descrição mostrada no jogo
+    "cableRuns": 70, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
+    "shockPatches": 0, // poças com raios (dão choque)
+    "sandPatches": 90, // canteiros de hera (deixam lento)
+    "icePatches": 0, // placas sem gravidade (fazem deslizar)
+    "fanPatches": 0, // respiros de ar que empurram
     "extraZips": 4, // Arquivos Zip a mais neste mapa
     "enemies": [ // inimigos deste mapa (o tempo de entrada vem de enemies.json)
       "chaser", // inimigo 1 (id em enemies.json)
@@ -52,19 +52,19 @@
     "objective": "collect", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
     "objectiveCount": 4, // quantos alvos o objetivo pede
     "objectiveSeconds": 0, // segundos para carregar cada alvo (só charge)
-    "objectiveName": "Recuperar Backups", // nome do objetivo mostrado no jogo
+    "objectiveName": "Recuperar Relíquias", // nome do objetivo mostrado no jogo
     "enemyHp": 1.12, // multiplicador de vida dos inimigos neste mapa
     "enemyDamage": 1.05 // multiplicador de dano neste mapa
   },
   {
     "id": "nucleo", // identificador usado pelo código; não mude
-    "name": "Núcleo Congelado", // nome mostrado no jogo
-    "text": "O gelo faz deslizar e as ventoinhas empurram.", // descrição mostrada no jogo
-    "cableRuns": 90, // quantidade de paredes de cabo
-    "shockPatches": 0, // manchas de chão com choque
-    "sandPatches": 0, // manchas de areia (deixam lento)
-    "icePatches": 80, // manchas de gelo (fazem deslizar)
-    "fanPatches": 30, // ventoinhas que empurram
+    "name": "Órbita Partida", // nome mostrado no jogo
+    "text": "Sem gravidade você desliza. Os respiros empurram.", // descrição mostrada no jogo
+    "cableRuns": 90, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
+    "shockPatches": 0, // poças com raios (dão choque)
+    "sandPatches": 0, // canteiros de hera (deixam lento)
+    "icePatches": 80, // placas sem gravidade (fazem deslizar)
+    "fanPatches": 30, // respiros de ar que empurram
     "extraZips": 0, // Arquivos Zip a mais neste mapa
     "enemies": [ // inimigos deste mapa (o tempo de entrada vem de enemies.json)
       "chaser", // inimigo 1 (id em enemies.json)

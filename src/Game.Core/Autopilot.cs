@@ -59,6 +59,7 @@ public sealed class Autopilot
                 StructureKind.Zip => sim.Player.Bits >= Offers.ZipPrice(sim) ? pilot.ZipValue : 0,
                 StructureKind.Mining => Style == 2 ? pilot.MiningValue : Style == 1 && health > 0.8f ? pilot.MiningValue / 2 : 0,
                 StructureKind.Cache => pilot.CacheValue,
+                StructureKind.Npc => pilot.NpcValue,
                 StructureKind.Sync => sim.World.CountEntities(in PickupSystem.Pickups) > pilot.SyncMinPickups ? pilot.SyncValue : 0,
                 StructureKind.Portal => !sim.BossCalled && sim.Time > sim.RunLength * pilot.PortalTime[Style] ? pilot.PortalValue : 0,
                 // The objective matters more than anything once the monster has grown a little.
@@ -188,7 +189,7 @@ public sealed class Autopilot
                         Vector2.DistanceSquared(probe, positions[i].Value + velocities[i].Value * 0.35f) < 18 * 18) danger += 1.4f;
             }
             foreach (Zone strike in sim.Strikes)
-                if (Vector2.Distance(probe, strike.Position) < strike.Radius + 6) danger += 3;
+                if (Vector2.Distance(probe, strike.Position) < strike.Radius + 6 && strike.Gifts == 0) danger += 3;
 
             float wall = dir != Vector2.Zero && sim.Map.Blocked(me + dir * 9, 5) ? 6 : 0;
             if (dir != Vector2.Zero && sim.Map.Blocked(me + dir * 30, 5)) wall += 1;
