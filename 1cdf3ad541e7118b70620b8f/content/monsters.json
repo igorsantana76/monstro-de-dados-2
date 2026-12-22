@@ -4,7 +4,7 @@
   {
     "id": "brasito", // identificador usado pelo código; não mude
     "name": "Brasito", // nome mostrado no jogo
-    "text": "Arco de fogo. Mais dano a cada nível, menos vida.", // descrição mostrada no jogo
+    "text": "Dragão. Arco de fogo. Mais dano a cada nível, menos vida.", // descrição mostrada no jogo
     "power": "fire_arc", // poder inicial (id em powers.json)
     "maxHp": 90, // vida máxima inicial
     "unlock": "", // missão que libera o monstro (id em missions.json); vazio = liberado
@@ -83,7 +83,7 @@
   {
     "id": "voltik", // identificador usado pelo código; não mude
     "name": "Voltik", // nome mostrado no jogo
-    "text": "Raio em cadeia. Fica mais veloz e a velocidade vira dano.", // descrição mostrada no jogo
+    "text": "Raposa de várias caudas. Raio em cadeia. Fica mais veloz e a velocidade vira dano.", // descrição mostrada no jogo
     "power": "chain", // poder inicial (id em powers.json)
     "maxHp": 90, // vida máxima inicial
     "unlock": "", // missão que libera o monstro (id em missions.json); vazio = liberado
@@ -162,7 +162,7 @@
   {
     "id": "nevi", // identificador usado pelo código; não mude
     "name": "Nevi", // nome mostrado no jogo
-    "text": "Orbes de gelo. Muita vida para aguentar o enxame.", // descrição mostrada no jogo
+    "text": "Unicórnio. Orbes de gelo. Muita vida para aguentar o enxame.", // descrição mostrada no jogo
     "power": "ice_orbit", // poder inicial (id em powers.json)
     "maxHp": 120, // vida máxima inicial
     "unlock": "", // missão que libera o monstro (id em missions.json); vazio = liberado
@@ -241,7 +241,7 @@
   {
     "id": "glub", // identificador usado pelo código; não mude
     "name": "Glub", // nome mostrado no jogo
-    "text": "Buraco de Cache. Coleta mais longe e ganha mais fragmentos.", // descrição mostrada no jogo
+    "text": "Kappa. Buraco de Cache. Coleta mais longe e ganha mais fragmentos.", // descrição mostrada no jogo
     "power": "cache_hole", // poder inicial (id em powers.json)
     "maxHp": 100, // vida máxima inicial
     "unlock": "kills1500", // missão que libera o monstro (id em missions.json); vazio = liberado
@@ -320,7 +320,7 @@
   {
     "id": "zunzo", // identificador usado pelo código; não mude
     "name": "Zunzo", // nome mostrado no jogo
-    "text": "Drone Espelho. Ataca cada vez mais rápido.", // descrição mostrada no jogo
+    "text": "Guardião alado. Drone Espelho. Ataca cada vez mais rápido.", // descrição mostrada no jogo
     "power": "drone", // poder inicial (id em powers.json)
     "maxHp": 85, // vida máxima inicial
     "unlock": "win1", // missão que libera o monstro (id em missions.json); vazio = liberado
@@ -371,7 +371,7 @@
         "value2": 0.1 // quanto soma no 2º atributo
       },
       {
-        "name": "Zumbex", // nome da forma evoluída
+        "name": "Alarion", // nome da forma evoluída
         "text": "Tiros muito mais rápidos.", // descrição mostrada no jogo
         "stat": "attackSpeed", // 1º atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
         "value": 0.35, // quanto soma no 1º atributo
@@ -379,7 +379,7 @@
         "value2": 0.3 // quanto soma no 2º atributo
       },
       {
-        "name": "Enxamor", // nome da forma evoluída
+        "name": "Celestrix", // nome da forma evoluída
         "text": "Dois drones a mais.", // descrição mostrada no jogo
         "stat": "count", // 1º atributo alterado: count = projéteis a mais
         "value": 2, // quanto soma no 1º atributo
@@ -387,7 +387,7 @@
         "value2": 0.2 // quanto soma no 2º atributo
       },
       {
-        "name": "Zangão", // nome da forma evoluída
+        "name": "Serafix", // nome da forma evoluída
         "text": "Muito mais dano.", // descrição mostrada no jogo
         "stat": "damage", // 1º atributo alterado: damage = dano (0.1 = +10%)
         "value": 0.6, // quanto soma no 1º atributo

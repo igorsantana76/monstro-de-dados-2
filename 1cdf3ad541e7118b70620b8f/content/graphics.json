@@ -19,6 +19,7 @@
   "fogEnd": 330, // distância onde a neblina cobre tudo
   "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6; menos = mais leve)
   "particles": 420, // máximo de cubinhos voando ao mesmo tempo
+  "animationStep": 66, // milissegundos entre um quadro de animação e outro (66 = cerca de 15 por segundo; 0 = contínua). O movimento segue o FPS do jogo
   "blendSeconds": 0.16, // tempo de transição entre duas animações
   "walkRate": 1, // velocidade da animação de andar do monstro
   "enemyRate": 1, // velocidade das animações dos inimigos

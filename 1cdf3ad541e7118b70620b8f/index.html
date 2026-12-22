@@ -8,11 +8,15 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0e22; overscroll-behavior: none; }
-  body { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  html { height: 100%; }
+  html, body { margin: 0; overflow: hidden; background: #0c0e22; overscroll-behavior: none; }
+  /* No height here: with one, the camera cutout pushes the bottom of the game off the screen. --hidden is set by main.js. */
+  body { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) max(env(safe-area-inset-bottom), var(--hidden, 0px)) env(safe-area-inset-left); }
   body, canvas { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   /* !important: raylib writes inline sizes, but the page decides how large the canvas is shown. */
   canvas { display: block; width: 100% !important; height: 100% !important; outline: none; image-rendering: pixelated; }
+  #edge { position: fixed; inset: 0; z-index: -2; pointer-events: none; }
+  #awake { position: fixed; left: 0; top: 0; width: 16px; height: 16px; z-index: -1; pointer-events: none; }
   #loading { position: fixed; left: 50%; top: 50%; width: 128px; height: 8px; margin: -8px 0 0 -68px; padding: 4px; border: 4px solid #3c7f8c; }
   #loading div { width: 0; height: 100%; background: #a8ece0; }
   #error { position: fixed; inset: 0; margin: 0; padding: 24px; color: #ffb4a0; background: #0c0e22; white-space: pre-wrap; font: 14px monospace; overflow: auto; user-select: text; -webkit-user-select: text; }
@@ -23,6 +27,7 @@
 </style>
 </head>
 <body>
+<div id="edge"></div>
 <canvas id="canvas" tabindex="-1"></canvas>
 <div id="loading"><div></div></div>
 <pre id="error" hidden></pre>

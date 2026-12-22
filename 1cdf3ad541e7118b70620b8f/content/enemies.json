@@ -3,10 +3,10 @@
 [
   {
     "id": "chaser", // identificador usado pelo código; não mude
-    "name": "Perseguidor", // nome mostrado no jogo
+    "name": "Cão Infernal", // nome mostrado no jogo
     "sprite": "e_chaser", // desenho usado (nome no atlas)
     "hp": 12, // vida no minuto 0
-    "speed": 27, // velocidade em pixels por segundo
+    "speed": 32, // velocidade em pixels por segundo
     "damage": 6, // dano por golpe no minuto 0
     "xp": 1, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
@@ -16,10 +16,10 @@
   },
   {
     "id": "swarm", // identificador usado pelo código; não mude
-    "name": "Enxame", // nome mostrado no jogo
+    "name": "Morcego Voraz", // nome mostrado no jogo
     "sprite": "e_swarm", // desenho usado (nome no atlas)
     "hp": 6, // vida no minuto 0
-    "speed": 44, // velocidade em pixels por segundo
+    "speed": 53, // velocidade em pixels por segundo
     "damage": 4, // dano por golpe no minuto 0
     "xp": 1, // fragmentos que solta
     "radius": 4, // raio do corpo para colisão
@@ -29,10 +29,10 @@
   },
   {
     "id": "exploder", // identificador usado pelo código; não mude
-    "name": "Explosivo", // nome mostrado no jogo
+    "name": "Fênix Instável", // nome mostrado no jogo
     "sprite": "e_exploder", // desenho usado (nome no atlas)
     "hp": 12, // vida no minuto 0
-    "speed": 36, // velocidade em pixels por segundo
+    "speed": 43, // velocidade em pixels por segundo
     "damage": 14, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
@@ -42,10 +42,10 @@
   },
   {
     "id": "splitter", // identificador usado pelo código; não mude
-    "name": "Divisor", // nome mostrado no jogo
+    "name": "Anfisbena", // nome mostrado no jogo
     "sprite": "e_splitter", // desenho usado (nome no atlas)
     "hp": 30, // vida no minuto 0
-    "speed": 24, // velocidade em pixels por segundo
+    "speed": 29, // velocidade em pixels por segundo
     "damage": 7, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
@@ -55,10 +55,10 @@
   },
   {
     "id": "shooter", // identificador usado pelo código; não mude
-    "name": "Atirador", // nome mostrado no jogo
+    "name": "Mantícora", // nome mostrado no jogo
     "sprite": "e_shooter", // desenho usado (nome no atlas)
     "hp": 20, // vida no minuto 0
-    "speed": 22, // velocidade em pixels por segundo
+    "speed": 26, // velocidade em pixels por segundo
     "damage": 7, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
@@ -68,10 +68,10 @@
   },
   {
     "id": "popup", // identificador usado pelo código; não mude
-    "name": "Pop-up", // nome mostrado no jogo
+    "name": "Lebre Pop-up", // nome mostrado no jogo
     "sprite": "e_popup", // desenho usado (nome no atlas)
     "hp": 24, // vida no minuto 0
-    "speed": 30, // velocidade em pixels por segundo
+    "speed": 36, // velocidade em pixels por segundo
     "damage": 9, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
@@ -81,10 +81,10 @@
   },
   {
     "id": "tank", // identificador usado pelo código; não mude
-    "name": "Tanque", // nome mostrado no jogo
+    "name": "Javali Blindado", // nome mostrado no jogo
     "sprite": "e_tank", // desenho usado (nome no atlas)
     "hp": 90, // vida no minuto 0
-    "speed": 17, // velocidade em pixels por segundo
+    "speed": 20, // velocidade em pixels por segundo
     "damage": 13, // dano por golpe no minuto 0
     "xp": 5, // fragmentos que solta
     "radius": 9, // raio do corpo para colisão
@@ -94,10 +94,10 @@
   },
   {
     "id": "charger", // identificador usado pelo código; não mude
-    "name": "Cavalo de Carga", // nome mostrado no jogo
+    "name": "Cervo Espectral", // nome mostrado no jogo
     "sprite": "e_charger", // desenho usado (nome no atlas)
     "hp": 26, // vida no minuto 0
-    "speed": 24, // velocidade em pixels por segundo
+    "speed": 29, // velocidade em pixels por segundo
     "damage": 9, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
@@ -107,10 +107,10 @@
   },
   {
     "id": "thief", // identificador usado pelo código; não mude
-    "name": "Ladrão de Cache", // nome mostrado no jogo
+    "name": "Tanuki de Cache", // nome mostrado no jogo
     "sprite": "e_thief", // desenho usado (nome no atlas)
     "hp": 18, // vida no minuto 0
-    "speed": 46, // velocidade em pixels por segundo
+    "speed": 55, // velocidade em pixels por segundo
     "damage": 3, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
@@ -120,10 +120,10 @@
   },
   {
     "id": "rage", // identificador usado pelo código; não mude
-    "name": "Antivírus Louco", // nome mostrado no jogo
+    "name": "Ouriço de Lava", // nome mostrado no jogo
     "sprite": "e_rage", // desenho usado (nome no atlas)
     "hp": 30, // vida no minuto 0
-    "speed": 22, // velocidade em pixels por segundo
+    "speed": 26, // velocidade em pixels por segundo
     "damage": 8, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
@@ -133,10 +133,10 @@
   },
   {
     "id": "zombie", // identificador usado pelo código; não mude
-    "name": "Servidor Zumbi", // nome mostrado no jogo
+    "name": "Crocodilo Zumbi", // nome mostrado no jogo
     "sprite": "e_zombie", // desenho usado (nome no atlas)
     "hp": 34, // vida no minuto 0
-    "speed": 19, // velocidade em pixels por segundo
+    "speed": 23, // velocidade em pixels por segundo
     "damage": 9, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
@@ -146,7 +146,7 @@
   },
   {
     "id": "root", // identificador usado pelo código; não mude
-    "name": "Raiz Mestra", // nome mostrado no jogo
+    "name": "Kraken Raiz", // nome mostrado no jogo
     "sprite": "boss", // desenho usado (nome no atlas)
     "hp": 2600, // vida no minuto 0
     "speed": 20, // velocidade em pixels por segundo
@@ -159,7 +159,7 @@
   },
   {
     "id": "thorn", // identificador usado pelo código; não mude
-    "name": "Raiz Espinhosa", // nome mostrado no jogo
+    "name": "Hidra Espinhosa", // nome mostrado no jogo
     "sprite": "boss_thorn", // desenho usado (nome no atlas)
     "hp": 3120, // vida no minuto 0
     "speed": 23.0, // velocidade em pixels por segundo
@@ -172,7 +172,7 @@
   },
   {
     "id": "pharaoh", // identificador usado pelo código; não mude
-    "name": "Faraó Obsoleto", // nome mostrado no jogo
+    "name": "Esfinge Obsoleta", // nome mostrado no jogo
     "sprite": "boss_pharaoh", // desenho usado (nome no atlas)
     "hp": 2860, // vida no minuto 0
     "speed": 20, // velocidade em pixels por segundo
@@ -198,7 +198,7 @@
   },
   {
     "id": "zero", // identificador usado pelo código; não mude
-    "name": "Zero Absoluto", // nome mostrado no jogo
+    "name": "Behemoth Zero", // nome mostrado no jogo
     "sprite": "boss_zero", // desenho usado (nome no atlas)
     "hp": 3380, // vida no minuto 0
     "speed": 18.0, // velocidade em pixels por segundo
@@ -211,7 +211,7 @@
   },
   {
     "id": "cooler", // identificador usado pelo código; não mude
-    "name": "Super Cooler", // nome mostrado no jogo
+    "name": "Super Roca", // nome mostrado no jogo
     "sprite": "boss_cooler", // desenho usado (nome no atlas)
     "hp": 3770, // vida no minuto 0
     "speed": 20, // velocidade em pixels por segundo

@@ -14,12 +14,12 @@
   "maxPowerLevel": 40, // nível máximo de um poder
   "maxProtocolLevel": 99, // nível máximo de um protocolo
   "xpBase": 4, // fragmentos para sair do nível 1
-  "xpStep": 3, // fragmentos a mais exigidos a cada nível
+  "xpStep": 6, // fragmentos a mais exigidos a cada nível
   "evolutionLevels": [10, 20], // níveis em que o monstro evolui (1ª e 2ª vez)
-  "enemyCap": 220, // máximo de inimigos vivos ao mesmo tempo
+  "enemyCap": 300, // máximo de inimigos vivos ao mesmo tempo
   "pickupCap": 350, // com tantos itens no chão, XP e Bits novos se juntam aos próximos (poupa o celular)
-  "spawnStart": 0.8, // inimigos por segundo no começo da partida
-  "spawnEnd": 6.5, // inimigos por segundo no fim do relógio
+  "spawnStart": 5, // inimigos por segundo no começo da partida
+  "spawnEnd": 11, // inimigos por segundo no fim do relógio
   "formationSpawnMultiplier": 2, // multiplicador de surgimento durante a Formatação
   "bossSpawnMultiplier": 0.25, // multiplicador de surgimento enquanto o chefe está vivo
   "spawnMinDistance": 175, // distância mínima do jogador para um inimigo surgir
@@ -34,7 +34,7 @@
   "eliteDamage": 1.5, // multiplicador de dano das elites
   "eliteSize": 1.35, // multiplicador de tamanho das elites
   "minibossTimes": [180, 480], // segundos em que surgem minichefes
-  "minibossHp": 8, // multiplicador de vida do minichefe (sobre o Tanque)
+  "minibossHp": 8, // multiplicador de vida do minichefe (sobre o Javali Blindado)
   "minibossDamage": 1.2, // multiplicador de dano do minichefe
   "minibossSize": 1.5, // multiplicador de tamanho do minichefe
   "hordeTimes": [240, 420], // segundos em que começam as hordas
