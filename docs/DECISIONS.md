@@ -174,7 +174,13 @@ has a new field, `topView`, and the old `thirdPerson` is ignored. The camera wen
 The idle mode is gone from the screens, the save and the room's commands. `Autopilot` stays, because it plays for whoever lost the connection in co-op, runs the
 balance checks and starts the automated runs (`--run`).
 
-**40. Modern sound (2026-12-22).** Asked for by Igor: less 8/16-bit, and a soundtrack for each map that fits its place. The square waves and the 11 kHz tunes are gone.
+**40. Icons (2026-12-22).** Asked for by Igor: a 16-bit icon for every upgrade, weapon, offer, item, character and challenge.
+- `tools/IconGen` draws them from shapes: few tones per material, light from the top left, a dark line around each part. Monsters, people and bosses are
+  portraits taken from their 3D bodies and brought down to 24x24 and 15-bit colour, so they always match the game; run it again after changing a body.
+- "Challenge" was read as missions, difficulties and objectives; maps got icons too.
+- The pause shows what the hero carries as a grid of icons, and a touch on one tells what it is. Messages wait while cards are open.
+
+**41. Modern sound (2026-12-22).** Asked for by Igor: less 8/16-bit, and a soundtrack for each map that fits its place. The square waves and the 11 kHz tunes are gone.
 - `tools/SoundGen` writes everything from code, as the models are: recorded instruments (the free MuseScore_General sound font, played by fluidsynth) mixed with our own
   synthesizers, drums, room, echo and limiter. It needs three free programs on the machine that makes the sounds; the game itself has no new dependency.
 - Tunes, all original, 67 to 104 s, loop without a seam: menu (piano, strings), Campos da Aurora (flute, strings, plucked strings, soft drums), Acrópole Neon (santur, lyre and

@@ -152,16 +152,23 @@ public sealed partial class GameApp
         MonsterDef chosen = _content.Monsters[_monster];
         bool available = _profile.MonsterOpen(_content, chosen);
         UltDef? ult = _content.Ults.FirstOrDefault(u => u.Id == chosen.Id);
-        int y = wide ? 64 : floor + 16, lines = wide ? 4 : 3;
+        int y = wide ? 64 : floor + 16, lines = 5;
         Plate(from + 4, y - 4, w - 8, _view.Height - 32 - y);
-        _font.Center(chosen.Name, mid, y, available ? Ui.Gold : Ui.Soft);
-        y += 14;
+        // The face and the weapon on the left, then the special attack under them.
+        int text = from + 12 + SlotSize, room = w - 20 - SlotSize, start = y;
+        IconSlot($"body_{chosen.Id}_0", from + 7, y - 1, available ? Ui.Gold : null, available ? null : Dim);
+        IconSlot("power_" + chosen.Power, from + 7, y + SlotSize, null, available ? null : Dim);
+        _font.Draw(chosen.Name, text, y, available ? Ui.Gold : Ui.Soft);
+        y += 12;
         string about = available ? chosen.Text
             : _content.Text("unlockMonster") + " " + _content.Missions.FirstOrDefault(x => x.Id == chosen.Unlock)?.Name;
-        foreach (string line in GameFont.Wrap(about, w - 16).Take(lines)) { _font.Draw(line, from + 8, y, Ui.Bright); y += 10; }
-        y += 3;
+        foreach (string line in GameFont.Wrap(about, room).Take(lines)) { _font.Draw(line, text, y, Ui.Bright); y += 10; }
+        y = Math.Max(y + 3, start + 2 * SlotSize + 3);
         if (ult is not null)
-            foreach (string line in GameFont.Wrap($"{_content.Text("ultName")}: {ult.Name}. {ult.Text}", w - 16).Take(lines)) { _font.Draw(line, from + 8, y, Ui.Gold); y += 10; }
+        {
+            IconSlot("ult_" + ult.Id, from + 7, y - 1, null, available ? null : Dim);
+            foreach (string line in GameFont.Wrap($"{_content.Text("ultName")}: {ult.Name}. {ult.Text}", room).Take(4)) { _font.Draw(line, text, y, Ui.Gold); y += 10; }
+        }
 
         if (_ui.Button(from + (wide ? 8 : 64), _view.Height - 28, w - (wide ? 16 : 72), 24, _content.Text("map") + " >>", available ? Ui.Gold : null) && available)
         {
@@ -186,11 +193,12 @@ public sealed partial class GameApp
             MapDef map = _content.Maps[i];
             bool open = _profile.MapOpen(_content, i);
             Ui.Box(6, y, w - 12, 34, Ui.Panel, i == _map ? Ui.Gold : Ui.Border);
-            _font.Draw(map.Name, 10, y + 4, open ? Ui.Bright : Ui.Soft);
+            Icon("map_" + map.Id, 9, y + 5, open ? null : Dim);
+            _font.Draw(map.Name, 36, y + 4, open ? Ui.Bright : Ui.Soft);
             // One mark per difficulty beaten.
             for (int d = 0; d < 3; d++)
-                Ui.Box(w - 40 + d * 10, y + (wide ? 6 : 20), 8, 8, _profile.IsCleared(map.Id, d) ? Ui.Gold : Ui.Panel, Ui.Border);
-            _font.Draw(open ? map.ObjectiveName : _content.Text("locked"), 10, y + 20, Ui.Soft);
+                Ui.Box(wide ? w - 14 : w - 40 + d * 10, y + (wide ? 4 + d * 9 : 5), wide ? 6 : 8, 8, _profile.IsCleared(map.Id, d) ? Ui.Gold : Ui.Panel, Ui.Border);
+            _font.Draw(open ? map.ObjectiveName : _content.Text("locked"), 36, y + 20, Ui.Soft);
             if (_ui.Hit(6, y, w - 12, 34))
             {
                 Play("tap");
@@ -204,16 +212,22 @@ public sealed partial class GameApp
         for (int d = 0; d < 3; d++)
         {
             bool open = _profile.DifficultyOpen(_content, _map, d);
-            if (_ui.Button(from + 6 + d * (third + 2), y + 2, third, 22, open ? _content.Difficulties[d].Name : "-", d == _difficulty ? Ui.Gold : null) && open)
-                _difficulty = d;
+            int x = from + 6 + d * (third + 2);
+            string name = open ? _content.Difficulties[d].Name : "-";
+            Ui.Box(x, y + 2, third, 40, Ui.Panel, d == _difficulty ? Ui.Gold : Ui.Border);
+            Icon("difficulty_" + _content.Difficulties[d].Id, x + (third - IconSize) / 2, y + 4, open ? null : Dim);
+            _font.Center(name, x + third / 2, y + 30, open ? Ui.Bright : Ui.Soft);
+            if (_ui.Hit(x, y + 2, third, 40, name) && open) _difficulty = d;
         }
-        y += 28;
+        y += 48;
         DifficultyDef chosen = _content.Difficulties[_difficulty];
-        var about = GameFont.Wrap(chosen.Text, w - 12);
-        if (chosen.Objective != 0) about.AddRange(GameFont.Wrap($"{_content.Text("objective")}: {_content.Maps[_map].ObjectiveName}", w - 12));
+        int shift = chosen.Objective != 0 ? SlotSize + 4 : 0;
+        var about = GameFont.Wrap(chosen.Text, w - 12 - shift);
+        if (chosen.Objective != 0) about.AddRange(GameFont.Wrap($"{_content.Text("objective")}: {_content.Maps[_map].ObjectiveName}", w - 12 - shift));
         else if (_content.Maps.Length > _map + 1 && !_profile.MapOpen(_content, _map + 1)) about.AddRange(GameFont.Wrap(_content.Text("unlockDiff"), w - 12));
-        Raylib.DrawRectangle(from + 4, y - 3, w - 8, Math.Min(4, about.Count) * 10 + 6, Ui.Panel with { A = 190 });
-        foreach (string line in about.Take(4)) { _font.Draw(line, from + 6, y, Ui.Soft); y += 10; }
+        Raylib.DrawRectangle(from + 4, y - 3, w - 8, Math.Max(shift, Math.Min(4, about.Count) * 10 + 6), Ui.Panel with { A = 190 });
+        if (shift > 0) IconSlot("objective_" + _content.Maps[_map].Objective, from + 6, y - 1, Ui.Gold);
+        foreach (string line in about.Take(4)) { _font.Draw(line, from + 6 + shift, y, Ui.Soft); y += 10; }
 
         y = _view.Height - 55;
         if (_ui.Button(from + 8, y, w - 16, 22, $"{_content.Text("seed")} {_seed}"))
@@ -240,9 +254,10 @@ public sealed partial class GameApp
             int x = ColumnX(i % columns), y = 40 + i / columns * row;
             i++;
             Ui.Box(x, y, each, row - 2, Ui.Panel, affordable ? Ui.Gold : Ui.Border);
-            _font.Draw($"{item.Name} {owned}/{item.Costs.Length}", x + 4, y + 2, Ui.Bright);
-            _font.Draw(full ? _content.Text("max") : $"{item.Costs[owned]} {_content.Text("chips")}", x + 4, y + 13, affordable ? Ui.Gold : Ui.Soft);
-            if (row >= 34) _font.Draw(item.Text, x + 4, y + 23, Ui.Soft);
+            Icon("shop_" + item.Id, x + 3, y + (row - 2 - IconSize) / 2, affordable || owned > 0 ? null : Dim);
+            _font.Draw(item.Name, x + 31, y + 2, Ui.Bright);
+            _font.Draw($"{owned}/{item.Costs.Length}  {(full ? _content.Text("max") : $"{item.Costs[owned]} {_content.Text("chips")}")}", x + 31, y + 13, affordable ? Ui.Gold : Ui.Soft);
+            if (row >= 34 && GameFont.Width(item.Text) <= each - 34) _font.Draw(item.Text, x + 31, y + 23, Ui.Soft);
             if (_ui.Hit(x, y, each, row - 2) && _profile.Buy(item))
             {
                 Play("level");
@@ -256,15 +271,18 @@ public sealed partial class GameApp
     {
         Header("missions");
         int each = ColumnWidth;
-        List<string> Lines(MissionDef m) => GameFont.Wrap(m.Name, each - 8);
-        foreach ((MissionDef mission, int x, int y) in Paged(_content.Missions, m => Lines(m).Count * 10 + 13, 40, _view.Height - 30))
+        List<string> Lines(MissionDef m) => GameFont.Wrap(m.Name, each - 36);
+        int Height(MissionDef m) => Math.Max(SlotSize, Lines(m).Count * 10 + 13);
+        foreach ((MissionDef mission, int x, int y) in Paged(_content.Missions, Height, 40, _view.Height - 30))
         {
             bool done = _profile.Missions.Contains(mission.Id);
             var lines = Lines(mission);
-            Ui.Box(x, y, each, lines.Count * 10 + 13, Ui.Panel, done ? Ui.Gold : Ui.Border);
+            int height = Height(mission);
+            Ui.Box(x, y, each, height, Ui.Panel, done ? Ui.Gold : Ui.Border);
+            Icon("mission_" + mission.Id, x + 3, y + (height - IconSize) / 2, done ? null : new Color(190, 196, 215, 255));
             int line = y + 2;
-            foreach (string text in lines) { _font.Draw(text, x + 4, line, Ui.Bright); line += 10; }
-            _font.Draw(done ? _content.Text("done") : $"+{mission.Reward} {_content.Text("chips")}", x + 4, line, done ? Ui.Gold : Ui.Soft);
+            foreach (string text in lines) { _font.Draw(text, x + 31, line, Ui.Bright); line += 10; }
+            _font.Draw(done ? _content.Text("done") : $"+{mission.Reward} {_content.Text("chips")}", x + 31, line, done ? Ui.Gold : Ui.Soft);
         }
         BackButton();
     }
@@ -323,22 +341,27 @@ public sealed partial class GameApp
         bool wide = _view.Wide;
         int count = Math.Max(1, decision.Cards.Length), full = Math.Min(_view.Width - 16, wide ? count * 150 : int.MaxValue), left = (_view.Width - full) / 2;
         int width = wide ? (full - (count - 1) * 6) / count : full;
+        int beside = wide ? 0 : SlotSize + 2, above = wide ? SlotSize + 2 : 0;
+        string? speaker = SpeakerOf(sim, decision);
+        int bar = speaker is null ? 18 : SlotSize + 2;
         var cards = new List<(Card Card, List<string> Title, List<string> Text, int Height)>();
         foreach (Card card in decision.Cards)
         {
-            var title = GameFont.Wrap(card.Title, width - 12);
-            var text = card.Text.Length == 0 ? [] : GameFont.Wrap(card.Text, width - 12);
+            // Tall: the icon beside the words. Wide cards are narrow, so it goes above them.
+            var title = GameFont.Wrap(card.Title, width - 12 - beside);
+            var text = card.Text.Length == 0 ? [] : GameFont.Wrap(card.Text, width - 12 - beside);
             int extra = card.Rarity >= 0 || card.Kind is CardKind.NewPower ? 1 : 0;
-            cards.Add((card, title, text, Math.Max(30, 10 + (title.Count + text.Count + extra) * 10)));
+            cards.Add((card, title, text, Math.Max(SlotSize + 8, 8 + above + (title.Count + text.Count + extra) * 10)));
         }
         bool tools = decision.LevelUp && (sim.Rules.CanReroll || sim.Rules.CanSkip || sim.Rules.CanBan);
         int tallest = cards.Count == 0 ? 0 : cards.Max(c => c.Height);
         int total = (wide ? tallest + 6 : cards.Sum(c => c.Height + 6)) + (tools ? 26 : 0);
         // Stacked in the lower part of the screen, within reach of one thumb.
-        int y = wide ? Math.Max(56, (_view.Height - total) / 2 + 20) : Math.Max(52, _view.Height - total - 30);
-        Ui.Box(left, y - 22, full, 18, Ui.Panel, Ui.Gold);
+        int y = wide ? Math.Max(38 + bar, (_view.Height - total) / 2 + 20) : Math.Max(34 + bar, _view.Height - total - 30);
+        Ui.Box(left, y - 4 - bar, full, bar, Ui.Panel, Ui.Gold);
+        if (speaker is not null) Icon(speaker, left + 4, y - 1 - bar);
         _font.Center((_banning ? _content.Text("banPick") : decision.Title)
-            + (InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : ""), _view.Width / 2, y - 19, Ui.Gold);
+            + (InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : ""), _view.Width / 2 + (speaker is null ? 0 : 13), y - 4 - bar / 2 - 6, Ui.Gold);
         // A short guard so a thumb already on the screen does not pick by accident.
         bool armed = _now - _decisionOpened > 0.35;
         for (int i = 0; i < cards.Count; i++)
@@ -348,11 +371,12 @@ public sealed partial class GameApp
             int x = wide ? left + i * (width + 6) : left;
             if (wide) height = tallest;
             Ui.Box(x, y, width, height, Ui.Panel, color);
-            int line = y + 5;
-            foreach (string t in title) { _font.Draw(t, x + 6, line, Ui.Bright); line += 10; }
-            foreach (string t in text) { _font.Draw(t, x + 6, line, Ui.Soft); line += 10; }
-            if (card.Kind is CardKind.NewPower) _font.Draw(_content.Text("new"), x + 6, line, Ui.Gold);
-            else if (card.Rarity >= 0) _font.Draw(_content.Text("r" + card.Rarity), x + 6, line, color);
+            IconSlot(IconOf(sim, card), wide ? x + (width - SlotSize) / 2 : x + 4, wide ? y + 4 : y + (height - SlotSize) / 2, color);
+            int line = y + 4 + above, words = x + 6 + beside;
+            foreach (string t in title) { _font.Draw(t, words, line, Ui.Bright); line += 10; }
+            foreach (string t in text) { _font.Draw(t, words, line, Ui.Soft); line += 10; }
+            if (card.Kind is CardKind.NewPower) _font.Draw(_content.Text("new"), words, line, Ui.Gold);
+            else if (card.Rarity >= 0) _font.Draw(_content.Text("r" + card.Rarity), words, line, color);
             if (armed && _ui.Hit(x, y, width, height))
             {
                 Play(_banning ? "tap" : "pick");
@@ -378,22 +402,14 @@ public sealed partial class GameApp
         if (_sim is not { } sim) { _scene = Scene.Title; return; }
         DrawWorld(sim, InCoop ? _coop!.Alpha : 1);
         bool wide = _view.Wide;
-        int mid = _view.Width / 2, y = wide ? 18 : 30, second = wide ? mid + 4 : 16;
+        int mid = _view.Width / 2, y = wide ? 18 : 30;
         Ui.Box(8, y - 8, _view.Width - 16, _view.Height - y - 8, Ui.Panel, Ui.Border);
         _font.Center(_content.Text(InCoop ? "pauseCoop" : "pause"), mid, y, Ui.Gold);
-        y += wide ? 6 : 18;
-        int first = y;
-        foreach (PowerSlot slot in sim.Player.Powers)
-            _font.Draw($"{slot.Def.Name} {_content.Text("level")}{slot.Level}", 16, y += 11, Ui.Bright);
-        y += 6;
-        foreach ((ProtocolDef p, int level) in sim.Player.Protocols)
-            _font.Draw($"{p.Name} {_content.Text("level")}{level}", 16, y += 11, Ui.Soft);
-        y = wide ? first : y + 6;
-        foreach (IGrouping<string, ModuleDef> group in sim.Player.Modules.GroupBy(m => m.Name))
-            if (y < _view.Height - (wide ? 58 : 139)) _font.Draw($"{group.Key} x{group.Count()}", second, y += 11, Ui.Soft);
+        y += 16;
 
         // Tall: one button over the other. Wide: a row of three.
         int bottom = _view.Height - (wide ? 48 : 119), third = (_view.Width - 40) / 3;
+        DrawCarried(sim, 12, y, _view.Width - 24, bottom - 2);
         (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : (24, bottom + new[] { 0, 27, 61 }[i], _view.Width - 48);
         (int X, int Y, int W) graphics = Place(0), resume = Place(wide ? 2 : 1), quit = Place(wide ? 1 : 2);
         if (_ui.Button(graphics.X, graphics.Y, graphics.W, 24, _content.Text("graphics"))) OpenGraphics();
@@ -439,10 +455,13 @@ public sealed partial class GameApp
 
         if (sim.Coop) DrawTeamResult(sim, start, line);
         else _font.Center(_content.Text("damageBy"), (start + w - 16) / 2, line, Ui.Soft);
-        if (!sim.Coop) foreach ((string id, float damage) in sim.DamageBy.OrderByDescending(d => d.Value).Take(Math.Max(0, (last - line) / 10 - 1)))
+        line--;
+        if (!sim.Coop) foreach ((string id, float damage) in sim.DamageBy.OrderByDescending(d => d.Value).Take(Math.Max(0, (last - line) / 13 - 1)))
         {
             string name = id == "ult" ? sim.Ult.Name : _content.Powers.FirstOrDefault(p => p.Id == id)?.Name ?? id;
-            _font.Draw($"{name} {(int)damage}", start, line += 10, Ui.Bright);
+            line += 13;
+            Icon(id == "ult" ? "ult_" + sim.Ult.Id : "power_" + id, start, line - 1, half: true);
+            _font.Draw($"{name} {(int)damage}", start + 16, line, Ui.Bright);
         }
         // Tall: the way on above the way out. Wide: side by side.
         (int X, int Y, int W, int H) next = wide ? (w / 2 + 2, h - 30, w / 2 - 10, 24) : (InCoop ? 14 : 30, h - 62, w - (InCoop ? 28 : 60), 28);

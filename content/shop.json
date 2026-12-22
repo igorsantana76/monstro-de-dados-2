@@ -4,7 +4,7 @@
   {
     "id": "slot_power", // identificador usado pelo código; não mude
     "name": "Slot de Poder", // nome mostrado no jogo
-    "text": "+1 poder na partida", // descrição mostrada no jogo
+    "text": "+1 espaço de poder", // descrição mostrada no jogo
     "costs": [120, 350], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "", // vazio = não altera atributo
     "value": 0 // quanto soma por nível comprado
@@ -12,7 +12,7 @@
   {
     "id": "slot_protocol", // identificador usado pelo código; não mude
     "name": "Slot de Protocolo", // nome mostrado no jogo
-    "text": "+1 protocolo na partida", // descrição mostrada no jogo
+    "text": "+1 espaço de protocolo", // descrição mostrada no jogo
     "costs": [120, 350], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "", // vazio = não altera atributo
     "value": 0 // quanto soma por nível comprado
@@ -20,7 +20,7 @@
   {
     "id": "reroll", // identificador usado pelo código; não mude
     "name": "Recarregar", // nome mostrado no jogo
-    "text": "Troca as cartas por Bits", // descrição mostrada no jogo
+    "text": "Troca cartas por Bits", // descrição mostrada no jogo
     "costs": [80], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "", // vazio = não altera atributo
     "value": 0 // quanto soma por nível comprado
@@ -28,7 +28,7 @@
   {
     "id": "skip", // identificador usado pelo código; não mude
     "name": "Pular", // nome mostrado no jogo
-    "text": "Pula as cartas e ganha Bits", // descrição mostrada no jogo
+    "text": "Pula e ganha Bits", // descrição mostrada no jogo
     "costs": [50], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "", // vazio = não altera atributo
     "value": 0 // quanto soma por nível comprado
@@ -36,7 +36,7 @@
   {
     "id": "ban", // identificador usado pelo código; não mude
     "name": "Excluir", // nome mostrado no jogo
-    "text": "Tira uma carta da partida", // descrição mostrada no jogo
+    "text": "Tira uma carta do jogo", // descrição mostrada no jogo
     "costs": [100], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "", // vazio = não altera atributo
     "value": 0 // quanto soma por nível comprado

@@ -232,6 +232,7 @@
   "fullscreen": "Tela cheia", // texto "fullscreen"
   "fullscreenLeave": "Sair da tela cheia", // texto "fullscreenLeave"
   "missing": "indisponível", // texto "missing"
+  "perLevel": "por nível", // texto "perLevel"
   "st_random": "+{0}% aleatório", // texto "st_random"
   "ultName": "Ult", // texto "ultName"
   "cheatUlt": "Ult +1", // texto "cheatUlt"

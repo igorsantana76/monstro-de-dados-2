@@ -63,6 +63,30 @@ public sealed class ScreenTests(GameWindow window)
         Fits(p);
     }, Friend);
 
+    /// <summary>The pause late in a run, with all that the hero carries, and the choice of a map with everything open.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void IconsFit(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.AutoStart(0, autopilot: true);
+        p.App.FastForward(300);
+        p.App.Open("Pause");
+        p.Frames(2);
+        Fits(p);
+        Assert.Contains(p.Seen.Icons, i => i.Name.StartsWith("power_", StringComparison.Ordinal));
+        Assert.Contains(p.Seen.Icons, i => i.Name.StartsWith("protocol_", StringComparison.Ordinal));
+        // A touch on an icon says what it is.
+        string about = p.Seen.Text[1].Text;
+        Rectangle second = p.Seen.Icons[1].Area;
+        p.Tap(new Vector2(second.X + 5, second.Y + 5));
+        Assert.NotEqual(about, p.Seen.Text[1].Text);
+        Fits(p);
+        p.App.Open("MapSelect");
+        p.Frames(2);
+        p.Tap("Desafio");
+        Fits(p);
+        Assert.Contains(p.Seen.Icons, i => i.Name.StartsWith("objective_", StringComparison.Ordinal));
+    }, """{"version":1,"cleared":["cabos:1"]}""");
+
     [Theory, MemberData(nameof(OneOfEach))]
     public void CardsFitAndCanBeChosen(int width, int height) => window.Play(width, height, p =>
     {
@@ -443,6 +467,13 @@ public sealed class ScreenTests(GameWindow window)
             if (!Inside(words[i].Area, screen)) wrong.Add($"text \"{words[i].Text}\" {words[i].Area} leaves the screen");
             for (int j = 0; j < i; j++)
                 if (Raylib.CheckCollisionRecs(words[i].Area, words[j].Area)) wrong.Add($"text \"{words[i].Text}\" covers \"{words[j].Text}\"");
+        }
+        foreach ((Rectangle icon, string name) in p.Seen.Icons)
+        {
+            if (!Inside(icon, screen)) wrong.Add($"icon {name} {icon} leaves the screen");
+            // Levels are written over the icons of the pause and of the special attack, on purpose.
+            if (p.Seen.Scene is not (Scene.Pause or Scene.Play) || p.App.CardsShown && !name.StartsWith("ult_", StringComparison.Ordinal))
+                foreach (var word in words) if (Raylib.CheckCollisionRecs(icon, word.Area)) wrong.Add($"icon {name} covers \"{word.Text}\"");
         }
         Assert.True(wrong.Count == 0, $"{p.Seen.Scene} at {p.View.Width}x{p.View.Height}:\n{string.Join('\n', wrong)}");
     }
