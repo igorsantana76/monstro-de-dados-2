@@ -1,0 +1,28 @@
+// VISUAL 3D: câmera, luz e efeitos. Nada aqui muda as regras do jogo.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "autoRaiseSeconds": 20, // com a meta de FPS ligada: segundos na meta antes de tentar uma resolução 3D maior, até a escolhida
+  "cameraWidth": 158, // largura do mundo visível, em pixels virtuais (menor = mais perto)
+  "cameraWideHeight": 150, // na horizontal: altura do mundo visível, em pixels virtuais (menor = mais perto)
+  "cameraWideMax": 330, // na horizontal: largura máxima do mundo visível; telas muito largas aproximam a câmera
+  "cameraPitch": 54, // inclinação da câmera em graus (90 = vista de cima)
+  "cameraFov": 32, // abertura da lente em graus (menor = menos perspectiva)
+  "outline": 0.62, // força do contorno escuro dos objetos (0 = sem contorno, 1 = preto); liga e desliga em Opções > Gráficos
+  "outlineDepth": 3.5, // diferença de profundidade que cria contorno, em pixels virtuais
+  "shadowDark": 0.72, // força da sombra (0 = invisível, 1 = sem luz do sol)
+  "lightBands": 4, // faixas de luz nos objetos (menos faixas = mais retrô)
+  "rimLight": 0.35, // brilho na borda dos personagens
+  "glow": 0.85, // força do brilho em volta das partes luminosas (0 = desligado); liga e desliga em Opções > Gráficos
+  "colorSteps": 40, // tons por cor na imagem final (menor = mais retrô, 0 = sem limite)
+  "vignette": 0.28, // escurecimento dos cantos da tela
+  "fogStart": 130, // distância onde a neblina começa, em pixels virtuais além do monstro
+  "fogEnd": 330, // distância onde a neblina cobre tudo
+  "animationStep": 66, // milissegundos entre um quadro de animação e outro (66 = cerca de 15 por segundo; 0 = contínua). O movimento segue o FPS do jogo
+  "blendSeconds": 0.16, // tempo de transição entre duas animações
+  "walkRate": 1, // velocidade da animação de andar do monstro
+  "enemyRate": 1, // velocidade das animações dos inimigos
+  "hitSquash": 0.22, // quanto um inimigo amassa ao levar um golpe
+  "spawnFade": 0.45, // segundos que um inimigo leva para se materializar
+  "treeFade": 0.25, // opacidade das paredes altas quando cobrem o monstro
+  "shakePower": 2.2 // força do tremor de tela, em pixels virtuais
+}

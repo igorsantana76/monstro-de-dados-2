@@ -1,0 +1,31 @@
+// REDE do co-op: como os celulares se encontram e se acompanham. Todos os caminhos são tentados juntos e o mais curto ganha:
+// rede local, depois internet direta, depois repasse.
+// Vale para a próxima sala que você criar ou em que entrar.
+{
+  "signalUrl": "wss://0.peerjs.com/", // serviço público que só apresenta um celular ao outro pelo código da sala
+  "signalKey": "peerjs", // chave desse serviço (a pública é "peerjs")
+  "iceServers": [
+    {
+      "urls": "stun:stun.l.google.com:19302,stun:stun.cloudflare.com:3478", // ajudam cada celular a descobrir o próprio endereço na internet
+      "username": "", // usuário (só para repasse)
+      "credential": "", // senha (só para repasse)
+      "secret": "" // segredo que gera usuário e senha (só para repasse que usa segredo)
+    },
+    {
+      "urls": "turn:staticauth.openrelay.metered.ca:80,turn:staticauth.openrelay.metered.ca:443?transport=tcp,turns:staticauth.openrelay.metered.ca:443?transport=tcp", // repasse público e gratuito (Open Relay), usado só quando a ligação direta falha
+      "username": "", // usuário fixo, se o repasse usar um
+      "credential": "", // senha fixa, se o repasse usar uma
+      "secret": "openrelayprojectsecret" // segredo que o próprio Open Relay publica para todos
+    },
+    {
+      "urls": "", // seu próprio repasse (TURN), se um dia o público não bastar
+      "username": "", // usuário do seu repasse
+      "credential": "", // senha do seu repasse
+      "secret": "" // segredo do seu repasse, no lugar de usuário e senha
+    }
+  ],
+  "bufferSteps": 3, // folga contra soluços da rede, em passos de 1/60 s (maior = mais suave e mais atrasado)
+  "awaySeconds": 2.5, // segundos sem sinal até o piloto automático assumir o monstro de quem caiu
+  "lostSeconds": 20, // segundos sem sinal de quem criou a sala até a partida seguir só no seu celular
+  "connectSeconds": 45 // segundos tentando entrar em uma sala antes de desistir
+}
