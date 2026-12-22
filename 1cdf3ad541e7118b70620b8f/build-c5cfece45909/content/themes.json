@@ -1,0 +1,39 @@
+// CORES DE CADA MAPA na versão 3D, em hexadecimal (#vermelho-verde-azul). O id é o do maps.json.
+[
+  {
+    "id": "cabos", // mapa ao qual estas cores pertencem; não mude
+    "sun": "#ffe9c4", // cor da luz principal
+    "sunPower": 0.86, // força da luz principal
+    "sky": "#5c78c8", // luz ambiente que vem de cima
+    "ground": "#2c2050", // luz ambiente que vem do chão
+    "ambientPower": 0.92, // força da luz ambiente
+    "fog": "#0b1a34", // cor da neblina e do fundo
+    "sunAngle": 128, // direção da luz em graus
+    "sunHeight": 52, // altura da luz em graus (menor = sombras mais longas)
+    "motes": "#58e0c8" // cor das partículas que flutuam no ar
+  },
+  {
+    "id": "deserto", // mapa ao qual estas cores pertencem; não mude
+    "sun": "#ffd08a", // cor da luz principal
+    "sunPower": 1.0, // força da luz principal
+    "sky": "#a87890", // luz ambiente que vem de cima
+    "ground": "#5c3028", // luz ambiente que vem do chão
+    "ambientPower": 0.8, // força da luz ambiente
+    "fog": "#6c3a3c", // cor da neblina e do fundo
+    "sunAngle": 228, // direção da luz em graus
+    "sunHeight": 38, // altura da luz em graus (menor = sombras mais longas)
+    "motes": "#ffd070" // cor das partículas que flutuam no ar
+  },
+  {
+    "id": "nucleo", // mapa ao qual estas cores pertencem; não mude
+    "sun": "#d4e8ff", // cor da luz principal
+    "sunPower": 0.72, // força da luz principal
+    "sky": "#6880b8", // luz ambiente que vem de cima
+    "ground": "#283068", // luz ambiente que vem do chão
+    "ambientPower": 0.72, // força da luz ambiente
+    "fog": "#16264e", // cor da neblina e do fundo
+    "sunAngle": 150, // direção da luz em graus
+    "sunHeight": 58, // altura da luz em graus (menor = sombras mais longas)
+    "motes": "#e8f8ff" // cor das partículas que flutuam no ar
+  }
+]

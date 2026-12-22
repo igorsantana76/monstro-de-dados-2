@@ -1,0 +1,59 @@
+// QUALIDADE DOS GRÁFICOS: os níveis da tela Gráficos, do mais leve ao mais pesado.
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar. O jogo só muda de nível quando você escolhe.
+[
+  {
+    "id": "low", // identificador usado pelo código; não mude
+    "name": "Baixa", // nome mostrado no jogo
+    "pixels": 230000, // só para a sugestão: máximo de pixels da cena 3D; sugere a maior resolução entre 25, 50, 75 e 100% que cabe nisto
+    "shadows": 0, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
+    "lights": 0, // luzes coloridas ao mesmo tempo (0 a 6)
+    "glow": 0, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
+    "outline": 1, // contorno escuro dos objetos (1 = ligado, 0 = desligado)
+    "particles": 120, // máximo de cubinhos voando ao mesmo tempo
+    "details": 0 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+  },
+  {
+    "id": "medium", // identificador usado pelo código; não mude
+    "name": "Média", // nome mostrado no jogo
+    "pixels": 650000, // só para a sugestão: máximo de pixels da cena 3D; sugere a maior resolução entre 25, 50, 75 e 100% que cabe nisto
+    "shadows": 512, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
+    "lights": 2, // luzes coloridas ao mesmo tempo (0 a 6)
+    "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
+    "outline": 1, // contorno escuro dos objetos (1 = ligado, 0 = desligado)
+    "particles": 240, // máximo de cubinhos voando ao mesmo tempo
+    "details": 1 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+  },
+  {
+    "id": "high", // identificador usado pelo código; não mude
+    "name": "Alta", // nome mostrado no jogo
+    "pixels": 800000, // só para a sugestão: máximo de pixels da cena 3D; sugere a maior resolução entre 25, 50, 75 e 100% que cabe nisto
+    "shadows": 1024, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
+    "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
+    "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
+    "outline": 1, // contorno escuro dos objetos (1 = ligado, 0 = desligado)
+    "particles": 420, // máximo de cubinhos voando ao mesmo tempo
+    "details": 2 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+  },
+  {
+    "id": "ultra", // identificador usado pelo código; não mude
+    "name": "Ultra", // nome mostrado no jogo
+    "pixels": 1500000, // só para a sugestão: máximo de pixels da cena 3D; sugere a maior resolução entre 25, 50, 75 e 100% que cabe nisto
+    "shadows": 2048, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
+    "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
+    "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
+    "outline": 1, // contorno escuro dos objetos (1 = ligado, 0 = desligado)
+    "particles": 700, // máximo de cubinhos voando ao mesmo tempo
+    "details": 2 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+  },
+  {
+    "id": "max", // identificador usado pelo código; não mude
+    "name": "Máxima", // nome mostrado no jogo
+    "pixels": 4200000, // só para a sugestão: máximo de pixels da cena 3D; sugere a maior resolução entre 25, 50, 75 e 100% que cabe nisto
+    "shadows": 4096, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
+    "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
+    "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
+    "outline": 1, // contorno escuro dos objetos (1 = ligado, 0 = desligado)
+    "particles": 1200, // máximo de cubinhos voando ao mesmo tempo
+    "details": 2 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+  }
+]
