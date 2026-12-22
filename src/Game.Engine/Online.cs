@@ -203,7 +203,7 @@ public sealed partial class GameApp
             if (i >= room.Members.Count) { _font.Draw(_content.Text("freeSlot"), 50, y + row / 2 - 7, Ui.Soft); continue; }
             Guest guest = room.Members[i].Guest;
             int kind = Math.Max(0, Array.FindIndex(_content.Monsters, m => m.Id == guest.Monster));
-            Show(_monsters[kind][0], new(25, y + row - 7), row / 40f, guest.Ready ? "walk" : "idle", 0.3f, depth: 40);
+            Show(_monsters[kind][0], new(25, y + row - 7), row / 40f, guest.Ready ? "walk" : "idle", 0.3f, near: 0.2f);
             _font.Draw(guest.Name + (i == room.Slot ? $" ({_content.Text("you")})" : ""), 50, y + 3, PlayerColors[i]);
             _font.Draw(_content.Monsters[kind].Name, 50, y + 13, Ui.Bright);
             string state = _content.Text(i == 0 ? "hostName" : guest.Ready ? "ready" : "choosing");

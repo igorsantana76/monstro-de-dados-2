@@ -76,3 +76,16 @@ at the exact screen size when the scale changes. The panel layer therefore has t
 
 **22. Full screen and a screen that stays on.** The first touch enters full screen unless it was turned off in the options. `main.js` asks for a screen
 wake lock; where a frame is refused it, a tiny playing video stream keeps the screen on instead (Chromium's video wake lock).
+
+**23. Online co-op by lockstep (2026-12-22).** Up to 4 people, asked for by Igor without a game server. Every phone runs the full simulation and only
+inputs travel, because hundreds of enemies would not fit a mobile upload. The phone that creates the room packs everybody's inputs into one frame
+per step and never waits; the others follow it with a small buffer and predict only their own body, for drawing. A checksum every 120 frames
+catches a difference, and the guest then replays the run from its log. A silent player is played by the autopilot and can come back, even after
+reloading the page. If the host is gone for `lostSeconds`, each guest goes on alone. The run does not survive a change of host.
+
+**24. Connection.** WebRTC data channels (`net.js`): direct between phones, with STUN to find the way and TURN as a reserve. A public PeerServer only
+introduces the phones by room code. Addresses are in `content/network.json`. Pages inside claude.ai block WebRTC, so the online mode needs
+the GitHub Pages copy; there the screen explains it.
+
+**25. Co-op rules.** Experience, bits and timed power-ups are shared; everybody chooses their own cards while the run pauses, with a time limit. A
+fallen hero gets up when a friend stands close; the run is lost when all are down. The numbers are in `content/coop.json`.

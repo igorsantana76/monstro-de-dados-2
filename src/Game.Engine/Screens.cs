@@ -36,11 +36,12 @@ public sealed partial class GameApp
     }
 
     /// <summary>A monster standing at a place of the screen, in front of the backdrop.</summary>
-    /// <param name="depth">Distance from the camera. Low places of the screen need a short one, or the floor hides the body. The size on the screen stays the same.</param>
-    private void Show(Model3D body, Vector2 feet, float size, string action, float yaw = 0, bool lit = true, float depth = 90)
+    /// <param name="near">Brings the body closer without changing its size on the screen: low places need it, or the floor and the walls hide the body.</param>
+    private void Show(Model3D body, Vector2 feet, float size, string action, float yaw = 0, bool lit = true, float near = 1)
     {
-        Matrix4x4 world = Matrix4x4.CreateScale(size * depth / 90) * Matrix4x4.CreateRotationY(yaw);
-        world.Translation = _stage.OnScreen(feet, 150 - depth);
+        float depth = _stage.FocusDepth - 60;
+        Matrix4x4 world = Matrix4x4.CreateScale(size * near) * Matrix4x4.CreateRotationY(yaw);
+        world.Translation = _stage.OnScreen(feet, _stage.FocusDepth - depth * near);
         float time = Held;
         _stage.Add(body, world, [new Play(body.Clip(action), time, 1), new Play(body.Clips.GetValueOrDefault("always"), time, 1, true)],
             new Look(lit ? Color.White : new Color(70, 74, 110, 255)));
