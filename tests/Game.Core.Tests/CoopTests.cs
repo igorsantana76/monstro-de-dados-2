@@ -73,6 +73,7 @@ internal sealed class FakeTransport(FakeNetwork net) : ITransport
         if (_hosting) net.Room = null;
     }
 
+    public void Tell(NetEvent e) => _events.Enqueue(e);
     public void Fail() { Offline = true; foreach (int peer in _lines.Keys.ToArray()) { Drop(peer); Cut(peer); } }
     public bool Poll(out NetEvent e) => _events.TryDequeue(out e);
 }
@@ -186,6 +187,36 @@ public sealed class CoopTests
         table.Play(5);
         Assert.All(table.Phones, p => Assert.InRange(p.Silence, 0, 0.5));
         AssertSame(table);
+    }
+
+    [Fact]
+    public void The_run_goes_on_while_the_host_is_in_another_app()
+    {
+        using var table = new Table(2);
+        table.Phones[0].Start();
+        table.Play(5);
+        table.Phones[0].Hidden = true;
+        table.Play(5);
+        Assert.True(table.Phones[1].Sim!.Players[0].Away);
+        Assert.InRange(table.Phones[1].Silence, 0, 0.5);
+        table.Phones[0].Hidden = false;
+        table.Play(5);
+        Assert.False(table.Phones[1].Sim!.Players[0].Away);
+        AssertSame(table);
+    }
+
+    [Theory]
+    [InlineData("", "net_noAnswer")]
+    [InlineData("linking", "net_unreachable")]
+    public void A_guest_who_cannot_get_in_is_told_where_it_stopped(string step, string reason)
+    {
+        var line = new FakeTransport(new FakeNetwork(1));
+        var guest = new CoopSession(line, new ContentStore(Read), Data.Network, new Guest("P", Data.Monsters[0].Id, new RunRules(), true), 5, "ABCDE");
+        guest.Advance(0, default);
+        if (step != "") line.Tell(new NetEvent(NetEventKind.Step, Text: step));
+        for (double now = 0; now < Data.Network.ConnectSeconds + 1; now += 0.25) guest.Advance(now, default);
+        Assert.Equal(CoopStage.Closed, guest.Stage);
+        Assert.Equal(reason, guest.Reason);
     }
 
     [Fact]

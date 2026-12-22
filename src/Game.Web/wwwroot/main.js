@@ -254,6 +254,13 @@ async function start() {
         } catch (error) { fail(error); }
     };
     requestAnimationFrame(frame);
+
+    // A page out of sight draws no frames, but the friends in the room still wait for its answers. A worker's clock keeps its pace there.
+    const clock = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], { type: 'text/javascript' })));
+    clock.onmessage = () => {
+        if (!document.hidden) return;
+        try { host.KeepRoom(performance.now()); } catch (error) { fail(error); }
+    };
 }
 
 start().catch(fail);

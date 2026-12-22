@@ -51,6 +51,19 @@ public sealed partial class GameApp
         _content = _files.Load();
     }
 
+    /// <summary>
+    /// Called instead of <see cref="Frame"/> while the page is out of sight, as when the host sends the code in another app: the
+    /// room still answers and, on the host, the run goes on for the others. Nothing is drawn.
+    /// </summary>
+    public void KeepRoom(double nowSeconds)
+    {
+        if (_coop is not { } room || !room.IsHost && room.Stage == CoopStage.Running) return;
+        room.Hidden = true;
+        _now = Math.Max(_now, nowSeconds);
+        AdvanceCoop(default);
+        room.Hidden = false;
+    }
+
     /// <summary>Keeps the room and its run going, whatever screen is open.</summary>
     private void AdvanceCoop(InputSnapshot input)
     {
@@ -189,7 +202,7 @@ public sealed partial class GameApp
         if (leave) { Play("tap"); LeaveRoom(); _scene = Scene.Online; return; }
         if (room.Stage == CoopStage.Connecting)
         {
-            _font.Center(_content.Text(room.IsHost ? "opening" : "searching") + new string('.', (int)(_now * 2) % 4), mid, h / 2, Ui.Bright);
+            _font.Center(_content.Text(room.Step) + new string('.', (int)(_now * 2) % 4), mid, h / 2, Ui.Bright);
             return;
         }
         if (_ui.Button(from + 8, 40, w - 16, 22, _content.Text("invite"), room.IsHost && room.Members.Count == 1 ? Ui.Gold : null))
@@ -212,6 +225,8 @@ public sealed partial class GameApp
             _font.Draw(guest.Name + (i == room.Slot ? $" ({_content.Text("you")})" : ""), 50, y + 3, PlayerColors[i]);
             _font.Draw(_content.Monsters[kind].Name, 50, y + 13, Ui.Bright);
             string state = _content.Text(i == 0 ? "hostName" : guest.Ready ? "ready" : "choosing");
+            string path = i == room.Slot ? room.Path : room.Members[i].Path;
+            if (path != "" && row >= 38) _font.Draw(_content.Text(path), 50, y + row - 14, Ui.Soft);
             _font.Draw(state, w - 12 - GameFont.Width(state), y + row - 14, guest.Ready ? Ui.Gold : Ui.Soft);
         }
 

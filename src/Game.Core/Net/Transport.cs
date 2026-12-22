@@ -10,6 +10,10 @@ public enum NetEventKind : byte
     Data,
     /// <summary>It did not work; <see cref="NetEvent.Text"/> is the key of the message to show.</summary>
     Failed,
+    /// <summary>A guest got further on the way in; <see cref="NetEvent.Text"/> is the key of the message to show.</summary>
+    Step,
+    /// <summary>How the data travels, as the key of a text: local network, internet or relay.</summary>
+    Path,
 }
 
 public readonly record struct NetEvent(NetEventKind Kind, int Peer = 0, byte[]? Data = null, string Text = "");

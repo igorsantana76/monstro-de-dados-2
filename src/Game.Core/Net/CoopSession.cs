@@ -29,6 +29,8 @@ public sealed class CoopSession
         public Guest Guest = new("", "", new RunRules(), false);
         /// <summary>Whether the person's phone is answering now.</summary>
         public bool Present = true;
+        /// <summary>On the host, how the data gets to this person: the key of a text, or empty.</summary>
+        public string Path = "";
         internal ulong Device;
         internal int Peer = -1;
         internal double HeardAt;
@@ -59,6 +61,15 @@ public sealed class CoopSession
     public bool IsHost { get; }
     public string Room { get; private set; }
     public CoopStage Stage { get; private set; } = CoopStage.Connecting;
+    /// <summary>While connecting, the key of the text that says what is being done.</summary>
+    public string Step { get; private set; }
+    /// <summary>On a guest, how the data gets to the host: the key of a text, or empty.</summary>
+    public string Path { get; private set; } = "";
+    /// <summary>
+    /// The host's game is out of sight. The run must not stop for the others, so the autopilot plays for the host. A guest needs
+    /// nothing: the host sees that it went silent.
+    /// </summary>
+    public bool Hidden { get; set; }
     /// <summary>Host first. During a run, the order is the order of the players.</summary>
     public List<Member> Members { get; } = [];
     public int Slot { get; private set; }
@@ -84,6 +95,7 @@ public sealed class CoopSession
         (_net, _files, _network, _me, _device) = (net, files, network, me, device);
         _version = files.Fingerprint();
         IsHost = room is null;
+        Step = IsHost ? "opening" : "searching";
         Room = room ?? NewRoom();
         if (IsHost)
         {
@@ -249,7 +261,12 @@ public sealed class CoopSession
                 for (int i = 0; i < Members.Count; i++)
                 {
                     Member m = Members[i];
-                    if (i == Slot) { inputs[i] = TakeInput(move); m.Present = true; continue; }
+                    if (i == Slot)
+                    {
+                        inputs[i] = Hidden ? Wire.Pack(default, away: true) : TakeInput(move);
+                        m.Present = !Hidden;
+                        continue;
+                    }
                     inputs[i] = NextInput(m);
                     used[i] = (byte)m.Used;
                 }
@@ -430,7 +447,7 @@ public sealed class CoopSession
         if (silent > limit && (Stage != CoopStage.Lobby || !_connected))
         {
             if (Stage == CoopStage.Running && Sim is { Outcome: Outcome.Running }) GoSolo();
-            else if (Stage != CoopStage.Running) Close(Stage == CoopStage.Connecting ? "net_unreachable" : "net_hostLeft");
+            else if (Stage != CoopStage.Running) Close(Stage != CoopStage.Connecting ? "net_hostLeft" : Step == "linking" ? "net_unreachable" : "net_noAnswer");
             return;
         }
         // Long silence on an open line means the line is dead even if nobody said so.
@@ -478,6 +495,7 @@ public sealed class CoopSession
             case NetEventKind.Joined:
                 _connected = true;
                 _heardHost = _now;
+                Step = "waitHost";
                 _net.Send(0, Write(Note.Hello, w =>
                 {
                     w.Write(Protocol);
@@ -497,6 +515,11 @@ public sealed class CoopSession
                 _connected = false;
                 _retryAt = _now + 1;
                 break;
+            case NetEventKind.Step: Step = e.Text; break;
+            case NetEventKind.Path when IsHost:
+                if (Members.Find(m => m.Peer == e.Peer) is { } far) far.Path = e.Text;
+                break;
+            case NetEventKind.Path: Path = e.Text; break;
             case NetEventKind.Failed:
                 if (e.Text == "net_taken" && IsHost)
                 {

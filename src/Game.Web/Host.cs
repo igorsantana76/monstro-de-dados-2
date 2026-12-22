@@ -164,6 +164,9 @@ public static partial class Host
     internal static void Frame(double milliseconds) => s_app?.Frame(milliseconds / 1000);
 
     [JSExport]
+    internal static void KeepRoom(double milliseconds) => s_app?.KeepRoom(milliseconds / 1000);
+
+    [JSExport]
     internal static void Pointer(int phase, double x, double y, double milliseconds, int id) =>
         s_app?.Pointer(phase, (float)x, (float)y, milliseconds / 1000, id);
 
