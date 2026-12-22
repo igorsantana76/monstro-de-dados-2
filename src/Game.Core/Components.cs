@@ -1,4 +1,5 @@
 using System.Numerics;
+using Arch.Core;
 
 namespace Game.Core;
 
@@ -11,9 +12,29 @@ public struct PreviousPosition { public Vector2 Value; }
 
 public struct Velocity { public Vector2 Value; }
 
-/// <summary>Seconds left before the entity is removed.</summary>
-public struct Lifetime { public float Seconds; }
+public struct Enemy
+{
+    public int Type;
+    public float Hp, MaxHp, Damage, Speed, Radius;
+    public float Freeze, Slow, Flash, Timer, OrbitCooldown, Age;
+    public Vector2 Charge;
+    public int State;
+    public bool Elite, Miniboss, FacingLeft, Arena;
+}
 
-public struct Mote { public byte Variant; }
+public enum ProjectileKind : byte { Homing, EnemyShot }
 
-public struct Player { public bool FacingLeft; public float WalkTime; }
+public struct Projectile
+{
+    public ProjectileKind Kind;
+    public float Damage, Life;
+}
+
+public enum PickupKind : byte { Xp, Bits, Heal, Magnet, Bomb, Freeze, Turbo, Overclock, Proxy, Stonks }
+
+public struct Pickup
+{
+    public PickupKind Kind;
+    public int Value;
+    public bool Pulled;
+}

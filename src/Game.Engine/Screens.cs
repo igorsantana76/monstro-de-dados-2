@@ -1,0 +1,274 @@
+using Game.Core;
+using Raylib_cs;
+
+namespace Game.Engine;
+
+// Menus, pause, result and the decision cards.
+public sealed partial class GameApp
+{
+    private static readonly Color[] RarityColors =
+        [new(150, 160, 200, 255), new(120, 220, 120, 255), new(90, 180, 255, 255), new(200, 130, 255, 255), new(255, 216, 80, 255)];
+
+    private void Backdrop()
+    {
+        for (int y = 0; y < _view.Height; y += 16)
+            for (int x = 0; x < _view.Width; x += 16)
+                _atlas.Draw(_floor, FloorVariant(x / 16, y / 16), x, y);
+    }
+
+    private void Header(string title)
+    {
+        Backdrop();
+        _font.Center(_content.Text(title), _view.Width / 2, 14, Ui.Gold);
+        _font.Draw($"{_content.Text("chips")} {_profile.Chips}", 8, 28, Ui.Bright);
+    }
+
+    private bool BackButton()
+    {
+        if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return false;
+        Play("tap");
+        _scene = Scene.Title;
+        _confirmReset = false;
+        return true;
+    }
+
+    private void DrawTitle()
+    {
+        Backdrop();
+        int mid = _view.Width / 2, h = _view.Height;
+        Ui.Box(10, 30, _view.Width - 20, 40, Ui.Panel, Ui.Border);
+        _font.Center(_content.Text("title"), mid, 38, Ui.Gold);
+        _font.Center(_content.Text("subtitle"), mid, 52, Ui.Soft);
+        for (int i = 0; i < 3; i++)
+            DrawCentered(_monsters[i][0], (int)(_now * 6 + i) % 4, new(mid - 44 + i * 44, 96));
+        int y = Math.Max(122, h - 196), w = _view.Width - 60;
+        if (_profile.Run is not null)
+        {
+            if (_ui.Button(30, y, w, 26, _content.Text("continue"), Ui.Gold)) { Play("tap"); ContinueRun(); }
+            y += 30;
+        }
+        if (_ui.Button(30, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
+        if (_ui.Button(30, y + 32, w, 24, _content.Text("shop"))) { Play("tap"); _scene = Scene.Shop; }
+        if (_ui.Button(30, y + 60, w, 24, _content.Text("missions"))) { Play("tap"); _scene = Scene.Missions; }
+        if (_ui.Button(30, y + 88, w, 24, _content.Text("options"))) { Play("tap"); _scene = Scene.Options; }
+        _font.Center($"{_content.Text("chips")} {_profile.Chips}", mid, y + 118, Ui.Soft);
+    }
+
+    private void DrawSelect()
+    {
+        Backdrop();
+        int mid = _view.Width / 2;
+        _font.Center(_content.Text("choose"), mid, 8, Ui.Gold);
+        int y = 22;
+        for (int i = 0; i < _content.Monsters.Length; i++, y += 50)
+        {
+            MonsterDef m = _content.Monsters[i];
+            Ui.Box(6, y, _view.Width - 12, 48, Ui.Panel, i == _monster ? Ui.Gold : Ui.Border);
+            DrawCentered(_monsters[i][0], (int)(_now * 6) % 4, new(21, y + 24));
+            _font.Draw(m.Name, 37, y + 4, Ui.Bright);
+            int line = y + 15;
+            foreach (string text in BitmapFont.Wrap(m.Text, _view.Width - 45).Take(3))
+            {
+                _font.Draw(text, 37, line, Ui.Soft);
+                line += 10;
+            }
+            if (_ui.Hit(6, y, _view.Width - 12, 48)) { Play("tap"); _monster = i; }
+        }
+
+        _access = Math.Min(_access, _profile.Unlocked);
+        _font.Center($"{_content.Text("access")} - {_content.Text("sectors", _access)}", mid, y + 2, Ui.Soft);
+        int third = (_view.Width - 20) / 3;
+        for (int level = 1; level <= 3; level++)
+        {
+            bool open = level <= _profile.Unlocked;
+            if (_ui.Button(8 + (level - 1) * (third + 2), y + 13, third, 22, open ? level.ToString() : "-", level == _access ? Ui.Gold : null) && open)
+                _access = level;
+        }
+        y += 39;
+        _font.Center($"{_content.Text("seed")} {_seed}", mid, y + 6, Ui.Soft);
+        if (_ui.Button(8, y + 18, _view.Width - 16, 22, _content.Text("newSeed")))
+        {
+            Play("tap");
+            _seed = (_seed * 7919 + (ulong)(_now * 1000) + 1) % 1_000_000;
+        }
+        y += 44;
+        if (_ui.Button(8, y, _view.Width / 2 - 12, 22, _content.Text("manual"), _idle ? null : Ui.Gold)) _idle = false;
+        if (_ui.Button(_view.Width / 2 + 4, y, _view.Width / 2 - 12, 22, _content.Text("idle"), _idle ? Ui.Gold : null)) _idle = true;
+        if (_ui.Button(64, _view.Height - 28, _view.Width - 72, 24, _content.Text("play"), Ui.Gold)) { Play("tap"); StartRun(); }
+        BackButton();
+    }
+
+    private void DrawShop()
+    {
+        Header("shop");
+        int y = 40, row = Math.Clamp((_view.Height - 72) / _content.Shop.Length, 26, 36);
+        foreach (ShopDef item in _content.Shop)
+        {
+            int owned = _profile.Owned(item.Id);
+            bool full = owned >= item.Costs.Length;
+            bool affordable = !full && _profile.Chips >= item.Costs[owned];
+            Ui.Box(6, y, _view.Width - 12, row - 2, Ui.Panel, affordable ? Ui.Gold : Ui.Border);
+            _font.Draw($"{item.Name} {owned}/{item.Costs.Length}", 10, y + 2, Ui.Bright);
+            _font.Draw(full ? _content.Text("max") : $"{item.Costs[owned]} {_content.Text("chips")}", 10, y + 13, affordable ? Ui.Gold : Ui.Soft);
+            if (row >= 34) _font.Draw(item.Text, 10, y + 23, Ui.Soft);
+            if (_ui.Hit(6, y, _view.Width - 12, row - 2) && _profile.Buy(item))
+            {
+                Play("level");
+                Persist();
+            }
+            y += row;
+        }
+        BackButton();
+    }
+
+    private void DrawMissions()
+    {
+        Header("missions");
+        int y = 40;
+        foreach (MissionDef mission in _content.Missions)
+        {
+            bool done = _profile.Missions.Contains(mission.Id);
+            var lines = BitmapFont.Wrap(mission.Name, _view.Width - 20);
+            int height = lines.Count * 10 + 14;
+            if (y + height > _view.Height - 30) break;
+            Ui.Box(6, y, _view.Width - 12, height - 1, Ui.Panel, done ? Ui.Gold : Ui.Border);
+            int line = y + 2;
+            foreach (string text in lines) { _font.Draw(text, 10, line, Ui.Bright); line += 10; }
+            _font.Draw(done ? _content.Text("done") : $"+{mission.Reward} {_content.Text("chips")}", 10, line, done ? Ui.Gold : Ui.Soft);
+            y += height + 1;
+        }
+        BackButton();
+    }
+
+    private void DrawOptions()
+    {
+        Header("options");
+        int w = _view.Width - 24;
+        string State(bool on) => _content.Text(on ? "on" : "off");
+        if (_ui.Button(12, 60, w, 26, $"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); Play("tap"); }
+        if (_ui.Button(12, 90, w, 26, $"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; Persist(); }
+        if (_ui.Button(12, 120, w, 26, $"{_content.Text("debug")}: {State(_debug)}")) _debug = !_debug;
+        if (_ui.Button(12, 170, w, 26, _content.Text(_confirmReset ? "resetConfirm" : "reset"), _confirmReset ? Color.Red : null))
+        {
+            if (!_confirmReset) _confirmReset = true;
+            else
+            {
+                _confirmReset = false;
+                var fresh = new Profile { Muted = _profile.Muted, HideNumbers = _profile.HideNumbers };
+                (_profile.Chips, _profile.Kills, _profile.Unlocked, _profile.Bought, _profile.Missions, _profile.Run) =
+                    (fresh.Chips, fresh.Kills, fresh.Unlocked, fresh.Bought, fresh.Missions, fresh.Run);
+                Persist();
+            }
+        }
+        BackButton();
+    }
+
+    private void DrawCards(Simulation sim, Decision decision)
+    {
+        if (decision != _shownDecision)
+        {
+            _shownDecision = decision;
+            _decisionOpened = _now;
+            Play("level");
+        }
+        int width = _view.Width - 16;
+        var cards = new List<(Card Card, List<string> Title, List<string> Text, int Height)>();
+        foreach (Card card in decision.Cards)
+        {
+            var title = BitmapFont.Wrap(card.Title, width - 12);
+            var text = card.Text.Length == 0 ? [] : BitmapFont.Wrap(card.Text, width - 12);
+            int extra = card.Rarity >= 0 || card.Kind is CardKind.NewPower ? 1 : 0;
+            cards.Add((card, title, text, Math.Max(30, 10 + (title.Count + text.Count + extra) * 10)));
+        }
+        bool tools = decision.LevelUp && (sim.Rules.CanReroll || sim.Rules.CanSkip || sim.Rules.CanBan);
+        int total = cards.Sum(c => c.Height + 6) + (tools ? 26 : 0);
+        // Stacked in the lower part of the screen, within reach of one thumb.
+        int y = Math.Max(52, _view.Height - total - 30);
+        Ui.Box(8, y - 22, width, 18, Ui.Panel, Ui.Gold);
+        _font.Center(_banning ? _content.Text("banPick") : decision.Title, _view.Width / 2, y - 19, Ui.Gold);
+        // A short guard so a thumb already on the screen does not pick by accident.
+        bool armed = _now - _decisionOpened > 0.35;
+        for (int i = 0; i < cards.Count; i++)
+        {
+            (Card card, List<string> title, List<string> text, int height) = cards[i];
+            Color color = card.Rarity >= 0 ? RarityColors[card.Rarity] : card.Kind == CardKind.NewPower ? Ui.Gold : Ui.Border;
+            Ui.Box(8, y, width, height, Ui.Panel, color);
+            int line = y + 5;
+            foreach (string t in title) { _font.Draw(t, 14, line, Ui.Bright); line += 10; }
+            foreach (string t in text) { _font.Draw(t, 14, line, Ui.Soft); line += 10; }
+            if (card.Kind is CardKind.NewPower) _font.Draw(_content.Text("new"), 14, line, Ui.Gold);
+            else if (card.Rarity >= 0) _font.Draw(_content.Text("r" + card.Rarity), 14, line, color);
+            if (armed && _ui.Hit(8, y, width, height))
+            {
+                Play("tap");
+                if (_banning) { _banning = false; sim.Ban(i); }
+                else
+                {
+                    sim.Choose(i);
+                    if (card.Kind == CardKind.NextSector)
+                    {
+                        _profile.Run = sim.Save();
+                        Persist();
+                    }
+                }
+                return;
+            }
+            y += height + 6;
+        }
+        if (!tools) return;
+        int third = (width - 4) / 3;
+        if (sim.Rules.CanReroll && _ui.Button(8, y, third + 12, 22, $"R ${sim.RerollCost}") && armed) sim.Reroll();
+        if (sim.Rules.CanSkip && _ui.Button(8 + third + 14, y, third - 12, 22, _content.Text("skip")) && armed) sim.Skip();
+        if (sim.Rules.CanBan && _ui.Button(8 + 2 * third + 4, y, third, 22, _content.Text("ban"), _banning ? Color.Red : null) && armed) _banning = !_banning;
+    }
+
+    private void DrawPause()
+    {
+        if (_sim is not { } sim) { _scene = Scene.Title; return; }
+        DrawWorld(sim, 1);
+        int mid = _view.Width / 2, y = 30;
+        Ui.Box(8, y - 8, _view.Width - 16, _view.Height - y - 8, Ui.Panel, Ui.Border);
+        _font.Center(_content.Text("pause"), mid, y, Ui.Gold);
+        y += 18;
+        foreach (PowerSlot slot in sim.Player.Powers)
+            _font.Draw($"{slot.Def.Name} {_content.Text("level")}{slot.Level}", 16, y += 11, Ui.Bright);
+        y += 6;
+        foreach ((ProtocolDef p, int level) in sim.Player.Protocols)
+            _font.Draw($"{p.Name} {_content.Text("level")}{level}", 16, y += 11, Ui.Soft);
+        y += 6;
+        foreach (IGrouping<string, ModuleDef> group in sim.Player.Modules.GroupBy(m => m.Name))
+            if (y < _view.Height - 140) _font.Draw($"{group.Key} x{group.Count()}", 16, y += 11, Ui.Soft);
+
+        int bottom = _view.Height - 122;
+        if (_idle && _ui.Button(24, bottom, _view.Width - 48, 24, _content.Text("style" + sim.Autopilot.Style)))
+            sim.Autopilot.Style = (sim.Autopilot.Style + 1) % 3;
+        if (_ui.Button(24, bottom + 30, _view.Width - 48, 28, _content.Text("resume"), Ui.Gold)) { _scene = Scene.Play; _clock.Reset(); }
+        if (_ui.Button(24, bottom + 64, _view.Width - 48, 24, _content.Text("quit")))
+        {
+            _profile.Run = null;
+            _earned = _profile.Finish(sim, _content);
+            Persist();
+            _scene = Scene.Result;
+        }
+    }
+
+    private void DrawResult()
+    {
+        if (_sim is not { } sim) { _scene = Scene.Title; return; }
+        Backdrop();
+        int mid = _view.Width / 2, y = _view.Height / 6;
+        bool won = sim.Victorious;
+        Ui.Box(8, y - 10, _view.Width - 16, 144, Ui.Panel, won ? Ui.Gold : Ui.Border);
+        _font.Center(_content.Text(won ? "win" : "lose"), mid, y, won ? Ui.Gold : Ui.Bright);
+        DrawCentered(MonsterSprite(sim), (int)(_now * 6) % 4, new(mid, y + 32));
+        _font.Center($"{_content.Text("time")} {Clock(sim.TotalTime)}", mid, y + 56, Ui.Bright);
+        _font.Center($"{_content.Text("kills")} {sim.Player.Kills}", mid, y + 70, Ui.Bright);
+        _font.Center($"{_content.Text("levelLabel")} {sim.Player.Level}", mid, y + 84, Ui.Bright);
+        _font.Center($"{_content.Text("seed")} {sim.Seed}", mid, y + 98, Ui.Soft);
+        _font.Center($"+{_earned} {_content.Text("chips")}", mid, y + 116, Ui.Gold);
+        if (_ui.Button(30, y + 146, _view.Width - 60, 28, _content.Text("again"), Ui.Gold)) StartRun();
+        if (_ui.Button(30, y + 180, _view.Width - 60, 24, _content.Text("menu"))) _scene = Scene.Title;
+    }
+
+    private static string Clock(float seconds) => $"{(int)seconds / 60:00}:{(int)seconds % 60:00}";
+}

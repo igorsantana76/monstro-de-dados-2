@@ -14,12 +14,24 @@ public static partial class Host
 
     public static void Main() { }
 
+    [JSImport("globalThis.gameSave.load")]
+    internal static partial string? LoadSave();
+
+    [JSImport("globalThis.gameSave.store")]
+    internal static partial void StoreSave(string text);
+
+    private sealed class BrowserSaveStore : ISaveStore
+    {
+        public string? Load() => LoadSave();
+        public void Save(string text) => StoreSave(text);
+    }
+
     /// <summary>Opens the canvas at its size in physical pixels.</summary>
     [JSExport]
     internal static void Start(int width, int height, int seed)
     {
         Raylib.InitWindow(width, height, "Game");
-        s_app = new GameApp((ulong)seed);
+        s_app = new GameApp((ulong)seed, new BrowserSaveStore());
     }
 
     [JSExport]
@@ -27,6 +39,10 @@ public static partial class Host
 
     [JSExport]
     internal static void Frame(double milliseconds) => s_app?.Frame(milliseconds / 1000);
+
+    [JSExport]
+    internal static void Pointer(int phase, double x, double y, double milliseconds) =>
+        s_app?.Pointer(phase, (float)x, (float)y, milliseconds / 1000);
 
     [JSExport]
     internal static void StartAudio() => s_app?.StartAudio();

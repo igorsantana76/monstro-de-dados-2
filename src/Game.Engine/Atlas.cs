@@ -38,9 +38,17 @@ public sealed class Atlas : IDisposable
 
     /// <summary>Draws with the top-left corner on a whole virtual pixel.</summary>
     public void Draw(SpriteInfo sprite, int frame, int x, int y, bool flipX = false) =>
+        Draw(sprite, frame, x, y, Color.White, flipX);
+
+    public void Draw(SpriteInfo sprite, int frame, int x, int y, Color tint, bool flipX = false) =>
         Raylib.DrawTextureRec(_texture,
             new Rectangle(sprite.X + frame * sprite.W, sprite.Y, flipX ? -sprite.W : sprite.W, sprite.H),
-            new System.Numerics.Vector2(x, y), Color.White);
+            new System.Numerics.Vector2(x, y), tint);
+
+    /// <summary>Draws part of a sprite, used for the glyphs of the font strip.</summary>
+    public void DrawPart(SpriteInfo sprite, int offsetX, int width, int x, int y, Color tint) =>
+        Raylib.DrawTextureRec(_texture, new Rectangle(sprite.X + offsetX, sprite.Y, width, sprite.H),
+            new System.Numerics.Vector2(x, y), tint);
 
     public void Dispose() => Raylib.UnloadTexture(_texture);
 }

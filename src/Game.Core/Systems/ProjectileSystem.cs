@@ -1,0 +1,65 @@
+using System.Numerics;
+using Arch.Core;
+
+namespace Game.Core.Systems;
+
+public static class ProjectileSystem
+{
+    public static readonly QueryDescription Projectiles = new QueryDescription().WithAll<Position, PreviousPosition, Velocity, Projectile>();
+
+    public static void Run(Simulation sim)
+    {
+        const float dt = Simulation.StepSeconds;
+        Span<int> found = stackalloc int[4];
+        foreach (ref Chunk chunk in sim.World.Query(in Projectiles))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            Span<PreviousPosition> previous = chunk.GetSpan<PreviousPosition>();
+            Span<Velocity> velocities = chunk.GetSpan<Velocity>();
+            Span<Projectile> projectiles = chunk.GetSpan<Projectile>();
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                ref Projectile shot = ref projectiles[i];
+                shot.Life -= dt;
+                if (shot.Kind == ProjectileKind.Homing)
+                {
+                    int nearest = sim.Grid.Nearest(positions[i].Value, 120, default);
+                    if (nearest >= 0)
+                    {
+                        Vector2 want = Vector2.Normalize(sim.Grid[nearest].Position - positions[i].Value + new Vector2(0.01f, 0)) * 130;
+                        velocities[i].Value = Vector2.Lerp(velocities[i].Value, want, 0.12f);
+                    }
+                }
+                previous[i].Value = positions[i].Value;
+                positions[i].Value += velocities[i].Value * dt;
+
+                bool spent = shot.Life <= 0;
+                if (shot.Kind == ProjectileKind.EnemyShot)
+                {
+                    if (Vector2.Distance(positions[i].Value, sim.Player.Position) < PlayerSystem.Radius + 2)
+                    {
+                        DamageSystem.HurtPlayer(sim, shot.Damage);
+                        spent = true;
+                    }
+                }
+                else if (!spent && sim.Grid.Query(positions[i].Value, 3, found) > 0)
+                {
+                    WeaponSystem.Strike(sim, sim.Grid[found[0]].Entity, shot.Damage);
+                    spent = true;
+                }
+                if (spent) sim.Commands.Destroy(chunk.Entity(i));
+            }
+        }
+
+        for (int i = sim.Strikes.Count - 1; i >= 0; i--)
+        {
+            Zone strike = sim.Strikes[i];
+            strike.Life -= dt;
+            sim.Strikes[i] = strike;
+            if (strike.Life > 0) continue;
+            sim.Effect(EffectKind.Blast, strike.Position, strike.Position, strike.Radius, 0.25f);
+            if (Vector2.Distance(strike.Position, sim.Player.Position) < strike.Radius) DamageSystem.HurtPlayer(sim, strike.Damage);
+            sim.Strikes.RemoveAt(i);
+        }
+    }
+}

@@ -1,0 +1,8 @@
+[
+ {"id": "fire_arc", "name": "Arco de Fogo", "text": "Corta à frente com fogo.", "behavior": "arc", "damage": 16, "damagePerLevel": 4, "cooldown": 0.95, "range": 42, "count": 1, "countEvery": 0},
+ {"id": "chain", "name": "Raio em Cadeia", "text": "Salta entre inimigos.", "behavior": "chain", "damage": 16, "damagePerLevel": 3, "cooldown": 0.95, "range": 95, "count": 3, "countEvery": 3},
+ {"id": "ice_orbit", "name": "Orbes de Gelo", "text": "Giram ao redor e atrasam.", "behavior": "orbit", "damage": 11, "damagePerLevel": 2.2, "cooldown": 0.4, "range": 30, "count": 4, "countEvery": 3},
+ {"id": "homing", "name": "Pacote Teleguiado", "text": "Persegue o inimigo próximo.", "behavior": "homing", "damage": 12, "damagePerLevel": 3.5, "cooldown": 1.2, "range": 140, "count": 1, "countEvery": 3},
+ {"id": "glitch_zone", "name": "Zona de Glitch", "text": "Área que fere quem pisa.", "behavior": "zone", "damage": 5, "damagePerLevel": 1.6, "cooldown": 3.2, "range": 24, "count": 1, "countEvery": 4},
+ {"id": "beam", "name": "Feixe Perfurante", "text": "Atravessa uma linha inteira.", "behavior": "beam", "damage": 18, "damagePerLevel": 5, "cooldown": 2.2, "range": 150, "count": 1, "countEvery": 5}
+]

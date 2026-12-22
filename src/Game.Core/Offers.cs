@@ -1,0 +1,296 @@
+using Game.Core.Systems;
+
+namespace Game.Core;
+
+/// <summary>Builds the decision cards and applies the chosen one. A card never offers something unusable.</summary>
+public static class Offers
+{
+    private static readonly float[] RarityScale = [1f, 1.2f, 1.4f, 1.6f, 2f];
+    private static readonly string[] TowerStats = ["damage", "attackSpeed", "area", "moveSpeed", "maxHp", "crit", "armor", "luck", "pickup"];
+    private static readonly float[] TowerValues = [0.08f, 0.08f, 0.1f, 0.06f, 20, 0.07f, 0.1f, 0.1f, 0.3f];
+
+    private static int Rarity(Simulation sim, int max = 4)
+    {
+        float roll = sim.Rng.NextFloat() / (1 + sim.Stats["luck"]);
+        int rarity = roll < 0.015f ? 4 : roll < 0.075f ? 3 : roll < 0.2f ? 2 : roll < 0.45f ? 1 : 0;
+        return Math.Min(rarity, max);
+    }
+
+    private static void Shuffle<T>(Simulation sim, List<T> list, int take)
+    {
+        for (int i = 0; i < Math.Min(take, list.Count); i++)
+        {
+            int j = sim.Rng.Range(i, list.Count);
+            (list[i], list[j]) = (list[j], list[i]);
+        }
+    }
+
+    public static Decision LevelUp(Simulation sim)
+    {
+        Content c = sim.Content;
+        PlayerState p = sim.Player;
+        var pool = new List<Card>();
+        foreach (PowerSlot slot in p.Powers)
+            if (slot.Level < MaxPowerLevel(sim) && !sim.Banned.Contains(slot.Def.Id))
+                pool.Add(new Card(CardKind.PowerUp, slot.Def.Name, slot.Def.Text, 0, slot.Def.Id));
+        if (p.Powers.Count < sim.Balance.PowerSlots + sim.Rules.ExtraPowerSlots)
+            foreach (PowerDef def in c.Powers)
+                if (p.Powers.All(s => s.Def != def) && !sim.Banned.Contains(def.Id))
+                    pool.Add(new Card(CardKind.NewPower, def.Name, def.Text, -1, def.Id));
+        foreach (ProtocolDef def in c.Protocols)
+        {
+            bool owned = p.Protocols.TryGetValue(def, out int level);
+            if (!sim.Banned.Contains(def.Id) &&
+                (owned ? level < sim.Balance.MaxProtocolLevel : p.Protocols.Count < sim.Balance.ProtocolSlots + sim.Rules.ExtraProtocolSlots))
+                pool.Add(new Card(CardKind.Protocol, def.Name, def.Text, 0, def.Id));
+        }
+        Shuffle(sim, pool, 3);
+        var cards = pool.Take(3).ToList();
+        for (int i = 0; i < cards.Count; i++)
+        {
+            Card card = cards[i];
+            if (card.Kind == CardKind.NewPower) continue;
+            int rarity = Rarity(sim);
+            if (card.Kind == CardKind.PowerUp)
+            {
+                int level = p.Powers.First(s => s.Def.Id == card.Id).Level;
+                int gain = rarity >= 3 ? 2 : 1;
+                cards[i] = card with { Rarity = rarity, Value = gain, Text = $"{c.Text("level")} {level} > {Math.Min(level + gain, MaxPowerLevel(sim))}" };
+            }
+            else
+            {
+                ProtocolDef def = c.Protocols.First(d => d.Id == card.Id);
+                float levels = RarityScale[rarity];
+                float shown = def.Value * levels;
+                cards[i] = card with { Rarity = rarity, Value = levels, Text = def.Text.Replace("{0}", Format(def.Stat, shown)) };
+            }
+        }
+        if (cards.Count < 3) cards.Add(new Card(CardKind.Heal, c.Text("heal"), c.Text("healText")));
+        if (cards.Count < 3) cards.Add(new Card(CardKind.Bits, c.Text("bitsCard"), c.Text("bitsText")));
+        return new Decision(c.Text("levelUp", p.Level), [.. cards], LevelUp: true);
+    }
+
+    private static string Format(string stat, float value) =>
+        ((int)MathF.Round(stat is "maxHp" or "shield" or "thorns" ? value : value * 100)).ToString();
+
+    /// <summary>Branches 0 and 1 are offered at level 10, branches 2 and 3 at level 20.</summary>
+    public static Decision Evolution(Simulation sim)
+    {
+        int first = sim.Player.Stage * 2;
+        Card[] cards = [.. new[] { first, first + 1 }.Select(index =>
+            new Card(CardKind.Evolve, sim.Monster.Branches[index].Name, sim.Monster.Branches[index].Text, -1, index.ToString()))];
+        return new Decision(sim.Content.Text("evolve"), cards);
+    }
+
+    public static Decision Upload(Simulation sim, Structure source)
+    {
+        var picks = Enumerable.Range(0, TowerStats.Length).ToList();
+        Shuffle(sim, picks, 3);
+        Card[] cards = picks.Take(3).Select(i =>
+        {
+            int rarity = Rarity(sim);
+            float value = TowerValues[i] * RarityScale[rarity];
+            return new Card(CardKind.Stat, sim.Content.Text("r" + rarity), sim.Content.Text("st_" + TowerStats[i], Format(TowerStats[i], value)),
+                rarity, TowerStats[i], value);
+        }).ToArray();
+        return new Decision(sim.Content.Text("upload"), cards, source);
+    }
+
+    private static Card ModuleCard(Simulation sim, List<int> taken)
+    {
+        float roll = sim.Rng.NextFloat() / (1 + sim.Stats["luck"]);
+        int rarity = roll < 0.03f ? 3 : roll < 0.11f ? 2 : roll < 0.3f ? 1 : 0;
+        var pool = new List<int>();
+        ModuleDef[] modules = sim.Content.Modules;
+        for (int i = 0; i < modules.Length; i++)
+            if (modules[i].Rarity == rarity && !taken.Contains(i) && (modules[i].Stat != "revive" || sim.Stats["revive"] == 0)) pool.Add(i);
+        if (pool.Count == 0)
+            for (int i = 0; i < modules.Length; i++)
+                if (modules[i].Rarity == 0 && !taken.Contains(i)) pool.Add(i);
+        int pick = pool[sim.Rng.Range(0, pool.Count)];
+        taken.Add(pick);
+        return new Card(CardKind.Module, modules[pick].Name, modules[pick].Text, modules[pick].Rarity, modules[pick].Id);
+    }
+
+    public static Decision Download(Simulation sim, Structure source)
+    {
+        var taken = new List<int>();
+        return new Decision(sim.Content.Text("download"), [ModuleCard(sim, taken), ModuleCard(sim, taken), ModuleCard(sim, taken)], source);
+    }
+
+    /// <summary>A module for free, for example after a miniboss.</summary>
+    public static void FreeModule(Simulation sim)
+    {
+        if (sim.Decision is null) sim.Decision = new Decision(sim.Content.Text("zipGot"), [ModuleCard(sim, [])]);
+    }
+
+    private static int MiningBits(Simulation sim) => 20 + ZipPrice(sim) / 4;
+
+    public static int ZipPrice(Simulation sim) =>
+        sim.Balance.ZipPrices[Math.Min(sim.Player.ZipsOpened, sim.Balance.ZipPrices.Length - 1)];
+
+    public static Decision Mining(Simulation sim, Structure source) => new(sim.Content.Text("mining"),
+    [
+        new Card(CardKind.Mine, sim.Content.Text("mine"), sim.Content.Text("mineText", MiningBits(sim))),
+        new Card(CardKind.Leave, sim.Content.Text("leave"), ""),
+    ], source);
+
+    public static Decision? Zip(Simulation sim, Structure source)
+    {
+        var cards = new List<Card>();
+        if (sim.Player.Bits >= ZipPrice(sim))
+            cards.Add(new Card(CardKind.OpenZip, sim.Content.Text("open", ZipPrice(sim)), sim.Content.Text("openText")));
+        else
+        {
+            source.Declined = true;
+            sim.Effect(EffectKind.Number, source.Position, source.Position, 0, 1f, ZipPrice(sim));
+            return null;
+        }
+        cards.Add(new Card(CardKind.Leave, sim.Content.Text("leave"), ""));
+        return new Decision(sim.Content.Text("zip"), [.. cards], source);
+    }
+
+    public static Decision Portal(Simulation sim, Structure source) => new(sim.Content.Text("portal"),
+    [
+        new Card(CardKind.CallBoss, sim.Content.Text("call"), sim.Content.Text("callText")),
+        new Card(CardKind.Leave, sim.Content.Text("leave"), ""),
+    ], source);
+
+    public static void Apply(Simulation sim, Decision decision, Card card)
+    {
+        PlayerState p = sim.Player;
+        Content c = sim.Content;
+        Structure? source = decision.Source;
+        if (source is not null)
+        {
+            if (card.Kind == CardKind.Leave) source.Declined = true;
+            else if (card.Kind == CardKind.Copy) source.Used = ++source.Uses >= 3;
+            else source.Used = true;
+            if (card.Kind == CardKind.Copy) source.Declined = true;
+        }
+        switch (card.Kind)
+        {
+            case CardKind.NewPower: p.Powers.Add(new PowerSlot { Def = c.Powers.First(d => d.Id == card.Id) }); break;
+            case CardKind.PowerUp:
+                PowerSlot slot = p.Powers.First(s => s.Def.Id == card.Id);
+                slot.Level = Math.Min(MaxPowerLevel(sim), slot.Level + (int)card.Value);
+                break;
+            case CardKind.Protocol:
+                ProtocolDef protocol = c.Protocols.First(d => d.Id == card.Id);
+                p.Protocols.TryGetValue(protocol, out int level);
+                // Rarity raises the value of this one level through the tower bonus list.
+                p.Protocols[protocol] = level + 1;
+                sim.Bonus.Add(protocol.Stat, protocol.Value * (card.Value - 1));
+                break;
+            case CardKind.Heal: p.Hp = MathF.Min(sim.MaxHp, p.Hp + 40); break;
+            case CardKind.Bits: p.Bits += 25; break;
+            case CardKind.Evolve:
+                if (p.Stage == 0) p.First = int.Parse(card.Id);
+                else p.Second = int.Parse(card.Id);
+                p.Stage++;
+                p.Invulnerable = 2;
+                break;
+            case CardKind.Stat: sim.Bonus.Add(card.Id, card.Value); break;
+            case CardKind.Module: p.Modules.Add(c.Modules.First(m => m.Id == card.Id)); break;
+            case CardKind.Mine:
+                p.Bits += MiningBits(sim);
+                sim.Bonus.Add("corruption", 0.05f);
+                break;
+            case CardKind.OpenZip:
+                p.Bits -= ZipPrice(sim);
+                p.ZipsOpened++;
+                sim.Decision = new Decision(c.Text("zipGot"), [ModuleCard(sim, [])]);
+                break;
+            case CardKind.CallBoss: SpawnSystem.CallBoss(sim, source!.Position); break;
+            case CardKind.NextSector: sim.LoadSector(sim.Sector + 1); break;
+            case CardKind.LeaveWin: sim.Outcome = Outcome.Won; break;
+            case CardKind.Stay: sim.FormatStart = sim.Time; sim.Messages.Add("format"); break;
+            case CardKind.Pirate:
+                sim.Pirated++;
+                SpawnSystem.SpawnNear(sim, c.EnemyIndex("tank"), miniboss: true);
+                sim.Messages.Add("miniboss");
+                break;
+            case CardKind.Quarantine: StartArena(sim, source!.Position); break;
+            case CardKind.Copy:
+                p.Bits -= ZipPrice(sim);
+                p.Modules.Remove(p.Modules.First(m => m.Id == card.Id.Split('|')[1]));
+                p.Modules.Add(c.Modules.First(m => m.Id == card.Id.Split('|')[0]));
+                break;
+            case CardKind.Buy:
+                p.Bits -= (int)card.Value;
+                p.Modules.Add(c.Modules.First(m => m.Id == card.Id));
+                break;
+        }
+        sim.RecomputeStats();
+    }
+
+    public static int MaxPowerLevel(Simulation sim) => sim.Balance.MaxPowerLevel + (int)sim.Stats["maxLevel"];
+
+    private static Card Leave(Simulation sim) => new(CardKind.Leave, sim.Content.Text("leave"), "");
+
+    public static Decision BossDown(Simulation sim)
+    {
+        Content c = sim.Content;
+        Card first = sim.Sector < sim.AccessLevel - 1
+            ? new Card(CardKind.NextSector, c.Text("nextSector"), c.Text("nextSectorText"))
+            : new Card(CardKind.LeaveWin, c.Text("leaveWin"), c.Text("leaveWinText"));
+        return new Decision(c.Text("bossDown"), [first, new Card(CardKind.Stay, c.Text("stay"), c.Text("stayText"))]);
+    }
+
+    public static Decision Pirate(Simulation sim, Structure source) => new(sim.Content.Text("pirate"),
+        [new Card(CardKind.Pirate, sim.Content.Text("pirateDo"), sim.Content.Text("pirateText")), Leave(sim)], source);
+
+    public static Decision Quarantine(Simulation sim, Structure source) => new(sim.Content.Text("quarantine"),
+        [new Card(CardKind.Quarantine, sim.Content.Text("quarantineDo"), sim.Content.Text("quarantineText")), Leave(sim)], source);
+
+    private static void StartArena(Simulation sim, System.Numerics.Vector2 center)
+    {
+        const int count = 8;
+        sim.ArenaCenter = center;
+        sim.ArenaLeft = count;
+        for (int i = 0; i < count; i++)
+        {
+            float a = i * MathF.Tau / count;
+            Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex("chaser"));
+            e.Hp = e.MaxHp = e.MaxHp * 7;
+            e.Arena = true;
+            Spawning.At(sim, center + new System.Numerics.Vector2(MathF.Cos(a), MathF.Sin(a)) * 80, e);
+        }
+        sim.Commands.Playback(sim.World);
+    }
+
+    /// <summary>Duplicates one module and eats another of the same rarity, for the price of a Zip.</summary>
+    public static Decision? Copier(Simulation sim, Structure source)
+    {
+        var cards = new List<Card>();
+        if (sim.Player.Bits >= ZipPrice(sim))
+            foreach (var rarity in sim.Player.Modules.GroupBy(m => m.Rarity))
+            {
+                ModuleDef[] owned = [.. rarity.Where(m => m.Stat != "revive").Distinct()];
+                if (owned.Length < 2 || cards.Count >= 2) continue;
+                int i = sim.Rng.Range(0, owned.Length);
+                ModuleDef copy = owned[i], lost = owned[(i + 1) % owned.Length];
+                cards.Add(new Card(CardKind.Copy, sim.Content.Text("copy", copy.Name), sim.Content.Text("copyText", lost.Name),
+                    copy.Rarity, copy.Id + "|" + lost.Id));
+            }
+        if (cards.Count == 0) { source.Declined = true; return null; }
+        cards.Add(Leave(sim));
+        return new Decision($"{sim.Content.Text("copier")} - {sim.Content.Text("price", ZipPrice(sim))}", [.. cards], source);
+    }
+
+    public static Decision? Contact(Simulation sim, Structure source)
+    {
+        var taken = new List<int>();
+        var cards = new List<Card>();
+        for (int i = 0; i < 3; i++)
+        {
+            Card module = ModuleCard(sim, taken);
+            int price = (int)(ZipPrice(sim) * (1 + 0.6f * module.Rarity) * (1 + 0.25f * sim.Sector));
+            if (sim.Player.Bits >= price)
+                cards.Add(module with { Kind = CardKind.Buy, Value = price, Text = $"{module.Text} ({sim.Content.Text("price", price)})" });
+        }
+        if (cards.Count == 0) { source.Declined = true; return null; }
+        cards.Add(Leave(sim));
+        return new Decision(sim.Content.Text("contact"), [.. cards], source);
+    }
+}

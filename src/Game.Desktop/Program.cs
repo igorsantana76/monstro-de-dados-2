@@ -13,8 +13,14 @@ Raylib.SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.VSyncHint);
 Raylib.InitWindow(int.Parse(size[0], CultureInfo.InvariantCulture), int.Parse(size[1], CultureInfo.InvariantCulture), "Game");
 Raylib.SetTargetFPS(Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor()));
 
-using (var app = new GameApp(seed: 1))
+using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirectory, "save.json"))))
 {
+    // Automated checks: --run 0|1|2 starts a run in Idle mode, --ahead N simulates N seconds first.
+    if (Option("--run", "") is { Length: > 0 } monster)
+    {
+        app.AutoStart(int.Parse(monster, CultureInfo.InvariantCulture), idle: true);
+        app.FastForward(float.Parse(Option("--ahead", "0"), CultureInfo.InvariantCulture));
+    }
     app.StartAudio();
     bool focused = true;
     for (int frame = 1; !Raylib.WindowShouldClose(); frame++)

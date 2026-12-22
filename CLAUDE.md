@@ -1,7 +1,7 @@
 # Digital-monster survivors game
 
 C# on .NET 10, raylib-cs for window/GPU/input/audio, Arch for ECS, our own engine. Desktop for
-development, mobile browser (WebAssembly) for release. Full plan: `docs/PLAN.md`. Decisions: `docs/DECISIONS.md`.
+development, mobile browser (WebAssembly) for release. Full plan: `docs/PLAN.md`, extended by the approved design in decision 7 of `docs/DECISIONS.md`. Decisions: `docs/DECISIONS.md`.
 
 ## Commands
 

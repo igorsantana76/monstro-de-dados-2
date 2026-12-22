@@ -1,0 +1,49 @@
+{
+ "playerSpeed": 62,
+ "pickupRadius": 26,
+ "dashSpeed": 230,
+ "dashSeconds": 0.16,
+ "dashCooldown": 2.5,
+ "powerSlots": 2,
+ "protocolSlots": 2,
+ "maxPowerLevel": 40,
+ "maxProtocolLevel": 99,
+ "enemyCap": 220,
+ "hpPerMinute": 0.14,
+ "damagePerMinute": 0.04,
+ "xpBase": 4,
+ "xpStep": 3,
+ "zipPrices": [
+  30,
+  72,
+  120,
+  180,
+  256,
+  320,
+  390,
+  450,
+  510,
+  569,
+  952
+ ],
+ "spawnStart": 0.8,
+ "spawnEnd": 6.5,
+ "minibossTimes": [
+  180,
+  480
+ ],
+ "hordeTimes": [
+  240,
+  420
+ ],
+ "sectorSeconds": [
+  600,
+  540,
+  480
+ ],
+ "bossScale": [
+  1,
+  2.5,
+  5
+ ]
+}

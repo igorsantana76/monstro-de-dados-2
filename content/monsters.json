@@ -1,0 +1,20 @@
+[
+ {"id":"brasito","name":"Brasito","text":"Arco de fogo. Mais dano a cada nível, menos vida.","power":"fire_arc","maxHp":90,"passiveStat":"damage","passivePerLevel":0.015,
+  "branches":[
+   {"name":"Brasadon","text":"Arco duplo: ataca para os dois lados.","stat":"count","value":1,"stat2":"maxHp","value2":20},
+   {"name":"Cometix","text":"Arco enorme e veloz.","stat":"area","value":0.4,"stat2":"moveSpeed","value2":0.1},
+   {"name":"Vulkaron","text":"Muito mais dano.","stat":"damage","value":0.6,"stat2":"maxHp","value2":30},
+   {"name":"Solarix","text":"Ataca bem mais rápido.","stat":"attackSpeed","value":0.45,"stat2":"area","value2":0.2}]},
+ {"id":"voltik","name":"Voltik","text":"Raio em cadeia. Fica mais veloz e a velocidade vira dano.","power":"chain","maxHp":90,"passiveStat":"moveSpeed","passivePerLevel":0.007,
+  "branches":[
+   {"name":"Teslon","text":"A cadeia salta em mais inimigos.","stat":"count","value":2,"stat2":"damage","value2":0.1},
+   {"name":"Raiopé","text":"Muito mais veloz.","stat":"moveSpeed","value":0.2,"stat2":"damage","value2":0.15},
+   {"name":"Tempestrix","text":"Raios o tempo todo.","stat":"attackSpeed","value":0.5,"stat2":"area","value2":0.15},
+   {"name":"Fulgurão","text":"Golpes críticos.","stat":"crit","value":0.35,"stat2":"damage","value2":0.25}]},
+ {"id":"nevi","name":"Nevi","text":"Orbes de gelo. Muita vida para aguentar o enxame.","power":"ice_orbit","maxHp":120,"passiveStat":"maxHp","passivePerLevel":3,
+  "branches":[
+   {"name":"Glaciur","text":"Mais um orbe e armadura.","stat":"count","value":2,"stat2":"armor","value2":0.2},
+   {"name":"Nevasca","text":"Orbes giram mais longe.","stat":"area","value":0.45,"stat2":"regen","value2":1},
+   {"name":"Icebergon","text":"Uma muralha de gelo.","stat":"maxHp","value":80,"stat2":"armor","value2":0.3},
+   {"name":"Zerion","text":"Frio que corta: muito dano.","stat":"damage","value":0.55,"stat2":"attackSpeed","value2":0.2}]}
+]

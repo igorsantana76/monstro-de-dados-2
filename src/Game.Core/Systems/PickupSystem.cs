@@ -1,0 +1,66 @@
+using System.Numerics;
+using Arch.Core;
+
+namespace Game.Core.Systems;
+
+public static class PickupSystem
+{
+    public static readonly QueryDescription Pickups = new QueryDescription().WithAll<Position, PreviousPosition, Pickup>();
+
+    public static void Run(Simulation sim)
+    {
+        const float dt = Simulation.StepSeconds;
+        PlayerState p = sim.Player;
+        float radius = sim.Balance.PickupRadius * (1 + sim.Stats["pickup"]);
+        bool bomb = false, magnet = false;
+        foreach (ref Chunk chunk in sim.World.Query(in Pickups))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            Span<PreviousPosition> previous = chunk.GetSpan<PreviousPosition>();
+            Span<Pickup> pickups = chunk.GetSpan<Pickup>();
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                ref Pickup item = ref pickups[i];
+                previous[i].Value = positions[i].Value;
+                Vector2 to = p.Position - positions[i].Value;
+                float distance = to.Length();
+                if (distance < radius) item.Pulled = true;
+                if (item.Pulled && distance > 0.01f) positions[i].Value += to / distance * MathF.Min(distance, 180 * dt);
+                if (distance > 8) continue;
+
+                switch (item.Kind)
+                {
+                    case PickupKind.Xp: p.Xp += LevelSystem.Gain(sim, item.Value); break;
+                    case PickupKind.Bits: p.Bits += (int)MathF.Round(item.Value * (1 + sim.Stats["bits"]) * (p.Stonks > 0 ? 2 : 1)); break;
+                    case PickupKind.Overclock: p.Overclock = 15; sim.Messages.Add("overclockMsg"); break;
+                    case PickupKind.Proxy: p.Proxy = 10; sim.Messages.Add("proxyMsg"); break;
+                    case PickupKind.Stonks: p.Stonks = 20; sim.Messages.Add("stonksMsg"); break;
+                    case PickupKind.Heal: p.Hp = MathF.Min(sim.MaxHp, p.Hp + item.Value); break;
+                    case PickupKind.Magnet: magnet = true; sim.Messages.Add("magnetMsg"); break;
+                    case PickupKind.Bomb: bomb = true; sim.Messages.Add("bombMsg"); break;
+                    case PickupKind.Freeze: sim.FreezeAll = 6; sim.Messages.Add("frozenMsg"); break;
+                    case PickupKind.Turbo: p.Turbo = 12; sim.Messages.Add("turboMsg"); break;
+                }
+                sim.Commands.Destroy(chunk.Entity(i));
+            }
+        }
+        if (magnet) PullAll(sim);
+        if (bomb)
+        {
+            sim.Effect(EffectKind.Blast, p.Position, p.Position, 120, 0.4f);
+            for (int i = 0; i < sim.Grid.Count; i++)
+                if (sim.World.IsAlive(sim.Grid[i].Entity) && Vector2.Distance(sim.Grid[i].Position, p.Position) < 140)
+                    sim.Hits.Add(new Hit(sim.Grid[i].Entity, 120 * sim.Stats.Damage, false, false));
+        }
+    }
+
+    public static void PullAll(Simulation sim)
+    {
+        foreach (ref Chunk chunk in sim.World.Query(in Pickups))
+        {
+            Span<Pickup> pickups = chunk.GetSpan<Pickup>();
+            for (int i = 0; i < chunk.Count; i++)
+                if (pickups[i].Kind == PickupKind.Xp) pickups[i].Pulled = true;
+        }
+    }
+}

@@ -23,8 +23,8 @@ public sealed class DebugStats
 
         long allocated = GC.GetAllocatedBytesForCurrentThread();
         long perFrame = (allocated - _lastAllocated) / _frames;
-        Line1 = $"FPS {_frames / elapsed:0}  CPU {_cpu / _frames * 1000:0.0}ms  MAX {_worst * 1000:0}ms";
-        Line2 = $"ENT {entities}  ALLOC {perFrame}B  {view.Width}x{view.Height} @{view.Scale}";
+        Line1 = $"FPS {_frames / elapsed:0} CPU {_cpu / _frames * 1000:0.0}MS MAX {_worst * 1000:0}";
+        Line2 = $"ENT {entities} ALLOC {perFrame}B {view.Width}x{view.Height}";
         // Measured after building the text, so the overlay does not report itself.
         _lastAllocated = GC.GetAllocatedBytesForCurrentThread();
         _windowStart = now;

@@ -1,0 +1,11 @@
+[
+ {"id":"slot_power","name":"Slot de Poder","text":"+1 poder na partida","costs":[120,350],"stat":"","value":0},
+ {"id":"slot_protocol","name":"Slot de Protocolo","text":"+1 protocolo na partida","costs":[120,350],"stat":"","value":0},
+ {"id":"reroll","name":"Recarregar","text":"Troca as cartas por Bits","costs":[80],"stat":"","value":0},
+ {"id":"skip","name":"Pular","text":"Pula as cartas e ganha Bits","costs":[50],"stat":"","value":0},
+ {"id":"ban","name":"Excluir","text":"Tira uma carta da partida","costs":[100],"stat":"","value":0},
+ {"id":"perm_damage","name":"Força","text":"+5% de dano","costs":[40,80,140,220,320],"stat":"damage","value":0.05},
+ {"id":"perm_hp","name":"Vitalidade","text":"+10 de vida","costs":[40,80,140,220,320],"stat":"maxHp","value":10},
+ {"id":"perm_speed","name":"Agilidade","text":"+3% de velocidade","costs":[50,100,180],"stat":"moveSpeed","value":0.03},
+ {"id":"perm_luck","name":"Fortuna","text":"+6% de sorte","costs":[50,100,180],"stat":"luck","value":0.06}
+]

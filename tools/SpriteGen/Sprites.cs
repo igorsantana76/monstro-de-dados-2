@@ -3,57 +3,8 @@ namespace SpriteGen;
 /// <summary>Placeholder art, drawn in code. Ramps run dark to light and shift hue as they go.</summary>
 internal static class Sprites
 {
-    private static readonly uint[] Hide = [0x2A1840FF, 0x40245CFF, 0x5C3478FF, 0x7E4C94FF, 0xA66CACFF];
-    private static readonly uint[] Belly = [0x8C4C5CFF, 0xC07868FF, 0xE8A880FF, 0xFAD0A0FF];
-    private static readonly uint[] Ember = [0x9C2438FF, 0xD84030FF, 0xF87830FF, 0xFFB840FF, 0xFFF098FF];
     private const uint Dark = 0x140C24FF, DarkLit = 0x34204CFF;
 
-    /// <summary>A round, plum-coloured creature with an ember crest and tail.</summary>
-    public static Canvas Monster(int frame)
-    {
-        var c = new Canvas(24, 24);
-        int bob = frame % 2;                        // body dips on every other frame
-        float step = frame == 1 ? 1.5f : frame == 3 ? -1.5f : 0;
-        float flick = frame % 2 == 0 ? 0 : 0.8f;
-
-        c.Ball(4.5f, 14 + bob - flick, 2.6f, 2.8f, Ember);         // tail flame
-        c.Ball(3.6f, 11 + bob - flick, 1.4f, 2.2f, Ember);
-        c.Ball(9 + step, 20.4f - MathF.Max(0, step), 2.6f, 2, Hide);
-        c.Ball(15.5f - step, 20.4f - MathF.Max(0, -step), 2.6f, 2, Hide);
-        c.Ball(8.6f, 5.4f + bob - flick, 1.6f, 3, Ember);          // crest
-        c.Ball(12.4f, 4.2f + bob - flick, 1.8f, 3.4f, Ember);
-        c.Ball(16.2f, 5.6f + bob - flick, 1.5f, 2.8f, Ember);
-        c.Ball(12.4f, 13 + bob, 7.6f, 7, Hide);
-        c.Ball(13.6f, 16.6f + bob, 4.4f, 3, Belly);
-        c.Outline(Dark, DarkLit);
-        foreach (int x in new[] { 11, 16 })                         // eyes look right
-        {
-            c.Fill(x, 10 + bob, 2, 4, Dark);
-            c[x, 10 + bob] = 0xFFF8E0FF;
-            c[x + 1, 13 + bob] = 0xF87830FF;
-        }
-        return c;
-    }
-
-    /// <summary>An 8x8 data shard that narrows on its second frame.</summary>
-    public static Canvas Mote(int frame, uint[] ramp)
-    {
-        var c = new Canvas(8, 8);
-        int half = frame == 0 ? 2 : 1;
-        for (int y = 1; y <= 6; y++)
-            for (int x = 4 - half; x < 4 + half; x++)
-            {
-                float dx = MathF.Abs(x + 0.5f - 4) / half, dy = MathF.Abs(y + 0.5f - 4) / 3;
-                if (dx + dy > 1.25f) continue;
-                int tone = (x < 4 ? 2 : 0) + (y < 4 ? 1 : 0);
-                c[x, y] = ramp[tone];
-            }
-        return c;
-    }
-
-    public static readonly uint[] Cyan = [0x1C5878FF, 0x2C90A8FF, 0x58D0D0FF, 0xC8FFF0FF];
-    public static readonly uint[] Violet = [0x5C2C88FF, 0x8848C0FF, 0xC080E8FF, 0xF4D0FFFF];
-    public static readonly uint[] Lime = [0x24683CFF, 0x4CA040FF, 0xA0D850FF, 0xF0FFA8FF];
 
     /// <summary>A dark circuit-board tile; variants add traces and a chip.</summary>
     public static Canvas Floor(int variant)

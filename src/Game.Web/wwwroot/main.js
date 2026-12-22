@@ -18,6 +18,13 @@ function physicalSize() {
     return [Math.max(1, Math.round(canvas.clientWidth * ratio)), Math.max(1, Math.round(canvas.clientHeight * ratio))];
 }
 
+// Storage may be blocked (private mode, sandboxed frame); the game then runs without saving.
+const saveKey = 'monstros-de-dados';
+globalThis.gameSave = {
+    load: () => { try { return localStorage.getItem(saveKey); } catch { return null; } },
+    store: text => { try { localStorage.setItem(saveKey, text); } catch { /* not saved */ } },
+};
+
 async function start() {
     const { getAssemblyExports, getConfig, runMain, Module } = await dotnet
         .withModuleConfig({
@@ -41,6 +48,30 @@ async function start() {
     };
     addEventListener('pointerup', unlock, true);
     addEventListener('keydown', unlock, true);
+
+    // Our own pointer events: one finger steers, others are ignored.
+    let finger = null;
+    const send = (phase, event) => {
+        const bounds = canvas.getBoundingClientRect();
+        const ratio = window.devicePixelRatio || 1;
+        host.Pointer(phase, (event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio, event.timeStamp);
+    };
+    canvas.addEventListener('pointerdown', event => {
+        if (finger !== null || event.button > 0) return;
+        finger = event.pointerId;
+        canvas.setPointerCapture(finger);
+        send(0, event);
+    });
+    canvas.addEventListener('pointermove', event => { if (event.pointerId === finger) send(1, event); });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        canvas.addEventListener(type, event => {
+            if (event.pointerId !== finger) return;
+            finger = null;
+            send(2, event);
+        });
+    }
+    // The game must know it uses these events before the first touch.
+    host.Pointer(2, 0, 0, 0);
 
     addEventListener('contextmenu', event => event.preventDefault());
     addEventListener('blur', () => host.ClearInput());

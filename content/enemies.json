@@ -1,0 +1,10 @@
+[
+ {"id": "chaser", "name": "Perseguidor", "sprite": "e_chaser", "hp": 12, "speed": 27, "damage": 6, "xp": 1, "radius": 6, "behavior": "chase", "from": 0, "weight": 10},
+ {"id": "swarm", "name": "Enxame", "sprite": "e_swarm", "hp": 6, "speed": 44, "damage": 4, "xp": 1, "radius": 4, "behavior": "chase", "from": 60, "weight": 7},
+ {"id": "exploder", "name": "Explosivo", "sprite": "e_exploder", "hp": 12, "speed": 36, "damage": 14, "xp": 2, "radius": 6, "behavior": "explode", "from": 120, "weight": 3},
+ {"id": "splitter", "name": "Divisor", "sprite": "e_splitter", "hp": 30, "speed": 24, "damage": 7, "xp": 2, "radius": 7, "behavior": "split", "from": 180, "weight": 4},
+ {"id": "shooter", "name": "Atirador", "sprite": "e_shooter", "hp": 20, "speed": 22, "damage": 7, "xp": 2, "radius": 6, "behavior": "shoot", "from": 240, "weight": 3},
+ {"id": "popup", "name": "Pop-up", "sprite": "e_popup", "hp": 24, "speed": 30, "damage": 9, "xp": 2, "radius": 6, "behavior": "popup", "from": 300, "weight": 3},
+ {"id": "tank", "name": "Tanque", "sprite": "e_tank", "hp": 90, "speed": 17, "damage": 13, "xp": 5, "radius": 9, "behavior": "chase", "from": 360, "weight": 2},
+ {"id": "root", "name": "Raiz Mestra", "sprite": "boss", "hp": 2600, "speed": 20, "damage": 20, "xp": 40, "radius": 22, "behavior": "boss", "from": 0, "weight": 0}
+]

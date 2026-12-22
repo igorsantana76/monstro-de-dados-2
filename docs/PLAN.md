@@ -172,3 +172,10 @@ Headless simulator that runs many seeded autopilot games and reports survival ti
 - Do not add dependencies or features outside this plan without asking.
 - You cannot feel the controls. Ask me about movement speed, impact and difficulty instead of assuming.
 - In Phase 0, create a short `CLAUDE.md` with the build, run and test commands plus the rules in sections 3, 4 and 9.
+
+---
+
+## Update 2026-12-22 (approved)
+
+Igor approved the Megabonk-based design (https://claude.ai/artifact/FoSqhkh3Bonc2mB1LBa3DY) and asked to build one complete
+map plus all of the game's core in one go. See `docs/DECISIONS.md` 7 for what is built and what is left.

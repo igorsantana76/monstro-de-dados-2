@@ -1,0 +1,10 @@
+[
+ {"id":"kills500","name":"Faxina: 500 abates no total","type":"kills","target":500,"reward":40},
+ {"id":"kills5000","name":"Antivírus: 5000 abates no total","type":"kills","target":5000,"reward":150},
+ {"id":"level25","name":"Chegar ao nível 25","type":"level","target":25,"reward":50},
+ {"id":"win1","name":"Limpar a Floresta","type":"win","target":1,"reward":100},
+ {"id":"win_brasito","name":"Vencer com Brasito","type":"winMonster","target":0,"reward":60},
+ {"id":"win_voltik","name":"Vencer com Voltik","type":"winMonster","target":1,"reward":60},
+ {"id":"win_nevi","name":"Vencer com Nevi","type":"winMonster","target":2,"reward":60},
+ {"id":"win3","name":"Vencer no Nível de Acesso 3","type":"win","target":3,"reward":300}
+]

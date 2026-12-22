@@ -1,0 +1,64 @@
+using System.Numerics;
+using Arch.Core;
+
+namespace Game.Core.Systems;
+
+/// <summary>Every entity is created here, through the command buffer.</summary>
+public static class Spawning
+{
+    private static readonly ComponentType[] ShotTypes = [typeof(Position), typeof(PreviousPosition), typeof(Velocity), typeof(Projectile)];
+    private static readonly ComponentType[] PickupTypes = [typeof(Position), typeof(PreviousPosition), typeof(Pickup)];
+    private static readonly ComponentType[] EnemyTypes = [typeof(Position), typeof(PreviousPosition), typeof(Enemy)];
+
+    public static void Shot(Simulation sim, Vector2 from, Vector2 direction, float damage) =>
+        Projectile(sim, from, direction * 58, new Projectile { Kind = ProjectileKind.EnemyShot, Damage = damage, Life = 3.5f });
+
+    public static void Projectile(Simulation sim, Vector2 from, Vector2 velocity, Projectile projectile)
+    {
+        Entity entity = sim.Commands.Create(ShotTypes);
+        sim.Commands.Set(entity, new Position { Value = from });
+        sim.Commands.Set(entity, new PreviousPosition { Value = from });
+        sim.Commands.Set(entity, new Velocity { Value = velocity });
+        sim.Commands.Set(entity, projectile);
+    }
+
+    public static void Pickup(Simulation sim, Vector2 at, PickupKind kind, int value)
+    {
+        Entity entity = sim.Commands.Create(PickupTypes);
+        sim.Commands.Set(entity, new Position { Value = at });
+        sim.Commands.Set(entity, new PreviousPosition { Value = at });
+        sim.Commands.Set(entity, new Pickup { Kind = kind, Value = value });
+    }
+
+    public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false)
+    {
+        EnemyDef def = sim.Content.Enemies[type];
+        float minutes = sim.TotalTime / 60;
+        float over = MathF.Max(0, sim.Time - sim.FormatStart) / 60; // Formatação grows exponentially
+        float corruption = 1 + sim.Stats["corruption"];
+        float hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * corruption * MathF.Pow(4, over);
+        float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * corruption * MathF.Pow(2, over);
+        if (elite) { hp *= 10; damage *= 1.5f; }
+        if (miniboss) { hp *= 8; damage *= 1.2f; }
+        return new Enemy
+        {
+            Type = type, Hp = hp, MaxHp = hp, Damage = damage,
+            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f), Radius = def.Radius * (miniboss ? 1.5f : elite ? 1.35f : 1),
+            Elite = elite, Miniboss = miniboss, State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
+        };
+    }
+
+    public static void At(Simulation sim, Vector2 at, Enemy enemy)
+    {
+        Entity entity = sim.Commands.Create(EnemyTypes);
+        sim.Commands.Set(entity, new Position { Value = at });
+        sim.Commands.Set(entity, new PreviousPosition { Value = at });
+        sim.Commands.Set(entity, enemy);
+    }
+
+    public static void Around(Simulation sim, int type, Vector2 center, float spread)
+    {
+        Vector2 at = center + new Vector2(sim.Rng.Range(-spread, spread), sim.Rng.Range(-spread, spread));
+        At(sim, sim.Map.Solid(at) ? center : at, Make(sim, type));
+    }
+}

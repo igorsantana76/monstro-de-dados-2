@@ -19,3 +19,16 @@ physical canvas size every frame because Emscripten's GLFW resets it to CSS pixe
 get a 9:16 view with bars.
 
 **6. `framework/`, not `_framework/`.** Some hosts reserve names that start with an underscore.
+
+**7. Design follows the Megabonk plan (approved 2026-12-22).** Sectors with a clock, towers, Zips, modules, protocols, access
+levels and the Formatação. The approved document is https://claude.ai/artifact/FoSqhkh3Bonc2mB1LBa3DY and it overrides
+`docs/PLAN.md` where they differ. Built: the Cable Forest and the whole core. Not built: the other two maps, the Recycle Bin,
+the ten extra powers, Glub and Zunzo, hidden files.
+
+**8. The page delivers pointer events.** raylib's web touch count does not drop when a finger lifts, so taps and the
+joystick stuck. `main.js` sends pointer events to `Host.Pointer`; desktop polls the mouse.
+
+**9. Save.** One versioned JSON profile (`Profile`), in `localStorage` on the web and `save.json` on desktop. A run is saved
+when it enters a new sector.
+
+**10. Balance** was tuned with seeded Idle runs at access level 1 and no shop bonuses: about half are won.

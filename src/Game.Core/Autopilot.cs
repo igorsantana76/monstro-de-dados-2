@@ -1,0 +1,163 @@
+using System.Numerics;
+using Arch.Core;
+using Game.Core.Systems;
+
+namespace Game.Core;
+
+/// <summary>
+/// Idle mode: picks somewhere worth going, then the safest of 16 directions (or standing still)
+/// ten times a second. It produces the same input a thumb would, with no hidden bonuses.
+/// </summary>
+public sealed class Autopilot
+{
+    public int Style = 1; // 0 cautious, 1 balanced, 2 greedy
+    private readonly FlowField _route = new();
+    private Structure? _goal;
+    private Vector2? _shard;
+    private Vector2 _heading, _smooth;
+    private int _tick;
+    private bool _dash;
+
+    public void Forget() { _goal = null; _tick = 0; }
+
+    public InputSnapshot Steer(Simulation sim)
+    {
+        if (_tick % 30 == 0) ChooseGoal(sim);
+        if (_tick++ % 6 == 0) _heading = ChooseDirection(sim);
+        _smooth = Vector2.Lerp(_smooth, _heading, 0.2f);
+        bool dash = _dash;
+        _dash = false;
+        return new InputSnapshot(_smooth.Length() > 0.2f ? Vector2.Normalize(_smooth) : Vector2.Zero, dash);
+    }
+
+    private void ChooseGoal(Simulation sim)
+    {
+        Vector2 me = sim.Player.Position;
+        float health = sim.Player.Hp / sim.MaxHp;
+        Structure? best = null;
+        float bestScore = 0;
+        foreach (Structure s in sim.Map.Structures)
+        {
+            if (s.Used || s.Declined) continue;
+            float value = s.Kind switch
+            {
+                StructureKind.Upload => health > 0.6f - 0.2f * Style ? 10 : 0,
+                StructureKind.Download => 11,
+                StructureKind.Quarantine => Style > 0 && health > 0.8f ? 6 : 0,
+                StructureKind.Pirate => Style == 2 && health > 0.8f ? 5 : 0,
+                StructureKind.Contact => Style > 0 && sim.Player.Bits >= Offers.ZipPrice(sim) * 2 ? 8 : 0,
+                StructureKind.Zip => sim.Player.Bits >= Offers.ZipPrice(sim) ? 14 : 0,
+                StructureKind.Mining => Style == 2 ? 6 : Style == 1 && health > 0.8f ? 3 : 0,
+                StructureKind.Cache => 2,
+                StructureKind.Sync => sim.World.CountEntities(in PickupSystem.Pickups) > 25 ? 9 : 0,
+                StructureKind.Portal => !sim.BossCalled && sim.Time > sim.SectorLength * (0.85f - 0.1f * Style) ? 40 : 0,
+                _ => 0,
+            };
+            float score = value / (100 + Vector2.Distance(me, s.Position));
+            if (score > bestScore) (best, bestScore) = (s, score);
+        }
+        _goal = best;
+        if (best is not null) _route.Build(sim.Map, best.Position, avoidShock: true);
+
+        _shard = null;
+        float nearest = 130 * 130;
+        foreach (ref Chunk chunk in sim.World.Query(in PickupSystem.Pickups))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                float d = Vector2.DistanceSquared(me, positions[i].Value);
+                (int x, int y) = Map.TileOf(positions[i].Value);
+                if (d < nearest && sim.Map[x, y] != Tile.Cable) (nearest, _shard) = (d, positions[i].Value);
+            }
+        }
+    }
+
+    private static float Crowd(Simulation sim, Vector2 at, Span<int> near)
+    {
+        float danger = 0;
+        int count = sim.Grid.Query(at, 30, near);
+        for (int i = 0; i < count; i++)
+        {
+            var item = sim.Grid[near[i]];
+            float gap = MathF.Max(0, Vector2.Distance(at, item.Position) - item.Radius - PlayerSystem.Radius);
+            danger += gap < 6 ? 1.6f : 4 / (gap + 3);
+        }
+        return danger;
+    }
+
+    private Vector2 ChooseDirection(Simulation sim)
+    {
+        Vector2 me = sim.Player.Position;
+        Vector2 want = Vector2.Zero;
+        bool holding = false;
+
+        // A boss on the field comes first: circle it at a middle distance.
+        if (sim.Boss != Entity.Null && sim.World.IsAlive(sim.Boss))
+        {
+            Vector2 to = sim.World.Get<Position>(sim.Boss).Value - me;
+            float d = to.Length();
+            Vector2 n = d > 0.1f ? to / d : Vector2.UnitX;
+            want = d > 90 ? n : d < 55 ? -n : new Vector2(-n.Y, n.X);
+        }
+        else if (_goal is { Used: false, Declined: false } goal)
+        {
+            float d = Vector2.Distance(me, goal.Position);
+            (int mx, int my) = Map.TileOf(me);
+            holding = d < StructureSystem.ReachOf(goal.Kind) * 0.7f && sim.Map[mx, my] != Tile.Shock;
+            if (!holding) want = d < 24 ? Vector2.Normalize(goal.Position - me) : _route.Direction(me);
+        }
+        else if (_shard is { } shard && Vector2.DistanceSquared(me, shard) > 16) want = Vector2.Normalize(shard - me);
+        else want = new Vector2(MathF.Cos(sim.Time * 0.3f), MathF.Sin(sim.Time * 0.23f));
+
+        // Powers only hit what is close, so a healthy monster hunts instead of only fleeing.
+        if (!holding && sim.Player.Hp > sim.MaxHp * 0.45f)
+        {
+            int prey = sim.Grid.Nearest(me, 130, default);
+            if (prey >= 0)
+            {
+                Vector2 to = sim.Grid[prey].Position - me;
+                if (to.Length() > 40) want = want * 0.7f + Vector2.Normalize(to) * 0.5f;
+            }
+        }
+
+        // Charging a tower is not worth being mobbed.
+        if (holding && Crowd(sim, me, stackalloc int[48]) > 1.2f) holding = false;
+
+        float fear = Style == 0 ? 1.6f : Style == 1 ? 1f : 0.65f;
+        Span<int> near = stackalloc int[48];
+        Vector2 best = Vector2.Zero;
+        float bestScore = float.NegativeInfinity, standing = 0;
+        for (int k = 0; k <= 16; k++)
+        {
+            float a = (k - 1) * MathF.Tau / 16;
+            Vector2 dir = k == 0 ? Vector2.Zero : new Vector2(MathF.Cos(a), MathF.Sin(a));
+            // Look at where this direction leads, close by and a little further on.
+            Vector2 probe = me + dir * 18;
+            float danger = Crowd(sim, probe, near) + 0.5f * Crowd(sim, me + dir * 44, near);
+            foreach (ref Chunk chunk in sim.World.Query(in ProjectileSystem.Projectiles))
+            {
+                Span<Position> positions = chunk.GetSpan<Position>();
+                Span<Velocity> velocities = chunk.GetSpan<Velocity>();
+                Span<Projectile> shots = chunk.GetSpan<Projectile>();
+                for (int i = 0; i < chunk.Count; i++)
+                    if (shots[i].Kind == ProjectileKind.EnemyShot &&
+                        Vector2.DistanceSquared(probe, positions[i].Value + velocities[i].Value * 0.35f) < 18 * 18) danger += 1.4f;
+            }
+            foreach (Zone strike in sim.Strikes)
+                if (Vector2.Distance(probe, strike.Position) < strike.Radius + 6) danger += 3;
+
+            float wall = dir != Vector2.Zero && sim.Map.Blocked(me + dir * 9, 5) ? 6 : 0;
+            if (dir != Vector2.Zero && sim.Map.Blocked(me + dir * 30, 5)) wall += 1;
+            (int x, int y) = Map.TileOf(probe);
+            if (sim.Map[x, y] == Tile.Shock) wall += 3.5f;
+
+            float score = Vector2.Dot(dir, want) * 1.5f - danger * fear * 2 - wall + Vector2.Dot(dir, _heading) * 0.25f;
+            if (holding && k == 0) score += 1;
+            if (k == 0) standing = danger;
+            if (score > bestScore) (best, bestScore) = (dir, score);
+        }
+        if (standing > 2.2f && best != Vector2.Zero) _dash = true;
+        return best;
+    }
+}

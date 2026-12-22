@@ -1,0 +1,18 @@
+[
+ {"id": "ram", "name": "Pente de Memória", "rarity": 0, "stat": "maxHp", "value": 20, "text": "+20 de vida"},
+ {"id": "battery", "name": "Pilha", "rarity": 0, "stat": "attackSpeed", "value": 0.08, "text": "+8% vel. de ataque"},
+ {"id": "cooler", "name": "Cooler", "rarity": 0, "stat": "moveSpeed", "value": 0.07, "text": "+7% de velocidade"},
+ {"id": "lucky", "name": "Pixel da Sorte", "rarity": 0, "stat": "luck", "value": 0.12, "text": "+12% de sorte"},
+ {"id": "coffee", "name": "Café do Dev", "rarity": 1, "stat": "damage", "value": 0.2, "stat2": "maxHp", "value2": -5, "text": "+20% dano, -5 vida"},
+ {"id": "cookie", "name": "Cookie", "rarity": 1, "stat": "regen", "value": 1, "text": "Recupera 1 de vida/s"},
+ {"id": "cable", "name": "Cabo Desencapado", "rarity": 1, "stat": "shock", "value": 0.1, "text": "10% de choque em cadeia"},
+ {"id": "key", "name": "Chave de Acesso", "rarity": 1, "stat": "freeZip", "value": 0.08, "text": "8% de Zip grátis"},
+ {"id": "frozen", "name": "Pasta Congelada", "rarity": 2, "stat": "freeze", "value": 0.08, "text": "8% de congelar"},
+ {"id": "junk", "name": "Lixo Eletrônico", "rarity": 2, "stat": "deathBlast", "value": 0.2, "text": "Inimigos podem explodir"},
+ {"id": "dual", "name": "Processador Duplo", "rarity": 2, "stat": "doubleAttack", "value": 0.1, "text": "10% de repetir o ataque"},
+ {"id": "capture", "name": "Placa de Captura", "rarity": 2, "stat": "eliteDamage", "value": 0.25, "text": "+25% dano em elites"},
+ {"id": "fatal", "name": "Erro Fatal", "rarity": 3, "stat": "fatal", "value": 0.02, "text": "2% de 20x o dano"},
+ {"id": "restore", "name": "Ponto de Restauração", "rarity": 3, "stat": "revive", "value": 1, "text": "Revive uma vez"},
+ {"id": "kernel", "name": "Kernel Aberto", "rarity": 3, "stat": "maxLevel", "value": 10, "text": "+10 no nível máximo"},
+ {"id": "loop", "name": "Loop Infinito", "rarity": 3, "stat": "killCooldown", "value": 0.02, "text": "Abates reduzem recargas"}
+]
