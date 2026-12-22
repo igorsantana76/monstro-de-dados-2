@@ -24,8 +24,8 @@
       "secret": "" // segredo do seu repasse, no lugar de usuário e senha
     }
   ],
-  "relays": "wss://broker.emqx.io:8084/mqtt,wss://broker.hivemq.com:8884/mqtt,wss://test.mosquitto.org:8081/mqtt", // lista de repasses públicos por conexão de site, tentados todos juntos (vírgula entre eles); também servem para achar a sala se o serviço acima cair
-  "relayAfterSeconds": 6, // segundos de chance para a ligação direta (rede local ou internet) antes de ir pelo repasse que respondeu primeiro
+  "relays": "wss://broker.hivemq.com:8884/mqtt,wss://test.mosquitto.org:8081/mqtt,wss://broker.emqx.io:8084/mqtt", // lista de repasses públicos por conexão de site, tentados todos juntos, os melhores primeiro (vírgula entre eles); também servem para achar a sala se o serviço acima cair
+  "relayAfterSeconds": 6, // segundos de chance para a ligação direta (rede local ou internet) antes de ir pelo primeiro da lista que respondeu
   "bufferSteps": 3, // folga contra soluços da rede, em passos de 1/60 s (maior = mais suave e mais atrasado)
   "awaySeconds": 2.5, // segundos sem sinal até o piloto automático assumir o monstro de quem caiu
   "lostSeconds": 20, // segundos sem sinal de quem criou a sala até a partida seguir só no seu celular

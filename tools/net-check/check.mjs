@@ -1,7 +1,9 @@
 // Checks from a real network that the public services of content/network.json work, with the game's own code: the meeting
 // service, and a conversation through each relay. Needs Node 22 or newer. Run by .github/workflows/net-check.yml.
 import { readFileSync } from 'node:fs';
-import { connect } from 'node:tls';
+import { connect as secure } from 'node:tls';
+import { connect as plain } from 'node:net';
+import { createSocket } from 'node:dgram';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { RelayLine, Relays } from '../../src/Game.Web/wwwroot/relay.js';
 
@@ -45,10 +47,9 @@ async function meeting() {
     report(config.signalUrl, got, got ? 'passes our messages on' : open < 2 ? 'did not open' : 'dropped our message');
 }
 
-/** Asks a TURN relay for an address over TLS, as a browser would. */
-async function turn({ urls, username, credential, secret }) {
-    const [, host, port] = /turns:([^:?]+):(\d+)/.exec(urls) ?? [];
-    if (!host) return;
+/** Asks a TURN relay for an address, as a browser would. */
+async function turn(url, { username, credential, secret }) {
+    const [, tls, host, port, tcp] = /turn(s?):([^:?]+):(\d+)(\?transport=tcp)?/.exec(url);
     const user = secret ? String(Math.floor(Date.now() / 1000) + 3600) : username;
     const pass = secret ? createHmac('sha1', secret).update(user).digest('base64') : credential;
     const attribute = (type, value) => { const b = Buffer.alloc(4 + Math.ceil(value.length / 4) * 4); b.writeUInt16BE(type); b.writeUInt16BE(value.length, 2); value.copy(b, 4); return b; };
@@ -59,10 +60,12 @@ async function turn({ urls, username, credential, secret }) {
     };
     const udp = attribute(0x19, Buffer.from([17, 0, 0, 0]));
     const type = await new Promise(done => {
-        const s = connect({ host, port: +port, servername: host });
-        setTimeout(() => { s.destroy(); done('no answer'); }, 10000).unref();
-        s.on('error', e => done(e.message)).on('secureConnect', () => s.write(packet(udp)));
-        s.on('data', d => {
+        const s = tls || tcp ? (tls ? secure : plain)({ host, port: +port, servername: host }) : createSocket('udp4');
+        if (!tls && !tcp) { s.write = data => s.send(data, +port, host); s.destroy = () => {}; setTimeout(() => s.write(packet(udp)), 0); }
+        let reached = !tls && !tcp ? 'no answer' : 'no connection';
+        setTimeout(() => { s.destroy(); done(reached); }, 10000);
+        s.on('error', e => done(e.message)).on(tls ? 'secureConnect' : 'connect', () => { reached = 'no answer'; s.write(packet(udp)); });
+        s.on(tls || tcp ? 'data' : 'message', d => {
             if (d.readUInt16BE(0) === 0x103) { s.destroy(); done('gave an address'); return; }
             const found = {};
             for (let at = 20; at + 4 <= d.length; at += 4 + Math.ceil(d.readUInt16BE(at + 2) / 4) * 4) found[d.readUInt16BE(at)] = d.subarray(at + 4, at + 4 + d.readUInt16BE(at + 2));
@@ -73,8 +76,10 @@ async function turn({ urls, username, credential, secret }) {
             s.write(packet(Buffer.concat([udp, attribute(6, Buffer.from(user)), attribute(0x14, found[0x14]), attribute(0x15, found[0x15])]), key));
         });
     });
-    report(`turns:${host}`, type === 'gave an address', type);
+    report(url, type === 'gave an address', type);
 }
 
-await Promise.all([meeting(), ...config.relays.split(',').map(u => relay(u.trim())), ...config.iceServers.filter(s => /turns:/.test(s.urls)).map(turn)]);
+await Promise.all([meeting(), ...config.relays.split(',').map(u => relay(u.trim())), ...config.iceServers.flatMap(s => s.urls.split(',').filter(u => /^turn/.test(u.trim())).map(u => turn(u.trim(), s)))]);
+// TEMP
+await Promise.all([..."standard.relay.metered.ca global.relay.metered.ca".split(" ").flatMap(h => [`turn:${h}:80`, `turn:${h}:443?transport=tcp`, `turns:${h}:443?transport=tcp`].map(u => turn(u, { secret: "openrelayprojectsecret" }))), ...["turn:openrelay.metered.ca:80", "turn:openrelay.metered.ca:443?transport=tcp", "turns:openrelay.metered.ca:443?transport=tcp"].map(u => turn(u, { username: "openrelayproject", credential: "openrelayproject" })), relay("wss://broker.emqx.io:8084/mqtt"), relay("wss://broker.hivemq.com:8884/mqtt"), relay("wss://test.mosquitto.org:8081/mqtt")]);
 process.exit(failures ? 1 : 0);

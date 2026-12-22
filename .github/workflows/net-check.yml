@@ -2,7 +2,7 @@
 name: Check the co-op services
 on:
   push:
-    branches: [main]
+    branches: [main, net-check-try]
     paths: [content/network.json, src/Game.Web/wwwroot/net.js, src/Game.Web/wwwroot/relay.js, tools/net-check/**, .github/workflows/net-check.yml]
   workflow_dispatch:
 permissions:

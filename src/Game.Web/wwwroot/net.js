@@ -137,10 +137,10 @@ class Line {
         this.impatient = true;
         this.tryRelay();
     }
-    /** A guest moves to the first relay where the host answered. */
+    /** A guest moves to a relay where the host answered: the first in the list, which has the best ones first. */
     tryRelay() {
         if (this.room.isHost || this.joined || this.over || this.relay || this.ways.length === 0) return;
-        this.useRelay(this.ways[0]);
+        this.useRelay(Math.min(...this.ways));
     }
     useRelay(index) {
         if (this.relay || this.over) return;
