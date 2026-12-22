@@ -61,6 +61,7 @@ public sealed unsafe class Stage : IDisposable
     public void Begin(in PixelViewport viewport, Graphics g, int physicalWidth, int physicalHeight)
     {
         _viewport = viewport;
+        Fog = true;
         foreach (MeshBatch batch in _library.Batches) batch.Clear();
         _lights = 0;
         // Whole screen pixels per scene pixel, so every scene pixel is the same size.
@@ -151,6 +152,9 @@ public sealed unsafe class Stage : IDisposable
         if (way.Y > -0.02f) way.Y = -0.02f;
         return _eye + way * ((height - _eye.Y) / way.Y);
     }
+
+    /// <summary>Off for a frame whose bodies stand far from the point looked at, as in the co-op room.</summary>
+    public bool Fog { get; set; } = true;
 
     /// <summary>Distance from the camera to what it looks at.</summary>
     public float FocusDepth => Vector3.Distance(_focus, _eye);
@@ -338,7 +342,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_body, "uFocus", _focus);
         Set(_body, "uEye", _eye);
         Set(_body, "uTuning", new Vector4(g.LightBands, g.RimLight, g.ShadowDark, 1f / g.ShadowSize));
-        Set(_body, "uFogRange", new Vector2(g.FogStart, g.FogEnd));
+        Set(_body, "uFogRange", Fog ? new Vector2(g.FogStart, g.FogEnd) : new Vector2(1e5f, 2e5f));
         SetSlot(_body, "uShadowMap", 1);
         Rlgl.EnableShader(_body.Id);
         Rlgl.ActiveTextureSlot(1);

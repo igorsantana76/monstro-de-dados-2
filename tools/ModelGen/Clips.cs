@@ -57,7 +57,13 @@ internal static class Clips
         // Played on top of the others all the time.
         ["flutter"] = new Clip(0.09f, true).Swing("wingL", 'z', 34, 0, -10).Swing("wingR", 'z', 34, 0.5f, 10),
 
+        // The guardian's feathered wings beat slowly, all the time.
+        ["flap"] = new Clip(0.7f, true).Swing("wingL", 'z', 20, 0, -4).Swing("wingR", 'z', 20, 0.5f, 4).Swing("wingL", 'y', 12, 0.2f).Swing("wingR", 'y', 12, 0.7f),
+
         // ---- Enemies
+        ["run"] = new Clip(0.4f, true).Swing("legA", 'x', 44).Swing("legB", 'x', 44, 0.5f).Bob("body", 0.8f, 2, 0, 0.4f).Swing("body", 'x', 6, 0.1f).Swing("head", 'x', 8, 0.35f).Swing("tail", 'y', 26),
+        ["plod"] = new Clip(1f, true).Swing("legA", 'x', 26).Swing("legB", 'x', 26, 0.5f).Bob("body", 0.7f, 2, 0, 0.4f).Swing("body", 'z', 4, 0.2f).Swing("head", 'x', 7, 0.3f).Swing("tail", 'z', 24),
+        ["bristle"] = new Clip(0.5f, true).Bob("root", 1.4f, 1, 0, 1.4f).Swing("body", 'z', 9).Swing("body", 'x', 9, 0.25f).Breathe("spikes", 0.12f, 2),
         ["scuttle"] = new Clip(0.4f, true).Swing("legA", 'y', 17).Swing("legB", 'y', 17, 0.5f).Bob("legA", 0.7f, 1, 0.25f, 0.5f).Bob("legB", 0.7f, 1, 0.75f, 0.5f)
             .Swing("body", 'z', 5, 0.25f).Bob("body", 0.35f, 2).Swing("head", 'y', 7, 0.1f).Swing("jawL", 'y', 14, 0, 6).Swing("jawR", 'y', 14, 0.5f, -6),
         ["buzz"] = new Clip(0.5f, true).Bob("root", 1.2f, 1, 0, 7).Swing("body", 'x', 6, 0, 14).Swing("body", 'z', 8, 0.25f),
@@ -87,21 +93,29 @@ internal static class Clips
         ["creep"] = new Clip(1.4f, true).Swing("legA", 'y', 13).Swing("legB", 'y', 13, 0.5f).Bob("legA", 1.8f, 1, 0.25f, 1).Bob("legB", 1.8f, 1, 0.75f, 1)
             .Breathe("body", 0.03f, 2).Swing("body", 'z', 3).Swing("armL", 'z', 8, 0, 4).Swing("armR", 'z', 8, 0.5f, -4).Swing("top", 'z', 7, 0.2f).Swing("spikes", 'z', 6),
         ["march"] = new Clip(1.2f, true).Swing("legL", 'x', 26).Swing("legR", 'x', 26, 0.5f).Swing("body", 'z', 4, 0.25f).Bob("body", 1.1f, 2, 0, 0.8f)
-            .Swing("armL", 'x', 20, 0.5f).Swing("armR", 'x', 20).Swing("head", 'y', 6).Swing("top", 'x', 4),
+            .Swing("armL", 'x', 20, 0.5f).Swing("armR", 'x', 20).Swing("head", 'y', 6).Swing("top", 'x', 4).Swing("pawA", 'x', 20).Swing("pawB", 'x', 20, 0.5f)
+            .Swing("wingL", 'z', 9, 0, -4).Swing("wingR", 'z', 9, 0.5f, 4).Swing("tail", 'y', 16).Swing("trunk", 'x', 10).Swing("trunk2", 'x', 16, 0.2f).Swing("earL", 'y', 14).Swing("earR", 'y', 14, 0.5f)
+            .Swing("hydraL", 'z', 9, 0.1f).Swing("hydraR", 'z', 9, 0.45f).Swing("hydraM", 'x', 8, 0.3f).Swing("hydraM", 'z', 7, 0.7f),
         ["slither"] = new Clip(1.5f, true).Swing("neck1", 'z', 9).Swing("neck2", 'z', 12, 0.14f).Swing("neck3", 'z', 14, 0.28f).Swing("neck4", 'z', 14, 0.42f)
             .Swing("head", 'x', 9, 0.2f).Swing("jawL", 'y', 12, 0, 10).Swing("jawR", 'y', 12, 0.5f, -10).Bob("root", 0.8f).Swing("coil", 'y', 9),
         ["drift"] = new Clip(2.2f, true).Bob("root", 2, 1, 0, 6).Swing("body", 'z', 4).Swing("body", 'x', 4, 0.25f).Spin("ring", 'y', 0.5f).Swing("armL", 'x', 10).Swing("armR", 'x', 10, 0.5f),
         ["bosscast"] = new Clip(0.7f, true).Breathe("body", 0.07f, 2).Turn("armL", (0, -140, 0, -30), (0.5f, -155, 0, -50), (1, -140, 0, -30))
             .Turn("armR", (0, -140, 0, 30), (0.5f, -155, 0, 50), (1, -140, 0, 30)).Swing("top", 'z', 14).Swing("head", 'x', 5, 0, -14).Spin("ring", 'y')
-            .Bob("root", 0.8f, 2, 0, 2).Swing("neck2", 'x', 6, 0, -14).Swing("neck3", 'x', 6, 0, -14).Swing("spikes", 'y', 20).Swing("jawL", 'y', 6, 0, 32).Swing("jawR", 'y', 6, 0, -32),
+            .Bob("root", 0.8f, 2, 0, 2).Swing("neck2", 'x', 6, 0, -14).Swing("neck3", 'x', 6, 0, -14).Swing("wingL", 'z', 14, 0, 26).Swing("wingR", 'z', 14, 0.5f, -26).Swing("trunk", 'x', 8, 0, -70).Swing("trunk2", 'x', 10, 0, -40)
+            .Swing("hydraL", 'x', 8, 0, -16).Swing("hydraM", 'x', 8, 0.3f, -16).Swing("hydraR", 'x', 8, 0.6f, -16).Swing("spikes", 'y', 20).Swing("jawL", 'y', 6, 0, 32).Swing("jawR", 'y', 6, 0, -32),
         ["bosscharge"] = new Clip(0.3f, true).Swing("body", 'x', 3, 0, 20).Swing("body", 'z', 5).Swing("legL", 'x', 50).Swing("legR", 'x', 50, 0.5f)
             .Swing("legA", 'y', 24).Swing("legB", 'y', 24, 0.5f).Swing("armL", 'x', 6, 0, 50).Swing("armR", 'x', 6, 0, 50).Swing("neck1", 'x', 4, 0, 16).Swing("neck2", 'x', 4, 0, 16)
-            .Swing("neck3", 'x', 4, 0, 18).Swing("jawL", 'y', 8, 0, 36).Swing("jawR", 'y', 8, 0, -36).Spin("ring", 'y').Bob("root", 0.6f, 1, 0, 3),
+            .Swing("neck3", 'x', 4, 0, 18).Swing("jawL", 'y', 8, 0, 36).Swing("jawR", 'y', 8, 0, -36).Swing("pawA", 'x', 44).Swing("pawB", 'x', 44, 0.5f).Swing("wingL", 'y', 8, 0, -30).Swing("wingR", 'y', 8, 0.5f, 30)
+            .Swing("hydraL", 'x', 5, 0, 26).Swing("hydraM", 'x', 5, 0.3f, 26).Swing("hydraR", 'x', 5, 0.6f, 26).Swing("trunk", 'x', 6, 0, -40).Spin("ring", 'y').Bob("root", 0.6f, 1, 0, 3),
         ["bossslam"] = new Clip(0.8f, true).Move("root", (0, 0, 0, 0), (0.3f, 0, 7, 0), (0.5f, 0, 8, 0), (0.62f, 0, 0, 0), (1, 0, 0, 0))
             .Turn("armL", (0, 0, 0, 0), (0.4f, -165, 0, 0), (0.62f, -40, 0, 0), (1, 0, 0, 0)).Turn("armR", (0, 0, 0, 0), (0.4f, -165, 0, 0), (0.62f, -40, 0, 0), (1, 0, 0, 0))
             .Turn("body", (0, 0, 0, 0), (0.4f, -14, 0, 0), (0.62f, 16, 0, 0), (1, 0, 0, 0)).Turn("neck2", (0, 0, 0, 0), (0.4f, -24, 0, 0), (0.62f, 30, 0, 0), (1, 0, 0, 0))
-            .Size("body", (0, 1, 1, 1), (0.4f, 0.95f, 1.08f, 0.95f), (0.66f, 1.12f, 0.84f, 1.12f), (1, 1, 1, 1)).Spin("ring", 'y'),
-        // The Super Cooler's blades never stop.
+            .Turn("hydraL", (0, 0, 0, 0), (0.4f, -30, 0, 0), (0.62f, 46, 0, 0), (1, 0, 0, 0)).Turn("hydraM", (0, 0, 0, 0), (0.4f, -30, 0, 0), (0.62f, 50, 0, 0), (1, 0, 0, 0)).Turn("hydraR", (0, 0, 0, 0), (0.4f, -30, 0, 0), (0.62f, 46, 0, 0), (1, 0, 0, 0))
+            .Turn("wingL", (0, 0, 0, 0), (0.4f, 0, 0, 40), (0.62f, 0, 0, -40), (1, 0, 0, 0)).Turn("wingR", (0, 0, 0, 0), (0.4f, 0, 0, -40), (0.62f, 0, 0, 40), (1, 0, 0, 0))
+            .Turn("trunk", (0, 0, 0, 0), (0.4f, -80, 0, 0), (0.62f, 20, 0, 0), (1, 0, 0, 0)).Size("body", (0, 1, 1, 1), (0.4f, 0.95f, 1.08f, 0.95f), (0.66f, 1.12f, 0.84f, 1.12f), (1, 1, 1, 1)).Spin("ring", 'y'),
+        // The ice around the behemoth.
+        ["halo"] = new Clip(6, true).Spin("ring", 'y'),
+        // The roc's turbine never stops.
         ["fan"] = new Clip(0.5f, true).Spin("fan", 'z'),
 
         // ---- Structures, pickups and shots

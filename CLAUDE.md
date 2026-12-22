@@ -78,7 +78,7 @@ Rules:
 - The floor is a chunked tile array, not entities.
 - Adding an enemy, weapon or upgrade that reuses existing behaviors must require only JSON and a model in `tools/ModelGen`.
 
-Co-op (up to 4 players, decisions 23-25):
+Co-op (up to 4 players, decisions 24-26):
 
 - Every phone runs the whole simulation; only inputs travel. Anything that changes the run must come from `InputSnapshot` or a `Command`,
   and must not depend on time, drawing, or who is looking (`sim.Local` is for the screen only).

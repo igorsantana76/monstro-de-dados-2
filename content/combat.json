@@ -31,18 +31,18 @@
   "zoneAimRange": 110, // distância em que a zona é jogada sobre um inimigo
   "orbitSpeed": 3.2, // velocidade de giro dos orbes (radianos por segundo)
   "orbSize": 6, // raio de acerto de cada orbe
-  "shooterRange": 130, // distância máxima em que o Atirador dispara
-  "shooterKeepDistance": 60, // o Atirador recua se o jogador chegar mais perto que isto
-  "shooterStopDistance": 90, // o Atirador para de avançar a esta distância
-  "shooterCooldown": 2.6, // segundos entre tiros do Atirador
+  "shooterRange": 130, // distância máxima em que a Mantícora dispara
+  "shooterKeepDistance": 60, // a Mantícora recua se o jogador chegar mais perto que isto
+  "shooterStopDistance": 90, // a Mantícora para de avançar a esta distância
+  "shooterCooldown": 2.6, // segundos entre tiros da Mantícora
   "enemyShotSpeed": 58, // velocidade dos tiros inimigos
   "enemyShotSeconds": 3.5, // segundos de vida dos tiros inimigos
-  "exploderTrigger": 22, // distância que arma o Explosivo
+  "exploderTrigger": 22, // distância que arma a Fênix Instável
   "exploderFuse": 0.55, // segundos entre armar e explodir
-  "exploderRadius": 30, // raio da explosão do Explosivo
-  "popupWarning": 0.8, // segundos de aviso antes do Pop-up surgir
-  "popupMinDistance": 40, // distância mínima em que o Pop-up surge
-  "popupMaxDistance": 70, // distância máxima em que o Pop-up surge
+  "exploderRadius": 30, // raio da explosão da Fênix Instável
+  "popupWarning": 0.8, // segundos de aviso antes da Lebre Pop-up surgir
+  "popupMinDistance": 40, // distância mínima em que a Lebre Pop-up surge
+  "popupMaxDistance": 70, // distância máxima em que a Lebre Pop-up surge
   "bossRingCooldown": 2.2, // chefe, padrão 1: segundos até o anel de tiros
   "bossRingShots": 16, // chefe: quantidade de tiros no anel
   "bossRingDamage": 0.6, // chefe: fração do dano em cada tiro do anel
@@ -54,15 +54,15 @@
   "bossStrikeSpread": 60, // chefe: espalhamento dos golpes em volta do jogador
   "bossStrikeRadius": 16, // chefe: raio de cada golpe
   "bossStrikeDelay": 1.1, // chefe: segundos entre a marca e o golpe
-  "bossHelpers": 4, // chefe: inimigos do tipo Enxame chamados junto com os golpes
-  "chargerTrigger": 95, // Cavalo de Carga: distância em que prepara a investida
+  "bossHelpers": 4, // chefe: inimigos do tipo Morcego Voraz chamados junto com os golpes
+  "chargerTrigger": 95, // Cervo Espectral: distância em que prepara a investida
   "chargerWindup": 0.7, // segundos de aviso antes da investida
   "chargerSpeed": 140, // velocidade da investida
   "chargerSeconds": 0.7, // duração da investida
-  "thiefSteal": 6, // Ladrão de Cache: Bits roubados ao encostar
+  "thiefSteal": 6, // Tanuki de Cache: Bits roubados ao encostar
   "thiefFleeSeconds": 4, // segundos fugindo depois de roubar
-  "rageBoost": 1.4, // Antivírus Louco: velocidade extra com a vida no fim (1.4 = +140%)
-  "zombieReviveHp": 0.5, // Servidor Zumbi: fração da vida ao levantar
+  "rageBoost": 1.4, // Ouriço de Lava: velocidade extra com a vida no fim (1.4 = +140%)
+  "zombieReviveHp": 0.5, // Crocodilo Zumbi: fração da vida ao levantar
   "zombieReviveSeconds": 1.5, // segundos caído antes de levantar
   "bossSpiralShots": 5, // tiros por volta do ataque em espiral
   "bossSpiralSeconds": 2.2, // duração do ataque em espiral

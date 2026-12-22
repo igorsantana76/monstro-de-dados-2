@@ -176,6 +176,7 @@ public sealed partial class GameApp
             return;
         }
         int w = _view.Width, h = _view.Height, mid = w / 2;
+        _stage.Fog = false;
         Backdrop(0, true, room.Setup.Map < _content.Maps.Length ? room.Setup.Map : 0);
         bool leave = _ui.Button(8, h - 28, 52, 24, _content.Text("back"));
         _font.Center(_content.Text("room"), mid, 5, Ui.Soft);
