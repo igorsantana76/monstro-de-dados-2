@@ -259,6 +259,8 @@ public sealed record Network(
     string SignalUrl,
     string SignalKey,
     IceServer[] IceServers,
+    string Relays,
+    float RelayAfterSeconds,
     int BufferSteps,
     float AwaySeconds,
     float LostSeconds,

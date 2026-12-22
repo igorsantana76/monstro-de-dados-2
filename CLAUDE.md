@@ -26,7 +26,7 @@ More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (an Idle r
 GitHub Pages must always be up to date: each push to main publishes it (`.github/workflows/pages.yml`). Check that the run finished well.
 
 Always check web changes in a published Release build; Debug is neither trimmed nor AOT compiled.
-The site is `index.html`, `main.js`, `net.js`, `content/` and `framework/` from the AppBundle folder.
+The site is `index.html`, `main.js`, `net.js`, `relay.js`, `content/` and `framework/` from the AppBundle folder.
 
 ## Tuning
 
@@ -89,6 +89,7 @@ Co-op (up to 4 players, decisions 24-26):
   and must not depend on time, drawing, or who is looking (`sim.Local` is for the screen only).
 - Systems act on "the player in use" (`sim.Player`, switched by `sim.Use(i)`). A loop over players must leave it at `sim.Local` after the step.
 - New state that affects the run belongs in `Checksum`. New rule files must be listed in `Settings.ExportRules`, so guests get the host's values.
+- Test connection changes against the real services too: `tools/net-check/check.mjs`, run by the workflow "Check the co-op services".
 
 **System order:** Input or Autopilot -> Movement -> Spatial grid -> Enemy steering -> Weapons -> Projectiles -> Collision -> Damage -> Death and drops -> Pickup -> XP and level-up -> Spawner -> Animation -> Cleanup.
 

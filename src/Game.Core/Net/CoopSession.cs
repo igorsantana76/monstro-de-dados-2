@@ -47,6 +47,7 @@ public sealed class CoopSession
     private readonly uint _version;
     private readonly ulong _device;
     private readonly Dictionary<int, double> _strangers = []; // connected, but not introduced yet
+    private readonly Dictionary<int, string> _paths = [];
     private readonly List<(int Player, Command Command)> _commands = [];
     private readonly List<byte[]> _frames = [];
     private readonly Dictionary<int, uint> _checks = [];
@@ -517,6 +518,8 @@ public sealed class CoopSession
                 break;
             case NetEventKind.Step: Step = e.Text; break;
             case NetEventKind.Path when IsHost:
+                // It may come before the guest has said who they are.
+                _paths[e.Peer] = e.Text;
                 if (Members.Find(m => m.Peer == e.Peer) is { } far) far.Path = e.Text;
                 break;
             case NetEventKind.Path: Path = e.Text; break;
@@ -595,7 +598,7 @@ public sealed class CoopSession
         // The same phone coming back takes its old place.
         if (Members.Skip(1).FirstOrDefault(m => m.Device == device && _now - m.HeardAt > 6) is { } stale) { _net.Drop(stale.Peer); Members.Remove(stale); }
         if (Members.Count >= MaxPlayers) { Refuse("net_full"); return; }
-        Members.Add(new Member { Guest = guest, Device = device, Peer = peer, HeardAt = _now });
+        Members.Add(new Member { Guest = guest, Device = device, Peer = peer, HeardAt = _now, Path = _paths.GetValueOrDefault(peer, "") });
         ShareLobby();
     }
 
