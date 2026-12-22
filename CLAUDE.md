@@ -20,7 +20,7 @@ npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serv
 ```
 
 Screenshot from desktop: `dotnet run --project src/Game.Desktop -- --size 360x800 --frames 120 --screenshot out.png`
-More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (an Idle run, 300 s in), `--open Shop` (a menu),
+More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (an Idle run, 300 s in), `--open Shop` (a menu), `--at Npc` (next to a structure), `--event storm` (an event of the map),
 `--show e_tank,boss_zero --action attack --yaw 0.5` (models side by side).
 
 GitHub Pages must always be up to date: each push to main publishes it (`.github/workflows/pages.yml`). Check that the run finished well.
@@ -50,6 +50,7 @@ Modern retro: low-poly 3D bodies with pixel-art textures, seen through a low-res
   Places, turns, camera and particles are interpolated at every drawn frame and never held.
 - Every enemy must be recognizable by its shape. Enemy shots, player shots and pickups use separate color families.
 - Two cameras: from above and behind the hero (`Chase.cs`, decision 35). Everything must look right from both, so check scenery and effects in each (`--chase 90` on desktop).
+- Each map is a world of its own (decision 37): its light, sky and panel colours are in `content/themes.json`, its place in `Landscape.cs`. Keep the scenes light and clear, never dark.
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
 

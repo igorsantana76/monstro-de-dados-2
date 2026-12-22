@@ -353,6 +353,7 @@ public sealed partial class GameApp
         {
             float fall = (Chance(i, 1, 22) + time * 2.1f) % 1, turn = MathF.Floor(Chance(i, 1, 22) + time * 2.1f);
             var at = new Vector3(Wrap(Chance(i, (int)turn, 23) * box, focus.X, box) + (1 - fall) * -24, (1 - fall) * 100, Wrap(Chance(i, (int)turn, 24) * box, focus.Y, box));
+            if (_stage.Chasing && Vector3.Distance(at, _stage.Eye) < 60) continue; // would cover the picture
             _stage.Rod(at, at + new Vector3(-2.4f, 10, 0), 0.6f, Cold, 0.7f * k);
         }
     }
