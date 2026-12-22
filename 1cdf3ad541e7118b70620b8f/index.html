@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Monstro de Dados 2</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0e22; overscroll-behavior: none; }
+  body { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  body, canvas { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  /* !important: raylib writes inline sizes, but the page decides how large the canvas is shown. */
+  canvas { display: block; width: 100% !important; height: 100% !important; outline: none; image-rendering: pixelated; }
+  #loading { position: fixed; left: 50%; top: 50%; width: 128px; height: 8px; margin: -8px 0 0 -68px; padding: 4px; border: 4px solid #3c7f8c; }
+  #loading div { width: 0; height: 100%; background: #a8ece0; }
+  #error { position: fixed; inset: 0; margin: 0; padding: 24px; color: #ffb4a0; background: #0c0e22; white-space: pre-wrap; font: 14px monospace; overflow: auto; user-select: text; -webkit-user-select: text; }
+  #box { position: fixed; left: 12px; right: 12px; top: 12%; padding: 16px; background: #161a36; border: 3px solid #ffd850; color: #a8ece0; font: 16px monospace; }
+  #box[hidden] { display: none; }
+  #box textarea { box-sizing: border-box; width: 100%; margin: 12px 0; padding: 8px; font: 18px monospace; user-select: text; -webkit-user-select: text; touch-action: auto; }
+  #box button { font: 16px monospace; padding: 12px 20px; margin-right: 8px; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1"></canvas>
+<div id="loading"><div></div></div>
+<pre id="error" hidden></pre>
+<div id="box" hidden><div id="boxTitle"></div><textarea id="boxText" spellcheck="false"></textarea><button id="boxOk">OK</button><button id="boxCancel">Fechar</button></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

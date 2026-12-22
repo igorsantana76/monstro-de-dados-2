@@ -1,0 +1,29 @@
+// VISUAL 3D: câmera, luz e efeitos. Nada aqui muda as regras do jogo.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "sceneDensity": 3, // pixels da cena 3D por pixel do painel (1 = bem quadriculado, 3 = mais nítido; o jogo ajusta para o tamanho da tela)
+  "cameraWidth": 158, // largura do mundo visível, em pixels virtuais (menor = mais perto)
+  "cameraPitch": 54, // inclinação da câmera em graus (90 = vista de cima)
+  "cameraFov": 32, // abertura da lente em graus (menor = menos perspectiva)
+  "outline": 0.62, // força do contorno escuro dos objetos (0 = sem contorno, 1 = preto)
+  "outlineDepth": 3.5, // diferença de profundidade que cria contorno, em pixels virtuais
+  "shadows": 1, // sombras projetadas (1 = ligado, 0 = desligado)
+  "shadowSize": 1024, // tamanho do mapa de sombras em pixels (512, 1024 ou 2048)
+  "shadowDark": 0.72, // força da sombra (0 = invisível, 1 = sem luz do sol)
+  "lightBands": 4, // faixas de luz nos objetos (menos faixas = mais retrô)
+  "rimLight": 0.35, // brilho na borda dos personagens
+  "glow": 0.85, // força do brilho em volta das partes luminosas (0 = desligado)
+  "colorSteps": 40, // tons por cor na imagem final (menor = mais retrô, 0 = sem limite)
+  "vignette": 0.28, // escurecimento dos cantos da tela
+  "fogStart": 130, // distância onde a neblina começa, em pixels virtuais além do monstro
+  "fogEnd": 330, // distância onde a neblina cobre tudo
+  "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6; menos = mais leve)
+  "particles": 420, // máximo de cubinhos voando ao mesmo tempo
+  "blendSeconds": 0.16, // tempo de transição entre duas animações
+  "walkRate": 1, // velocidade da animação de andar do monstro
+  "enemyRate": 1, // velocidade das animações dos inimigos
+  "hitSquash": 0.22, // quanto um inimigo amassa ao levar um golpe
+  "spawnFade": 0.45, // segundos que um inimigo leva para se materializar
+  "treeFade": 0.25, // opacidade das paredes altas quando cobrem o monstro
+  "shakePower": 2.2 // força do tremor de tela, em pixels virtuais
+}
