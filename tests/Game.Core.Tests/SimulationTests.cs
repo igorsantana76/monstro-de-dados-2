@@ -224,6 +224,7 @@ public class ProgressTests
             for (int i = 0; i < 600; i++) sim.Step(default);
             Assert.False(UltSystem.Ready(sim));
             sim.CheatUlt();
+            while (sim.Decision is not null) sim.Choose(0); // a level gained on the way would hold the run
             sim.Step(new InputSnapshot(Vector2.Zero, false, Ult: true));
             Assert.True(sim.Player.UltCooldown > 0, monster.Id);
             for (int i = 0; i < 600; i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); }
