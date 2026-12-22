@@ -1,0 +1,164 @@
+// MÓDULOS (itens dos Arquivos Zip; acumulam).
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+[
+  {
+    "id": "ram", // identificador usado pelo código; não mude
+    "name": "Pente de Memória", // nome mostrado no jogo
+    "rarity": 0, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "maxHp", // atributo alterado: maxHp = vida máxima (pontos)
+    "value": 20, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "+20 de vida" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "battery", // identificador usado pelo código; não mude
+    "name": "Pilha", // nome mostrado no jogo
+    "rarity": 0, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "attackSpeed", // atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
+    "value": 0.08, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "+8% vel. de ataque" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "cooler", // identificador usado pelo código; não mude
+    "name": "Cooler", // nome mostrado no jogo
+    "rarity": 0, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "moveSpeed", // atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
+    "value": 0.07, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "+7% de velocidade" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "lucky", // identificador usado pelo código; não mude
+    "name": "Pixel da Sorte", // nome mostrado no jogo
+    "rarity": 0, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "luck", // atributo alterado: luck = sorte: melhora raridades
+    "value": 0.12, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "+12% de sorte" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "coffee", // identificador usado pelo código; não mude
+    "name": "Café do Dev", // nome mostrado no jogo
+    "rarity": 1, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "damage", // atributo alterado: damage = dano (0.1 = +10%)
+    "value": 0.2, // quanto soma
+    "stat2": "maxHp", // 2º atributo alterado: maxHp = vida máxima (pontos)
+    "value2": -5, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "+20% dano, -5 vida" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "cookie", // identificador usado pelo código; não mude
+    "name": "Cookie", // nome mostrado no jogo
+    "rarity": 1, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "regen", // atributo alterado: regen = vida por segundo
+    "value": 1, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "Recupera 1 de vida/s" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "cable", // identificador usado pelo código; não mude
+    "name": "Cabo Desencapado", // nome mostrado no jogo
+    "rarity": 1, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "shock", // atributo alterado: shock = chance de choque em cadeia
+    "value": 0.1, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "10% de choque em cadeia" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "key", // identificador usado pelo código; não mude
+    "name": "Chave de Acesso", // nome mostrado no jogo
+    "rarity": 1, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "freeZip", // atributo alterado: freeZip = chance de Zip grátis
+    "value": 0.08, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "8% de Zip grátis" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "frozen", // identificador usado pelo código; não mude
+    "name": "Pasta Congelada", // nome mostrado no jogo
+    "rarity": 2, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "freeze", // atributo alterado: freeze = chance de congelar
+    "value": 0.08, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "8% de congelar" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "junk", // identificador usado pelo código; não mude
+    "name": "Lixo Eletrônico", // nome mostrado no jogo
+    "rarity": 2, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "deathBlast", // atributo alterado: deathBlast = chance de o inimigo explodir ao morrer
+    "value": 0.2, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "Inimigos podem explodir" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "dual", // identificador usado pelo código; não mude
+    "name": "Processador Duplo", // nome mostrado no jogo
+    "rarity": 2, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "doubleAttack", // atributo alterado: doubleAttack = chance de repetir o ataque
+    "value": 0.1, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "10% de repetir o ataque" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "capture", // identificador usado pelo código; não mude
+    "name": "Placa de Captura", // nome mostrado no jogo
+    "rarity": 2, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "eliteDamage", // atributo alterado: eliteDamage = dano extra em elites
+    "value": 0.25, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "+25% dano em elites" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "fatal", // identificador usado pelo código; não mude
+    "name": "Erro Fatal", // nome mostrado no jogo
+    "rarity": 3, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "fatal", // atributo alterado: fatal = chance de Erro Fatal
+    "value": 0.02, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "2% de 20x o dano" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "restore", // identificador usado pelo código; não mude
+    "name": "Ponto de Restauração", // nome mostrado no jogo
+    "rarity": 3, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "revive", // atributo alterado: revive = reviver (1 = uma vez)
+    "value": 1, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "Revive uma vez" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "kernel", // identificador usado pelo código; não mude
+    "name": "Kernel Aberto", // nome mostrado no jogo
+    "rarity": 3, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "maxLevel", // atributo alterado: maxLevel = níveis a mais no teto dos poderes
+    "value": 10, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "+10 no nível máximo" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
+    "id": "loop", // identificador usado pelo código; não mude
+    "name": "Loop Infinito", // nome mostrado no jogo
+    "rarity": 3, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "killCooldown", // atributo alterado: killCooldown = segundos de recarga reduzidos por abate
+    "value": 0.02, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "Abates reduzem recargas" // descrição mostrada no jogo (atualize se mudar o valor)
+  }
+]

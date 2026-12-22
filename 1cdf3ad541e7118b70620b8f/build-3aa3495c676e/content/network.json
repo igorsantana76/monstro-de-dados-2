@@ -1,0 +1,27 @@
+// REDE do co-op: como os celulares se encontram e se acompanham. Os dados da partida vão direto de um celular para o outro.
+// Vale para a próxima sala que você criar ou em que entrar.
+{
+  "signalUrl": "wss://0.peerjs.com/", // serviço público que só apresenta um celular ao outro pelo código da sala
+  "signalKey": "peerjs", // chave desse serviço (a pública é "peerjs")
+  "iceServers": [
+    {
+      "urls": "stun:stun.l.google.com:19302", // ajuda cada celular a descobrir o próprio endereço
+      "username": "", // usuário (só para repasse)
+      "credential": "" // senha (só para repasse)
+    },
+    {
+      "urls": "turn:eu-0.turn.peerjs.com:3478,turn:us-0.turn.peerjs.com:3478", // repasse de reserva, usado só quando a ligação direta falha
+      "username": "peerjs", // usuário do repasse público
+      "credential": "peerjsp" // senha do repasse público
+    },
+    {
+      "urls": "", // seu próprio repasse (TURN), se um dia o público não bastar
+      "username": "", // usuário do seu repasse
+      "credential": "" // senha do seu repasse
+    }
+  ],
+  "bufferSteps": 3, // folga contra soluços da rede, em passos de 1/60 s (maior = mais suave e mais atrasado)
+  "awaySeconds": 2.5, // segundos sem sinal até o piloto automático assumir o monstro de quem caiu
+  "lostSeconds": 20, // segundos sem sinal de quem criou a sala até a partida seguir só no seu celular
+  "connectSeconds": 25 // segundos tentando entrar em uma sala antes de desistir
+}
