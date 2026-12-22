@@ -24,12 +24,12 @@
   "bossSpawnMultiplier": 0.25, // multiplicador de surgimento enquanto o chefe está vivo
   "spawnMinDistance": 175, // distância mínima do jogador para um inimigo surgir
   "spawnMaxDistance": 220, // distância máxima do jogador para um inimigo surgir
-  "hpPerMinute": 0.14, // vida extra dos inimigos por minuto de partida (0.14 = +14%)
-  "damagePerMinute": 0.04, // dano extra dos inimigos por minuto de partida
+  "hpPerMinute": 0.24, // vida extra dos inimigos por minuto de partida (0.24 = +24%)
+  "damagePerMinute": 0.12, // dano extra dos inimigos por minuto de partida
   "formationHpGrowth": 4, // na Formatação, a vida dos inimigos multiplica por isto a cada minuto
   "formationDamageGrowth": 2, // na Formatação, o dano multiplica por isto a cada minuto
   "eliteFromSeconds": 90, // a partir de quantos segundos surgem elites
-  "eliteChance": 0.012, // chance de um inimigo ser elite
+  "eliteChance": 0.018, // chance de um inimigo ser elite
   "eliteHp": 10, // multiplicador de vida das elites
   "eliteDamage": 1.5, // multiplicador de dano das elites
   "eliteSize": 1.35, // multiplicador de tamanho das elites

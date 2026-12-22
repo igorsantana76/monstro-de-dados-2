@@ -118,3 +118,7 @@ resolution, 3.5 times the pixels of the full screen, because the scene scale was
 **31. Screen tests (2026-12-22).** `tests/Game.Screen.Tests` plays the real game in a hidden window at 12 sizes, both ways up, through `GameApp.PretendSize`
 and `ScreenProbe`. It found boxes that vanished after a resize: raylib's render textures keep their depth in a renderbuffer, and freeing it as a texture
 erased another texture with the same number.
+
+**32. Harder on every level (2026-12-22).** Asked for by Igor. Enemies hit harder and last longer, more each minute, with more elites and tougher bosses;
+the number of enemies did not change. Runs won by the autopilot (75 per level, all maps and monsters): Normal 76% -> 59%, Desafio 69% -> 36%,
+Hardcore 64% -> 20%. Early deaths (first minute) come mostly from the autopilot. How it feels to a person is for Igor to say.
