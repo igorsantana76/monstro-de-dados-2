@@ -8,7 +8,7 @@
   "xpPerPlayer": 0.4, // experiência a mais exigida para subir de nível por jogador extra (a experiência é de todos)
   "towersPerPlayer": 0.35, // Uploads, Downloads, Zips e arquivos a mais no mapa por jogador extra
   "decisionSeconds": 20, // segundos para escolher uma carta antes de o jogo escolher sozinho
-  "idleDecisionSeconds": 1.5, // o mesmo para quem está no Idle ou sem conexão
+  "idleDecisionSeconds": 1.5, // o mesmo para quem está no piloto automático (sem conexão)
   "reviveRadius": 24, // distância para levantar um amigo caído, em pixels
   "reviveSeconds": 3, // segundos ao lado do amigo para levantá-lo (dois ajudando = metade do tempo)
   "reviveHealth": 0.5, // vida com que o amigo volta (0.5 = metade)

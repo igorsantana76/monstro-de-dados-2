@@ -30,7 +30,7 @@ public sealed partial class GameApp : IDisposable
     private PixelViewport _view;
     private readonly Dictionary<string, Sound> _sounds = [];
     private ulong _seed;
-    private bool _idle, _debug, _moved;
+    private bool _debug, _moved;
     private int _monster, _map, _difficulty;
     private double _now, _decisionOpened, _messageUntil;
     private string _message = "";
@@ -74,13 +74,12 @@ public sealed partial class GameApp : IDisposable
     }
 
     /// <summary>Starts a run at once, for automated checks.</summary>
-    public void AutoStart(int monster, bool idle, int map = 0, int difficulty = 0)
+    public void AutoStart(int monster, bool autopilot, int map = 0, int difficulty = 0)
     {
         _monster = monster;
         _map = map;
         _difficulty = difficulty;
-        _idle = idle;
-        StartRun();
+        StartRun(autopilot);
     }
 
     private string[]? _gallery;
@@ -177,13 +176,13 @@ public sealed partial class GameApp : IDisposable
         if (_scene == Scene.Play && !InCoop) _scene = Scene.Pause;
     }
 
-    private void StartRun()
+    private void StartRun(bool autopilot = false)
     {
         _map = Math.Clamp(_map, 0, _content.Maps.Length - 1);
         _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
-        (_profile.LastMonster, _profile.LastMap, _profile.LastDifficulty, _profile.LastIdle) = (_monster, _map, _difficulty, _idle);
+        (_profile.LastMonster, _profile.LastMap, _profile.LastDifficulty) = (_monster, _map, _difficulty);
         Persist();
-        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty) { Idle = _idle });
+        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty) { Idle = autopilot });
     }
 
     private void Persist() => _store.Save(_profile.Serialize());

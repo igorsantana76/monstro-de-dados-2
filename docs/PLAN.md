@@ -10,10 +10,9 @@ A Vampire Survivors-style auto-attack roguelite. The player is a small digital m
 
 **Core loop:** move -> weapons fire automatically -> enemies drop data shards -> level up -> pick 1 of 3 upgrades -> evolve -> survive.
 
-**Two control modes, switchable at any moment during a run:**
+**Control:** one-thumb floating virtual joystick on touch; WASD/arrows on desktop.
 
-- **Manual:** one-thumb floating virtual joystick on touch; WASD/arrows on desktop.
-- **Idle:** an autopilot moves the monster. The player only makes decisions: upgrades, evolution paths and events. The game pauses while a decision is open. There is no timeout and no automatic choice.
+The idle mode of the first plan was removed on 2026-12-22 (decision 39). The autopilot stays for balance checks and for co-op players without a connection.
 
 ## 2. Fixed decisions (do not change without asking me)
 

@@ -21,10 +21,10 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
 #endif
 }))
 {
-    // Automated checks: --run N [--map N --difficulty N] starts a run in Idle mode, --ahead N simulates N seconds first.
+    // Automated checks: --run N [--map N --difficulty N] starts a run played by the autopilot, --ahead N simulates N seconds first.
     if (Option("--run", "") is { Length: > 0 } monster)
     {
-        app.AutoStart(int.Parse(monster, CultureInfo.InvariantCulture), idle: true,
+        app.AutoStart(int.Parse(monster, CultureInfo.InvariantCulture), autopilot: true,
             int.Parse(Option("--map", "0"), CultureInfo.InvariantCulture), int.Parse(Option("--difficulty", "0"), CultureInfo.InvariantCulture));
         app.FastForward(float.Parse(Option("--ahead", "0"), CultureInfo.InvariantCulture));
         // --at Npc stands next to the first one; --event stars begins that event.
@@ -35,6 +35,8 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
     if (Option("--show", "") is { Length: > 0 } models)
         app.Gallery(models.Split(','), Option("--action", "move"), float.Parse(Option("--yaw", "0.35"), CultureInfo.InvariantCulture),
             float.Parse(Option("--cell", "40"), CultureInfo.InvariantCulture));
+    // The view is from behind the hero; --chase 90 turns it, --above looks from above.
+    if (args.Contains("--above")) app.LookFromAbove();
     if (args.Contains("--chase")) app.LookFromBehind(float.Parse(Option("--chase", "0"), CultureInfo.InvariantCulture));
     if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
     app.StartAudio();

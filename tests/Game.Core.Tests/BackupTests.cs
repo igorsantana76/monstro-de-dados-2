@@ -7,7 +7,7 @@ public sealed class BackupTests
     [Fact]
     public void EverythingComesBack()
     {
-        var save = new Profile { Chips = 321, Kills = 9, Muted = true, Quality = 5, Resolution = 200, HoldFps = 40, FpsCorner = 2, LastMap = 1, LastIdle = true, Name = "Zé \"o\" 1" };
+        var save = new Profile { Chips = 321, Kills = 9, Muted = true, Quality = 5, Resolution = 200, HoldFps = 40, FpsCorner = 2, LastMap = 1, Name = "Zé \"o\" 1" };
         save.Cleared.Add("cabos:2");
         save.Bought["reroll"] = 1;
         save.Missions.Add("m1");

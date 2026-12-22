@@ -119,12 +119,6 @@ public sealed partial class GameApp
             case CommandKind.Ban: sim.Ban(value); break;
             case CommandKind.Reroll: sim.Reroll(); break;
             case CommandKind.Skip: sim.Skip(); break;
-            case CommandKind.Style: sim.Autopilot.Style = value; break;
-            case CommandKind.Order: sim.Autopilot.Order(sim.Map.Structures[value]); break;
-            case CommandKind.Idle:
-                sim.Idle = _idle = value != 0;
-                sim.Autopilot.Forget();
-                break;
         }
     }
 
