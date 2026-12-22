@@ -1,5 +1,6 @@
 import { dotnet } from './framework/dotnet.js';
 
+const root = document.documentElement;
 const canvas = document.getElementById('canvas');
 const loading = document.getElementById('loading');
 const errorBox = document.getElementById('error');
@@ -17,10 +18,35 @@ function fail(error) {
     console.error(error);
 }
 
+let exact = null;
+try {
+    new ResizeObserver(([entry]) => {
+        const box = entry.devicePixelContentBoxSize[0];
+        exact = [box.inlineSize, box.blockSize];
+    }).observe(canvas, { box: 'device-pixel-content-box' });
+} catch { /* not offered here: the product is used */ }
+
+// The page around the game may give it a frame that goes past the bottom of the phone. Only this observer can tell.
+const edge = document.getElementById('edge');
+let watcher = null;
+function watchEdge() {
+    watcher?.disconnect();
+    watcher = new IntersectionObserver(entries => {
+        const { boundingClientRect: whole, intersectionRect: seen } = entries.at(-1);
+        if (seen.height < whole.height / 2) return; // scrolled away or still being laid out
+        root.style.setProperty('--hidden', `${Math.max(0, whole.bottom - seen.bottom)}px`);
+    }, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) });
+    watcher.observe(edge);
+}
+watchEdge();
+addEventListener('resize', watchEdge);
+
 /** Canvas size in physical pixels, so one virtual pixel is a whole number of screen pixels. */
 function physicalSize() {
     const ratio = window.devicePixelRatio || 1;
-    return [Math.max(1, Math.round(canvas.clientWidth * ratio)), Math.max(1, Math.round(canvas.clientHeight * ratio))];
+    const size = [Math.max(1, Math.round(canvas.clientWidth * ratio)), Math.max(1, Math.round(canvas.clientHeight * ratio))];
+    // The browser's own count settles the last pixel: with a ratio such as 2.625 the product can be one off.
+    return exact && exact.every((side, i) => Math.abs(side - size[i]) <= 1) ? exact : size;
 }
 
 // Storage may be blocked (private mode, sandboxed frame); the game then runs without saving.
@@ -62,7 +88,6 @@ globalThis.gameText = {
  * Full screen, and a screen that does not turn itself off. The browser allows the first only just after a touch.
  * The second has its own API, but a page inside another page may be refused it; a playing video stream does the same.
  */
-const root = document.documentElement;
 let wantsFull = false, lock = null, asking = false, video = null;
 const isFull = () => Boolean(document.fullscreenElement ?? document.webkitFullscreenElement);
 async function fill(on) {
