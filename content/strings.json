@@ -217,7 +217,7 @@
   "notReady": "Esperar", // texto do co-op "notReady"
   "choosing": "Escolhendo", // texto do co-op "choosing"
   "waitFriends": "Falta gente", // texto do co-op "waitFriends"
-  "waitReady": "Falta ficar pronto", // texto do co-op "waitReady"
+  "waitReady": "Esperando todos", // texto do co-op "waitReady"
   "waitHost": "Esperando anfitrião", // texto do co-op "waitHost"
   "tapReady": "Toque em Pronto", // texto do co-op "tapReady"
   "backToRoom": "Voltar à sala", // texto do co-op "backToRoom"
