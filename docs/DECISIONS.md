@@ -102,3 +102,7 @@ the same address. The stick floats by default; the option was renamed to `fixedS
 becomes 320x200 virtual pixels, so buttons and text keep their size, and every screen has a second layout (columns, cards side by side).
 In between, the tall layout stretches. The camera sees `cameraWideHeight` up and down and at most `cameraWideMax` across, about the same area as in
 portrait, so neither side sees more enemies. The simulation does not know the shape of the window, so co-op mixes both.
+
+**29. One folder per published build (2026-12-22).** GitHub Pages lets browsers keep files for 10 minutes. A returning player got the old
+`dotnet.boot.js` with the new `.wasm` files and the game refused to start. `tools/publish-pages.sh` now puts each build in `build-<hash>/`, `index.html`
+is the only file that changes in place, and the last 10 builds stay for pages opened before the update.

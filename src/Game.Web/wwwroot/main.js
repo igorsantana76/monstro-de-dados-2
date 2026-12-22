@@ -147,10 +147,10 @@ async function start() {
     await runMain();
     const host = (await getAssemblyExports(getConfig().mainAssemblyName)).Game.Web.Host;
 
-    // The files next to the page win over the copies built into the game.
+    // The files next to this script win over the copies built into the game.
     await Promise.all(host.ContentFiles().split(',').map(async file => {
         try {
-            const response = await fetch(`./content/${file}`, { cache: 'no-store' });
+            const response = await fetch(new URL(`./content/${file}`, import.meta.url), { cache: 'no-store' });
             if (response.ok) host.SetContent(file, await response.text());
         } catch { /* the built-in copy is used */ }
     }));
