@@ -124,6 +124,17 @@ public class ProgressTests
     public void A_missing_or_damaged_save_starts_fresh(string? json) => Assert.Equal(0, Profile.Parse(json).Chips);
 
     [Fact]
+    public void The_stick_floats_by_default_even_for_saves_from_when_it_was_fixed()
+    {
+        Assert.False(new Profile().FixedStick);
+        Profile old = Profile.Parse("""{"version":1,"chips":7,"floatingStick":false}""");
+        Assert.False(old.FixedStick);
+        Assert.Equal(7, old.Chips);
+        old.FixedStick = true;
+        Assert.True(Profile.Parse(old.Serialize()).FixedStick);
+    }
+
+    [Fact]
     public void A_profile_survives_a_round_trip()
     {
         var profile = new Profile { Chips = 500 };

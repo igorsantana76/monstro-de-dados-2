@@ -249,7 +249,7 @@ public sealed partial class GameApp
         if (_ui.Button(12, 69, w, 23, $"{_content.Text("music")}: {State(!_profile.NoMusic)}")) { _profile.NoMusic = !_profile.NoMusic; Persist(); }
         if (_ui.Button(12, 94, w, 23, $"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; Persist(); }
         if (_ui.Button(12, 119, w, 23, $"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; Persist(); }
-        if (_ui.Button(12, 144, w, 23, $"{_content.Text("stick")}: {_content.Text(_profile.FloatingStick ? "stickFree" : "stickFixed")}")) { _profile.FloatingStick = !_profile.FloatingStick; Persist(); }
+        if (_ui.Button(12, 144, w, 23, $"{_content.Text("stick")}: {_content.Text(_profile.FixedStick ? "stickFixed" : "stickFree")}")) { _profile.FixedStick = !_profile.FixedStick; Persist(); }
         if (_ui.Button(12, 169, w, 23, $"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; Persist(); }
         string rate = _profile.FrameLimit == 0 ? _content.Text("fpsFree") : $"{_profile.FrameLimit}";
         if (_ui.Button(12, 194, w, 23, $"{_content.Text("fps")}: {rate}")) { _profile.FrameLimit = FramePacer.After(_profile.FrameLimit); Persist(); Play("tap"); }

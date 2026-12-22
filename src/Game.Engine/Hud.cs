@@ -24,7 +24,7 @@ public sealed partial class GameApp
     private GamepadLayout Layout()
     {
         int w = _view.Width, h = _view.Height;
-        return new GamepadLayout(new(34, h - 38), new(w - 22, h - 30), new(w - 48, h - 64), 17, _profile.FloatingStick);
+        return new GamepadLayout(new(34, h - 38), new(w - 22, h - 30), new(w - 48, h - 64), 17, !_profile.FixedStick);
     }
 
     private void DrawGamepad(Simulation sim)

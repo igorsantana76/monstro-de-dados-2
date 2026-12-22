@@ -31,7 +31,8 @@ public sealed class Profile
     public bool Debug { get; set; }
     public bool NoMusic { get; set; }
     public bool NoShake { get; set; }
-    public bool FloatingStick { get; set; }
+    /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
+    public bool FixedStick { get; set; }
     /// <summary>Frames per second; 0 is as many as the screen shows.</summary>
     public int FrameLimit { get; set; }
     public bool Windowed { get; set; }

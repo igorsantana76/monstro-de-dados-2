@@ -95,3 +95,6 @@ the GitHub Pages copy; there the screen explains it.
 
 **26. Co-op rules.** Experience, bits and timed power-ups are shared; everybody chooses their own cards while the run pauses, with a time limit. A
 fallen hero gets up when a friend stands close; the run is lost when all are down. The numbers are in `content/coop.json`.
+
+**27. GitHub Pages follows main (2026-12-22).** Asked for by Igor. `.github/workflows/pages.yml` tests, builds and publishes every push to main to
+the same address. The stick floats by default; the option was renamed to `fixedStick`, so saves from before also get the new default.

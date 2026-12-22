@@ -1,0 +1,32 @@
+# Tests, builds and publishes the game to GitHub Pages (branch gh-pages) on every push to main.
+name: Publish to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Test
+        run: dotnet test tests/Game.Core.Tests
+      - name: Build
+        run: |
+          dotnet workload install wasm-tools
+          dotnet publish src/Game.Web -c Release
+      - name: Publish
+        run: tools/publish-pages.sh site

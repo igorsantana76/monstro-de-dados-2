@@ -22,6 +22,8 @@ Screenshot from desktop: `dotnet run --project src/Game.Desktop -- --size 360x80
 More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (an Idle run, 300 s in), `--open Shop` (a menu),
 `--show e_tank,boss_zero --action attack --yaw 0.5` (models side by side).
 
+GitHub Pages must always be up to date: each push to main publishes it (`.github/workflows/pages.yml`). Check that the run finished well.
+
 Always check web changes in a published Release build; Debug is neither trimmed nor AOT compiled.
 The site is `index.html`, `main.js`, `net.js`, `content/` and `framework/` from the AppBundle folder.
 
