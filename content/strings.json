@@ -182,6 +182,8 @@
   "file_difficulties": "Dificuldades", // texto "file_difficulties"
   "file_bosses": "Chefes", // texto "file_bosses"
   "file_ults": "Ults", // texto "file_ults"
+  "file_graphics": "Gráficos 3D", // texto "file_graphics"
+  "file_themes": "Luz do mapa", // texto "file_themes"
   "st_random": "+{0}% aleatório", // texto "st_random"
   "ultName": "Ult", // texto "ultName"
   "cheatUlt": "Ult +1", // texto "cheatUlt"

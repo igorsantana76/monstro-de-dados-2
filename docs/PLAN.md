@@ -1,5 +1,7 @@
 # PLAN: Digital-monster survivors game (C#, custom engine, portrait, mobile)
 
+> Plano original do primeiro jogo (2D). As regras do jogo continuam valendo; o visual 3D está em `CLAUDE.md` e nas decisões 14 a 18.
+
 You are building this game with me in Claude Code. Read this whole file first, then work **one phase at a time**.
 
 ## 1. What we are building

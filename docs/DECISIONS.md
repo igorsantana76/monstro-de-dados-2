@@ -44,3 +44,23 @@ turns off revival and raises the multipliers. Extra toughness ramps in over `tou
 
 **13. Controls.** Fixed stick plus Rolar and Ult buttons. The roll gives brief safety and crosses walls no thicker than
 `rollWallPixels`. Each monster has one ult (`content/ults.json`), unlocked and ranked by run level (`ultLevels`).
+
+Decisions 1 to 13 came with the first game. From here on they belong to Monstro de Dados 2.
+
+**14. Same rules, new renderer (2026-12-22).** The code started as a copy of the first game (its commit 3d6a0c8). The
+simulation stays flat, so rules, balance and runs match; only values used for drawing were added to it (facing, age of the state
+and of the attack, stride). `docs/PLAN.md` describes the original 2D look; the visual rules in `CLAUDE.md` replace it.
+
+**15. Models are made in code.** `tools/ModelGen` writes one texture sheet and `models.json`: bodies of rounded boxes
+joined by bones, and clips as keyframes. `ModelLibrary` builds the meshes at load. Texture alpha 0x80 marks parts that glow by themselves.
+
+**16. Animation.** Curves are cubic (Hermite) between keys and are sampled at the drawn frame, so motion is as smooth as the screen.
+States blend over `blendSeconds`. Deaths are drawn from an event, after the entity is gone.
+
+**17. Rendering.** Shadow map, scene, glow and finish (outline, colour steps, vignette), then a whole-number upscale. One
+instanced batch per bone mesh keeps the calls few, since the raylib bindings are interpreted on the web (decision 3). The
+shaders are GLSL ES 1.00 and need instancing and depth textures. Samplers are declared `highp`: the default is low, which
+breaks shadows and outlines on phones though desktops hide it.
+
+**18. Look and light are content.** `content/graphics.json` (camera, outline, shadows, glow, resolution) and `content/themes.json` (light per map) are
+edited in Ajustes like everything else. For a slow phone, lower `sceneDensity` and `lights` or turn `shadows` off.

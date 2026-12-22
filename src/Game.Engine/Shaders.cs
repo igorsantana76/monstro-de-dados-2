@@ -10,7 +10,7 @@ internal static class Shaders
         bool web = OperatingSystem.IsBrowser();
         string? vs = vertex is null ? null : web ? "#version 100\nprecision highp float;\n" + vertex
             : "#version 330\n#define attribute in\n#define varying out\n" + vertex;
-        string fs = web ? "#version 100\nprecision highp float;\n" + fragment
+        string fs = web ? "#version 100\nprecision highp float;\nprecision highp sampler2D; // the default is low, too coarse for depth\n" + fragment
             : "#version 330\n#define varying in\n#define texture2D texture\nout vec4 outColor;\n#define gl_FragColor outColor\n" + fragment;
         Shader shader = Raylib.LoadShaderFromMemory(vs!, fs);
         if (shader.Id == 0 || shader.Id == Rlgl.GetShaderIdDefault()) throw new InvalidOperationException("this device could not build the 3D shaders");

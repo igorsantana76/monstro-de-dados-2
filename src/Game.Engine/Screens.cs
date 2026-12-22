@@ -74,9 +74,11 @@ public sealed partial class GameApp
             Model3D body = _monsters[i][0];
             // Each one takes a turn at jumping for joy.
             bool turn = (int)(_now / 1.6) % shown == i;
-            _stage.Add(body, Matrix4x4.CreateScale(1.25f) * Matrix4x4.CreateRotationY(-side * 0.12f) * Matrix4x4.CreateTranslation(side * 28, 0, MathF.Abs(side) * -7 + 8),
+            float away = MathF.Abs(side), front = Math.Max(122, h - 190) - 16;
+            Vector3 place = _stage.OnFloor(new(mid + side * 31, front - (front - 124) * 0.3f * away));
+            _stage.Add(body, Matrix4x4.CreateScale(1.5f) * Matrix4x4.CreateRotationY(-side * 0.15f) * Matrix4x4.CreateTranslation(place),
                 [new Play(body.Clip(turn ? "win" : "idle"), (float)(_now % 1.6) + (turn ? 0 : i * 0.4f), 1), new Play(body.Clips.GetValueOrDefault("always"), (float)_now, 1, true)], Look.Plain);
-            _stage.Lamp(new Vector3(side * 28, 20, 18), 44, Auras[i], 0.6f);
+            _stage.Lamp(place + new Vector3(0, 24, 18), 50, Auras[i], 0.5f);
         }
         int y = Math.Max(122, h - 190), w = _view.Width - 60, half = (w - 4) / 2;
         if (_ui.Button(30, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
@@ -349,9 +351,11 @@ public sealed partial class GameApp
         int mid = _view.Width / 2, y = _view.Height / 6;
         bool won = sim.Victorious;
         y = 16;
-        Ui.Box(8, y + 59, _view.Width - 16, _view.Height - 145, Ui.Panel, won ? Ui.Gold : Ui.Border);
-        _font.Center(_content.Text(won ? "win" : "lose"), mid, y, won ? Ui.Gold : Ui.Bright);
-        _font.Center($"{sim.Area.Name} - {sim.Difficulty.Name}", mid, y + 12, Ui.Soft);
+        int top = y;
+        y += 12; // room for the monster between the title and the numbers
+        Ui.Box(8, y + 59, _view.Width - 16, _view.Height - 157, Ui.Panel, won ? Ui.Gold : Ui.Border);
+        _font.Center(_content.Text(won ? "win" : "lose"), mid, top, won ? Ui.Gold : Ui.Bright);
+        _font.Center($"{sim.Area.Name} - {sim.Difficulty.Name}", mid, top + 12, Ui.Soft);
         Show(_monsters[KindOf(sim)][FormOf(sim)], new(mid, y + 57), 1.15f, won ? "win" : "lose", MathF.Sin((float)_now) * 0.4f);
         _font.Center($"{_content.Text("time")} {Clock(sim.TotalTime)}", mid, y + 62, Ui.Bright);
         _font.Center($"{_content.Text("kills")} {sim.Player.Kills}", mid, y + 74, Ui.Bright);
