@@ -105,4 +105,5 @@ portrait, so neither side sees more enemies. The simulation does not know the sh
 
 **29. One folder per published build (2026-12-22).** GitHub Pages lets browsers keep files for 10 minutes. A returning player got the old
 `dotnet.boot.js` with the new `.wasm` files and the game refused to start. `tools/publish-pages.sh` now puts each build in `build-<hash>/`, `index.html`
-is the only file that changes in place, and the last 10 builds stay for pages opened before the update.
+is the only file that changes in place, and the last 10 builds stay for pages opened before the update. Asked for by Igor: nothing old is ever
+used. `index.html` has the no-cache tags and also asks the server for the current build each time it opens, reloading itself while it loads if it is behind.
