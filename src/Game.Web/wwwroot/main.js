@@ -1,4 +1,4 @@
-import { dotnet } from './_framework/dotnet.js';
+import { dotnet } from './framework/dotnet.js';
 
 const canvas = document.getElementById('canvas');
 const loading = document.getElementById('loading');

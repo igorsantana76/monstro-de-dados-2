@@ -5,6 +5,9 @@
     <SelfContained>true</SelfContained>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <WasmMainJSPath>wwwroot/main.js</WasmMainJSPath>
+    <!-- Not the default "_framework": some static hosts reserve or skip names that start with an underscore. -->
+    <WasmRuntimeAssetsLocation>framework</WasmRuntimeAssetsLocation>
+    <WasmEmitSourceMap>false</WasmEmitSourceMap>
     <!-- Links the raylib.a shipped inside the Raylib-cs package into the .NET runtime. -->
     <WasmBuildNative>true</WasmBuildNative>
     <WasmAllowUndefinedSymbols>true</WasmAllowUndefinedSymbols>
