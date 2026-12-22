@@ -1,0 +1,52 @@
+// DIFICULDADES de cada mapa, na ordem 1, 2 e 3.
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+[
+  {
+    "id": "d1", // identificador usado pelo código; não mude
+    "name": "Normal", // nome mostrado no jogo
+    "text": "Derrote o chefe.", // descrição mostrada no jogo
+    "enemyHp": 1.25, // multiplicador de vida dos inimigos
+    "enemyDamage": 1.6, // multiplicador de dano dos inimigos
+    "enemySpeed": 1, // multiplicador de velocidade dos inimigos
+    "spawnRate": 1, // multiplicador de inimigos por segundo
+    "bossHp": 1.8, // multiplicador de vida dos chefes
+    "chips": 1, // multiplicador de Chips ganhos
+    "healDrops": 1, // multiplicador da chance de cair vida
+    "canRevive": 1, // 1 = Ponto de Restauração funciona; 0 = não
+    "objective": 0, // 1 = precisa cumprir o objetivo para vencer
+    "boss1": 1, // 1 = o portal chama o chefe 1 do mapa
+    "boss2": 0 // 1 = o portal chama o chefe 2 do mapa
+  },
+  {
+    "id": "d2", // identificador usado pelo código; não mude
+    "name": "Desafio", // nome mostrado no jogo
+    "text": "Chefe mais forte e um objetivo.", // descrição mostrada no jogo
+    "enemyHp": 1.6, // multiplicador de vida dos inimigos
+    "enemyDamage": 2.1, // multiplicador de dano dos inimigos
+    "enemySpeed": 1.05, // multiplicador de velocidade dos inimigos
+    "spawnRate": 1.08, // multiplicador de inimigos por segundo
+    "bossHp": 2.4, // multiplicador de vida dos chefes
+    "chips": 1.6, // multiplicador de Chips ganhos
+    "healDrops": 0.8, // multiplicador da chance de cair vida
+    "canRevive": 1, // 1 = Ponto de Restauração funciona; 0 = não
+    "objective": 1, // 1 = precisa cumprir o objetivo para vencer
+    "boss1": 0, // 1 = o portal chama o chefe 1 do mapa
+    "boss2": 1 // 1 = o portal chama o chefe 2 do mapa
+  },
+  {
+    "id": "d3", // identificador usado pelo código; não mude
+    "name": "Hardcore", // nome mostrado no jogo
+    "text": "Dois chefes, objetivo, sem reviver.", // descrição mostrada no jogo
+    "enemyHp": 1.85, // multiplicador de vida dos inimigos
+    "enemyDamage": 2.3, // multiplicador de dano dos inimigos
+    "enemySpeed": 1.1, // multiplicador de velocidade dos inimigos
+    "spawnRate": 1.18, // multiplicador de inimigos por segundo
+    "bossHp": 2.6, // multiplicador de vida dos chefes
+    "chips": 2.5, // multiplicador de Chips ganhos
+    "healDrops": 0.5, // multiplicador da chance de cair vida
+    "canRevive": 0, // 1 = Ponto de Restauração funciona; 0 = não
+    "objective": 1, // 1 = precisa cumprir o objetivo para vencer
+    "boss1": 1, // 1 = o portal chama o chefe 1 do mapa
+    "boss2": 1 // 1 = o portal chama o chefe 2 do mapa
+  }
+]
