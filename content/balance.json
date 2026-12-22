@@ -18,7 +18,7 @@
   "evolutionLevels": [10, 20], // níveis em que o monstro evolui (1ª e 2ª vez)
   "enemyCap": 220, // máximo de inimigos vivos ao mesmo tempo
   "pickupCap": 350, // com tantos itens no chão, XP e Bits novos se juntam aos próximos (poupa o celular)
-  "spawnStart": 0.8, // inimigos por segundo no começo do setor
+  "spawnStart": 0.8, // inimigos por segundo no começo da partida
   "spawnEnd": 6.5, // inimigos por segundo no fim do relógio
   "formationSpawnMultiplier": 2, // multiplicador de surgimento durante a Formatação
   "bossSpawnMultiplier": 0.25, // multiplicador de surgimento enquanto o chefe está vivo

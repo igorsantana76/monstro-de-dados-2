@@ -63,7 +63,7 @@
   "turboMsg": "TURBO!", // texto "turboMsg"
   "bombMsg": "BOMBA LÓGICA", // texto "bombMsg"
   "magnetMsg": "ÍMÃ DE DADOS", // texto "magnetMsg"
-  "win": "SETOR LIMPO!", // texto "win"
+  "win": "MAPA VENCIDO!", // texto "win"
   "lose": "DADOS PERDIDOS", // texto "lose"
   "time": "Tempo", // texto "time"
   "kills": "Abates", // texto "kills"
