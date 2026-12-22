@@ -35,6 +35,9 @@ public sealed class Profile
     /// <summary>Frames per second; 0 is as many as the screen shows.</summary>
     public int FrameLimit { get; set; }
     public bool Windowed { get; set; }
+    /// <summary>Co-op: the name others see, and a random number that lets this device come back to a run it fell out of.</summary>
+    public string Name { get; set; } = "";
+    public ulong DeviceId { get; set; }
 
     public int Owned(string id) => Bought.GetValueOrDefault(id);
 

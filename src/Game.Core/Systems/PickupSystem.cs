@@ -10,10 +10,9 @@ public static class PickupSystem
     public static void Run(Simulation sim)
     {
         const float dt = Simulation.StepSeconds;
-        PlayerState p = sim.Player;
         Drops drops = sim.Drops;
-        float radius = sim.Balance.PickupRadius * (1 + sim.Stats["pickup"]);
-        bool bomb = false, magnet = false;
+        bool magnet = false;
+        PlayerState? bomber = null;
         foreach (ref Chunk chunk in sim.World.Query(in Pickups))
         {
             Span<Position> positions = chunk.GetSpan<Position>();
@@ -23,6 +22,9 @@ public static class PickupSystem
             {
                 ref Pickup item = ref pickups[i];
                 previous[i].Value = positions[i].Value;
+                sim.UseNearest(positions[i].Value);
+                PlayerState p = sim.Player;
+                float radius = sim.Balance.PickupRadius * (1 + p.Stats["pickup"]);
                 Vector2 to = p.Position - positions[i].Value;
                 float distance = to.Length();
                 if (distance < radius) item.Pulled = true;
@@ -31,27 +33,36 @@ public static class PickupSystem
 
                 switch (item.Kind)
                 {
-                    case PickupKind.Xp: p.Xp += LevelSystem.Gain(sim, item.Value); break;
-                    case PickupKind.Bits: p.Bits += (int)MathF.Round(item.Value * (1 + sim.Stats["bits"]) * (p.Stonks > 0 ? drops.StonksMultiplier : 1)); break;
-                    case PickupKind.Overclock: p.Overclock = drops.OverclockSeconds; sim.Messages.Add("overclockMsg"); break;
-                    case PickupKind.Proxy: p.Proxy = drops.ProxySeconds; sim.Messages.Add("proxyMsg"); break;
-                    case PickupKind.Stonks: p.Stonks = drops.StonksSeconds; sim.Messages.Add("stonksMsg"); break;
+                    // In co-op everyone gains from what anyone collects, except repairs, which go to whoever took them.
+                    case PickupKind.Xp:
+                        int gain = LevelSystem.Gain(sim, item.Value);
+                        foreach (PlayerState each in sim.Players) each.Xp += gain;
+                        break;
+                    case PickupKind.Bits:
+                        foreach (PlayerState each in sim.Players)
+                            each.Bits += (int)MathF.Round(item.Value * (1 + each.Stats["bits"]) * (each.Stonks > 0 ? drops.StonksMultiplier : 1));
+                        break;
+                    case PickupKind.Overclock: foreach (PlayerState each in sim.Players) each.Overclock = drops.OverclockSeconds; sim.Messages.Add("overclockMsg"); break;
+                    case PickupKind.Proxy: foreach (PlayerState each in sim.Players) each.Proxy = drops.ProxySeconds; sim.Messages.Add("proxyMsg"); break;
+                    case PickupKind.Stonks: foreach (PlayerState each in sim.Players) each.Stonks = drops.StonksSeconds; sim.Messages.Add("stonksMsg"); break;
                     case PickupKind.Heal: p.Hp = MathF.Min(sim.MaxHp, p.Hp + item.Value); break;
                     case PickupKind.Magnet: magnet = true; sim.Messages.Add("magnetMsg"); break;
-                    case PickupKind.Bomb: bomb = true; sim.Messages.Add("bombMsg"); break;
+                    case PickupKind.Bomb: bomber = p; sim.Messages.Add("bombMsg"); break;
                     case PickupKind.Freeze: sim.FreezeAll = drops.FreezeSeconds; sim.Messages.Add("frozenMsg"); break;
-                    case PickupKind.Turbo: p.Turbo = drops.TurboSeconds; sim.Messages.Add("turboMsg"); break;
+                    case PickupKind.Turbo: foreach (PlayerState each in sim.Players) each.Turbo = drops.TurboSeconds; sim.Messages.Add("turboMsg"); break;
                 }
                 sim.Commands.Destroy(chunk.Entity(i));
             }
         }
         if (magnet) PullAll(sim);
-        if (bomb)
+        if (bomber is not null)
         {
-            sim.Effect(EffectKind.Blast, p.Position, p.Position, drops.BombRadius, 0.4f);
+            sim.Use(bomber.Index);
+            Vector2 center = bomber.Position;
+            sim.Effect(EffectKind.Blast, center, center, drops.BombRadius, 0.4f);
             for (int i = 0; i < sim.Grid.Count; i++)
-                if (sim.World.IsAlive(sim.Grid[i].Entity) && Vector2.Distance(sim.Grid[i].Position, p.Position) < drops.BombRadius)
-                    sim.Hits.Add(new Hit(sim.Grid[i].Entity, drops.BombDamage * sim.Stats.Damage, false, false));
+                if (sim.World.IsAlive(sim.Grid[i].Entity) && Vector2.Distance(sim.Grid[i].Position, center) < drops.BombRadius)
+                    sim.AddHit(sim.Grid[i].Entity, drops.BombDamage * sim.Stats.Damage, false, false);
         }
     }
 

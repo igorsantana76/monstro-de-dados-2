@@ -8,7 +8,7 @@ public sealed partial class Simulation
     public bool Immortal;
 
     /// <summary>Fills the experience bar, so the level rises the normal way.</summary>
-    public void CheatLevelUp() => Player.Xp = LevelSystem.XpFor(Balance, Player.Level);
+    public void CheatLevelUp() => Player.Xp = XpNeeded(Player.Level);
 
     /// <summary>One more rank of the ult, fully charged.</summary>
     public void CheatUlt()
@@ -41,7 +41,7 @@ public sealed partial class Simulation
             System.Span<Enemy> enemies = chunk.GetSpan<Enemy>();
             for (int i = 0; i < chunk.Count; i++)
                 if (!enemies[i].Miniboss && !enemies[i].Guardian && Content.Enemies[enemies[i].Type].Behavior != "boss")
-                    Hits.Add(new Hit(chunk.Entity(i), 1e9f, false, false));
+                    AddHit(chunk.Entity(i), 1e9f, false, false);
         }
     }
 }

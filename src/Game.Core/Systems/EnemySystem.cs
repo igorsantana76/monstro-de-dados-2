@@ -14,7 +14,6 @@ public static class EnemySystem
     {
         const float dt = Simulation.StepSeconds;
         Combat c = sim.Combat;
-        Vector2 target = sim.Player.Position;
         Span<int> near = stackalloc int[8];
         foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
         {
@@ -46,7 +45,7 @@ public static class EnemySystem
                     if ((e.PoisonTick -= dt) <= 0)
                     {
                         e.PoisonTick = c.SpreadSeconds;
-                        sim.Hits.Add(new Hit(chunk.Entity(i), e.PoisonDamage, false, false, "virus"));
+                        sim.AddHit(chunk.Entity(i), e.PoisonDamage, false, false, "virus", e.PoisonOwner);
                     }
                 }
                 if (e.State == Rising)
@@ -57,10 +56,12 @@ public static class EnemySystem
                 if (sim.FreezeAll > 0 || e.Freeze > 0) { e.Freeze = MathF.Max(0, e.Freeze - dt); continue; }
 
                 EnemyDef def = sim.Content.Enemies[e.Type];
-                Vector2 toPlayer = target - position;
+                // Each one goes after whoever is closest.
+                sim.UseNearest(position);
+                Vector2 toPlayer = sim.Player.Position - position;
                 float distance = toPlayer.Length();
                 Vector2 direct = distance > 0.01f ? toPlayer / distance : Vector2.Zero;
-                Vector2 flow = distance > 40 ? sim.ToPlayer.Direction(position) : Vector2.Zero;
+                Vector2 flow = distance > 40 ? sim.Player.Field.Direction(position) : Vector2.Zero;
                 Vector2 heading = flow == Vector2.Zero ? direct : flow;
                 if (e.Arena) heading = direct;
                 float speed = e.Speed * (e.Slow > 0 ? c.SlowFactor : 1);
@@ -84,9 +85,13 @@ public static class EnemySystem
                             if (e.Timer <= 0)
                             {
                                 sim.Effect(EffectKind.Blast, position, position, c.ExploderRadius, 0.3f);
-                                if (distance < c.ExploderRadius) DamageSystem.HurtPlayer(sim, e.Damage);
+                                foreach (PlayerState p in sim.Players)
+                                {
+                                    sim.Use(p.Index);
+                                    if (Vector2.Distance(p.Position, position) < c.ExploderRadius) DamageSystem.HurtPlayer(sim, e.Damage);
+                                }
                                 e.Hp = 0;
-                                sim.Hits.Add(new Hit(chunk.Entity(i), 0, false, false));
+                                sim.AddHit(chunk.Entity(i), 0, false, false);
                             }
                         }
                         break;
@@ -124,7 +129,7 @@ public static class EnemySystem
                             e.Stolen += taken;
                             e.State = 1;
                             e.Timer = c.ThiefFleeSeconds;
-                            sim.Messages.Add("stolen");
+                            sim.Tell("stolen");
                         }
                         break;
                     case "rage":
@@ -159,7 +164,7 @@ public static class EnemySystem
                     if (sim.Stats["thorns"] > 0 && e.OrbitCooldown <= 0)
                     {
                         e.OrbitCooldown = c.ThornsInterval;
-                        sim.Hits.Add(new Hit(chunk.Entity(i), sim.Stats["thorns"], false, false));
+                        sim.AddHit(chunk.Entity(i), sim.Stats["thorns"], false, false);
                     }
                 }
             }

@@ -9,13 +9,8 @@ public static class PlayerSystem
         PlayerState p = sim.Player;
         Balance balance = sim.Balance;
         const float dt = Simulation.StepSeconds;
-        p.Previous = p.Position;
-        p.PreviousYaw = p.Yaw;
         p.AttackAge += dt;
         p.UltAge += dt;
-        p.RollCooldown = MathF.Max(0, p.RollCooldown - dt);
-        p.Invulnerable = MathF.Max(0, p.Invulnerable - dt);
-        p.Turbo = MathF.Max(0, p.Turbo - dt);
         p.Flash = MathF.Max(0, p.Flash - dt);
         p.Hp = MathF.Min(sim.MaxHp, p.Hp + (balance.BaseRegen + sim.Stats["regen"]) * dt);
         p.Overclock = MathF.Max(0, p.Overclock - dt);
@@ -25,6 +20,25 @@ public static class PlayerSystem
         p.ShieldDelay = MathF.Max(0, p.ShieldDelay - dt);
         if (p.ShieldDelay <= 0) p.Shield = MathF.Min(sim.Stats["shield"], p.Shield + sim.Stats["shield"] * sim.Combat.ShieldRefill * dt);
 
+        Walk(sim, p, input);
+
+        (int x, int y) = Map.TileOf(p.Position);
+        if (sim.Map[x, y] == Tile.Shock && p.RollTime <= 0) DamageSystem.HurtPlayer(sim, sim.Combat.ShockTileDamage);
+    }
+
+    /// <summary>
+    /// The part of a step that answers to the controls. It changes only this player's motion, so a co-op guest can
+    /// also run it on a copy to see their own moves before the host confirms them.
+    /// </summary>
+    public static void Walk(Simulation sim, PlayerState p, in InputSnapshot input)
+    {
+        Balance balance = sim.Balance;
+        const float dt = Simulation.StepSeconds;
+        p.Previous = p.Position;
+        p.PreviousYaw = p.Yaw;
+        p.RollCooldown = MathF.Max(0, p.RollCooldown - dt);
+        p.Invulnerable = MathF.Max(0, p.Invulnerable - dt);
+        p.Turbo = MathF.Max(0, p.Turbo - dt);
         Vector2 move = input.Move;
         if (move.LengthSquared() > 1) move = Vector2.Normalize(move);
         if (move != Vector2.Zero) p.Facing = Vector2.Normalize(move);
@@ -44,7 +58,7 @@ public static class PlayerSystem
 
         (int tx, int ty) = Map.TileOf(p.Position);
         Tile under = sim.Map[tx, ty];
-        Vector2 velocity = move * balance.PlayerSpeed * sim.Stats.MoveSpeed * (p.Turbo > 0 ? sim.Drops.TurboSpeed : 1);
+        Vector2 velocity = move * balance.PlayerSpeed * p.Stats.MoveSpeed * (p.Turbo > 0 ? sim.Drops.TurboSpeed : 1);
         if (under == Tile.Sand) velocity *= world.SandSpeed;
         if (p.RollTime > 0)
         {
@@ -60,14 +74,11 @@ public static class PlayerSystem
             Vector2 push = under == Tile.Fan ? Map.FanDirection(tx, ty) * world.FanPush : Vector2.Zero;
             p.Position = sim.Map.Move(p.Position, (p.Slide + push) * dt, balance.PlayerRadius);
         }
-        if (sim.ArenaLeft > 0)
+        if (sim.ArenaLeft > 0 && p.Trapped)
         {
             Vector2 out_ = p.Position - sim.ArenaCenter;
             if (out_.Length() > sim.World_.ArenaRadius) p.Position = sim.ArenaCenter + Vector2.Normalize(out_) * sim.World_.ArenaRadius;
         }
-
-        (int x, int y) = Map.TileOf(p.Position);
-        if (sim.Map[x, y] == Tile.Shock && p.RollTime <= 0) DamageSystem.HurtPlayer(sim, sim.Combat.ShockTileDamage);
     }
 
     /// <summary>

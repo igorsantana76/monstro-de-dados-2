@@ -20,6 +20,7 @@ public static class Spawning
         sim.Commands.Set(entity, new Position { Value = from });
         sim.Commands.Set(entity, new PreviousPosition { Value = from });
         sim.Commands.Set(entity, new Velocity { Value = velocity });
+        projectile.Owner = sim.Player.Index;
         sim.Commands.Set(entity, projectile);
     }
 
@@ -39,13 +40,14 @@ public static class Spawning
         Balance b = sim.Balance;
         float minutes = sim.TotalTime / 60;
         float over = MathF.Max(0, sim.Time - sim.FormatStart) / 60; // Formatação grows exponentially
-        float corruption = 1 + sim.Stats["corruption"];
+        float corruption = 1 + sim.TeamStat("corruption");
         bool boss = def.Behavior == "boss";
         // Harder maps and difficulties start gentle, so the first level-ups can happen.
         float ramp = boss || b.ToughnessRampSeconds <= 0 ? 1 : MathF.Min(1, sim.TotalTime / b.ToughnessRampSeconds);
         float mapHp = boss ? sim.Area.EnemyHp : 1 + (sim.Area.EnemyHp * sim.Difficulty.EnemyHp - 1) * ramp;
         float mapDamage = 1 + (sim.Area.EnemyDamage * sim.Difficulty.EnemyDamage - 1) * ramp;
-        float hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * corruption * MathF.Pow(b.FormationHpGrowth, over) * mapHp;
+        float hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * corruption * MathF.Pow(b.FormationHpGrowth, over) * mapHp
+            * sim.PerPlayer(boss ? sim.Content.Coop.BossHpPerPlayer : sim.Content.Coop.EnemyHpPerPlayer);
         float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * corruption * MathF.Pow(b.FormationDamageGrowth, over) * mapDamage;
         if (elite) { hp *= b.EliteHp; damage *= b.EliteDamage; }
         if (miniboss) { hp *= b.MinibossHp; damage *= b.MinibossDamage; }

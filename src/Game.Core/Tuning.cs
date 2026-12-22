@@ -238,6 +238,34 @@ public sealed record Economy(
     float ChipsPerFormationMinute,
     float WinChips);
 
+/// <summary>What changes when two to four people play together.</summary>
+public sealed record Coop(
+    float SpawnPerPlayer,
+    float EnemyCapPerPlayer,
+    float EnemyHpPerPlayer,
+    float BossHpPerPlayer,
+    float XpPerPlayer,
+    float TowersPerPlayer,
+    float DecisionSeconds,
+    float IdleDecisionSeconds,
+    float ReviveRadius,
+    float ReviveSeconds,
+    float ReviveHealth,
+    float ReviveSafetySeconds);
+
+/// <summary>How the phones find and follow each other. The rules of the game never read it.</summary>
+public sealed record Network(
+    string SignalUrl,
+    string SignalKey,
+    IceServer[] IceServers,
+    int BufferSteps,
+    float AwaySeconds,
+    float LostSeconds,
+    float ConnectSeconds);
+
+/// <summary>A public helper that tells a phone its own address (STUN) or passes data along (TURN).</summary>
+public sealed record IceServer(string Urls, string Username, string Credential);
+
 /// <summary>How the 3D scene looks. The simulation never reads it.</summary>
 public sealed record Graphics(
     int SceneDensity,

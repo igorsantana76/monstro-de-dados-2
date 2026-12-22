@@ -29,7 +29,7 @@ public static class UltSystem
                 {
                     Vector2 at = near > 0 ? sim.Grid[found[sim.Rng.Range(0, near)]].Position
                         : p.Position + new Vector2(sim.Rng.Range(-70f, 70f), sim.Rng.Range(-90f, 90f));
-                    sim.Zones.Add(new Zone { Kind = ZoneKind.Meteor, Position = at, Radius = radius, Damage = damage,
+                    sim.AddZone(new Zone { Kind = ZoneKind.Meteor, Position = at, Radius = radius, Damage = damage,
                         Life = 0.3f + ult.Seconds * i / Count(sim) });
                 }
                 break;
@@ -41,12 +41,12 @@ public static class UltSystem
             }
             case "singularity":
                 p.UltAt = near > 0 ? sim.Grid[found[0]].Position : p.Position;
-                sim.Zones.Add(new Zone { Kind = ZoneKind.Singularity, Position = p.UltAt, Radius = radius, Damage = damage,
+                sim.AddZone(new Zone { Kind = ZoneKind.Singularity, Position = p.UltAt, Radius = radius, Damage = damage,
                     Life = p.UltTime, Pull = 90 });
                 PickupSystem.PullAll(sim);
                 break;
         }
-        sim.Messages.Add("ultCast");
+        sim.Tell("ultCast");
     }
 
     public static void Run(Simulation sim)

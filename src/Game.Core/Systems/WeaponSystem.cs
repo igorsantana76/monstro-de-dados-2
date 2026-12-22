@@ -106,7 +106,7 @@ public static class WeaponSystem
                         int nearest = sim.Grid.Nearest(p.Position, c.ZoneAimRange, default);
                         Vector2 at = nearest >= 0 ? sim.Grid[nearest].Position : p.Position;
                         at += new Vector2(sim.Rng.Range(-14f, 14f), sim.Rng.Range(-14f, 14f)) * k;
-                        sim.Zones.Add(new Zone { Position = at, Radius = def.Range * area, Life = c.ZoneSeconds * (1 + sim.Stats["duration"]), Damage = damage });
+                        sim.AddZone(new Zone { Position = at, Radius = def.Range * area, Life = c.ZoneSeconds * (1 + sim.Stats["duration"]), Damage = damage });
                     }
                     break;
                 }
@@ -171,7 +171,7 @@ public static class WeaponSystem
                     for (int k = 0; k < count; k++)
                     {
                         Vector2 side = new(-p.Facing.Y, p.Facing.X);
-                        sim.Zones.Add(new Zone { Kind = ZoneKind.Trail, Position = p.Position + side * (k * 12 * (k % 2 == 0 ? 1 : -1)),
+                        sim.AddZone(new Zone { Kind = ZoneKind.Trail, Position = p.Position + side * (k * 12 * (k % 2 == 0 ? 1 : -1)),
                             Radius = def.Range * area, Life = def.Seconds * (1 + sim.Stats["duration"]), Damage = damage });
                     }
                     break;
@@ -184,7 +184,7 @@ public static class WeaponSystem
                     {
                         Vector2 at = near > 0 ? sim.Grid[found[sim.Rng.Range(0, near)]].Position : p.Position;
                         at += new Vector2(sim.Rng.Range(-12f, 12f), sim.Rng.Range(-12f, 12f));
-                        sim.Zones.Add(new Zone { Kind = ZoneKind.Rain, Position = at, Radius = c.RainRadius * area,
+                        sim.AddZone(new Zone { Kind = ZoneKind.Rain, Position = at, Radius = c.RainRadius * area,
                             Life = def.Seconds + k * 0.08f, Damage = damage });
                     }
                     break;
@@ -198,7 +198,7 @@ public static class WeaponSystem
                     {
                         Vector2 at = mine ? p.Position : sim.Grid[nearest].Position;
                         if (k > 0) at += new Vector2(sim.Rng.Range(-30f, 30f), sim.Rng.Range(-30f, 30f));
-                        sim.Zones.Add(new Zone { Kind = mine ? ZoneKind.Mine : ZoneKind.Vortex, Position = at, Radius = def.Range * area,
+                        sim.AddZone(new Zone { Kind = mine ? ZoneKind.Mine : ZoneKind.Vortex, Position = at, Radius = def.Range * area,
                             Life = def.Seconds * (1 + sim.Stats["duration"]), Damage = damage, Pull = mine ? 0 : def.Speed });
                     }
                     break;
@@ -213,6 +213,7 @@ public static class WeaponSystem
                         if (e.Poison > 0) continue;
                         e.Poison = def.Seconds * (1 + sim.Stats["duration"]);
                         e.PoisonDamage = damage;
+                        e.PoisonOwner = p.Index;
                         e.PoisonSpread = def.Speed * area;
                         sim.Effect(EffectKind.Bolt, p.Position, item.Position, 1, 0.12f);
                         infected++;
@@ -264,10 +265,17 @@ public static class WeaponSystem
             // Processador Duplo: the same attack again almost at once.
             if (sim.Stats["doubleAttack"] > 0 && sim.Rng.NextFloat() < sim.Stats["doubleAttack"]) slot.Timer = c.DoubleAttackDelay;
         }
+    }
 
+    /// <summary>What everyone left on the ground.</summary>
+    public static void RunZones(Simulation sim)
+    {
+        Combat c = sim.Combat;
+        Span<int> found = stackalloc int[96];
         for (int i = sim.Zones.Count - 1; i >= 0; i--)
         {
             Zone zone = sim.Zones[i];
+            sim.Use(zone.Owner);
             zone.Life -= Simulation.StepSeconds;
             zone.Tick -= Simulation.StepSeconds;
             string source = SourceOf(zone.Kind);
@@ -327,7 +335,7 @@ public static class WeaponSystem
 
     public static void Strike(Simulation sim, Arch.Core.Entity target, float damage, string source, bool slow = false)
     {
-        sim.Hits.Add(new Hit(target, damage, sim.Stats["freeze"] > 0 && sim.Rng.NextFloat() < sim.Stats["freeze"], slow, source));
+        sim.AddHit(target, damage, sim.Stats["freeze"] > 0 && sim.Rng.NextFloat() < sim.Stats["freeze"], slow, source);
         // Cabo Desencapado: a spark that jumps to one neighbour.
         if (sim.Stats["shock"] <= 0 || sim.Rng.NextFloat() >= sim.Stats["shock"] || !sim.World.IsAlive(target)) return;
         Vector2 from = sim.World.Get<Position>(target).Value;
@@ -338,7 +346,7 @@ public static class WeaponSystem
             var other = sim.Grid[near[i]];
             if (other.Entity == target) continue;
             sim.Effect(EffectKind.Bolt, from, other.Position, 1, 0.12f);
-            sim.Hits.Add(new Hit(other.Entity, damage * sim.Combat.SparkDamage, false, false, source));
+            sim.AddHit(other.Entity, damage * sim.Combat.SparkDamage, false, false, source);
             return;
         }
     }

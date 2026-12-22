@@ -12,11 +12,15 @@ public sealed class Structure
     public StructureKind Kind;
     public Vector2 Position;
     public bool Used;
-    /// <summary>Seconds of charge while the player stands next to it.</summary>
+    /// <summary>Seconds of charge while a player stands next to it.</summary>
     public float Charge;
-    /// <summary>Set after a refusal; cleared when the player walks away.</summary>
-    public bool Declined;
+    /// <summary>One bit per player: set after a refusal, cleared when that player walks away.</summary>
+    public int DeclinedBy;
     public int Uses;
+
+    public bool Declined(PlayerState p) => (DeclinedBy & 1 << p.Index) != 0;
+    public void Decline(PlayerState p) => DeclinedBy |= 1 << p.Index;
+    public void Welcome(PlayerState p) => DeclinedBy &= ~(1 << p.Index);
 }
 
 /// <summary>A closed world generated from a seed: the same seed always gives the same layout.</summary>

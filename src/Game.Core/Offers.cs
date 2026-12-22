@@ -133,7 +133,7 @@ public static class Offers
     /// <summary>A module for free, for example after a miniboss.</summary>
     public static void FreeModule(Simulation sim)
     {
-        if (sim.Decision is null) sim.Decision = new Decision(sim.Content.Text("zipGot"), [ModuleCard(sim, [])]);
+        if (!sim.Player.Downed && sim.Decision is null) sim.Decision = new Decision(sim.Content.Text("zipGot"), [ModuleCard(sim, [])]);
     }
 
     private static int MiningBits(Simulation sim) => sim.World_.MiningBaseBits + (int)(ZipPrice(sim) * sim.World_.MiningZipFraction);
@@ -154,7 +154,7 @@ public static class Offers
             cards.Add(new Card(CardKind.OpenZip, sim.Content.Text("open", ZipPrice(sim)), sim.Content.Text("openText")));
         else
         {
-            source.Declined = true;
+            source.Decline(sim.Player);
             sim.Effect(EffectKind.Number, source.Position, source.Position, 0, 1f, ZipPrice(sim));
             return null;
         }
@@ -175,10 +175,10 @@ public static class Offers
         Structure? source = decision.Source;
         if (source is not null)
         {
-            if (card.Kind == CardKind.Leave) source.Declined = true;
+            if (card.Kind == CardKind.Leave) source.Decline(sim.Player);
             else if (card.Kind == CardKind.Copy) source.Used = ++source.Uses >= sim.World_.CopierUses;
             else source.Used = true;
-            if (card.Kind == CardKind.Copy) source.Declined = true;
+            if (card.Kind == CardKind.Copy) source.Decline(sim.Player);
         }
         switch (card.Kind)
         {
@@ -259,6 +259,8 @@ public static class Offers
         int count = sim.World_.QuarantineEnemies;
         sim.ArenaCenter = center;
         sim.ArenaLeft = count;
+        foreach (PlayerState p in sim.Players)
+            p.Trapped = !p.Downed && System.Numerics.Vector2.Distance(p.Position, center) <= sim.World_.ArenaRadius;
         for (int i = 0; i < count; i++)
         {
             float a = i * MathF.Tau / count;
@@ -284,7 +286,7 @@ public static class Offers
                 cards.Add(new Card(CardKind.Copy, sim.Content.Text("copy", copy.Name), sim.Content.Text("copyText", lost.Name),
                     copy.Rarity, copy.Id + "|" + lost.Id));
             }
-        if (cards.Count == 0) { source.Declined = true; return null; }
+        if (cards.Count == 0) { source.Decline(sim.Player); return null; }
         cards.Add(Leave(sim));
         return new Decision($"{sim.Content.Text("copier")} - {sim.Content.Text("price", ZipPrice(sim))}", [.. cards], source);
     }
@@ -300,7 +302,7 @@ public static class Offers
             if (sim.Player.Bits >= price)
                 cards.Add(module with { Kind = CardKind.Buy, Value = price, Text = $"{module.Text} ({sim.Content.Text("price", price)})" });
         }
-        if (cards.Count == 0) { source.Declined = true; return null; }
+        if (cards.Count == 0) { source.Decline(sim.Player); return null; }
         cards.Add(Leave(sim));
         return new Decision(sim.Content.Text("contact"), [.. cards], source);
     }

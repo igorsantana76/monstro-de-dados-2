@@ -21,6 +21,7 @@ public static class ProjectileSystem
             for (int i = 0; i < chunk.Count; i++)
             {
                 ref Projectile shot = ref projectiles[i];
+                sim.Use(shot.Owner);
                 shot.Life -= dt;
                 shot.Age += dt;
                 if (shot.Kind == ProjectileKind.Homing)
@@ -51,10 +52,13 @@ public static class ProjectileSystem
                 bool spent = shot.Life <= 0;
                 if (shot.Kind == ProjectileKind.EnemyShot)
                 {
-                    if (Vector2.Distance(positions[i].Value, sim.Player.Position) < sim.Balance.PlayerRadius + 2)
+                    foreach (PlayerState p in sim.Players)
                     {
+                        if (p.Downed || Vector2.Distance(positions[i].Value, p.Position) >= sim.Balance.PlayerRadius + 2) continue;
+                        sim.Use(p.Index);
                         DamageSystem.HurtPlayer(sim, shot.Damage);
                         spent = true;
+                        break;
                     }
                 }
                 else if (!spent && shot.Kind is ProjectileKind.Boomerang or ProjectileKind.Saw)
@@ -88,7 +92,11 @@ public static class ProjectileSystem
             sim.Strikes[i] = strike;
             if (strike.Life > 0) continue;
             sim.Effect(EffectKind.Blast, strike.Position, strike.Position, strike.Radius, 0.25f);
-            if (Vector2.Distance(strike.Position, sim.Player.Position) < strike.Radius) DamageSystem.HurtPlayer(sim, strike.Damage);
+            foreach (PlayerState p in sim.Players)
+            {
+                sim.Use(p.Index);
+                if (Vector2.Distance(strike.Position, p.Position) < strike.Radius) DamageSystem.HurtPlayer(sim, strike.Damage);
+            }
             sim.Strikes.RemoveAt(i);
         }
     }

@@ -1,0 +1,393 @@
+using System.Numerics;
+using Game.Core.Net;
+
+namespace Game.Core.Tests;
+
+/// <summary>Up to four phones joined in memory, with delay, loss and cuts.</summary>
+internal sealed class FakeNetwork(int seed, double delay = 0.05, double jitter = 0.03, double loss = 0.05)
+{
+    private readonly Random _random = new(seed);
+    private readonly List<(double At, FakeTransport To, NetEvent Event)> _flying = [];
+    public double Now { get; private set; }
+    public FakeTransport? Room;
+
+    public void Fly(FakeTransport to, NetEvent e, bool reliable)
+    {
+        if (!reliable && _random.NextDouble() < loss) return;
+        // Reliable data arrives in order.
+        double at = Now + delay + (reliable ? jitter : _random.NextDouble() * jitter);
+        _flying.Add((at, to, e));
+    }
+
+    public void Advance(double now)
+    {
+        Now = now;
+        foreach (var item in _flying.Where(f => f.At <= now).OrderBy(f => f.At).ToArray())
+        {
+            _flying.Remove(item);
+            item.To.Arrive(item.Event);
+        }
+    }
+}
+
+internal sealed class FakeTransport(FakeNetwork net) : ITransport
+{
+    private readonly Queue<NetEvent> _events = new();
+    private readonly Dictionary<int, (FakeTransport Other, int Peer)> _lines = [];
+    private int _nextPeer = 1;
+    private bool _hosting;
+    public bool Offline;
+
+    public void Host(string room, Network network) { _hosting = true; net.Room = this; _events.Enqueue(new(NetEventKind.Open)); }
+
+    public void Join(string room, Network network)
+    {
+        if (Offline || net.Room is not { } host) return;
+        if (_lines.Remove(0, out var old)) old.Other.Cut(old.Peer);
+        int peer = host._nextPeer++;
+        _lines[0] = (host, peer);
+        host._lines[peer] = (this, 0);
+        _events.Enqueue(new(NetEventKind.Joined, 0));
+        host._events.Enqueue(new(NetEventKind.Joined, peer));
+    }
+
+    public void Send(int peer, byte[] data, bool reliable)
+    {
+        if (_lines.TryGetValue(peer, out var line)) net.Fly(line.Other, new NetEvent(NetEventKind.Data, line.Peer, data), reliable);
+    }
+
+    public void Arrive(NetEvent e) 
+    {
+        if (_lines.ContainsKey(e.Peer)) _events.Enqueue(e);
+        if (e.Kind == NetEventKind.Left) _lines.Remove(e.Peer);
+    }
+
+    private void Cut(int peer) { if (_lines.Remove(peer)) _events.Enqueue(new(NetEventKind.Left, peer)); }
+    public void Drop(int peer) { if (_lines.Remove(peer, out var line)) line.Other.Cut(line.Peer); }
+
+    public void Close()
+    {
+        // What was sent before closing still arrives.
+        foreach (var line in _lines.Values) net.Fly(line.Other, new NetEvent(NetEventKind.Left, line.Peer), true);
+        _lines.Clear();
+        if (_hosting) net.Room = null;
+    }
+
+    public void Fail() { Offline = true; foreach (int peer in _lines.Keys.ToArray()) { Drop(peer); Cut(peer); } }
+    public bool Poll(out NetEvent e) => _events.TryDequeue(out e);
+}
+
+public sealed class CoopTests
+{
+    private static string Read(string file) => File.ReadAllText(Path.Combine(SimulationTests.FindContent(), file));
+    private static readonly Content Data = Content.Load(Read);
+
+    private sealed class Table : IDisposable
+    {
+        public readonly FakeNetwork Net;
+        public readonly List<CoopSession> Phones = [];
+        public readonly List<FakeTransport> Lines = [];
+        public double Now;
+        private int _tick;
+
+        public Table(int phones, int seed = 1, double loss = 0.05)
+        {
+            Net = new FakeNetwork(seed, loss: loss);
+            for (int i = 0; i < phones; i++) Add(i);
+            Play(1);
+            Assert.Equal(phones, Phones[0].Members.Count);
+        }
+
+        public CoopSession Add(int i, ContentStore? files = null)
+        {
+            var line = new FakeTransport(Net);
+            var guest = new Guest("P" + i, Data.Monsters[i % Data.Monsters.Length].Id, new RunRules(1, 1, true, true, true) { Bonus = { ["damage"] = 0.1f * i } }, true);
+            var phone = new CoopSession(line, files ?? new ContentStore(Read), Data.Network, guest, (ulong)i + 1, i == 0 ? null : Phones[0].Room);
+            Lines.Add(line);
+            Phones.Add(phone);
+            phone.Advance(Now, default);
+            return phone;
+        }
+
+        /// <summary>Runs everyone for some seconds, at a different frame rate each.</summary>
+        public void Play(double seconds, Func<int, InputSnapshot>? input = null, bool choose = true)
+        {
+            for (double end = Now + seconds; Now < end;)
+            {
+                Now += 1 / 240.0;
+                _tick++;
+                Net.Advance(Now);
+                for (int i = 0; i < Phones.Count; i++)
+                {
+                    if (_tick % (i + 2) != 0) continue;
+                    CoopSession phone = Phones[i];
+                    phone.Advance(Now, input?.Invoke(i) ?? new InputSnapshot(new Vector2(MathF.Cos((float)Now * 0.7f + i), MathF.Sin((float)Now * 0.5f + i)), _tick % 400 < 4, _tick % 900 < 4));
+                    if (choose && phone.Sim is { Outcome: Outcome.Running } sim && sim.Players[phone.Slot].Decision is not null && _tick % 200 < 5)
+                        phone.Do(new Command(CommandKind.Choose, 0, (byte)sim.Players[phone.Slot].DecisionSerial));
+                }
+            }
+        }
+
+        public void Dispose() { foreach (CoopSession p in Phones) p.DisposeRun(); }
+    }
+
+    /// <summary>Lets everyone reach the same frame and compares the whole state.</summary>
+    private static void AssertSame(Table table)
+    {
+        CoopSession host = table.Phones[0];
+        // Freeze the host by comparing at checkpoints that every phone reaches.
+        var sums = new Dictionary<int, uint>[table.Phones.Count];
+        for (int i = 0; i < sums.Length; i++) sums[i] = [];
+        for (int k = 0; k < 240; k++)
+        {
+            table.Play(1 / 240.0);
+            for (int i = 0; i < sums.Length; i++) sums[i][table.Phones[i].Played] = table.Phones[i].Sim!.Checksum();
+        }
+        for (int i = 1; i < sums.Length; i++)
+        {
+            int[] shared = [.. sums[i].Keys.Where(sums[0].ContainsKey)];
+            Assert.True(shared.Length > 10, $"phone {i}: only {shared.Length} common frames");
+            Assert.All(shared, f => Assert.Equal(sums[0][f], sums[i][f]));
+        }
+        Assert.Equal(0, host.Resyncs);
+    }
+
+    [Theory]
+    [InlineData(2, 0.05)]
+    [InlineData(4, 0.05)]
+    [InlineData(4, 0.35)]
+    public void Everyone_sees_the_same_run(int phones, double loss)
+    {
+        using var table = new Table(phones, loss: loss);
+        table.Phones[0].Choose(new RunSetup(42, 1, 1));
+        table.Phones[0].Start();
+        table.Play(60);
+        Assert.All(table.Phones, p => Assert.Equal(CoopStage.Running, p.Stage));
+        Assert.True(table.Phones[0].Sim!.Time > 20, $"{table.Phones[0].Sim!.Time}");
+        AssertSame(table);
+        Assert.All(table.Phones, p => Assert.Equal(p.Slot, p.Sim!.Player.Index));
+        Assert.All(table.Phones[0].Sim!.Players, p => Assert.False(p.Away));
+    }
+
+    [Fact]
+    public void A_guest_sees_their_own_move_before_the_host_answers()
+    {
+        using var table = new Table(2, loss: 0);
+        table.Phones[0].Start();
+        table.Play(2, _ => default);
+        CoopSession guest = table.Phones[1];
+        Vector2 start = guest.Sim!.Players[1].Position;
+        table.Play(0.06, i => new InputSnapshot(i == 1 ? Vector2.UnitX : default, false));
+        Assert.Equal(start, guest.Sim.Players[1].Position);
+        Assert.True(guest.Ghost!.Position.X > start.X + 1);
+        table.Play(1.5, _ => default);
+        Assert.True(Vector2.Distance(guest.Ghost!.Position, guest.Sim.Players[1].Position) < 0.01f);
+        Assert.True(guest.Sim.Players[1].Position.X > start.X + 1);
+        Assert.True(guest.GhostOffset.Length() < 0.1f);
+    }
+
+    [Fact]
+    public void The_run_waits_for_choices_but_not_forever()
+    {
+        using var table = new Table(2);
+        table.Phones[0].Start();
+        table.Play(1);
+        Simulation sim = table.Phones[0].Sim!;
+        table.Play(40, choose: false);
+        int serials = sim.Players.Sum(p => p.DecisionSerial);
+        Assert.True(serials > 0);
+        float time = sim.Time;
+        table.Play(Data.Coop.DecisionSeconds * 2 + 4, choose: false);
+        Assert.True(sim.Time > time);
+    }
+
+    [Fact]
+    public void Someone_who_drops_is_played_by_the_autopilot_and_can_come_back()
+    {
+        using var table = new Table(3);
+        table.Phones[0].Start();
+        table.Play(5);
+        CoopSession guest = table.Phones[2];
+        table.Lines[2].Fail();
+        table.Play(6);
+        Assert.True(table.Phones[0].Sim!.Players[2].Away);
+        Assert.False(table.Phones[0].Members[2].Present);
+        table.Lines[2].Offline = false;
+        table.Play(12);
+        Assert.False(guest.Solo);
+        Assert.False(table.Phones[0].Sim!.Players[2].Away);
+        AssertSame(table);
+    }
+
+    [Fact]
+    public void A_reloaded_page_plays_the_run_again_up_to_now()
+    {
+        using var table = new Table(2);
+        table.Phones[0].Start();
+        table.Play(30);
+        table.Lines[1].Fail();
+        table.Phones[1].DisposeRun();
+        table.Phones.RemoveAt(1);
+        table.Lines.RemoveAt(1);
+        table.Play(3);
+        table.Add(1);
+        table.Play(12);
+        Assert.Equal(1, table.Phones[1].Slot);
+        Assert.True(table.Phones[1].Backlog < 30, $"{table.Phones[1].Backlog}");
+        AssertSame(table);
+    }
+
+    [Fact]
+    public void When_the_host_leaves_each_guest_goes_on_alone()
+    {
+        using var table = new Table(2);
+        table.Phones[0].Start();
+        table.Play(5);
+        table.Phones[0].Leave();
+        CoopSession host = table.Phones[0];
+        table.Phones.RemoveAt(0);
+        CoopSession guest = table.Phones[0];
+        float time = guest.Sim!.Time;
+        table.Play(10);
+        Assert.True(guest.Solo);
+        Assert.True(guest.Sim.Time > time + 2);
+        Assert.True(guest.Sim.Players[0].Away);
+        host.DisposeRun();
+    }
+
+    [Fact]
+    public void The_room_refuses_a_fifth_player_a_late_one_and_another_version()
+    {
+        using (var table = new Table(4))
+        {
+            CoopSession fifth = table.Add(4);
+            table.Play(1);
+            Assert.Equal((CoopStage.Closed, "net_full"), (fifth.Stage, fifth.Reason));
+            table.Phones[0].Start();
+            table.Play(1);
+            CoopSession late = table.Add(5);
+            table.Play(1);
+            Assert.Equal("net_started", late.Reason);
+        }
+        using (var table = new Table(1))
+        {
+            CoopSession other = table.Add(1, new ContentStore(f => f == "enemies.json" ? Read(f) + " " : Read(f)));
+            table.Play(1);
+            Assert.Equal("net_version", other.Reason);
+        }
+    }
+
+    [Fact]
+    public void Guests_play_by_the_rules_the_host_changed()
+    {
+        var files = new ContentStore(Read);
+        files.Set("balance.json", "playerSpeed", "90");
+        files.Set("graphics.json", "sceneDensity", "2");
+        var net = new FakeNetwork(1);
+        var a = new CoopSession(new FakeTransport(net), files, Data.Network, new Guest("a", "brasito", new RunRules(), true), 1);
+        a.Advance(0, default);
+        var b = new CoopSession(new FakeTransport(net), new ContentStore(Read), Data.Network, new Guest("b", "brasito", new RunRules(), true), 2, a.Room);
+        for (int i = 0; i < 100; i++) { net.Advance(i * 0.01); a.Advance(i * 0.01, default); b.Advance(i * 0.01, default); if (i == 50) a.Start(); }
+        Assert.Equal(90, b.Sim!.Content.Balance.PlayerSpeed);
+        Assert.Equal(Data.Graphics.SceneDensity, b.Sim.Content.Graphics.SceneDensity);
+        a.DisposeRun();
+        b.DisposeRun();
+    }
+
+    [Fact]
+    public void Broken_messages_do_no_harm()
+    {
+        var random = new Random(5);
+        using var table = new Table(2);
+        table.Phones[0].Start();
+        table.Play(1);
+        for (int i = 0; i < 3000; i++)
+        {
+            var junk = new byte[random.Next(0, 60)];
+            random.NextBytes(junk);
+            if (junk.Length > 0) junk[0] = (byte)(random.Next(2) == 0 ? 17 : random.Next(0, 6)) is var k && k == 6 ? (byte)5 : k;
+            if (junk.Length > 0 && junk[0] is 6 or 0) continue; // a well-formed goodbye is not junk
+            table.Lines[1].Send(0, junk, true);
+            if (i % 50 == 0) table.Play(0.05);
+        }
+        table.Play(2);
+        Assert.Equal(CoopStage.Running, table.Phones[0].Stage);
+    }
+
+    private static Simulation Pair() => new(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 7);
+
+    [Fact]
+    public void A_fallen_friend_gets_up_with_help_and_the_run_ends_when_all_fall()
+    {
+        using Simulation sim = Pair();
+        var still = new InputSnapshot[2];
+        sim.Players[1].Hp = -50;
+        sim.Step(still);
+        Assert.True(sim.Players[1].Downed);
+        Assert.Equal(Outcome.Running, sim.Outcome);
+        sim.Players[1].Position = sim.Players[0].Position + new Vector2(5, 0);
+        for (int i = 0; i < 60 * (Data.Coop.ReviveSeconds + 1); i++) { sim.Players[0].Hp = 90; sim.Step(still); }
+        Assert.False(sim.Players[1].Downed);
+        Assert.True(sim.Players[1].Hp > 0);
+        sim.Players[0].Hp = sim.Players[1].Hp = -50;
+        sim.Step(still);
+        Assert.Equal(Outcome.Lost, sim.Outcome);
+    }
+
+    [Fact]
+    public void Everyone_levels_up_together()
+    {
+        using Simulation sim = Pair();
+        var still = new InputSnapshot[2];
+        Spawning(sim, sim.Players[0].Position, 40);
+        for (int i = 0; i < 30 && !sim.AnyDecision; i++) sim.Step(still);
+        Assert.All(sim.Players, p => Assert.NotNull(p.Decision));
+        Assert.Equal(sim.Players[0].Level, sim.Players[1].Level);
+        float time = sim.Time;
+        sim.Use(0);
+        sim.Choose(0);
+        sim.Step(still);
+        Assert.Equal(time, sim.Time); // the other one is still choosing
+    }
+
+    private static void Spawning(Simulation sim, Vector2 at, int xp)
+    {
+        Systems.Spawning.Pickup(sim, at, PickupKind.Xp, xp);
+        sim.Commands.Playback(sim.World);
+    }
+
+    [Fact]
+    public void Four_player_runs_reach_the_end()
+    {
+        for (int map = 0; map < Data.Maps.Length; map++)
+        {
+            using var sim = new Simulation(Data, [.. Enumerable.Range(0, 4).Select(i => new Entrant(Data.Monsters[(i + map) % Data.Monsters.Length], new RunRules(1, 1)))], 3, map, map);
+            var still = new InputSnapshot[4];
+            foreach (PlayerState p in sim.Players) p.Idle = true;
+            for (int i = 0; i < 60 * 60 * 8 && sim.Outcome == Outcome.Running; i++)
+            {
+                foreach (PlayerState p in sim.Players) if (p.Decision is not null) { sim.Use(p.Index); sim.Choose(0); }
+                sim.Use(0);
+                sim.Step(still);
+            }
+            Assert.True(sim.World.Size < 3000, $"{sim.World.Size}");
+            Assert.True(sim.TotalTime > 20, $"map {map}: fell after {sim.TotalTime} s");
+        }
+    }
+
+    [Fact]
+    public void Inputs_survive_packing()
+    {
+        for (int i = 0; i < 360; i++)
+        {
+            float a = i * MathF.PI / 180;
+            var input = new InputSnapshot(new Vector2(MathF.Cos(a), MathF.Sin(a)), i % 2 == 0, i % 3 == 0);
+            InputSnapshot back = Wire.Unpack(Wire.Pack(input));
+            Assert.True(Vector2.Distance(back.Move, input.Move) < 0.02f);
+            Assert.Equal((input.Roll, input.Ult), (back.Roll, back.Ult));
+        }
+        Assert.Equal(Vector2.Zero, Wire.Unpack(Wire.Pack(default)).Move);
+        Assert.Equal("ABCDE", CoopSession.CleanRoom(" ab-cde "));
+        Assert.Equal("", CoopSession.CleanRoom("abc"));
+    }
+}

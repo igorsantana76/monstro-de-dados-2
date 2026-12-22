@@ -26,12 +26,12 @@ public static class SpawnSystem
         }
 
         float rate = balance.SpawnStart + (balance.SpawnEnd - balance.SpawnStart) * progress;
-        rate *= (1 + sim.Stats["corruption"]) * sim.Difficulty.SpawnRate;
+        rate *= (1 + sim.TeamStat("corruption")) * sim.Difficulty.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
         if (horde) rate *= balance.HordeMultiplier;
         if (sim.Formatting) rate *= balance.FormationSpawnMultiplier;
         if (sim.BossCalled) rate *= balance.BossSpawnMultiplier;
 
-        if (sim.Rng.NextFloat() >= rate * dt || sim.World.CountEntities(in GridSystem.Enemies) >= balance.EnemyCap) return;
+        if (sim.Rng.NextFloat() >= rate * dt || sim.World.CountEntities(in GridSystem.Enemies) >= balance.EnemyCap * sim.PerPlayer(sim.Content.Coop.EnemyCapPerPlayer)) return;
         int total = 0;
         foreach (string id in sim.Area.Enemies)
         {
@@ -55,6 +55,7 @@ public static class SpawnSystem
     /// <summary>Just outside the screen; pop-ups instead appear close by, after a warning.</summary>
     public static void SpawnNear(Simulation sim, int type, bool elite = false, bool miniboss = false)
     {
+        sim.UseAny();
         bool popup = sim.Content.Enemies[type].Behavior == "popup";
         for (int attempt = 0; attempt < 12; attempt++)
         {
@@ -63,7 +64,7 @@ public static class SpawnSystem
                 : sim.Rng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance);
             Vector2 at = sim.Player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
             (int x, int y) = Map.TileOf(at);
-            if (sim.Map[x, y] == Tile.Cable || !sim.ToPlayer.Reaches(x, y)) continue;
+            if (sim.Map[x, y] == Tile.Cable || !sim.Player.Field.Reaches(x, y)) continue;
             if (popup) sim.Effect(EffectKind.Warning, at, at, 7, sim.Combat.PopupWarning);
             Spawning.At(sim, at, Spawning.Make(sim, type, elite, miniboss));
             return;

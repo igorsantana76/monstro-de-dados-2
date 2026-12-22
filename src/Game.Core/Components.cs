@@ -18,6 +18,8 @@ public struct Enemy
     public float Hp, MaxHp, Damage, Speed, Radius;
     public float Freeze, Slow, Flash, Timer, OrbitCooldown, Age, PierceCooldown, Poison, PoisonTick, PoisonDamage, PoisonSpread;
     public int Stolen;
+    /// <summary>Index of the player whose infection this is.</summary>
+    public int PoisonOwner;
     public bool Revived, Guardian;
     public Vector2 Charge;
     public int State;
@@ -41,6 +43,8 @@ public struct Projectile
 {
     public ProjectileKind Kind;
     public float Damage, Life, Age;
+    /// <summary>Index of the player who fired it.</summary>
+    public int Owner;
     /// <summary>The power that fired it, for the damage report.</summary>
     public PowerDef? Source;
 }

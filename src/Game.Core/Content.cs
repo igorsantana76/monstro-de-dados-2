@@ -51,6 +51,8 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(DifficultyDef[]))]
 [JsonSerializable(typeof(BossDef[]))]
 [JsonSerializable(typeof(UltDef[]))]
+[JsonSerializable(typeof(Coop))]
+[JsonSerializable(typeof(Network))]
 [JsonSerializable(typeof(Graphics))]
 [JsonSerializable(typeof(ThemeDef[]))]
 internal sealed partial class ContentJson : JsonSerializerContext;
@@ -86,6 +88,8 @@ public sealed class Content
     public required DifficultyDef[] Difficulties { get; init; }
     public required BossDef[] Bosses { get; init; }
     public required UltDef[] Ults { get; init; }
+    public required Coop Coop { get; init; }
+    public required Network Network { get; init; }
     public required Graphics Graphics { get; init; }
     public required ThemeDef[] Themes { get; init; }
 
@@ -101,7 +105,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "graphics.json", "themes.json",
+        "graphics.json", "themes.json", "coop.json", "network.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -140,6 +144,8 @@ public sealed class Content
             Difficulties = Read("difficulties.json", ContentJson.Default.DifficultyDefArray),
             Bosses = Read("bosses.json", ContentJson.Default.BossDefArray),
             Ults = Read("ults.json", ContentJson.Default.UltDefArray),
+            Coop = Read("coop.json", ContentJson.Default.Coop),
+            Network = Read("network.json", ContentJson.Default.Network),
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
         };
@@ -162,6 +168,11 @@ public sealed class Content
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
         foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes]) ThemeDef.Color(colour);
+
+        Check(Coop.DecisionSeconds > 0 && Coop.IdleDecisionSeconds >= 0 && Coop.ReviveSeconds > 0 && Coop.ReviveRadius > 0
+            && Coop.ReviveHealth is > 0 and <= 1 && Coop.TowersPerPlayer is >= 0 and <= 1 && Coop.XpPerPlayer >= 0, "coop.json: values");
+        Check(Network.BufferSteps is >= 0 and <= 30 && Network.AwaySeconds > 0 && Network.LostSeconds > Network.AwaySeconds && Network.ConnectSeconds > 0,
+            "network.json: times");
 
         foreach (PowerDef p in Powers)
         {

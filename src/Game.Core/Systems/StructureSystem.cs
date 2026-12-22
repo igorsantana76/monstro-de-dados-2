@@ -27,14 +27,18 @@ public static class StructureSystem
         foreach (Structure s in sim.Map.Structures)
         {
             if (s.Used) continue;
-            if (s.Kind == StructureKind.Guardian && Vector2.Distance(s.Position, sim.Player.Position) <= sim.World_.GuardianRange) { Use(sim, s); continue; }
-            if (Vector2.Distance(s.Position, sim.Player.Position) > ReachOf(sim.World_, s.Kind))
+            float reach = ReachOf(sim.World_, s.Kind);
+            PlayerState? user = null;
+            bool someone = false;
+            foreach (PlayerState p in sim.Players)
             {
-                s.Declined = false;
-                s.Charge = MathF.Max(0, s.Charge - dt);
-                continue;
+                if (p.Downed || Vector2.Distance(s.Position, p.Position) > reach) { s.Welcome(p); continue; }
+                someone = true;
+                if (user is null && !s.Declined(p) && p.Decision is null) user = p;
             }
-            if (s.Declined || sim.Decision is not null) continue;
+            if (!someone) { s.Charge = MathF.Max(0, s.Charge - dt); continue; }
+            if (user is null) continue;
+            sim.Use(user.Index);
             s.Charge += dt;
             float need = s.Kind == StructureKind.Node ? sim.Area.ObjectiveSeconds : ChargeSeconds(sim.World_, s.Kind);
             if (s.Charge < need) continue;

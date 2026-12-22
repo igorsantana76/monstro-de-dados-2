@@ -5,6 +5,8 @@ public sealed class Rng(ulong seed)
 {
     private ulong _state = seed * 6364136223846793005UL + 1442695040888963407UL;
 
+    public ulong State => _state;
+
     public uint NextUInt()
     {
         ulong old = _state;

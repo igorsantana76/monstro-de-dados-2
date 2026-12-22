@@ -174,6 +174,32 @@ public sealed class ContentStore
     /// <summary>One change per line: file, path and value, separated by tabs.</summary>
     public string Export() => string.Join('\n', _changes.SelectMany(f => f.Value.Select(v => $"{f.Key}\t{v.Key}\t{v.Value}")));
 
+    /// <summary>Files that belong to the person and not to the run: looks, texts, shop and network.</summary>
+    private static readonly string[] Personal = ["graphics.json", "themes.json", "strings.json", "shop.json", "missions.json", "economy.json", "network.json"];
+
+    /// <summary>The changes that alter a run, for the other players of a co-op room.</summary>
+    public string ExportRules() => string.Join('\n', Export().Split('\n').Where(l => l != "" && !Personal.Contains(l.Split('\t')[0])));
+
+    /// <summary>The content of someone else's run: their rules with this person's own looks.</summary>
+    public Content LoadWith(string rules)
+    {
+        var mixed = new ContentStore(_read);
+        IEnumerable<string> own = Export().Split('\n').Where(l => Personal.Contains(l.Split('\t')[0]));
+        mixed.Import(string.Join('\n', own.Concat(rules.Split('\n').Where(l => !Personal.Contains(l.Split('\t')[0])))));
+        return mixed.Load();
+    }
+
+    /// <summary>Tells whether two devices have the same version of the game: the code and the files that make the rules.</summary>
+    public uint Fingerprint()
+    {
+        uint hash = 2166136261;
+        void Mix(ReadOnlySpan<byte> bytes) { foreach (byte b in bytes) hash = (hash ^ b) * 16777619; }
+        Mix(typeof(Simulation).Module.ModuleVersionId.ToByteArray());
+        foreach (string file in Content.Files)
+            if (!Personal.Contains(file)) Mix(Encoding.UTF8.GetBytes(_read(file)));
+        return hash;
+    }
+
     public void Import(string? text)
     {
         _changes.Clear();

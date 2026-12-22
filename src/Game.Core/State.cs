@@ -10,8 +10,45 @@ public sealed class PowerSlot
     public float Timer = 0.3f;
 }
 
+/// <summary>One hero of the run: everything that belongs to a single player.</summary>
 public sealed class PlayerState
 {
+    public int Index { get; init; }
+    public string Name { get; init; } = "";
+    public required MonsterDef Monster;
+    public required RunRules Rules { get; init; }
+    public Stats Stats = new();
+    /// <summary>What towers and cards added.</summary>
+    public readonly Stats Bonus = new();
+    public readonly HashSet<string> Banned = [];
+    public readonly Dictionary<string, float> DamageBy = [];
+    public readonly FlowField Field = new();
+    public readonly Autopilot Autopilot = new();
+    public int Rerolls, PendingLevels;
+    public bool Revived, Idle;
+    private Decision? _decision;
+    public Decision? Decision { get => _decision; set { _decision = value; DecisionAge = 0; if (value is not null) DecisionSerial++; } }
+    /// <summary>Counts the decisions opened so far, to tell one from the next.</summary>
+    public int DecisionSerial { get; private set; }
+    /// <summary>Co-op: seconds the open decision has been waiting.</summary>
+    public float DecisionAge;
+    /// <summary>Co-op: fallen and waiting for help; how far the help has come, in seconds.</summary>
+    public bool Downed;
+    public float Rescue;
+    /// <summary>Co-op: the person's connection dropped, so the autopilot plays.</summary>
+    public bool Away;
+    /// <summary>Inside the quarantine arena, unable to leave.</summary>
+    public bool Trapped;
+
+    /// <summary>Copies what <see cref="Systems.PlayerSystem.Walk"/> changes, to try out inputs that are not confirmed yet.</summary>
+    public void CopyMotion(PlayerState from)
+    {
+        (Position, Previous, Facing, RollFrom, RollTo, Slide) = (from.Position, from.Previous, from.Facing, from.RollFrom, from.RollTo, from.Slide);
+        (WalkTime, RollTime, RollCooldown, Invulnerable, Turbo) = (from.WalkTime, from.RollTime, from.RollCooldown, from.Invulnerable, from.Turbo);
+        (Yaw, PreviousYaw, FacingLeft, Trapped) = (from.Yaw, from.PreviousYaw, from.FacingLeft, from.Trapped);
+        Stats = from.Stats;
+    }
+
     public Vector2 Position, Previous, Facing = Vector2.UnitX, RollFrom, RollTo;
     public float Hp, WalkTime, RollTime, RollCooldown, UltCooldown, UltTime, UltTick, TrailStep, Invulnerable, Turbo, Flash;
     public bool FacingLeft;
@@ -37,6 +74,8 @@ public struct Effect
     public Vector2 From, To;
     public float Size, Life, Duration;
     public int Value;
+    /// <summary>Index of the player it came from.</summary>
+    public int Owner;
 }
 
 public enum ZoneKind : byte { Glitch, Trail, Vortex, Mine, Rain, Meteor, Singularity }
@@ -46,10 +85,11 @@ public struct Zone
 {
     public Vector2 Position;
     public float Radius, Life, Tick, Damage, Pull;
+    public int Owner;
     public ZoneKind Kind;
 }
 
-public readonly record struct Hit(Entity Target, float Damage, bool Freeze, bool Slow, string Source = "");
+public readonly record struct Hit(Entity Target, float Damage, bool Freeze, bool Slow, string Source = "", int Owner = 0);
 
 public enum CardKind : byte { NewPower, PowerUp, Protocol, Heal, Bits, Evolve, Stat, Module, Mine, OpenZip, CallBoss, Leave,
     LeaveWin, Stay, Pirate, Quarantine, Copy, Buy }

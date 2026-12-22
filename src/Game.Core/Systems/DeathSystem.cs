@@ -14,6 +14,7 @@ public static class DeathSystem
         for (int h = 0; h < count; h++)
         {
             Entity entity = sim.Hits[h].Target;
+            sim.Use(sim.Hits[h].Owner);
             if (!sim.World.IsAlive(entity)) continue;
             ref Enemy e = ref sim.World.Get<Enemy>(entity);
             if (e.Hp > 0 || e.State == -1) continue;
@@ -56,7 +57,7 @@ public static class DeathSystem
                     if (other == entity || !sim.World.IsAlive(other)) continue;
                     ref Enemy next = ref sim.World.Get<Enemy>(other);
                     if (next.Poison > 0 || next.Hp <= 0) continue;
-                    (next.Poison, next.PoisonDamage, next.PoisonSpread) = (e.Poison, e.PoisonDamage, e.PoisonSpread);
+                    (next.Poison, next.PoisonDamage, next.PoisonSpread, next.PoisonOwner) = (e.Poison, e.PoisonDamage, e.PoisonSpread, e.PoisonOwner);
                     infected++;
                 }
             }
@@ -65,7 +66,7 @@ public static class DeathSystem
             if (e.Miniboss)
             {
                 for (int i = 0; i < drops.MinibossBitsPiles; i++) Spawning.Pickup(sim, at + new Vector2(sim.Rng.Range(-18f, 18f), sim.Rng.Range(-18f, 18f)), PickupKind.Bits, drops.MinibossBitsValue);
-                Offers.FreeModule(sim);
+                sim.Everyone(Offers.FreeModule);
             }
             if (sim.Stats["freeZip"] > 0 && e.Elite && sim.Rng.NextFloat() < sim.Stats["freeZip"]) Offers.FreeModule(sim);
             float roll = sim.Rng.NextFloat();
@@ -88,7 +89,7 @@ public static class DeathSystem
                 sim.Effect(EffectKind.Blast, at, at, blast, 0.25f);
                 int near = sim.Grid.Query(at, blast, found);
                 for (int i = 0; i < near; i++)
-                    if (sim.Grid[found[i]].Entity != entity) sim.Hits.Add(new Hit(sim.Grid[found[i]].Entity, sim.Combat.DeathBlastDamage * sim.Stats.Damage, false, false));
+                    if (sim.Grid[found[i]].Entity != entity) sim.AddHit(sim.Grid[found[i]].Entity, sim.Combat.DeathBlastDamage * sim.Stats.Damage, false, false);
             }
         }
         sim.Hits.RemoveRange(0, count);

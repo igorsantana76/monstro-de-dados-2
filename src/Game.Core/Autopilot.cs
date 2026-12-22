@@ -14,13 +14,14 @@ public sealed class Autopilot
     private readonly FlowField _route = new();
     private Structure? _goal;
     private Vector2? _shard, _hunt;
+    private PlayerState? _friend;
     private Vector2 _heading, _smooth;
     private int _tick;
     private bool _roll;
 
     private Structure? _ordered;
 
-    public void Forget() { _goal = null; _tick = 0; }
+    public void Forget() { _goal = null; _friend = null; _tick = 0; }
 
     /// <summary>The person pointed at a place: go there before anything else.</summary>
     public void Order(Structure target) { _ordered = target; Forget(); }
@@ -47,7 +48,7 @@ public sealed class Autopilot
         float bestScore = 0;
         foreach (Structure s in sim.Map.Structures)
         {
-            if (s.Used || s.Declined) continue;
+            if (s.Used || s.Declined(sim.Player)) continue;
             float value = s.Kind switch
             {
                 StructureKind.Upload => health > pilot.UploadMinHealth[Style] ? pilot.UploadValue : 0,
@@ -76,8 +77,13 @@ public sealed class Autopilot
             for (int i = 0; i < chunk.Count; i++)
                 if (enemies[i].Guardian) _hunt = positions[i].Value;
         }
-        if (_hunt is { } prey) { best = null; _route.Build(sim.Map, prey, avoidShock: true); }
-        if (_ordered is { Used: false, Declined: false } ordered) { best = ordered; _route.Build(sim.Map, ordered.Position, avoidShock: true); }
+        // In co-op, a fallen teammate comes before everything else.
+        _friend = null;
+        foreach (PlayerState p in sim.Players)
+            if (p.Downed && (_friend is null || Vector2.DistanceSquared(me, p.Position) < Vector2.DistanceSquared(me, _friend.Position))) _friend = p;
+        if (_friend is not null) { _hunt = null; best = null; _route.Build(sim.Map, _friend.Position, avoidShock: true); }
+        else if (_hunt is { } prey) { best = null; _route.Build(sim.Map, prey, avoidShock: true); }
+        if (_ordered is { Used: false } ordered && !ordered.Declined(sim.Player)) { best = ordered; _route.Build(sim.Map, ordered.Position, avoidShock: true); }
         _goal = best;
         if (best is not null) _route.Build(sim.Map, best.Position, avoidShock: true);
 
@@ -116,8 +122,16 @@ public sealed class Autopilot
 
         // A boss on the field comes first: circle it at a middle distance.
         Entity target = Entity.Null;
+        if (_friend is { Downed: true } friend)
+        {
+            float d = Vector2.Distance(me, friend.Position);
+            holding = d < sim.Content.Coop.ReviveRadius * 0.6f;
+            if (!holding) want = d < 24 ? Vector2.Normalize(friend.Position - me) : _route.Direction(me);
+        }
+        else
         foreach (Entity boss in sim.Bosses) if (sim.World.IsAlive(boss)) { target = boss; break; }
-        if (target != Entity.Null)
+        if (_friend is { Downed: true }) { }
+        else if (target != Entity.Null)
         {
             Vector2 to = sim.World.Get<Position>(target).Value - me;
             float d = to.Length();
@@ -129,7 +143,7 @@ public sealed class Autopilot
             float d = Vector2.Distance(me, guardian);
             want = d > 60 ? _route.Direction(me) : d < 30 ? Vector2.Normalize(me - guardian + new Vector2(0.01f, 0)) : new Vector2(-(guardian - me).Y, (guardian - me).X) / d;
         }
-        else if (_goal is { Used: false, Declined: false } goal)
+        else if (_goal is { Used: false } goal && !goal.Declined(sim.Player))
         {
             float d = Vector2.Distance(me, goal.Position);
             (int mx, int my) = Map.TileOf(me);
