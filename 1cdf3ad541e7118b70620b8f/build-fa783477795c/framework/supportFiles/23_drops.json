@@ -1,0 +1,34 @@
+// DROPS E POWER-UPS: o que cai dos inimigos e quanto dura. Chances: 0.01 = 1%.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "eliteXpMultiplier": 10, // elites e minichefes dão este múltiplo de fragmentos
+  "bitsChance": 0.14, // chance de um inimigo soltar Bits
+  "bitsValue": 3, // Bits soltos por um inimigo comum
+  "eliteBits": 25, // Bits soltos por uma elite
+  "minibossBitsPiles": 8, // montes de Bits soltos por um minichefe
+  "minibossBitsValue": 10, // Bits em cada monte do minichefe
+  "healChance": 0.004, // chance de cair um reparo
+  "healValue": 25, // vida recuperada pelo reparo
+  "magnetChance": 0.002, // chance de cair o Ímã de Dados (puxa todos os fragmentos)
+  "bombChance": 0.0015, // chance de cair a Bomba Lógica
+  "freezeChance": 0.0015, // chance de cair a Tela Congelada
+  "turboChance": 0.0015, // chance de cair o Turbo
+  "overclockChance": 0.0013, // chance de cair o Overclock
+  "proxyChance": 0.001, // chance de cair o Proxy
+  "stonksChance": 0.0012, // chance de cair Bits em Alta
+  "bombRadius": 140, // raio da Bomba Lógica
+  "bombDamage": 120, // dano da Bomba Lógica
+  "freezeSeconds": 6, // duração da Tela Congelada
+  "turboSeconds": 12, // duração do Turbo
+  "turboSpeed": 1.5, // multiplicador de velocidade do Turbo
+  "overclockSeconds": 15, // duração do Overclock
+  "overclockDamage": 1.5, // multiplicador de dano do Overclock
+  "proxySeconds": 10, // duração do Proxy (imune a dano)
+  "stonksSeconds": 20, // duração do Bits em Alta
+  "stonksMultiplier": 2, // multiplicador de Bits durante Bits em Alta
+  "cacheBitsChance": 0.55, // Arquivos Temporários: chance de dar Bits
+  "cacheXpChance": 0.3, // Arquivos Temporários: chance de dar fragmentos (o resto é reparo)
+  "cacheBits": 8, // Bits de um Arquivo Temporário
+  "cacheXp": 6, // fragmentos de um Arquivo Temporário
+  "cacheHeal": 20 // reparo de um Arquivo Temporário
+}
