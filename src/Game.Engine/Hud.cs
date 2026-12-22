@@ -71,8 +71,9 @@ public sealed partial class GameApp
         if (sim.ObjectiveRequired)
             _font.Center($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, 36, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
 
-        if (_ui.Button(w - 26, 8, 22, 22, "II")) _scene = Scene.Pause;
+        if (_ui.Button(w - 26, 8, 22, 22, "II") || Raylib.IsKeyPressed(KeyboardKey.P)) _scene = Scene.Pause;
         FullscreenButton(w - 4, 33, 18, false);
+        if (!sim.AnyDecision) ViewButton(w - 4, 53); // the cards need the room
         if (_debug && !InCoop && _ui.Button(4, 33, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
         if (_ui.Button(w - 66, 8, 38, 22, _content.Text(sim.Idle ? "idle" : "manual"), sim.Idle ? Ui.Gold : null))
             Do(sim, CommandKind.Idle, sim.Idle ? 0 : 1);
@@ -93,7 +94,7 @@ public sealed partial class GameApp
         {
             _font.Center(_content.Text("hint"), w / 2, _view.Height * 2 / 3 - 20, Ui.Bright);
             _font.Center(_content.Text("hint2"), w / 2, _view.Height * 2 / 3 - 8, Ui.Soft);
-            _font.Center(_content.Text("hint3"), w / 2, _view.Height * 2 / 3 + 4, Ui.Soft);
+            _font.Center(_content.Text(ChaseView ? _platform.Touch ? "hintLook" : "hintMouse" : "hint3"), w / 2, _view.Height * 2 / 3 + 4, Ui.Soft);
         }
         DrawPointers(sim);
     }
@@ -129,13 +130,20 @@ public sealed partial class GameApp
                 if (enemies[i].Guardian) Mark(positions[i].Value, Danger, 7, float.MaxValue);
         }
 
+        if (_stage.Chasing) MarkThreats(sim, Mark);
+
         void Mark(Vector2 world, Color color, int size, float reach)
         {
             Vector2 to = world - sim.Player.Position;
             if (to.Length() > reach) return;
+            if (_stage.Chasing)
+            {
+                if (ChaseSees(world, 0) && MathF.Abs(Screen(world).X - center.X) <= half.X + 7) return;
+                to = new Vector2(Vector2.Dot(to, ChaseRight), Vector2.Dot(to, ChaseBack)); // as the camera sees it
+            }
             Vector2 seen = Screen(world) - center;
             // The floor leans away from the camera, so the edge test uses the real place on the screen.
-            if (MathF.Abs(seen.X) <= half.X && MathF.Abs(seen.Y) <= half.Y && to.Y < 400) return;
+            if (!_stage.Chasing && MathF.Abs(seen.X) <= half.X && MathF.Abs(seen.Y) <= half.Y && to.Y < 400) return;
             float over = MathF.Max(MathF.Abs(to.X) / half.X, MathF.Abs(to.Y) / half.Y);
             Vector2 at = center + to / MathF.Max(over, 0.01f);
             Pixel(at, Color.Black, size + 3);

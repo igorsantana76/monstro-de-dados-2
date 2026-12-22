@@ -20,7 +20,8 @@ public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0,
 public sealed unsafe class Stage : IDisposable
 {
     public const int MaxLights = 6;
-    private const float Near = 40;
+    private const float TopNear = 40, ChaseNear = 6;
+    private float _near = TopNear, _slope;
     private readonly ModelLibrary _library;
     private readonly Shader _body, _glow, _finish;
     private readonly int[] _attributes;
@@ -139,25 +140,49 @@ public sealed unsafe class Stage : IDisposable
     /// <param name="width">World units across the screen at the point looked at.</param>
     public void Camera(Vector3 focus, float width, float pitch, float yaw, float fov)
     {
+        float aspect = (float)_viewport.Width / _viewport.Height, distance = width / aspect / 2 / MathF.Tan(fov * MathF.PI / 360);
+        (Chasing, _near, _far) = (false, TopNear, distance + 900);
+        Aim(focus, distance, pitch, yaw, fov);
+        _slope = 0;
+    }
+
+    /// <summary>A camera low behind the hero, that sees up to the horizon.</summary>
+    /// <param name="sight">World units from the focus to where the fog hides everything.</param>
+    public void Chase(Vector3 focus, float distance, float pitch, float yaw, float fov, float sight)
+    {
+        (Chasing, _near, _far) = (true, ChaseNear, distance + sight + 60);
+        Aim(focus, distance, pitch, yaw, fov);
+        // Seen from this low, the floor alone is deeper from one pixel to the next the further it is; that is not an edge.
+        _slope = 3 * MathF.Tan(fov * MathF.PI / 360) / (_scene.Texture.Height * MathF.Max(8, _eye.Y));
+    }
+
+    /// <summary>The camera in use is the one behind the hero.</summary>
+    public bool Chasing { get; private set; }
+    public Vector3 Eye => _eye;
+
+    /// <summary>How deep into the picture a point is; negative behind the camera.</summary>
+    public float Depth(Vector3 world) => Vector4.Transform(new Vector4(world, 1), _camera).W;
+
+    private void Aim(Vector3 focus, float distance, float pitch, float yaw, float fov)
+    {
         const float k = MathF.PI / 180;
         float aspect = (float)_viewport.Width / _viewport.Height, tan = MathF.Tan(fov * k / 2);
-        float distance = width / aspect / 2 / tan;
         var back = new Vector3(MathF.Sin(yaw * k) * MathF.Cos(pitch * k), MathF.Sin(pitch * k), MathF.Cos(yaw * k) * MathF.Cos(pitch * k));
         _focus = focus;
         _eye = focus + back * distance;
-        _far = distance + 900;
         Right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, back));
         Up = Vector3.Cross(back, Right);
         var lens = new Matrix4x4(1 / (tan * aspect), 0, 0, 0, 0, 1 / tan, 0, 0,
-            0, 0, -(_far + Near) / (_far - Near), -1, 0, 0, -2 * _far * Near / (_far - Near), 0);
+            0, 0, -(_far + _near) / (_far - _near), -1, 0, 0, -2 * _far * _near / (_far - _near), 0);
         _camera = Matrix4x4.CreateLookAt(_eye, focus, Vector3.UnitY) * lens;
     }
 
-    /// <summary>Where a world point lands, in virtual pixels.</summary>
+    /// <summary>Where a world point lands, in virtual pixels; far off the screen when it is behind the camera.</summary>
     public Vector2 Project(Vector3 world)
     {
         Vector4 c = Vector4.Transform(new Vector4(world, 1), _camera);
-        float w = MathF.Max(1, c.W);
+        float w = c.W;
+        if (w < 1) return new Vector2(-9999, 9999);
         return new Vector2((c.X / w * 0.5f + 0.5f) * _viewport.Width, (0.5f - c.Y / w * 0.5f) * _viewport.Height);
     }
 
@@ -361,7 +386,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_body, "uFocus", _focus);
         Set(_body, "uEye", _eye);
         Set(_body, "uTuning", new Vector4(g.LightBands, g.RimLight, g.ShadowDark, 1f / _shadowMap.Texture.Width));
-        Set(_body, "uFogRange", Fog ? new Vector2(g.FogStart, g.FogEnd) : new Vector2(1e5f, 2e5f));
+        Set(_body, "uFogRange", Fog ? Chasing ? new Vector2(g.ChaseFogStart, g.ChaseFogEnd) : new Vector2(g.FogStart, g.FogEnd) : new Vector2(1e5f, 2e5f));
         SetSlot(_body, "uShadowMap", 1);
         Rlgl.EnableShader(_body.Id);
         Rlgl.ActiveTextureSlot(1);
@@ -387,7 +412,8 @@ public sealed unsafe class Stage : IDisposable
         // Pass 4: outline, glow and limited colours.
         Set(_finish, "uTexel", new Vector2(1f / _scene.Texture.Width, 1f / _scene.Texture.Height));
         Set(_finish, "uTuning", new Vector4(quality.Outline != 0 ? g.Outline : 0, g.OutlineDepth, glow, g.ColorSteps));
-        Set(_finish, "uRange", new Vector4(Near, _far, g.Vignette, 0));
+        Set(_finish, "uRange", new Vector4(_near, _far, g.Vignette, _slope));
+        Set(_finish, "uFade", Chasing ? new Vector2(FocusDepth + g.ChaseFogStart * 0.5f, FocusDepth + g.ChaseFogEnd * 0.8f) : new Vector2(1e5f, 2e5f));
         SetSlot(_finish, "uDepth", 2);
         SetSlot(_finish, "uGlow", 3);
         Raylib.BeginTextureMode(_finished);
@@ -427,10 +453,17 @@ public sealed unsafe class Stage : IDisposable
     /// <summary>A box around what the camera sees, moved in whole shadow pixels so edges do not crawl.</summary>
     private Matrix4x4 SunView(Vector3 way, int pixels)
     {
+        // Towards the horizon there is no end: the shadows stop where the fog has begun.
+        if (Chasing) return SunBox(way, pixels, 150, 80);
         Vector3 low = OnFloor(new Vector2(_viewport.Width / 2f, _viewport.Height)), high = OnFloor(new Vector2(_viewport.Width / 2f, 0));
         float across = Vector3.Distance(OnFloor(new Vector2(0, _viewport.Height / 2f)), OnFloor(new Vector2(_viewport.Width, _viewport.Height / 2f)));
         float half = MathF.Max(120, MathF.Min(240, MathF.Max(across, Vector3.Distance(low, high)) / 2 + 16));
-        Vector3 center = _focus + Vector3.Normalize((_focus - _eye) with { Y = 0 }) * MathF.Min(40, half * 0.15f);
+        return SunBox(way, pixels, half, MathF.Min(40, half * 0.15f));
+    }
+
+    private Matrix4x4 SunBox(Vector3 way, int pixels, float half, float ahead)
+    {
+        Vector3 center = _focus + Vector3.Normalize((_focus - _eye) with { Y = 0 }) * ahead;
         Vector3 up = MathF.Abs(way.Y) > 0.99f ? Vector3.UnitZ : Vector3.UnitY;
         Matrix4x4 view = Matrix4x4.CreateLookAt(way * 500, Vector3.Zero, up);
         Vector3 c = Vector3.Transform(center, view);

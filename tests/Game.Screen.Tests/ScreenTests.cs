@@ -305,6 +305,74 @@ public sealed class ScreenTests(GameWindow window)
         }, """{"version":1,"chips":7,"deviceId":9}""");
     }
 
+    /// <summary>With the camera behind the hero, up on the stick is where the camera looks, also after it was turned.</summary>
+    [Theory, MemberData(nameof(OneOfEach))]
+    public void InThirdPersonTheStickFollowsTheCamera(int width, int height) => window.Play(width, height, p =>
+    {
+        StartRun(p);
+        Fits(p);
+        ControlsAreFree(p);
+        Assert.True(p.App.ChaseShown);
+        var left = new Vector2(p.View.Width * 0.25f, p.View.Height * 0.65f);
+        var right = new Vector2(p.View.Width * 0.6f, p.View.Height * 0.4f);
+        Vector2 Walk(Vector2 stick)
+        {
+            Vector2 from = p.App.Hero!.Value;
+            p.Finger(0, left);
+            p.Finger(1, left + stick * 18);
+            p.Frames(12);
+            p.Finger(2, left);
+            p.Frames(2);
+            return Vector2.Normalize(p.App.Hero!.Value - from);
+        }
+        Assert.True(Walk(-Vector2.UnitY).Y < -0.99f); // away from the camera, which starts as the one above
+        // A quarter turn to the right, by a second finger on the right half.
+        float quarter = 90 / Game.Core.Content.Load("content").Graphics.ChaseTurn;
+        p.Finger(0, right, 2);
+        p.Finger(1, right + new Vector2(quarter / 2, 0), 2);
+        p.Finger(1, right + new Vector2(quarter, 0), 2);
+        p.Frames(2);
+        p.Finger(2, right, 2);
+        Assert.True(Walk(-Vector2.UnitY).X > 0.95f);
+        Assert.True(Walk(Vector2.UnitX).Y > 0.95f);
+        Assert.Equal(Scene.Play, p.Seen.Scene);
+    }, """{"version":1,"thirdPerson":true}""");
+
+    [Theory, MemberData(nameof(Sizes))]
+    public void TheViewCanBeChangedDuringTheRun(int width, int height) => window.Play(width, height, p =>
+    {
+        StartRun(p);
+        Assert.False(p.App.ChaseShown);
+        for (int i = 0; i < 2; i++)
+        {
+            p.Tap(new Vector2(p.View.Width - 13, 62));
+            p.Frames(5);
+            Assert.Equal(i == 0, p.App.ChaseShown);
+            Assert.Contains($"\"thirdPerson\":{(i == 0 ? "true" : "false")}", p.Save.Text);
+            Fits(p);
+            ControlsAreFree(p);
+        }
+    });
+
+    /// <summary>The same seed and touches give the same run in both views: the camera is only for the eyes.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    public void TheViewDoesNotChangeTheRun(int width, int height)
+    {
+        (Vector2?, uint) Run(string save)
+        {
+            (Vector2?, uint) end = default;
+            window.Play(width, height, p =>
+            {
+                p.App.AutoStart(0, idle: true);
+                p.Frames(900);
+                p.App.FastForward(30);
+                end = (p.App.Hero, p.App.Checksum);
+            }, save);
+            return end;
+        }
+        Assert.Equal(Run("""{"version":1}"""), Run("""{"version":1,"thirdPerson":true}"""));
+    }
+
     private static (Color[] Pixels, int Width) Pixels(Texture2D texture)
     {
         Image picture = Raylib.LoadImageFromTexture(texture);
@@ -320,12 +388,13 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.App.Probe = new ScreenProbe { FlatOnly = false };
         StartRun(p);
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 4; i++)
         {
             p.Turn(height, width);
             ButtonsShow(p);
             p.Turn(width, height);
             ButtonsShow(p);
+            if (i == 1) p.App.LookFromBehind(130);
         }
         Assert.Equal(Scene.Play, p.Seen.Scene);
     });

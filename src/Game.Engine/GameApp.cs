@@ -192,6 +192,7 @@ public sealed partial class GameApp : IDisposable
         _shownDecision = null;
         _shake = 0;
         _particles.Clear();
+        ResetChase();
         _looks = [.. sim.Players.Select(_ => new HeroLook())];
         _clock.Reset();
     }
@@ -219,8 +220,9 @@ public sealed partial class GameApp : IDisposable
         UpdateViewport();
         WatchFiles();
         _input.Gamepad = _scene == Scene.Play && _sim is { AnyDecision: false, Idle: false, Player.Downed: false } ? Layout() : null;
-        InputSnapshot input = _input.Read(_view, nowSeconds);
-        _ui.Tap = _input.Tap;
+        PrepareLook();
+        InputSnapshot input = Steer(_input.Read(_view, nowSeconds));
+        _ui.Begin(_input.Tap);
 
         AdvanceCoop(input);
         int steps = _clock.Advance(nowSeconds) * (_scene == Scene.Play ? _speed : 1);
@@ -302,6 +304,8 @@ public sealed partial class GameApp : IDisposable
 
     /// <summary>For automated checks: where the hero is in the run on the screen, and whether cards wait for an answer.</summary>
     public Vector2? Hero => _sim?.Player.Position;
+    public bool ChaseShown => _stage.Chasing;
+    public uint Checksum => _sim?.Checksum() ?? 0;
     public bool CardsShown => _scene == Scene.Play && _sim?.Decision is not null;
 
     /// <summary>For automated checks: draws as if the window had this size.</summary>
