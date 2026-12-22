@@ -2,18 +2,12 @@ namespace Game.Core;
 
 // One record per tuning file in content/. Every value is documented in the file itself.
 public sealed record Balance(
-    float[] SectorSeconds,
-    float[] BossScale,
     float PlayerSpeed,
     float PlayerRadius,
     float BaseRegen,
     float BaseCrit,
     float PickupRadius,
     float PickupPullSpeed,
-    float DashSpeed,
-    float DashSeconds,
-    float DashCooldown,
-    float DashSafetySeconds,
     float HurtSafetySeconds,
     float DodgeSafetySeconds,
     int PowerSlots,
@@ -24,9 +18,9 @@ public sealed record Balance(
     int XpStep,
     int[] EvolutionLevels,
     int EnemyCap,
+    int PickupCap,
     float SpawnStart,
     float SpawnEnd,
-    float SpawnSectorProgress,
     float FormationSpawnMultiplier,
     float BossSpawnMultiplier,
     float SpawnMinDistance,
@@ -47,7 +41,17 @@ public sealed record Balance(
     float[] HordeTimes,
     float HordeSeconds,
     float HordeMultiplier,
-    int[] ZipPrices);
+    int[] ZipPrices,
+    float RunSeconds,
+    float ToughnessRampSeconds,
+    float RollDistance,
+    float RollSeconds,
+    float RollSafetySeconds,
+    float RollCooldown,
+    float RollWallPixels,
+    int UnlockContent,
+    int UnlockMaps,
+    int[] UltLevels);
 
 public sealed record Combat(
     float ArmorConstant,
@@ -103,7 +107,25 @@ public sealed record Combat(
     float BossStrikeSpread,
     float BossStrikeRadius,
     float BossStrikeDelay,
-    int BossHelpers);
+    int BossHelpers,
+    float ChargerTrigger,
+    float ChargerWindup,
+    float ChargerSpeed,
+    float ChargerSeconds,
+    int ThiefSteal,
+    float ThiefFleeSeconds,
+    float RageBoost,
+    float ZombieReviveHp,
+    float ZombieReviveSeconds,
+    int BossSpiralShots,
+    float BossSpiralSeconds,
+    int BossCrossShots,
+    int BossSummonCount,
+    float SpreadSeconds,
+    float RainRadius,
+    float MineTrigger,
+    float NovaPush,
+    float CompressBossFactor);
 
 public sealed record Drops(
     int EliteXpMultiplier,
@@ -166,7 +188,13 @@ public sealed record WorldConfig(
     float ArenaRadius,
     int CopierUses,
     float ContactRarityPrice,
-    float ContactSectorPrice);
+    float ContactSectorPrice,
+    float SandSpeed,
+    float IceGrip,
+    float FanPush,
+    int GuardsPerBackup,
+    float GuardianHp,
+    float GuardianRange);
 
 public sealed record Cards(
     float[] RarityScale,
@@ -179,7 +207,7 @@ public sealed record Cards(
     int RerollStepCost,
     int SkipBits);
 
-public sealed record Pilot(
+public sealed record Pilot(float ObjectiveValue, 
     float[] Fear,
     float[] UploadMinHealth,
     float[] PortalTime,
@@ -206,5 +234,4 @@ public sealed record Economy(
     float ChipsPerMinute,
     float ChipsPerLevel,
     float ChipsPerFormationMinute,
-    float WinChips,
-    float SectorChips);
+    float WinChips);

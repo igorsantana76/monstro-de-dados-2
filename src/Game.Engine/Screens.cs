@@ -39,15 +39,10 @@ public sealed partial class GameApp
         Ui.Box(10, 30, _view.Width - 20, 40, Ui.Panel, Ui.Border);
         _font.Center(_content.Text("title"), mid, 38, Ui.Gold);
         _font.Center(_content.Text("subtitle"), mid, 52, Ui.Soft);
-        for (int i = 0; i < 3; i++)
-            DrawCentered(_monsters[i][0], (int)(_now * 6 + i) % 4, new(mid - 44 + i * 44, 96));
-        int y = Math.Max(122, h - 190), w = _view.Width - 60;
-        if (_profile.Run is not null)
-        {
-            if (_ui.Button(30, y, w, 26, _content.Text("continue"), Ui.Gold)) { Play("tap"); ContinueRun(); }
-            y += 30;
-        }
-        int half = (w - 4) / 2;
+        int shown = Math.Min(_monsters.Length, 5);
+        for (int i = 0; i < shown; i++)
+            DrawCentered(_monsters[i][0], (int)(_now * 6 + i) % 4, new(mid + (i - (shown - 1) / 2f) * 32, 96));
+        int y = Math.Max(122, h - 190), w = _view.Width - 60, half = (w - 4) / 2;
         if (_ui.Button(30, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
         if (_ui.Button(30, y + 32, half, 24, _content.Text("shop"))) { Play("tap"); _scene = Scene.Shop; }
         if (_ui.Button(34 + half, y + 32, half, 24, _content.Text("missions"))) { Play("tap"); _scene = Scene.Missions; }
@@ -61,43 +56,91 @@ public sealed partial class GameApp
         Backdrop();
         int mid = _view.Width / 2;
         _font.Center(_content.Text("choose"), mid, 8, Ui.Gold);
-        int y = 22;
-        for (int i = 0; i < _content.Monsters.Length; i++, y += 50)
+        int y = 22, row = Math.Clamp((_view.Height - 150) / _content.Monsters.Length, 22, 34);
+        _monster = Math.Min(_monster, _content.Monsters.Length - 1);
+        for (int i = 0; i < _content.Monsters.Length; i++, y += row)
         {
             MonsterDef m = _content.Monsters[i];
-            Ui.Box(6, y, _view.Width - 12, 48, Ui.Panel, i == _monster ? Ui.Gold : Ui.Border);
-            DrawCentered(_monsters[i][0], (int)(_now * 6) % 4, new(21, y + 24));
-            _font.Draw(m.Name, 37, y + 4, Ui.Bright);
-            int line = y + 15;
-            foreach (string text in BitmapFont.Wrap(m.Text, _view.Width - 45).Take(3))
-            {
-                _font.Draw(text, 37, line, Ui.Soft);
-                line += 10;
-            }
-            if (_ui.Hit(6, y, _view.Width - 12, 48)) { Play("tap"); _monster = i; }
+            bool open = _profile.MonsterOpen(_content, m);
+            Ui.Box(6, y, _view.Width - 12, row - 2, Ui.Panel, i == _monster ? Ui.Gold : Ui.Border);
+            DrawCentered(_monsters[i][0], (int)(_now * 6) % 4, new(21, y + row / 2 - 1));
+            _font.Draw(m.Name, 40, y + row / 2 - 6, open ? Ui.Bright : Ui.Soft);
+            if (!open) _font.Draw(_content.Text("locked"), _view.Width - 60, y + row / 2 - 6, Ui.Soft);
+            if (_ui.Hit(6, y, _view.Width - 12, row - 2)) { Play("tap"); _monster = i; }
         }
 
-        _access = Math.Min(_access, _profile.Unlocked);
-        _font.Center($"{_content.Text("access")} - {_content.Text("sectors", _access)}", mid, y + 2, Ui.Soft);
-        int third = (_view.Width - 20) / 3;
-        for (int level = 1; level <= 3; level++)
-        {
-            bool open = level <= _profile.Unlocked;
-            if (_ui.Button(8 + (level - 1) * (third + 2), y + 13, third, 22, open ? level.ToString() : "-", level == _access ? Ui.Gold : null) && open)
-                _access = level;
-        }
-        y += 39;
-        _font.Center($"{_content.Text("seed")} {_seed}", mid, y + 6, Ui.Soft);
-        if (_ui.Button(8, y + 18, _view.Width - 16, 22, _content.Text("newSeed")))
+        MonsterDef chosen = _content.Monsters[_monster];
+        bool available = _profile.MonsterOpen(_content, chosen);
+        UltDef? ult = _content.Ults.FirstOrDefault(u => u.Id == chosen.Id);
+        y += 4;
+        string about = available ? chosen.Text
+            : _content.Text("unlockMonster") + " " + _content.Missions.FirstOrDefault(x => x.Id == chosen.Unlock)?.Name;
+        foreach (string line in BitmapFont.Wrap(about, _view.Width - 16).Take(3)) { _font.Draw(line, 8, y, Ui.Bright); y += 10; }
+        y += 3;
+        if (ult is not null)
+            foreach (string line in BitmapFont.Wrap($"{_content.Text("ultName")}: {ult.Name}. {ult.Text}", _view.Width - 16).Take(3)) { _font.Draw(line, 8, y, Ui.Gold); y += 10; }
+
+        if (_ui.Button(64, _view.Height - 28, _view.Width - 72, 24, _content.Text("map") + " >>", available ? Ui.Gold : null) && available)
         {
             Play("tap");
-            _seed = (_seed * 7919 + (ulong)(_now * 1000) + 1) % 1_000_000;
+            _scene = Scene.MapSelect;
         }
-        y += 44;
-        if (_ui.Button(8, y, _view.Width / 2 - 12, 22, _content.Text("manual"), _idle ? null : Ui.Gold)) _idle = false;
-        if (_ui.Button(_view.Width / 2 + 4, y, _view.Width / 2 - 12, 22, _content.Text("idle"), _idle ? Ui.Gold : null)) _idle = true;
-        if (_ui.Button(64, _view.Height - 28, _view.Width - 72, 24, _content.Text("play"), Ui.Gold)) { Play("tap"); StartRun(); }
         BackButton();
+    }
+
+    private void DrawMapSelect()
+    {
+        Backdrop();
+        int mid = _view.Width / 2, w = _view.Width;
+        _font.Center(_content.Text("choose_map"), mid, 6, Ui.Gold);
+        _map = Math.Clamp(_map, 0, _content.Maps.Length - 1);
+        if (!_profile.MapOpen(_content, _map)) _map = 0;
+        int y = 18;
+        for (int i = 0; i < _content.Maps.Length; i++, y += 36)
+        {
+            MapDef map = _content.Maps[i];
+            bool open = _profile.MapOpen(_content, i);
+            Ui.Box(6, y, w - 12, 34, Ui.Panel, i == _map ? Ui.Gold : Ui.Border);
+            _font.Draw(map.Name, 10, y + 4, open ? Ui.Bright : Ui.Soft);
+            // One mark per difficulty beaten.
+            for (int d = 0; d < 3; d++)
+                Ui.Box(w - 40 + d * 10, y + 20, 8, 8, _profile.IsCleared(map.Id, d) ? Ui.Gold : Ui.Panel, Ui.Border);
+            _font.Draw(open ? map.ObjectiveName : _content.Text("locked"), 10, y + 20, Ui.Soft);
+            if (_ui.Hit(6, y, w - 12, 34))
+            {
+                Play("tap");
+                if (open) _map = i;
+            }
+        }
+
+        if (!_profile.DifficultyOpen(_content, _map, _difficulty)) _difficulty = 0;
+        int third = (w - 16) / 3;
+        for (int d = 0; d < 3; d++)
+        {
+            bool open = _profile.DifficultyOpen(_content, _map, d);
+            if (_ui.Button(6 + d * (third + 2), y + 2, third, 22, open ? _content.Difficulties[d].Name : "-", d == _difficulty ? Ui.Gold : null) && open)
+                _difficulty = d;
+        }
+        y += 28;
+        DifficultyDef chosen = _content.Difficulties[_difficulty];
+        var about = BitmapFont.Wrap(chosen.Text, w - 12);
+        if (chosen.Objective != 0) about.AddRange(BitmapFont.Wrap($"{_content.Text("objective")}: {_content.Maps[_map].ObjectiveName}", w - 12));
+        else if (_content.Maps.Length > _map + 1 && !_profile.MapOpen(_content, _map + 1)) about.AddRange(BitmapFont.Wrap(_content.Text("unlockDiff"), w - 12));
+        foreach (string line in about.Take(4)) { _font.Draw(line, 6, y, Ui.Soft); y += 10; }
+
+        y = _view.Height - 80;
+        if (_ui.Button(8, y, w - 16, 22, $"{_content.Text("seed")} {_seed}"))
+        {
+            Play("tap");
+            if (_platform.HasText)
+                _platform.Ask(_content.Text("typeSeed"), _seed.ToString(), typed => { if (ulong.TryParse(typed.Trim(), out ulong s)) _seed = s % 1_000_000; });
+            else _seed = (_seed * 7919 + (ulong)(_now * 1000) + 1) % 1_000_000;
+        }
+        y += 25;
+        if (_ui.Button(8, y, w / 2 - 12, 22, _content.Text("manual"), _idle ? null : Ui.Gold)) _idle = false;
+        if (_ui.Button(w / 2 + 4, y, w / 2 - 12, 22, _content.Text("idle"), _idle ? Ui.Gold : null)) _idle = true;
+        if (_ui.Button(64, _view.Height - 28, w - 72, 24, _content.Text("play"), Ui.Gold)) { Play("tap"); StartRun(); }
+        if (_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) { Play("tap"); _scene = Scene.Select; }
     }
 
     private void DrawShop()
@@ -148,17 +191,20 @@ public sealed partial class GameApp
         int w = _view.Width - 24;
         string State(bool on) => _content.Text(on ? "on" : "off");
         if (_ui.Button(12, 60, w, 26, $"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); Play("tap"); }
-        if (_ui.Button(12, 90, w, 26, $"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; Persist(); }
-        if (_ui.Button(12, 120, w, 26, $"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; Persist(); }
-        if (_ui.Button(12, 170, w, 26, _content.Text(_confirmReset ? "resetConfirm" : "reset"), _confirmReset ? Color.Red : null))
+        if (_ui.Button(12, 88, w, 26, $"{_content.Text("music")}: {State(!_profile.NoMusic)}")) { _profile.NoMusic = !_profile.NoMusic; Persist(); }
+        if (_ui.Button(12, 116, w, 26, $"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; Persist(); }
+        if (_ui.Button(12, 144, w, 26, $"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; Persist(); }
+        if (_ui.Button(12, 172, w, 26, $"{_content.Text("stick")}: {_content.Text(_profile.FloatingStick ? "stickFree" : "stickFixed")}")) { _profile.FloatingStick = !_profile.FloatingStick; Persist(); }
+        if (_ui.Button(12, 200, w, 26, $"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; Persist(); }
+        if (_ui.Button(12, 236, w, 26, _content.Text(_confirmReset ? "resetConfirm" : "reset"), _confirmReset ? Color.Red : null))
         {
             if (!_confirmReset) _confirmReset = true;
             else
             {
                 _confirmReset = false;
-                var fresh = new Profile { Muted = _profile.Muted, HideNumbers = _profile.HideNumbers, Debug = _profile.Debug };
-                (_profile.Chips, _profile.Kills, _profile.Unlocked, _profile.Bought, _profile.Missions, _profile.Run) =
-                    (fresh.Chips, fresh.Kills, fresh.Unlocked, fresh.Bought, fresh.Missions, fresh.Run);
+                var fresh = new Profile();
+                (_profile.Chips, _profile.Kills, _profile.Cleared, _profile.Bought, _profile.Missions) =
+                    (fresh.Chips, fresh.Kills, fresh.Cleared, fresh.Bought, fresh.Missions);
                 Persist();
             }
         }
@@ -207,11 +253,6 @@ public sealed partial class GameApp
                 else
                 {
                     sim.Choose(i);
-                    if (card.Kind == CardKind.NextSector)
-                    {
-                        _profile.Run = sim.Save();
-                        Persist();
-                    }
                 }
                 return;
             }
@@ -247,7 +288,6 @@ public sealed partial class GameApp
         if (_ui.Button(24, bottom + 30, _view.Width - 48, 28, _content.Text("resume"), Ui.Gold)) { _scene = Scene.Play; _clock.Reset(); }
         if (_ui.Button(24, bottom + 64, _view.Width - 48, 24, _content.Text("quit")))
         {
-            _profile.Run = null;
             _earned = _profile.Finish(sim, _content);
             Persist();
             _scene = Scene.Result;
@@ -260,16 +300,27 @@ public sealed partial class GameApp
         Backdrop();
         int mid = _view.Width / 2, y = _view.Height / 6;
         bool won = sim.Victorious;
-        Ui.Box(8, y - 10, _view.Width - 16, 144, Ui.Panel, won ? Ui.Gold : Ui.Border);
+        y = 16;
+        Ui.Box(8, y - 10, _view.Width - 16, _view.Height - 76, Ui.Panel, won ? Ui.Gold : Ui.Border);
         _font.Center(_content.Text(won ? "win" : "lose"), mid, y, won ? Ui.Gold : Ui.Bright);
-        DrawCentered(MonsterSprite(sim), (int)(_now * 6) % 4, new(mid, y + 32));
-        _font.Center($"{_content.Text("time")} {Clock(sim.TotalTime)}", mid, y + 56, Ui.Bright);
-        _font.Center($"{_content.Text("kills")} {sim.Player.Kills}", mid, y + 70, Ui.Bright);
-        _font.Center($"{_content.Text("levelLabel")} {sim.Player.Level}", mid, y + 84, Ui.Bright);
-        _font.Center($"{_content.Text("seed")} {sim.Seed}", mid, y + 98, Ui.Soft);
-        _font.Center($"+{_earned} {_content.Text("chips")}", mid, y + 116, Ui.Gold);
-        if (_ui.Button(30, y + 146, _view.Width - 60, 28, _content.Text("again"), Ui.Gold)) StartRun();
-        if (_ui.Button(30, y + 180, _view.Width - 60, 24, _content.Text("menu"))) _scene = Scene.Title;
+        _font.Center($"{sim.Area.Name} - {sim.Difficulty.Name}", mid, y + 12, Ui.Soft);
+        DrawCentered(MonsterSprite(sim), (int)(_now * 6) % 4, new(mid, y + 40));
+        _font.Center($"{_content.Text("time")} {Clock(sim.TotalTime)}", mid, y + 62, Ui.Bright);
+        _font.Center($"{_content.Text("kills")} {sim.Player.Kills}", mid, y + 74, Ui.Bright);
+        _font.Center($"{_content.Text("levelLabel")} {sim.Player.Level}", mid, y + 86, Ui.Bright);
+        if (sim.ObjectiveRequired)
+            _font.Center($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", mid, y + 98, sim.ObjectiveMet ? Ui.Gold : Ui.Soft);
+        _font.Center($"{_content.Text("seed")} {sim.Seed}", mid, y + 110, Ui.Soft);
+        _font.Center($"+{_earned} {_content.Text("chips")}", mid, y + 124, Ui.Gold);
+        int line = y + 140;
+        _font.Center(_content.Text("damageBy"), mid, line, Ui.Soft);
+        foreach ((string id, float damage) in sim.DamageBy.OrderByDescending(d => d.Value).Take(Math.Max(0, (_view.Height - 80 - line) / 10 - 1)))
+        {
+            string name = id == "ult" ? sim.Ult.Name : _content.Powers.FirstOrDefault(p => p.Id == id)?.Name ?? id;
+            _font.Draw($"{name} {(int)damage}", 16, line += 10, Ui.Bright);
+        }
+        if (_ui.Button(30, _view.Height - 62, _view.Width - 60, 28, _content.Text("again"), Ui.Gold)) StartRun();
+        if (_ui.Button(30, _view.Height - 30, _view.Width - 60, 24, _content.Text("menu"))) _scene = Scene.Title;
     }
 
     private static string Clock(float seconds) => $"{(int)seconds / 60:00}:{(int)seconds % 60:00}";

@@ -5,6 +5,5 @@
   "chipsPerMinute": 2, // Chips por minuto jogado
   "chipsPerLevel": 0.5, // Chips por nível alcançado
   "chipsPerFormationMinute": 10, // Chips por minuto dentro da Formatação
-  "winChips": 40, // Chips por vitória, multiplicados pelo Nível de Acesso
-  "sectorChips": 15 // em derrota, Chips por setor já vencido
+  "winChips": 60 // Chips por vencer, vezes a dificuldade
 }

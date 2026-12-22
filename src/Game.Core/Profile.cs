@@ -3,17 +3,11 @@ using System.Text.Json;
 namespace Game.Core;
 
 /// <summary>What a run is allowed to use, decided by the shop and the run setup.</summary>
-public sealed record RunRules(int AccessLevel = 1, int ExtraPowerSlots = 0, int ExtraProtocolSlots = 0,
+public sealed record RunRules(int ExtraPowerSlots = 0, int ExtraProtocolSlots = 0,
     bool CanReroll = false, bool CanSkip = false, bool CanBan = false)
 {
     public Dictionary<string, float> Bonus { get; init; } = [];
 }
-
-/// <summary>A run between sectors.</summary>
-public sealed record RunSave(ulong Seed, string Monster, int AccessLevel, int Sector, int Level, int Xp, int Bits, int Kills,
-    int ZipsOpened, int Stage, int First, int Second, float Hp, float TotalTime, bool Revived, int Rerolls,
-    Dictionary<string, int> Powers, Dictionary<string, int> Protocols, string[] Modules, Dictionary<string, float> Bonus,
-    string[] Banned);
 
 [System.Text.Json.Serialization.JsonSourceGenerationOptions(PropertyNamingPolicy = System.Text.Json.Serialization.JsonKnownNamingPolicy.CamelCase,
     RespectRequiredConstructorParameters = true)]
@@ -28,14 +22,16 @@ public sealed class Profile
     public int Version { get; set; } = CurrentVersion;
     public int Chips { get; set; }
     public int Kills { get; set; }
-    /// <summary>Highest access level that may be chosen.</summary>
-    public int Unlocked { get; set; } = 1;
+    /// <summary>Beaten challenges, as "map:difficulty" with the difficulty counted from 1.</summary>
+    public List<string> Cleared { get; set; } = [];
     public Dictionary<string, int> Bought { get; set; } = [];
     public List<string> Missions { get; set; } = [];
     public bool Muted { get; set; }
     public bool HideNumbers { get; set; }
     public bool Debug { get; set; }
-    public RunSave? Run { get; set; }
+    public bool NoMusic { get; set; }
+    public bool NoShake { get; set; }
+    public bool FloatingStick { get; set; }
 
     public int Owned(string id) => Bought.GetValueOrDefault(id);
 
@@ -49,7 +45,7 @@ public sealed class Profile
         {
             Profile? p = JsonSerializer.Deserialize(json, ProfileJson.Default.Profile);
             if (p is not { Version: CurrentVersion } || p.Bought is null || p.Missions is null) return new Profile();
-            p.Unlocked = Math.Clamp(p.Unlocked, 1, 3);
+            p.Cleared ??= [];
             return p;
         }
         catch (JsonException) { return new Profile(); }
@@ -64,13 +60,27 @@ public sealed class Profile
         return true;
     }
 
-    public RunRules Rules(Content content, int accessLevel)
+    public bool IsCleared(string map, int difficulty) => Cleared.Contains($"{map}:{difficulty + 1}");
+
+    /// <summary>A map opens when the one before it is beaten on Desafio (objective included) or harder.</summary>
+    public bool MapOpen(Content content, int map) =>
+        map == 0 || content.Balance.UnlockMaps != 0 || IsCleared(content.Maps[map - 1].Id, 1) || IsCleared(content.Maps[map - 1].Id, 2);
+
+    public bool DifficultyOpen(Content content, int map, int difficulty) =>
+        MapOpen(content, map) && (difficulty == 0 || content.Balance.UnlockMaps != 0 || IsCleared(content.Maps[map].Id, difficulty - 1));
+
+    public bool MonsterOpen(Content content, MonsterDef monster) =>
+        content.Balance.UnlockContent != 0 || monster.Unlock == "" || Missions.Contains(monster.Unlock);
+
+    public RunRules Rules(Content content)
     {
         var bonus = new Dictionary<string, float>();
         foreach (ShopDef item in content.Shop)
             if (item.Stat != "" && Owned(item.Id) > 0) bonus[item.Stat] = item.Value * Owned(item.Id);
-        return new RunRules(Math.Min(accessLevel, Unlocked), Owned("slot_power"), Owned("slot_protocol"),
-            Owned("reroll") > 0, Owned("skip") > 0, Owned("ban") > 0) { Bonus = bonus };
+        bool all = content.Balance.UnlockContent != 0;
+        int Slots(string id) => all ? content.Shop.FirstOrDefault(s => s.Id == id)?.Costs.Length ?? 0 : Owned(id);
+        return new RunRules(Slots("slot_power"), Slots("slot_protocol"),
+            all || Owned("reroll") > 0, all || Owned("skip") > 0, all || Owned("ban") > 0) { Bonus = bonus };
     }
 
     /// <summary>Banks a finished run: chips, unlocks and missions. Returns the chips earned.</summary>
@@ -80,10 +90,10 @@ public sealed class Profile
         float overtime = MathF.Max(0, sim.Time - sim.FormatStart) / 60;
         Economy e = content.Economy;
         float earned = sim.Player.Kills / e.KillsPerChip + sim.TotalTime / 60 * e.ChipsPerMinute + sim.Player.Level * e.ChipsPerLevel +
-                       overtime * e.ChipsPerFormationMinute + (won ? e.WinChips * sim.AccessLevel : e.SectorChips * sim.Sector);
-        int chips = (int)(earned * (1 + sim.Stats["chips"]));
+                       overtime * e.ChipsPerFormationMinute + (won ? e.WinChips * (sim.DifficultyIndex + 1) : 0);
+        int chips = (int)(earned * sim.Difficulty.Chips * (1 + sim.Stats["chips"]));
         Kills += sim.Player.Kills;
-        if (won) Unlocked = Math.Max(Unlocked, Math.Min(3, sim.AccessLevel + 1));
+        if (won && !IsCleared(sim.Area.Id, sim.DifficultyIndex)) Cleared.Add($"{sim.Area.Id}:{sim.DifficultyIndex + 1}");
         int monster = Array.IndexOf(content.Monsters, sim.Monster);
         foreach (MissionDef m in content.Missions)
         {
@@ -92,8 +102,9 @@ public sealed class Profile
             {
                 "kills" => Kills >= m.Target,
                 "level" => sim.Player.Level >= m.Target,
-                "win" => won && sim.AccessLevel >= m.Target,
+                "win" => won && sim.DifficultyIndex + 1 >= m.Target,
                 "winMonster" => won && monster == m.Target,
+                "winMap" => won && sim.DifficultyIndex >= 1 && sim.MapIndex + 1 == m.Target,
                 _ => false,
             };
             if (!met) continue;
@@ -101,7 +112,6 @@ public sealed class Profile
             chips += m.Reward;
         }
         Chips += chips;
-        Run = null;
         return chips;
     }
 }

@@ -21,6 +21,15 @@ public static class LevelSystem
             sim.PendingLevels++;
             sim.RecomputeStats();
         }
+        // The ult unlocks and grows with the run's level.
+        int rank = 0;
+        foreach (int at in sim.Balance.UltLevels) if (p.Level >= at) rank++;
+        if (rank > p.UltRank)
+        {
+            sim.Messages.Add(p.UltRank == 0 ? "ultReady" : "ultUp");
+            p.UltRank = rank;
+            p.UltCooldown = 0;
+        }
         if (sim.Decision is not null) return;
         if (sim.ArenaReward)
         {

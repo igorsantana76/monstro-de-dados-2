@@ -55,6 +55,29 @@ public static class PickupSystem
         }
     }
 
+    /// <summary>Adds the value to the closest item of the same kind already on the ground.</summary>
+    public static bool Merge(Simulation sim, Vector2 at, PickupKind kind, int value)
+    {
+        Entity best = Entity.Null;
+        float nearest = float.MaxValue;
+        foreach (ref Chunk chunk in sim.World.Query(in Pickups))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            Span<Pickup> pickups = chunk.GetSpan<Pickup>();
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                if (pickups[i].Kind != kind) continue;
+                float d = Vector2.DistanceSquared(at, positions[i].Value);
+                if (d >= nearest) continue;
+                nearest = d;
+                best = chunk.Entity(i);
+            }
+        }
+        if (best == Entity.Null) return false;
+        sim.World.Get<Pickup>(best).Value += value;
+        return true;
+    }
+
     public static void PullAll(Simulation sim)
     {
         foreach (ref Chunk chunk in sim.World.Query(in Pickups))

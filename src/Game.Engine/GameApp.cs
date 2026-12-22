@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Tune, Tools }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Tune, Tools, MapSelect }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -29,11 +29,13 @@ public sealed partial class GameApp : IDisposable
     private readonly Dictionary<string, Sound> _sounds = [];
     private ulong _seed;
     private bool _idle, _debug, _moved;
-    private int _monster;
+    private int _monster, _map, _difficulty;
     private double _now, _decisionOpened, _messageUntil;
     private string _message = "";
     private Decision? _shownDecision;
-    private int _lastHurtSound, _access = 1, _earned;
+    private int _lastHurtSound, _earned;
+    private string _music = "";
+    private float _shake;
     private readonly ISaveStore _store;
     private readonly Profile _profile;
     private bool _banning, _confirmReset;
@@ -55,18 +57,20 @@ public sealed partial class GameApp : IDisposable
     }
 
     /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
-    public void Pointer(int phase, float x, float y, double nowSeconds)
+    public void Pointer(int phase, float x, float y, double nowSeconds, int id = 0)
     {
         _input.External = true;
-        if (phase == 0) _input.Down(new Vector2(x, y), nowSeconds);
-        else if (phase == 1) _input.Drag(new Vector2(x, y));
-        else _input.Up(nowSeconds);
+        if (phase == 0) _input.Down(id, new Vector2(x, y), nowSeconds);
+        else if (phase == 1) _input.Drag(id, new Vector2(x, y));
+        else _input.Up(id, nowSeconds);
     }
 
     /// <summary>Starts a run at once, for automated checks.</summary>
-    public void AutoStart(int monster, bool idle)
+    public void AutoStart(int monster, bool idle, int map = 0, int difficulty = 0)
     {
         _monster = monster;
+        _map = map;
+        _difficulty = difficulty;
         _idle = idle;
         StartRun();
     }
@@ -87,13 +91,28 @@ public sealed partial class GameApp : IDisposable
     {
         if (_sounds.Count > 0) return;
         Raylib.InitAudioDevice();
-        foreach (string name in (string[])["tap", "hit", "level", "warn"])
+        foreach (string name in (string[])["tap", "hit", "level", "warn", "music_menu", "music_cabos", "music_deserto", "music_nucleo"])
             _sounds[name] = Raylib.LoadSound($"assets/audio/{name}.wav");
     }
 
     private void Play(string name)
     {
         if (!_profile.Muted && _sounds.TryGetValue(name, out Sound sound)) Raylib.PlaySound(sound);
+    }
+
+    /// <summary>One tune for the menus and one per map, looped.</summary>
+    private void PlayMusic()
+    {
+        if (_sounds.Count == 0) return;
+        bool inRun = _sim is not null && _scene is Scene.Play or Scene.Pause or Scene.Tools;
+        string wanted = _profile.Muted || _profile.NoMusic ? "" : inRun ? "music_" + _sim!.Area.Id : "music_menu";
+        if (wanted != "" && !_sounds.ContainsKey(wanted)) wanted = "music_cabos";
+        if (wanted != _music)
+        {
+            if (_music != "") Raylib.StopSound(_sounds[_music]);
+            _music = wanted;
+        }
+        if (_music != "" && !Raylib.IsSoundPlaying(_sounds[_music])) Raylib.PlaySound(_sounds[_music]);
     }
 
     /// <summary>Call when the window or tab loses or regains attention.</summary>
@@ -104,20 +123,11 @@ public sealed partial class GameApp : IDisposable
         if (_scene == Scene.Play) _scene = Scene.Pause;
     }
 
-    private void StartRun() =>
-        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content, _access)) { Idle = _idle });
-
-    private void ContinueRun()
+    private void StartRun()
     {
-        Simulation? loaded = _profile.Run is { } run ? Simulation.Load(_content, run, _profile.Rules(_content, run.AccessLevel)) : null;
-        if (loaded is null)
-        {
-            _profile.Run = null;
-            Persist();
-            return;
-        }
-        loaded.Idle = _idle;
-        Begin(loaded);
+        _map = Math.Clamp(_map, 0, _content.Maps.Length - 1);
+        _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
+        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty) { Idle = _idle });
     }
 
     private void Persist() => _store.Save(_profile.Serialize());
@@ -131,6 +141,7 @@ public sealed partial class GameApp : IDisposable
         _moved = false;
         _message = "";
         _shownDecision = null;
+        _shake = 0;
         _clock.Reset();
     }
 
@@ -140,6 +151,7 @@ public sealed partial class GameApp : IDisposable
         _now = nowSeconds;
         UpdateViewport();
         WatchFiles();
+        _input.Gamepad = _scene == Scene.Play && _sim is { Decision: null, Idle: false } ? Layout() : null;
         InputSnapshot input = _input.Read(_view, nowSeconds);
         _ui.Tap = _input.Tap;
 
@@ -158,11 +170,20 @@ public sealed partial class GameApp : IDisposable
             case Scene.Options: DrawOptions(); break;
             case Scene.Tune: DrawTune(); break;
             case Scene.Tools: DrawTools(); break;
+            case Scene.MapSelect: DrawMapSelect(); break;
         }
+        // Phones held sideways are asked to turn back.
+        if (_platform.Touch && Raylib.GetRenderWidth() > Raylib.GetRenderHeight() * 1.1f)
+        {
+            Raylib.ClearBackground(Background);
+            _font.Center(_content.Text("rotate"), _view.Width / 2, _view.Height / 2, Ui.Gold);
+            _input.Clear();
+        }
+        PlayMusic();
         if (_debug && _scene == Scene.Play)
         {
-            _font.Draw(_stats.Line1, 4, _view.Height - 24, Ui.Bright);
-            _font.Draw(_stats.Line2, 4, _view.Height - 13, Ui.Bright);
+            _font.Draw(_stats.Line1, 4, _view.Height - 90, Ui.Soft);
+            _font.Draw(_stats.Line2, 4, _view.Height - 79, Ui.Soft);
         }
         Raylib.EndTextureMode();
 

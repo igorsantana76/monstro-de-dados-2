@@ -3,9 +3,9 @@ using System.Numerics;
 
 namespace Game.Core;
 
-public enum Tile : byte { Floor, Cable, Shock }
+public enum Tile : byte { Floor, Cable, Shock, Sand, Ice, Fan }
 
-public enum StructureKind : byte { Upload, Mining, Download, Sync, Zip, Portal, Cache, Pirate, Quarantine, Copier, Contact }
+public enum StructureKind : byte { Upload, Mining, Download, Sync, Zip, Portal, Cache, Pirate, Quarantine, Copier, Contact, Node, Backup, Guardian }
 
 public sealed class Structure
 {
@@ -50,23 +50,26 @@ public sealed class Map
         return Blocked(y, radius) ? from : y;
     }
 
-    public Map(ulong seed, WorldConfig world)
+    /// <summary>Which way the fan under a tile blows.</summary>
+    public static Vector2 FanDirection(int x, int y) => ((x / 2 + y / 2) % 4) switch
+    {
+        0 => Vector2.UnitX, 1 => Vector2.UnitY, 2 => -Vector2.UnitX, _ => -Vector2.UnitY,
+    };
+
+    public Map(ulong seed, WorldConfig world, MapDef def, bool withObjective = false)
     {
         var rng = new Rng(seed ^ 0x9E3779B97F4A7C15UL);
         for (int i = 0; i < Size; i++) Set(i, 0, Set(i, Size - 1, Set(0, i, Set(Size - 1, i, Tile.Cable))));
-        for (int n = 0; n < world.CableRuns; n++) // cable runs
+        for (int n = 0; n < def.CableRuns; n++) // cable runs
         {
             int x = rng.Range(2, Size - 2), y = rng.Range(2, Size - 2), length = rng.Range(2, 8);
             bool horizontal = rng.NextFloat() < 0.5f;
             for (int i = 0; i < length; i++) Set(horizontal ? x + i : x, horizontal ? y : y + i, Tile.Cable);
         }
-        for (int n = 0; n < world.ShockPatches; n++) // live patches
-        {
-            int x = rng.Range(2, Size - 4), y = rng.Range(2, Size - 4);
-            for (int j = 0; j < 2; j++)
-                for (int i = 0; i < 2; i++)
-                    if (this[x + i, y + j] == Tile.Floor) Set(x + i, y + j, Tile.Shock);
-        }
+        Patches(rng, Tile.Shock, def.ShockPatches, 2);
+        Patches(rng, Tile.Sand, def.SandPatches, 4);
+        Patches(rng, Tile.Ice, def.IcePatches, 4);
+        Patches(rng, Tile.Fan, def.FanPatches, 2);
         const int mid = Size / 2;
         int clear = world.ClearStartTiles;
         for (int y = mid - clear; y <= mid + clear; y++)
@@ -88,8 +91,22 @@ public sealed class Map
         Place(rng, StructureKind.Mining, world.MiningCount, 8);
         Place(rng, StructureKind.Download, world.DownloadCount, 10);
         Place(rng, StructureKind.Sync, world.SyncCount, 10);
-        Place(rng, StructureKind.Zip, world.ZipCount, 5);
+        Place(rng, StructureKind.Zip, world.ZipCount + def.ExtraZips, 5);
         Place(rng, StructureKind.Cache, world.CacheCount, 4);
+        if (!withObjective) return;
+        StructureKind goal = def.Objective switch { "collect" => StructureKind.Backup, "hunt" => StructureKind.Guardian, _ => StructureKind.Node };
+        Place(rng, goal, def.ObjectiveCount, 14);
+    }
+
+    private void Patches(Rng rng, Tile tile, int count, int size)
+    {
+        for (int n = 0; n < count; n++)
+        {
+            int x = rng.Range(2, Size - size - 2), y = rng.Range(2, Size - size - 2);
+            for (int j = 0; j < size; j++)
+                for (int i = 0; i < size; i++)
+                    if (this[x + i, y + j] == Tile.Floor) Set(x + i, y + j, tile);
+        }
     }
 
     private Tile Set(int x, int y, Tile tile)

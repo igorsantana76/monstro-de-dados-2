@@ -79,8 +79,9 @@ public static partial class Host
 
     /// <summary>Opens the canvas at its size in physical pixels.</summary>
     [JSExport]
-    internal static void Start(int width, int height, int seed)
+    internal static void Start(int width, int height, int seed, bool touch)
     {
+        s_platform.Touch = touch;
         Raylib.InitWindow(width, height, "Game");
         s_app = new GameApp((ulong)seed, new BrowserSaveStore(), s_platform);
     }
@@ -92,8 +93,8 @@ public static partial class Host
     internal static void Frame(double milliseconds) => s_app?.Frame(milliseconds / 1000);
 
     [JSExport]
-    internal static void Pointer(int phase, double x, double y, double milliseconds) =>
-        s_app?.Pointer(phase, (float)x, (float)y, milliseconds / 1000);
+    internal static void Pointer(int phase, double x, double y, double milliseconds, int id) =>
+        s_app?.Pointer(phase, (float)x, (float)y, milliseconds / 1000, id);
 
     [JSExport]
     internal static void StartAudio() => s_app?.StartAudio();

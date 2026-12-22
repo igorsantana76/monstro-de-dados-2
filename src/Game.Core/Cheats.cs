@@ -10,11 +10,21 @@ public sealed partial class Simulation
     /// <summary>Fills the experience bar, so the level rises the normal way.</summary>
     public void CheatLevelUp() => Player.Xp = LevelSystem.XpFor(Balance, Player.Level);
 
+    /// <summary>One more rank of the ult, fully charged.</summary>
+    public void CheatUlt()
+    {
+        Player.UltRank = Math.Min(Player.UltRank + 1, Balance.UltLevels.Length);
+        Player.UltCooldown = 0;
+    }
+
+    public void CheatObjective() => ObjectiveDone = ObjectiveTotal;
+
     public void CheatBits(int amount) => Player.Bits += amount;
 
     public void CheatSkipTime(float seconds)
     {
         Time = MathF.Min(Time + seconds, FormatStart);
+        Player.UltCooldown = 0;
         TotalTime += seconds;
     }
 
@@ -30,7 +40,8 @@ public sealed partial class Simulation
         {
             System.Span<Enemy> enemies = chunk.GetSpan<Enemy>();
             for (int i = 0; i < chunk.Count; i++)
-                if (!enemies[i].Miniboss && Content.Enemies[enemies[i].Type].Behavior != "boss") enemies[i].Hp = 0;
+                if (!enemies[i].Miniboss && !enemies[i].Guardian && Content.Enemies[enemies[i].Type].Behavior != "boss")
+                    Hits.Add(new Hit(chunk.Entity(i), 1e9f, false, false));
         }
     }
 }

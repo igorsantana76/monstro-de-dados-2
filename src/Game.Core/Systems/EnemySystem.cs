@@ -7,6 +7,8 @@ namespace Game.Core.Systems;
 public static class EnemySystem
 {
     public const int Rising = 9;
+    /// <summary>A zombie server waiting to get up again.</summary>
+    public const int Down = 10;
 
     public static void Run(Simulation sim)
     {
@@ -28,6 +30,21 @@ public static class EnemySystem
                 e.OrbitCooldown = MathF.Max(0, e.OrbitCooldown - dt);
                 e.Slow = MathF.Max(0, e.Slow - dt);
                 e.Age += dt;
+                e.PierceCooldown = MathF.Max(0, e.PierceCooldown - dt);
+                if (e.State == Down)
+                {
+                    if ((e.Timer -= dt) <= 0) e.State = 0;
+                    continue;
+                }
+                if (e.Poison > 0)
+                {
+                    e.Poison -= dt;
+                    if ((e.PoisonTick -= dt) <= 0)
+                    {
+                        e.PoisonTick = c.SpreadSeconds;
+                        sim.Hits.Add(new Hit(chunk.Entity(i), e.PoisonDamage, false, false, "virus"));
+                    }
+                }
                 if (e.State == Rising)
                 {
                     if (e.Age >= c.PopupWarning) e.State = 0;
@@ -43,6 +60,8 @@ public static class EnemySystem
                 Vector2 heading = flow == Vector2.Zero ? direct : flow;
                 if (e.Arena) heading = direct;
                 float speed = e.Speed * (e.Slow > 0 ? c.SlowFactor : 1);
+                (int tx, int ty) = Map.TileOf(position);
+                if (sim.Map[tx, ty] == Tile.Sand) speed *= sim.World_.SandSpeed;
 
                 switch (def.Behavior)
                 {
@@ -67,8 +86,48 @@ public static class EnemySystem
                             }
                         }
                         break;
+                    case "charger":
+                        e.Timer -= dt;
+                        if (e.State == 0 && distance < c.ChargerTrigger && e.Timer <= 0)
+                        {
+                            e.State = 1;
+                            e.Timer = c.ChargerWindup;
+                            e.Charge = direct;
+                            sim.Effect(EffectKind.Warning, position, position + direct * c.ChargerSpeed * c.ChargerSeconds, 3, c.ChargerWindup);
+                        }
+                        else if (e.State == 1)
+                        {
+                            heading = Vector2.Zero;
+                            if (e.Timer <= 0) { e.State = 2; e.Timer = c.ChargerSeconds; }
+                        }
+                        else if (e.State == 2)
+                        {
+                            heading = e.Charge;
+                            speed = c.ChargerSpeed;
+                            if (e.Timer <= 0) { e.State = 0; e.Timer = 1.5f; }
+                        }
+                        break;
+                    case "thief":
+                        if (e.State == 1)
+                        {
+                            heading = -direct;
+                            if ((e.Timer -= dt) <= 0) e.State = 0;
+                        }
+                        else if (distance < e.Radius + sim.Balance.PlayerRadius + 1 && sim.Player.Bits > 0 && sim.Player.RollTime <= 0)
+                        {
+                            int taken = Math.Min(c.ThiefSteal, sim.Player.Bits);
+                            sim.Player.Bits -= taken;
+                            e.Stolen += taken;
+                            e.State = 1;
+                            e.Timer = c.ThiefFleeSeconds;
+                            sim.Messages.Add("stolen");
+                        }
+                        break;
+                    case "rage":
+                        speed *= 1 + c.RageBoost * (1 - MathF.Max(0, e.Hp) / e.MaxHp);
+                        break;
                     case "boss":
-                        Boss(sim, ref e, position, direct, distance, ref heading, ref speed);
+                        Boss(sim, ref e, def, position, direct, ref heading, ref speed);
                         break;
                 }
 
@@ -98,48 +157,75 @@ public static class EnemySystem
         }
     }
 
-    /// <summary>Three readable patterns in turn: a ring of shots, a charge, and marked strikes with helpers.</summary>
-    private static void Boss(Simulation sim, ref Enemy e, Vector2 position, Vector2 direct, float distance,
+    /// <summary>Attacks in the order bosses.json lists them; each is telegraphed or readable.</summary>
+    private static void Boss(Simulation sim, ref Enemy e, EnemyDef def, Vector2 position, Vector2 direct,
         ref Vector2 heading, ref float speed)
     {
-        const float dt = Simulation.StepSeconds;
         Combat c = sim.Combat;
-        e.Timer += dt;
-        int pattern = e.State % 3;
-        if (pattern == 0)
+        BossDef? boss = null;
+        foreach (BossDef b in sim.Content.Bosses) if (b.Id == def.Id) boss = b;
+        if (boss is null) return;
+        // Below the enrage line everything comes faster.
+        float tempo = boss.Tempo * (e.Hp < e.MaxHp * boss.EnrageAt ? boss.EnrageTempo : 1);
+        float dt = Simulation.StepSeconds, step = dt * tempo;
+        float before = e.Timer;
+        e.Timer += step;
+        switch (boss.Attacks[e.State % boss.Attacks.Length])
         {
-            if (e.Timer >= c.BossRingCooldown)
-            {
+            case "ring":
+                if (e.Timer < c.BossRingCooldown) return;
                 for (int k = 0; k < c.BossRingShots; k++)
                 {
                     float a = k * MathF.Tau / c.BossRingShots + e.State;
                     Spawning.Shot(sim, position, new Vector2(MathF.Cos(a), MathF.Sin(a)), e.Damage * c.BossRingDamage);
                 }
-                e.State++; e.Timer = 0;
-            }
-        }
-        else if (pattern == 1)
-        {
-            if (e.Timer < c.BossChargeWarning) // telegraph
-            {
+                break;
+            case "charge":
+                if (e.Timer < c.BossChargeWarning) // telegraph
+                {
+                    heading = Vector2.Zero;
+                    e.Charge = direct;
+                    e.Flash = e.Timer % 0.25f < 0.12f ? 0.05f : 0;
+                    if (before == 0) sim.Effect(EffectKind.Warning, position, position + direct * c.BossChargeSpeed * c.BossChargeSeconds, 4, c.BossChargeWarning / tempo);
+                    return;
+                }
+                if (e.Timer < c.BossChargeWarning + c.BossChargeSeconds * tempo) { heading = e.Charge; speed = c.BossChargeSpeed; return; }
+                break;
+            case "strikes":
+                if (e.Timer < c.BossStrikeCooldown) return;
+                for (int k = 0; k < c.BossStrikes; k++)
+                {
+                    Vector2 at = sim.Player.Position + new Vector2(sim.Rng.Range(-c.BossStrikeSpread, c.BossStrikeSpread), sim.Rng.Range(-c.BossStrikeSpread, c.BossStrikeSpread));
+                    if (k == 0) at = sim.Player.Position;
+                    sim.Strikes.Add(new Zone { Position = at, Radius = c.BossStrikeRadius, Life = c.BossStrikeDelay, Damage = e.Damage });
+                }
+                for (int k = 0; k < c.BossHelpers; k++) Spawning.Around(sim, sim.Content.EnemyIndex("swarm"), position, 30);
+                break;
+            case "summon":
+                if (e.Timer < 1.6f) return;
+                for (int k = 0; k < c.BossSummonCount; k++) Spawning.Around(sim, sim.Content.EnemyIndex(boss.Summon), position, 36);
+                break;
+            case "spiral":
                 heading = Vector2.Zero;
-                e.Charge = direct;
-                e.Flash = e.Timer % 0.25f < 0.12f ? 0.05f : 0;
-                if (e.Timer < dt * 2) sim.Effect(EffectKind.Warning, position, position + direct * c.BossChargeSpeed * c.BossChargeSeconds, 4, c.BossChargeWarning);
-            }
-            else if (e.Timer < c.BossChargeWarning + c.BossChargeSeconds) { heading = e.Charge; speed = c.BossChargeSpeed; }
-            else { e.State++; e.Timer = 0; }
+                if ((int)(before / 0.18f) != (int)(e.Timer / 0.18f))
+                    for (int k = 0; k < c.BossSpiralShots; k++)
+                    {
+                        float a = k * MathF.Tau / c.BossSpiralShots + e.Timer * 1.7f;
+                        Spawning.Shot(sim, position, new Vector2(MathF.Cos(a), MathF.Sin(a)), e.Damage * c.BossRingDamage);
+                    }
+                if (e.Timer < c.BossSpiralSeconds) return;
+                break;
+            case "cross":
+                if (e.Timer < c.BossRingCooldown) return;
+                for (int arm = 0; arm < 4; arm++)
+                {
+                    float a = arm * MathF.PI / 2 + (e.State % 2) * MathF.PI / 4;
+                    var dir = new Vector2(MathF.Cos(a), MathF.Sin(a));
+                    for (int k = 0; k < c.BossCrossShots; k++) Spawning.Shot(sim, position + dir * (10 + k * 9), dir, e.Damage * c.BossRingDamage);
+                }
+                break;
         }
-        else if (e.Timer >= c.BossStrikeCooldown)
-        {
-            for (int k = 0; k < c.BossStrikes; k++)
-            {
-                Vector2 at = sim.Player.Position + new Vector2(sim.Rng.Range(-c.BossStrikeSpread, c.BossStrikeSpread), sim.Rng.Range(-c.BossStrikeSpread, c.BossStrikeSpread));
-                if (k == 0) at = sim.Player.Position;
-                sim.Strikes.Add(new Zone { Position = at, Radius = c.BossStrikeRadius, Life = c.BossStrikeDelay, Damage = e.Damage });
-            }
-            for (int k = 0; k < c.BossHelpers; k++) Spawning.Around(sim, sim.Content.EnemyIndex("swarm"), position, 30);
-            e.State++; e.Timer = 0;
-        }
+        e.State = (e.State + 1) % Math.Min(boss.Attacks.Length, Rising);
+        e.Timer = 0;
     }
 }

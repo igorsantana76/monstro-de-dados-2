@@ -89,7 +89,7 @@ async function start() {
         navigator.clipboard?.writeText(boxText.value).then(() => { boxOk.textContent = 'Copiado'; }, () => { document.execCommand('copy'); });
     };
 
-    host.Start(...physicalSize(), crypto.getRandomValues(new Uint32Array(1))[0] >>> 1);
+    host.Start(...physicalSize(), crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, matchMedia('(pointer: coarse)').matches);
     loading.hidden = true;
 
     // Audio must open inside the gesture handler itself, or Safari keeps it silent.
@@ -101,29 +101,27 @@ async function start() {
     addEventListener('pointerup', unlock, true);
     addEventListener('keydown', unlock, true);
 
-    // Our own pointer events: one finger steers, others are ignored.
-    let finger = null;
+    // Our own pointer events, one stream per finger: the stick and both buttons work together.
+    const fingers = new Set();
     const send = (phase, event) => {
         const bounds = canvas.getBoundingClientRect();
         const ratio = window.devicePixelRatio || 1;
-        host.Pointer(phase, (event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio, event.timeStamp);
+        host.Pointer(phase, (event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio, event.timeStamp, event.pointerId);
     };
     canvas.addEventListener('pointerdown', event => {
-        if (finger !== null || event.button > 0) return;
-        finger = event.pointerId;
-        canvas.setPointerCapture(finger);
+        if (event.button > 0) return;
+        fingers.add(event.pointerId);
+        canvas.setPointerCapture(event.pointerId);
         send(0, event);
     });
-    canvas.addEventListener('pointermove', event => { if (event.pointerId === finger) send(1, event); });
+    canvas.addEventListener('pointermove', event => { if (fingers.has(event.pointerId)) send(1, event); });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
         canvas.addEventListener(type, event => {
-            if (event.pointerId !== finger) return;
-            finger = null;
-            send(2, event);
+            if (fingers.delete(event.pointerId)) send(2, event);
         });
     }
     // The game must know it uses these events before the first touch.
-    host.Pointer(2, 0, 0, 0);
+    host.Pointer(2, 0, 0, 0, -1);
 
     addEventListener('contextmenu', event => event.preventDefault());
     addEventListener('blur', () => host.ClearInput());

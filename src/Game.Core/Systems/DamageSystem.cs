@@ -28,6 +28,7 @@ public static class DamageSystem
         foreach (Hit hit in sim.Hits)
         {
             if (!sim.World.IsAlive(hit.Target)) continue;
+            if (sim.World.Get<Enemy>(hit.Target).State == EnemySystem.Down) continue;
             ref Enemy e = ref sim.World.Get<Enemy>(hit.Target);
             if (e.Hp > 0 && hit.Damage > 0)
             {
@@ -44,6 +45,8 @@ public static class DamageSystem
                 if (sim.Stats["lifesteal"] > 0 && sim.Rng.NextFloat() < sim.Stats["lifesteal"])
                     sim.Player.Hp = MathF.Min(sim.MaxHp, sim.Player.Hp + 1);
                 e.Hp -= damage;
+            if (hit.Source != "")
+                sim.DamageBy[hit.Source] = sim.DamageBy.GetValueOrDefault(hit.Source) + MathF.Min(damage, MathF.Max(0, e.Hp + damage));
                 e.Flash = 0.08f;
                 bool boss = sim.Content.Enemies[e.Type].Behavior == "boss";
                 if (hit.Freeze && !boss) e.Freeze = sim.Combat.FreezeSeconds;

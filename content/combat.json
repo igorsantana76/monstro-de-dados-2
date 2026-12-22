@@ -54,5 +54,23 @@
   "bossStrikeSpread": 60, // chefe: espalhamento dos golpes em volta do jogador
   "bossStrikeRadius": 16, // chefe: raio de cada golpe
   "bossStrikeDelay": 1.1, // chefe: segundos entre a marca e o golpe
-  "bossHelpers": 4 // chefe: inimigos do tipo Enxame chamados junto com os golpes
+  "bossHelpers": 4, // chefe: inimigos do tipo Enxame chamados junto com os golpes
+  "chargerTrigger": 95, // Cavalo de Carga: distância em que prepara a investida
+  "chargerWindup": 0.7, // segundos de aviso antes da investida
+  "chargerSpeed": 140, // velocidade da investida
+  "chargerSeconds": 0.7, // duração da investida
+  "thiefSteal": 6, // Ladrão de Cache: Bits roubados ao encostar
+  "thiefFleeSeconds": 4, // segundos fugindo depois de roubar
+  "rageBoost": 1.4, // Antivírus Louco: velocidade extra com a vida no fim (1.4 = +140%)
+  "zombieReviveHp": 0.5, // Servidor Zumbi: fração da vida ao levantar
+  "zombieReviveSeconds": 1.5, // segundos caído antes de levantar
+  "bossSpiralShots": 5, // tiros por volta do ataque em espiral
+  "bossSpiralSeconds": 2.2, // duração do ataque em espiral
+  "bossCrossShots": 6, // tiros em cada braço do ataque em cruz
+  "bossSummonCount": 5, // inimigos chamados no ataque de invocar
+  "spreadSeconds": 0.5, // Vírus: segundos entre danos da infecção
+  "rainRadius": 18, // Chuva de Pixels: raio de cada pixel que cai
+  "mineTrigger": 10, // Minas de Bug: distância que arma a explosão
+  "novaPush": 16, // Pulso de Firewall: quanto empurra, em pixels
+  "compressBossFactor": 0.15 // Compressão: fração do efeito percentual em chefes e minichefes
 }

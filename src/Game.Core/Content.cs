@@ -5,10 +5,10 @@ namespace Game.Core;
 
 public sealed record Branch(string Name, string Text, string Stat, float Value, string Stat2, float Value2);
 public sealed record MonsterDef(string Id, string Name, string Text, string Power, float MaxHp, string PassiveStat,
-    float PassivePerLevel, float SpeedToDamage, Dictionary<string, float> BaseStats, Branch[] Branches);
+    float PassivePerLevel, float SpeedToDamage, Dictionary<string, float> BaseStats, Branch[] Branches, string Unlock);
 public sealed record UploadDef(string Stat, float Value);
 public sealed record PowerDef(string Id, string Name, string Text, string Behavior, float Damage, float DamagePerLevel,
-    float Cooldown, float Range, int Count, int CountEvery);
+    float Cooldown, float Range, int Count, int CountEvery, float Seconds, float Speed);
 public sealed record EnemyDef(string Id, string Name, string Sprite, float Hp, float Speed, float Damage, int Xp,
     float Radius, string Behavior, float From, int Weight);
 public sealed record ProtocolDef(string Id, string Name, string Stat, float Value, string Text);
@@ -17,6 +17,15 @@ public sealed record ModuleDef(string Id, string Name, int Rarity, string Stat, 
 
 public sealed record ShopDef(string Id, string Name, string Text, int[] Costs, string Stat, float Value);
 public sealed record MissionDef(string Id, string Name, string Type, int Target, int Reward);
+/// <summary>One world. The order in the file is the order they unlock.</summary>
+public sealed record MapDef(string Id, string Name, string Text, int CableRuns, int ShockPatches, int SandPatches, int IcePatches,
+    int FanPatches, int ExtraZips, string[] Enemies, string Miniboss, string Boss1, string Boss2, string Objective, int ObjectiveCount,
+    float ObjectiveSeconds, string ObjectiveName, float EnemyHp, float EnemyDamage);
+public sealed record DifficultyDef(string Id, string Name, string Text, float EnemyHp, float EnemyDamage, float EnemySpeed, float SpawnRate,
+    float BossHp, float Chips, float HealDrops, int CanRevive, int Objective, int Boss1, int Boss2);
+public sealed record BossDef(string Id, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo);
+public sealed record UltDef(string Id, string Name, string Text, string Kind, float Damage, float DamagePerRank, float Radius, int Count,
+    int CountPerRank, float Seconds, float Cooldown, float SecondsPerKill);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, RespectRequiredConstructorParameters = true,
     // Comments document every value; an unknown field is a typo and is reported.
@@ -38,13 +47,22 @@ public sealed record MissionDef(string Id, string Name, string Type, int Target,
 [JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSerializable(typeof(ShopDef[]))]
 [JsonSerializable(typeof(MissionDef[]))]
+[JsonSerializable(typeof(MapDef[]))]
+[JsonSerializable(typeof(DifficultyDef[]))]
+[JsonSerializable(typeof(BossDef[]))]
+[JsonSerializable(typeof(UltDef[]))]
 internal sealed partial class ContentJson : JsonSerializerContext;
 
 /// <summary>Everything read from content/*.json, checked once at start-up.</summary>
 public sealed class Content
 {
-    public static readonly string[] Behaviors = ["arc", "chain", "orbit", "homing", "zone", "beam"];
-    public static readonly string[] EnemyBehaviors = ["chase", "explode", "split", "shoot", "popup", "boss"];
+    public static readonly string[] Behaviors =
+        ["arc", "chain", "orbit", "homing", "zone", "beam", "boomerang", "saw", "nova", "trail", "rain", "vortex", "mines", "virus", "drone", "compress"];
+    public static readonly string[] BossAttacks = ["ring", "charge", "strikes", "summon", "spiral", "cross"];
+    public static readonly string[] UltKinds = ["meteor", "storm", "blizzard", "singularity", "swarm"];
+    public static readonly string[] Objectives = ["charge", "collect", "hunt"];
+    public static readonly string[] MissionTypes = ["kills", "level", "win", "winMonster", "winMap"];
+    public static readonly string[] EnemyBehaviors = ["chase", "explode", "split", "shoot", "popup", "charger", "thief", "rage", "zombie", "boss"];
 
     public required Balance Balance { get; init; }
     public required Combat Combat { get; init; }
@@ -62,6 +80,10 @@ public sealed class Content
     public required Dictionary<string, string> Strings { get; init; }
     public required ShopDef[] Shop { get; init; }
     public required MissionDef[] Missions { get; init; }
+    public required MapDef[] Maps { get; init; }
+    public required DifficultyDef[] Difficulties { get; init; }
+    public required BossDef[] Bosses { get; init; }
+    public required UltDef[] Ults { get; init; }
 
     public string Text(string key) => Strings.TryGetValue(key, out string? value)
         ? value : throw new InvalidDataException($"content/strings.json: missing field '{key}'");
@@ -74,7 +96,7 @@ public sealed class Content
     public static readonly string[] Files =
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
-        "monsters.json", "powers.json", "enemies.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
+        "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -109,6 +131,10 @@ public sealed class Content
             Strings = Read("strings.json", ContentJson.Default.DictionaryStringString),
             Shop = Read("shop.json", ContentJson.Default.ShopDefArray),
             Missions = Read("missions.json", ContentJson.Default.MissionDefArray),
+            Maps = Read("maps.json", ContentJson.Default.MapDefArray),
+            Difficulties = Read("difficulties.json", ContentJson.Default.DifficultyDefArray),
+            Bosses = Read("bosses.json", ContentJson.Default.BossDefArray),
+            Ults = Read("ults.json", ContentJson.Default.UltDefArray),
         };
         content.Validate();
         return content;
@@ -139,8 +165,7 @@ public sealed class Content
             Check(EnemyBehaviors.Contains(e.Behavior), $"enemies.json {e.Id}: behavior");
             Check(e.Hp > 0 && e.Radius > 0, $"enemies.json {e.Id}: hp/radius");
         }
-        Check(EnemyIndex("root") >= 0, "enemies.json: boss 'root'");
-        foreach (ProtocolDef p in Protocols) Stat(p.Stat, $"protocols.json {p.Id}");
+        foreach (ProtocolDef p in Protocols) if (p.Stat != "random") Stat(p.Stat, $"protocols.json {p.Id}");
         foreach (ModuleDef m in Modules)
         {
             Stat(m.Stat, $"modules.json {m.Id}");
@@ -150,7 +175,9 @@ public sealed class Content
         Check(Balance.ZipPrices.Length > 0, "balance.json: zipPrices");
         Check(Balance.XpBase >= 1 && Balance.XpStep >= 0, "balance.json: xpBase must be at least 1 and xpStep at least 0");
         Check(Balance.EvolutionLevels.Length == 2, "balance.json: evolutionLevels needs 2 entries");
-        Check(Balance.SectorSeconds.All(v => v > 0), "balance.json: sectorSeconds");
+        Check(Balance.RunSeconds > 0, "balance.json: runSeconds");
+        Check(Balance.RollSeconds > 0 && Balance.RollDistance >= 0 && Balance.RollWallPixels is >= 0 and <= 64, "balance.json: roll values");
+        Check(Balance.UltLevels.Length >= 1, "balance.json: ultLevels");
         Check(Balance.SpawnMaxDistance >= Balance.SpawnMinDistance, "balance.json: spawn distances");
         Check(Combat.CritMultipliers.Length >= 1, "combat.json: critMultipliers");
         Check(Combat.BossRingShots >= 0 && Combat.ZoneTick > 0, "combat.json: bossRingShots/zoneTick");
@@ -169,11 +196,34 @@ public sealed class Content
         }
         foreach (MonsterDef m in Monsters)
             foreach (string stat in m.BaseStats.Keys) Stat(stat, $"monsters.json {m.Id} baseStats");
-        Check(Monsters.Length == 3, "monsters.json: the menus expect 3 monsters");
+        Check(Monsters.Length >= 1 && Monsters[0].Unlock == "", "monsters.json: the first monster must be unlocked");
+        Check(Maps.Length >= 1, "maps.json: at least one map");
+        Check(Difficulties.Length == 3, "difficulties.json: 3 difficulties");
+        foreach (MonsterDef m in Monsters)
+        {
+            Check(m.Unlock == "" || Missions.Any(x => x.Id == m.Unlock), $"monsters.json {m.Id}: unlock");
+            Check(Ults.Any(u => u.Id == m.Id), $"ults.json: missing the ult of {m.Id}");
+        }
+        foreach (UltDef u in Ults)
+            Check(UltKinds.Contains(u.Kind) && u.Cooldown > 0 && u.Seconds > 0 && u.Count >= 0, $"ults.json {u.Id}: kind/cooldown/seconds");
+        foreach (MapDef m in Maps)
+        {
+            Check(m.Enemies.Length > 0 && m.Enemies.All(id => EnemyIndex(id) >= 0), $"maps.json {m.Id}: enemies");
+            Check(m.Enemies.Any(id => Enemies[EnemyIndex(id)] is { From: <= 0, Weight: > 0 }), $"maps.json {m.Id}: one enemy must appear from second 0");
+            Check(EnemyIndex(m.Miniboss) >= 0, $"maps.json {m.Id}: miniboss");
+            foreach (string boss in (string[])[m.Boss1, m.Boss2])
+                Check(EnemyIndex(boss) >= 0 && Enemies[EnemyIndex(boss)].Behavior == "boss" && Bosses.Any(b => b.Id == boss), $"maps.json {m.Id}: boss '{boss}'");
+            Check(Objectives.Contains(m.Objective) && m.ObjectiveCount is >= 1 and <= 8, $"maps.json {m.Id}: objective");
+        }
+        foreach (BossDef b in Bosses)
+            Check(b.Attacks.Length > 0 && b.Attacks.All(BossAttacks.Contains) && b.Tempo > 0 && b.EnrageTempo > 0 && EnemyIndex(b.Summon) >= 0,
+                $"bosses.json {b.Id}: attacks/tempo/summon");
+        foreach (DifficultyDef d in Difficulties)
+            Check(d.Boss1 + d.Boss2 > 0, $"difficulties.json {d.Id}: at least one boss");
+        foreach (MissionDef m in Missions) Check(MissionTypes.Contains(m.Type), $"missions.json {m.Id}: type");
         Check(Modules.Count(m => m.Rarity == 0) >= 3, "modules.json: at least 3 common modules");
         Check(Powers.Length >= 1 && Enemies.Any(e => e.From <= 0 && e.Weight > 0), "enemies.json: one enemy must appear from second 0");
         foreach (string id in (string[])["chaser", "swarm", "tank"]) Check(EnemyIndex(id) >= 0, $"enemies.json: '{id}' is required");
-        Check(Balance.SectorSeconds.Length == 3 && Balance.BossScale.Length == 3, "balance.json: sectorSeconds/bossScale need 3 entries");
         foreach (ShopDef s in Shop)
         {
             Check(s.Costs.Length > 0, $"shop.json {s.Id}: costs");

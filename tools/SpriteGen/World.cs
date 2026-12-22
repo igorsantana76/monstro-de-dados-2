@@ -21,11 +21,11 @@ internal static class World
     {
         int size = form == 0 ? 24 : form < 3 ? 28 : 32;
         var c = new Canvas(size, size);
-        uint[] hide = kind == 0 ? Plum : kind == 1 ? Teal : Snow;
-        uint[] crest = kind == 0 ? Fire : kind == 1 ? Gold : Ice;
+        uint[] hide = kind switch { 0 => Plum, 1 => Teal, 2 => Snow, 3 => Moss, _ => Steel };
+        uint[] crest = kind switch { 0 => Fire, 1 => Gold, 2 => Ice, 3 => Gold, _ => Rose };
         if (form == 2) (hide, crest) = (crest, hide);
-        if (form == 3) hide = kind == 0 ? Rose : kind == 1 ? Steel : Ice;
-        if (form == 4) { hide = kind == 0 ? Gold : kind == 1 ? Plum : Steel; crest = kind == 2 ? Ice : Fire; }
+        if (form == 3) hide = kind switch { 0 => Rose, 1 => Steel, 2 => Ice, 3 => Teal, _ => Plum };
+        if (form == 4) { hide = kind switch { 0 => Gold, 1 => Plum, 2 => Steel, 3 => Rose, _ => Snow }; crest = kind == 2 ? Ice : Fire; }
         float s = size / 24f, bob = frame % 2, step = frame == 1 ? 1.5f : frame == 3 ? -1.5f : 0;
         void Ball(float x, float y, float rx, float ry, uint[] ramp) => c.Ball(x * s, y * s, rx * s, ry * s, ramp);
 
@@ -34,7 +34,9 @@ internal static class World
         Ball(15.5f - step, 20.4f - MathF.Max(0, -step), 2.6f, 2, hide);
         if (kind == 0) { Ball(8.6f, 5.4f + bob, 1.6f, 3, crest); Ball(12.4f, 4.2f + bob, 1.8f, 3.4f, crest); Ball(16.2f, 5.6f + bob, 1.5f, 2.8f, crest); }
         else if (kind == 1) { Ball(7, 5 + bob, 1.3f, 4.6f, crest); Ball(17.4f, 5 + bob, 1.3f, 4.6f, crest); Ball(3, 10 + bob, 2, 1.2f, crest); }
-        else { Ball(12, 4.6f + bob, 3, 3.6f, crest); Ball(6, 8 + bob, 2, 2.4f, crest); Ball(18.4f, 8 + bob, 2, 2.4f, crest); }
+        else if (kind == 2) { Ball(12, 4.6f + bob, 3, 3.6f, crest); Ball(6, 8 + bob, 2, 2.4f, crest); Ball(18.4f, 8 + bob, 2, 2.4f, crest); }
+        else if (kind == 3) { Ball(12, 6 + bob, 6, 2.2f, crest); Ball(5, 7 + bob, 2.4f, 2.4f, hide); Ball(19, 7 + bob, 2.4f, 2.4f, hide); }
+        else { Ball(12.4f, 3.4f + bob, 1.6f, 1.6f, crest); Ball(12.4f, 6 + bob, 0.8f, 2, Steel); Ball(3.4f, 9 - bob, 2.6f, 1.4f, Snow); Ball(21, 9 - bob, 2.6f, 1.4f, Snow); }
         if (form > 0) { Ball(4.6f, 17 + bob, 2.4f, 1.8f, crest); Ball(20, 16.5f + bob, 2.2f, 1.8f, crest); }
         if (form > 2) { Ball(3.4f, 6 + bob, 2.4f, 2.4f, crest); Ball(20.8f, 6 + bob, 2.4f, 2.4f, crest); }
         Ball(12.4f, 13 + bob, 7.6f, 7, hide);
@@ -92,6 +94,22 @@ internal static class World
                 for (int y = 18; y < 27; y += 3) c.Fill(8, y + w, 14, 1, Ink);
                 c.Fill(6, 28 + w, 7, 3 - w, Rose[0]); c.Fill(19, 28 + w, 7, 3 - w, Rose[0]);
                 break;
+            case "charger": // horned cargo mule
+                c.Ball(8, 10, 6, 4.5f, Gold); c.Ball(8, 6 + w, 3.5f, 3, Gold);
+                c.Fill(3, 3 + w, 2, 3, Snow[4]); c.Fill(11, 3 + w, 2, 3, Snow[4]); c.Fill(3, 13, 2, 2 + w, Gold[0]); c.Fill(11, 13, 2, 3 - w, Gold[0]);
+                break;
+            case "thief": // hooded sneak with a sack
+                c.Ball(8, 8 + w, 4.5f, 5, Steel); c.Fill(5, 3 + w, 6, 3, Steel[1]); c.Ball(12, 11 - w, 3, 3, Gold);
+                c.Fill(5, 13, 2, 2 + w, Steel[0]); c.Fill(9, 13, 2, 3 - w, Steel[0]);
+                break;
+            case "rage": // spiky red antivirus
+                c.Ball(8, 9, 5, 5, Rose);
+                for (int k = 0; k < 8; k++) c.Fill(8 + (int)MathF.Round(MathF.Cos(k * 0.785f + w * 0.4f) * 6), 9 + (int)MathF.Round(MathF.Sin(k * 0.785f + w * 0.4f) * 6), 1, 2, Fire[3]);
+                break;
+            case "zombie": // cracked old server
+                c.Fill(4, 3 + w, 9, 11, Moss[2]); c.Fill(4, 3 + w, 9, 2, Moss[4]); c.Fill(12, 5 + w, 1, 9, Moss[1]);
+                c.Fill(6, 11 + w, 5, 1, Ink); c.Fill(8, 5 + w, 1, 3, Ink); c.Fill(4, 14 + w, 3, 2 - w, Moss[0]); c.Fill(10, 14 + w, 3, 2 - w, Moss[0]);
+                break;
         }
         c.Outline(Ink, InkLit);
         int eye = id switch { "tank" => 6, "bigtank" => 10, "popup" => 9, "chaser" => 4, _ => 8 };
@@ -125,6 +143,161 @@ internal static class World
         c.Ball(32, 31, 3, 6 - w, Fire);
         c.Fill(22, 43, 20, 2, Ink);
         for (int x = 23; x < 41; x += 4) c.Fill(x, 45, 2, 2, White);
+        return c;
+    }
+
+    /// <summary>The other five bosses, 64x64 like Raiz Mestra.</summary>
+    public static Canvas Boss(string id, int frame)
+    {
+        var c = new Canvas(64, 64);
+        int w = frame % 2;
+        switch (id)
+        {
+            case "thorn": // a red, spined version of the cable tree
+                for (int i = 0; i < 12; i++)
+                {
+                    float a = i * MathF.Tau / 12 + w * 0.1f;
+                    for (int k = 0; k < 6; k++) c.Ball(32 + MathF.Cos(a) * (16 + k * 2.6f), 33 + MathF.Sin(a) * (14 + k * 2.4f), 3.4f - k * 0.45f, 3.4f - k * 0.45f, Rose);
+                }
+                c.Ball(32, 33, 18, 17, Moss); break;
+            case "pharaoh": // a server in a striped headdress
+                c.Fill(8, 8 + w, 48, 14, Gold[2]); c.Fill(6, 20 + w, 12, 30, Gold[2]); c.Fill(46, 20 + w, 12, 30, Gold[2]);
+                for (int y = 12; y < 48; y += 7) { c.Fill(8, y + w, 10, 3, Ice[1]); c.Fill(46, y + w, 10, 3, Ice[1]); }
+                c.Fill(18, 18 + w, 28, 40, Steel[2]); c.Fill(18, 18 + w, 28, 3, Steel[4]);
+                for (int y = 44; y < 56; y += 4) c.Fill(22, y + w, 20, 1, Steel[0]);
+                c.Fill(29, 3 + w, 6, 8, Gold[3]); break;
+            case "worm": // segments curling up out of the sand
+                for (int k = 6; k >= 0; k--) c.Ball(14 + k * 6 - (k % 2 == 0 ? w : -w), 52 - MathF.Sin(k * 0.55f) * 30, 7 + (6 - k) * 0.5f, 7 + (6 - k) * 0.5f, Gold);
+                c.Ball(17, 46 + w, 13, 12, Gold); break;
+            case "zero": // a frozen processor with pins
+                for (int i = 14; i < 52; i += 6) { c.Fill(i, 4, 3, 56, Snow[1]); c.Fill(4, i, 56, 3, Snow[1]); }
+                c.Fill(12, 12, 40, 40, Ice[2]); c.Fill(12, 12, 40, 4, Ice[4]); c.Fill(48, 16, 4, 36, Ice[0]);
+                c.Ball(20 + w, 54, 4, 6, Ice); c.Ball(44 - w, 54, 4, 7, Ice); break;
+            default: // cooler: a big angry fan
+                c.Fill(6, 6, 52, 52, Steel[2]); c.Fill(6, 6, 52, 4, Steel[4]); c.Fill(54, 10, 4, 48, Steel[0]);
+                c.Ball(32, 32, 22, 22, Steel);
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = i * MathF.Tau / 6 + w * 0.52f;
+                    for (int k = 2; k < 8; k++) c.Ball(32 + MathF.Cos(a + k * 0.09f) * k * 2.6f, 32 + MathF.Sin(a + k * 0.09f) * k * 2.6f, 2.6f, 2.6f, Ice);
+                }
+                break;
+        }
+        c.Outline(Ink, InkLit);
+        c.Ball(32, 32, 9, 8 - w, id == "zero" ? Snow : Gold);
+        c.Ball(32, 32, 3, 6 - w, id == "zero" ? Ice : Fire);
+        c.Fill(24, 43, 16, 2, Ink);
+        for (int x = 25; x < 39; x += 4) c.Fill(x, 45, 2, 2, White);
+        return c;
+    }
+
+    /// <summary>Objective targets: a dead network node, a backup disk and a guardian's sigil.</summary>
+    public static Canvas Objective(int kind, int frame)
+    {
+        var c = new Canvas(24, 24);
+        int w = frame % 2;
+        if (kind == 0)
+        {
+            c.Fill(5, 12, 14, 9, Steel[2]); c.Fill(5, 12, 14, 2, Steel[4]); c.Fill(11, 4, 2, 9, Steel[3]);
+            c.Ball(12, 5, 3.5f, 3.5f, w == 0 ? Rose : Fire);
+            c.Fill(7, 16, 2, 2, Gold[3]); c.Fill(11, 16, 2, 2, Steel[0]); c.Fill(15, 16, 2, 2, Steel[0]);
+        }
+        else if (kind == 1)
+        {
+            c.Fill(5, 5 + w, 14, 14, Teal[2]); c.Fill(5, 5 + w, 14, 2, Teal[4]); c.Fill(8, 5 + w, 8, 5, Snow[3]); c.Fill(13, 6 + w, 2, 3, Steel[1]);
+            c.Fill(7, 12 + w, 10, 7, Snow[4]); c.Fill(9, 14 + w, 6, 1, Teal[1]); c.Fill(9, 16 + w, 6, 1, Teal[1]);
+        }
+        else
+        {
+            c.Ball(12, 12, 9, 9, Plum); c.Ball(12, 12, 5 - w, 5 - w, Rose); c.Fill(11, 1 + w, 2, 4, Gold[3]); c.Fill(11, 19 - w, 2, 4, Gold[3]);
+            c.Fill(1 + w, 11, 4, 2, Gold[3]); c.Fill(19 - w, 11, 4, 2, Gold[3]);
+        }
+        c.Outline(Ink, InkLit);
+        return c;
+    }
+
+    public static Canvas Sand(int variant)
+    {
+        var c = new Canvas(16, 16);
+        c.Fill(0, 0, 16, 16, 0x6C5030FF);
+        for (int i = 0; i < 18; i++)
+        {
+            int x = (i * 7 + variant * 5) % 16, y = (i * 11 + variant * 3) % 16;
+            c[x, y] = i % 3 == 0 ? 0x9C7C48FFu : 0x54381FFFu;
+        }
+        c.Fill(2 + variant * 3, 5 + variant, 6, 1, 0x8C6C3CFF);
+        return c;
+    }
+
+    public static Canvas IceTile()
+    {
+        var c = new Canvas(16, 16);
+        c.Fill(0, 0, 16, 16, 0x3868A0FF);
+        c.Fill(0, 0, 16, 1, 0x90D4F0FF); c.Fill(0, 0, 1, 16, 0x58A0D8FF);
+        for (int i = 3; i < 9; i++) c[i, 11 - i] = 0xE4FCFFFF;
+        for (int i = 9; i < 13; i++) c[i, 22 - i] = 0x90D4F0FF;
+        return c;
+    }
+
+    public static Canvas Fan(int frame)
+    {
+        var c = new Canvas(16, 16);
+        c.Fill(0, 0, 16, 16, 0x1C2030FF);
+        c.Fill(1, 1, 14, 14, 0x30384CFF);
+        for (int i = 0; i < 4; i++)
+        {
+            float a = i * MathF.PI / 2 + frame * MathF.PI / 6;
+            for (int r = 1; r < 7; r++) c.Fill(7 + (int)MathF.Round(MathF.Cos(a + r * 0.12f) * r), 7 + (int)MathF.Round(MathF.Sin(a + r * 0.12f) * r), 2, 2, 0x747F94FF);
+        }
+        c.Fill(7, 7, 2, 2, 0xA8B4C4FF);
+        return c;
+    }
+
+    public static Canvas Boomerang(int frame)
+    {
+        var c = new Canvas(10, 10);
+        if (frame % 2 == 0) { c.Fill(2, 2, 6, 2, Gold[3]); c.Fill(2, 2, 2, 6, Gold[2]); }
+        else { c.Fill(2, 6, 6, 2, Gold[3]); c.Fill(6, 2, 2, 6, Gold[2]); }
+        c.Outline(Ink, InkLit);
+        return c;
+    }
+
+    public static Canvas Saw(int frame)
+    {
+        var c = new Canvas(16, 16);
+        c.Ball(8, 8, 5.5f, 5.5f, Steel);
+        for (int i = 0; i < 8; i++) { float a = i * 0.785f + frame * 0.39f; c.Fill(7 + (int)MathF.Round(MathF.Cos(a) * 6), 7 + (int)MathF.Round(MathF.Sin(a) * 6), 2, 2, Snow[3]); }
+        c.Fill(7, 7, 2, 2, Fire[3]);
+        c.Outline(Ink, InkLit);
+        return c;
+    }
+
+    public static Canvas Drone(int frame)
+    {
+        var c = new Canvas(12, 12);
+        c.Ball(6, 7, 3.5f, 3, Steel); c.Fill(1, 2 + frame % 2, 4, 1, Snow[3]); c.Fill(7, 3 - frame % 2, 4, 1, Snow[3]); c.Fill(5, 6, 2, 2, Rose[3]);
+        c.Outline(Ink, InkLit);
+        return c;
+    }
+
+    public static Canvas Mine(int frame)
+    {
+        var c = new Canvas(10, 10);
+        c.Ball(5, 6, 3.5f, 2.8f, Moss); c.Fill(4, 2, 2, 2, frame % 2 == 0 ? Fire[3] : Fire[1]);
+        c.Outline(Ink, InkLit);
+        return c;
+    }
+
+    public static Canvas Button(int pressed)
+    {
+        var c = new Canvas(34, 34);
+        for (int y = 0; y < 34; y++)
+            for (int x = 0; x < 34; x++)
+            {
+                float d = MathF.Sqrt((x - 16.5f) * (x - 16.5f) + (y - 16.5f) * (y - 16.5f));
+                if (d < 17 && d >= 15) c[x, y] = x + y < 33 ? 0x88D8D8FFu : 0x3C7F8CFFu;
+                else if (d < 15) c[x, y] = pressed == 1 || (x + y) % 2 == 0 ? 0x1C4860FFu : 0x141A3CFFu;
+            }
         return c;
     }
 

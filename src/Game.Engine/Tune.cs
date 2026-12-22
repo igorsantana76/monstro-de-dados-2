@@ -155,7 +155,9 @@ public sealed partial class GameApp
     {
         List<Setting> all = Entries();
         Setting? name = all.FirstOrDefault(s => s.Path == group + ".name");
-        return name is null ? group : Settings.Unquote(name.Value);
+        if (name is not null) return Settings.Unquote(name.Value);
+        // Attack patterns and ults are addressed by someone else's id.
+        return _content.Enemies.FirstOrDefault(e => e.Id == group)?.Name ?? group;
     }
 
     /// <summary>Lays items of different heights into pages and returns the ones on the current page.</summary>
@@ -190,8 +192,8 @@ public sealed partial class GameApp
         int half = (_view.Width - 12) / 2, i = 0;
         foreach (string file in Core.Content.Files)
         {
-            int x = 4 + (i % 2) * (half + 4), y = top + (i / 2) * 25;
-            if (_ui.Button(x, y, half, 23, _content.Text("file_" + FileName(file))))
+            int x = 4 + (i % 2) * (half + 4), y = top + (i / 2) * 22;
+            if (_ui.Button(x, y, half, 21, _content.Text("file_" + FileName(file))))
             {
                 Play("tap");
                 _tuneFile = file;
@@ -200,7 +202,7 @@ public sealed partial class GameApp
             }
             i++;
         }
-        int below = top + (i + 1) / 2 * 25 + 2;
+        int below = top + (i + 1) / 2 * 22 + 2;
         if (_platform.ContentDirectory is not null)
         {
             foreach (string line in BitmapFont.Wrap(_content.Text("writesFiles"), _view.Width - 8))
@@ -248,15 +250,22 @@ public sealed partial class GameApp
         string key = s.Key[(s.Key.LastIndexOf('.') + 1)..];
         IEnumerable<string>? values = key switch
         {
+            "stat" when _tuneFile == "protocols.json" => [.. Stats.All.ToArray(), "random"],
             "stat" or "passiveStat" => Stats.All.ToArray(),
             "stat2" => [.. new[] { "" }, .. Stats.All.ToArray()],
             "behavior" when _tuneFile == "powers.json" => Core.Content.Behaviors,
             "behavior" => Core.Content.EnemyBehaviors,
             "power" => _content.Powers.Select(p => p.Id),
-            "type" => ["kills", "level", "win", "winMonster"],
+            "type" => Core.Content.MissionTypes,
+            "miniboss" or "summon" or "boss1" or "boss2" when _tuneFile != "difficulties.json" => _content.Enemies.Select(e => e.Id),
+            _ when s.Key.StartsWith("enemies.", StringComparison.Ordinal) => _content.Enemies.Select(e => e.Id),
+            _ when s.Key.StartsWith("attacks.", StringComparison.Ordinal) => Core.Content.BossAttacks,
+            "objective" when _tuneFile == "maps.json" => Core.Content.Objectives,
+            "kind" => Core.Content.UltKinds,
+            "unlock" => _content.Missions.Select(m => m.Id).Prepend(""),
             _ => null,
         };
-        return values?.Select(v => v == "" ? "null" : Settings.Quote(v)).ToArray();
+        return values?.Select(v => v == "" && key == "stat2" ? "null" : Settings.Quote(v)).ToArray();
     }
 
     private Row Layout(Setting s)
@@ -354,7 +363,7 @@ public sealed partial class GameApp
     {
         if (_sim is not { } sim) { _scene = Scene.Title; return; }
         DrawWorld(sim, 1);
-        int half = (_view.Width - 24) / 2, top = Math.Max(30, _view.Height - 230);
+        int half = (_view.Width - 24) / 2, top = Math.Max(30, _view.Height - 250);
         Ui.Box(4, top - 22, _view.Width - 8, _view.Height - top + 18, Ui.Panel, Ui.Gold);
         _font.Center(_content.Text("tools"), _view.Width / 2, top - 16, Ui.Gold);
         int i = 0;
@@ -375,6 +384,8 @@ public sealed partial class GameApp
         if (Tool($"{_content.Text("speed")} x{_speed}", _speed > 1)) _speed = _speed >= 4 ? 1 : _speed * 2;
         if (Tool(_content.Text("tune"), true)) OpenTune(Scene.Tools);
         if (Tool(_content.Text("restart"))) StartRun();
+        if (Tool(_content.Text("cheatUlt"))) { sim.CheatUlt(); Back(); }
+        if (Tool(_content.Text("cheatGoal"))) { sim.CheatObjective(); Back(); }
         if (Tool(_content.Text("resume"), true)) Back();
     }
 }

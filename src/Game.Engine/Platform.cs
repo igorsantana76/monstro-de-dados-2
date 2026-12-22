@@ -11,6 +11,9 @@ public class Platform
 
     public bool DebugByDefault { get; init; }
 
+    /// <summary>A touch screen: landscape asks the person to turn it.</summary>
+    public bool Touch { get; set; }
+
     /// <summary>True when <see cref="Ask"/> and <see cref="Show"/> do something.</summary>
     public virtual bool HasText => false;
 

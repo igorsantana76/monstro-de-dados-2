@@ -1,4 +1,4 @@
-// INIMIGOS E CHEFE.
+// INIMIGOS E CHEFES.
 // Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 [
   {
@@ -10,7 +10,7 @@
     "damage": 6, // dano por golpe no minuto 0
     "xp": 1, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
-    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup ou boss
+    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
     "from": 0, // segundo em que começa a surgir
     "weight": 10 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -23,7 +23,7 @@
     "damage": 4, // dano por golpe no minuto 0
     "xp": 1, // fragmentos que solta
     "radius": 4, // raio do corpo para colisão
-    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup ou boss
+    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
     "from": 60, // segundo em que começa a surgir
     "weight": 7 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -36,7 +36,7 @@
     "damage": 14, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
-    "behavior": "explode", // comportamento: chase, explode, split, shoot, popup ou boss
+    "behavior": "explode", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
     "from": 120, // segundo em que começa a surgir
     "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -49,7 +49,7 @@
     "damage": 7, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
-    "behavior": "split", // comportamento: chase, explode, split, shoot, popup ou boss
+    "behavior": "split", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
     "from": 180, // segundo em que começa a surgir
     "weight": 4 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -62,7 +62,7 @@
     "damage": 7, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
-    "behavior": "shoot", // comportamento: chase, explode, split, shoot, popup ou boss
+    "behavior": "shoot", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
     "from": 240, // segundo em que começa a surgir
     "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -75,7 +75,7 @@
     "damage": 9, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
-    "behavior": "popup", // comportamento: chase, explode, split, shoot, popup ou boss
+    "behavior": "popup", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
     "from": 300, // segundo em que começa a surgir
     "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -88,9 +88,61 @@
     "damage": 13, // dano por golpe no minuto 0
     "xp": 5, // fragmentos que solta
     "radius": 9, // raio do corpo para colisão
-    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup ou boss
+    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
     "from": 360, // segundo em que começa a surgir
     "weight": 2 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "charger", // identificador usado pelo código; não mude
+    "name": "Cavalo de Carga", // nome mostrado no jogo
+    "sprite": "e_charger", // desenho usado (nome no atlas)
+    "hp": 26, // vida no minuto 0
+    "speed": 24, // velocidade em pixels por segundo
+    "damage": 9, // dano por golpe no minuto 0
+    "xp": 2, // fragmentos que solta
+    "radius": 7, // raio do corpo para colisão
+    "behavior": "charger", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "from": 120, // segundo em que começa a surgir
+    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "thief", // identificador usado pelo código; não mude
+    "name": "Ladrão de Cache", // nome mostrado no jogo
+    "sprite": "e_thief", // desenho usado (nome no atlas)
+    "hp": 18, // vida no minuto 0
+    "speed": 46, // velocidade em pixels por segundo
+    "damage": 3, // dano por golpe no minuto 0
+    "xp": 2, // fragmentos que solta
+    "radius": 6, // raio do corpo para colisão
+    "behavior": "thief", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "from": 180, // segundo em que começa a surgir
+    "weight": 2 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "rage", // identificador usado pelo código; não mude
+    "name": "Antivírus Louco", // nome mostrado no jogo
+    "sprite": "e_rage", // desenho usado (nome no atlas)
+    "hp": 30, // vida no minuto 0
+    "speed": 22, // velocidade em pixels por segundo
+    "damage": 8, // dano por golpe no minuto 0
+    "xp": 2, // fragmentos que solta
+    "radius": 7, // raio do corpo para colisão
+    "behavior": "rage", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "from": 120, // segundo em que começa a surgir
+    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "zombie", // identificador usado pelo código; não mude
+    "name": "Servidor Zumbi", // nome mostrado no jogo
+    "sprite": "e_zombie", // desenho usado (nome no atlas)
+    "hp": 34, // vida no minuto 0
+    "speed": 19, // velocidade em pixels por segundo
+    "damage": 9, // dano por golpe no minuto 0
+    "xp": 2, // fragmentos que solta
+    "radius": 7, // raio do corpo para colisão
+    "behavior": "zombie", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "from": 240, // segundo em que começa a surgir
+    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
   {
     "id": "root", // identificador usado pelo código; não mude
@@ -101,7 +153,72 @@
     "damage": 20, // dano por golpe no minuto 0
     "xp": 40, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup ou boss
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "from": 0, // segundo em que começa a surgir
+    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "thorn", // identificador usado pelo código; não mude
+    "name": "Raiz Espinhosa", // nome mostrado no jogo
+    "sprite": "boss_thorn", // desenho usado (nome no atlas)
+    "hp": 3120, // vida no minuto 0
+    "speed": 23.0, // velocidade em pixels por segundo
+    "damage": 22.0, // dano por golpe no minuto 0
+    "xp": 0, // fragmentos que solta
+    "radius": 22, // raio do corpo para colisão
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "from": 0, // segundo em que começa a surgir
+    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "pharaoh", // identificador usado pelo código; não mude
+    "name": "Faraó Obsoleto", // nome mostrado no jogo
+    "sprite": "boss_pharaoh", // desenho usado (nome no atlas)
+    "hp": 2860, // vida no minuto 0
+    "speed": 20, // velocidade em pixels por segundo
+    "damage": 20, // dano por golpe no minuto 0
+    "xp": 0, // fragmentos que solta
+    "radius": 22, // raio do corpo para colisão
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "from": 0, // segundo em que começa a surgir
+    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "worm", // identificador usado pelo código; não mude
+    "name": "Verme de Silício", // nome mostrado no jogo
+    "sprite": "boss_worm", // desenho usado (nome no atlas)
+    "hp": 3250, // vida no minuto 0
+    "speed": 26.0, // velocidade em pixels por segundo
+    "damage": 20, // dano por golpe no minuto 0
+    "xp": 0, // fragmentos que solta
+    "radius": 22, // raio do corpo para colisão
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "from": 0, // segundo em que começa a surgir
+    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "zero", // identificador usado pelo código; não mude
+    "name": "Zero Absoluto", // nome mostrado no jogo
+    "sprite": "boss_zero", // desenho usado (nome no atlas)
+    "hp": 3380, // vida no minuto 0
+    "speed": 18.0, // velocidade em pixels por segundo
+    "damage": 22.0, // dano por golpe no minuto 0
+    "xp": 0, // fragmentos que solta
+    "radius": 22, // raio do corpo para colisão
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "from": 0, // segundo em que começa a surgir
+    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+  },
+  {
+    "id": "cooler", // identificador usado pelo código; não mude
+    "name": "Super Cooler", // nome mostrado no jogo
+    "sprite": "boss_cooler", // desenho usado (nome no atlas)
+    "hp": 3770, // vida no minuto 0
+    "speed": 20, // velocidade em pixels por segundo
+    "damage": 23.0, // dano por golpe no minuto 0
+    "xp": 0, // fragmentos que solta
+    "radius": 22, // raio do corpo para colisão
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
     "from": 0, // segundo em que começa a surgir
     "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
   }

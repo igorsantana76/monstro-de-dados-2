@@ -56,7 +56,7 @@ public class SimulationTests
     {
         for (ulong seed = 0; seed < 100; seed++)
         {
-            var map = new Map(seed, Content.Load(SimulationTests.FindContent()).World);
+            var map = new Map(seed, Data.World, Data.Maps[(int)(seed % 3)]);
             var field = new FlowField();
             field.Build(map, map.Start);
             Assert.Single(map.Structures, s => s.Kind == StructureKind.Portal);
@@ -99,7 +99,7 @@ public class SimulationTests
     public void Diagonal_input_is_not_faster()
     {
         using Simulation sim = Start(idle: false);
-        sim.Step(new InputSnapshot(Vector2.One));
+        sim.Step(new InputSnapshot(Vector2.One, false));
         float moved = Vector2.Distance(sim.Player.Position, sim.Player.Previous);
         Assert.Equal(Data.Balance.PlayerSpeed * Simulation.StepSeconds, moved, 0.01f);
     }
@@ -124,37 +124,144 @@ public class ProgressTests
     public void A_missing_or_damaged_save_starts_fresh(string? json) => Assert.Equal(0, Profile.Parse(json).Chips);
 
     [Fact]
-    public void Profile_and_run_survive_a_round_trip()
+    public void A_profile_survives_a_round_trip()
     {
-        var profile = new Profile { Chips = 500, Unlocked = 3 };
+        var profile = new Profile { Chips = 500 };
+        profile.Cleared.Add("cabos:2");
         Assert.True(profile.Buy(Data.Shop.First(s => s.Id == "slot_power")));
-        using var sim = new Simulation(Data, Data.Monsters[1], 5, profile.Rules(Data, 3));
-        sim.Player.Bits = 77;
-        sim.LoadSector(1);
-        profile.Run = sim.Save();
         Profile again = Profile.Parse(profile.Serialize());
         Assert.Equal(380, again.Chips);
-        using Simulation? loaded = Simulation.Load(Data, again.Run!, again.Rules(Data, 3));
-        Assert.NotNull(loaded);
-        Assert.Equal((1, 77, 3), (loaded.Sector, loaded.Player.Bits, loaded.AccessLevel));
-        Assert.Equal(sim.Map.Structures.Select(s => s.Position), loaded.Map.Structures.Select(s => s.Position));
+        Assert.True(again.IsCleared("cabos", 1));
     }
 
     [Fact]
-    public void Three_sectors_can_be_crossed()
+    public void A_map_opens_only_by_beating_the_challenge_of_the_one_before()
     {
-        using var sim = new Simulation(Data, Data.Monsters[0], 5, new RunRules(3));
-        for (int sector = 0; sector < 3; sector++)
+        var profile = new Profile();
+        Assert.True(profile.MapOpen(Data, 0));
+        Assert.False(profile.MapOpen(Data, 1));
+        Assert.False(profile.DifficultyOpen(Data, 0, 1));
+        profile.Cleared.Add("cabos:1");
+        Assert.True(profile.DifficultyOpen(Data, 0, 1));
+        Assert.False(profile.DifficultyOpen(Data, 0, 2));
+        Assert.False(profile.MapOpen(Data, 1));
+        profile.Cleared.Add("cabos:2");
+        Assert.True(profile.MapOpen(Data, 1));
+        Assert.True(profile.DifficultyOpen(Data, 0, 2));
+        Assert.False(profile.MapOpen(Data, 2));
+        Assert.All(Data.Monsters, m => Assert.True(profile.MonsterOpen(Data, m)));
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    public void Each_difficulty_calls_its_bosses(int difficulty, int bosses)
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 5, map: 1, difficulty: difficulty) { Immortal = true };
+        sim.CheatBoss();
+        sim.Step(default);
+        Assert.Equal(bosses, sim.Bosses.Count(sim.World.IsAlive));
+        Assert.Equal(difficulty == 0 ? 0 : Data.Maps[1].ObjectiveCount, sim.ObjectiveTotal);
+    }
+
+    [Fact]
+    public void Above_normal_the_objective_is_needed_to_win()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 5, difficulty: 1) { Immortal = true };
+        sim.BossDefeated = true;
+        sim.Step(default);
+        Assert.Null(sim.Decision);
+        Assert.False(sim.Victorious);
+        sim.CheatObjective();
+        sim.Step(default);
+        Assert.Contains(sim.Decision!.Cards, c => c.Kind == CardKind.LeaveWin);
+        sim.Choose(0);
+        var profile = new Profile();
+        profile.Finish(sim, Data);
+        Assert.True(profile.MapOpen(Data, 1));
+    }
+
+    [Fact]
+    public void A_roll_goes_through_a_thin_wall_but_not_a_thick_one()
+    {
+        Balance balance = Data.Balance;
+        var map = new Map(3, Data.World, Data.Maps[0]);
+        // The outer wall has nothing behind it, so a roll towards it must stop inside the map.
+        Vector2 edge = new(Map.TileSize * 2, map.Start.Y);
+        Assert.True(PlayerSystem.RollTarget(map, edge, -Vector2.UnitX, balance).X >= Map.TileSize);
+
+        int crossed = 0;
+        for (int y = 4; y < Map.Size - 4; y++)
+            for (int x = 4; x < Map.Size - 4; x++)
+            {
+                if (map[x, y] != Tile.Cable || map[x - 1, y] == Tile.Cable || map[x + 1, y] == Tile.Cable) continue;
+                Vector2 from = Map.Center(x - 1, y);
+                if (map.Blocked(from, balance.PlayerRadius)) continue;
+                Vector2 to = PlayerSystem.RollTarget(map, from, Vector2.UnitX, balance);
+                Assert.False(map.Blocked(to, balance.PlayerRadius));
+                if (to.X > (x + 1) * Map.TileSize) crossed++;
+            }
+        Assert.True(crossed > 0);
+    }
+
+    [Fact]
+    public void Rolling_gives_a_moment_of_safety()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 5);
+        sim.Step(new InputSnapshot(Vector2.UnitX, Roll: true));
+        float hp = sim.Player.Hp;
+        DamageSystem.HurtPlayer(sim, 50);
+        Assert.Equal(hp, sim.Player.Hp);
+    }
+
+    [Fact]
+    public void Every_monster_unlocks_grows_and_casts_its_ult()
+    {
+        foreach (MonsterDef monster in Data.Monsters)
         {
-            Assert.Equal(sector, sim.Sector);
-            sim.BossDefeated = true;
-            sim.Decision = null;
-            sim.Player.Hp = 1000;
-            sim.Step(default);
-            while (sim.Decision is { LevelUp: true }) { sim.Choose(0); sim.Step(default); }
-            Assert.NotNull(sim.Decision);
-            sim.Choose(0);
+            using var sim = new Simulation(Data, monster, 5) { Immortal = true };
+            for (int i = 0; i < 600; i++) sim.Step(default);
+            Assert.False(UltSystem.Ready(sim));
+            sim.CheatUlt();
+            sim.Step(new InputSnapshot(Vector2.Zero, false, Ult: true));
+            Assert.True(sim.Player.UltCooldown > 0, monster.Id);
+            for (int i = 0; i < 600; i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); }
+            Assert.True(sim.DamageBy.GetValueOrDefault("ult") > 0, monster.Id);
         }
-        Assert.Equal(Outcome.Won, sim.Outcome);
+    }
+
+    [Fact]
+    public void Every_power_deals_damage()
+    {
+        foreach (PowerDef def in Data.Powers)
+        {
+            using var sim = new Simulation(Data, Data.Monsters[0], 11) { Immortal = true };
+            sim.Player.Powers.Clear();
+            sim.Player.Powers.Add(new PowerSlot { Def = def, Level = 5 });
+            for (int i = 0; i < 60 * 40; i++)
+            {
+                if (sim.Decision is not null) { sim.Decision = null; continue; }
+                sim.Step(new InputSnapshot(new Vector2(MathF.Cos(i / 60f), MathF.Sin(i / 60f)), false));
+            }
+            Assert.True(sim.DamageBy.GetValueOrDefault(def.Id) > 0, def.Id);
+        }
+    }
+
+    [Fact]
+    public void Every_map_and_difficulty_runs_to_the_end()
+    {
+        for (int map = 0; map < Data.Maps.Length; map++)
+            for (int difficulty = 0; difficulty < 3; difficulty++)
+            {
+                using var sim = new Simulation(Data, Data.Monsters[(map * 3 + difficulty) % Data.Monsters.Length], 9, map: map, difficulty: difficulty)
+                    { Idle = true, Immortal = true };
+                for (int i = 0; i < 60 * 60 * 11 && sim.Outcome == Outcome.Running; i++)
+                {
+                    if (sim.Decision is not null) sim.Choose(0);
+                    sim.Step(default);
+                }
+                Assert.True(sim.World.Size < 2500, $"{map}/{difficulty}: {sim.World.Size}");
+            }
     }
 }

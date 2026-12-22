@@ -17,19 +17,47 @@ public static class DeathSystem
             if (!sim.World.IsAlive(entity)) continue;
             ref Enemy e = ref sim.World.Get<Enemy>(entity);
             if (e.Hp > 0 || e.State == -1) continue;
-            e.State = -1; // counted once even if hit twice in a step
-            sim.Commands.Destroy(entity);
-
             EnemyDef def = sim.Content.Enemies[e.Type];
             Vector2 at = sim.World.Get<Position>(entity).Value;
+            // Servidor Zumbi gets up once.
+            if (def.Behavior == "zombie" && !e.Revived)
+            {
+                e.Revived = true;
+                e.Hp = e.MaxHp * sim.Combat.ZombieReviveHp;
+                e.State = EnemySystem.Down;
+                e.Timer = sim.Combat.ZombieReviveSeconds;
+                e.Poison = 0;
+                continue;
+            }
+            e.State = -1; // counted once even if hit twice in a step
+            sim.Commands.Destroy(entity);
             sim.Player.Kills++;
+            sim.Effect(EffectKind.Spark, at, at, 4, 0.25f);
             if (e.Arena && --sim.ArenaLeft == 0) sim.ArenaReward = true;
             if (sim.Stats["killCooldown"] > 0)
                 foreach (PowerSlot power in sim.Player.Powers) power.Timer -= sim.Stats["killCooldown"];
+            if (sim.Player.UltRank > 0) sim.Player.UltCooldown -= sim.Ult.SecondsPerKill;
             if (def.Behavior == "boss")
             {
-                sim.BossDefeated = true;
+                if (--sim.BossesLeft <= 0) sim.BossDefeated = true;
+                else sim.Messages.Add("bossFell");
                 continue;
+            }
+            if (e.Guardian) sim.ObjectiveDone++;
+            if (e.Stolen > 0) Spawning.Pickup(sim, at + new Vector2(-5, 0), PickupKind.Bits, e.Stolen);
+            if (e.Poison > 0)
+            {
+                // The infection jumps to up to two neighbours.
+                int close = sim.Grid.Query(at, e.PoisonSpread, found), infected = 0;
+                for (int i = 0; i < close && infected < 2; i++)
+                {
+                    Entity other = sim.Grid[found[i]].Entity;
+                    if (other == entity || !sim.World.IsAlive(other)) continue;
+                    ref Enemy next = ref sim.World.Get<Enemy>(other);
+                    if (next.Poison > 0 || next.Hp <= 0) continue;
+                    (next.Poison, next.PoisonDamage, next.PoisonSpread) = (e.Poison, e.PoisonDamage, e.PoisonSpread);
+                    infected++;
+                }
             }
             Spawning.Pickup(sim, at, PickupKind.Xp, e.Elite || e.Miniboss ? def.Xp * drops.EliteXpMultiplier : def.Xp);
             if (sim.Rng.NextFloat() < drops.BitsChance || e.Elite) Spawning.Pickup(sim, at + new Vector2(5, 0), PickupKind.Bits, e.Elite ? drops.EliteBits : drops.BitsValue);
@@ -41,7 +69,7 @@ public static class DeathSystem
             if (sim.Stats["freeZip"] > 0 && e.Elite && sim.Rng.NextFloat() < sim.Stats["freeZip"]) Offers.FreeModule(sim);
             float roll = sim.Rng.NextFloat();
             // One roll decides which power-up falls, if any.
-            if ((roll -= drops.HealChance) < 0) Spawning.Pickup(sim, at, PickupKind.Heal, drops.HealValue);
+            if ((roll -= drops.HealChance * sim.Difficulty.HealDrops) < 0) Spawning.Pickup(sim, at, PickupKind.Heal, drops.HealValue);
             else if ((roll -= drops.MagnetChance) < 0) Spawning.Pickup(sim, at, PickupKind.Magnet, 0);
             else if ((roll -= drops.BombChance) < 0) Spawning.Pickup(sim, at, PickupKind.Bomb, 0);
             else if ((roll -= drops.FreezeChance) < 0) Spawning.Pickup(sim, at, PickupKind.Freeze, 0);

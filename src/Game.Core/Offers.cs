@@ -63,6 +63,17 @@ public static class Offers
                 ProtocolDef def = c.Protocols.First(d => d.Id == card.Id);
                 float levels = sim.CardRules.RarityScale[rarity];
                 float shown = def.Value * levels;
+                if (def.Stat == "random")
+                {
+                    // Número Aleatório: the attribute is drawn when the card is dealt.
+                    UploadDef[] pool_ = c.Uploads;
+                    string stat = pool_[sim.Rng.Range(0, pool_.Length)].Stat;
+                    UploadDef picked = pool_.First(u => u.Stat == stat);
+                    float amount = picked.Value * (def.Value / 0.1f) * levels;
+                    cards[i] = card with { Rarity = rarity, Value = amount, Id = def.Id + "|" + stat,
+                        Text = c.Text("st_" + stat, Format(stat, amount)) };
+                    continue;
+                }
                 cards[i] = card with { Rarity = rarity, Value = levels, Text = def.Text.Replace("{0}", Format(def.Stat, shown)) };
             }
         }
@@ -177,11 +188,13 @@ public static class Offers
                 slot.Level = Math.Min(MaxPowerLevel(sim), slot.Level + (int)card.Value);
                 break;
             case CardKind.Protocol:
-                ProtocolDef protocol = c.Protocols.First(d => d.Id == card.Id);
+                string[] parts = card.Id.Split('|');
+                ProtocolDef protocol = c.Protocols.First(d => d.Id == parts[0]);
                 p.Protocols.TryGetValue(protocol, out int level);
                 // Rarity raises the value of this one level through the tower bonus list.
                 p.Protocols[protocol] = level + 1;
-                sim.Bonus.Add(protocol.Stat, protocol.Value * (card.Value - 1));
+                if (protocol.Stat == "random") sim.Bonus.Add(parts[1], card.Value);
+                else sim.Bonus.Add(protocol.Stat, protocol.Value * (card.Value - 1));
                 break;
             case CardKind.Heal: p.Hp = MathF.Min(sim.MaxHp, p.Hp + sim.CardRules.HealCardValue); break;
             case CardKind.Bits: p.Bits += sim.CardRules.BitsCardValue; break;
@@ -203,12 +216,11 @@ public static class Offers
                 sim.Decision = new Decision(c.Text("zipGot"), [ModuleCard(sim, [])]);
                 break;
             case CardKind.CallBoss: SpawnSystem.CallBoss(sim, source!.Position); break;
-            case CardKind.NextSector: sim.LoadSector(sim.Sector + 1); break;
             case CardKind.LeaveWin: sim.Outcome = Outcome.Won; break;
             case CardKind.Stay: sim.FormatStart = sim.Time; sim.Messages.Add("format"); break;
             case CardKind.Pirate:
                 sim.Pirated++;
-                SpawnSystem.SpawnNear(sim, c.EnemyIndex("tank"), miniboss: true);
+                SpawnSystem.SpawnNear(sim, c.EnemyIndex(sim.Area.Miniboss), miniboss: true);
                 sim.Messages.Add("miniboss");
                 break;
             case CardKind.Quarantine: StartArena(sim, source!.Position); break;
@@ -232,9 +244,7 @@ public static class Offers
     public static Decision BossDown(Simulation sim)
     {
         Content c = sim.Content;
-        Card first = sim.Sector < sim.AccessLevel - 1
-            ? new Card(CardKind.NextSector, c.Text("nextSector"), c.Text("nextSectorText"))
-            : new Card(CardKind.LeaveWin, c.Text("leaveWin"), c.Text("leaveWinText"));
+        Card first = new(CardKind.LeaveWin, c.Text("leaveWin"), c.Text("leaveWinText"));
         return new Decision(c.Text("bossDown"), [first, new Card(CardKind.Stay, c.Text("stay"), c.Text("stayText"))]);
     }
 
@@ -286,7 +296,7 @@ public static class Offers
         for (int i = 0; i < 3; i++)
         {
             Card module = ModuleCard(sim, taken);
-            int price = (int)(ZipPrice(sim) * (1 + sim.World_.ContactRarityPrice * module.Rarity) * (1 + sim.World_.ContactSectorPrice * sim.Sector));
+            int price = (int)(ZipPrice(sim) * (1 + sim.World_.ContactRarityPrice * module.Rarity) * (1 + sim.World_.ContactSectorPrice * sim.MapIndex));
             if (sim.Player.Bits >= price)
                 cards.Add(module with { Kind = CardKind.Buy, Value = price, Text = $"{module.Text} ({sim.Content.Text("price", price)})" });
         }

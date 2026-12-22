@@ -41,14 +41,19 @@ public sealed partial class Simulation : IDisposable
     public Outcome Outcome { get; set; }
     public float Time { get; private set; }
     public float TotalTime { get; private set; }
-    public int AccessLevel { get; }
-    public int Sector { get; private set; }
-    public float SectorLength => Balance.SectorSeconds[Sector];
+    public int MapIndex { get; private set; }
+    public int DifficultyIndex { get; }
+    public MapDef Area => Content.Maps[MapIndex];
+    public DifficultyDef Difficulty => Content.Difficulties[DifficultyIndex];
+    public float RunLength => Balance.RunSeconds;
     /// <summary>When the final swarm begins: at zero on the clock, or when the player stays after the boss.</summary>
     public float FormatStart { get; set; }
     public bool Formatting => Time >= FormatStart;
     public bool BossDefeated;
-    private bool _bossAsked;
+    private bool _bossAsked, _toldMissing;
+    public bool ObjectiveRequired => Difficulty.Objective != 0;
+    public int ObjectiveDone, ObjectiveTotal;
+    public bool ObjectiveMet => !ObjectiveRequired || ObjectiveDone >= ObjectiveTotal;
     public int Pirated;
     public Vector2 ArenaCenter;
     public int ArenaLeft;
@@ -57,48 +62,38 @@ public sealed partial class Simulation : IDisposable
     public HashSet<string> Banned { get; } = [];
     public int Rerolls;
     public bool BossCalled { get; set; }
-    public Entity Boss { get; set; } = Entity.Null;
+    public List<Entity> Bosses { get; } = new(2);
+    public int BossesLeft;
     public float FreezeAll;
     public bool Revived;
     public bool Idle;
     public long StepCount { get; private set; }
+    /// <summary>Damage dealt, by power or ult id, for the result screen.</summary>
+    public Dictionary<string, float> DamageBy { get; } = [];
+    public UltDef Ult => Content.Ults.First(u => u.Id == Monster.Id);
 
-    public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null)
+    public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null, int map = 0, int difficulty = 0)
     {
         Content = content;
         Monster = monster;
         Seed = seed;
         Rules = rules ?? new RunRules();
-        AccessLevel = Math.Clamp(Rules.AccessLevel, 1, 3);
+        MapIndex = Math.Clamp(map, 0, content.Maps.Length - 1);
+        DifficultyIndex = Math.Clamp(difficulty, 0, content.Difficulties.Length - 1);
         Player.Powers.Add(new PowerSlot { Def = content.Powers.First(p => p.Id == monster.Power) });
         foreach ((string stat, float value) in Rules.Bonus) Bonus.Add(stat, value);
-        LoadSector(0);
+        Build();
         RecomputeStats();
         Player.Hp = MaxHp;
     }
 
-    /// <summary>A new world for the next sector; the monster and everything it carries stays.</summary>
-    public void LoadSector(int sector)
+    private void Build()
     {
-        World.Destroy(World);
-        World = World.Create();
-        Sector = sector;
-        ulong sectorSeed = Seed + (ulong)sector * 1000003;
-        Rng = new Rng(sectorSeed);
-        Map = new Map(sectorSeed, World_);
-        Time = 0;
-        FormatStart = SectorLength;
-        BossCalled = BossDefeated = _bossAsked = false;
-        Boss = Entity.Null;
-        Pirated = ArenaLeft = 0;
-        ArenaReward = false;
-        FreezeAll = 0;
-        Hits.Clear();
-        Effects.Clear();
-        Zones.Clear();
-        Strikes.Clear();
+        Rng = new Rng(Seed);
+        Map = new Map(Seed, World_, Area, ObjectiveRequired);
+        FormatStart = RunLength;
+        ObjectiveTotal = ObjectiveRequired ? Map.Structures.Count(s => s.Kind is StructureKind.Node or StructureKind.Backup or StructureKind.Guardian) : 0;
         Player.Position = Player.Previous = Map.Start;
-        Autopilot.Forget();
         ToPlayer.Build(Map, Player.Position);
     }
 
@@ -113,7 +108,8 @@ public sealed partial class Simulation : IDisposable
             s.Add(name, Bonus[name]);
         foreach ((string stat, float value) in Monster.BaseStats) s.Add(stat, value);
         s.Add(Monster.PassiveStat, Monster.PassivePerLevel * (Player.Level - 1));
-        foreach ((ProtocolDef p, int level) in Player.Protocols) s.Add(p.Stat, p.Value * level);
+        foreach ((ProtocolDef p, int level) in Player.Protocols)
+            if (p.Stat != "random") s.Add(p.Stat, p.Value * level); // random rolls are added to Bonus when picked
         foreach (ModuleDef m in Player.Modules)
         {
             s.Add(m.Stat, m.Value);
@@ -143,12 +139,15 @@ public sealed partial class Simulation : IDisposable
         if (Formatting && !wasFormatting) Messages.Add("format");
         FreezeAll = MathF.Max(0, FreezeAll - StepSeconds);
 
-        PlayerSystem.Run(this, Idle ? Autopilot.Steer(this) : input);
+        InputSnapshot act = Idle ? Autopilot.Steer(this) : input;
+        PlayerSystem.Run(this, act);
         if ((StepCount % 10) == 0 && ToPlayer.Target != Map.TileOf(Player.Position)) ToPlayer.Build(Map, Player.Position);
         GridSystem.Run(this);
+        if (act.Ult) UltSystem.Cast(this);
         EnemySystem.Run(this);
         WeaponSystem.Run(this);
         ProjectileSystem.Run(this);
+        UltSystem.Run(this);
         DamageSystem.Run(this);
         DeathSystem.Run(this);
         Commands.Playback(World);
@@ -162,17 +161,25 @@ public sealed partial class Simulation : IDisposable
         if (Player.Hp <= 0) Die();
         else if (BossDefeated && !_bossAsked && Decision is null)
         {
-            _bossAsked = true;
-            Decision = Offers.BossDown(this);
+            if (ObjectiveMet)
+            {
+                _bossAsked = true;
+                Decision = Offers.BossDown(this);
+            }
+            else if (!_toldMissing)
+            {
+                _toldMissing = true;
+                Messages.Add("objectiveMissing");
+            }
         }
     }
 
-    /// <summary>Beating the last boss already counts as a win, even if the run ends in the final swarm.</summary>
-    public bool Victorious => BossDefeated && Sector == AccessLevel - 1;
+    /// <summary>A win needs every boss down and, above Normal, the objective too.</summary>
+    public bool Victorious => BossDefeated && ObjectiveMet;
 
     private void Die()
     {
-        if (!Revived && Stats["revive"] > 0)
+        if (!Revived && Stats["revive"] > 0 && Difficulty.CanRevive != 0)
         {
             Revived = true;
             Player.Hp = MaxHp / 2;
@@ -256,41 +263,8 @@ public sealed partial class Simulation : IDisposable
         if (Decision is { LevelUp: true }) PendingLevels++;
         if (Decision is not null) Decision = null;
         _bossAsked = false;
+        MapIndex = Math.Min(MapIndex, content.Maps.Length - 1);
         RecomputeStats();
-    }
-
-    public RunSave Save() => new(Seed, Monster.Id, AccessLevel, Sector, Player.Level, Player.Xp, Player.Bits, Player.Kills,
-        Player.ZipsOpened, Player.Stage, Player.First, Player.Second, Player.Hp, TotalTime, Revived, Rerolls,
-        Player.Powers.ToDictionary(p => p.Def.Id, p => p.Level), Player.Protocols.ToDictionary(p => p.Key.Id, p => p.Value),
-        [.. Player.Modules.Select(m => m.Id)], Stats.All.ToArray().Where(n => Bonus[n] != 0).ToDictionary(n => n, n => Bonus[n]),
-        [.. Banned]);
-
-    /// <summary>Rebuilds a run saved between sectors. Null when the save no longer matches the content.</summary>
-    public static Simulation? Load(Content content, RunSave save, RunRules rules)
-    {
-        MonsterDef? monster = content.Monsters.FirstOrDefault(m => m.Id == save.Monster);
-        if (monster is null || save.Sector is < 0 or > 2 || save.Sector >= save.AccessLevel) return null;
-        var sim = new Simulation(content, monster, save.Seed, rules with { AccessLevel = save.AccessLevel, Bonus = [] });
-        PlayerState p = sim.Player;
-        p.Powers.Clear();
-        foreach ((string id, int level) in save.Powers)
-            if (content.Powers.FirstOrDefault(d => d.Id == id) is { } def) p.Powers.Add(new PowerSlot { Def = def, Level = level });
-        foreach ((string id, int level) in save.Protocols)
-            if (content.Protocols.FirstOrDefault(d => d.Id == id) is { } def) p.Protocols[def] = level;
-        foreach (string id in save.Modules)
-            if (content.Modules.FirstOrDefault(d => d.Id == id) is { } def) p.Modules.Add(def);
-        foreach ((string stat, float value) in save.Bonus)
-            if (Stats.Exists(stat)) sim.Bonus.Add(stat, value);
-        (p.Level, p.Xp, p.Bits, p.Kills, p.ZipsOpened) = (save.Level, save.Xp, save.Bits, save.Kills, save.ZipsOpened);
-        (p.Stage, p.First, p.Second) = (save.Stage, save.First, save.Second);
-        sim.Revived = save.Revived;
-        sim.Rerolls = save.Rerolls;
-        sim.Banned.UnionWith(save.Banned);
-        sim.LoadSector(save.Sector);
-        sim.TotalTime = save.TotalTime;
-        sim.RecomputeStats();
-        p.Hp = MathF.Min(save.Hp, sim.MaxHp);
-        return sim;
     }
 
     public void Dispose()

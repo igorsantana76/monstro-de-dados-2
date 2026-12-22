@@ -10,12 +10,12 @@ public static class SpawnSystem
     {
         Balance balance = sim.Balance;
         float time = sim.Time, dt = Simulation.StepSeconds;
-        float progress = MathF.Min(1, time / sim.SectorLength + balance.SpawnSectorProgress * sim.Sector);
+        float progress = MathF.Min(1, time / sim.RunLength);
 
         foreach (float at in balance.MinibossTimes)
             if (Crossed(time, at) && !sim.BossDefeated)
             {
-                SpawnNear(sim, sim.Content.EnemyIndex("tank"), miniboss: true);
+                SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true);
                 sim.Messages.Add("miniboss");
             }
         bool horde = false;
@@ -26,20 +26,25 @@ public static class SpawnSystem
         }
 
         float rate = balance.SpawnStart + (balance.SpawnEnd - balance.SpawnStart) * progress;
-        rate *= 1 + sim.Stats["corruption"];
+        rate *= (1 + sim.Stats["corruption"]) * sim.Difficulty.SpawnRate;
         if (horde) rate *= balance.HordeMultiplier;
         if (sim.Formatting) rate *= balance.FormationSpawnMultiplier;
         if (sim.BossCalled) rate *= balance.BossSpawnMultiplier;
 
         if (sim.Rng.NextFloat() >= rate * dt || sim.World.CountEntities(in GridSystem.Enemies) >= balance.EnemyCap) return;
         int total = 0;
-        foreach (EnemyDef def in sim.Content.Enemies) if (time >= def.From) total += def.Weight;
-        int roll = sim.Rng.Range(0, total);
-        for (int i = 0; i < sim.Content.Enemies.Length; i++)
+        foreach (string id in sim.Area.Enemies)
         {
+            EnemyDef def = sim.Content.Enemies[sim.Content.EnemyIndex(id)];
+            if (time >= def.From) total += def.Weight;
+        }
+        if (total <= 0) return;
+        int roll = sim.Rng.Range(0, total);
+        foreach (string id in sim.Area.Enemies)
+        {
+            int i = sim.Content.EnemyIndex(id);
             EnemyDef def = sim.Content.Enemies[i];
-            if (time < def.From) continue;
-            if ((roll -= def.Weight) >= 0) continue;
+            if (time < def.From || (roll -= def.Weight) >= 0) continue;
             SpawnNear(sim, i, elite: time > balance.EliteFromSeconds && sim.Rng.NextFloat() < balance.EliteChance);
             return;
         }
@@ -65,13 +70,22 @@ public static class SpawnSystem
         }
     }
 
+    /// <summary>Normal brings the map's first boss, Desafio the second, Hardcore both at once.</summary>
     public static void CallBoss(Simulation sim, Vector2 at)
     {
         sim.BossCalled = true;
         sim.Messages.Add("bossComing");
-        Enemy boss = Spawning.Make(sim, sim.Content.EnemyIndex("root"));
-        boss.Hp = boss.MaxHp = boss.MaxHp * sim.Balance.BossScale[sim.Sector] * (1 + sim.World_.PirateBossHp * sim.Pirated);
-        Entity entity = sim.World.Create(new Position { Value = at }, new PreviousPosition { Value = at }, boss);
-        sim.Boss = entity;
+        DifficultyDef d = sim.Difficulty;
+        if (d.Boss1 != 0) Spawn(sim.Area.Boss1, new Vector2(d.Boss2 != 0 ? -36 : 0, 0));
+        if (d.Boss2 != 0) Spawn(sim.Area.Boss2, new Vector2(d.Boss1 != 0 ? 36 : 0, 0));
+
+        void Spawn(string id, Vector2 offset)
+        {
+            Enemy boss = Spawning.Make(sim, sim.Content.EnemyIndex(id));
+            boss.Hp = boss.MaxHp = boss.MaxHp * d.BossHp * (1 + sim.World_.PirateBossHp * sim.Pirated);
+            Vector2 where = at + offset;
+            sim.Bosses.Add(sim.World.Create(new Position { Value = where }, new PreviousPosition { Value = where }, boss));
+            sim.BossesLeft++;
+        }
     }
 }

@@ -20,19 +20,27 @@ get a 9:16 view with bars.
 
 **6. `framework/`, not `_framework/`.** Some hosts reserve names that start with an underscore.
 
-**7. Design follows the Megabonk plan (approved 2026-12-22).** Sectors with a clock, towers, Zips, modules, protocols, access
-levels and the Formatação. The approved document is https://claude.ai/artifact/FoSqhkh3Bonc2mB1LBa3DY and it overrides
-`docs/PLAN.md` where they differ. Built: the Cable Forest and the whole core. Not built: the other two maps, the Recycle Bin,
-the ten extra powers, Glub and Zunzo, hidden files.
+**7. Design follows the Megabonk plan (approved 2026-12-22).** Towers, Zips, modules, protocols and the Formatação.
+The approved document is https://claude.ai/artifact/FoSqhkh3Bonc2mB1LBa3DY and it overrides `docs/PLAN.md` where they differ.
+Not built (post-launch): the Recycle Bin, the Balance tower, hidden files.
 
 **8. The page delivers pointer events.** raylib's web touch count does not drop when a finger lifts, so taps and the
 joystick stuck. `main.js` sends pointer events to `Host.Pointer`; desktop polls the mouse.
 
-**9. Save.** One versioned JSON profile (`Profile`), in `localStorage` on the web and `save.json` on desktop. A run is saved
-when it enters a new sector.
+**9. Save.** One versioned JSON profile (`Profile`), in `localStorage` on the web and `save.json` on desktop. A run is one
+10-minute clock and is not saved halfway.
 
-**10. Balance** was tuned with seeded Idle runs at access level 1 and no shop bonuses: about half are won.
+**10. Balance** was tuned with seeded Idle runs without shop bonuses: from about 70% wins (first map, Normal) down to about
+40% (third map, Hardcore).
 
 **11. Tuning.** Values are commented JSON in `content/`. The in-game editor rewrites single values by their position in
 the text, so comments survive; a change is kept only if the whole content still loads. On the web the changes are stored
 apart from the files and can be exported as text to be folded back into them.
+
+**12. Maps and difficulties (2026-12-22).** Three maps, each with Normal, Desafio and Hardcore, replace the sectors and access
+levels. Beating a map on Desafio or Hardcore opens the next one; everything else starts unlocked (`unlockContent`,
+`unlockMaps`). Desafio adds an objective and calls the map's second boss; Hardcore keeps the objective, calls both bosses,
+turns off revival and raises the multipliers. Extra toughness ramps in over `toughnessRampSeconds`.
+
+**13. Controls.** Fixed stick plus Rolar and Ult buttons. The roll gives brief safety and crosses walls no thicker than
+`rollWallPixels`. Each monster has one ult (`content/ults.json`), unlocked and ranked by run level (`ultLevels`).

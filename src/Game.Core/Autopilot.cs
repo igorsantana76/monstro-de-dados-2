@@ -13,21 +13,29 @@ public sealed class Autopilot
     public int Style = 1; // 0 cautious, 1 balanced, 2 greedy
     private readonly FlowField _route = new();
     private Structure? _goal;
-    private Vector2? _shard;
+    private Vector2? _shard, _hunt;
     private Vector2 _heading, _smooth;
     private int _tick;
-    private bool _dash;
+    private bool _roll;
+
+    private Structure? _ordered;
 
     public void Forget() { _goal = null; _tick = 0; }
+
+    /// <summary>The person pointed at a place: go there before anything else.</summary>
+    public void Order(Structure target) { _ordered = target; Forget(); }
 
     public InputSnapshot Steer(Simulation sim)
     {
         if (_tick % 30 == 0) ChooseGoal(sim);
         if (_tick++ % 6 == 0) _heading = ChooseDirection(sim);
         _smooth = Vector2.Lerp(_smooth, _heading, sim.Content.Autopilot.Smoothing);
-        bool dash = _dash;
-        _dash = false;
-        return new InputSnapshot(_smooth.Length() > 0.2f ? Vector2.Normalize(_smooth) : Vector2.Zero, dash);
+        bool roll = _roll;
+        _roll = false;
+        // The ult goes off when there is something worth hitting.
+        bool ult = Systems.UltSystem.Ready(sim) && (sim.BossesLeft > 0 || Crowd(sim, sim.Player.Position, stackalloc int[48]) > 0.6f ||
+                                                   sim.Grid.Count > 45);
+        return new InputSnapshot(_smooth.Length() > 0.2f ? Vector2.Normalize(_smooth) : Vector2.Zero, roll, ult);
     }
 
     private void ChooseGoal(Simulation sim)
@@ -51,12 +59,25 @@ public sealed class Autopilot
                 StructureKind.Mining => Style == 2 ? pilot.MiningValue : Style == 1 && health > 0.8f ? pilot.MiningValue / 2 : 0,
                 StructureKind.Cache => pilot.CacheValue,
                 StructureKind.Sync => sim.World.CountEntities(in PickupSystem.Pickups) > pilot.SyncMinPickups ? pilot.SyncValue : 0,
-                StructureKind.Portal => !sim.BossCalled && sim.Time > sim.SectorLength * pilot.PortalTime[Style] ? pilot.PortalValue : 0,
+                StructureKind.Portal => !sim.BossCalled && sim.Time > sim.RunLength * pilot.PortalTime[Style] ? pilot.PortalValue : 0,
+                // The objective matters more than anything once the monster has grown a little.
+                StructureKind.Node or StructureKind.Backup or StructureKind.Guardian => sim.Player.Level >= 8 ? pilot.ObjectiveValue : 0,
                 _ => 0,
             };
             float score = value / (100 + Vector2.Distance(me, s.Position));
             if (score > bestScore) (best, bestScore) = (s, score);
         }
+        // Guardians already out are hunted down.
+        _hunt = null;
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
+            for (int i = 0; i < chunk.Count; i++)
+                if (enemies[i].Guardian) _hunt = positions[i].Value;
+        }
+        if (_hunt is { } prey) { best = null; _route.Build(sim.Map, prey, avoidShock: true); }
+        if (_ordered is { Used: false, Declined: false } ordered) { best = ordered; _route.Build(sim.Map, ordered.Position, avoidShock: true); }
         _goal = best;
         if (best is not null) _route.Build(sim.Map, best.Position, avoidShock: true);
 
@@ -94,12 +115,19 @@ public sealed class Autopilot
         bool holding = false;
 
         // A boss on the field comes first: circle it at a middle distance.
-        if (sim.Boss != Entity.Null && sim.World.IsAlive(sim.Boss))
+        Entity target = Entity.Null;
+        foreach (Entity boss in sim.Bosses) if (sim.World.IsAlive(boss)) { target = boss; break; }
+        if (target != Entity.Null)
         {
-            Vector2 to = sim.World.Get<Position>(sim.Boss).Value - me;
+            Vector2 to = sim.World.Get<Position>(target).Value - me;
             float d = to.Length();
             Vector2 n = d > 0.1f ? to / d : Vector2.UnitX;
             want = d > sim.Content.Autopilot.BossMaxDistance ? n : d < sim.Content.Autopilot.BossMinDistance ? -n : new Vector2(-n.Y, n.X);
+        }
+        else if (_hunt is { } guardian)
+        {
+            float d = Vector2.Distance(me, guardian);
+            want = d > 60 ? _route.Direction(me) : d < 30 ? Vector2.Normalize(me - guardian + new Vector2(0.01f, 0)) : new Vector2(-(guardian - me).Y, (guardian - me).X) / d;
         }
         else if (_goal is { Used: false, Declined: false } goal)
         {
@@ -158,7 +186,7 @@ public sealed class Autopilot
             if (k == 0) standing = danger;
             if (score > bestScore) (best, bestScore) = (dir, score);
         }
-        if (standing > sim.Content.Autopilot.DashDanger && best != Vector2.Zero) _dash = true;
+        if (standing > sim.Content.Autopilot.DashDanger && best != Vector2.Zero) _roll = true;
         return best;
     }
 }

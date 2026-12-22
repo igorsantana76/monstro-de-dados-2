@@ -22,10 +22,11 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
 #endif
 }))
 {
-    // Automated checks: --run 0|1|2 starts a run in Idle mode, --ahead N simulates N seconds first.
+    // Automated checks: --run N [--map N --difficulty N] starts a run in Idle mode, --ahead N simulates N seconds first.
     if (Option("--run", "") is { Length: > 0 } monster)
     {
-        app.AutoStart(int.Parse(monster, CultureInfo.InvariantCulture), idle: true);
+        app.AutoStart(int.Parse(monster, CultureInfo.InvariantCulture), idle: true,
+            int.Parse(Option("--map", "0"), CultureInfo.InvariantCulture), int.Parse(Option("--difficulty", "0"), CultureInfo.InvariantCulture));
         app.FastForward(float.Parse(Option("--ahead", "0"), CultureInfo.InvariantCulture));
     }
     app.StartAudio();

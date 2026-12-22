@@ -20,5 +20,6 @@
   "bossMinDistance": 55, // distância mínima que mantém do chefe
   "bossMaxDistance": 90, // distância máxima que mantém do chefe
   "smoothing": 0.2, // suavização do movimento (0 a 1; maior = reage mais rápido)
-  "dashDanger": 2.2 // perigo parado que faz usar o Impulso
+  "dashDanger": 2.2, // perigo parado que faz usar o Impulso
+  "objectiveValue": 9 // vontade de ir até um alvo do objetivo
 }

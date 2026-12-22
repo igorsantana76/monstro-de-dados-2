@@ -1,18 +1,12 @@
 // EQUILÍBRIO GERAL: jogador, nível, partida e ritmo das ondas.
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
-  "sectorSeconds": [600, 540, 480], // duração do relógio de cada setor (1, 2 e 3), em segundos
-  "bossScale": [1, 2.5, 5], // multiplicador de vida do chefe em cada setor
   "playerSpeed": 62, // velocidade base do monstro, em pixels virtuais por segundo
   "playerRadius": 6, // raio do corpo do monstro para colisões, em pixels
   "baseRegen": 0.6, // vida recuperada por segundo sem nenhum bônus
   "baseCrit": 0.01, // chance de crítico inicial (0.01 = 1%)
   "pickupRadius": 26, // distância em que fragmentos e Bits são puxados
   "pickupPullSpeed": 180, // velocidade do item sendo puxado
-  "dashSpeed": 230, // velocidade durante o Impulso
-  "dashSeconds": 0.16, // duração do Impulso em segundos
-  "dashCooldown": 2.5, // recarga do Impulso em segundos
-  "dashSafetySeconds": 0.1, // tempo extra sem levar dano depois do Impulso
   "hurtSafetySeconds": 0.7, // tempo sem levar dano depois de um golpe
   "dodgeSafetySeconds": 0.3, // tempo sem levar dano depois de uma esquiva
   "powerSlots": 2, // slots de poder sem compras na loja
@@ -23,9 +17,9 @@
   "xpStep": 3, // fragmentos a mais exigidos a cada nível
   "evolutionLevels": [10, 20], // níveis em que o monstro evolui (1ª e 2ª vez)
   "enemyCap": 220, // máximo de inimigos vivos ao mesmo tempo
+  "pickupCap": 350, // com tantos itens no chão, XP e Bits novos se juntam aos próximos (poupa o celular)
   "spawnStart": 0.8, // inimigos por segundo no começo do setor
   "spawnEnd": 6.5, // inimigos por segundo no fim do relógio
-  "spawnSectorProgress": 0.25, // quanto cada setor adianta o ritmo de surgimento (0.25 = 25%)
   "formationSpawnMultiplier": 2, // multiplicador de surgimento durante a Formatação
   "bossSpawnMultiplier": 0.25, // multiplicador de surgimento enquanto o chefe está vivo
   "spawnMinDistance": 175, // distância mínima do jogador para um inimigo surgir
@@ -46,5 +40,15 @@
   "hordeTimes": [240, 420], // segundos em que começam as hordas
   "hordeSeconds": 25, // duração de uma horda
   "hordeMultiplier": 2.2, // multiplicador de surgimento durante a horda
-  "zipPrices": [30, 72, 120, 180, 256, 320, 390, 450, 510, 569, 952] // preço do Arquivo Zip conforme quantos já foram abertos
+  "zipPrices": [30, 72, 120, 180, 256, 320, 390, 450, 510, 569, 952], // preço do Arquivo Zip conforme quantos já foram abertos
+  "toughnessRampSeconds": 180, // segundos até a vida e o dano extras do mapa e da dificuldade valerem por inteiro
+  "runSeconds": 600, // duração do relógio de uma partida, em segundos
+  "rollDistance": 52, // distância do Rolar, em pixels
+  "rollSeconds": 0.3, // duração do Rolar, em segundos
+  "rollSafetySeconds": 0.34, // tempo sem levar dano ao rolar (invencibilidade)
+  "rollCooldown": 1.8, // recarga do Rolar, em segundos
+  "rollWallPixels": 18, // espessura máxima de parede que o Rolar atravessa (um bloco tem 16)
+  "unlockContent": 1, // 1 = monstros, slots extras, Recarregar, Pular e Excluir já começam liberados
+  "unlockMaps": 0, // 1 = todos os mapas e dificuldades liberados (para testar)
+  "ultLevels": [5, 15, 25, 35] // níveis da partida em que a ult libera e sobe de grau
 }

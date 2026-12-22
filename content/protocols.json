@@ -154,5 +154,12 @@
     "stat": "corruption", // atributo alterado: corruption = Corrupção: mais inimigos e mais fortes
     "value": 0.035, // quanto soma por nível (raridade Comum)
     "text": "+{0}% de Corrupção" // descrição; {0} vira o valor
+  },
+  {
+    "id": "random", // identificador usado pelo código; não mude
+    "name": "Número Aleatório", // nome mostrado no jogo
+    "stat": "random", // atributo alterado: random = um atributo de combate sorteado
+    "value": 0.1, // quanto soma por nível (raridade Comum)
+    "text": "Atributo sorteado +{0}%" // descrição; {0} vira o valor
   }
 ]

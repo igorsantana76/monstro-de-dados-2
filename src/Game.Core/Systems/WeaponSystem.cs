@@ -42,7 +42,7 @@ public static class WeaponSystem
                         ref Enemy e = ref sim.World.Get<Enemy>(item.Entity);
                         if (e.OrbitCooldown > 0) continue;
                         e.OrbitCooldown = def.Cooldown / sim.Stats.AttackSpeed;
-                        Strike(sim, item.Entity, damage, slow: true);
+                        Strike(sim, item.Entity, damage, def.Id, slow: true);
                     }
                 }
                 continue;
@@ -66,7 +66,7 @@ public static class WeaponSystem
                         {
                             var item = sim.Grid[found[i]];
                             Vector2 to = item.Position - p.Position;
-                            if (to.Length() < 12 || Vector2.Dot(Vector2.Normalize(to), dir) > c.ArcWidth) Strike(sim, item.Entity, damage);
+                            if (to.Length() < 12 || Vector2.Dot(Vector2.Normalize(to), dir) > c.ArcWidth) Strike(sim, item.Entity, damage, def.Id);
                         }
                     }
                     break;
@@ -82,7 +82,7 @@ public static class WeaponSystem
                         struck[jumps] = next;
                         var item = sim.Grid[next];
                         sim.Effect(EffectKind.Bolt, from, item.Position, 1, 0.14f);
-                        Strike(sim, item.Entity, damage);
+                        Strike(sim, item.Entity, damage, def.Id);
                         from = item.Position;
                     }
                     if (jumps == 0) continue; // hold the shot until something is in range
@@ -95,7 +95,7 @@ public static class WeaponSystem
                     {
                         float a = k * MathF.Tau / count + sim.Time;
                         Spawning.Projectile(sim, p.Position, new Vector2(MathF.Cos(a), MathF.Sin(a)) * c.HomingSpawnSpeed * (1 + sim.Stats["projSpeed"]),
-                            new Projectile { Kind = ProjectileKind.Homing, Damage = damage, Life = c.HomingLife * (1 + sim.Stats["duration"]) });
+                            new Projectile { Kind = ProjectileKind.Homing, Damage = damage, Life = c.HomingLife * (1 + sim.Stats["duration"]), Source = slot.Def });
                     }
                     break;
                 }
@@ -126,8 +126,135 @@ public static class WeaponSystem
                             Vector2 to = item.Position - p.Position;
                             float along = Vector2.Dot(to, dir);
                             if (along > 0 && along < def.Range && (to - dir * along).Length() < item.Radius + 4 * area)
-                                Strike(sim, item.Entity, damage);
+                                Strike(sim, item.Entity, damage, def.Id);
                         }
+                    }
+                    break;
+                }
+                case "boomerang" or "saw":
+                {
+                    int nearest = sim.Grid.Nearest(p.Position, def.Range, default);
+                    if (nearest < 0) continue;
+                    Vector2 aim = Vector2.Normalize(sim.Grid[nearest].Position - p.Position + new Vector2(0.01f, 0));
+                    bool saw = def.Behavior == "saw";
+                    for (int k = 0; k < count; k++)
+                    {
+                        Vector2 dir = Vector2.Transform(aim, Matrix3x2.CreateRotation(k * MathF.Tau / Math.Max(count, 3)));
+                        Spawning.Projectile(sim, p.Position, dir * def.Speed * (1 + sim.Stats["projSpeed"]), new Projectile
+                        {
+                            Kind = saw ? ProjectileKind.Saw : ProjectileKind.Boomerang, Damage = damage,
+                            Life = def.Seconds * (saw ? 1 + sim.Stats["duration"] : 1), Source = slot.Def,
+                        });
+                    }
+                    break;
+                }
+                case "nova":
+                {
+                    float reach = def.Range * area;
+                    sim.Effect(EffectKind.Blast, p.Position, p.Position, reach, 0.3f);
+                    int hits = sim.Grid.Query(p.Position, reach, found);
+                    for (int i = 0; i < hits; i++)
+                    {
+                        var item = sim.Grid[found[i]];
+                        Strike(sim, item.Entity, damage, def.Id);
+                        ref Position at = ref sim.World.Get<Position>(item.Entity);
+                        Vector2 away = at.Value - p.Position;
+                        if (away != Vector2.Zero && sim.World.Get<Enemy>(item.Entity).Miniboss == false)
+                            at.Value = sim.Map.Move(at.Value, Vector2.Normalize(away) * c.NovaPush * (1 + sim.Stats["knockback"]), 4);
+                    }
+                    break;
+                }
+                case "trail":
+                {
+                    // Only a moving monster leaves a trail.
+                    if (p.WalkTime <= 0 && p.RollTime <= 0) continue;
+                    for (int k = 0; k < count; k++)
+                    {
+                        Vector2 side = new(-p.Facing.Y, p.Facing.X);
+                        sim.Zones.Add(new Zone { Kind = ZoneKind.Trail, Position = p.Position + side * (k * 12 * (k % 2 == 0 ? 1 : -1)),
+                            Radius = def.Range * area, Life = def.Seconds * (1 + sim.Stats["duration"]), Damage = damage });
+                    }
+                    break;
+                }
+                case "rain":
+                {
+                    if (sim.Grid.Nearest(p.Position, def.Range, default) < 0) continue;
+                    int near = sim.Grid.Query(p.Position, def.Range, found);
+                    for (int k = 0; k < count; k++)
+                    {
+                        Vector2 at = near > 0 ? sim.Grid[found[sim.Rng.Range(0, near)]].Position : p.Position;
+                        at += new Vector2(sim.Rng.Range(-12f, 12f), sim.Rng.Range(-12f, 12f));
+                        sim.Zones.Add(new Zone { Kind = ZoneKind.Rain, Position = at, Radius = c.RainRadius * area,
+                            Life = def.Seconds + k * 0.08f, Damage = damage });
+                    }
+                    break;
+                }
+                case "vortex" or "mines":
+                {
+                    bool mine = def.Behavior == "mines";
+                    int nearest = sim.Grid.Nearest(p.Position, mine ? 400 : c.ZoneAimRange, default);
+                    if (!mine && nearest < 0) continue;
+                    for (int k = 0; k < count; k++)
+                    {
+                        Vector2 at = mine ? p.Position : sim.Grid[nearest].Position;
+                        if (k > 0) at += new Vector2(sim.Rng.Range(-30f, 30f), sim.Rng.Range(-30f, 30f));
+                        sim.Zones.Add(new Zone { Kind = mine ? ZoneKind.Mine : ZoneKind.Vortex, Position = at, Radius = def.Range * area,
+                            Life = def.Seconds * (1 + sim.Stats["duration"]), Damage = damage, Pull = mine ? 0 : def.Speed });
+                    }
+                    break;
+                }
+                case "virus":
+                {
+                    int near = sim.Grid.Query(p.Position, def.Range, found), infected = 0;
+                    for (int i = 0; i < near && infected < count; i++)
+                    {
+                        var item = sim.Grid[found[i]];
+                        ref Enemy e = ref sim.World.Get<Enemy>(item.Entity);
+                        if (e.Poison > 0) continue;
+                        e.Poison = def.Seconds * (1 + sim.Stats["duration"]);
+                        e.PoisonDamage = damage;
+                        e.PoisonSpread = def.Speed * area;
+                        sim.Effect(EffectKind.Bolt, p.Position, item.Position, 1, 0.12f);
+                        infected++;
+                    }
+                    if (infected == 0) continue;
+                    break;
+                }
+                case "drone":
+                {
+                    int nearest = sim.Grid.Nearest(p.Position, def.Range, default);
+                    if (nearest < 0) continue;
+                    for (int k = 0; k < count; k++)
+                    {
+                        Vector2 from = DronePosition(sim, k, count);
+                        Vector2 aim = Vector2.Normalize(sim.Grid[nearest].Position - from + new Vector2(0.01f, 0));
+                        Spawning.Projectile(sim, from, aim * def.Speed * (1 + sim.Stats["projSpeed"]),
+                            new Projectile { Kind = ProjectileKind.Bolt, Damage = damage, Life = def.Seconds, Source = slot.Def });
+                    }
+                    break;
+                }
+                case "compress":
+                {
+                    // Takes the toughest in reach and crushes a share of their maximum health.
+                    int near = sim.Grid.Query(p.Position, def.Range * area, found);
+                    if (near == 0) continue;
+                    Span<bool> used = stackalloc bool[96];
+                    for (int k = 0; k < count; k++)
+                    {
+                        int best = -1;
+                        float most = 0;
+                        for (int i = 0; i < near; i++)
+                        {
+                            float hp = sim.World.Get<Enemy>(sim.Grid[found[i]].Entity).Hp;
+                            if (!used[i] && hp > most) (best, most) = (i, hp);
+                        }
+                        if (best < 0) break;
+                        used[best] = true;
+                        var item = sim.Grid[found[best]];
+                        Enemy e = sim.World.Get<Enemy>(item.Entity);
+                        bool big = e.Miniboss || sim.Content.Enemies[e.Type].Behavior == "boss";
+                        sim.Effect(EffectKind.Warning, item.Position, item.Position, item.Radius + 5, 0.25f);
+                        Strike(sim, item.Entity, damage + e.MaxHp * def.Speed * (big ? c.CompressBossFactor : 1), def.Id);
                     }
                     break;
                 }
@@ -142,20 +269,64 @@ public static class WeaponSystem
             Zone zone = sim.Zones[i];
             zone.Life -= Simulation.StepSeconds;
             zone.Tick -= Simulation.StepSeconds;
-            if (zone.Tick <= 0)
+            string source = SourceOf(zone.Kind);
+            bool remove = zone.Life <= 0;
+            if (zone.Pull > 0)
             {
-                zone.Tick = c.ZoneTick;
-                int hits = sim.Grid.Query(zone.Position, zone.Radius, found);
-                for (int k = 0; k < hits; k++) Strike(sim, sim.Grid[found[k]].Entity, zone.Damage);
+                int caught = sim.Grid.Query(zone.Position, zone.Radius * 1.6f, found);
+                for (int k = 0; k < caught; k++)
+                {
+                    var item = sim.Grid[found[k]];
+                    Vector2 to = zone.Position - item.Position;
+                    if (to.Length() < 4 || sim.World.Get<Enemy>(item.Entity).Miniboss) continue;
+                    ref Position at = ref sim.World.Get<Position>(item.Entity);
+                    at.Value = sim.Map.Move(at.Value, Vector2.Normalize(to) * zone.Pull * Simulation.StepSeconds, 4);
+                }
             }
-            if (zone.Life <= 0) sim.Zones.RemoveAt(i);
+            switch (zone.Kind)
+            {
+                case ZoneKind.Glitch or ZoneKind.Trail or ZoneKind.Vortex:
+                    if (zone.Tick <= 0)
+                    {
+                        zone.Tick = c.ZoneTick;
+                        int hits = sim.Grid.Query(zone.Position, zone.Radius, found);
+                        for (int k = 0; k < hits; k++) Strike(sim, sim.Grid[found[k]].Entity, zone.Damage, source);
+                    }
+                    break;
+                case ZoneKind.Mine:
+                    if (sim.Grid.Query(zone.Position, c.MineTrigger, found) > 0) { Burst(sim, zone, source, found); remove = true; }
+                    break;
+                default: // rain, meteor and the end of a singularity land once, when their time runs out
+                    if (remove) Burst(sim, zone, source, found);
+                    break;
+            }
+            if (remove) sim.Zones.RemoveAt(i);
             else sim.Zones[i] = zone;
         }
     }
 
-    public static void Strike(Simulation sim, Arch.Core.Entity target, float damage, bool slow = false)
+    private static void Burst(Simulation sim, in Zone zone, string source, Span<int> found)
     {
-        sim.Hits.Add(new Hit(target, damage, sim.Stats["freeze"] > 0 && sim.Rng.NextFloat() < sim.Stats["freeze"], slow));
+        sim.Effect(EffectKind.Blast, zone.Position, zone.Position, zone.Radius, 0.25f);
+        int hits = sim.Grid.Query(zone.Position, zone.Radius, found);
+        for (int k = 0; k < hits; k++) Strike(sim, sim.Grid[found[k]].Entity, zone.Damage, source);
+    }
+
+    private static string SourceOf(ZoneKind kind) => kind switch
+    {
+        ZoneKind.Glitch => "glitch_zone", ZoneKind.Trail => "trail", ZoneKind.Vortex => "cache_hole",
+        ZoneKind.Mine => "mines", ZoneKind.Rain => "rain", _ => "ult",
+    };
+
+    public static Vector2 DronePosition(Simulation sim, int index, int count)
+    {
+        float a = sim.Time * 1.4f + index * MathF.Tau / Math.Max(1, count);
+        return sim.Player.Position + new Vector2(MathF.Cos(a) * 20, MathF.Sin(a) * 12 - 10);
+    }
+
+    public static void Strike(Simulation sim, Arch.Core.Entity target, float damage, string source, bool slow = false)
+    {
+        sim.Hits.Add(new Hit(target, damage, sim.Stats["freeze"] > 0 && sim.Rng.NextFloat() < sim.Stats["freeze"], slow, source));
         // Cabo Desencapado: a spark that jumps to one neighbour.
         if (sim.Stats["shock"] <= 0 || sim.Rng.NextFloat() >= sim.Stats["shock"] || !sim.World.IsAlive(target)) return;
         Vector2 from = sim.World.Get<Position>(target).Value;
@@ -166,7 +337,7 @@ public static class WeaponSystem
             var other = sim.Grid[near[i]];
             if (other.Entity == target) continue;
             sim.Effect(EffectKind.Bolt, from, other.Position, 1, 0.12f);
-            sim.Hits.Add(new Hit(other.Entity, damage * sim.Combat.SparkDamage, false, false));
+            sim.Hits.Add(new Hit(other.Entity, damage * sim.Combat.SparkDamage, false, false, source));
             return;
         }
     }

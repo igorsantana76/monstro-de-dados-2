@@ -10,7 +10,7 @@ public static class PlayerSystem
         Balance balance = sim.Balance;
         const float dt = Simulation.StepSeconds;
         p.Previous = p.Position;
-        p.DashCooldown = MathF.Max(0, p.DashCooldown - dt);
+        p.RollCooldown = MathF.Max(0, p.RollCooldown - dt);
         p.Invulnerable = MathF.Max(0, p.Invulnerable - dt);
         p.Turbo = MathF.Max(0, p.Turbo - dt);
         p.Flash = MathF.Max(0, p.Flash - dt);
@@ -28,21 +28,34 @@ public static class PlayerSystem
         if (move.X != 0) p.FacingLeft = move.X < 0;
         p.WalkTime = move == Vector2.Zero ? 0 : p.WalkTime + dt * move.Length();
 
-        if (input.Dash && p.DashCooldown <= 0)
+        WorldConfig world = sim.World_;
+        if (input.Roll && p.RollCooldown <= 0 && p.RollTime <= 0)
         {
-            p.DashTime = balance.DashSeconds;
-            p.DashCooldown = balance.DashCooldown;
-            p.DashDirection = p.Facing;
-            p.Invulnerable = MathF.Max(p.Invulnerable, balance.DashSeconds + balance.DashSafetySeconds);
+            p.RollTime = balance.RollSeconds;
+            p.RollCooldown = balance.RollCooldown;
+            p.RollFrom = p.Position;
+            p.RollTo = RollTarget(sim.Map, p.Position, p.Facing, balance);
+            p.Invulnerable = MathF.Max(p.Invulnerable, balance.RollSafetySeconds);
         }
 
+        (int tx, int ty) = Map.TileOf(p.Position);
+        Tile under = sim.Map[tx, ty];
         Vector2 velocity = move * balance.PlayerSpeed * sim.Stats.MoveSpeed * (p.Turbo > 0 ? sim.Drops.TurboSpeed : 1);
-        if (p.DashTime > 0)
+        if (under == Tile.Sand) velocity *= world.SandSpeed;
+        if (p.RollTime > 0)
         {
-            p.DashTime -= dt;
-            velocity = p.DashDirection * balance.DashSpeed;
+            // A roll ignores walls on the way: where it ends was checked when it started.
+            p.RollTime -= dt;
+            p.Position = Vector2.Lerp(p.RollFrom, p.RollTo, 1 - MathF.Max(0, p.RollTime) / balance.RollSeconds);
+            p.Slide = Vector2.Zero;
         }
-        p.Position = sim.Map.Move(p.Position, velocity * dt, balance.PlayerRadius);
+        else
+        {
+            // On ice the monster keeps sliding and turns slowly.
+            p.Slide = under == Tile.Ice ? Vector2.Lerp(p.Slide, velocity, MathF.Min(1, world.IceGrip * dt)) : velocity;
+            Vector2 push = under == Tile.Fan ? Map.FanDirection(tx, ty) * world.FanPush : Vector2.Zero;
+            p.Position = sim.Map.Move(p.Position, (p.Slide + push) * dt, balance.PlayerRadius);
+        }
         if (sim.ArenaLeft > 0)
         {
             Vector2 out_ = p.Position - sim.ArenaCenter;
@@ -50,6 +63,34 @@ public static class PlayerSystem
         }
 
         (int x, int y) = Map.TileOf(p.Position);
-        if (sim.Map[x, y] == Tile.Shock) DamageSystem.HurtPlayer(sim, sim.Combat.ShockTileDamage);
+        if (sim.Map[x, y] == Tile.Shock && p.RollTime <= 0) DamageSystem.HurtPlayer(sim, sim.Combat.ShockTileDamage);
+    }
+
+    /// <summary>
+    /// Where a roll lands: the furthest free spot along the way, going through any wall no thicker than the limit.
+    /// </summary>
+    public static Vector2 RollTarget(Map map, Vector2 from, Vector2 direction, Balance balance)
+    {
+        const float step = 1;
+        float radius = balance.PlayerRadius, wall = 0;
+        Vector2 landing = from;
+        // Past the full distance the roll goes on only to get out of a wall it is inside.
+        for (float d = step; d <= balance.RollDistance + balance.RollWallPixels + radius * 2; d += step)
+        {
+            Vector2 at = from + direction * d;
+            if (map.Solid(at))
+            {
+                if ((wall += step) > balance.RollWallPixels) break;
+                continue;
+            }
+            wall = 0;
+            if (map.Blocked(at, radius)) continue;
+            bool past = d > balance.RollDistance;
+            bool stuck = Vector2.Distance(landing, from) < balance.RollDistance - radius * 2 - 1;
+            if (past && !stuck) break;
+            landing = at;
+            if (past) break;
+        }
+        return landing;
     }
 }

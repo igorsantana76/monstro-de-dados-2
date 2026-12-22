@@ -6,12 +6,18 @@ namespace Game.Core.Systems;
 public static class StructureSystem
 {
     public static float ReachOf(WorldConfig world, StructureKind kind) =>
-        kind == StructureKind.Upload ? world.UploadReach : kind == StructureKind.Cache ? world.CacheReach : world.TowerReach;
+        kind switch
+        {
+            StructureKind.Upload => world.UploadReach,
+            StructureKind.Cache or StructureKind.Backup => world.CacheReach,
+            StructureKind.Guardian => world.GuardianRange,
+            _ => world.TowerReach,
+        };
 
     public static float ChargeSeconds(WorldConfig world, StructureKind kind) => kind switch
     {
         StructureKind.Upload => world.UploadSeconds,
-        StructureKind.Cache => 0,
+        StructureKind.Cache or StructureKind.Backup or StructureKind.Guardian => 0,
         _ => world.UseSeconds,
     };
 
@@ -21,6 +27,7 @@ public static class StructureSystem
         foreach (Structure s in sim.Map.Structures)
         {
             if (s.Used) continue;
+            if (s.Kind == StructureKind.Guardian && Vector2.Distance(s.Position, sim.Player.Position) <= sim.World_.GuardianRange) { Use(sim, s); continue; }
             if (Vector2.Distance(s.Position, sim.Player.Position) > ReachOf(sim.World_, s.Kind))
             {
                 s.Declined = false;
@@ -29,7 +36,8 @@ public static class StructureSystem
             }
             if (s.Declined || sim.Decision is not null) continue;
             s.Charge += dt;
-            if (s.Charge < ChargeSeconds(sim.World_, s.Kind)) continue;
+            float need = s.Kind == StructureKind.Node ? sim.Area.ObjectiveSeconds : ChargeSeconds(sim.World_, s.Kind);
+            if (s.Charge < need) continue;
             s.Charge = 0;
             Use(sim, s);
         }
@@ -39,6 +47,33 @@ public static class StructureSystem
     {
         switch (s.Kind)
         {
+            case StructureKind.Node:
+                s.Used = true;
+                sim.ObjectiveDone++;
+                sim.Messages.Add(sim.ObjectiveMet ? "objectiveDone" : "node");
+                break;
+            case StructureKind.Backup:
+                s.Used = true;
+                sim.ObjectiveDone++;
+                sim.Messages.Add(sim.ObjectiveMet ? "objectiveDone" : "backup");
+                for (int i = 0; i < sim.World_.GuardsPerBackup; i++)
+                {
+                    Enemy guard = Spawning.Make(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), elite: true);
+                    float a = i * MathF.Tau / sim.World_.GuardsPerBackup;
+                    Vector2 at = s.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * 60;
+                    Spawning.At(sim, sim.Map.Solid(at) ? s.Position : at, guard);
+                }
+                break;
+            case StructureKind.Guardian:
+            {
+                s.Used = true;
+                Enemy guardian = Spawning.Make(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true);
+                guardian.Hp = guardian.MaxHp = guardian.MaxHp / sim.Balance.MinibossHp * sim.World_.GuardianHp;
+                guardian.Guardian = true;
+                Spawning.At(sim, s.Position, guardian);
+                sim.Messages.Add("guardian");
+                break;
+            }
             case StructureKind.Cache: // temporary files: break on touch
                 s.Used = true;
                 Drops drops = sim.Drops;

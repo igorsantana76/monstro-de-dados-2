@@ -16,7 +16,7 @@ public static class GridSystem
             for (int i = 0; i < chunk.Count; i++)
             {
                 // Enemies still rising out of the floor cannot be hit or hurt anyone.
-                if (enemies[i].State == EnemySystem.Rising) continue;
+                if (enemies[i].State is EnemySystem.Rising or EnemySystem.Down) continue;
                 sim.Grid.Add(chunk.Entity(i), positions[i].Value, enemies[i].Radius);
             }
         }

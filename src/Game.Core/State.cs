@@ -12,12 +12,14 @@ public sealed class PowerSlot
 
 public sealed class PlayerState
 {
-    public Vector2 Position, Previous, Facing = Vector2.UnitX, DashDirection;
-    public float Hp, WalkTime, DashTime, DashCooldown, Invulnerable, Turbo, Flash;
+    public Vector2 Position, Previous, Facing = Vector2.UnitX, RollFrom, RollTo;
+    public float Hp, WalkTime, RollTime, RollCooldown, UltCooldown, UltTime, UltTick, TrailStep, Invulnerable, Turbo, Flash;
     public bool FacingLeft;
     public int Level = 1, Xp, Bits, Kills, ZipsOpened;
     public int Stage;          // 0, then 1 and 2 after evolving
     public int First, Second;  // indexes of the chosen branches
+    public int UltRank;
+    public Vector2 Slide, UltAt;
     public readonly List<PowerSlot> Powers = [];
     public readonly Dictionary<ProtocolDef, int> Protocols = [];
     public readonly List<ModuleDef> Modules = [];
@@ -25,7 +27,7 @@ public sealed class PlayerState
 }
 
 /// <summary>Short-lived visuals. The simulation records them; only the renderer reads them.</summary>
-public enum EffectKind : byte { Arc, Bolt, Beam, Blast, Number, Crit, Warning }
+public enum EffectKind : byte { Arc, Bolt, Beam, Blast, Number, Crit, Warning, Spark }
 
 public struct Effect
 {
@@ -35,17 +37,20 @@ public struct Effect
     public int Value;
 }
 
-/// <summary>A ground area: a glitch zone of the player, or a delayed strike of the boss.</summary>
+public enum ZoneKind : byte { Glitch, Trail, Vortex, Mine, Rain, Meteor, Singularity }
+
+/// <summary>A ground area: something the player left behind, or a delayed strike of a boss.</summary>
 public struct Zone
 {
     public Vector2 Position;
-    public float Radius, Life, Tick, Damage;
+    public float Radius, Life, Tick, Damage, Pull;
+    public ZoneKind Kind;
 }
 
-public readonly record struct Hit(Entity Target, float Damage, bool Freeze, bool Slow);
+public readonly record struct Hit(Entity Target, float Damage, bool Freeze, bool Slow, string Source = "");
 
 public enum CardKind : byte { NewPower, PowerUp, Protocol, Heal, Bits, Evolve, Stat, Module, Mine, OpenZip, CallBoss, Leave,
-    NextSector, LeaveWin, Stay, Pirate, Quarantine, Copy, Buy }
+    LeaveWin, Stay, Pirate, Quarantine, Copy, Buy }
 
 public sealed record Card(CardKind Kind, string Title, string Text, int Rarity = -1, string Id = "", float Value = 0);
 

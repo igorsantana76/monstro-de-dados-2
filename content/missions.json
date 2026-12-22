@@ -4,57 +4,85 @@
   {
     "id": "kills500", // identificador usado pelo código; não mude
     "name": "Faxina: 500 abates no total", // nome mostrado no jogo
-    "type": "kills", // tipo: kills (abates totais), level (nível numa partida), win (vencer no Nível de Acesso) ou winMonster
-    "target": 500, // meta: quantidade, nível, Nível de Acesso ou posição do monstro (0, 1, 2)
+    "type": "kills", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 500, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 40 // Chips pagos
+  },
+  {
+    "id": "kills1500", // identificador usado pelo código; não mude
+    "name": "Vassoura: 1500 abates (libera Glub)", // nome mostrado no jogo
+    "type": "kills", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 1500, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
+    "reward": 60 // Chips pagos
   },
   {
     "id": "kills5000", // identificador usado pelo código; não mude
     "name": "Antivírus: 5000 abates no total", // nome mostrado no jogo
-    "type": "kills", // tipo: kills (abates totais), level (nível numa partida), win (vencer no Nível de Acesso) ou winMonster
-    "target": 5000, // meta: quantidade, nível, Nível de Acesso ou posição do monstro (0, 1, 2)
+    "type": "kills", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 5000, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 150 // Chips pagos
   },
   {
     "id": "level25", // identificador usado pelo código; não mude
     "name": "Chegar ao nível 25", // nome mostrado no jogo
-    "type": "level", // tipo: kills (abates totais), level (nível numa partida), win (vencer no Nível de Acesso) ou winMonster
-    "target": 25, // meta: quantidade, nível, Nível de Acesso ou posição do monstro (0, 1, 2)
+    "type": "level", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 25, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 50 // Chips pagos
   },
   {
     "id": "win1", // identificador usado pelo código; não mude
-    "name": "Limpar a Floresta", // nome mostrado no jogo
-    "type": "win", // tipo: kills (abates totais), level (nível numa partida), win (vencer no Nível de Acesso) ou winMonster
-    "target": 1, // meta: quantidade, nível, Nível de Acesso ou posição do monstro (0, 1, 2)
+    "name": "Vencer um mapa (libera Zunzo)", // nome mostrado no jogo
+    "type": "win", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 1, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 100 // Chips pagos
+  },
+  {
+    "id": "win2", // identificador usado pelo código; não mude
+    "name": "Vencer um Desafio", // nome mostrado no jogo
+    "type": "win", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 2, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
+    "reward": 150 // Chips pagos
+  },
+  {
+    "id": "win3", // identificador usado pelo código; não mude
+    "name": "Vencer um Hardcore", // nome mostrado no jogo
+    "type": "win", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 3, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
+    "reward": 400 // Chips pagos
   },
   {
     "id": "win_brasito", // identificador usado pelo código; não mude
     "name": "Vencer com Brasito", // nome mostrado no jogo
-    "type": "winMonster", // tipo: kills (abates totais), level (nível numa partida), win (vencer no Nível de Acesso) ou winMonster
-    "target": 0, // meta: quantidade, nível, Nível de Acesso ou posição do monstro (0, 1, 2)
+    "type": "winMonster", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 0, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 60 // Chips pagos
   },
   {
     "id": "win_voltik", // identificador usado pelo código; não mude
     "name": "Vencer com Voltik", // nome mostrado no jogo
-    "type": "winMonster", // tipo: kills (abates totais), level (nível numa partida), win (vencer no Nível de Acesso) ou winMonster
-    "target": 1, // meta: quantidade, nível, Nível de Acesso ou posição do monstro (0, 1, 2)
+    "type": "winMonster", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 1, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 60 // Chips pagos
   },
   {
     "id": "win_nevi", // identificador usado pelo código; não mude
     "name": "Vencer com Nevi", // nome mostrado no jogo
-    "type": "winMonster", // tipo: kills (abates totais), level (nível numa partida), win (vencer no Nível de Acesso) ou winMonster
-    "target": 2, // meta: quantidade, nível, Nível de Acesso ou posição do monstro (0, 1, 2)
+    "type": "winMonster", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 2, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 60 // Chips pagos
   },
   {
-    "id": "win3", // identificador usado pelo código; não mude
-    "name": "Vencer no Nível de Acesso 3", // nome mostrado no jogo
-    "type": "win", // tipo: kills (abates totais), level (nível numa partida), win (vencer no Nível de Acesso) ou winMonster
-    "target": 3, // meta: quantidade, nível, Nível de Acesso ou posição do monstro (0, 1, 2)
+    "id": "map2", // identificador usado pelo código; não mude
+    "name": "Vencer o Desafio do Deserto", // nome mostrado no jogo
+    "type": "winMap", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 2, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
+    "reward": 200 // Chips pagos
+  },
+  {
+    "id": "map3", // identificador usado pelo código; não mude
+    "name": "Vencer o Desafio do Núcleo", // nome mostrado no jogo
+    "type": "winMap", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 3, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 300 // Chips pagos
   }
 ]
