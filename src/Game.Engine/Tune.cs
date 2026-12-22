@@ -161,20 +161,20 @@ public sealed partial class GameApp
         return _content.Enemies.FirstOrDefault(e => e.Id == group)?.Name ?? group;
     }
 
-    /// <summary>Lays items of different heights into pages and returns the ones on the current page.</summary>
-    private List<(T Item, int Y)> Paged<T>(IReadOnlyList<T> items, Func<T, int> height, int top, int bottom)
+    /// <summary>Lays items of different heights into columns and pages, and returns the ones on the current page.</summary>
+    private List<(T Item, int X, int Y)> Paged<T>(IReadOnlyList<T> items, Func<T, int> height, int top, int bottom)
     {
-        var pages = new List<List<(T, int)>> { new() };
-        int y = top;
+        var pages = new List<List<(T, int, int)>> { new() };
+        int y = top, column = 0;
         foreach (T item in items)
         {
             int size = height(item);
-            if (y + size > bottom - 24 && pages[^1].Count > 0)
+            if (y + size > bottom - 24 && y > top)
             {
-                pages.Add([]);
                 y = top;
+                if (++column == Columns) { pages.Add([]); column = 0; }
             }
-            pages[^1].Add((item, y));
+            pages[^1].Add((item, ColumnX(column), y));
             y += size + 3;
         }
         _page = Math.Clamp(_page, 0, pages.Count - 1);
@@ -190,11 +190,11 @@ public sealed partial class GameApp
 
     private void DrawFileList(int top, int bottom)
     {
-        int half = (_view.Width - 12) / 2, i = 0;
+        int across = _view.Wide ? 4 : 2, each = (_view.Width - 4 * (across + 1)) / across, half = (_view.Width - 12) / 2, i = 0;
         foreach (string file in Core.Content.Files)
         {
-            int x = 4 + (i % 2) * (half + 4), y = top + (i / 2) * 22;
-            if (_ui.Button(x, y, half, 21, _content.Text("file_" + FileName(file))))
+            int x = 4 + i % across * (each + 4), y = top + i / across * 22;
+            if (_ui.Button(x, y, each, 21, _content.Text("file_" + FileName(file))))
             {
                 Play("tap");
                 _tuneFile = file;
@@ -203,21 +203,25 @@ public sealed partial class GameApp
             }
             i++;
         }
-        int below = top + (i + 1) / 2 * 22 + 2;
+        int below = top + (i + across - 1) / across * 22 + 2;
         if (_platform.ContentDirectory is not null)
         {
-            foreach (string line in GameFont.Wrap(_content.Text("writesFiles"), _view.Width - 8))
+            if (!_view.Wide) foreach (string line in GameFont.Wrap(_content.Text("writesFiles"), _view.Width - 8))
             {
                 _font.Draw(line, 4, below, Ui.Soft);
                 below += 10;
             }
             return;
         }
-        _font.Center($"{_content.Text("changed")} {_files.ChangeCount}", _view.Width / 2, below, _files.ChangeCount > 0 ? Ui.Gold : Ui.Soft);
-        if (_files.ChangeCount == 0 || below + 34 > bottom) return;
-        if (_platform.HasText && _ui.Button(4, below + 12, half, 22, _content.Text("export")))
+        // A wide window has room for these only between the two buttons of the bottom row.
+        bool low = _view.Wide;
+        if (low) (below, half) = (bottom - 8, (_view.Width - 144) / 2);
+        int start = low ? 60 : 4;
+        if (!low || _files.ChangeCount == 0) _font.Center($"{_content.Text("changed")} {_files.ChangeCount}", _view.Width / 2, low ? bottom + 9 : below, _files.ChangeCount > 0 ? Ui.Gold : Ui.Soft);
+        if (_files.ChangeCount == 0 || !low && below + 34 > bottom) return;
+        if (_platform.HasText && _ui.Button(start, below + 12, half, 22, _content.Text("export")))
             _platform.Show(_content.Text("exportHint"), _files.Export());
-        if (_ui.Button(8 + half, below + 12, half, 22, _content.Text(_confirmUndo ? "resetConfirm" : "undoAll"), _confirmUndo ? Color.Red : null))
+        if (_ui.Button(start + 4 + half, below + 12, half, 22, _content.Text(_confirmUndo ? "resetConfirm" : "undoAll"), _confirmUndo ? Color.Red : null))
         {
             if (!_confirmUndo) { _confirmUndo = true; return; }
             _confirmUndo = false;
@@ -231,10 +235,10 @@ public sealed partial class GameApp
     private void DrawGroupList(int top, int bottom)
     {
         var groups = Entries().Select(s => s.Group).Where(g => g != "").Distinct().ToList();
-        foreach ((string group, int y) in Paged(groups, _ => 22, top, bottom))
+        foreach ((string group, int x, int y) in Paged(groups, _ => 22, top, bottom))
         {
             bool changed = Entries().Any(s => s.Group == group && _files.Changed(_tuneFile!, s.Path));
-            if (_ui.Button(8, y, _view.Width - 16, 22, GroupName(group), changed ? Ui.Gold : null))
+            if (_ui.Button(x, y, ColumnWidth, 22, GroupName(group), changed ? Ui.Gold : null))
             {
                 Play("tap");
                 _tuneGroup = group;
@@ -271,7 +275,7 @@ public sealed partial class GameApp
 
     private Row Layout(Setting s)
     {
-        int width = _view.Width - 16;
+        int width = ColumnWidth - 8;
         string[]? choices = Choices(s);
         var comment = GameFont.Wrap(s.Comment.Replace('—', '-'), width);
         // A free text is shown whole above its edit button.
@@ -284,43 +288,43 @@ public sealed partial class GameApp
         var rows = Entries()
             .Where(s => (_tuneGroup is null || s.Group == _tuneGroup) && s.Key is not ("id" or "sprite") && !(_tuneFile == "upload.json" && s.Key == "stat"))
             .Select(Layout).ToList();
-        foreach ((Row row, int y) in Paged(rows, r => r.Height, top, bottom))
+        foreach ((Row row, int left, int y) in Paged(rows, r => r.Height, top, bottom))
         {
             Setting s = row.Setting;
             string file = _tuneFile!;
             bool changed = _files.Changed(file, s.Path);
-            int w = _view.Width;
-            Ui.Box(4, y, w - 8, row.Height, Ui.Panel, changed ? Ui.Gold : Ui.Border);
-            string label = s.Key.Length * GameFont.Advance > w - (changed ? 70 : 16) ? s.Key[(s.Key.LastIndexOf('.') + 1)..] : s.Key;
-            _font.Draw(label, 8, y + 4, Ui.Bright);
-            if (changed && _ui.Button(w - 62, y + 2, 56, 14, _content.Text("undo"), Ui.Gold))
+            int w = ColumnWidth, right = left + w;
+            Ui.Box(left, y, w, row.Height, Ui.Panel, changed ? Ui.Gold : Ui.Border);
+            string label = s.Key.Length * GameFont.Advance > w - (changed ? 62 : 8) ? s.Key[(s.Key.LastIndexOf('.') + 1)..] : s.Key;
+            _font.Draw(label, left + 4, y + 4, Ui.Bright);
+            if (changed && _ui.Button(right - 58, y + 2, 56, 14, _content.Text("undo"), Ui.Gold))
             {
                 ApplyContent(_files.Reset(file, s.Path));
                 _platform.Changes?.Save(_files.Export());
                 return;
             }
             int line = y + 15;
-            foreach (string t in row.Comment) { _font.Draw(t, 8, line, Ui.Soft); line += 10; }
-            foreach (string t in row.Text) { _font.Draw(t, 8, line, Color.White); line += 10; }
+            foreach (string t in row.Comment) { _font.Draw(t, left + 4, line, Ui.Soft); line += 10; }
+            foreach (string t in row.Text) { _font.Draw(t, left + 4, line, Color.White); line += 10; }
             int at = line + 2;
             if (row.Choices is { } choices)
             {
                 int index = Array.IndexOf(choices, s.Value);
                 string shown = s.Value == "null" ? "-" : Settings.Unquote(s.Value);
-                _font.Center(shown, w / 2, at + 5, Color.White);
-                if (_ui.Button(8, at, 30, 20, "<")) { Change(file, s.Path, choices[(index + choices.Length - 1) % choices.Length]); return; }
-                if (_ui.Button(w - 38, at, 30, 20, ">")) { Change(file, s.Path, choices[(index + 1) % choices.Length]); return; }
+                _font.Center(shown, left + w / 2, at + 5, Color.White);
+                if (_ui.Button(left + 4, at, 30, 20, "<")) { Change(file, s.Path, choices[(index + choices.Length - 1) % choices.Length]); return; }
+                if (_ui.Button(right - 34, at, 30, 20, ">")) { Change(file, s.Path, choices[(index + 1) % choices.Length]); return; }
             }
             else if (s.Kind == SettingKind.Number)
             {
                 double value = double.Parse(s.Value, CultureInfo.InvariantCulture);
                 int side = 28;
-                if (_ui.Button(7, at, side, 20, "/2")) { Nudge(file, s, value / 2, -1); return; }
-                if (_ui.Button(8 + side, at, side, 20, "-")) { Nudge(file, s, value - Step(value), -1); return; }
-                if (_ui.Button(w - 8 - 2 * side, at, side, 20, "+")) { Nudge(file, s, value + Step(value), 1); return; }
-                if (_ui.Button(w - 7 - side, at, side, 20, "x2")) { Nudge(file, s, value == 0 ? 1 : value * 2, 1); return; }
-                int middle = 10 + 2 * side;
-                if (_ui.Button(middle, at, w - 2 * middle, 20, s.Value) && _platform.HasText)
+                if (_ui.Button(left + 3, at, side, 20, "/2")) { Nudge(file, s, value / 2, -1); return; }
+                if (_ui.Button(left + 4 + side, at, side, 20, "-")) { Nudge(file, s, value - Step(value), -1); return; }
+                if (_ui.Button(right - 4 - 2 * side, at, side, 20, "+")) { Nudge(file, s, value + Step(value), 1); return; }
+                if (_ui.Button(right - 3 - side, at, side, 20, "x2")) { Nudge(file, s, value == 0 ? 1 : value * 2, 1); return; }
+                int middle = 6 + 2 * side;
+                if (_ui.Button(left + middle, at, w - 2 * middle, 20, s.Value) && _platform.HasText)
                     _platform.Ask(s.Key, s.Value, typed =>
                     {
                         if (double.TryParse(typed.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double n) && double.IsFinite(n))
@@ -329,10 +333,10 @@ public sealed partial class GameApp
             }
             else if (_platform.HasText)
             {
-                if (_ui.Button(8, at, w - 16, 20, _content.Text("edit")))
+                if (_ui.Button(left + 4, at, w - 8, 20, _content.Text("edit")))
                     _platform.Ask(s.Key, Settings.Unquote(s.Value), typed => Change(file, s.Path, Settings.Quote(typed)));
             }
-            else _font.Draw(_content.Text("editInFile"), 8, at + 5, Ui.Soft);
+            else _font.Draw(_content.Text("editInFile"), left + 4, at + 5, Ui.Soft);
         }
     }
 
@@ -364,15 +368,15 @@ public sealed partial class GameApp
     {
         if (_sim is not { } sim) { _scene = Scene.Title; return; }
         DrawWorld(sim, 1);
-        int half = (_view.Width - 24) / 2, top = Math.Max(30, _view.Height - 250);
+        int across = _view.Wide ? 3 : 2, each = (_view.Width - 20 - 4 * (across - 1)) / across, top = Math.Max(30, _view.Height - (_view.Wide ? 150 : 250));
         Ui.Box(4, top - 22, _view.Width - 8, _view.Height - top + 18, Ui.Panel, Ui.Gold);
         _font.Center(_content.Text("tools"), _view.Width / 2, top - 16, Ui.Gold);
         int i = 0;
         bool Tool(string label, bool on = false)
         {
-            int x = 10 + (i % 2) * (half + 4), y = top + (i / 2) * 28;
+            int x = 10 + i % across * (each + 4), y = top + i / across * 28;
             i++;
-            return _ui.Button(x, y, half, 25, label, on ? Ui.Gold : null);
+            return _ui.Button(x, y, each, 25, label, on ? Ui.Gold : null);
         }
         void Back() { _scene = Scene.Play; _clock.Reset(); }
 

@@ -63,9 +63,10 @@ public sealed class InputReader
         var finger = new Finger { Origin = at, Last = at, DownAt = now };
         _fingers[id] = finger;
         if (Gamepad is not { } pad) return;
+        bool wide = _viewport.Wide;
         if (Vector2.Distance(at, pad.Roll) <= pad.ButtonRadius + 4) { _roll = true; finger.Button = true; }
         else if (Vector2.Distance(at, pad.Ult) <= pad.ButtonRadius + 4) { _ult = true; finger.Button = true; }
-        else if (!StickActive && (pad.Floating ? at.Y > 70 : Vector2.Distance(at, pad.Stick) <= StickCatch))
+        else if (!StickActive && (pad.Floating ? at.Y > (wide ? 54 : 70) : Vector2.Distance(at, pad.Stick) <= StickCatch))
         {
             finger.Stick = StickActive = true;
             StickOrigin = pad.Floating ? at : pad.Stick;

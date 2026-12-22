@@ -24,7 +24,8 @@ public sealed partial class GameApp
     private GamepadLayout Layout()
     {
         int w = _view.Width, h = _view.Height;
-        return new GamepadLayout(new(34, h - 38), new(w - 22, h - 30), new(w - 48, h - 64), 17, !_profile.FixedStick);
+        int edge = _view.Wide ? 12 : 0; // on its side, the thumbs come from the edges
+        return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), new(w - 22 - edge, h - 30), new(w - 48 - edge, h - 64), 17, !_profile.FixedStick);
     }
 
     private void DrawGamepad(Simulation sim)
@@ -83,7 +84,8 @@ public sealed partial class GameApp
             if (!sim.World.IsAlive(entity)) continue;
             ref Enemy boss = ref sim.World.Get<Enemy>(entity);
             _font.Center(_content.Enemies[boss.Type].Name, w / 2, y, Danger);
-            Bar(16, y + 13, w - 32, boss.Hp / boss.MaxHp, Danger);
+            int length = Math.Min(w - 32, 220);
+            Bar((w - length) / 2, y + 13, length, boss.Hp / boss.MaxHp, Danger);
             y += 19;
         }
         if (_now < _messageUntil) _font.Center(_message, w / 2, y + 2, Ui.Gold);
@@ -99,7 +101,7 @@ public sealed partial class GameApp
     /// <summary>Marks on the screen edge for the portal, towers and objectives that are out of view.</summary>
     private void DrawPointers(Simulation sim)
     {
-        var half = new Vector2(_view.Width / 2f - 7, _view.Height / 2f - 56);
+        var half = new Vector2(_view.Width / 2f - 7, _view.Height / 2f - (_view.Wide ? 34 : 56));
         var center = new Vector2(_view.Width / 2f, _view.Height / 2f);
         foreach (Structure s in sim.Map.Structures)
         {

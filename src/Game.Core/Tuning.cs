@@ -273,6 +273,8 @@ public sealed record IceServer(string Urls, string Username, string Credential);
 public sealed record Graphics(
     int SceneDensity,
     float CameraWidth,
+    float CameraWideHeight,
+    float CameraWideMax,
     float CameraPitch,
     float CameraFov,
     float Outline,

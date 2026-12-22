@@ -184,7 +184,7 @@ public sealed partial class GameApp
             float power = g.ShakePower * MathF.Min(1, _shake * 5);
             shake = new Vector3(MathF.Sin((float)_now * 71), 0, MathF.Sin((float)_now * 59 + 1)) * power;
         }
-        _stage.Camera(At(focus, 6) + shake, g.CameraWidth, g.CameraPitch, 0, g.CameraFov);
+        _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
         _particles.Limit(g.Particles);
         if (_scene == Scene.Play && !sim.AnyDecision) _particles.Advance(_delta);
 
@@ -215,6 +215,10 @@ public sealed partial class GameApp
     }
 
     // ---- The ground ----------------------------------------------------------------------------------------------
+
+    /// <summary>World units across the screen. A wide window sees further to the sides and less up and down.</summary>
+    private float SeenWidth(Graphics g) =>
+        _view.Wide ? MathF.Min(g.CameraWideMax, g.CameraWideHeight * _view.Width / _view.Height) : g.CameraWidth * MathF.Max(1, _view.Width / 240f);
 
     private void DrawTiles(Simulation sim, Vector2 focus, float time)
     {
@@ -303,7 +307,7 @@ public sealed partial class GameApp
     {
         (float r, float g, float b) = ThemeDef.Color(_theme.Motes);
         var color = new Color((byte)(r * 255), (byte)(g * 255), (byte)(b * 255), (byte)255);
-        const float box = 260;
+        float box = _view.Wide ? 380 : 260;
         for (int i = 0; i < 34; i++)
         {
             float x = Chance(i, 1, 9) * box + time * (3 + i % 5), z = Chance(i, 2, 9) * box + MathF.Sin(time * 0.5f + i) * 8, life = (Chance(i, 3, 9) + time * 0.06f) % 1;

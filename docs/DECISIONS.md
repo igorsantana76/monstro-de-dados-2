@@ -15,8 +15,7 @@ spawning and destroying. Workarounds, all in `Game.Web.csproj`; retry without th
 **4. The page owns the frame loop and the canvas size.** `main.js` calls C# from `requestAnimationFrame`. It re-applies the
 physical canvas size every frame because Emscripten's GLFW resets it to CSS pixels.
 
-**5. Portrait view.** Windows narrower than 4:5 are filled completely, which adds a few columns as well as rows; wider ones
-get a 9:16 view with bars.
+**5. The view fills the window.** See 28, which replaced the portrait-only view with bars.
 
 **6. `framework/`, not `_framework/`.** Some hosts reserve names that start with an underscore.
 
@@ -98,3 +97,8 @@ fallen hero gets up when a friend stands close; the run is lost when all are dow
 
 **27. GitHub Pages follows main (2026-12-22).** Asked for by Igor. `.github/workflows/pages.yml` tests, builds and publishes every push to main to
 the same address. The stick floats by default; the option was renamed to `fixedStick`, so saves from before also get the new default.
+
+**28. Portrait and landscape (2026-12-22).** Asked for by Igor, for PC and phones held sideways. `PixelViewport.Wide` is true from 1.3:1 on: the base
+becomes 320x200 virtual pixels, so buttons and text keep their size, and every screen has a second layout (columns, cards side by side).
+In between, the tall layout stretches. The camera sees `cameraWideHeight` up and down and at most `cameraWideMax` across, about the same area as in
+portrait, so neither side sees more enemies. The simulation does not know the shape of the window, so co-op mixes both.

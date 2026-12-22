@@ -3,26 +3,24 @@ using System.Numerics;
 namespace Game.Engine;
 
 /// <summary>
-/// Maps physical pixels to virtual pixels at an integer scale. Leftover space shows more of the
-/// world; only windows too wide to be portrait get side bars.
+/// Maps physical pixels to virtual pixels at an integer scale. The window is always filled: leftover space shows more of
+/// the world. Wide windows (a PC, a phone on its side) have a smaller base height, so text and buttons keep their size.
 /// </summary>
-public readonly record struct PixelViewport(int Scale, int Width, int Height, int OffsetX, int OffsetY)
+public readonly record struct PixelViewport(int Scale, int Width, int Height, int OffsetX, int OffsetY, bool Wide)
 {
-    public const int BaseWidth = 180;
-    public const int BaseHeight = 320;
-    private const float WidestPortrait = 0.8f;
+    public const int BaseWidth = 180, BaseHeight = 320;
+    public const int WideBaseWidth = 320, WideBaseHeight = 200;
+    private const float WideFrom = 1.3f;
 
     public static PixelViewport Fit(int physicalWidth, int physicalHeight)
     {
-        int scale = Math.Max(1, Math.Min(physicalWidth / BaseWidth, physicalHeight / BaseHeight));
-        int height = Math.Max(BaseHeight, CeilDiv(physicalHeight, scale));
-        bool portrait = physicalWidth <= physicalHeight * WidestPortrait;
-        int width = portrait
-            ? Math.Max(BaseWidth, CeilDiv(physicalWidth, scale))
-            : Math.Max(BaseWidth, height * 9 / 16);
+        bool wide = physicalWidth > physicalHeight * WideFrom;
+        int baseWidth = wide ? WideBaseWidth : BaseWidth, baseHeight = wide ? WideBaseHeight : BaseHeight;
+        int scale = Math.Max(1, Math.Min(physicalWidth / baseWidth, physicalHeight / baseHeight));
+        int height = Math.Max(baseHeight, CeilDiv(physicalHeight, scale)), width = Math.Max(baseWidth, CeilDiv(physicalWidth, scale));
         // Negative offsets hide a partial virtual pixel evenly at both edges.
         return new PixelViewport(scale, width, height,
-            FloorHalf(physicalWidth - width * scale), FloorHalf(physicalHeight - height * scale));
+            FloorHalf(physicalWidth - width * scale), FloorHalf(physicalHeight - height * scale), wide);
     }
 
     public Vector2 ToVirtual(Vector2 physical) =>

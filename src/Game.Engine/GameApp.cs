@@ -247,18 +247,11 @@ public sealed partial class GameApp : IDisposable
             case Scene.Online: DrawOnline(); break;
             case Scene.Room: DrawRoom(); break;
         }
-        // Phones held sideways are asked to turn back.
-        if (_platform.Touch && Raylib.GetRenderWidth() > Raylib.GetRenderHeight() * 1.1f)
-        {
-            Raylib.ClearBackground(Background);
-            _font.Center(_content.Text("rotate"), _view.Width / 2, _view.Height / 2, Ui.Gold);
-            _input.Clear();
-        }
         PlayMusic();
         if (_debug && _scene == Scene.Play)
         {
-            _font.Draw(_stats.Line1, 4, _view.Height - 90, Ui.Soft);
-            _font.Draw(_stats.Line2, 4, _view.Height - 79, Ui.Soft);
+            _font.Draw(_stats.Line1, 4, _view.Height - (_view.Wide ? 24 : 90), Ui.Soft);
+            _font.Draw(_stats.Line2, 4, _view.Height - (_view.Wide ? 13 : 79), Ui.Soft);
         }
         Raylib.EndMode2D();
         Raylib.EndBlendMode();
@@ -289,6 +282,8 @@ public sealed partial class GameApp : IDisposable
         PixelViewport view = PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
         if (view == _view) return;
         bool newSize = view.Width != _view.Width || view.Height != _view.Height || view.Scale != _view.Scale;
+        // The phone was turned: a finger still down belongs to the old layout.
+        if (view.Wide != _view.Wide) { _input.Clear(); _page = 0; }
         _view = view;
         if (!newSize) return;
         _font.Fit(view.Scale);

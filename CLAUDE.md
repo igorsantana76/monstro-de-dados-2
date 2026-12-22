@@ -41,7 +41,7 @@ Modern retro: low-poly 3D bodies with pixel-art textures, seen through a low-res
 
 - 1 world unit = 1 virtual pixel. The simulation is flat: its (x, y) is the world's (x, z), and y points up.
 - The scene is drawn at a low resolution (`sceneDensity`) and upscaled by a whole number with nearest-neighbor filtering.
-  The panel is laid out at 180 virtual pixels of width on top; its text is drawn from a TTF at the real pixel size (`GameFont`). Scale is computed in **physical** pixels.
+  The panel is laid out on top at 180 or more virtual pixels of width, or 320x200 or more when `_view.Wide` (a PC, a phone on its side). Every screen must work in both; its text is drawn from a TTF at the real pixel size (`GameFont`). Scale is computed in **physical** pixels.
 - Textures are pixel art at 1.5 texels per unit, never filtered. Hue-shifted ramps of 4-6 tones per material.
 - Opacity, light bands and colour steps use a 4x4 dither pattern. No smooth gradients in the scene and no system fonts.
 - **Three separate rates.** Logic runs at 60 Hz. Drawing runs at the chosen frame rate (30, 60, 120 or unlimited, never above 240).

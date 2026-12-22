@@ -1,4 +1,4 @@
-# PLAN: Digital-monster survivors game (C#, custom engine, portrait, mobile)
+# PLAN: Digital-monster survivors game (C#, custom engine, portrait and landscape, mobile and PC)
 
 > Plano original do primeiro jogo (2D). As regras do jogo continuam valendo; o visual 3D está em `CLAUDE.md` e nas decisões 14 a 18.
 
@@ -24,8 +24,8 @@ A Vampire Survivors-style auto-attack roguelite. The player is a small digital m
 | Engine | Ours, written from scratch. No Unity, Godot or MonoGame |
 | Architecture | ECS, using the Arch library, behind the rules in section 4 |
 | Targets | Desktop for development; mobile browser via WebAssembly for release |
-| Orientation | Portrait only. On a wide window, center the portrait view with bars |
-| Internal resolution | 180 x 320 virtual pixels, extended vertically for tall phones |
+| Orientation | Portrait and landscape, always filling the window (changed 2026-12-22, decision 28) |
+| Internal resolution | At least 180 x 320 virtual pixels in portrait and 320 x 200 in landscape, extended to fill the window |
 | Art | 100% pixel art in the style of the 32-bit console era |
 | Game language | Brazilian Portuguese, with all strings in a data file |
 | IP | Original monsters, names and designs only. Nothing recognizable from Digimon, Pokemon or any other franchise |
@@ -115,7 +115,7 @@ All numbers are starting points and belong in JSON.
 - Respect safe areas (notch and home indicator). Prevent page scroll, zoom, long-press menus and text selection.
 - Pause automatically when the tab is hidden, and clear input state on resume.
 - Start audio only after the first tap. Provide a mute button.
-- In a landscape phone view, show a pixel-art "rotate your device" screen.
+- A phone held sideways gets the landscape layout, and turning it switches layouts at once, also during a run.
 
 **Performance target:** 60 fps with 300 enemies and 200 projectiles on a mid-range Android phone in Chrome. Include a debug overlay with frame time, entity count and allocations.
 

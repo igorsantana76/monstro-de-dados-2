@@ -5,7 +5,7 @@ using Raylib_cs;
 string startDirectory = Directory.GetCurrentDirectory();
 // Options, mainly for automated checks: --size 360x800 --frames 120 --screenshot out.png
 Directory.SetCurrentDirectory(AppContext.BaseDirectory);
-string[] size = Option("--size", "450x800").Split('x');
+string[] size = Option("--size", "1280x720").Split('x');
 int frames = int.Parse(Option("--frames", "0"), CultureInfo.InvariantCulture);
 string screenshot = Option("--screenshot", "");
 

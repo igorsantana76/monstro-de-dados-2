@@ -162,7 +162,7 @@ public sealed class Content
         static void Stat(string? stat, string where) => Check(stat is null || Stats.Exists(stat), $"{where}: unknown stat '{stat}'");
 
         Graphics g = Graphics;
-        Check(g.SceneDensity is >= 1 and <= 6 && g.CameraWidth is >= 60 and <= 400 && g.CameraPitch is >= 20 and <= 89 && g.CameraFov is >= 5 and <= 100,
+        Check(g.SceneDensity is >= 1 and <= 6 && g.CameraWidth is >= 60 and <= 400 && g.CameraWideHeight is >= 60 and <= 400 && g.CameraWideMax is >= 100 and <= 600 && g.CameraPitch is >= 20 and <= 89 && g.CameraFov is >= 5 and <= 100,
             "graphics.json: camera values");
         Check(g.ShadowSize is >= 128 and <= 4096 && g.Lights is >= 0 and <= 6 && g.Particles is >= 0 and <= 4000 && g.LightBands >= 1 && g.FogEnd > g.FogStart
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");

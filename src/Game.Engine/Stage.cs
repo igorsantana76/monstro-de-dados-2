@@ -408,7 +408,8 @@ public sealed unsafe class Stage : IDisposable
     private Matrix4x4 SunView(Vector3 way, int pixels)
     {
         Vector3 low = OnFloor(new Vector2(_viewport.Width / 2f, _viewport.Height)), high = OnFloor(new Vector2(_viewport.Width / 2f, 0));
-        float half = MathF.Max(120, MathF.Min(240, Vector3.Distance(low, high) / 2 + 16));
+        float across = Vector3.Distance(OnFloor(new Vector2(0, _viewport.Height / 2f)), OnFloor(new Vector2(_viewport.Width, _viewport.Height / 2f)));
+        float half = MathF.Max(120, MathF.Min(240, MathF.Max(across, Vector3.Distance(low, high)) / 2 + 16));
         Vector3 center = _focus + Vector3.Normalize((_focus - _eye) with { Y = 0 }) * MathF.Min(40, half * 0.15f);
         Vector3 up = MathF.Abs(way.Y) > 0.99f ? Vector3.UnitZ : Vector3.UnitY;
         Matrix4x4 view = Matrix4x4.CreateLookAt(way * 500, Vector3.Zero, up);

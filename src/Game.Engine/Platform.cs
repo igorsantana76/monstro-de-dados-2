@@ -13,7 +13,7 @@ public class Platform
 
     public bool DebugByDefault { get; init; }
 
-    /// <summary>A touch screen: landscape asks the person to turn it.</summary>
+    /// <summary>A touch screen.</summary>
     public bool Touch { get; set; }
 
     public virtual bool HasFullscreen => false;
