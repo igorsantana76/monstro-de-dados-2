@@ -72,9 +72,6 @@ public sealed partial class GameApp : IDisposable
         else _input.Up(id, nowSeconds);
     }
 
-    /// <summary>The person turned the full screen off in the options.</summary>
-    public bool PrefersWindow => _profile.Windowed;
-
     /// <summary>Starts a run at once, for automated checks.</summary>
     public void AutoStart(int monster, bool idle, int map = 0, int difficulty = 0)
     {

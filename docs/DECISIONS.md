@@ -74,7 +74,7 @@ cannot draw faster than the screen refreshes, so "ilimitado" means the rate of t
 **21. Text.** Share Tech Mono (SIL Open Font License, `assets/fonts/OFL.txt`) replaces our 5x7 bitmap font. Glyphs are rasterized
 at the exact screen size when the scale changes. The panel layer therefore has the full resolution and premultiplied colours.
 
-**22. Full screen and a screen that stays on.** The first touch enters full screen unless it was turned off in the options. `main.js` asks for a screen
+**22. Full screen and a screen that stays on.** The game never enters full screen by itself: a button on the title and during the run turns it on and off (changed 2026-12-22, asked for by Igor). `main.js` asks for a screen
 wake lock; where a frame is refused it, a tiny playing video stream keeps the screen on instead (Chromium's video wake lock).
 
 **23. Every creature is a different fantasy animal (2026-12-22).** Asked for by Igor, for this game only. Playable: dragon, many-tailed fox,

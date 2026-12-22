@@ -71,6 +71,7 @@ public sealed partial class GameApp
             _font.Center($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, 36, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
 
         if (_ui.Button(w - 26, 8, 22, 22, "II")) _scene = Scene.Pause;
+        FullscreenButton(w - 4, 33, 18, false);
         if (_debug && !InCoop && _ui.Button(4, 33, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
         if (_ui.Button(w - 66, 8, 38, 22, _content.Text(sim.Idle ? "idle" : "manual"), sim.Idle ? Ui.Gold : null))
             Do(sim, CommandKind.Idle, sim.Idle ? 0 : 1);

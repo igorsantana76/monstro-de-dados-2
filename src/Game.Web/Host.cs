@@ -45,8 +45,6 @@ public static partial class Host
     [JSImport("globalThis.gameScreen.isFull")]
     internal static partial bool IsFull();
 
-    [JSImport("globalThis.gameScreen.fillOnTouch")]
-    internal static partial void FillOnTouch(bool wanted);
 
     [JSImport("globalThis.gameScreen.fill")]
     internal static partial void Fill(bool on);
@@ -144,7 +142,6 @@ public static partial class Host
         s_platform.Touch = touch;
         Raylib.InitWindow(width, height, "Game");
         s_app = new GameApp((ulong)seed, new BrowserSaveStore(), s_platform);
-        FillOnTouch(touch && !s_app.PrefersWindow);
     }
 
     [JSExport]

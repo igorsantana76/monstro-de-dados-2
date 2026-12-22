@@ -86,17 +86,16 @@ globalThis.gameText = {
 };
 
 /**
- * Full screen, and a screen that does not turn itself off. The browser allows the first only just after a touch.
+ * Full screen, and a screen that does not turn itself off. Only the game's own button turns the first on.
  * The second has its own API, but a page inside another page may be refused it; a playing video stream does the same.
  */
-let wantsFull = false, lock = null, asking = false, video = null;
+let lock = null, asking = false, video = null;
 const isFull = () => Boolean(document.fullscreenElement ?? document.webkitFullscreenElement);
 async function fill(on) {
-    wantsFull = on;
     try {
         if (on && !isFull()) await (root.requestFullscreen ?? root.webkitRequestFullscreen).call(root, { navigationUI: 'hide' });
         else if (!on && isFull()) await (document.exitFullscreen ?? document.webkitExitFullscreen).call(document);
-    } catch { wantsFull = false; /* refused here: play in the page */ }
+    } catch { /* refused here: play in the page */ }
 }
 async function stayAwake() {
     if (document.hidden || asking || (lock && !lock.released)) return;
@@ -131,15 +130,10 @@ globalThis.gameScreen = {
     can: () => Boolean(document.fullscreenEnabled ?? document.webkitFullscreenEnabled),
     isFull,
     fill: on => { fill(on); },
-    fillOnTouch: wanted => { wantsFull = wanted; },
 };
 document.addEventListener('visibilitychange', stayAwake);
-// Leaving with the back gesture is respected until the next visit or the button in the options.
-document.addEventListener('fullscreenchange', () => { if (!isFull() && !document.hidden) wantsFull = false; stayAwake(); });
-addEventListener('pointerup', () => {
-    if (wantsFull && !isFull() && globalThis.gameScreen.can()) fill(true);
-    stayAwake();
-}, true);
+document.addEventListener('fullscreenchange', stayAwake);
+addEventListener('pointerup', stayAwake, true);
 
 async function start() {
     const { getAssemblyExports, getConfig, runMain, Module } = await dotnet

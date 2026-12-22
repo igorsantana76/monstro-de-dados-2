@@ -63,9 +63,31 @@ public sealed partial class GameApp
         return true;
     }
 
+    /// <summary>The way in and out of the full screen, which never turns on by itself. Hidden where the host has none.</summary>
+    private void FullscreenButton(int right, int y, int height, bool named)
+    {
+        if (!_platform.HasFullscreen) return;
+        bool on = _platform.Fullscreen;
+        string label = named ? _content.Text(on ? "fullscreenLeave" : "fullscreen") : "";
+        int width = named ? GameFont.Width(label) + 26 : 22, x = right - width;
+        if (_ui.Button(x, y, width, height, "")) { Play("tap"); _platform.Fullscreen = !on; }
+        if (named) _font.Draw(label, x + 18, y + (height - 10) / 2, Ui.Bright);
+        // Four corners, pointing out to enter and in to leave.
+        int left = x + (named ? 5 : 6), top = y + (height - 10) / 2;
+        foreach (int cx in new[] { 0, 1 })
+            foreach (int cy in new[] { 0, 1 })
+            {
+                bool farX = on ? cx == 0 : cx == 1, farY = on ? cy == 0 : cy == 1;
+                int px = left + cx * 6, py = top + cy * 6;
+                Raylib.DrawRectangle(px, farY ? py + 3 : py, 4, 1, Ui.Bright);
+                Raylib.DrawRectangle(farX ? px + 3 : px, py, 1, 4, Ui.Bright);
+            }
+    }
+
     private void DrawTitle()
     {
         Backdrop(0);
+        FullscreenButton(_view.Width - 10, 5, 20, true);
         int mid = _view.Width / 2, h = _view.Height;
         Ui.Box(10, 30, _view.Width - 20, 40, Ui.Panel, Ui.Border);
         _font.Center(_content.Text("title"), mid, 38, Ui.Gold);
@@ -256,9 +278,7 @@ public sealed partial class GameApp
         string full = !_platform.HasFullscreen ? _content.Text("missing") : State(_platform.Fullscreen);
         if (_ui.Button(12, 219, w, 23, $"{_content.Text("fullscreen")}: {full}") && _platform.HasFullscreen)
         {
-            // Compared with what is on now: the back gesture also leaves the full screen.
-            _profile.Windowed = _platform.Fullscreen;
-            _platform.Fullscreen = !_profile.Windowed;
+            _platform.Fullscreen = !_platform.Fullscreen;
             Play("tap");
             Persist();
         }
