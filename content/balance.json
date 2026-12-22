@@ -34,7 +34,7 @@
   "eliteDamage": 1.5, // multiplicador de dano das elites
   "eliteSize": 1.35, // multiplicador de tamanho das elites
   "minibossTimes": [180, 480], // segundos em que surgem minichefes
-  "minibossHp": 8, // multiplicador de vida do minichefe (sobre o Tanque)
+  "minibossHp": 8, // multiplicador de vida do minichefe (sobre o Javali Blindado)
   "minibossDamage": 1.2, // multiplicador de dano do minichefe
   "minibossSize": 1.5, // multiplicador de tamanho do minichefe
   "hordeTimes": [240, 420], // segundos em que começam as hordas

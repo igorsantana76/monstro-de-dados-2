@@ -76,3 +76,9 @@ at the exact screen size when the scale changes. The panel layer therefore has t
 
 **22. Full screen and a screen that stays on.** The first touch enters full screen unless it was turned off in the options. `main.js` asks for a screen
 wake lock; where a frame is refused it, a tiny playing video stream keeps the screen on instead (Chromium's video wake lock).
+
+**23. Every creature is a different fantasy animal (2026-12-22).** Asked for by Igor, for this game only. Playable: dragon, many-tailed fox,
+unicorn, kappa and a winged humanoid. Enemies: hellhound, bat, phoenix, amphisbaena, manticore, horned hare, armoured boar, stag, tanuki,
+hedgehog, undead crocodile and a minotaur as the miniboss. Bosses: kraken, hydra, sphinx, sand wyrm, mammoth and roc. The folklore is old, the
+designs are ours. The bodies live in `tools/ModelGen/Creatures.cs`; ids, behaviours and radii did not change. A new creature must not repeat an animal.
+Common enemies are built with fewer facets (`Rig(light: true)`), because hundreds of them are on screen.

@@ -27,6 +27,8 @@ internal sealed class Part(Sheet sheet)
     [JsonPropertyName("pivot")] public float[] Pivot { get; set; } = [0, 0, 0];
     [JsonPropertyName("shapes")] public List<Shape> Shapes { get; } = [];
     [JsonIgnore] public float Scale = 1;
+    /// <summary>Fewer facets, for bodies that show up by the hundred.</summary>
+    [JsonIgnore] public bool Light;
 
     /// <param name="tex">A material ("pattern:ramp").</param>
     /// <param name="front">A picture for the face that looks forward.</param>
@@ -40,7 +42,7 @@ internal sealed class Part(Sheet sheet)
             Size = [w * Scale, h * Scale, d * Scale], At = [x * Scale, y * Scale, z * Scale], Rot = [rx, ry, rz], Round = round, Taper = taper,
             Tex = tex, Front = front, Back = back, Top = top,
             // Small balls need fewer facets.
-            Seg = seg > 0 ? seg : round <= 0 ? 1 : big < 4 ? 2 : big < 18 ? 3 : 4,
+            Seg = seg > 0 ? seg : round <= 0 ? 1 : Light ? (big < 3 ? 1 : big < 9 ? 2 : 3) : big < 4 ? 2 : big < 18 ? 3 : 4,
         });
         return this;
     }
@@ -49,7 +51,7 @@ internal sealed class Part(Sheet sheet)
         Box(tex, size, size, size, x, y, z, 1, front: front);
 }
 
-internal sealed class Rig(Sheet sheet, float scale = 1)
+internal sealed class Rig(Sheet sheet, float scale = 1, bool light = false)
 {
     [JsonPropertyName("parts")] public List<Part> Parts { get; } = [];
     /// <summary>Which animation plays for each action.</summary>
@@ -59,7 +61,7 @@ internal sealed class Rig(Sheet sheet, float scale = 1)
     {
         int index = parent is null ? -1 : Parts.FindIndex(p => p.Name == parent);
         if (parent is not null && index < 0) throw new InvalidOperationException($"no bone {parent}");
-        var part = new Part(sheet) { Name = name, Parent = index, Pivot = [x * scale, y * scale, z * scale], Scale = scale };
+        var part = new Part(sheet) { Name = name, Parent = index, Pivot = [x * scale, y * scale, z * scale], Scale = scale, Light = light };
         Parts.Add(part);
         return part;
     }
