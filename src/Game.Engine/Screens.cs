@@ -299,8 +299,7 @@ public sealed partial class GameApp
         if (Option($"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; Persist(); }
         if (Option($"{_content.Text("stick")}: {_content.Text(_profile.FixedStick ? "stickFixed" : "stickFree")}")) { _profile.FixedStick = !_profile.FixedStick; Persist(); }
         if (Option($"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; Persist(); }
-        string rate = _profile.FrameLimit == 0 ? _content.Text("fpsFree") : $"{_profile.FrameLimit}";
-        if (Option($"{_content.Text("fps")}: {rate}")) { _profile.FrameLimit = FramePacer.After(_profile.FrameLimit); Persist(); Play("tap"); }
+        if (Option(_content.Text("graphics"), Ui.Bright)) { Play("tap"); _scene = Scene.Graphics; return; }
         string full = !_platform.HasFullscreen ? _content.Text("missing") : State(_platform.Fullscreen);
         if (Option($"{_content.Text("fullscreen")}: {full}") && _platform.HasFullscreen)
         {

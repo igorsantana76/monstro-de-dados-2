@@ -24,6 +24,11 @@ jobs:
           global-json-file: global.json
       - name: Test
         run: dotnet test tests/Game.Core.Tests
+      - name: Test every screen, upright and on its side
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libgl1
+          xvfb-run -a dotnet test tests/Game.Screen.Tests
       - name: Build
         run: |
           dotnet workload install wasm-tools

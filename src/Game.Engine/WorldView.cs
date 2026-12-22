@@ -185,7 +185,7 @@ public sealed partial class GameApp
             shake = new Vector3(MathF.Sin((float)_now * 71), 0, MathF.Sin((float)_now * 59 + 1)) * power;
         }
         _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
-        _particles.Limit(g.Particles);
+        _particles.Limit(_quality.Particles);
         if (_scene == Scene.Play && !sim.AnyDecision) _particles.Advance(_delta);
 
         foreach (PlayerState p in sim.Players)
@@ -212,6 +212,7 @@ public sealed partial class GameApp
         DrawTiles(sim, focus, time);
         DrawMotes(focus, time);
         _particles.Draw(_stage);
+        Probe?.Text.Clear(); // names and numbers of the world are not part of the panel
     }
 
     // ---- The ground ----------------------------------------------------------------------------------------------
@@ -270,7 +271,7 @@ public sealed partial class GameApp
                     }
                     default:
                         Flat(world.Floors[roll < 0.56f ? 0 : 1 + (int)((roll - 0.56f) / 0.44f * 4)], center, turn);
-                        if (Chance(tx, ty, 5) < 0.07f)
+                        if (_quality.Details > 0 && Chance(tx, ty, 5) < 0.07f)
                         {
                             Vector2 spot = center + new Vector2(Chance(tx, ty, 6) - 0.5f, Chance(tx, ty, 7) - 0.5f) * 8;
                             _stage.Add(world.Props[(int)(Chance(tx, ty, 8) * 3)], At(spot), turn, swayTime + roll * 7, Look.Plain);
@@ -305,6 +306,7 @@ public sealed partial class GameApp
     /// <summary>Dust of light floating around the camera, the same everywhere so it never pops.</summary>
     private void DrawMotes(Vector2 focus, float time)
     {
+        if (_quality.Details < 2) return;
         (float r, float g, float b) = ThemeDef.Color(_theme.Motes);
         var color = new Color((byte)(r * 255), (byte)(g * 255), (byte)(b * 255), (byte)255);
         float box = _view.Wide ? 380 : 260;

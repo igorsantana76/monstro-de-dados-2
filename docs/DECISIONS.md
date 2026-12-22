@@ -107,3 +107,14 @@ portrait, so neither side sees more enemies. The simulation does not know the sh
 `dotnet.boot.js` with the new `.wasm` files and the game refused to start. `tools/publish-pages.sh` now puts each build in `build-<hash>/`, `index.html`
 is the only file that changes in place, and the last 10 builds stay for pages opened before the update. Asked for by Igor: nothing old is ever
 used. `index.html` has the no-cache tags and also asks the server for the current build each time it opens, reloading itself while it loads if it is behind.
+
+**30. Graphics quality (2026-12-22).** Asked for by Igor: the game was heavy on a PC. A maximised browser on a 1080p screen drew the scene at full
+resolution, 3.5 times the pixels of the full screen, because the scene scale was rounded to a whole number. Now `content/quality.json` has five levels
+(Baixa to Máxima) and Opções > Gráficos changes each part alone. Two automatic parts never act on the same slow frame:
+- `QualityPilot` works in the menus. It draws each frame several times, the work of twice the refresh rate, and keeps the best level that holds the pace
+  (a browser cannot show more than the refresh rate, and cannot time the GPU). During a run it only steps down, when fewer pixels no longer help.
+- `SceneScale` works in the run. It raises or lowers the scene's pixels to hold 30, 60 or 120 frames per second, never above what the screen shows.
+
+**31. Screen tests (2026-12-22).** `tests/Game.Screen.Tests` plays the real game in a hidden window at 12 sizes, both ways up, through `GameApp.PretendSize`
+and `ScreenProbe`. It found boxes that vanished after a resize: raylib's render textures keep their depth in a renderbuffer, and freeing it as a texture
+erased another texture with the same number.

@@ -269,9 +269,12 @@ public sealed record Network(
 /// <summary>A public helper that tells a phone its own address (STUN) or passes data along (TURN).</summary>
 public sealed record IceServer(string Urls, string Username, string Credential);
 
+/// <summary>One level of graphics quality: how much work the 3D scene may be. The simulation never reads it.</summary>
+public sealed record QualityDef(string Id, string Name, float Density, int Pixels, int Shadows, int Lights, int Glow, int Outline, int Particles, int Details);
+
 /// <summary>How the 3D scene looks. The simulation never reads it.</summary>
 public sealed record Graphics(
-    int SceneDensity,
+    float AutoRaiseSeconds,
     float CameraWidth,
     float CameraWideHeight,
     float CameraWideMax,
@@ -279,8 +282,6 @@ public sealed record Graphics(
     float CameraFov,
     float Outline,
     float OutlineDepth,
-    int Shadows,
-    int ShadowSize,
     float ShadowDark,
     float LightBands,
     float RimLight,
@@ -289,8 +290,6 @@ public sealed record Graphics(
     float Vignette,
     float FogStart,
     float FogEnd,
-    int Lights,
-    int Particles,
     float AnimationStep,
     float BlendSeconds,
     float WalkRate,

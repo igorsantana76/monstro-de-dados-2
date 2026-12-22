@@ -54,6 +54,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(Coop))]
 [JsonSerializable(typeof(Network))]
 [JsonSerializable(typeof(Graphics))]
+[JsonSerializable(typeof(QualityDef[]))]
 [JsonSerializable(typeof(ThemeDef[]))]
 internal sealed partial class ContentJson : JsonSerializerContext;
 
@@ -91,6 +92,7 @@ public sealed class Content
     public required Coop Coop { get; init; }
     public required Network Network { get; init; }
     public required Graphics Graphics { get; init; }
+    public required QualityDef[] Quality { get; init; }
     public required ThemeDef[] Themes { get; init; }
 
     public string Text(string key) => Strings.TryGetValue(key, out string? value)
@@ -105,7 +107,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "graphics.json", "themes.json", "coop.json", "network.json",
+        "graphics.json", "quality.json", "themes.json", "coop.json", "network.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -147,6 +149,7 @@ public sealed class Content
             Coop = Read("coop.json", ContentJson.Default.Coop),
             Network = Read("network.json", ContentJson.Default.Network),
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
+            Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
         };
         content.Validate();
@@ -162,10 +165,14 @@ public sealed class Content
         static void Stat(string? stat, string where) => Check(stat is null || Stats.Exists(stat), $"{where}: unknown stat '{stat}'");
 
         Graphics g = Graphics;
-        Check(g.SceneDensity is >= 1 and <= 6 && g.CameraWidth is >= 60 and <= 400 && g.CameraWideHeight is >= 60 and <= 400 && g.CameraWideMax is >= 100 and <= 600 && g.CameraPitch is >= 20 and <= 89 && g.CameraFov is >= 5 and <= 100,
+        Check(g.AutoRaiseSeconds >= 2 && g.CameraWidth is >= 60 and <= 400 && g.CameraWideHeight is >= 60 and <= 400 && g.CameraWideMax is >= 100 and <= 600 && g.CameraPitch is >= 20 and <= 89 && g.CameraFov is >= 5 and <= 100,
             "graphics.json: camera values");
-        Check(g.ShadowSize is >= 128 and <= 4096 && g.Lights is >= 0 and <= 6 && g.Particles is >= 0 and <= 4000 && g.LightBands >= 1 && g.FogEnd > g.FogStart
+        Check(g.LightBands >= 1 && g.FogEnd > g.FogStart
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
+        Check(Quality.Length > 0, "quality.json: no levels");
+        foreach (QualityDef q in Quality)
+            Check(q.Density is >= 1 and <= 16 && q.Pixels >= 50_000 && q.Shadows is 0 or (>= 128 and <= 4096) && q.Lights is >= 0 and <= 6
+                && q.Particles is >= 0 and <= 4000 && q.Details is >= 0 and <= 2, $"quality.json: {q.Id}");
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
         foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes]) ThemeDef.Color(colour);
 

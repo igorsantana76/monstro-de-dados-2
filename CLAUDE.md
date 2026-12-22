@@ -12,6 +12,7 @@ development, mobile browser (WebAssembly) for release. Full plan: `docs/PLAN.md`
 dotnet workload install wasm-tools                 # once, needed only for the web build
 dotnet run --project src/Game.Desktop              # play on desktop
 dotnet test tests/Game.Core.Tests                  # unit tests
+dotnet test tests/Game.Screen.Tests                # every screen on 12 window sizes, both ways up; needs a screen (xvfb-run -a on a server)
 dotnet run --project tools/ModelGen                # regenerate 3D models, textures and animations
 dotnet run --project tools/SpriteGen               # regenerate the panel sprites and sound
 dotnet publish src/Game.Web -c Release             # web build, about a minute
@@ -40,7 +41,7 @@ The site is `index.html`, `main.js`, `net.js`, `content/` and `framework/` from 
 Modern retro: low-poly 3D bodies with pixel-art textures, seen through a low-resolution scene.
 
 - 1 world unit = 1 virtual pixel. The simulation is flat: its (x, y) is the world's (x, z), and y points up.
-- The scene is drawn at a low resolution (`sceneDensity`) and upscaled by a whole number with nearest-neighbor filtering.
+- The scene is drawn at a low resolution (`content/quality.json`, `SceneScale`) and upscaled by a whole number with nearest-neighbor filtering.
   The panel is laid out on top at 180 or more virtual pixels of width, or 320x200 or more when `_view.Wide` (a PC, a phone on its side). Every screen must work in both; its text is drawn from a TTF at the real pixel size (`GameFont`). Scale is computed in **physical** pixels.
 - Textures are pixel art at 1.5 texels per unit, never filtered. Hue-shifted ramps of 4-6 tones per material.
 - Opacity, light bands and colour steps use a 4x4 dither pattern. No smooth gradients in the scene and no system fonts.
@@ -61,6 +62,7 @@ src/
   Game.Web/        WebAssembly entry point, HTML shell, touch handling.
 tests/
   Game.Core.Tests/
+  Game.Screen.Tests/   Plays the real game in a hidden window: layout, touch, rotation, graphics
 content/           JSON: monsters, enemies, weapons, upgrades, waves, strings
 assets/            Generated models, textures, panel sprites and audio
 tools/             ModelGen (models, textures, clips) and SpriteGen (panel, sound)

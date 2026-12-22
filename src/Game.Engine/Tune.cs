@@ -191,10 +191,12 @@ public sealed partial class GameApp
     private void DrawFileList(int top, int bottom)
     {
         int across = _view.Wide ? 4 : 2, each = (_view.Width - 4 * (across + 1)) / across, half = (_view.Width - 12) / 2, i = 0;
+        // A short phone gets lower rows, to leave room for the buttons below.
+        int rows = (Core.Content.Files.Length + across - 1) / across, pitch = _view.Wide ? Math.Min(22, (bottom - top) / rows) : Math.Clamp((bottom - top - 38) / rows, 17, 22);
         foreach (string file in Core.Content.Files)
         {
-            int x = 4 + i % across * (each + 4), y = top + i / across * 22;
-            if (_ui.Button(x, y, each, 21, _content.Text("file_" + FileName(file))))
+            int x = 4 + i % across * (each + 4), y = top + i / across * pitch;
+            if (_ui.Button(x, y, each, pitch - 1, _content.Text("file_" + FileName(file))))
             {
                 Play("tap");
                 _tuneFile = file;
@@ -203,7 +205,7 @@ public sealed partial class GameApp
             }
             i++;
         }
-        int below = top + (i + across - 1) / across * 22 + 2;
+        int below = top + rows * pitch + 2;
         if (_platform.ContentDirectory is not null)
         {
             if (!_view.Wide) foreach (string line in GameFont.Wrap(_content.Text("writesFiles"), _view.Width - 8))

@@ -301,14 +301,14 @@ public sealed class CoopTests
     {
         var files = new ContentStore(Read);
         files.Set("balance.json", "playerSpeed", "90");
-        files.Set("graphics.json", "sceneDensity", "2");
+        files.Set("graphics.json", "cameraWidth", "140");
         var net = new FakeNetwork(1);
         var a = new CoopSession(new FakeTransport(net), files, Data.Network, new Guest("a", "brasito", new RunRules(), true), 1);
         a.Advance(0, default);
         var b = new CoopSession(new FakeTransport(net), new ContentStore(Read), Data.Network, new Guest("b", "brasito", new RunRules(), true), 2, a.Room);
         for (int i = 0; i < 100; i++) { net.Advance(i * 0.01); a.Advance(i * 0.01, default); b.Advance(i * 0.01, default); if (i == 50) a.Start(); }
         Assert.Equal(90, b.Sim!.Content.Balance.PlayerSpeed);
-        Assert.Equal(Data.Graphics.SceneDensity, b.Sim.Content.Graphics.SceneDensity);
+        Assert.Equal(Data.Graphics.CameraWidth, b.Sim.Content.Graphics.CameraWidth);
         a.DisposeRun();
         b.DisposeRun();
     }

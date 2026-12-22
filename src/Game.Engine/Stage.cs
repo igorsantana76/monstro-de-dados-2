@@ -38,6 +38,7 @@ public sealed unsafe class Stage : IDisposable
     public Texture2D Image => _finished.Texture;
     /// <summary>Screen pixels per scene pixel.</summary>
     public int Pixel { get; private set; } = 1;
+    public (int Width, int Height) Size => (_scene.Texture.Width, _scene.Texture.Height);
     public int Triangles { get; private set; }
     public Vector3 Right { get; private set; }
     public Vector3 Up { get; private set; }
@@ -58,16 +59,15 @@ public sealed unsafe class Stage : IDisposable
 
     // ---- Filling the frame ---------------------------------------------------------------------------------------
 
-    public void Begin(in PixelViewport viewport, Graphics g, int physicalWidth, int physicalHeight)
+    public void Begin(in PixelViewport viewport, QualityDef quality, int pixel)
     {
         _viewport = viewport;
         Fog = true;
         foreach (MeshBatch batch in _library.Batches) batch.Clear();
         _lights = 0;
-        // Whole screen pixels per scene pixel, so every scene pixel is the same size.
-        Pixel = Math.Max(1, (int)MathF.Round((float)viewport.Scale / g.SceneDensity));
+        Pixel = pixel;
         int w = (viewport.Width * viewport.Scale + Pixel - 1) / Pixel, h = (viewport.Height * viewport.Scale + Pixel - 1) / Pixel;
-        if (_scene.Id != 0 && _scene.Texture.Width == w && _scene.Texture.Height == h) { MatchShadow(g); return; }
+        if (_scene.Id != 0 && _scene.Texture.Width == w && _scene.Texture.Height == h) { MatchShadow(quality); return; }
         foreach (RenderTexture2D old in (RenderTexture2D[])[_scene, _finished, _glowA, _glowB]) Drop(old);
         _scene = Target(w, h);
         _finished = Raylib.LoadRenderTexture(w, h);
@@ -76,14 +76,15 @@ public sealed unsafe class Stage : IDisposable
         Raylib.SetTextureFilter(_finished.Texture, TextureFilter.Point);
         Raylib.SetTextureFilter(_glowA.Texture, TextureFilter.Bilinear);
         Raylib.SetTextureFilter(_glowB.Texture, TextureFilter.Bilinear);
-        MatchShadow(g);
+        MatchShadow(quality);
     }
 
-    private void MatchShadow(Graphics g)
+    private void MatchShadow(QualityDef quality)
     {
-        if (_shadowMap.Id != 0 && _shadowMap.Texture.Width == g.ShadowSize) return;
+        int size = Math.Max(16, quality.Shadows); // without shadows, an empty map
+        if (_shadowMap.Id != 0 && _shadowMap.Texture.Width == size) return;
         Drop(_shadowMap);
-        _shadowMap = Target(g.ShadowSize, g.ShadowSize);
+        _shadowMap = Target(size, size);
     }
 
     /// <summary>A colour target whose depth can be read back by a shader.</summary>
@@ -109,12 +110,10 @@ public sealed unsafe class Stage : IDisposable
         return target;
     }
 
+    /// <summary>Raylib frees the depth with the framebuffer. It may be a renderbuffer, whose number can equal the number of another texture.</summary>
     private static void Drop(RenderTexture2D target)
     {
-        if (target.Id == 0) return;
-        Raylib.UnloadTexture(target.Texture);
-        if (target.Depth.Id != 0) Raylib.UnloadTexture(target.Depth);
-        Rlgl.UnloadFramebuffer(target.Id);
+        if (target.Id != 0) Raylib.UnloadRenderTexture(target);
     }
 
     /// <param name="width">World units across the screen at the point looked at.</param>
@@ -244,7 +243,7 @@ public sealed unsafe class Stage : IDisposable
     {
         if (_lights >= MaxLights || power <= 0) return;
         _lightAt[_lights] = new Vector4(at, reach);
-        _light[_lights++] = new Vector4(color.R, color.G, color.B, 0) / 255 * power;
+        _light[_lights++] = new Vector4(new Vector3(color.R, color.G, color.B) / 255 * power, 1);
     }
 
     private static uint Bits(Color c) => (uint)(c.R | c.G << 8 | c.B << 16 | c.A << 24);
@@ -290,7 +289,7 @@ public sealed unsafe class Stage : IDisposable
 
     // ---- Drawing -------------------------------------------------------------------------------------------------
 
-    public void Render(Graphics g, ThemeDef theme)
+    public void Render(Graphics g, QualityDef quality, ThemeDef theme)
     {
         Rlgl.DrawRenderBatchActive();
         Triangles = 0;
@@ -300,7 +299,7 @@ public sealed unsafe class Stage : IDisposable
         const float k = MathF.PI / 180;
         float high = theme.SunHeight * k, round = theme.SunAngle * k;
         var sunWay = new Vector3(MathF.Sin(round) * MathF.Cos(high), MathF.Sin(high), -MathF.Cos(round) * MathF.Cos(high));
-        Matrix4x4 sunView = SunView(sunWay, g.ShadowSize);
+        Matrix4x4 sunView = SunView(sunWay, _shadowMap.Texture.Width);
         Columns(sunView, _shadow);
         Columns(_camera, _view);
 
@@ -320,12 +319,12 @@ public sealed unsafe class Stage : IDisposable
         Rlgl.EnableShader(_body.Id);
         Rlgl.ActiveTextureSlot(0);
         Rlgl.EnableTexture(_library.Texture.Id);
-        if (g.Shadows != 0)
+        if (quality.Shadows != 0)
             foreach (MeshBatch batch in _library.Batches) if (batch.Shadow) batch.Draw();
 
         // Pass 2: what the camera sees.
         for (int i = _lights; i < MaxLights; i++) _light[i] = _lightAt[i] = Vector4.Zero;
-        for (int i = Math.Max(0, g.Lights); i < MaxLights; i++) _light[i] = Vector4.Zero;
+        for (int i = quality.Lights; i < MaxLights; i++) _light[i] = Vector4.Zero;
         Rlgl.EnableFramebuffer(_scene.Id);
         Rlgl.Viewport(0, 0, _scene.Texture.Width, _scene.Texture.Height);
         Rlgl.ClearColor((byte)(fog.r * 255), (byte)(fog.g * 255), (byte)(fog.b * 255), 0);
@@ -341,7 +340,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_body, "uFog", new Vector3(fog.r, fog.g, fog.b));
         Set(_body, "uFocus", _focus);
         Set(_body, "uEye", _eye);
-        Set(_body, "uTuning", new Vector4(g.LightBands, g.RimLight, g.ShadowDark, 1f / g.ShadowSize));
+        Set(_body, "uTuning", new Vector4(g.LightBands, g.RimLight, g.ShadowDark, 1f / _shadowMap.Texture.Width));
         Set(_body, "uFogRange", Fog ? new Vector2(g.FogStart, g.FogEnd) : new Vector2(1e5f, 2e5f));
         SetSlot(_body, "uShadowMap", 1);
         Rlgl.EnableShader(_body.Id);
@@ -358,7 +357,8 @@ public sealed unsafe class Stage : IDisposable
         Rlgl.DisableFramebuffer();
 
         // Pass 3: glow at a quarter of the size, one axis at a time.
-        if (g.Glow > 0)
+        float glow = quality.Glow != 0 ? g.Glow : 0;
+        if (glow > 0)
         {
             Blur(_scene.Texture, _glowA, 1, new Vector2(1.4f / _glowA.Texture.Width, 0));
             Blur(_glowA.Texture, _glowB, 0, new Vector2(0, 1.4f / _glowA.Texture.Height));
@@ -366,7 +366,7 @@ public sealed unsafe class Stage : IDisposable
 
         // Pass 4: outline, glow and limited colours.
         Set(_finish, "uTexel", new Vector2(1f / _scene.Texture.Width, 1f / _scene.Texture.Height));
-        Set(_finish, "uTuning", new Vector4(g.Outline, g.OutlineDepth, g.Glow, g.ColorSteps));
+        Set(_finish, "uTuning", new Vector4(quality.Outline != 0 ? g.Outline : 0, g.OutlineDepth, glow, g.ColorSteps));
         Set(_finish, "uRange", new Vector4(Near, _far, g.Vignette, 0));
         SetSlot(_finish, "uDepth", 2);
         SetSlot(_finish, "uGlow", 3);

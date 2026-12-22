@@ -35,6 +35,17 @@ public sealed class Profile
     public bool FixedStick { get; set; }
     /// <summary>Frames per second; 0 is as many as the screen shows.</summary>
     public int FrameLimit { get; set; }
+    /// <summary>Graphics quality: 0 lets the game choose, then the levels of quality.json counted from 1.</summary>
+    public int Quality { get; set; }
+    /// <summary>Parts of the graphics chosen one by one; a part that is missing follows the quality.</summary>
+    public Dictionary<string, int> Looks { get; set; } = [];
+    /// <summary>What the automatic quality found, counted from 1, and for which screen.</summary>
+    public int AutoQuality { get; set; }
+    public string AutoQualityFor { get; set; } = "";
+    /// <summary>Screen pixels per pixel of the 3D scene; 0 lets the game choose.</summary>
+    public int SceneScale { get; set; }
+    /// <summary>Frames per second that the automatic scene scale aims at.</summary>
+    public int SceneTarget { get; set; } = 60;
     /// <summary>Co-op: the name others see, and a random number that lets this device come back to a run it fell out of.</summary>
     public string Name { get; set; } = "";
     public ulong DeviceId { get; set; }
@@ -52,6 +63,7 @@ public sealed class Profile
             Profile? p = JsonSerializer.Deserialize(json, ProfileJson.Default.Profile);
             if (p is not { Version: CurrentVersion } || p.Bought is null || p.Missions is null) return new Profile();
             p.Cleared ??= [];
+            p.Looks ??= [];
             return p;
         }
         catch (JsonException) { return new Profile(); }

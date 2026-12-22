@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Tune, Tools, MapSelect, Online, Room }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Graphics, Tune, Tools, MapSelect, Online, Room }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -59,6 +59,7 @@ public sealed partial class GameApp : IDisposable
         _theme = _content.Themes[0];
         LoadModels();
         UpdateViewport();
+        StartGraphics();
         _invited = _platform.Transport is null ? "" : _platform.InvitedRoom;
         if (_invited != "") _scene = Scene.Online;
     }
@@ -113,12 +114,12 @@ public sealed partial class GameApp : IDisposable
     public void Open(string scene) => _scene = Enum.Parse<Scene>(scene, ignoreCase: true);
 
     /// <summary>For automated checks: runs the simulation ahead, taking the first card each time.</summary>
-    public void FastForward(float seconds)
+    public void FastForward(float seconds, bool stopAtDecision = false)
     {
         if (_sim is null) return;
         for (int i = 0; i < seconds * 60 && _sim.Outcome == Outcome.Running; i++)
         {
-            if (_sim.Decision is not null) _sim.Choose(0);
+            if (_sim.Decision is not null) { if (stopAtDecision) return; _sim.Choose(0); }
             _sim.Step(default);
         }
     }
@@ -202,13 +203,15 @@ public sealed partial class GameApp : IDisposable
         int limit = FramePacer.Limit(_profile.FrameLimit);
         if (OperatingSystem.IsBrowser())
         {
+            _meter.Tick(nowSeconds);
             // A new size clears the canvas, so that refresh is always drawn.
-            bool resized = PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight()) != _view;
+            bool resized = Fit() != _view;
             if (!_pacer.Due(nowSeconds, limit) && !resized) return;
         }
         else if (limit != _limit) Raylib.SetTargetFPS(_limit = limit);
         long started = Stopwatch.GetTimestamp();
-        _delta = (float)Math.Clamp(nowSeconds - _now, 0, 0.1);
+        float took = (float)Math.Max(0, nowSeconds - _now);
+        _delta = MathF.Min(took, 0.1f);
         _now = nowSeconds;
         _stepTime = 0;
         UpdateViewport();
@@ -221,7 +224,8 @@ public sealed partial class GameApp : IDisposable
         int steps = _clock.Advance(nowSeconds) * (_scene == Scene.Play ? _speed : 1);
         if (InCoop) steps = _coopSteps;
         _stage.AnimationStep = AnimationStep;
-        _stage.Begin(_view, _content.Graphics, Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
+        CalibrateGraphics(limit, took);
+        if (Probe is { } probe) { probe.Clear(); (probe.View, probe.Gamepad, probe.Scene, probe.Panel) = (_view, _input.Gamepad, _scene, _target.Texture); }
         // The flat layer is drawn first, over nothing; bodies are only collected and drawn afterwards.
         Raylib.BeginTextureMode(_target);
         Raylib.ClearBackground(Color.Blank);
@@ -241,6 +245,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.Shop: DrawShop(); break;
             case Scene.Missions: DrawMissions(); break;
             case Scene.Options: DrawOptions(); break;
+            case Scene.Graphics: DrawGraphics(); break;
             case Scene.Tune: DrawTune(); break;
             case Scene.Tools: DrawTools(); break;
             case Scene.MapSelect: DrawMapSelect(); break;
@@ -256,9 +261,25 @@ public sealed partial class GameApp : IDisposable
         Raylib.EndMode2D();
         Raylib.EndBlendMode();
         Raylib.EndTextureMode();
-        _stage.Render(_content.Graphics, _theme);
+        if (Probe is not { FlatOnly: true }) _stage.Render(_content.Graphics, _quality, _theme);
 
         Raylib.BeginDrawing();
+        // The automatic quality tests the machine by drawing the same picture again.
+        for (int again = Probe is { FlatOnly: true } ? 1 : _pilot.Load; again > 1; again--)
+        {
+            PutOnScreen();
+            Rlgl.DrawRenderBatchActive();
+            _stage.Render(_content.Graphics, _quality, _theme);
+        }
+        PutOnScreen();
+        double cpu = Stopwatch.GetElapsedTime(started).TotalSeconds;
+        Raylib.EndDrawing();
+        _stats.Frame(nowSeconds, cpu, _sim?.World.Size ?? 0, _view, _stage.Triangles, _stage.Size);
+    }
+
+    /// <summary>The scene, then the panel over it.</summary>
+    private void PutOnScreen()
+    {
         Raylib.ClearBackground(Color.Black);
         Raylib.BeginScissorMode(_view.OffsetX, _view.OffsetY, _view.Width * _view.Scale, _view.Height * _view.Scale);
         Texture2D scene = _stage.Image;
@@ -272,14 +293,23 @@ public sealed partial class GameApp : IDisposable
             Vector2.Zero, 0, Color.White);
         Raylib.EndBlendMode();
         Raylib.EndScissorMode();
-        double cpu = Stopwatch.GetElapsedTime(started).TotalSeconds;
-        Raylib.EndDrawing();
-        _stats.Frame(nowSeconds, cpu, _sim?.World.Size ?? 0, _view, _stage.Triangles);
     }
+
+    /// <summary>For automated checks: where the hero is in the run on the screen, and whether cards wait for an answer.</summary>
+    public Vector2? Hero => _sim?.Player.Position;
+    public bool CardsShown => _scene == Scene.Play && _sim?.Decision is not null;
+
+    /// <summary>For automated checks: draws as if the window had this size.</summary>
+    public (int Width, int Height)? PretendSize { get; set; }
+
+    /// <summary>For automated checks: notes what each frame puts on the panel.</summary>
+    public ScreenProbe? Probe { get => _ui.Probe; set => _ui.Probe = _font.Probe = value; }
+
+    private PixelViewport Fit() => PretendSize is var (w, h) ? PixelViewport.Fit(w, h) : PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
 
     private void UpdateViewport()
     {
-        PixelViewport view = PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
+        PixelViewport view = Fit();
         if (view == _view) return;
         bool newSize = view.Width != _view.Width || view.Height != _view.Height || view.Scale != _view.Scale;
         // The phone was turned: a finger still down belongs to the old layout.

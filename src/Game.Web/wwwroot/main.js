@@ -143,6 +143,9 @@ async function start() {
             },
         })
         .create();
+    // A PC with two graphics chips should use the strong one.
+    const openContext = canvas.getContext.bind(canvas);
+    canvas.getContext = (kind, options) => openContext(kind, { ...options, powerPreference: 'high-performance' });
     Module.canvas = canvas; // raylib draws into this element
     await runMain();
     const host = (await getAssemblyExports(getConfig().mainAssemblyName)).Game.Web.Host;

@@ -19,6 +19,8 @@ public sealed class GameFont(string path) : IDisposable
     private int _scale;
     private float _top;
 
+    public ScreenProbe? Probe { get; set; }
+
     /// <summary>Loads the glyphs for a new number of screen pixels per virtual pixel.</summary>
     public void Fit(int scale)
     {
@@ -47,6 +49,7 @@ public sealed class GameFont(string path) : IDisposable
 
     public void Draw(ReadOnlySpan<char> text, float x, float y, Color color)
     {
+        Probe?.Text.Add((text.ToString(), new Vector2(x, y)));
         // Shadows first, so no letter is darkened by its neighbour.
         float shadow = MathF.Max(1, MathF.Round(_scale * 0.5f));
         Letters(text, x, y, shadow, new Color((byte)4, (byte)6, (byte)18, color.A));

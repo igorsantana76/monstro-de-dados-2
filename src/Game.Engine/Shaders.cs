@@ -74,7 +74,7 @@ uniform vec3 uEye;
 uniform vec4 uTuning;     // light bands, rim, shadow strength, shadow texel
 uniform vec2 uFogRange;
 uniform vec4 uLightAt[6]; // place and reach
-uniform vec4 uLight[6];   // colour
+uniform vec4 uLight[6];   // colour, and 1 when it is on
 void main()
 {
     vec4 t = texture2D(texture0, vUv);
@@ -96,8 +96,10 @@ void main()
     vec3 light = mix(uGround, uSky, n.y * 0.5 + 0.5) + uSun * sun;
     for (int i = 0; i < 6; i++)
     {
+        if (uLight[i].w < 0.5) break; // the ones in use come first
         vec3 to = uLightAt[i].xyz - vWorld;
         float fall = max(0.0, 1.0 - dot(to, to) / (uLightAt[i].w * uLightAt[i].w + 0.001));
+        if (fall <= 0.0) continue;
         fall = fall * fall * (0.45 + 0.55 * max(dot(n, normalize(to + vec3(0.0, 0.01, 0.0))), 0.0));
         light += uLight[i].rgb * (floor(fall * 5.0 + grid * 0.8) / 5.0);
     }
@@ -144,12 +146,14 @@ float deep(vec2 at)
 void main()
 {
     vec4 c = texture2D(texture0, fragTexCoord);
-    float d = deep(fragTexCoord);
-    float gap = max(max(deep(fragTexCoord + vec2(uTexel.x, 0.0)), deep(fragTexCoord - vec2(uTexel.x, 0.0))),
-        max(deep(fragTexCoord + vec2(0.0, uTexel.y)), deep(fragTexCoord - vec2(0.0, uTexel.y)))) - d;
     vec3 color = c.rgb;
-    if (gap > uTuning.y) color *= 1.0 - uTuning.x * (1.0 - c.a);
-    color += texture2D(uGlow, fragTexCoord).rgb * uTuning.z;
+    if (uTuning.x > 0.0)
+    {
+        float gap = max(max(deep(fragTexCoord + vec2(uTexel.x, 0.0)), deep(fragTexCoord - vec2(uTexel.x, 0.0))),
+            max(deep(fragTexCoord + vec2(0.0, uTexel.y)), deep(fragTexCoord - vec2(0.0, uTexel.y)))) - deep(fragTexCoord);
+        if (gap > uTuning.y) color *= 1.0 - uTuning.x * (1.0 - c.a);
+    }
+    if (uTuning.z > 0.0) color += texture2D(uGlow, fragTexCoord).rgb * uTuning.z;
     vec2 off = fragTexCoord - 0.5;
     color *= 1.0 - uRange.z * dot(off, off) * 2.0;
     if (uTuning.w > 1.0) color = floor(color * uTuning.w + bayer(fragTexCoord / uTexel)) / uTuning.w;

@@ -13,6 +13,7 @@ public sealed class Ui(GameFont font)
     public static readonly Color Gold = new(255, 216, 80, 255);
 
     public Vector2? Tap { get; set; }
+    public ScreenProbe? Probe { get; set; }
 
     public static void Box(int x, int y, int w, int h, Color fill, Color border)
     {
@@ -20,8 +21,9 @@ public sealed class Ui(GameFont font)
         Raylib.DrawRectangle(x + 1, y + 1, w - 2, h - 2, fill);
     }
 
-    public bool Hit(int x, int y, int w, int h)
+    public bool Hit(int x, int y, int w, int h, string label = "")
     {
+        Probe?.Touch.Add((new Rectangle(x, y, w, h), label));
         if (Tap is not { } t || t.X < x || t.Y < y || t.X >= x + w || t.Y >= y + h) return false;
         Tap = null; // one tap, one button
         return true;
@@ -31,6 +33,6 @@ public sealed class Ui(GameFont font)
     {
         Box(x, y, w, h, Panel, border ?? Border);
         font.Center(label, x + w / 2, y + (h - GameFont.LineHeight) / 2, Bright);
-        return Hit(x, y, w, h);
+        return Hit(x, y, w, h, label);
     }
 }
