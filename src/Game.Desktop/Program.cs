@@ -1,0 +1,47 @@
+using System.Globalization;
+using Game.Engine;
+using Raylib_cs;
+
+string startDirectory = Directory.GetCurrentDirectory();
+// Options, mainly for automated checks: --size 360x800 --frames 120 --screenshot out.png
+Directory.SetCurrentDirectory(AppContext.BaseDirectory);
+string[] size = Option("--size", "450x800").Split('x');
+int frames = int.Parse(Option("--frames", "0"), CultureInfo.InvariantCulture);
+string screenshot = Option("--screenshot", "");
+
+Raylib.SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.VSyncHint);
+Raylib.InitWindow(int.Parse(size[0], CultureInfo.InvariantCulture), int.Parse(size[1], CultureInfo.InvariantCulture), "Game");
+Raylib.SetTargetFPS(Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor()));
+
+using (var app = new GameApp(seed: 1))
+{
+    app.StartAudio();
+    bool focused = true;
+    for (int frame = 1; !Raylib.WindowShouldClose(); frame++)
+    {
+        if (focused != Raylib.IsWindowFocused())
+        {
+            focused = !focused;
+            app.ClearInput();
+        }
+        app.Frame(Raylib.GetTime());
+        if (frame != frames) continue;
+        if (screenshot != "") SaveScreenshot(Path.Combine(startDirectory, screenshot));
+        break;
+    }
+}
+Raylib.CloseWindow();
+
+// raylib only saves into the working directory.
+static void SaveScreenshot(string path)
+{
+    const string temporary = "screenshot.png";
+    Raylib.TakeScreenshot(temporary);
+    File.Move(temporary, path, overwrite: true);
+}
+
+string Option(string name, string fallback)
+{
+    int index = Array.IndexOf(args, name);
+    return index >= 0 && index + 1 < args.Length ? args[index + 1] : fallback;
+}

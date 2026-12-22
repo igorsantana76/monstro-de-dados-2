@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WasmMainJSPath>wwwroot/main.js</WasmMainJSPath>
+    <!-- Links the raylib.a shipped inside the Raylib-cs package into the .NET runtime. -->
+    <WasmBuildNative>true</WasmBuildNative>
+    <WasmAllowUndefinedSymbols>true</WasmAllowUndefinedSymbols>
+    <!-- Collections.Pooled (used by Arch) has JSON converters that cannot be trimmed safely; we never use them. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);IL2104</WarningsNotAsErrors>
+    <EmccFlags>$(EmccFlags) -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB</EmccFlags>
+    <!-- Declares the one feature raylib.a really needs; see StripRaylibFeatureList below. -->
+    <EmccExtraCFlags>$(EmccExtraCFlags) -mnontrapping-fptoint</EmccExtraCFlags>
+    <!-- The workload's separate strip step rejects that feature; WasmNativeDebugSymbols=false drops debug data at link time instead. -->
+    <WasmNativeStrip>false</WasmNativeStrip>
+    <WasmNativeDebugSymbols>false</WasmNativeDebugSymbols>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RunAOTCompilation Condition="'$(RunAOTCompilation)' == ''">true</RunAOTCompilation>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Game.Engine\Game.Engine.csproj" />
+    <!-- The AOT compiler in workload 10.0.16 crashes on Raylib-cs.dll, so its thin bindings stay interpreted. -->
+    <_AOT_InternalForceInterpretAssemblies Include="Raylib-cs.dll" />
+    <WasmExtraFilesToDeploy Include="wwwroot\index.html" TargetPath="index.html" />
+    <WasmFilesToIncludeInFileSystem Include="..\..\assets\**\*.*" TargetPath="assets\%(RecursiveDir)%(Filename)%(Extension)" />
+    <WasmFilesToIncludeInFileSystem Include="..\..\content\**\*.*" TargetPath="content\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!--
+    raylib.a in Raylib-cs 8.1.0 was compiled by a newer clang than the one in the .NET workload. Its
+    feature list names flags that the workload's wasm-opt does not know, so optimized links fail with
+    "Unknown option enable-bulk-memory-opt". Link a copy without that list; the code is unchanged.
+  -->
+  <Target Name="StripRaylibFeatureList" BeforeTargets="_PrepareForBrowserWasmBuildNative" DependsOnTargets="_SetupEmscripten">
+    <ItemGroup>
+      <_RaylibArchive Include="@(NativeFileReference)" Condition="'%(Filename)%(Extension)' == 'raylib.a'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_StrippedRaylib>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)raylib.a</_StrippedRaylib>
+      <_Objcopy>$(EmscriptenUpstreamBinPath)llvm-objcopy</_Objcopy>
+    </PropertyGroup>
+    <Error Condition="'@(_RaylibArchive)' == ''" Text="raylib.a not found; did the Raylib-cs package layout change?" />
+    <Exec Command="&quot;$(_Objcopy)&quot; --remove-section=target_features &quot;@(_RaylibArchive->'%(FullPath)')&quot; &quot;$(_StrippedRaylib)&quot;" />
+    <ItemGroup>
+      <NativeFileReference Remove="@(_RaylibArchive)" />
+      <NativeFileReference Include="$(_StrippedRaylib)" />
+    </ItemGroup>
+  </Target>
+</Project>

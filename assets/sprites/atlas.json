@@ -1,0 +1,54 @@
+{
+  "image": "atlas.png",
+  "sprites": {
+    "ember_walk": {
+      "x": 0,
+      "y": 0,
+      "w": 24,
+      "h": 24,
+      "frames": 4
+    },
+    "floor": {
+      "x": 0,
+      "y": 24,
+      "w": 16,
+      "h": 16,
+      "frames": 4
+    },
+    "mote_cyan": {
+      "x": 0,
+      "y": 40,
+      "w": 8,
+      "h": 8,
+      "frames": 2
+    },
+    "mote_violet": {
+      "x": 0,
+      "y": 48,
+      "w": 8,
+      "h": 8,
+      "frames": 2
+    },
+    "mote_lime": {
+      "x": 0,
+      "y": 56,
+      "w": 8,
+      "h": 8,
+      "frames": 2
+    },
+    "stick_base": {
+      "x": 0,
+      "y": 64,
+      "w": 48,
+      "h": 48,
+      "frames": 1
+    },
+    "stick_knob": {
+      "x": 0,
+      "y": 112,
+      "w": 20,
+      "h": 20,
+      "frames": 1
+    }
+  }
+}

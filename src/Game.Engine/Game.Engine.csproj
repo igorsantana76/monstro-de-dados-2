@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AllowUnsafeBlocks>true</AllowUnsafeBlocks><IsTrimmable>true</IsTrimmable></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Raylib-cs" />
+    <ProjectReference Include="..\Game.Core\Game.Core.csproj" />
+  </ItemGroup>
+</Project>
