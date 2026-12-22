@@ -188,7 +188,7 @@ public sealed class CoopSession
         _commands.Clear();
         _pending.Clear();
         _ghost = null;
-        (_next, _stepsDue, _play, _extra, _sampled, _solo) = (0, 0, 0, 0, 0, false);
+        (_next, _lastSent, _stepsDue, _play, _extra, _sampled, _solo) = (0, 0, 0, 0, 0, 0, false);
         _lastCheck = (-1, 0);
         Alpha = 1;
         _startedAt = _calmSince = _heardHost = _now;

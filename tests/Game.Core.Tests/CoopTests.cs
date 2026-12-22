@@ -170,6 +170,25 @@ public sealed class CoopTests
     }
 
     [Fact]
+    public void The_same_room_plays_again()
+    {
+        using var table = new Table(3);
+        table.Phones[0].Start();
+        table.Play(20);
+        table.Phones[0].BackToRoom();
+        table.Play(1);
+        Assert.All(table.Phones, p => Assert.Equal(CoopStage.Lobby, p.Stage));
+        Assert.False(table.Phones[0].CanStart);
+        for (int i = 1; i < 3; i++) table.Phones[i].Update(table.Phones[0].Members[i].Guest with { Ready = true });
+        table.Play(1);
+        table.Phones[0].Choose(new RunSetup(9, 0, 0));
+        table.Phones[0].Start();
+        table.Play(5);
+        Assert.All(table.Phones, p => Assert.InRange(p.Silence, 0, 0.5));
+        AssertSame(table);
+    }
+
+    [Fact]
     public void A_guest_sees_their_own_move_before_the_host_answers()
     {
         using var table = new Table(2, loss: 0);
