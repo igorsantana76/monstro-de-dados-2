@@ -15,6 +15,8 @@ public sealed class PlayerState
     public Vector2 Position, Previous, Facing = Vector2.UnitX, RollFrom, RollTo;
     public float Hp, WalkTime, RollTime, RollCooldown, UltCooldown, UltTime, UltTick, TrailStep, Invulnerable, Turbo, Flash;
     public bool FacingLeft;
+    /// <summary>For the renderer: body direction (radians, 0 = down the screen) and seconds since the main power fired.</summary>
+    public float Yaw, PreviousYaw, AttackAge = 9, UltAge = 9;
     public int Level = 1, Xp, Bits, Kills, ZipsOpened;
     public int Stage;          // 0, then 1 and 2 after evolving
     public int First, Second;  // indexes of the chosen branches
@@ -27,7 +29,7 @@ public sealed class PlayerState
 }
 
 /// <summary>Short-lived visuals. The simulation records them; only the renderer reads them.</summary>
-public enum EffectKind : byte { Arc, Bolt, Beam, Blast, Number, Crit, Warning, Spark }
+public enum EffectKind : byte { Arc, Bolt, Beam, Blast, Number, Crit, Warning, Spark, Death }
 
 public struct Effect
 {

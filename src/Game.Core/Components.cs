@@ -22,6 +22,14 @@ public struct Enemy
     public Vector2 Charge;
     public int State;
     public bool Elite, Miniboss, FacingLeft, Arena;
+    /// <summary>For the renderer: which way the body faces (radians, 0 = down the screen), now and one step ago.</summary>
+    public float Yaw, PreviousYaw;
+    /// <summary>For the renderer: the state being shown, the one before it and for how long, so clips can blend.</summary>
+    public int ShownState, FormerState;
+    public float StateAge;
+    /// <summary>For the renderer: how far the walking animation has come; it stands still while frozen.</summary>
+    public float Stride;
+    public bool Still;
 }
 
 public enum ProjectileKind : byte { Homing, EnemyShot, Boomerang, Saw, Bolt }

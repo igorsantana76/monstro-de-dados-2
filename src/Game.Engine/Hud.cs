@@ -1,0 +1,144 @@
+using System.Numerics;
+using Arch.Core;
+using Game.Core;
+using Game.Core.Systems;
+using Raylib_cs;
+
+namespace Game.Engine;
+
+// Everything flat drawn over the 3D scene: gamepad, bars, clock, messages and pointers.
+public sealed partial class GameApp
+{
+    private SpriteInfo _stickBase = null!, _stickKnob = null!, _button = null!;
+
+    private static void Pixel(Vector2 at, Color color, int size = 1) =>
+        Raylib.DrawRectangle((int)at.X - size / 2, (int)at.Y - size / 2, size, size, color);
+
+    private static void Bar(int x, int y, int width, float fill, Color color)
+    {
+        Raylib.DrawRectangle(x - 1, y - 1, width + 2, 3, Color.Black);
+        Raylib.DrawRectangle(x, y, (int)(width * Math.Clamp(fill, 0, 1)), 1, color);
+    }
+
+    private GamepadLayout Layout()
+    {
+        int w = _view.Width, h = _view.Height;
+        return new GamepadLayout(new(34, h - 38), new(w - 22, h - 30), new(w - 48, h - 64), 17, _profile.FloatingStick);
+    }
+
+    private void DrawGamepad(Simulation sim)
+    {
+        GamepadLayout pad = Layout();
+        PlayerState p = sim.Player;
+        if (_input.StickActive)
+        {
+            DrawCentered(_stickBase, 0, _input.StickOrigin);
+            DrawCentered(_stickKnob, 0, _input.StickOrigin + _input.StickOffset);
+        }
+        else if (!pad.Floating)
+        {
+            DrawCentered(_stickBase, 0, pad.Stick);
+            DrawCentered(_stickKnob, 0, pad.Stick);
+        }
+
+        Button(pad.Roll, _content.Text("roll"), p.RollCooldown <= 0, p.RollCooldown / sim.Balance.RollCooldown, Ui.Bright);
+        bool locked = p.UltRank == 0;
+        string label = locked ? $"{_content.Text("level")}{(sim.Balance.UltLevels.Length > 0 ? sim.Balance.UltLevels[0] : 0)}" : _content.Text("ult");
+        Button(pad.Ult, label, UltSystem.Ready(sim), locked ? 1 : p.UltCooldown / sim.Ult.Cooldown, Ui.Gold);
+        for (int i = 0; i < p.UltRank; i++) Pixel(pad.Ult + new Vector2((i - (p.UltRank - 1) / 2f) * 6, -21), Ui.Gold, 3);
+
+        void Button(Vector2 at, string text, bool ready, float waiting, Color color)
+        {
+            DrawCentered(_button, ready && (int)(_now * 3) % 2 == 0 ? 1 : 0, at);
+            _font.Center(text, (int)at.X, (int)at.Y - 5, ready ? color : Ui.Soft);
+            if (!ready) Bar((int)at.X - 10, (int)at.Y + 8, 20, 1 - waiting, color);
+        }
+    }
+
+    private void DrawHud(Simulation sim)
+    {
+        PlayerState p = sim.Player;
+        int w = _view.Width;
+        // Experience across the top, then clock, level and bits.
+        Raylib.DrawRectangle(0, 0, w, 4, Color.Black);
+        Raylib.DrawRectangle(0, 1, (int)(w * (float)p.Xp / LevelSystem.XpFor(sim.Balance, p.Level)), 2, Ui.Bright);
+        _font.Draw($"{_content.Text("level")}{p.Level}", 4, 8, Ui.Bright);
+        _font.Draw($"${p.Bits}", 4, 20, Ui.Gold);
+        float left = sim.FormatStart - sim.Time;
+        _font.Center(Clock(MathF.Abs(left)), w / 2, 8, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);
+        if (sim.ObjectiveRequired)
+            _font.Center($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, 36, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
+
+        if (_ui.Button(w - 26, 8, 22, 22, "II")) _scene = Scene.Pause;
+        if (_debug && _ui.Button(4, 33, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
+        if (_ui.Button(w - 66, 8, 38, 22, _content.Text(sim.Idle ? "idle" : "manual"), sim.Idle ? Ui.Gold : null))
+        {
+            sim.Idle = _idle = !sim.Idle;
+            sim.Autopilot.Forget();
+        }
+
+        int y = 54;
+        foreach (Entity entity in sim.Bosses)
+        {
+            if (!sim.World.IsAlive(entity)) continue;
+            ref Enemy boss = ref sim.World.Get<Enemy>(entity);
+            _font.Center(_content.Enemies[boss.Type].Name, w / 2, y, Danger);
+            Bar(16, y + 13, w - 32, boss.Hp / boss.MaxHp, Danger);
+            y += 19;
+        }
+        if (_now < _messageUntil) _font.Center(_message, w / 2, y + 2, Ui.Gold);
+        if (!_moved && !sim.Idle && sim.Time < 8 && sim.Decision is null)
+        {
+            _font.Center(_content.Text("hint"), w / 2, _view.Height * 2 / 3 - 20, Ui.Bright);
+            _font.Center(_content.Text("hint2"), w / 2, _view.Height * 2 / 3 - 8, Ui.Soft);
+            _font.Center(_content.Text("hint3"), w / 2, _view.Height * 2 / 3 + 4, Ui.Soft);
+        }
+        DrawPointers(sim);
+    }
+
+    /// <summary>Marks on the screen edge for the portal, towers and objectives that are out of view.</summary>
+    private void DrawPointers(Simulation sim)
+    {
+        var half = new Vector2(_view.Width / 2f - 7, _view.Height / 2f - 56);
+        var center = new Vector2(_view.Width / 2f, _view.Height / 2f);
+        foreach (Structure s in sim.Map.Structures)
+        {
+            if (s.Used || s.Kind is StructureKind.Cache or StructureKind.Zip or StructureKind.Contact or StructureKind.Copier) continue;
+            bool goal = s.Kind is StructureKind.Node or StructureKind.Backup or StructureKind.Guardian;
+            if (s.Kind == StructureKind.Portal && sim.BossCalled) continue;
+            Color color = s.Kind switch
+            {
+                StructureKind.Upload => new Color(64, 192, 184, 255),
+                StructureKind.Mining => Ui.Gold,
+                StructureKind.Download => Cold,
+                StructureKind.Sync => new Color(128, 196, 104, 255),
+                StructureKind.Node or StructureKind.Backup or StructureKind.Guardian => Danger,
+                _ => Glitch,
+            };
+            Mark(s.Position, color, goal ? 7 : s.Kind == StructureKind.Portal ? 5 : 3, goal || s.Kind == StructureKind.Portal ? float.MaxValue : 320);
+        }
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
+            for (int i = 0; i < chunk.Count; i++)
+                if (enemies[i].Guardian) Mark(positions[i].Value, Danger, 7, float.MaxValue);
+        }
+
+        void Mark(Vector2 world, Color color, int size, float reach)
+        {
+            Vector2 to = world - sim.Player.Position;
+            if (to.Length() > reach) return;
+            Vector2 seen = Screen(world) - center;
+            // The floor leans away from the camera, so the edge test uses the real place on the screen.
+            if (MathF.Abs(seen.X) <= half.X && MathF.Abs(seen.Y) <= half.Y && to.Y < 400) return;
+            float over = MathF.Max(MathF.Abs(to.X) / half.X, MathF.Abs(to.Y) / half.Y);
+            Vector2 at = center + to / MathF.Max(over, 0.01f);
+            Pixel(at, Color.Black, size + 3);
+            Pixel(at, color, size == 7 && (int)(_now * 4) % 2 == 0 ? 5 : size);
+        }
+    }
+
+    private void DrawCentered(SpriteInfo sprite, int frame, Vector2 center) =>
+        _atlas.Draw(sprite, frame, (int)MathF.Floor(center.X + 0.5f) - sprite.W / 2, (int)MathF.Floor(center.Y + 0.5f) - sprite.H / 2);
+}

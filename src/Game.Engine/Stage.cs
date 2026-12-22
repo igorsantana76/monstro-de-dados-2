@@ -1,0 +1,438 @@
+using System.Numerics;
+using Game.Core;
+using Raylib_cs;
+
+namespace Game.Engine;
+
+/// <summary>How a body is drawn: tint, white flash, own light and opacity (dithered).</summary>
+public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0, float Opacity = 1, bool Rim = true)
+{
+    public static readonly Look Plain = new(Color.White);
+    internal uint TintBits => (uint)(Tint.R | Tint.G << 8 | Tint.B << 16 | Tint.A << 24);
+    internal uint Bits => Byte(Flash) | Byte(Light) << 8 | Byte(Opacity) << 16 | (Rim ? 255u : 0u) << 24;
+    private static uint Byte(float v) => (uint)(Math.Clamp(v, 0, 1) * 255);
+}
+
+/// <summary>
+/// The 3D scene. Everything added during a frame is drawn twice (shadow map, then colour and depth) at a low
+/// resolution, and finished with outline, glow and limited colours.
+/// </summary>
+public sealed unsafe class Stage : IDisposable
+{
+    public const int MaxLights = 6;
+    private const float Near = 40;
+    private readonly ModelLibrary _library;
+    private readonly Shader _body, _glow, _finish;
+    private readonly int[] _attributes;
+    private readonly Dictionary<(uint, string), int> _uniforms = [];
+    private readonly Vector4[] _lightAt = new Vector4[MaxLights], _light = new Vector4[MaxLights], _view = new Vector4[4], _shadow = new Vector4[4];
+    private readonly MeshBatch _cube, _ball, _disc, _slash;
+    private int _lights;
+    private RenderTexture2D _scene, _shadowMap, _finished, _glowA, _glowB;
+    private Matrix4x4 _camera;
+    private Vector3 _eye, _focus;
+    private float _far = 1000;
+    private PixelViewport _viewport;
+
+    public ModelLibrary Models => _library;
+    public Texture2D Image => _finished.Texture;
+    /// <summary>Screen pixels per scene pixel.</summary>
+    public int Pixel { get; private set; } = 1;
+    public int Triangles { get; private set; }
+    public Vector3 Right { get; private set; }
+    public Vector3 Up { get; private set; }
+
+    public Stage(ModelLibrary library)
+    {
+        _library = library;
+        _body = Shaders.Load(Shaders.BodyVertex, Shaders.BodyFragment);
+        _glow = Shaders.Load(null, Shaders.GlowFragment);
+        _finish = Shaders.Load(null, Shaders.FinishFragment);
+        _attributes = [.. new[] { "vertexPosition", "vertexNormal", "vertexTexCoord", "copyX", "copyY", "copyZ", "copyTint", "copyLook" }
+            .Select(name => Raylib.GetShaderLocationAttrib(_body, name))];
+        _cube = library.Plain(0, 1);
+        _ball = library.Plain(1, 5);
+        _disc = library.Batch(Fan(0, 1, 40, MathF.Tau), false);
+        _slash = library.Batch(Crescent(), false);
+    }
+
+    // ---- Filling the frame ---------------------------------------------------------------------------------------
+
+    public void Begin(in PixelViewport viewport, Graphics g, int physicalWidth, int physicalHeight)
+    {
+        _viewport = viewport;
+        foreach (MeshBatch batch in _library.Batches) batch.Clear();
+        _lights = 0;
+        // Whole screen pixels per scene pixel, so every scene pixel is the same size.
+        Pixel = Math.Max(1, (int)MathF.Round((float)viewport.Scale / g.SceneDensity));
+        int w = (viewport.Width * viewport.Scale + Pixel - 1) / Pixel, h = (viewport.Height * viewport.Scale + Pixel - 1) / Pixel;
+        if (_scene.Id != 0 && _scene.Texture.Width == w && _scene.Texture.Height == h) { MatchShadow(g); return; }
+        foreach (RenderTexture2D old in (RenderTexture2D[])[_scene, _finished, _glowA, _glowB]) Drop(old);
+        _scene = Target(w, h);
+        _finished = Raylib.LoadRenderTexture(w, h);
+        _glowA = Raylib.LoadRenderTexture(Math.Max(1, w / 4), Math.Max(1, h / 4));
+        _glowB = Raylib.LoadRenderTexture(Math.Max(1, w / 4), Math.Max(1, h / 4));
+        Raylib.SetTextureFilter(_finished.Texture, TextureFilter.Point);
+        Raylib.SetTextureFilter(_glowA.Texture, TextureFilter.Bilinear);
+        Raylib.SetTextureFilter(_glowB.Texture, TextureFilter.Bilinear);
+        MatchShadow(g);
+    }
+
+    private void MatchShadow(Graphics g)
+    {
+        if (_shadowMap.Id != 0 && _shadowMap.Texture.Width == g.ShadowSize) return;
+        Drop(_shadowMap);
+        _shadowMap = Target(g.ShadowSize, g.ShadowSize);
+    }
+
+    /// <summary>A colour target whose depth can be read back by a shader.</summary>
+    private static RenderTexture2D Target(int w, int h)
+    {
+        uint id = Rlgl.LoadFramebuffer();
+        uint color = Rlgl.LoadTexture(null, w, h, PixelFormat.UncompressedR8G8B8A8, 1), depth = Rlgl.LoadTextureDepth(w, h, false);
+        Rlgl.EnableFramebuffer(id);
+        Rlgl.FramebufferAttach(id, color, FramebufferAttachType.ColorChannel0, FramebufferAttachTextureType.Texture2D, 0);
+        Rlgl.FramebufferAttach(id, depth, FramebufferAttachType.Depth, FramebufferAttachTextureType.Texture2D, 0);
+        if (!Rlgl.FramebufferComplete(id)) throw new InvalidOperationException("this device cannot draw the 3D scene to a texture");
+        Rlgl.DisableFramebuffer();
+        var target = new RenderTexture2D
+        {
+            Id = id,
+            Texture = new Texture2D { Id = color, Width = w, Height = h, Mipmaps = 1, Format = PixelFormat.UncompressedR8G8B8A8 },
+            Depth = new Texture2D { Id = depth, Width = w, Height = h, Mipmaps = 1 },
+        };
+        Raylib.SetTextureFilter(target.Texture, TextureFilter.Point);
+        Raylib.SetTextureWrap(target.Texture, TextureWrap.Clamp);
+        Raylib.SetTextureFilter(target.Depth, TextureFilter.Point);
+        Raylib.SetTextureWrap(target.Depth, TextureWrap.Clamp);
+        return target;
+    }
+
+    private static void Drop(RenderTexture2D target)
+    {
+        if (target.Id == 0) return;
+        Raylib.UnloadTexture(target.Texture);
+        if (target.Depth.Id != 0) Raylib.UnloadTexture(target.Depth);
+        Rlgl.UnloadFramebuffer(target.Id);
+    }
+
+    /// <param name="width">World units across the screen at the point looked at.</param>
+    public void Camera(Vector3 focus, float width, float pitch, float yaw, float fov)
+    {
+        const float k = MathF.PI / 180;
+        float aspect = (float)_viewport.Width / _viewport.Height, tan = MathF.Tan(fov * k / 2);
+        float distance = width / aspect / 2 / tan;
+        var back = new Vector3(MathF.Sin(yaw * k) * MathF.Cos(pitch * k), MathF.Sin(pitch * k), MathF.Cos(yaw * k) * MathF.Cos(pitch * k));
+        _focus = focus;
+        _eye = focus + back * distance;
+        _far = distance + 900;
+        Right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, back));
+        Up = Vector3.Cross(back, Right);
+        var lens = new Matrix4x4(1 / (tan * aspect), 0, 0, 0, 0, 1 / tan, 0, 0,
+            0, 0, -(_far + Near) / (_far - Near), -1, 0, 0, -2 * _far * Near / (_far - Near), 0);
+        _camera = Matrix4x4.CreateLookAt(_eye, focus, Vector3.UnitY) * lens;
+    }
+
+    /// <summary>Where a world point lands, in virtual pixels.</summary>
+    public Vector2 Project(Vector3 world)
+    {
+        Vector4 c = Vector4.Transform(new Vector4(world, 1), _camera);
+        float w = MathF.Max(1, c.W);
+        return new Vector2((c.X / w * 0.5f + 0.5f) * _viewport.Width, (0.5f - c.Y / w * 0.5f) * _viewport.Height);
+    }
+
+    /// <summary>The floor point under a virtual pixel.</summary>
+    public Vector3 OnFloor(Vector2 at, float height = 0)
+    {
+        Matrix4x4.Invert(_camera, out Matrix4x4 back);
+        var ndc = new Vector2(at.X / _viewport.Width * 2 - 1, 1 - at.Y / _viewport.Height * 2);
+        Vector4 a = Vector4.Transform(new Vector4(ndc, 0, 1), back);
+        Vector3 way = Vector3.Normalize(new Vector3(a.X, a.Y, a.Z) / a.W - _eye);
+        if (way.Y > -0.02f) way.Y = -0.02f;
+        return _eye + way * ((height - _eye.Y) / way.Y);
+    }
+
+    /// <summary>A point facing the camera at the depth of the focus, for bodies shown inside menus.</summary>
+    public Vector3 OnScreen(Vector2 at, float toward = 0)
+    {
+        Matrix4x4.Invert(_camera, out Matrix4x4 back);
+        var ndc = new Vector2(at.X / _viewport.Width * 2 - 1, 1 - at.Y / _viewport.Height * 2);
+        Vector4 a = Vector4.Transform(new Vector4(ndc, 0, 1), back);
+        Vector3 way = Vector3.Normalize(new Vector3(a.X, a.Y, a.Z) / a.W - _eye), forward = Vector3.Normalize(_focus - _eye);
+        return _eye + way * ((Vector3.Distance(_focus, _eye) - toward) / Vector3.Dot(way, forward));
+    }
+
+    public void Add(Model3D model, in Matrix4x4 world, ReadOnlySpan<Play> plays, in Look look)
+    {
+        Span<Matrix4x4> bones = stackalloc Matrix4x4[Model3D.MaxBones];
+        Poser.Pose(model, world, plays, bones);
+        uint tint = look.TintBits, bits = look.Bits;
+        for (int i = 0; i < model.Bones; i++) model.Meshes[i]?.Add(bones[i], tint, bits);
+    }
+
+    public void Add(Model3D model, Vector3 at, float yaw, float seconds, in Look look, float scale = 1)
+    {
+        Matrix4x4 world = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateRotationY(yaw);
+        world.Translation = at;
+        Add(model, world, [new Play(model.Clip("move"), seconds, 1)], look);
+    }
+
+    public void Cube(Vector3 at, Vector3 size, Color color, float opacity = 1, float yaw = 0, float pitch = 0)
+    {
+        Matrix4x4 m = Matrix4x4.CreateScale(size);
+        if (yaw != 0 || pitch != 0) m *= Matrix4x4.CreateFromYawPitchRoll(yaw, pitch, 0);
+        m.Translation = at;
+        _cube.Add(m, Bits(color), new Look(color, 0, 1, opacity, false).Bits);
+    }
+
+    /// <summary>A thin glowing rod between two points.</summary>
+    public void Rod(Vector3 a, Vector3 b, float thick, Color color, float opacity = 1)
+    {
+        Vector3 way = b - a;
+        float length = way.Length();
+        if (length < 0.01f) return;
+        Cube((a + b) / 2, new Vector3(thick, thick, length), color, opacity, MathF.Atan2(way.X, way.Z), -MathF.Asin(Math.Clamp(way.Y / length, -1, 1)));
+    }
+
+    public void Ball(Vector3 at, float radius, Color color, float opacity, float height = 1)
+    {
+        Matrix4x4 m = Matrix4x4.CreateScale(radius * 2, radius * 2 * height, radius * 2);
+        m.Translation = at;
+        _ball.Add(m, Bits(color), new Look(color, 0, 1, opacity, false).Bits);
+    }
+
+    public void Disc(Vector3 at, float radius, Color color, float opacity)
+    {
+        Matrix4x4 m = Matrix4x4.CreateScale(radius, 1, radius);
+        m.Translation = at;
+        _disc.Add(m, Bits(color), new Look(color, 0, 0.8f, opacity, false).Bits);
+    }
+
+    /// <summary>A circle of dashes lying on the floor.</summary>
+    public void Ring(Vector3 at, float radius, Color color, float thick = 1.6f, float turn = 0, float opacity = 1)
+    {
+        int dashes = Math.Clamp((int)(radius * 0.8f), 8, 64);
+        float length = radius * MathF.Tau / dashes * 0.66f;
+        for (int i = 0; i < dashes; i++)
+        {
+            float a = i * MathF.Tau / dashes + turn;
+            Cube(at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * radius, new Vector3(length, thick * 0.6f, thick), color, opacity, a);
+        }
+    }
+
+    /// <summary>A crescent sweeping in front of the body, blade edge outwards.</summary>
+    public void Slash(Vector3 at, float yaw, float radius, float tilt, Color color, float opacity)
+    {
+        Matrix4x4 m = Matrix4x4.CreateScale(radius, radius * 0.4f, radius) * Matrix4x4.CreateFromYawPitchRoll(yaw, 0, tilt);
+        m.Translation = at;
+        _slash.Add(m, Bits(color), new Look(color, 0, 1, opacity, false).Bits);
+    }
+
+    /// <summary>A coloured lamp. The first ones added in a frame win.</summary>
+    public void Lamp(Vector3 at, float reach, Color color, float power)
+    {
+        if (_lights >= MaxLights || power <= 0) return;
+        _lightAt[_lights] = new Vector4(at, reach);
+        _light[_lights++] = new Vector4(color.R, color.G, color.B, 0) / 255 * power;
+    }
+
+    private static uint Bits(Color c) => (uint)(c.R | c.G << 8 | c.B << 16 | c.A << 24);
+
+    private List<Vertex> Fan(float inner, float outer, int steps, float sweep)
+    {
+        var list = new List<Vertex>();
+        Vector2 uv = _library.PlainUv;
+        for (int i = 0; i < steps; i++)
+        {
+            float a = -sweep / 2 + sweep * i / steps, b = -sweep / 2 + sweep * (i + 1) / steps;
+            Vertex P(float angle, float r) => new(new Vector3(MathF.Sin(angle) * r, 0, MathF.Cos(angle) * r), Vector3.UnitY, uv);
+            list.Add(P(a, inner)); list.Add(P(a, outer)); list.Add(P(b, outer));
+            if (inner > 0) { list.Add(P(a, inner)); list.Add(P(b, outer)); list.Add(P(b, inner)); }
+        }
+        return list;
+    }
+
+    /// <summary>Two-sided and thicker in the middle.</summary>
+    private List<Vertex> Crescent()
+    {
+        var list = new List<Vertex>();
+        Vector2 uv = _library.PlainUv;
+        const int steps = 18;
+        const float sweep = 2.4f;
+        for (int i = 0; i < steps; i++)
+        {
+            Vertex P(int k, bool outer, float lift)
+            {
+                float t = (float)k / steps, a = -sweep / 2 + sweep * t, thick = 0.34f * MathF.Sin(t * MathF.PI);
+                float r = outer ? 1 : 1 - thick;
+                return new Vertex(new Vector3(MathF.Sin(a) * r, outer ? 0 : lift, MathF.Cos(a) * r), Vector3.UnitY, uv);
+            }
+            foreach (float lift in new[] { 0.16f, -0.16f })
+            {
+                Vertex a = P(i, false, lift), b = P(i, true, lift), c = P(i + 1, true, lift), d = P(i + 1, false, lift);
+                if (lift > 0) { list.Add(a); list.Add(b); list.Add(c); list.Add(a); list.Add(c); list.Add(d); }
+                else { list.Add(a); list.Add(c); list.Add(b); list.Add(a); list.Add(d); list.Add(c); }
+            }
+        }
+        return list;
+    }
+
+    // ---- Drawing -------------------------------------------------------------------------------------------------
+
+    public void Render(Graphics g, ThemeDef theme)
+    {
+        Rlgl.DrawRenderBatchActive();
+        Triangles = 0;
+        foreach (MeshBatch batch in _library.Batches) { batch.Upload(_attributes); Triangles += batch.Triangles; }
+
+        (float r, float g, float b) fog = ThemeDef.Color(theme.Fog);
+        const float k = MathF.PI / 180;
+        float high = theme.SunHeight * k, round = theme.SunAngle * k;
+        var sunWay = new Vector3(MathF.Sin(round) * MathF.Cos(high), MathF.Sin(high), -MathF.Cos(round) * MathF.Cos(high));
+        Matrix4x4 sunView = SunView(sunWay, g.ShadowSize);
+        Columns(sunView, _shadow);
+        Columns(_camera, _view);
+
+        Rlgl.DisableColorBlend();
+        Rlgl.EnableDepthTest();
+        Rlgl.EnableDepthMask();
+        Rlgl.EnableBackfaceCulling();
+
+        // Pass 1: what the sun sees.
+        Rlgl.EnableFramebuffer(_shadowMap.Id);
+        Rlgl.Viewport(0, 0, _shadowMap.Texture.Width, _shadowMap.Texture.Height);
+        Rlgl.ClearColor(255, 255, 255, 255);
+        Rlgl.ClearScreenBuffers();
+        Raylib.SetShaderValueV(_body, At(_body, "uView"), _shadow, ShaderUniformDataType.Vec4, 4);
+        Raylib.SetShaderValueV(_body, At(_body, "uShadow"), _shadow, ShaderUniformDataType.Vec4, 4);
+        Set(_body, "uPass", 1f);
+        Rlgl.EnableShader(_body.Id);
+        Rlgl.ActiveTextureSlot(0);
+        Rlgl.EnableTexture(_library.Texture.Id);
+        if (g.Shadows != 0)
+            foreach (MeshBatch batch in _library.Batches) if (batch.Shadow) batch.Draw();
+
+        // Pass 2: what the camera sees.
+        for (int i = _lights; i < MaxLights; i++) _light[i] = _lightAt[i] = Vector4.Zero;
+        for (int i = Math.Max(0, g.Lights); i < MaxLights; i++) _light[i] = Vector4.Zero;
+        Rlgl.EnableFramebuffer(_scene.Id);
+        Rlgl.Viewport(0, 0, _scene.Texture.Width, _scene.Texture.Height);
+        Rlgl.ClearColor((byte)(fog.r * 255), (byte)(fog.g * 255), (byte)(fog.b * 255), 0);
+        Rlgl.ClearScreenBuffers();
+        Raylib.SetShaderValueV(_body, At(_body, "uView"), _view, ShaderUniformDataType.Vec4, 4);
+        Raylib.SetShaderValueV(_body, At(_body, "uLightAt"), _lightAt, ShaderUniformDataType.Vec4, MaxLights);
+        Raylib.SetShaderValueV(_body, At(_body, "uLight"), _light, ShaderUniformDataType.Vec4, MaxLights);
+        Set(_body, "uPass", 0f);
+        Set(_body, "uSunWay", sunWay);
+        Set(_body, "uSun", Rgb(theme.Sun) * theme.SunPower);
+        Set(_body, "uSky", Rgb(theme.Sky) * theme.AmbientPower);
+        Set(_body, "uGround", Rgb(theme.Ground) * theme.AmbientPower);
+        Set(_body, "uFog", new Vector3(fog.r, fog.g, fog.b));
+        Set(_body, "uFocus", _focus);
+        Set(_body, "uEye", _eye);
+        Set(_body, "uTuning", new Vector4(g.LightBands, g.RimLight, g.ShadowDark, 1f / g.ShadowSize));
+        Set(_body, "uFogRange", new Vector2(g.FogStart, g.FogEnd));
+        SetSlot(_body, "uShadowMap", 1);
+        Rlgl.EnableShader(_body.Id);
+        Rlgl.ActiveTextureSlot(1);
+        Rlgl.EnableTexture(_shadowMap.Depth.Id);
+        Rlgl.ActiveTextureSlot(0);
+        Rlgl.EnableTexture(_library.Texture.Id);
+        foreach (MeshBatch batch in _library.Batches) batch.Draw();
+
+        Rlgl.DisableVertexArray();
+        Rlgl.DisableShader();
+        Rlgl.DisableDepthTest();
+        Rlgl.EnableColorBlend();
+        Rlgl.DisableFramebuffer();
+
+        // Pass 3: glow at a quarter of the size, one axis at a time.
+        if (g.Glow > 0)
+        {
+            Blur(_scene.Texture, _glowA, 1, new Vector2(1.4f / _glowA.Texture.Width, 0));
+            Blur(_glowA.Texture, _glowB, 0, new Vector2(0, 1.4f / _glowA.Texture.Height));
+        }
+
+        // Pass 4: outline, glow and limited colours.
+        Set(_finish, "uTexel", new Vector2(1f / _scene.Texture.Width, 1f / _scene.Texture.Height));
+        Set(_finish, "uTuning", new Vector4(g.Outline, g.OutlineDepth, g.Glow, g.ColorSteps));
+        Set(_finish, "uRange", new Vector4(Near, _far, g.Vignette, 0));
+        SetSlot(_finish, "uDepth", 2);
+        SetSlot(_finish, "uGlow", 3);
+        Raylib.BeginTextureMode(_finished);
+        Raylib.BeginShaderMode(_finish);
+        Rlgl.ActiveTextureSlot(2);
+        Rlgl.EnableTexture(_scene.Depth.Id);
+        Rlgl.ActiveTextureSlot(3);
+        Rlgl.EnableTexture(_glowB.Texture.Id);
+        Rlgl.ActiveTextureSlot(0);
+        Copy(_scene.Texture, _finished);
+        Raylib.EndShaderMode();
+        Raylib.EndTextureMode();
+        foreach (int slot in new[] { 1, 2, 3 }) { Rlgl.ActiveTextureSlot(slot); Rlgl.EnableTexture(0); }
+        Rlgl.ActiveTextureSlot(0);
+    }
+
+    private void Blur(Texture2D from, RenderTexture2D to, float first, Vector2 step)
+    {
+        Set(_glow, "uFirst", first);
+        Set(_glow, "uStep", step);
+        Raylib.BeginTextureMode(to);
+        Raylib.BeginShaderMode(_glow);
+        Copy(from, to);
+        Raylib.EndShaderMode();
+        Raylib.EndTextureMode();
+    }
+
+    /// <summary>Draws one target over another; both are stored bottom-up.</summary>
+    private static void Copy(Texture2D from, RenderTexture2D to)
+    {
+        Rlgl.DisableColorBlend();
+        Raylib.DrawTexturePro(from, new Rectangle(0, 0, from.Width, -from.Height), new Rectangle(0, 0, to.Texture.Width, to.Texture.Height), Vector2.Zero, 0, Color.White);
+        Rlgl.DrawRenderBatchActive();
+        Rlgl.EnableColorBlend();
+    }
+
+    /// <summary>A box around what the camera sees, moved in whole shadow pixels so edges do not crawl.</summary>
+    private Matrix4x4 SunView(Vector3 way, int pixels)
+    {
+        Vector3 low = OnFloor(new Vector2(_viewport.Width / 2f, _viewport.Height)), high = OnFloor(new Vector2(_viewport.Width / 2f, 0));
+        float half = MathF.Max(120, MathF.Min(240, Vector3.Distance(low, high) / 2 + 16));
+        Vector3 center = _focus + Vector3.Normalize((_focus - _eye) with { Y = 0 }) * MathF.Min(40, half * 0.15f);
+        Vector3 up = MathF.Abs(way.Y) > 0.99f ? Vector3.UnitZ : Vector3.UnitY;
+        Matrix4x4 view = Matrix4x4.CreateLookAt(way * 500, Vector3.Zero, up);
+        Vector3 c = Vector3.Transform(center, view);
+        float unit = half * 2 / pixels;
+        view.M41 -= MathF.Round(c.X / unit) * unit;
+        view.M42 -= MathF.Round(c.Y / unit) * unit;
+        view.M43 -= c.Z + 500;
+        const float near = 100, far = 900;
+        return view * new Matrix4x4(1 / half, 0, 0, 0, 0, 1 / half, 0, 0, 0, 0, -2 / (far - near), 0, 0, 0, -(far + near) / (far - near), 1);
+    }
+
+    private static void Columns(in Matrix4x4 m, Vector4[] into)
+    {
+        into[0] = new Vector4(m.M11, m.M21, m.M31, m.M41);
+        into[1] = new Vector4(m.M12, m.M22, m.M32, m.M42);
+        into[2] = new Vector4(m.M13, m.M23, m.M33, m.M43);
+        into[3] = new Vector4(m.M14, m.M24, m.M34, m.M44);
+    }
+
+    private static Vector3 Rgb(string hex) { (float r, float g, float b) = ThemeDef.Color(hex); return new Vector3(r, g, b); }
+
+    private int At(Shader shader, string name) =>
+        _uniforms.TryGetValue((shader.Id, name), out int found) ? found : _uniforms[(shader.Id, name)] = Raylib.GetShaderLocation(shader, name);
+
+    private void Set(Shader s, string name, float value) => Raylib.SetShaderValue(s, At(s, name), &value, ShaderUniformDataType.Float);
+    private void Set(Shader s, string name, Vector2 value) => Raylib.SetShaderValue(s, At(s, name), &value, ShaderUniformDataType.Vec2);
+    private void Set(Shader s, string name, Vector3 value) => Raylib.SetShaderValue(s, At(s, name), &value, ShaderUniformDataType.Vec3);
+    private void Set(Shader s, string name, Vector4 value) => Raylib.SetShaderValue(s, At(s, name), &value, ShaderUniformDataType.Vec4);
+    private void SetSlot(Shader s, string name, int slot) => Raylib.SetShaderValue(s, At(s, name), &slot, ShaderUniformDataType.Int);
+
+    public void Dispose()
+    {
+        foreach (RenderTexture2D t in (RenderTexture2D[])[_scene, _shadowMap, _finished, _glowA, _glowB]) Drop(t);
+        foreach (Shader s in (Shader[])[_body, _glow, _finish]) Raylib.UnloadShader(s);
+        _library.Dispose();
+    }
+}

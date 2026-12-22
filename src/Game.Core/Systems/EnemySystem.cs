@@ -30,7 +30,11 @@ public static class EnemySystem
                 e.OrbitCooldown = MathF.Max(0, e.OrbitCooldown - dt);
                 e.Slow = MathF.Max(0, e.Slow - dt);
                 e.Age += dt;
+                e.PreviousYaw = e.Yaw;
+                if (e.ShownState != e.State) (e.FormerState, e.ShownState, e.StateAge) = (e.ShownState, e.State, 0);
+                else e.StateAge += dt;
                 e.PierceCooldown = MathF.Max(0, e.PierceCooldown - dt);
+                e.Still = true;
                 if (e.State == Down)
                 {
                     if ((e.Timer -= dt) <= 0) e.State = 0;
@@ -142,7 +146,12 @@ public static class EnemySystem
 
                 Vector2 velocity = heading * speed + push * 9;
                 positions[i].Value = sim.Map.Move(position, velocity * dt, e.Radius * 0.7f);
+                e.Still = false;
+                e.Stride += dt * Math.Clamp(speed / MathF.Max(1, def.Speed), 0.4f, 2);
                 if (MathF.Abs(velocity.X) > 2) e.FacingLeft = velocity.X < 0;
+                // Bodies look where they go; whoever stands still or shoots looks at the player.
+                Vector2 look = heading == Vector2.Zero || def.Behavior == "shoot" ? direct : heading;
+                if (look != Vector2.Zero) e.Yaw = Angles.Turn(e.Yaw, MathF.Atan2(look.X, look.Y), c.EnemyTurnSpeed * dt);
 
                 if (distance < e.Radius + sim.Balance.PlayerRadius - 1)
                 {

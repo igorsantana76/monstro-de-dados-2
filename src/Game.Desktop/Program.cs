@@ -29,6 +29,11 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
             int.Parse(Option("--map", "0"), CultureInfo.InvariantCulture), int.Parse(Option("--difficulty", "0"), CultureInfo.InvariantCulture));
         app.FastForward(float.Parse(Option("--ahead", "0"), CultureInfo.InvariantCulture));
     }
+    // --show name,name [--action walk --yaw 0.5 --cell 40] lines up models; --open Shop opens a menu.
+    if (Option("--show", "") is { Length: > 0 } models)
+        app.Gallery(models.Split(','), Option("--action", "move"), float.Parse(Option("--yaw", "0.35"), CultureInfo.InvariantCulture),
+            float.Parse(Option("--cell", "40"), CultureInfo.InvariantCulture));
+    if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
     app.StartAudio();
     bool focused = true;
     for (int frame = 1; !Raylib.WindowShouldClose(); frame++)

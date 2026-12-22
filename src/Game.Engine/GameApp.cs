@@ -17,6 +17,7 @@ public sealed partial class GameApp : IDisposable
     private readonly InputReader _input = new();
     private readonly DebugStats _stats = new();
     private readonly Atlas _atlas;
+    private readonly Stage _stage;
     private readonly BitmapFont _font;
     private readonly Ui _ui;
     private readonly Platform _platform;
@@ -35,7 +36,8 @@ public sealed partial class GameApp : IDisposable
     private Decision? _shownDecision;
     private int _lastHurtSound, _earned;
     private string _music = "";
-    private float _shake;
+    private float _shake, _delta;
+    private ThemeDef _theme = null!;
     private readonly ISaveStore _store;
     private readonly Profile _profile;
     private bool _banning, _confirmReset;
@@ -52,7 +54,9 @@ public sealed partial class GameApp : IDisposable
         _atlas = new Atlas("assets/sprites/atlas.json");
         _font = new BitmapFont(_atlas);
         _ui = new Ui(_font);
-        LoadSprites();
+        _stage = new Stage(new ModelLibrary("assets/models/models.json"));
+        _theme = _content.Themes[0];
+        LoadModels();
         UpdateViewport();
     }
 
@@ -74,6 +78,31 @@ public sealed partial class GameApp : IDisposable
         _idle = idle;
         StartRun();
     }
+
+    private string[]? _gallery;
+    private string _galleryAction = "move";
+    private float _galleryYaw, _gallerySize;
+
+    /// <summary>For checking art: shows only the named models, in rows, playing one action.</summary>
+    public void Gallery(string[] models, string action, float yaw, float size) => (_gallery, _galleryAction, _galleryYaw, _gallerySize) = (models, action, yaw, size);
+
+    private void DrawGallery(string[] models)
+    {
+        int columns = Math.Max(1, (int)(_view.Width / (_gallerySize * 1.1f)));
+        float step = _view.Width / (float)columns;
+        _stage.Camera(Vector3.Zero, _view.Width, 38, 0, 20);
+        for (int i = 0; i < models.Length; i++)
+        {
+            Model3D body = _stage.Models.Get(models[i]);
+            Matrix4x4 world = Matrix4x4.CreateRotationY(_galleryYaw);
+            world.Translation = _stage.OnScreen(new((i % columns + 0.5f) * step, (i / columns + 0.85f) * _gallerySize), 40);
+            Play play = new(body.Clip(_galleryAction, body.Clips.ContainsKey("move") ? "move" : "idle"), (float)_now + i * 0.13f, 1);
+            _stage.Add(body, world, [play, new Play(body.Clips.GetValueOrDefault("always"), (float)_now, 1, true)], Look.Plain);
+        }
+    }
+
+    /// <summary>For automated checks: opens a menu screen.</summary>
+    public void Open(string scene) => _scene = Enum.Parse<Scene>(scene, ignoreCase: true);
 
     /// <summary>For automated checks: runs the simulation ahead, taking the first card each time.</summary>
     public void FastForward(float seconds)
@@ -142,13 +171,20 @@ public sealed partial class GameApp : IDisposable
         _message = "";
         _shownDecision = null;
         _shake = 0;
+        _particles.Clear();
+        _shownForm = 0;
+        _formAt = -9;
+        _walking = 0;
+        _smoothHp = 1;
         _clock.Reset();
     }
 
     public void Frame(double nowSeconds)
     {
         long started = Stopwatch.GetTimestamp();
+        _delta = (float)Math.Clamp(nowSeconds - _now, 0, 0.1);
         _now = nowSeconds;
+        _stepTime = 0;
         UpdateViewport();
         WatchFiles();
         _input.Gamepad = _scene == Scene.Play && _sim is { Decision: null, Idle: false } ? Layout() : null;
@@ -156,9 +192,12 @@ public sealed partial class GameApp : IDisposable
         _ui.Tap = _input.Tap;
 
         int steps = _clock.Advance(nowSeconds) * (_scene == Scene.Play ? _speed : 1);
+        _stage.Begin(_view, _content.Graphics, Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
+        // The flat layer is drawn first, over nothing; bodies are only collected and drawn afterwards.
         Raylib.BeginTextureMode(_target);
-        Raylib.ClearBackground(Background);
-        switch (_scene)
+        Raylib.ClearBackground(Color.Blank);
+        if (_gallery is { } models) DrawGallery(models);
+        else switch (_scene)
         {
             case Scene.Title: DrawTitle(); break;
             case Scene.Select: DrawSelect(); break;
@@ -186,17 +225,23 @@ public sealed partial class GameApp : IDisposable
             _font.Draw(_stats.Line2, 4, _view.Height - 79, Ui.Soft);
         }
         Raylib.EndTextureMode();
+        _stage.Render(_content.Graphics, _theme);
 
         Raylib.BeginDrawing();
         Raylib.ClearBackground(Color.Black);
+        Raylib.BeginScissorMode(_view.OffsetX, _view.OffsetY, _view.Width * _view.Scale, _view.Height * _view.Scale);
+        Texture2D scene = _stage.Image;
+        Raylib.DrawTexturePro(scene, new Rectangle(0, 0, scene.Width, -scene.Height),
+            new Rectangle(_view.OffsetX, _view.OffsetY, scene.Width * _stage.Pixel, scene.Height * _stage.Pixel), Vector2.Zero, 0, Color.White);
         // Render textures are stored bottom-up, hence the negative source height.
         Raylib.DrawTexturePro(_target.Texture,
             new Rectangle(0, 0, _view.Width, -_view.Height),
             new Rectangle(_view.OffsetX, _view.OffsetY, _view.Width * _view.Scale, _view.Height * _view.Scale),
             Vector2.Zero, 0, Color.White);
+        Raylib.EndScissorMode();
         double cpu = Stopwatch.GetElapsedTime(started).TotalSeconds;
         Raylib.EndDrawing();
-        _stats.Frame(nowSeconds, cpu, _sim?.World.Size ?? 0, _view);
+        _stats.Frame(nowSeconds, cpu, _sim?.World.Size ?? 0, _view, _stage.Triangles);
     }
 
     private void UpdateViewport()
@@ -219,6 +264,7 @@ public sealed partial class GameApp : IDisposable
             Raylib.CloseAudioDevice();
         }
         Raylib.UnloadRenderTexture(_target);
+        _stage.Dispose();
         _atlas.Dispose();
         _sim?.Dispose();
     }

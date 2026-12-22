@@ -17,6 +17,7 @@ public static class UltSystem
         p.UltCooldown = ult.Cooldown;
         p.UltTime = ult.Seconds * (1 + sim.Stats["duration"]);
         p.UltTick = 0;
+        p.UltAge = 0;
         p.Invulnerable = MathF.Max(p.Invulnerable, 0.6f);
         float radius = ult.Radius * sim.Stats.Area, damage = Damage(sim);
         Span<int> found = stackalloc int[128];

@@ -10,6 +10,9 @@ public static class PlayerSystem
         Balance balance = sim.Balance;
         const float dt = Simulation.StepSeconds;
         p.Previous = p.Position;
+        p.PreviousYaw = p.Yaw;
+        p.AttackAge += dt;
+        p.UltAge += dt;
         p.RollCooldown = MathF.Max(0, p.RollCooldown - dt);
         p.Invulnerable = MathF.Max(0, p.Invulnerable - dt);
         p.Turbo = MathF.Max(0, p.Turbo - dt);
@@ -26,6 +29,7 @@ public static class PlayerSystem
         if (move.LengthSquared() > 1) move = Vector2.Normalize(move);
         if (move != Vector2.Zero) p.Facing = Vector2.Normalize(move);
         if (move.X != 0) p.FacingLeft = move.X < 0;
+        p.Yaw = Angles.Turn(p.Yaw, MathF.Atan2(p.Facing.X, p.Facing.Y), balance.PlayerTurnSpeed * dt);
         p.WalkTime = move == Vector2.Zero ? 0 : p.WalkTime + dt * move.Length();
 
         WorldConfig world = sim.World_;

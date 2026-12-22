@@ -24,8 +24,8 @@ function physicalSize() {
 }
 
 // Storage may be blocked (private mode, sandboxed frame); the game then runs without saving.
-const saveKey = 'monstros-de-dados';
-const changesKey = 'monstros-de-dados-ajustes';
+const saveKey = 'monstro-de-dados-2';
+const changesKey = 'monstro-de-dados-2-ajustes';
 globalThis.gameSave = {
     load: () => { try { return localStorage.getItem(saveKey); } catch { return null; } },
     store: text => { try { localStorage.setItem(saveKey, text); } catch { /* not saved */ } },

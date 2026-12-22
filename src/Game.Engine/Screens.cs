@@ -1,3 +1,4 @@
+using System.Numerics;
 using Game.Core;
 using Raylib_cs;
 
@@ -9,11 +10,38 @@ public sealed partial class GameApp
     private static readonly Color[] RarityColors =
         [new(150, 160, 200, 255), new(120, 220, 120, 255), new(90, 180, 255, 255), new(200, 130, 255, 255), new(255, 216, 80, 255)];
 
-    private void Backdrop()
+    private const float MenuFov = 26;
+
+    /// <summary>A quiet corner of the forest behind the menus, darkened where text needs contrast.</summary>
+    private void Backdrop(byte dark = 196, bool dim = false, int map = 0)
     {
-        for (int y = 0; y < _view.Height; y += 16)
-            for (int x = 0; x < _view.Width; x += 16)
-                _atlas.Draw(_floor, FloorVariant(x / 16, y / 16), x, y);
+        _theme = _content.Themes.First(t => t.Id == _content.Maps[map].Id);
+        float time = (float)_now;
+        _stage.Camera(new Vector3(0, -74, 0), 150, 20, MathF.Sin(time * 0.16f) * 5, MenuFov);
+        WorldModels world = _worlds[map];
+        Look look = new(dim ? new Color(60, 64, 104, 255) : Color.White, 0, 0, 1, false);
+        for (int z = -9; z < 27; z++)
+            for (int x = -9; x <= 9; x++)
+            {
+                if (Math.Abs(x) > 8 - z / 6) continue; // nearer rows are narrower on the screen
+                float roll = Chance(x, z, 1);
+                var center = new Vector2(x * 16, z * 16);
+                if (z < -2 && (z < -5 || roll < 0.55f) || z < 8 && Math.Abs(x) > 5 && roll < 0.7f)
+                    _stage.Add(world.Walls[roll < 0.3f ? 3 + (x & 1) : (x & 3) % 3], At(center), 0, time + roll * 9, look);
+                else Flat(world.Floors[(int)(roll * 5)], center, (int)(roll * 40) % 4 * MathF.PI / 2, look);
+            }
+        DrawMotes(Vector2.Zero, time);
+        if (dark > 0) Raylib.DrawRectangle(0, 0, _view.Width, _view.Height, new Color((byte)8, (byte)10, (byte)28, dark));
+    }
+
+    /// <summary>A monster standing at a place of the screen, in front of the backdrop.</summary>
+    private void Show(Model3D body, Vector2 feet, float size, string action, float yaw = 0, bool lit = true)
+    {
+        Matrix4x4 world = Matrix4x4.CreateScale(size) * Matrix4x4.CreateRotationY(yaw);
+        world.Translation = _stage.OnScreen(feet, 60);
+        float time = (float)_now;
+        _stage.Add(body, world, [new Play(body.Clip(action), time, 1), new Play(body.Clips.GetValueOrDefault("always"), time, 1, true)],
+            new Look(lit ? Color.White : new Color(70, 74, 110, 255)));
     }
 
     private void Header(string title)
@@ -34,14 +62,22 @@ public sealed partial class GameApp
 
     private void DrawTitle()
     {
-        Backdrop();
+        Backdrop(0);
         int mid = _view.Width / 2, h = _view.Height;
         Ui.Box(10, 30, _view.Width - 20, 40, Ui.Panel, Ui.Border);
         _font.Center(_content.Text("title"), mid, 38, Ui.Gold);
         _font.Center(_content.Text("subtitle"), mid, 52, Ui.Soft);
         int shown = Math.Min(_monsters.Length, 5);
         for (int i = 0; i < shown; i++)
-            DrawCentered(_monsters[i][0], (int)(_now * 6 + i) % 4, new(mid + (i - (shown - 1) / 2f) * 32, 96));
+        {
+            float side = i - (shown - 1) / 2f;
+            Model3D body = _monsters[i][0];
+            // Each one takes a turn at jumping for joy.
+            bool turn = (int)(_now / 1.6) % shown == i;
+            _stage.Add(body, Matrix4x4.CreateScale(1.25f) * Matrix4x4.CreateRotationY(-side * 0.12f) * Matrix4x4.CreateTranslation(side * 28, 0, MathF.Abs(side) * -7 + 8),
+                [new Play(body.Clip(turn ? "win" : "idle"), (float)(_now % 1.6) + (turn ? 0 : i * 0.4f), 1), new Play(body.Clips.GetValueOrDefault("always"), (float)_now, 1, true)], Look.Plain);
+            _stage.Lamp(new Vector3(side * 28, 20, 18), 44, Auras[i], 0.6f);
+        }
         int y = Math.Max(122, h - 190), w = _view.Width - 60, half = (w - 4) / 2;
         if (_ui.Button(30, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
         if (_ui.Button(30, y + 32, half, 24, _content.Text("shop"))) { Play("tap"); _scene = Scene.Shop; }
@@ -53,26 +89,37 @@ public sealed partial class GameApp
 
     private void DrawSelect()
     {
-        Backdrop();
+        Backdrop(0, true);
         int mid = _view.Width / 2;
         _font.Center(_content.Text("choose"), mid, 8, Ui.Gold);
-        int y = 22, row = Math.Clamp((_view.Height - 150) / _content.Monsters.Length, 22, 34);
         _monster = Math.Min(_monster, _content.Monsters.Length - 1);
-        for (int i = 0; i < _content.Monsters.Length; i++, y += row)
+        int cell = (_view.Width - 8) / _content.Monsters.Length;
+        for (int i = 0; i < _content.Monsters.Length; i++)
         {
-            MonsterDef m = _content.Monsters[i];
-            bool open = _profile.MonsterOpen(_content, m);
-            Ui.Box(6, y, _view.Width - 12, row - 2, Ui.Panel, i == _monster ? Ui.Gold : Ui.Border);
-            DrawCentered(_monsters[i][0], (int)(_now * 6) % 4, new(21, y + row / 2 - 1));
-            _font.Draw(m.Name, 40, y + row / 2 - 6, open ? Ui.Bright : Ui.Soft);
-            if (!open) _font.Draw(_content.Text("locked"), _view.Width - 60, y + row / 2 - 6, Ui.Soft);
-            if (_ui.Hit(6, y, _view.Width - 12, row - 2)) { Play("tap"); _monster = i; }
+            bool open = _profile.MonsterOpen(_content, _content.Monsters[i]);
+            int x = 4 + i * cell;
+            // An open frame, so the body behind it shows.
+            Raylib.DrawRectangleLines(x, 22, cell - 2, 36, i == _monster ? Ui.Gold : Ui.Border);
+            Show(_monsters[i][0], new(x + cell / 2f - 1, 53), 0.95f, i == _monster ? "walk" : "idle", 0.3f, open);
+            if (_ui.Hit(x, 22, cell - 2, 36)) { Play("tap"); _monster = i; }
         }
+        int floor = Math.Max(150, _view.Height - 172);
+        Vector3 pedestal = _stage.OnFloor(new(mid, floor));
+        float big = MathF.Min(3, (floor - 70) / 32f);
+        Model3D star = _monsters[_monster][0];
+        _stage.Add(star, Matrix4x4.CreateScale(big) * Matrix4x4.CreateRotationY(MathF.Sin((float)_now * 0.7f) * 0.7f) * Matrix4x4.CreateTranslation(pedestal),
+            [new Play(star.Clip("idle"), (float)_now, 1), new Play(star.Clips.GetValueOrDefault("always"), (float)_now, 1, true)], Look.Plain);
+        pedestal.Y = 0.6f;
+        _stage.Disc(pedestal, 30, Auras[_monster], 0.5f);
+        _stage.Ring(pedestal, 33, Auras[_monster], 1.6f, (float)_now * 0.6f);
+        _stage.Lamp(pedestal + new Vector3(-24, 40, 40), 130, Auras[_monster], 0.7f);
 
         MonsterDef chosen = _content.Monsters[_monster];
         bool available = _profile.MonsterOpen(_content, chosen);
         UltDef? ult = _content.Ults.FirstOrDefault(u => u.Id == chosen.Id);
-        y += 4;
+        int y = floor + 16;
+        _font.Center(chosen.Name, mid, y, available ? Ui.Gold : Ui.Soft);
+        y += 14;
         string about = available ? chosen.Text
             : _content.Text("unlockMonster") + " " + _content.Missions.FirstOrDefault(x => x.Id == chosen.Unlock)?.Name;
         foreach (string line in BitmapFont.Wrap(about, _view.Width - 16).Take(3)) { _font.Draw(line, 8, y, Ui.Bright); y += 10; }
@@ -90,11 +137,11 @@ public sealed partial class GameApp
 
     private void DrawMapSelect()
     {
-        Backdrop();
         int mid = _view.Width / 2, w = _view.Width;
         _font.Center(_content.Text("choose_map"), mid, 6, Ui.Gold);
         _map = Math.Clamp(_map, 0, _content.Maps.Length - 1);
         if (!_profile.MapOpen(_content, _map)) _map = 0;
+        Backdrop(0, false, _map);
         int y = 18;
         for (int i = 0; i < _content.Maps.Length; i++, y += 36)
         {
@@ -126,6 +173,7 @@ public sealed partial class GameApp
         var about = BitmapFont.Wrap(chosen.Text, w - 12);
         if (chosen.Objective != 0) about.AddRange(BitmapFont.Wrap($"{_content.Text("objective")}: {_content.Maps[_map].ObjectiveName}", w - 12));
         else if (_content.Maps.Length > _map + 1 && !_profile.MapOpen(_content, _map + 1)) about.AddRange(BitmapFont.Wrap(_content.Text("unlockDiff"), w - 12));
+        Raylib.DrawRectangle(4, y - 3, w - 8, Math.Min(4, about.Count) * 10 + 6, new Color((byte)8, (byte)10, (byte)28, (byte)210));
         foreach (string line in about.Take(4)) { _font.Draw(line, 6, y, Ui.Soft); y += 10; }
 
         y = _view.Height - 80;
@@ -297,14 +345,14 @@ public sealed partial class GameApp
     private void DrawResult()
     {
         if (_sim is not { } sim) { _scene = Scene.Title; return; }
-        Backdrop();
+        Backdrop(0, true);
         int mid = _view.Width / 2, y = _view.Height / 6;
         bool won = sim.Victorious;
         y = 16;
-        Ui.Box(8, y - 10, _view.Width - 16, _view.Height - 76, Ui.Panel, won ? Ui.Gold : Ui.Border);
+        Ui.Box(8, y + 59, _view.Width - 16, _view.Height - 145, Ui.Panel, won ? Ui.Gold : Ui.Border);
         _font.Center(_content.Text(won ? "win" : "lose"), mid, y, won ? Ui.Gold : Ui.Bright);
         _font.Center($"{sim.Area.Name} - {sim.Difficulty.Name}", mid, y + 12, Ui.Soft);
-        DrawCentered(MonsterSprite(sim), (int)(_now * 6) % 4, new(mid, y + 40));
+        Show(_monsters[KindOf(sim)][FormOf(sim)], new(mid, y + 57), 1.15f, won ? "win" : "lose", MathF.Sin((float)_now) * 0.4f);
         _font.Center($"{_content.Text("time")} {Clock(sim.TotalTime)}", mid, y + 62, Ui.Bright);
         _font.Center($"{_content.Text("kills")} {sim.Player.Kills}", mid, y + 74, Ui.Bright);
         _font.Center($"{_content.Text("levelLabel")} {sim.Player.Level}", mid, y + 86, Ui.Bright);

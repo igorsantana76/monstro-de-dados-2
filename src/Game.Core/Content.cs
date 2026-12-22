@@ -51,6 +51,8 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(DifficultyDef[]))]
 [JsonSerializable(typeof(BossDef[]))]
 [JsonSerializable(typeof(UltDef[]))]
+[JsonSerializable(typeof(Graphics))]
+[JsonSerializable(typeof(ThemeDef[]))]
 internal sealed partial class ContentJson : JsonSerializerContext;
 
 /// <summary>Everything read from content/*.json, checked once at start-up.</summary>
@@ -84,6 +86,8 @@ public sealed class Content
     public required DifficultyDef[] Difficulties { get; init; }
     public required BossDef[] Bosses { get; init; }
     public required UltDef[] Ults { get; init; }
+    public required Graphics Graphics { get; init; }
+    public required ThemeDef[] Themes { get; init; }
 
     public string Text(string key) => Strings.TryGetValue(key, out string? value)
         ? value : throw new InvalidDataException($"content/strings.json: missing field '{key}'");
@@ -97,6 +101,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
+        "graphics.json", "themes.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -135,6 +140,8 @@ public sealed class Content
             Difficulties = Read("difficulties.json", ContentJson.Default.DifficultyDefArray),
             Bosses = Read("bosses.json", ContentJson.Default.BossDefArray),
             Ults = Read("ults.json", ContentJson.Default.UltDefArray),
+            Graphics = Read("graphics.json", ContentJson.Default.Graphics),
+            Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
         };
         content.Validate();
         return content;
@@ -147,6 +154,14 @@ public sealed class Content
             if (!ok) throw new InvalidDataException($"invalid content: {where}");
         }
         static void Stat(string? stat, string where) => Check(stat is null || Stats.Exists(stat), $"{where}: unknown stat '{stat}'");
+
+        Graphics g = Graphics;
+        Check(g.SceneDensity is >= 1 and <= 6 && g.CameraWidth is >= 60 and <= 400 && g.CameraPitch is >= 20 and <= 89 && g.CameraFov is >= 5 and <= 100,
+            "graphics.json: camera values");
+        Check(g.ShadowSize is >= 128 and <= 4096 && g.Lights is >= 0 and <= 6 && g.Particles is >= 0 and <= 4000 && g.LightBands >= 1 && g.FogEnd > g.FogStart
+            && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
+        foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
+        foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes]) ThemeDef.Color(colour);
 
         foreach (PowerDef p in Powers)
         {

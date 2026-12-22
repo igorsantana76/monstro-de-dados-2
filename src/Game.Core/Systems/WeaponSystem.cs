@@ -260,6 +260,7 @@ public static class WeaponSystem
                 }
             }
             slot.Timer = cooldown;
+            if (slot == p.Powers[0]) p.AttackAge = 0;
             // Processador Duplo: the same attack again almost at once.
             if (sim.Stats["doubleAttack"] > 0 && sim.Rng.NextFloat() < sim.Stats["doubleAttack"]) slot.Timer = c.DoubleAttackDelay;
         }

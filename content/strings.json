@@ -1,7 +1,7 @@
 // TEXTOS do jogo em português. A chave (esquerda) é usada pelo código; mude só o texto (direita).
 // {0} é trocado por um número ou nome.
 {
-  "title": "MONSTROS DE DADOS", // texto "title"
+  "title": "MONSTRO DE DADOS 2", // texto "title"
   "subtitle": "Três mundos corrompidos", // frase abaixo do título na tela inicial
   "play": "Jogar", // texto "play"
   "choose": "Escolha seu monstro", // texto "choose"

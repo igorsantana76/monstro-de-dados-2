@@ -11,7 +11,7 @@ public sealed class DebugStats
     public string Line1 { get; private set; } = "";
     public string Line2 { get; private set; } = "";
 
-    public void Frame(double now, double cpuSeconds, int entities, in PixelViewport view)
+    public void Frame(double now, double cpuSeconds, int entities, in PixelViewport view, int triangles)
     {
         if (double.IsNaN(_windowStart)) { _windowStart = _lastTime = now; return; }
         _worst = Math.Max(_worst, now - _lastTime);
@@ -24,7 +24,7 @@ public sealed class DebugStats
         long allocated = GC.GetAllocatedBytesForCurrentThread();
         long perFrame = (allocated - _lastAllocated) / _frames;
         Line1 = $"FPS {_frames / elapsed:0} CPU {_cpu / _frames * 1000:0.0}MS MAX {_worst * 1000:0}";
-        Line2 = $"ENT {entities} ALLOC {perFrame}B {view.Width}x{view.Height}";
+        Line2 = $"ENT {entities} TRI {triangles / 1000}K ALLOC {perFrame}B";
         // Measured after building the text, so the overlay does not report itself.
         _lastAllocated = GC.GetAllocatedBytesForCurrentThread();
         _windowStart = now;

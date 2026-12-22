@@ -47,6 +47,7 @@
   "rollSeconds": 0.3, // duração do Rolar, em segundos
   "rollSafetySeconds": 0.34, // tempo sem levar dano ao rolar (invencibilidade)
   "rollCooldown": 1.8, // recarga do Rolar, em segundos
+  "playerTurnSpeed": 16, // velocidade com que o monstro vira o corpo, em radianos por segundo (só visual)
   "rollWallPixels": 18, // espessura máxima de parede que o Rolar atravessa (um bloco tem 16)
   "unlockContent": 1, // 1 = monstros, slots extras, Recarregar, Pular e Excluir já começam liberados
   "unlockMaps": 0, // 1 = todos os mapas e dificuldades liberados (para testar)

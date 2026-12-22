@@ -72,5 +72,6 @@
   "rainRadius": 18, // Chuva de Pixels: raio de cada pixel que cai
   "mineTrigger": 10, // Minas de Bug: distância que arma a explosão
   "novaPush": 16, // Pulso de Firewall: quanto empurra, em pixels
-  "compressBossFactor": 0.15 // Compressão: fração do efeito percentual em chefes e minichefes
+  "compressBossFactor": 0.15, // Compressão: fração do efeito percentual em chefes e minichefes
+  "enemyTurnSpeed": 9 // velocidade com que os inimigos viram o corpo, em radianos por segundo (só visual)
 }

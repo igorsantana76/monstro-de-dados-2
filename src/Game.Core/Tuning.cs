@@ -49,6 +49,7 @@ public sealed record Balance(
     float RollSafetySeconds,
     float RollCooldown,
     float RollWallPixels,
+    float PlayerTurnSpeed,
     int UnlockContent,
     int UnlockMaps,
     int[] UltLevels);
@@ -125,7 +126,8 @@ public sealed record Combat(
     float RainRadius,
     float MineTrigger,
     float NovaPush,
-    float CompressBossFactor);
+    float CompressBossFactor,
+    float EnemyTurnSpeed);
 
 public sealed record Drops(
     int EliteXpMultiplier,
@@ -235,3 +237,41 @@ public sealed record Economy(
     float ChipsPerLevel,
     float ChipsPerFormationMinute,
     float WinChips);
+
+/// <summary>How the 3D scene looks. The simulation never reads it.</summary>
+public sealed record Graphics(
+    int SceneDensity,
+    float CameraWidth,
+    float CameraPitch,
+    float CameraFov,
+    float Outline,
+    float OutlineDepth,
+    int Shadows,
+    int ShadowSize,
+    float ShadowDark,
+    float LightBands,
+    float RimLight,
+    float Glow,
+    float ColorSteps,
+    float Vignette,
+    float FogStart,
+    float FogEnd,
+    int Lights,
+    int Particles,
+    float BlendSeconds,
+    float WalkRate,
+    float EnemyRate,
+    float HitSquash,
+    float SpawnFade,
+    float TreeFade,
+    float ShakePower);
+
+/// <summary>Light and colours of one map, as "#rrggbb".</summary>
+public sealed record ThemeDef(string Id, string Sun, float SunPower, string Sky, string Ground, float AmbientPower, string Fog,
+    float SunAngle, float SunHeight, string Motes)
+{
+    public static (float R, float G, float B) Color(string hex) =>
+        hex.Length == 7 && hex[0] == '#' && int.TryParse(hex.AsSpan(1), System.Globalization.NumberStyles.HexNumber, null, out int v)
+            ? ((v >> 16 & 255) / 255f, (v >> 8 & 255) / 255f, (v & 255) / 255f)
+            : throw new InvalidDataException($"themes.json: '{hex}' is not a colour like #ff8800");
+}

@@ -40,7 +40,7 @@ public sealed partial class GameApp
     private void ApplyContent(Content content)
     {
         _content = content;
-        LoadSprites();
+        LoadModels();
         _sim?.Reload(content);
         _shownDecision = null;
         _settings = null;
