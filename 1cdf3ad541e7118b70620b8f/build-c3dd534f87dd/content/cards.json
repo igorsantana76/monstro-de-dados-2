@@ -1,0 +1,13 @@
+// CARTAS: raridades, Torre de Upload e cartas de reserva. Listas de raridade vão de Comum a Lendária.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "rarityScale": [1, 1.2, 1.4, 1.6, 2], // multiplicador do bônus em cada raridade (Comum, Incomum, Rara, Épica, Lendária)
+  "rarityChances": [0.25, 0.125, 0.06, 0.015], // chance base de Incomum, Rara, Épica e Lendária nas cartas
+  "moduleChances": [0.19, 0.08, 0.03], // chance base de módulo Raro, Épico e Lendário
+  "doubleLevelRarity": 3, // a partir desta raridade (0 a 4) a melhoria de poder dá 2 níveis
+  "healCardValue": 40, // vida da carta Reparo, quando não há mais o que melhorar
+  "bitsCardValue": 25, // Bits da carta Trocado
+  "rerollBaseCost": 10, // preço do primeiro Recarregar, em Bits
+  "rerollStepCost": 10, // quanto o Recarregar encarece a cada uso
+  "skipBits": 10 // Bits ganhos ao Pular
+}
