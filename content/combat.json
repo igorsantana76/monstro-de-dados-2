@@ -68,7 +68,7 @@
   "bossSpiralSeconds": 2.2, // duração do ataque em espiral
   "bossCrossShots": 6, // tiros em cada braço do ataque em cruz
   "bossSummonCount": 5, // inimigos chamados no ataque de invocar
-  "bossRest": 1.1, // chefe: segundos andando antes de cada ataque marcado no chão (cone, slam, halo e petals); enfurecido anda menos
+  "bossRest": 1.1, // chefe: segundos andando antes de cada ataque marcado no chão (cone, slam, halo, petals e a investida); enfurecido anda menos
   "bossAreaDamage": 1, // chefe: fração do dano nos ataques marcados no chão
   "bossConeWarning": 1.3, // cone: segundos de aviso antes do golpe (não encurta com o chefe enfurecido)
   "bossConeReach": 90, // cone: alcance, em pixels

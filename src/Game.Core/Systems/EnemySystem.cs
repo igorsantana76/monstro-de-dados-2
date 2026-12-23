@@ -212,7 +212,7 @@ public static class EnemySystem
                 {
                     if (e.Wind <= 0)
                     {
-                        if (AreaSystem.Busy(sim)) return;
+                        if (e.Timer < c.BossRest || AreaSystem.Busy(sim)) return;
                         // It runs where the warning points, however the player moves meanwhile, and as wide as it hurts.
                         Mark(sim, self, ref e, AreaKind.Lane, position, direct, c.BossChargeWarning, 0, c.BossChargeSpeed * c.BossChargeSeconds + Touch(sim, boss), 0, Touch(sim, boss));
                     }
