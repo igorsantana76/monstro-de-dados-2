@@ -235,6 +235,8 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - Sentença Final, the kind `guillotine`: the leap is part of `PlayerSystem.Walk`, like the roll, so a guest in co-op sees it at once. It lands beside the prey, never in a wall.
 - With the numbers of the plan the autopilot won 87, 57 and 60%. He was weakened (reach 46 -> 42, damage 16 -> 10 and 4 -> 3 per level, 1.5 -> 1.7 s, special 200 -> 150, pose 15 -> 20 s
   and stun 1.5 -> 1 s, human side 2 -> 1 of life and 0.25 -> 0.15 of armour) to 52, 35 and 19% (75 runs per level, all maps); Nevi, the strongest until then, has 49, 16 and 9%.
+- Igor found him too big on the screen, so each form now stands 5% above the average height of the other five in the same form (he was 19 to 41% above). Only the body changed:
+  what hits him, his reach and his speed are the same.
 
 **50. Bars that stand still, and towers that take their time (2026-12-23).** All asked for by Igor.
 - The life of the bosses, and now of minibosses and guardians too, is at the top of the screen under the clock (`DrawBosses`): bosses first, up to four, two side by side on
