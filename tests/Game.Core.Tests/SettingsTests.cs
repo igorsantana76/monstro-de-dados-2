@@ -138,4 +138,15 @@ public sealed class SettingsTests
         // "On" from a save of before was not a choice.
         Assert.False(Profile.Parse("""{"version":1,"debug":true}""").TestTools);
     }
+
+    /// <summary>Asked for by Igor: ten phrases of at most four words for the defeat, and jokes for the corner.</summary>
+    [Fact]
+    public void TheDefeatHasItsWords()
+    {
+        Dictionary<string, string> texts = Content.Load(SimulationTests.FindContent()).Strings;
+        string[] phrases = [.. texts.Where(t => t.Key.StartsWith("fallPhrase", StringComparison.Ordinal)).Select(t => t.Value)];
+        Assert.Equal(10, phrases.Distinct().Count());
+        Assert.All(phrases, p => Assert.InRange(p.Split(' ').Length, 1, 4));
+        for (int i = 1; i <= texts.Keys.Count(k => k.StartsWith("fallJoke", StringComparison.Ordinal)); i++) Assert.True(texts.ContainsKey($"fallJoke{i}"));
+    }
 }

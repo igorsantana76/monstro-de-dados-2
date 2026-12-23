@@ -435,7 +435,11 @@ public sealed class ScreenTests(GameWindow window)
             p.App.ClearInput(); // looking at another tab does not stop it
             p.Frames(20);
             Assert.Equal(Scene.Play, p.Seen.Scene);
-            Assert.Contains(p.Seen.Text, t => t.Text == "DADOS PERDIDOS" && t.At.X >= 0);
+            (string phrase, string joke) = p.App.LastWords;
+            Assert.Contains(p.Seen.Text, t => t.Text == phrase && t.At.X >= 0);
+            var lines = p.Seen.Text.Where(t => t.Text != phrase).ToList();
+            Assert.Equal(joke, string.Join(' ', lines.Select(l => l.Text)));
+            Assert.All(lines, l => Assert.True(l.At.X >= 0 && l.At.X + GameFont.Width(l.Text) * 0.85f < p.View.Width && l.At.Y + 9 < p.View.Height && l.At.Y > p.View.Height * 0.86f, $"{l}"));
             (int grey, int coloured) = Colours(p);
             Assert.True(coloured > 200 && grey > 6 * coloured, $"{grey} grey and {coloured} coloured pixels");
             p.Frames(100);
