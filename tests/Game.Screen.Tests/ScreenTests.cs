@@ -141,6 +141,7 @@ public sealed class ScreenTests(GameWindow window)
         {
             p.App.FastForward(1, stopAtDecision: true);
             p.Frames();
+            for (int i = 0; i < 130 && p.App.Revealing; i++) p.Frames(); // the draw before the cards
             if (!p.App.CardsShown) continue;
             p.Frames(30); // the cards ignore touches at first
             if (!p.App.CardsShown) continue;
@@ -151,6 +152,64 @@ public sealed class ScreenTests(GameWindow window)
         }
         Assert.InRange(chosen, 3, 6);
     }, Friend);
+
+    /// <summary>Before the cards comes a draw of one to two seconds, longer the rarer; a touch ends it, and no card is taken by that touch.</summary>
+    [Theory, MemberData(nameof(OneOfEach))]
+    public void TheDrawComesBeforeTheCards(int width, int height) => window.Play(width, height, p =>
+    {
+        var heard = new List<string>();
+        p.App.Audio.Asked = heard.Add;
+        var middle = new Vector2(p.View.Width / 2f, p.View.Height * 0.6f);
+        foreach (string kind in (string[])["level", "tower", "module", "chest", "boss"])
+            foreach (bool touch in (bool[])[false, true])
+            {
+                p.App.AutoStart(0, autopilot: false);
+                p.Frames(2);
+                heard.Clear();
+                p.App.Deal(kind);
+                int frames = 0;
+                while (p.App.Revealing && frames < 200)
+                {
+                    p.Frames();
+                    frames++;
+                    Assert.All(p.Seen.Text, t => Assert.InRange(t.At.X, 0, p.View.Width - GameFont.Width(t.Text)));
+                    if (touch && frames == 30) p.Tap(middle);
+                }
+                if (touch) Assert.InRange(frames, 30, 32); else Assert.InRange(frames, 58, 122);
+                Assert.Single(heard, s => s is "reveal" or "jackpot");
+                p.Frames(2);
+                Assert.True(p.App.CardsShown, kind);
+                Fits(p);
+                p.Tap(middle); // too soon
+                Assert.True(p.App.CardsShown, kind);
+                p.Frames(30);
+                if (kind is "chest" or "boss") p.Tap("Pegar tudo");
+                else
+                {
+                    Rectangle card = p.Seen.Touch.First(t => t.Label == "" && t.Area.Height >= 30).Area;
+                    p.Tap(new Vector2(card.X + card.Width / 2, card.Y + card.Height / 2));
+                }
+                p.Frames(2);
+                Assert.False(p.App.CardsShown, kind);
+            }
+    }, Friend);
+
+    /// <summary>The fullest chest there can be, with the longest words.</summary>
+    [Theory, MemberData(nameof(Sizes)), MemberData(nameof(BothWays))]
+    public void EveryChestFits(int width, int height) => window.Play(width, height, p =>
+    {
+        int most = Game.Core.Content.Load("content").Drops.ChestMaxItems + 1, seen = 0;
+        p.App.AutoStart(0, autopilot: false);
+        p.Frames(2);
+        for (int i = 0; i < 60; i++)
+        {
+            p.App.Deal(i % 6 == 0 ? "chest" : "boss", 9);
+            p.Frames();
+            Fits(p);
+            seen = Math.Max(seen, p.Seen.Icons.Count(i => i.Name == "card_bits" || i.Name.StartsWith("module_", StringComparison.Ordinal)));
+        }
+        Assert.True(seen >= most, $"only {seen} things at once");
+    });
 
     [Theory, MemberData(nameof(OneOfEach))]
     public void AFingerAnywhereMovesTheHero(int width, int height) => window.Play(width, height, p =>

@@ -34,6 +34,27 @@ public static class Spawning
         sim.Commands.Set(entity, new Pickup { Kind = kind, Value = value });
     }
 
+    /// <summary>Left by a miniboss (0) or a boss (1), always where somebody can walk.</summary>
+    public static void Chest(Simulation sim, Vector2 at, int kind)
+    {
+        (int cx, int cy) = Map.TileOf(at);
+        for (int ring = 0; ring < 12; ring++)
+        {
+            Vector2? best = null;
+            for (int y = Math.Max(1, cy - ring); y <= Math.Min(Map.Size - 2, cy + ring); y++)
+                for (int x = Math.Max(1, cx - ring); x <= Math.Min(Map.Size - 2, cx + ring); x++)
+                {
+                    if (Math.Max(Math.Abs(x - cx), Math.Abs(y - cy)) != ring || sim.Map[x, y] == Tile.Cable || !sim.Player.Field.Reaches(x, y)) continue;
+                    Vector2 center = Map.Center(x, y);
+                    if (best is null || Vector2.DistanceSquared(center, at) < Vector2.DistanceSquared(best.Value, at)) best = center;
+                }
+            if (best is null) continue;
+            Pickup(sim, ring == 0 ? at : best.Value, PickupKind.Chest, kind);
+            return;
+        }
+        Pickup(sim, sim.Player.Position, PickupKind.Chest, kind);
+    }
+
     public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false, Frame? body = null)
     {
         EnemyDef def = sim.Content.Enemies[type];

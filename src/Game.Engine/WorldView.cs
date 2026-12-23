@@ -26,7 +26,7 @@ public sealed partial class GameApp
     private WorldModels[] _worlds = null!;
     private Model3D _shock = null!, _sand = null!, _ice = null!, _fan = null!, _fanBlades = null!, _portal = null!, _zip = null!, _cache = null!,
         _orb = null!, _shot = null!, _shotEnemy = null!, _crown = null!, _bigTank = null!, _copier = null!, _contact = null!, _boomerang = null!,
-        _saw = null!, _bolt = null!, _drone = null!, _mine = null!, _node = null!, _backup = null!, _guardian = null!, _coin = null!, _meteor = null!, _shard = null!;
+        _saw = null!, _bolt = null!, _drone = null!, _mine = null!, _node = null!, _backup = null!, _guardian = null!, _coin = null!, _chest = null!, _bossChest = null!, _meteor = null!, _shard = null!;
     private readonly Particles _particles = new();
     /// <summary>What the drawing remembers about each hero from one frame to the next.</summary>
     private sealed class HeroLook
@@ -53,7 +53,7 @@ public sealed partial class GameApp
         (_shock, _sand, _ice, _fan, _fanBlades) = (m.Get("tile_shock"), m.Get("tile_sand"), m.Get("tile_ice"), m.Get("tile_fan"), m.Get("fan_blades"));
         (_portal, _zip, _cache, _copier, _contact) = (m.Get("portal"), m.Get("zip"), m.Get("cache"), m.Get("copier"), m.Get("contact"));
         (_node, _backup, _guardian, _crown, _bigTank) = (m.Get("goal_node"), m.Get("goal_backup"), m.Get("goal_guardian"), m.Get("crown"), m.Get("e_bigtank"));
-        _coin = m.Get("coin");
+        (_coin, _chest, _bossChest) = (m.Get("coin"), m.Get("p_chest"), m.Get("chest_boss"));
         _bones = new Bones(m);
         (_shot, _shotEnemy, _boomerang, _saw, _bolt) = (m.Get("shot"), m.Get("shot_enemy"), m.Get("boomerang"), m.Get("saw"), m.Get("bolt"));
         (_orb, _drone, _mine, _meteor, _shard) = (m.Get("orb"), m.Get("drone"), m.Get("mine"), m.Get("meteor"), m.Get("shard"));
@@ -324,16 +324,17 @@ public sealed partial class GameApp
         Vector2 at = _stage.Project(At(focus) + _shaken);
         if (Vector2.Distance(at, look.BarAt) * _view.Scale > 0.75f) look.BarAt = at;
         at = look.BarAt;
+        bool bars = !(local && sim.Decision is { Chest: true }); // the chest stands in front of the hero
         look.SmoothHp += (p.Hp / sim.MaxHp - look.SmoothHp) * (1 - MathF.Exp(-_delta * 14));
-        Bar(at.X - 10, at.Y + 9, 20, look.SmoothHp, new Color(100, 220, 100, 255));
-        if (motion.RollCooldown > 0) Bar(at.X - 10, at.Y + 12, 20, 1 - (motion.RollCooldown - ahead) / sim.Balance.RollCooldown, Ui.Soft);
+        if (bars) Bar(at.X - 10, at.Y + 9, 20, look.SmoothHp, new Color(100, 220, 100, 255));
+        if (bars && motion.RollCooldown > 0) Bar(at.X - 10, at.Y + 12, 20, 1 - (motion.RollCooldown - ahead) / sim.Balance.RollCooldown, Ui.Soft);
         if (p.Shield > 0 || p.Proxy > 0)
         {
             _stage.Ball(At(focus, body.Height * 0.42f), body.Height * 0.72f, Cold, 0.16f + 0.05f * MathF.Sin((float)_now * 4));
             _stage.Ring(At(focus, 1), body.Height * 0.72f, Cold, 1.2f, (float)_now);
         }
 
-        if (p.Monster.PoseSeconds > 0)
+        if (bars && p.Monster.PoseSeconds > 0)
         {
             float wait = MathF.Max(sim.Combat.PoseMinSeconds, p.Monster.PoseSeconds - sim.Combat.PosePerLevel * (p.Level - 1));
             Bar(at.X - 10, at.Y + 6, 20, 1 - p.PoseCooldown / wait, p.PoseCooldown > 0 ? Ui.Soft : Ui.Gold);
@@ -562,6 +563,17 @@ public sealed partial class GameApp
             {
                 Vector2 at = Vector2.Lerp(previous[i].Value, positions[i].Value, alpha);
                 if (!Seen(at, 8)) continue;
+                if (items[i].Kind == PickupKind.Chest)
+                {
+                    // A column of light tells from afar where it is.
+                    bool great = items[i].Value > 0;
+                    Color light = great ? Glitch : Ui.Gold;
+                    _stage.Add(great ? _bossChest : _chest, At(at), 0, time, Look.Plain);
+                    _stage.Ring(At(at, 0.8f), sim.Drops.ChestReach, light, 1.4f, time * 0.6f);
+                    _stage.Rod(At(at, 10), At(at, 130), 5 + MathF.Sin(time * 4), light, 0.35f);
+                    _stage.Lamp(At(at, 16), 70, light, 0.8f);
+                    continue;
+                }
                 bool small = items[i].Kind is PickupKind.Xp or PickupKind.Bits;
                 _stage.Add(_pickups[(int)items[i].Kind], At(at, small ? 0 : 3), 0, time + chunk.Entity(i).Id * 0.31f, Look.Plain, small ? 1 : 1.25f);
                 if (!small) _stage.Ring(At(at, 0.8f), 6, Spark, 1, time);

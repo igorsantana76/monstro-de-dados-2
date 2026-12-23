@@ -149,6 +149,23 @@ public sealed class OneHandTests(GameWindow window)
         Assert.True(Walked(p).X > 5);
     });
 
+    /// <summary>The tap that ends the draw before the cards does not stop the hero.</summary>
+    [Theory, InlineData(1080, 2340, 1), InlineData(2340, 1080, 2)]
+    public void ATapOnTheDrawDoesNotStopTheHero(int width, int height, int camera) => Phone(width, height, p =>
+    {
+        Slide(p, new Vector2(0, -20));
+        p.App.Deal("chest");
+        p.Frames(30);
+        Assert.True(p.App.Revealing);
+        p.Tap(Glass(p));
+        Assert.False(p.App.Revealing);
+        p.Tap(Glass(p)); // too soon for the cards
+        p.Frames(30);
+        p.Tap("Pegar tudo");
+        p.Frames(5);
+        Assert.True(Walked(p).Length() > 5);
+    }, new Profile { Upright = Choice(1, camera), Sideways = Choice(1, camera) }.Serialize());
+
     /// <summary>The way through the options: every choice is kept.</summary>
     [Theory, InlineData(1080, 2340), InlineData(2340, 1080)]
     public void TheOptionsAreKept(int width, int height) => window.Play(width, height, p =>
