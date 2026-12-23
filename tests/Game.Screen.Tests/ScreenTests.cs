@@ -180,17 +180,20 @@ public sealed class ScreenTests(GameWindow window)
     }, Friend);
 
     /// <summary>The fullest chest there can be, with the longest words.</summary>
-    [Theory, MemberData(nameof(Sizes))]
+    [Theory, MemberData(nameof(Sizes)), MemberData(nameof(BothWays))]
     public void EveryChestFits(int width, int height) => window.Play(width, height, p =>
     {
+        int most = Game.Core.Content.Load("content").Drops.ChestMaxItems + 1, seen = 0;
         p.App.AutoStart(0, autopilot: false);
         p.Frames(2);
-        for (int i = 0; i < 16; i++)
+        for (int i = 0; i < 60; i++)
         {
-            p.App.Deal(i % 4 == 0 ? "chest" : "boss", 9);
-            p.Frames(2);
+            p.App.Deal(i % 6 == 0 ? "chest" : "boss", 9);
+            p.Frames();
             Fits(p);
+            seen = Math.Max(seen, p.Seen.Icons.Count(i => i.Name == "card_bits" || i.Name.StartsWith("module_", StringComparison.Ordinal)));
         }
+        Assert.True(seen >= most, $"only {seen} things at once");
     });
 
     [Theory, MemberData(nameof(OneOfEach))]

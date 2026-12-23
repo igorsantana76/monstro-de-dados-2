@@ -218,8 +218,11 @@ public sealed partial class GameApp
         int words = width - 14 - SlotSize, rows = (decision.Cards.Length + columns - 1) / columns;
         var lines = decision.Cards.Select(c => GameFont.Wrap(c.Text, words)).ToArray();
         var titles = decision.Cards.Select(c => GameFont.Wrap(c.Title, words)).ToArray();
-        int height = Enumerable.Range(0, lines.Length).Max(i => Math.Max(SlotSize + 8, 8 + (titles[i].Count + lines[i].Count + (decision.Cards[i].Rarity >= 0 ? 1 : 0)) * 10));
-        int total = 22 + rows * (height + 5) + 28, y = Math.Max(34, _view.Wide ? (_view.Height - total) / 2 + 14 : _view.Height - total - 12);
+        // Each row is as tall as its tallest card. In two columns, an odd number of cards leaves a place for the button.
+        int[] heights = [.. Enumerable.Range(0, rows).Select(r => Enumerable.Range(r * columns, columns).Where(i => i < lines.Length)
+            .Max(i => Math.Max(SlotSize + 8, 8 + (titles[i].Count + lines[i].Count + (decision.Cards[i].Rarity >= 0 ? 1 : 0)) * 10)))];
+        bool beside = columns == 2 && decision.Cards.Length % 2 == 1;
+        int total = 22 + heights.Sum(h => h + 5) + (beside ? 0 : 28), y = Math.Max(_view.Wide ? 26 : 34, _view.Wide ? (_view.Height - total) / 2 + 14 : _view.Height - total - 12);
         // Upright there is room for the open chest over what it gave.
         if (y > 34 + 84) StandChest(ChestOf(decision), new(_view.Width / 2f, y - 16), 1.2f, "open", 9, RarityColors[Math.Max(0, _luck)], 1.2f);
         Ui.Box(left, y, full, 18, Ui.Panel, Ui.Gold);
@@ -231,18 +234,16 @@ public sealed partial class GameApp
         {
             Card card = decision.Cards[i];
             Color color = card.Rarity >= 0 ? RarityColors[card.Rarity] : Ui.Gold;
-            int x = left + i % columns * (width + 6), top = y + i / columns * (height + 5), line = top + 4;
-            // Alone in the last row, it takes the whole of it.
-            int wide = columns == 2 && i % 2 == 0 && i == decision.Cards.Length - 1 ? full : width;
-            Ui.Box(x, top, wide, height, Ui.Panel, color);
+            int row = i / columns, height = heights[row], x = left + i % columns * (width + 6), top = y + heights.Take(row).Sum(h => h + 5), line = top + 4;
+            Ui.Box(x, top, width, height, Ui.Panel, color);
             IconSlot(IconOf(sim, card), x + 4, top + (height - SlotSize) / 2, color);
             foreach (string t in titles[i]) { _font.Draw(t, x + 8 + SlotSize, line, Ui.Bright); line += 10; }
             foreach (string t in lines[i]) { _font.Draw(t, x + 8 + SlotSize, line, Ui.Soft); line += 10; }
             if (card.Rarity >= 0) _font.Draw(_content.Text("r" + card.Rarity), x + 8 + SlotSize, line, color);
-            taken |= armed && _ui.Hit(x, top, wide, height);
+            taken |= armed && _ui.Hit(x, top, width, height);
         }
-        y += rows * (height + 5);
-        taken |= _ui.Button(left, y, full, 24, _content.Text("chestTake"), Ui.Gold) && armed;
+        y += heights.Sum(h => h + 5);
+        taken |= _ui.Button(beside ? left + width + 6 : left, beside ? y - heights[^1] - 5 : y, beside ? width : full, beside ? heights[^1] : 24, _content.Text("chestTake"), Ui.Gold) && armed;
         if (!taken) return;
         Play("pick");
         Do(sim, CommandKind.Choose);
