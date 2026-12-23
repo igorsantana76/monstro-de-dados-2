@@ -9,12 +9,12 @@
     "maxHp": 90, // vida máxima inicial
     "unlock": "", // missão que libera o monstro (id em missions.json); vazio = liberado
     "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
+      "damage": 0.33, // dano (0.1 = +10%)
       "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
       "area": 0, // tamanho das áreas de ataque
       "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
       "maxHp": 0, // vida máxima (pontos)
-      "regen": 0, // vida por segundo
+      "regen": 1.2, // vida por segundo
       "armor": 0, // armadura
       "pickup": 0, // alcance de coleta (1 = +100%)
       "xp": 0, // fragmentos ganhos
@@ -88,12 +88,12 @@
     "maxHp": 90, // vida máxima inicial
     "unlock": "", // missão que libera o monstro (id em missions.json); vazio = liberado
     "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
+      "damage": 0.36, // dano (0.1 = +10%)
       "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
       "area": 0, // tamanho das áreas de ataque
       "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
       "maxHp": 0, // vida máxima (pontos)
-      "regen": 0, // vida por segundo
+      "regen": 1.35, // vida por segundo
       "armor": 0, // armadura
       "pickup": 0, // alcance de coleta (1 = +100%)
       "xp": 0, // fragmentos ganhos
@@ -167,7 +167,7 @@
     "maxHp": 120, // vida máxima inicial
     "unlock": "", // missão que libera o monstro (id em missions.json); vazio = liberado
     "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
+      "damage": -0.36, // dano (0.1 = +10%)
       "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
       "area": 0, // tamanho das áreas de ataque
       "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
@@ -246,12 +246,12 @@
     "maxHp": 100, // vida máxima inicial
     "unlock": "kills1500", // missão que libera o monstro (id em missions.json); vazio = liberado
     "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
-      "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
+      "damage": 0.52, // dano (0.1 = +10%)
+      "attackSpeed": 0.33, // velocidade de ataque (0.1 = +10%)
       "area": 0, // tamanho das áreas de ataque
       "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
       "maxHp": 0, // vida máxima (pontos)
-      "regen": 0, // vida por segundo
+      "regen": 1.1, // vida por segundo
       "armor": 0, // armadura
       "pickup": 0, // alcance de coleta (1 = +100%)
       "xp": 0, // fragmentos ganhos
@@ -325,12 +325,12 @@
     "maxHp": 85, // vida máxima inicial
     "unlock": "win1", // missão que libera o monstro (id em missions.json); vazio = liberado
     "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
+      "damage": 0.93, // dano (0.1 = +10%)
       "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
       "area": 0, // tamanho das áreas de ataque
       "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
       "maxHp": 0, // vida máxima (pontos)
-      "regen": 0, // vida por segundo
+      "regen": 2.3, // vida por segundo
       "armor": 0, // armadura
       "pickup": 0, // alcance de coleta (1 = +100%)
       "xp": 0, // fragmentos ganhos
@@ -404,7 +404,7 @@
     "maxHp": 100, // vida máxima inicial
     "unlock": "win2", // missão que libera o monstro (id em missions.json); vazio = liberado
     "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
+      "damage": -0.25, // dano (0.1 = +10%)
       "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
       "area": 0, // tamanho das áreas de ataque
       "moveSpeed": -0.06, // velocidade de movimento (0.1 = +10%)
@@ -440,7 +440,7 @@
     "passiveStat": "armor", // passiva: atributo alterado: armor = armadura
     "passivePerLevel": 0.004, // quanto a passiva soma a cada nível
     "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
-    "poseSeconds": 20, // Pose: segundos de recarga do bloqueio no nível 1 (0 = não faz pose)
+    "poseSeconds": 26, // Pose: segundos de recarga do bloqueio no nível 1 (0 = não faz pose)
     "coinSeconds": 12, // Cara ou Coroa: segundos entre os sorteios da moeda (0 = não tem moeda)
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
