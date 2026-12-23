@@ -1,16 +1,19 @@
-# Tests, builds and publishes the game to GitHub Pages (branch gh-pages) on every push to main.
+# Tests, builds and publishes the game to GitHub Pages (branch gh-pages). Two addresses, one for each branch:
+# qa is where every change goes first, main is what everybody plays. See "Publishing" in CLAUDE.md.
 name: Publish to GitHub Pages
 on:
   push:
-    branches: [main]
+    branches: [main, qa]
   workflow_dispatch:
 permissions:
   contents: write
+# Each branch has its own queue, so a push to qa never stops a release. In qa only the newest push matters.
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: pages-${{ github.ref_name }}
+  cancel-in-progress: ${{ github.ref_name == 'qa' }}
 jobs:
   publish:
+    if: github.ref_name == 'main' || github.ref_name == 'qa'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -19,19 +22,29 @@ jobs:
         with:
           ref: gh-pages
           path: site
+      # A release puts in main the very files that were tested in qa, instead of building them again.
+      - name: Release the build of qa, when it has the same source
+        id: release
+        if: github.ref_name == 'main'
+        run: tools/publish-pages.sh site release
       - uses: actions/setup-dotnet@v4
+        if: steps.release.outputs.done != 'yes'
         with:
           global-json-file: global.json
       - name: Test
+        if: steps.release.outputs.done != 'yes'
         run: dotnet test tests/Game.Core.Tests
       - name: Test every screen, upright and on its side
+        if: steps.release.outputs.done != 'yes'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libgl1
           xvfb-run -a dotnet test tests/Game.Screen.Tests
       - name: Build
+        if: steps.release.outputs.done != 'yes'
         run: |
           dotnet workload install wasm-tools
           dotnet publish src/Game.Web -c Release
       - name: Publish
-        run: tools/publish-pages.sh site
+        if: steps.release.outputs.done != 'yes'
+        run: tools/publish-pages.sh site ${{ github.ref_name }}

@@ -28,7 +28,24 @@ More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run pla
 `--deal boss --deal-at 1.2` (the draw before the cards, held 1.2 s in; also `level`, `tower`, `module` and `chest`),
 `--show e_tank,boss_zero --action attack --yaw 0.5` (models side by side; `e_skeleton:Arms+Head:Vest+Boots:3` is a skeleton without arms and head, in a vest and boots of level 3).
 
-GitHub Pages must always be up to date: each push to main publishes it (`.github/workflows/pages.yml`). Check that the run finished well.
+## Publishing
+
+Asked for by Igor: nothing goes straight to `main`. Two branches, two addresses (`.github/workflows/pages.yml`):
+
+- `qa` is published at the qa address on each push. Every change goes here first.
+- `main` is what everybody plays. It changes only after Igor says that qa is ok and can be released.
+
+To put a change in qa: start from the newest `origin/qa`, test, merge into `qa` and push. One thread at a time; a newer push stops the
+run of the one before. Check that the run finished well and that the qa page shows the new commit at its bottom edge, then tell Igor what to try.
+
+To release, once Igor has approved: `git push origin <approved commit>:main`, where the commit is the one shown on the qa page they tested.
+It must be a fast-forward. The run finds the build of that source in qa and copies the same files to main, without testing or building again.
+Do not push new work to `qa` while Igor is testing. If they approved a commit and `qa` has moved on, release only that commit: qa keeps the last 4 builds.
+If the build is no longer there, the run tests and builds from the start.
+
+To undo a release, `git revert` in `qa`, and release that. Never push `gh-pages` by hand.
+
+The two pages share the browser's storage, so the qa page has its own keys (`main.js`). It starts from a copy of the real progress and never writes to it.
 
 Always check web changes in a published Release build; Debug is neither trimmed nor AOT compiled.
 The site is `index.html`, `main.js`, `clock.js`, `sound.js`, `net.js`, `relay.js`, `content/` and `framework/` from the AppBundle folder.
