@@ -10,6 +10,7 @@ public sealed partial class GameApp
 {
     private float _chaseYaw, _chasePitch; // degrees; at 0 it looks the same way as the camera above
     private double _lookedAt = -9;
+    private readonly Glide _glide = new();
 
     private bool ChaseView => !_profile.TopView;
     private Vector2 ChaseRight => new(MathF.Cos(_chaseYaw * MathF.PI / 180), -MathF.Sin(_chaseYaw * MathF.PI / 180));
@@ -36,7 +37,11 @@ public sealed partial class GameApp
         if (ChaseView) SwitchView();
     }
 
-    private void ResetChase() => (_chaseYaw, _chasePitch, _lookedAt) = (0, _content.Graphics.ChasePitch, -9);
+    private void ResetChase()
+    {
+        (_chaseYaw, _chasePitch, _lookedAt) = (0, _content.Graphics.ChasePitch, -9);
+        _glide.Stop();
+    }
 
     /// <summary>Before the input is read: who may turn the camera, and whether the mouse is held for it.</summary>
     private void PrepareLook()
@@ -62,9 +67,15 @@ public sealed partial class GameApp
     /// <summary>Turns the camera, and the stick's direction from the screen to the world.</summary>
     private InputSnapshot Steer(InputSnapshot input)
     {
-        if (_scene != Scene.Play || !ChaseView || _sim is not { } sim) return input;
+        if (_scene != Scene.Play || !ChaseView || _sim is not { } sim) { _glide.Stop(); return input; }
         Graphics g = _content.Graphics;
-        Vector2 turn = _input.Look * g.ChaseTurn + _input.LookMouse * g.ChaseMouse;
+        // A finger holds the view and moves it at once; the mouse and the keys of a PC lead it, and it follows smoothly.
+        Vector2 turn = _input.Look * g.ChaseTurn, led = _input.LookMouse * g.ChaseMouse;
+        if (!_platform.Touch) (turn, led) = (Vector2.Zero, led + turn);
+        // Asking for more than the camera can lean must not leave it stuck there on the way back.
+        led.Y = Math.Clamp(_glide.Left.Y + led.Y, g.ChasePitchMin - _chasePitch, g.ChasePitchMax - _chasePitch) - _glide.Left.Y;
+        _glide.Add(led);
+        turn += _glide.Step(_delta, g.ChaseMouseDelay);
         if (turn != Vector2.Zero) _lookedAt = _now;
         else if (!_platform.MouseHeld && _now - _lookedAt > g.ChaseFollowDelay && !sim.AnyDecision)
         {

@@ -357,6 +357,7 @@ public sealed class ScreenTests(GameWindow window)
     [Theory, MemberData(nameof(OneOfEach))]
     public void InThirdPersonTheStickFollowsTheCamera(int width, int height) => window.Play(width, height, p =>
     {
+        p.Platform.Touch = true;
         StartRun(p);
         Fits(p);
         ControlsAreFree(p);
@@ -383,8 +384,37 @@ public sealed class ScreenTests(GameWindow window)
         p.Finger(2, right, 2);
         Assert.True(Walk(-Vector2.UnitY).X > 0.95f);
         Assert.True(Walk(Vector2.UnitX).Y > 0.95f);
+        // Back again with the mouse, which the camera follows a little late but all the way.
+        p.App.MouseTurn(-90 / Game.Core.Content.Load("content").Graphics.ChaseMouse, 0);
+        p.Frames(45);
+        Assert.True(Walk(-Vector2.UnitY).Y < -0.95f);
         Assert.Equal(Scene.Play, p.Seen.Scene);
     });
+
+    /// <summary>The camera starts slowly, never goes past the end, and does the same at any frame rate.</summary>
+    [Theory, InlineData(30), InlineData(60), InlineData(144)]
+    public void TheMouseTurnsTheCameraSmoothly(int rate)
+    {
+        const float delay = 0.1f;
+        var glide = new Glide();
+        glide.Add(new Vector2(90, 0));
+        var steps = new List<float>();
+        for (int i = 0; i < rate; i++) steps.Add(glide.Step(1f / rate, delay).X);
+        Assert.All(steps, s => Assert.True(s >= -0.001f));
+        Assert.InRange(steps.Sum(), 89.9f, 90.001f);
+        Assert.InRange(steps.Take(rate / 10).Sum(), 45, 60); // the same place after a tenth of a second
+        if (rate > 100) Assert.True(steps[0] < steps[4]);
+
+        // Under a steady hand it stays that much behind, and no more.
+        for (int i = 0; i < rate; i++) { glide.Add(new Vector2(200f / rate, 0)); glide.Step(1f / rate, delay); }
+        Assert.InRange(glide.Left.X, 200 * delay * 0.6f, 200 * delay * 1.1f);
+
+        glide.Add(new Vector2(5, 5));
+        glide.Stop();
+        Assert.Equal(Vector2.Zero, glide.Step(0.1f, delay));
+        glide.Add(new Vector2(5, 0));
+        Assert.Equal(5, glide.Step(0.01f, 0).X);
+    }
 
     [Theory, MemberData(nameof(Sizes))]
     public void TheViewCanBeChangedDuringTheRun(int width, int height) => window.Play(width, height, p =>

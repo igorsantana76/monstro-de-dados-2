@@ -216,3 +216,7 @@ and shrunk to fit, but `devicePixelRatio` does not say so. The canvas had 3675x7
 **46. Fighters, not toys (2026-12-23).** Asked for by Igor: smaller heads on the playable monsters, and less cute. `Grow` in `tools/ModelGen/Models.cs` reshapes every form after it
 is modelled: the head is a third smaller (a fifth for Zunzo, who is a person), legs, arms and chest are longer, and the pear-shaped body became a chest over a waist.
 `HeroFace` draws narrow eyes under a heavy brow in place of round ones with blush. Enemies, bosses and people keep their proportions. Portraits were made again.
+
+**47. A camera that glides behind the mouse (2026-12-23).** Asked for by Igor. In third person the mouse (and the arrow keys, on a PC) no longer moves the camera itself: it moves
+the place the camera should reach, and `Glide` takes it there with a critically damped spring, about 0.1 s behind (`chaseMouseDelay`; 0 turns it off). It starts and stops
+softly, never overshoots and feels the same at any frame rate. A finger on a phone still moves the view at once.
