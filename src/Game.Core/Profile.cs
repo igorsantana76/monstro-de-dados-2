@@ -91,6 +91,8 @@ public sealed class Profile
     public int FpsOpacity { get; set; } = 100;
     /// <summary>Frames per second to hold by changing the size of the scene; 0 never changes it.</summary>
     public int HoldFps { get; set; }
+    /// <summary>The monster that the first screen shows next; each time it opens, another one.</summary>
+    public int NextStar { get; set; }
     /// <summary>The choices of the last run, offered again in the next.</summary>
     public int LastMonster { get; set; }
     public int LastMap { get; set; }

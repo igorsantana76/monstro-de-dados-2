@@ -271,6 +271,8 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - One screen per monster, chosen by Igor among six: fire, water, earth, air, the four at once, and a portal. They are flat colours painted by the last shader, in the place of the floor of the map; the
   horizon of the newest map shows through. All of it is in `content/starts.json`; `docs/START_SCREEN.md` says what to do when monsters or maps change.
 - The game is called "Project Survivor: Data Leak" for now (Igor, same day). Only what players see changed: the address, the repository, the keys of the saves and the ids in files stay, so nothing is lost.
+- Later the same day, Igor: it always showed the same monster, the last one played. Now they take turns, another each time the screen opens (`NextStar` in the save), locked ones too.
+  What is chosen for the run is still the monster last played.
 
 **54. Ajustes out of the players' way, with a search and sets (2026-12-23).** All asked for by Igor.
 - Opções > Outros holds Debug and "Ajustes de jogabilidade para desenvolvedores"; the button in the main menu is gone. In a run, Ajustes is still behind Teste, which only Debug shows.

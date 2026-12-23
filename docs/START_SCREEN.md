@@ -7,7 +7,7 @@ Follow the list for your case, in the same commit.
 
 | On the first screen | Comes from | Depends on |
 |---|---|---|
-| Who stands there | `LastMonster` in the save | the monster last played |
+| Who stands there | `NextStar` in the save | the monsters take turns, in the order of `monsters.json`: another each time the screen opens, locked ones too |
 | Power behind, light on the body, metal of the name, buttons | `content/starts.json`, one entry per monster | the monster |
 | Pose | the clip `stance` of the model (`tools/ModelGen`) | the monster |
 | World that shows through the power (`world` in `starts.json`) | `content/themes.json` and `Landscape.cs` | the newest map open |
@@ -18,7 +18,7 @@ The other menus still take their colours from the newest map open (`content/them
 ## A monster
 
 **New**
-1. Add it at the **end** of `content/monsters.json`: saves keep the monster last played by its place in the list.
+1. Add it at the **end** of `content/monsters.json`: saves keep the monster last played, and the next one to show, by their place in the list.
 2. Add its entry to `content/starts.json`, with the same `id`. `power` is one of `fire`, `water`, `earth`, `air`, `worlds`, `portal` or `none` (only the world of the map).
 3. Give its model the clip `stance` in `tools/ModelGen`. A body that is not like the others needs its own (Zunzo uses `idle`, Marombyte `mb_flex`).
 4. Add its colour to `Auras` in `WorldView.cs`, used in the run and in the choice of monster.
@@ -51,8 +51,8 @@ The other menus still take their colours from the newest map open (`content/them
 
 ```bash
 cd "$(mktemp -d)"   # so that your own save is left alone
-echo '{"version":1,"lastMonster":2,"missions":["kills1500","win1","win2"],"cleared":["cabos:1","cabos:2"]}' > save.json
+echo '{"version":1,"nextStar":2,"cleared":["cabos:1","cabos:2"]}' > save.json
 <repo>/src/Game.Desktop/bin/Release/net10.0/Game.Desktop --size 1280x720 --open Title --frames 60 --screenshot wide.png
 ```
 
-`lastMonster` counts from 0 in the order of `monsters.json`; `cleared` opens the maps. Do it again with `--size 360x800`.
+`nextStar` counts from 0 in the order of `monsters.json`; `cleared` opens the maps. Do it again with `--size 360x800`.

@@ -44,7 +44,6 @@ public sealed class ScreenTests(GameWindow window)
     public void TheFirstScreenShowsEveryMonsterInEveryWorld(int width, int height)
     {
         Core.Content content = Core.Content.Load("content");
-        string missions = string.Join(',', content.Monsters.Where(m => m.Unlock != "").Select(m => $"\"{m.Unlock}\""));
         for (int map = 0; map < content.Maps.Length; map++)
             for (int monster = 0; monster < content.Monsters.Length; monster++)
             {
@@ -52,11 +51,27 @@ public sealed class ScreenTests(GameWindow window)
                 window.Play(width, height, p =>
                 {
                     p.Frames(2);
-                    Assert.Equal(Scene.Title, p.Seen.Scene);
+                    Assert.Equal(monster, p.App.Star);
                     Fits(p);
-                }, $$"""{"version":1,"lastMonster":{{monster}},"missions":[{{missions}}],"cleared":[{{cleared}}]}""");
+                }, $$"""{"version":1,"nextStar":{{monster}},"cleared":[{{cleared}}]}""");
             }
     }
+
+    [Fact]
+    public void TheFirstScreenShowsAnotherMonsterEachTime() => window.Play(360, 640, p =>
+    {
+        var seen = new List<int>();
+        for (int i = 0; i < 7; i++)
+        {
+            p.App.Open("Title");
+            p.Frames(3);
+            seen.Add(p.App.Star);
+            p.App.Open("Options");
+            p.Frames(2);
+        }
+        Assert.Equal([5, 0, 1, 2, 3, 4, 5], seen);
+        Assert.Contains("\"nextStar\":0", p.Save.Text);
+    }, """{"version":1,"lastMonster":1,"nextStar":5}""");
 
     [Theory, MemberData(nameof(Sizes))]
     public void TheRunFits(int width, int height) => window.Play(width, height, p =>
