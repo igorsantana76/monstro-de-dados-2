@@ -5,6 +5,8 @@
   "tallAbove": 1, // celular na vertical, câmera Automática: 1 = de cima, 0 = 3a pessoa
   "wideOneHand": 0, // celular na horizontal, controle Automático: 1 = uma mão, 0 = joystick
   "wideAbove": 0, // celular na horizontal, câmera Automática: 1 = de cima, 0 = 3a pessoa
+  "tallStickRight": 1, // celular na vertical, lado do joystick para quem nunca escolheu: 1 = direita, 0 = esquerda
+  "wideStickRight": 0, // celular na horizontal, lado do joystick para quem nunca escolheu: 1 = direita, 0 = esquerda
   "slideStart": 6, // uma mão: pixels virtuais que o polegar desliza até valer como direção (maior = menos toques por engano)
   "slideLeash": 14, // uma mão, de cima: quanto o polegar precisa voltar para inverter a direção, em pixels virtuais (menor = mais nervoso)
   "turnPerPixel": 1.6, // uma mão, 3a pessoa: graus que o monstro vira por pixel virtual deslizado para o lado (negativo inverte)

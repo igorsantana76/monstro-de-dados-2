@@ -93,10 +93,7 @@ public sealed partial class GameApp
         if ((_sim!.Outcome != Outcome.Running || _coop.Stage == CoopStage.Lobby) && !_coopDone)
         {
             _coopDone = true;
-            _earned = _profile.Finish(_sim, _content);
-            Persist();
-            Play(_sim.Outcome == Outcome.Won ? "win" : "lose");
-            _scene = Scene.Result;
+            FinishRun(_sim);
         }
         // The cards wait for nobody, so they come back over the pause screen.
         else if ((_scene == Scene.Pause || GraphicsInRun) && Choosing(_sim)) _scene = Scene.Play;

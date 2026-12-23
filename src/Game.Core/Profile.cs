@@ -39,6 +39,8 @@ public sealed class Profile
     public bool NoShake { get; set; }
     /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
     public bool FixedStick { get; set; }
+    /// <summary>The side of the stick, with the buttons and the view on the other: 1 left, 2 right, 0 when the person never chose: then content/controls.json tells.</summary>
+    public int StickSide { get; set; }
     public ControlsChoice Controls { get; set; }
     public CameraChoice Camera { get; set; }
     /// <summary>One hand: these two are on by default.</summary>

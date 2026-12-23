@@ -26,6 +26,10 @@ public sealed partial class GameApp
         _ => !_platform.Touch || (_view.Wide ? _content.Controls.WideAbove : _content.Controls.TallAbove) == 0,
     };
 
+    /// <summary>A phone held upright is held by the right hand; on its side the stick is on the left, as in most games.</summary>
+    private bool StickRight => _profile.StickSide != 0 ? _profile.StickSide == 2
+        : _platform.Touch && (_view.Wide ? _content.Controls.WideStickRight : _content.Controls.TallStickRight) != 0;
+
     private void ResetThumb()
     {
         _thumb.Reset(_sim?.Player.Facing ?? Vector2.UnitX);
@@ -78,10 +82,10 @@ public sealed partial class GameApp
     {
         Header("controls");
         int w = _view.Wide ? (_view.Width - 28) / 2 : _view.Width - 24, next = 0;
-        bool Option(string label, string value)
+        bool Option(string label, string value) => Row($"{_content.Text(label)}: {_content.Text(value)}");
+        bool Row(string text)
         {
             int i = next++;
-            string text = $"{_content.Text(label)}: {_content.Text(value)}";
             return _view.Wide ? _ui.Button(12 + i % 2 * (w + 4), 42 + i / 2 * 24, w, 22, text) : _ui.Button(12, 44 + i * 26, w, 24, text);
         }
         if (Option("controls", _profile.Controls switch { ControlsChoice.OneHand => "oneHand", ControlsChoice.Stick => "joystick", _ => "automatic" }))
@@ -96,6 +100,7 @@ public sealed partial class GameApp
             Changed();
         }
         if (Option("stick", _profile.FixedStick ? "stickFixed" : "stickFree")) { _profile.FixedStick = !_profile.FixedStick; Changed(); }
+        if (Row(_content.Text(StickRight ? "sideRight" : "sideLeft"))) { _profile.StickSide = StickRight ? 1 : 2; Changed(); }
         if (Option("wallRoll", _profile.NoWallRoll ? "off" : "on")) { _profile.NoWallRoll = !_profile.NoWallRoll; PlaySwitch(!_profile.NoWallRoll); Persist(); }
         if (Option("autoUlt", _profile.NoAutoUlt ? "off" : "on")) { _profile.NoAutoUlt = !_profile.NoAutoUlt; PlaySwitch(!_profile.NoAutoUlt); Persist(); }
 

@@ -253,7 +253,16 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - Edges are softened (FXAA) in the copy to the screen, which costs no extra pass.
 - Cost per frame with a software renderer, against the look before: 5 to 18% more. The first prototype cost 100% more.
 
-**52. One hand (2026-12-23).** Asked for by Igor: a way to play with one thumb and no joystick, that rolls by itself after a second against a wall and casts the special when it
+**52. The defeat as a scene, defaults by section, and the side of the stick (2026-12-23).** All asked for by Igor.
+- A run lost ends in five seconds of film (`Fall.cs`): everything stops, the camera comes round to the hero's face from either view, and grey spreads from the hero over the floor,
+  the horizon and the sky, while only the hero and the pieces of data that leave it keep colour (`Stage.Drain`, `Surface.Hero`). A touch skips it after the first second.
+  The simulation is already over by then, so nothing in it can differ between phones; in co-op it plays when the whole group has fallen, and a hero that friends can still raise
+  lies down as before. The chips are saved before it begins. Its times and distance are the `fall*` values in `graphics.json`.
+- Ajustes has one button at the top: everything back to the defaults on the list of files, and only the open file or entry inside it. It asks once more.
+- The stick can be on the right, fixed or floating; the buttons, the coin and the half that turns the view change with it. `StickSide` is 0 until the person chooses;
+  until then the side is in `controls.json`: right on a phone held upright, left on its side and on a computer.
+
+**53. One hand (2026-12-23).** Asked for by Igor: a way to play with one thumb and no joystick, that rolls by itself after a second against a wall and casts the special when it
 is needed. A phone held upright starts with it and with the camera above; on its side it keeps the joystick and the camera behind. A computer does not change.
 - The hero keeps running when the thumb lifts. Camera above: he goes where the thumb last slid. Camera behind: sliding to the side turns him, a quick slide down turns him
   around. A tap stops or goes on, because towers need 5 to 10 seconds. Two taps roll: with the roll only at walls, the autopilot held to these controls won 8% instead of 25%.
@@ -262,4 +271,5 @@ is needed. A phone held upright starts with it and with the camera above; on its
 - The special goes off with low life and somebody near, five enemies close, twelve around, or a boss or miniboss in reach.
 - It is all input (`OneHand` in the core presses buttons), so a room can mix it with sticks. In co-op the wall is judged by the predicted hero.
 - `Profile.Controls` and `Profile.Camera` are Automatic until the person chooses. A save with the old `topView` on keeps the camera above; one with it off counts as no choice.
+- With one hand the icons of the roll and the special stay by the right thumb, whatever the side of the stick.
 - The stick and the camera moved from Opções to Opções > Controles.

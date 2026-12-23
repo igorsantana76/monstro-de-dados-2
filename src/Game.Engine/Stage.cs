@@ -5,7 +5,7 @@ using Raylib_cs;
 namespace Game.Engine;
 
 /// <summary>What a body is to the light: Body has a lit rim, Plant is lit like the ground, Ground carries the patches and trails of the map, Distant stands on the horizon.</summary>
-public enum Surface : byte { Plain = 0, Distant = 64, Ground = 128, Plant = 192, Body = 255 }
+public enum Surface : byte { Plain = 0, Spark = 16, Distant = 64, Ground = 128, Plant = 192, Hero = 240, Body = 255 }
 
 /// <summary>How a body is drawn: tint, white flash, own light and opacity (dithered).</summary>
 public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0, float Opacity = 1, Surface Surface = Surface.Body)
@@ -70,6 +70,7 @@ public sealed unsafe class Stage : IDisposable
     {
         _viewport = viewport;
         (Fog, FogSpan, Mood, Flash) = (true, null, Vector3.One, 0);
+        Drain = new Vector3(0, 0, 1);
         foreach (MeshBatch batch in _library.Batches) batch.Clear();
         _lights = 0;
         Percent = Math.Min(percent, _most);
@@ -219,6 +220,11 @@ public sealed unsafe class Stage : IDisposable
     /// <summary>For this frame, a tint over everything and a flash of light: the weather.</summary>
     public Vector3 Mood { get; set; } = Vector3.One;
     public float Flash { get; set; }
+    /// <summary>For this frame, how far around the focus the colour is gone, how much of the sky's is, and the light left in the grey. <see cref="Surface.Hero"/> keeps its colours.</summary>
+    public Vector3 Drain { get; set; } = new(0, 0, 1);
+    /// <summary>While on, plain shapes keep their colours too.</summary>
+    public bool InColour { get; set; }
+    private Surface Plain => InColour ? Surface.Spark : Surface.Plain;
     /// <summary>Seconds that move the clouds and the sky.</summary>
     public float Time { get; set; }
 
@@ -259,7 +265,7 @@ public sealed unsafe class Stage : IDisposable
         Matrix4x4 m = Matrix4x4.CreateScale(size);
         if (yaw != 0 || pitch != 0) m *= Matrix4x4.CreateFromYawPitchRoll(yaw, pitch, 0);
         m.Translation = at;
-        _cube.Add(m, Bits(color), new Look(color, 0, 1, opacity, Surface.Plain).Bits);
+        _cube.Add(m, Bits(color), new Look(color, 0, 1, opacity, Plain).Bits);
     }
 
     /// <summary>A thin glowing rod between two points.</summary>
@@ -275,14 +281,14 @@ public sealed unsafe class Stage : IDisposable
     {
         Matrix4x4 m = Matrix4x4.CreateScale(radius * 2, radius * 2 * height, radius * 2);
         m.Translation = at;
-        _ball.Add(m, Bits(color), new Look(color, 0, 1, opacity, Surface.Plain).Bits);
+        _ball.Add(m, Bits(color), new Look(color, 0, 1, opacity, Plain).Bits);
     }
 
     public void Disc(Vector3 at, float radius, Color color, float opacity)
     {
         Matrix4x4 m = Matrix4x4.CreateScale(radius, 1, radius);
         m.Translation = at;
-        _disc.Add(m, Bits(color), new Look(color, 0, 0.8f, opacity, Surface.Plain).Bits);
+        _disc.Add(m, Bits(color), new Look(color, 0, 0.8f, opacity, Plain).Bits);
     }
 
     /// <summary>A circle of dashes lying on the floor.</summary>
@@ -302,7 +308,7 @@ public sealed unsafe class Stage : IDisposable
     {
         Matrix4x4 m = Matrix4x4.CreateScale(radius, radius * 0.4f, radius) * Matrix4x4.CreateFromYawPitchRoll(yaw, 0, tilt);
         m.Translation = at;
-        _slash.Add(m, Bits(color), new Look(color, 0, 1, opacity, Surface.Plain).Bits);
+        _slash.Add(m, Bits(color), new Look(color, 0, 1, opacity, Plain).Bits);
     }
 
     /// <summary>A coloured lamp. The first ones added in a frame win.</summary>
@@ -415,6 +421,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_body, "uPatch", Rgb(theme.Patch));
         Set(_body, "uPath", new Vector4(Rgb(theme.Path), theme.PathWidth));
         Set(_body, "uAir", new Vector4(theme.Clouds, Time * 0.14f, Time * 0.05f, theme.Lamps));
+        Set(_body, "uDrain", Drain);
         SetSlot(_body, "uShadowMap", 1);
         Rlgl.EnableShader(_body.Id);
         Rlgl.ActiveTextureSlot(1);
@@ -454,6 +461,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_finish, "uAir", new Vector2(Array.IndexOf(ThemeDef.Airs, theme.Air), Time));
         Set(_finish, "uLand", new Vector4(_focus.X, _focus.Z, MathF.Max(0, _land - 6), Map.Pixels));
         Set(_finish, "uMood", new Vector4(Mood, Flash));
+        Set(_finish, "uDrain", new Vector2(Drain.Y, Drain.Z));
         SetSlot(_finish, "uDepth", 2);
         SetSlot(_finish, "uGlow", 3);
         Raylib.BeginTextureMode(_finished);

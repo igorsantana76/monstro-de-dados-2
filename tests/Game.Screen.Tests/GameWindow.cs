@@ -52,6 +52,17 @@ public sealed class GameWindow : IDisposable
         test(new Player(app, store, platform));
     });
 
+    /// <summary>Two games in the same window, on phones joined by a wire: the first one hosts. Changes are the rules of the host, as saved by Ajustes.</summary>
+    public void PlayTogether(int width, int height, string changes, Action<Player, Player> test, string save) => Do(() =>
+    {
+        var (near, far) = Wire.Pair();
+        TestPlatform one = new() { Line = near, Changes = new MemorySave(changes) }, two = new() { Line = far };
+        MemorySave first = new(save), second = new(save.Replace("Ana", "Bia"));
+        using var host = new GameApp(1, first, one) { PretendSize = (width, height), Probe = new ScreenProbe() };
+        using var guest = new GameApp(1, second, two) { PretendSize = (width, height), Probe = new ScreenProbe() };
+        test(new Player(host, first, one), new Player(guest, second, two));
+    });
+
     public void Dispose()
     {
         Do(Raylib.CloseWindow);
@@ -79,7 +90,11 @@ public sealed class TestPlatform : Platform
     public override void Show(string title, string text) => Text = text;
     public override bool HasFiles => true;
     public override void OpenFile(Action<string> done) => done(Text);
-    public override ITransport? Transport { get; } = new Nobody();
+    public ITransport? Line { get; init; }
+    public override ITransport? Transport => Line ?? _nobody;
+    private readonly Nobody _nobody = new();
+    public string Typed { get; set; } = "";
+    public override void Ask(string title, string value, Action<string> done) => done(Typed);
 }
 
 /// <summary>A network where no one ever answers.</summary>
@@ -91,6 +106,38 @@ internal sealed class Nobody : ITransport
     public void Drop(int peer) { }
     public void Close() { }
     public bool Poll(out NetEvent e) { e = default; return false; }
+}
+
+/// <summary>A wire between two phones: what one sends is there for the other at once.</summary>
+internal sealed class Wire : ITransport
+{
+    private readonly Queue<NetEvent> _events = new();
+    private Wire _other = null!;
+    private bool _hosts, _open;
+
+    public static (Wire, Wire) Pair()
+    {
+        Wire a = new(), b = new();
+        (a._other, b._other) = (b, a);
+        return (a, b);
+    }
+
+    private int Me => _hosts ? 0 : 1; // how the other side calls this one
+    public void Host(string room, Core.Network network) { _hosts = true; _events.Enqueue(new(NetEventKind.Open)); }
+    public void Join(string room, Core.Network network)
+    {
+        _open = _other._open = true;
+        _events.Enqueue(new(NetEventKind.Joined, 0));
+        _other._events.Enqueue(new(NetEventKind.Joined, 1));
+    }
+    public void Send(int peer, byte[] data, bool reliable) { if (_open) _other._events.Enqueue(new(NetEventKind.Data, Me, data)); }
+    public void Drop(int peer) => Close();
+    public void Close()
+    {
+        if (_open) _other._events.Enqueue(new(NetEventKind.Left, Me));
+        _open = _other._open = false;
+    }
+    public bool Poll(out NetEvent e) => _events.TryDequeue(out e);
 }
 
 /// <summary>Someone in front of the game: sees what is drawn and touches the screen.</summary>

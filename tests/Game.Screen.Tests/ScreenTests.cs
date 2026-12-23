@@ -401,6 +401,188 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(Scene.Play, p.Seen.Scene);
     }, """{"version":1,"controls":2,"camera":1}""");
 
+    /// <summary>The scene of the defeat: five seconds without controls, the hero in colour and all the rest grey, then the numbers. From both views.</summary>
+    [Theory, MemberData(nameof(OneOfEach))]
+    public void TheDefeatIsAScene(int width, int height) => window.Play(width, height, p =>
+    {
+        for (int view = 0; view < 2; view++)
+        {
+            if (view == 0) StartRun(p); else { p.Tap("Jogar de novo"); p.App.LookFromAbove(); p.Frames(5); }
+            p.App.Kill(2.8f);
+            p.Frames(4);
+            Assert.NotNull(p.App.Falling);
+            Assert.Empty(p.Seen.Touch);
+            Assert.Null(p.Seen.Gamepad);
+            p.App.ClearInput(); // looking at another tab does not stop it
+            p.Frames(20);
+            Assert.Equal(Scene.Play, p.Seen.Scene);
+            Assert.Contains(p.Seen.Text, t => t.Text == "DADOS PERDIDOS" && t.At.X >= 0);
+            (int grey, int coloured) = Colours(p);
+            Assert.True(coloured > 200 && grey > 6 * coloured, $"{grey} grey and {coloured} coloured pixels");
+            p.Frames(100);
+            Assert.NotNull(p.App.Falling);
+            p.Frames(10);
+            Assert.Null(p.App.Falling);
+            Assert.Equal(Scene.Result, p.Seen.Scene);
+            p.Frames(1);
+            Fits(p);
+        }
+        // Colours come back, and a touch leaves the scene after its first second.
+        p.Tap("Jogar de novo");
+        p.Frames(5);
+        (int left, int bright) = Colours(p);
+        Assert.True(bright > left / 2);
+        p.App.Kill();
+        p.Frames(10);
+        p.Tap(new Vector2(p.View.Width / 2f, p.View.Height / 2f));
+        Assert.NotNull(p.App.Falling);
+        p.Frames(60);
+        p.Tap(new Vector2(p.View.Width / 2f, p.View.Height / 2f));
+        Assert.Equal(Scene.Result, p.Seen.Scene);
+    });
+
+    /// <summary>In a group, one who falls waits for help as before; the scene is for the end of the run, on every phone, and then the group goes back to the room.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    public void AGroupSeesTheDefeatTogether(int width, int height)
+    {
+        string weak = string.Join('\n', Game.Core.Content.Load("content").Monsters.Select(m => $"monsters.json\t{m.Id}.maxHp\t1"));
+        window.PlayTogether(width, height, weak, (host, guest) =>
+        {
+            void Both(int frames) { for (int i = 0; i < frames; i++) { host.Frames(); guest.Frames(); } }
+            host.App.Open("Online"); guest.App.Open("Online");
+            Both(2);
+            host.Tap("Criar sala");
+            guest.Platform.Typed = "ABCDE";
+            guest.Tap("Entrar");
+            Both(30);
+            guest.Tap("Pronto");
+            Both(10);
+            host.Tap("Jogar");
+            Both(20);
+            Assert.Equal((Scene.Play, Scene.Play), (host.Seen.Scene, guest.Seen.Scene));
+            bool alone = false;
+            for (int i = 0; i < 6000 && host.App.Falling is null; i++)
+            {
+                Both(1);
+                alone |= host.App.Fallen == 1 && host.App.Falling is null && guest.App.Falling is null;
+                foreach (Player p in (Player[])[host, guest])
+                    if (p.App.CardsShown && p.Seen.Touch.Count > 0 && i % 60 == 0) p.Tap(new Vector2(p.Seen.Touch[^1].Area.X + 5, p.Seen.Touch[^1].Area.Y + 5));
+            }
+            Assert.NotNull(host.App.Falling);
+            Assert.True(alone, "nobody was seen down with a friend standing");
+            Both(20);
+            Assert.NotNull(guest.App.Falling);
+            Assert.Empty(guest.Seen.Touch);
+            Both(330);
+            Assert.Equal((Scene.Result, Scene.Result), (host.Seen.Scene, guest.Seen.Scene));
+            Fits(host);
+            Assert.Equal(host.App.Checksum, guest.App.Checksum);
+            host.Tap("Voltar");
+            Both(5);
+            Assert.Equal(Scene.Room, host.Seen.Scene);
+        }, Friend);
+    }
+
+    private static (int Grey, int Coloured) Colours(Player p)
+    {
+        // The tests of the panel skip the scene, which is slow to draw without a graphics card.
+        ScreenProbe before = p.Seen;
+        p.App.Probe = new ScreenProbe { FlatOnly = false };
+        p.Frames(1);
+        Image picture = Raylib.LoadImageFromTexture(p.Seen.World);
+        p.App.Probe = before;
+        int grey = 0, coloured = 0;
+        for (int y = 0; y < picture.Height; y += 2)
+            for (int x = 0; x < picture.Width; x += 2)
+            {
+                Color c = Raylib.GetImageColor(picture, x, y);
+                if (Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B)) > 40) coloured++; else grey++;
+            }
+        Raylib.UnloadImage(picture);
+        return (grey, coloured);
+    }
+
+    /// <summary>The stick changes sides with everything that goes with it, fixed or floating.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void TheStickChangesSides(int width, int height) => window.Play(width, height, p =>
+    {
+        p.Platform.Touch = true;
+        for (int kind = 0; kind < 2; kind++)
+        {
+            p.App.Open("Controls");
+            p.Frames(2);
+            if (kind == 1) p.Tap("Direcional: Solto"); else p.Tap("Direcional à");
+            Fits(p);
+            p.App.AutoStart(5, autopilot: false); // the one with a coin beside the special
+            p.Frames(5);
+            Fits(p);
+            ControlsAreFree(p);
+            GamepadLayout pad = p.Seen.Gamepad!.Value;
+            float middle = p.View.Width / 2f;
+            bool right = p.View.Wide; // the other side than the one it starts with
+            Assert.Equal((right, right, right), (pad.Stick.X > middle, pad.Roll.X < middle, pad.Ult.X < middle));
+            Assert.Equal(kind == 0, pad.Floating);
+
+            Vector2 from = p.App.Hero!.Value;
+            p.Finger(0, pad.Stick);
+            p.Finger(1, pad.Stick + new Vector2(0, -18));
+            p.Frames(12);
+            p.Finger(2, pad.Stick);
+            p.Frames(2);
+            Vector2 gone = p.App.Hero!.Value - from;
+            Assert.True(gone.Y < -4 && MathF.Abs(gone.X) < 1, $"went {gone}");
+
+            // The other half turns the view, so the same stick now goes another way.
+            var other = new Vector2(p.View.Width - pad.Stick.X, p.View.Height * 0.5f);
+            p.Finger(0, other, 2);
+            p.Finger(1, other + new Vector2(45, 0), 2);
+            p.Finger(1, other + new Vector2(90, 0), 2);
+            p.Frames(2);
+            p.Finger(2, other, 2);
+            from = p.App.Hero!.Value;
+            p.Finger(0, pad.Stick);
+            p.Finger(1, pad.Stick + new Vector2(0, -18));
+            p.Frames(12);
+            p.Finger(2, pad.Stick);
+            p.Frames(2);
+            Assert.True(p.App.Hero!.Value.X - from.X > 3);
+        }
+    }, """{"version":1,"controls":2,"camera":1}""");
+
+    /// <summary>In Ajustes, one button puts everything back to the defaults and, inside a section, only that section.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void ASectionGoesBackToTheDefaults(int width, int height) => window.Play(width, height, p =>
+    {
+        void Files()
+        {
+            p.App.Open("Tune");
+            p.Frames(2);
+            while (p.Seen.Touch.All(t => t.Label != "Partida")) p.Tap("Voltar");
+        }
+        void Change(string file, string? entry)
+        {
+            Files();
+            Fits(p);
+            p.Tap(file);
+            if (entry is not null) { Fits(p); p.Tap(entry); }
+            p.Tap("x2");
+            Fits(p);
+        }
+        Change("Partida", null);
+        Change("Inimigos", "Cão Infernal");
+        p.Tap("Esta seção ao padrão (1)");
+        p.Tap("Toque de novo");
+        Fits(p);
+        Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Esta seção", StringComparison.Ordinal));
+        Files();
+        p.Tap("Tudo ao padrão (1)");
+        p.Frames(300); // changed their mind
+        p.Tap("Tudo ao padrão (1)");
+        p.Tap("Toque de novo");
+        Fits(p);
+        Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Tudo ao", StringComparison.Ordinal));
+    });
+
     /// <summary>The bar under the hero stands still while the hero walks, the camera turns and the screen shakes, in both views.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
     public void TheBarUnderTheHeroStandsStill(int width, int height) => window.Play(width, height, p =>

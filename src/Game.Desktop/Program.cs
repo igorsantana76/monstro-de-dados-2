@@ -32,6 +32,7 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
         if (Option("--at", "") is { Length: > 0 } kind) app.Visit(kind);
         if (Option("--bosses", "") is { Length: > 0 } more) app.CallBosses(int.Parse(more, CultureInfo.InvariantCulture));
         if (Option("--place", "") is { Length: > 0 } place) app.PutHero(place);
+        if (Option("--die", "") is { Length: > 0 } seconds) app.Kill(float.Parse(seconds, CultureInfo.InvariantCulture)); // the last scene, this far in
         if (Option("--event", "") is { Length: > 0 } id) app.StartEvent(id);
     }
     // --show name,name [--action walk --yaw 0.5 --cell 40] lines up models; --open Shop opens a menu.
@@ -62,7 +63,7 @@ Raylib.CloseWindow();
 // raylib only saves into the working directory.
 static void SaveScreenshot(string path)
 {
-    const string temporary = "screenshot.png";
+    string temporary = $"screenshot{Environment.ProcessId}.png"; // several checks may run at once
     Raylib.TakeScreenshot(temporary);
     File.Move(temporary, path, overwrite: true);
 }
