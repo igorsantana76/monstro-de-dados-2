@@ -33,11 +33,12 @@ public sealed partial class GameApp
         public float Walking, SmoothHp = 1, WalkShown;
         public int Form, WalkTick;
         public double FormAt = -9;
-        public Vector2 Shown, Dust, Drift;
+        public Vector2 Shown, Dust, Drift, BarAt;
         public bool Ghost, Placed;
     }
 
     private HeroLook[] _looks = [];
+    private Vector3 _shaken;       // how far the camera shook in this frame
     private float _stepTime;       // simulated seconds since the last frame
 
     private void LoadModels()
@@ -179,6 +180,7 @@ public sealed partial class GameApp
             float power = g.ShakePower * MathF.Min(1, _shake * 5);
             shake = new Vector3(MathF.Sin((float)_now * 71), 0, MathF.Sin((float)_now * 59 + 1)) * power;
         }
+        _shaken = ChaseView ? shake * 0.5f : shake;
         if (ChaseView) ChaseCamera(g, focus, shake);
         else _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
         _stage.Time = time;
@@ -308,10 +310,13 @@ public sealed partial class GameApp
             if (sim.Ult.Kind is "blizzard" or "storm") _stage.Ring(At(focus, 1), sim.Ult.Radius * sim.Stats.Area, aura, 1.6f, (float)_now, 0.6f);
         }
 
-        Vector2 at = Screen(focus);
+        // The bars stand still under the hero: the camera's shake is taken out, and what is left of rounding does not move them.
+        Vector2 at = _stage.Project(At(focus) + _shaken);
+        if (Vector2.Distance(at, look.BarAt) * _view.Scale > 0.75f) look.BarAt = at;
+        at = look.BarAt;
         look.SmoothHp += (p.Hp / sim.MaxHp - look.SmoothHp) * (1 - MathF.Exp(-_delta * 14));
-        Bar((int)at.X - 10, (int)at.Y + 9, 20, look.SmoothHp, new Color(100, 220, 100, 255));
-        if (motion.RollCooldown > 0) Bar((int)at.X - 10, (int)at.Y + 12, 20, 1 - (motion.RollCooldown - ahead) / sim.Balance.RollCooldown, Ui.Soft);
+        Bar(at.X - 10, at.Y + 9, 20, look.SmoothHp, new Color(100, 220, 100, 255));
+        if (motion.RollCooldown > 0) Bar(at.X - 10, at.Y + 12, 20, 1 - (motion.RollCooldown - ahead) / sim.Balance.RollCooldown, Ui.Soft);
         if (p.Shield > 0 || p.Proxy > 0)
         {
             _stage.Ball(At(focus, body.Height * 0.42f), body.Height * 0.72f, Cold, 0.16f + 0.05f * MathF.Sin((float)_now * 4));
@@ -425,7 +430,6 @@ public sealed partial class GameApp
                 if (e.Elite) _stage.Add(_crown, At(at, body.Height * size + 4 + lift), 0, age, Look.Plain);
                 if (e.Guardian) _stage.Add(_guardian, At(at, body.Height + 12), 0, age, Look.Plain);
                 if (boss) _stage.Lamp(At(at, 30), 130, Danger, 0.6f);
-                if (e.Miniboss) { Vector2 bar = Screen(at, body.Height + 5); Bar((int)bar.X - 14, (int)bar.Y, 28, e.Hp / e.MaxHp, Danger); }
                 if (e.Poison > 0 && _stepTime > 0 && _particles.Random(0, 1) < 0.08f) _particles.Add(At(at, 8), new Vector3(0, 20, 0), Toxic, 1.8f, 0.6f, -10);
             }
         }
@@ -463,7 +467,7 @@ public sealed partial class GameApp
                 Flat(_worlds[sim.MapIndex].Base, s.Position, 0, new Look(Color.White, 0, 0, 1, Surface.Plain));
             _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint));
             float need = node ? sim.Area.ObjectiveSeconds : StructureSystem.ChargeSeconds(sim.World_, s.Kind);
-            if (s.Kind == StructureKind.Upload && !s.Used)
+            if (StructureSystem.IsTower(s.Kind) && !s.Used)
             {
                 _stage.Ring(At(s.Position, 0.8f), sim.World_.UploadReach, color, 1.4f, time * 0.4f);
                 if (s.Charge > 0) _stage.Disc(At(s.Position, 0.5f), sim.World_.UploadReach * MathF.Min(1, s.Charge / need), color, 0.3f);
@@ -473,7 +477,7 @@ public sealed partial class GameApp
             Vector2 label = Screen(s.Position);
             if (s.Kind == StructureKind.Zip && !s.Used)
                 _font.Center(Offers.ZipPrice(sim).ToString(), label.X, label.Y + 5, p.Bits >= Offers.ZipPrice(sim) ? Ui.Gold : Ui.Soft);
-            if (s.Charge > 0 && !s.Used && need > 0) Bar((int)label.X - 12, (int)label.Y + 14, 24, s.Charge / need, Ui.Bright);
+            if (s.Charge > 0 && !s.Used && need > 0) Bar(label.X - 12, label.Y + 14, 24, s.Charge / need, Ui.Bright);
         }
     }
 

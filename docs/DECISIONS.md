@@ -220,3 +220,12 @@ is modelled: the head is a third smaller (a fifth for Zunzo, who is a person), l
 **47. A camera that glides behind the mouse (2026-12-23).** Asked for by Igor. In third person the mouse (and the arrow keys, on a PC) no longer moves the camera itself: it moves
 the place the camera should reach, and `Glide` takes it there with a critically damped spring, about 0.1 s behind (`chaseMouseDelay`; 0 turns it off). It starts and stops
 softly, never overshoots and feels the same at any frame rate. A finger on a phone still moves the view at once.
+
+**48. Bars that stand still, and towers that take their time (2026-12-23).** All asked for by Igor.
+- The life of the bosses, and now of minibosses and guardians too, is at the top of the screen under the clock (`DrawBosses`): bosses first, up to four, two side by side on
+  a wide window. Nothing floats over their heads any more.
+- The bar under the hero no longer trembles. Whole panel pixels made it jump back and forth on rounding alone, and it shook with the camera. It now takes the shake out,
+  ignores moves of less than a pixel, and lies on the screen's own pixels.
+- Every tower charges in 5 to 10 seconds, more the fewer there are on a map: upload 5, mining 6, sync 7, download 8, quarantine 9, pirate 10 (`world.json`). Towers had no
+  rarity of their own, so how many there are is taken as it. All of them now show the area of the upload tower, because nobody can stand still for that long beside one.
+  Runs won by the autopilot (75 per level): 56%, 24% and 20%, against 45%, 20% and 17%.

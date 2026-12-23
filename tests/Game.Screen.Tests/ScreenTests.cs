@@ -391,6 +391,46 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(Scene.Play, p.Seen.Scene);
     });
 
+    /// <summary>The bar under the hero stands still while the hero walks, the camera turns and the screen shakes, in both views.</summary>
+    [Theory, MemberData(nameof(OneOfEach))]
+    public void TheBarUnderTheHeroStandsStill(int width, int height) => window.Play(width, height, p =>
+    {
+        for (int view = 0; view < 2; view++)
+        {
+            if (view == 0) StartRun(p); else p.App.LookFromAbove();
+            p.Frames(3);
+            Vector2 at = p.App.HeroBar;
+            Assert.InRange(at.X, p.View.Width / 2f - 1, p.View.Width / 2f + 1);
+            var left = new Vector2(p.View.Width * 0.25f, p.View.Height * 0.65f);
+            p.Finger(0, left);
+            p.App.Shake();
+            for (int i = 0; i < 60 && p.Seen.Touch.All(t => t.Label != "Pular"); i++)
+            {
+                p.Finger(1, left + new Vector2(MathF.Sin(i * 0.3f), -MathF.Cos(i * 0.2f)) * 18);
+                p.App.MouseTurn(MathF.Sin(i * 0.5f) * 40, 0);
+                p.Frames();
+                Assert.Equal(at, p.App.HeroBar);
+            }
+            p.Finger(2, left);
+        }
+    });
+
+    /// <summary>On the hardest difficulty two bosses come at once, and minibosses may join them: all have their life at the top.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void TheLifeOfTheBossesIsAtTheTop(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.AutoStart(0, autopilot: false, 0, 2);
+        p.Frames(5);
+        p.App.CallBosses(2);
+        p.Frames(5);
+        Assert.Equal(4, p.Seen.Icons.Count(i => i.Name.StartsWith("body_", StringComparison.Ordinal)));
+        Rectangle[] faces = [.. p.Seen.Icons.Where(i => i.Name.StartsWith("body_", StringComparison.Ordinal)).Select(i => i.Area)];
+        Assert.All(faces, f => Assert.True(f.Y + f.Height < p.View.Height * 0.56f));
+        Fits(p);
+        p.Frames(60);
+        Assert.Equal(faces, p.Seen.Icons.Where(i => i.Name.StartsWith("body_", StringComparison.Ordinal)).Select(i => i.Area));
+    });
+
     /// <summary>The camera starts slowly, never goes past the end, and does the same at any frame rate.</summary>
     [Theory, InlineData(30), InlineData(60), InlineData(144)]
     public void TheMouseTurnsTheCameraSmoothly(int rate)

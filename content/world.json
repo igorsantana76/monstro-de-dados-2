@@ -16,9 +16,14 @@
   "cacheCount": 40, // Arquivos Temporários por mapa
   "portalMinTiles": 20, // distância mínima do portal até o início, em blocos
   "towerReach": 22, // distância para usar uma estrutura
-  "uploadReach": 34, // raio da área da Torre de Upload
+  "uploadReach": 34, // raio da área em volta de cada torre onde ela carrega
   "cacheReach": 12, // distância para quebrar um Arquivo Temporário
-  "uploadSeconds": 3.5, // segundos parado na área para carregar o Upload
+  "uploadSeconds": 5, // segundos na área para carregar a Torre de Upload (a mais comum)
+  "miningSeconds": 6, // segundos na área para carregar a Torre de Mineração
+  "syncSeconds": 7, // segundos na área para carregar a Torre de Sincronização
+  "downloadSeconds": 8, // segundos na área para carregar a Torre de Download
+  "quarantineSeconds": 9, // segundos na área para carregar a Torre de Quarentena
+  "pirateSeconds": 10, // segundos na área para carregar a Torre Pirata (a mais rara)
   "useSeconds": 0.5, // segundos parado para usar as outras estruturas
   "miningBaseBits": 20, // Bits fixos da Mineração
   "miningZipFraction": 0.25, // Mineração também paga esta fração do preço do próximo Zip

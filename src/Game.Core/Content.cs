@@ -271,6 +271,8 @@ public sealed class Content
             "autopilot.json: fear, uploadMinHealth and portalTime need 3 entries");
         Check(Economy.KillsPerChip > 0, "economy.json: killsPerChip");
         Check(World.ClearStartTiles is >= 1 and <= 20, "world.json: clearStartTiles must be 1 to 20");
+        Check(new[] { World.UploadSeconds, World.MiningSeconds, World.SyncSeconds, World.DownloadSeconds, World.QuarantineSeconds, World.PirateSeconds }
+            .All(s => s is >= 0 and <= 60), "world.json: a tower charges in 0 to 60 seconds");
         Check(World.QuarantineEnemies > 0 && World.ArenaRadius > 20, "world.json: quarantine");
         Check(Uploads.Length >= 3, "upload.json: at least 3 attributes");
         foreach (UploadDef u in Uploads)
