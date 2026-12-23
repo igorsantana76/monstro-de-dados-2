@@ -66,6 +66,10 @@ public sealed class Profile
     /// <summary>The choices for a phone held upright, and for one on its side. A computer uses the second.</summary>
     public Hold Upright { get; set; } = new();
     public Hold Sideways { get; set; } = new();
+    /// <summary>The questions about controls and camera that a phone asks once. A higher number asks everybody again.</summary>
+    public const int SetupVersion = 1;
+    /// <summary>The questions this person has answered; 0 in saves from before them.</summary>
+    public int SetupSeen { get; set; }
     /// <summary>One hand: these two are on by default.</summary>
     public bool NoWallRoll { get; set; }
     public bool NoAutoUlt { get; set; }

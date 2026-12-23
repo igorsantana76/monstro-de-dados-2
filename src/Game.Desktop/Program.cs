@@ -51,6 +51,7 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
         }
         app.Frame(Raylib.GetTime());
         if (frame != frames) continue;
+        if (Option("--scene", "") is { Length: > 0 } scenePath) app.SaveScene(Path.Combine(startDirectory, scenePath));
         if (screenshot != "") SaveScreenshot(Path.Combine(startDirectory, screenshot));
         break;
     }

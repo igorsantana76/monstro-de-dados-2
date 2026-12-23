@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Save, Graphics, Tune, Sets, Others, Tools, MapSelect, Online, Room }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, Save, Graphics, Tune, Sets, Others, Tools, MapSelect, Online, Room }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -61,6 +61,8 @@ public sealed partial class GameApp : IDisposable
         StartGraphics();
         _invited = _platform.Transport is null ? "" : _platform.InvitedRoom;
         if (_invited != "") _scene = Scene.Online;
+        // Before anything else, also before the room of an invitation.
+        if (SetupDue) OpenSetup(_scene);
     }
 
     /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
@@ -256,6 +258,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.Missions: DrawMissions(); break;
             case Scene.Options: DrawOptions(); break;
             case Scene.Controls: DrawControls(); break;
+            case Scene.Setup: DrawSetup(); break;
             case Scene.Save: DrawSave(); break;
             case Scene.Graphics: DrawGraphics(); break;
             case Scene.Tune: DrawTune(); break;
@@ -313,6 +316,15 @@ public sealed partial class GameApp : IDisposable
         Raylib.EndScissorMode();
     }
 
+    /// <summary>Saves the 3D scene without the panel over it, for the pictures of the first questions (assets/setup).</summary>
+    public void SaveScene(string path)
+    {
+        Image picture = Raylib.LoadImageFromTexture(_stage.Image);
+        Raylib.ImageFlipVertical(ref picture);
+        Raylib.ExportImage(picture, path);
+        Raylib.UnloadImage(picture);
+    }
+
     /// <summary>For automated checks: where the hero is in the run on the screen, and whether cards wait for an answer.</summary>
     public Vector2? Hero => _sim?.Player.Position;
     /// <summary>For automated checks: as after a hit.</summary>
@@ -361,6 +373,7 @@ public sealed partial class GameApp : IDisposable
         _stage.Dispose();
         _atlas.Dispose();
         _icons.Dispose();
+        foreach (Texture2D view in _setupViews) if (view.Id != 0) Raylib.UnloadTexture(view);
         _font.Dispose();
         _fpsFont.Dispose();
         _titleFont.Dispose();

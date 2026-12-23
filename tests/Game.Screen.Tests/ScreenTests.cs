@@ -31,7 +31,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Frames();
         Assert.Equal(Wide.Contains((width, height)), p.View.Wide);
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -797,7 +797,7 @@ public sealed class ScreenTests(GameWindow window)
     }
 
     /// <summary>Nothing outside the screen, no two buttons on the same place, no words wider than their button or over other words.</summary>
-    private static void Fits(Player p)
+    internal static void Fits(Player p)
     {
         var wrong = new List<string>();
         var screen = new Rectangle(0, 0, p.View.Width, p.View.Height);
