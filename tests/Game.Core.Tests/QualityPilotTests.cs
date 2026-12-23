@@ -1,53 +1,112 @@
+using Game.Core.Systems;
 using Game.Engine;
 
 namespace Game.Core.Tests;
 
 public sealed class QualityPilotTests
 {
-    /// <summary>A machine that takes <paramref name="cost"/>[level] seconds to draw a frame once, on a screen with vertical sync.</summary>
-    private static void Run(QualityPilot pilot, float[] cost, float seconds, int refresh = 60)
+    private const float Limit = 0.75f / 60;
+
+    /// <summary>Plays the whole test on a machine whose frames take what <paramref name="work"/> says, by choice and number of the frame. Returns the seconds of work.</summary>
+    private static float Run(QualityPilot pilot, int rungs, Func<int, int, float> work)
     {
-        for (float t = 0; t < seconds;)
+        pilot.Start(rungs, 60, 0.75f, 1.5f, 4);
+        float spent = 0;
+        for (int i = 0; pilot.Testing; i++)
         {
-            float frame = MathF.Max(1f / refresh, cost[pilot.Level] * pilot.Load);
-            pilot.Update(refresh, refresh, frame);
-            t += frame;
+            Assert.True(i < 5000, "the test never ends");
+            float frame = work(pilot.Rung, i);
+            spent += frame;
+            pilot.Update(frame);
         }
+        return spent;
+    }
+
+    [Fact]
+    public void ItFindsTheHeaviestChoiceThatHoldsTheRate()
+    {
+        for (int rungs = 1; rungs <= 9; rungs++)
+            for (int best = 0; best < rungs; best++)
+            {
+                var pilot = new QualityPilot();
+                Run(pilot, rungs, (rung, _) => rung <= best ? Limit * 0.95f : Limit * 1.05f);
+                Assert.Equal((best, true), (pilot.Found, pilot.Holds));
+            }
+    }
+
+    [Fact]
+    public void AMachineTooSlowForAnythingGetsTheLightestAndIsToldSo()
+    {
+        var pilot = new QualityPilot();
+        float spent = Run(pilot, 8, (rung, _) => 0.04f + rung * 0.05f);
+        Assert.Equal((0, false, 25), (pilot.Found, pilot.Holds, pilot.Rate));
+        Assert.InRange(spent, 0, 15); // a slow choice is given up early
     }
 
     [Theory]
-    [InlineData(1, 4)]      // a strong machine gets everything
-    [InlineData(2.5f, 2)]   // 7.5 ms at level 2 leaves room for twice 60; 10 ms at level 3 does not
-    [InlineData(6, 0)]
-    [InlineData(60, 0)]     // too slow for anything: still the lightest level, never less
-    public void ItFindsTheBestLevelWithRoomForTwiceTheScreen(float unit, int level)
+    [InlineData(40, 5)] // a stop of the browser now and then says nothing about the graphics
+    [InlineData(8, 2)]  // dips all the time are not stable, however good the average is
+    public void DipsCountAndNotTheAverage(int every, int found)
     {
-        float[] cost = [.. Enumerable.Range(1, 5).Select(i => i * unit / 1000)];
-        var pilot = new QualityPilot(5);
-        pilot.Start();
-        Run(pilot, cost, 60);
-        Assert.False(pilot.Testing);
-        Assert.Equal(1, pilot.Load);
-        Assert.Equal(level, pilot.Found);
-        if (level > 0) Assert.True(cost[level] * 2 <= 1 / 60f * 1.09f);
+        var pilot = new QualityPilot();
+        Run(pilot, 6, (rung, i) => rung > 2 && i % every == 0 ? 0.03f : 0.004f);
+        Assert.Equal(found, pilot.Found);
+    }
+
+    [Fact]
+    public void AChoiceThatTiresInTheLongTestGivesWayToALighterOne()
+    {
+        var pilot = new QualityPilot();
+        Run(pilot, 8, (rung, _) => pilot.Confirming && rung > 3 ? Limit * 1.3f : Limit * 0.6f);
+        Assert.Equal((3, true), (pilot.Found, pilot.Holds));
     }
 
     [Fact]
     public void NothingIsTestedUntilAsked()
     {
-        var pilot = new QualityPilot(5);
-        for (int i = 0; i < 60 * 30; i++) { pilot.Update(60, 60, 1 / 20f); Assert.Equal(1, pilot.Load); }
-        Assert.Null(pilot.Found);
-        pilot.Start();
-        Run(pilot, [1, 1, 1, 1, 1], 1);
+        var pilot = new QualityPilot();
+        for (int i = 0; i < 1000; i++) pilot.Update(0.001f);
+        Assert.Equal((false, null), (pilot.Testing, pilot.Found));
+        pilot.Start(8, 60, 0.75f, 1.5f, 4);
+        for (int i = 0; i < 100; i++) pilot.Update(0.001f);
+        Assert.True(pilot.Testing);
         pilot.Cancel();
-        Assert.Equal((false, null, 1), (pilot.Testing, pilot.Found, pilot.Load));
+        Assert.Equal((false, null), (pilot.Testing, pilot.Found));
     }
 
-    [Theory]
-    [InlineData(60, 60, 2)]
-    [InlineData(60, 30, 4)]
-    [InlineData(144, 60, 5)]
-    [InlineData(144, 144, 2)]
-    public void TheTestIsWorthTwiceTheScreen(int refresh, int pace, int load) => Assert.Equal(load, QualityPilot.LoadFor(refresh, pace));
+    /// <summary>The search counts on each choice being at least as heavy as the one before.</summary>
+    [Fact]
+    public void TheChoicesOnlyGetHeavier()
+    {
+        Content content = Content.Load(SimulationTests.FindContent());
+        (int Level, int Percent)[] rungs = GameApp.Rungs(content.Quality);
+        Assert.Equal(0, rungs[0].Level);
+        Assert.Equal(content.Quality.Length - 1, rungs[^1].Level);
+        foreach (((int Level, int Percent) light, (int Level, int Percent) heavy) in rungs.Zip(rungs.Skip(1)))
+            Assert.True(heavy.Level >= light.Level && heavy.Percent >= light.Percent && heavy != light, $"{light} before {heavy}");
+        foreach ((QualityDef light, QualityDef heavy) in content.Quality.Zip(content.Quality.Skip(1)))
+            Assert.True(heavy.Shadows >= light.Shadows && heavy.Lights >= light.Lights && heavy.Glow >= light.Glow && heavy.Outline >= light.Outline
+                && heavy.Smooth >= light.Smooth && heavy.Particles >= light.Particles && heavy.Details >= light.Details, $"{light.Id} is heavier than {heavy.Id}");
+    }
+
+    [Fact]
+    public void TheSceneStaysFullForEveryMonster()
+    {
+        Content content = Content.Load(SimulationTests.FindContent());
+        foreach (MonsterDef monster in content.Monsters)
+        {
+            using var scene = new LoadScene(content, monster);
+            int effects = 0;
+            for (int i = 0; i < 60 * 40; i++) // longer than any test
+            {
+                scene.Step();
+                Assert.Equal(Outcome.Running, scene.Sim.Outcome);
+                Assert.Null(scene.Sim.Decision);
+                if (i < 240) continue;
+                Assert.InRange(scene.Sim.World.CountEntities(in GridSystem.Enemies), content.Graphics.TrialEnemies * 0.9f, content.Graphics.TrialEnemies * 1.5f);
+                effects += scene.Sim.Effects.Count;
+            }
+            Assert.True(effects / (60 * 40 - 240) > 20, $"{monster.Id}: few effects");
+        }
+    }
 }

@@ -224,11 +224,13 @@ public sealed class Content
             && g.ChaseFogStart >= 0 && g.ChaseFogEnd > g.ChaseFogStart && g.ChaseFogEnd <= 500 && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
         Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0, "graphics.json: fall values");
         Check(g.RevealMin is >= 0 and <= 10 && g.RevealMax >= g.RevealMin && g.RevealMax <= 10 && g.RevealHold is >= 0.05f and <= 0.9f && g.RevealSkip >= 0 && g.RevealRays is >= 0 and <= 1 && g.RevealDim is >= 0 and <= 1, "graphics.json: reveal values");
+        Check(g.TrialFps is >= 30 and <= 240 && g.TrialRoom is >= 0.2f and <= 1 && g.TrialSeconds is >= 0.3f and <= 10 && g.TrialConfirm is >= 0.3f and <= 30
+            && g.TrialEnemies is >= 0 and <= 1000 && g.TrialPowers is >= 1 and <= 20 && g.TrialMap >= 1 && g.TrialMap <= Maps.Length, "graphics.json: trial values");
         Check(g.LightEdge is >= -1 and <= 1 && g.OutlineWidth is >= 0 and <= 6 && g.OutlineDepth > 0 && g.FogEnd > g.FogStart
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
         Check(Quality.Length > 0, "quality.json: no levels");
         foreach (QualityDef q in Quality)
-            Check(q.Pixels >= 50_000 && q.Shadows is 0 or (>= 128 and <= 4096) && q.Lights is >= 0 and <= 6
+            Check(q.TrialFrom is >= 25 and <= 200 && q.TrialTo >= q.TrialFrom && q.TrialTo <= 200 && q.Shadows is 0 or (>= 128 and <= 4096) && q.Lights is >= 0 and <= 6
                 && q.Particles is >= 0 and <= 4000 && q.Details is >= 0 and <= 2, $"quality.json: {q.Id}");
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
         foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border]) ThemeDef.Color(colour);

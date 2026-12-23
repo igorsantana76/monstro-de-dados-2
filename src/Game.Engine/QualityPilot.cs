@@ -1,54 +1,77 @@
 namespace Game.Engine;
 
 /// <summary>
-/// Finds the graphics to suggest, only when asked. It draws every frame several times over, as a load test: a level passes
-/// when the screen keeps its pace while the machine does the work of twice its refresh rate. Nothing it finds is used until
-/// the person accepts it.
+/// Finds the best graphics that hold a frame rate without dips, only when asked. The choices come from the lightest to the heaviest;
+/// each is tried on a busy scene, and the work of every frame is timed, not the pace of the screen, so neither the refresh rate nor a frame
+/// limit can hide what the machine is able to do. The best one must then pass a longer test.
 /// </summary>
-public sealed class QualityPilot(int levels)
+public sealed class QualityPilot
 {
-    private const float Settle = 0.6f, Test = 1, Hidden = 1, Pace = 0.92f;
-    private const int MostLoad = 8;
-    private int _passed, _failed, _frames;
-    private float _rest, _elapsed;
+    /// <summary>Of a hundred frames, how many may be late. A browser stops for a moment now and then, whatever is drawn.</summary>
+    private const float Late = 0.05f, Settle = 0.4f;
+    private const int SettleFrames = 4, EnoughLate = 3;
+    private int _passed, _failed, _frames, _late, _need, _longNeed, _shortNeed;
+    private float _rest, _spent, _limit;
 
     public bool Testing { get; private set; }
-    /// <summary>The level under test, 0 being the lightest.</summary>
-    public int Level { get; private set; }
-    /// <summary>The best level that passed, or the lightest; null until a test ends.</summary>
+    /// <summary>The choice under test, 0 being the lightest.</summary>
+    public int Rung { get; private set; }
+    /// <summary>The last and longer test, of the choice about to be made.</summary>
+    public bool Confirming { get; private set; }
+    /// <summary>What to use, from the end of a test on; null before.</summary>
     public int? Found { get; private set; }
-    /// <summary>How many times to draw the next frame.</summary>
-    public int Load { get; private set; } = 1;
+    /// <summary>Whether <see cref="Found"/> holds the rate. Only the lightest is ever found without it.</summary>
+    public bool Holds { get; private set; }
+    /// <summary>Frames per second that the last test had time for.</summary>
+    public int Rate { get; private set; }
 
-    /// <summary>Repeats needed for the work of twice the refresh rate when drawing <paramref name="pace"/> frames per second.</summary>
-    public static int LoadFor(int refresh, int pace) => Math.Clamp((int)MathF.Ceiling(2f * refresh / pace - 0.05f), 2, MostLoad);
-
-    public void Start()
+    /// <param name="rungs">How many choices there are.</param>
+    /// <param name="rate">Frames per second to hold.</param>
+    /// <param name="room">The part of a frame's time that its work may take; the rest is for the browser and for a phone that gets hot.</param>
+    /// <param name="seconds">How long each choice is tried, counted in frames of that rate.</param>
+    /// <param name="confirm">The same for the last test.</param>
+    public void Start(int rungs, float rate, float room, float seconds, float confirm)
     {
-        (Testing, Found, Level, _passed, _failed) = (true, null, levels / 2, -1, levels);
-        Rest();
+        (Testing, Confirming, Found, Holds, Rate) = (true, false, null, false, 0);
+        (_limit, _shortNeed, _longNeed) = (room / rate, Math.Max(10, (int)(rate * seconds)), Math.Max(10, (int)(rate * confirm)));
+        (_passed, _failed) = (-1, rungs);
+        Try(rungs / 2);
     }
 
     /// <summary>Ends a test and forgets what was found.</summary>
-    public void Cancel() => (Testing, Found, Load) = (false, null, 1);
+    public void Cancel() => (Testing, Confirming, Found) = (false, false, null);
 
-    /// <summary>Call once per drawn frame.</summary>
-    /// <param name="pace">Frames per second that should be drawn.</param>
-    public void Update(int refresh, int pace, float seconds)
+    /// <summary>Call once per drawn frame of the test.</summary>
+    /// <param name="work">Seconds that the game and the graphics chip took for it.</param>
+    public void Update(float work)
     {
-        if (!Testing || seconds > Hidden) return;
-        Load = LoadFor(refresh, pace);
-        if (_rest > 0) { _rest -= seconds; return; }
-        _elapsed += seconds;
+        if (!Testing) return;
+        // New sizes and shaders stutter at first.
+        if (_rest > 0 || _frames < 0) { _rest -= work; _frames = Math.Min(0, _frames + 1); return; }
         _frames++;
-        if (_elapsed < Test) return;
-        bool good = _frames / _elapsed >= pace * Pace;
-        if (good) _passed = Level; else _failed = Level;
-        // Up while it passes, down while it fails.
-        int next = Level + (good ? 1 : -1);
-        if (next >= 0 && next < _failed && next > _passed) { Level = next; Rest(); }
-        else (Testing, Found, Load) = (false, Math.Max(0, _passed), 1);
+        _spent += work;
+        if (work > _limit) _late++;
+        // Too many late already: a slow choice is given up in a few frames.
+        bool bad = _late > Math.Max(EnoughLate, _need * Late);
+        if (!bad && _frames < _need) return;
+        Rate = (int)MathF.Round(_frames / _spent);
+        if (Confirming)
+        {
+            if (!bad || Rung == 0) End(!bad); else Confirm(Rung - 1);
+            return;
+        }
+        if (bad) _failed = Rung; else _passed = Rung;
+        if (_failed - _passed > 1) Try((_failed + _passed) / 2);
+        else Confirm(Math.Max(0, _passed));
     }
 
-    private void Rest() => (_rest, _elapsed, _frames) = (Settle, 0, 0);
+    private void Try(int rung) => (Rung, _need, _rest, _frames, _spent, _late) = (rung, _shortNeed, Settle, -SettleFrames, 0, 0);
+
+    private void Confirm(int rung)
+    {
+        Try(rung);
+        (Confirming, _need) = (true, _longNeed);
+    }
+
+    private void End(bool holds) => (Testing, Confirming, Found, Holds) = (false, false, Rung, holds);
 }

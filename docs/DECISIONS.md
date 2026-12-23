@@ -326,3 +326,13 @@ on a new level, on a chest and on a tower.
   best rarity and stays there. 1 s for Comum to 2 s for Lendária, half for Recarregar; a touch ends it. Shops and yes-or-no questions have no draw, because nothing is drawn there.
 - Modules have four rarities and cards five, so Rara was shown as Incomum and Lendária as Épica. `Offers.RarityOf` puts that right.
 - Numbers: `drops.json` (chest*), `graphics.json` (reveal*), `cards.json` (newPowerRarity, evolutionRarity). The Teste panel has a button that drops a chest; on desktop, `--deal boss --deal-at 1.2`.
+
+**60. "Aplicar gráficos sugeridos" plays a busy scene and applies what holds 60 (2026-12-23).** Asked for by Igor; replaces "Ver gráficos sugeridos", which drew the still menu several times over, trusted the pace
+of the screen and only offered a level.
+- `LoadScene` (core) is a run nobody plays: 200 enemies, the bosses, five powers and the special, on map 3, always full. Runs of the autopilot have fewer than 200 enemies near the hero 95% of the time.
+  A run paused behind the options is set aside untouched.
+- What is timed is the work of each frame, logic and drawing, until the graphics chip is done with it: reading one pixel back waits for that. So neither a frame limit nor the Hz of the screen changes the result.
+- The choices are levels and sizes together, from the lightest to the heaviest (`trialFrom`/`trialTo` in `quality.json`; each at least as heavy as the one before, which a test enforces), and are searched by halves.
+  One passes when at most 5% of its frames take more than 75% of the time of a frame at 60. The winner must pass again for longer, or gives way to the next lighter one.
+- One touch does it all, about 10 seconds, with a way to cancel. It replaces the parts changed by hand and raises a frame limit below 60. If not even the lightest holds 60, that one is applied and the screen says how many it reaches.
+- The numbers are the `trial*` values in `graphics.json`.

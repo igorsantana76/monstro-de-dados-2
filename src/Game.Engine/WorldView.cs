@@ -27,7 +27,7 @@ public sealed partial class GameApp
     private Model3D _shock = null!, _sand = null!, _ice = null!, _fan = null!, _fanBlades = null!, _portal = null!, _zip = null!, _cache = null!,
         _orb = null!, _shot = null!, _shotEnemy = null!, _crown = null!, _bigTank = null!, _copier = null!, _contact = null!, _boomerang = null!,
         _saw = null!, _bolt = null!, _drone = null!, _mine = null!, _node = null!, _backup = null!, _guardian = null!, _coin = null!, _chest = null!, _bossChest = null!, _meteor = null!, _shard = null!;
-    private readonly Particles _particles = new();
+    private Particles _particles = new();
     /// <summary>What the drawing remembers about each hero from one frame to the next.</summary>
     private sealed class HeroLook
     {
@@ -190,7 +190,7 @@ public sealed partial class GameApp
         _stage.Time = time;
         DrawEvent(sim, focus, ahead, time);
         _particles.Limit(_quality.Particles);
-        if (_scene == Scene.Play && !sim.AnyDecision) _particles.Advance(_falling ? _delta * 0.4f : _delta);
+        if ((_scene == Scene.Play || _trial is not null) && !sim.AnyDecision) _particles.Advance(_falling ? _delta * 0.4f : _delta);
 
         foreach (PlayerState p in sim.Players)
         {

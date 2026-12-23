@@ -58,8 +58,8 @@ public sealed class BackupTests
 
     [Theory]
     [InlineData("balance.json\tformatStart\t\"x\"")]
-    [InlineData("quality.json\tlow.pixels\t-1")]
-    [InlineData("quality.json\tlow.pixels\t}{")]
+    [InlineData("quality.json\tlow.trialFrom\t-1")]
+    [InlineData("quality.json\tlow.trialFrom\t}{")]
     public void BadChangesLeaveTheOldOnes(string bad)
     {
         ContentStore files = Files();

@@ -59,7 +59,7 @@ public sealed partial class GameApp : IDisposable
         _theme = _content.Themes[0];
         LoadModels();
         UpdateViewport();
-        StartGraphics();
+        ChooseQuality();
         _invited = _platform.Transport is null ? "" : _platform.InvitedRoom;
         if (_invited != "") _scene = Scene.Online;
         // Before anything else, also before the room of an invitation.
@@ -218,7 +218,7 @@ public sealed partial class GameApp : IDisposable
     /// <summary>Draws one frame, unless the chosen frame rate says this refresh is not needed.</summary>
     public void Frame(double nowSeconds)
     {
-        int limit = FramePacer.Limit(_speedTest.Running ? 0 : _profile.FrameLimit);
+        int limit = FramePacer.Limit(_speedTest.Running || _pilot.Testing ? 0 : _profile.FrameLimit);
         if (OperatingSystem.IsBrowser())
         {
             _meter.Tick(nowSeconds);
@@ -292,14 +292,15 @@ public sealed partial class GameApp : IDisposable
         if (Probe is not { FlatOnly: true } && _speedTest.Load > 0) _stage.Render(_content.Graphics, _quality, _theme);
 
         Raylib.BeginDrawing();
-        // The automatic quality tests the machine by drawing the same picture again.
-        for (int again = Probe is { FlatOnly: true } ? 1 : Math.Max(_pilot.Load, _speedTest.Load); again > 1; again--)
+        // The speed test makes the work heavier by drawing the same picture again.
+        for (int again = Probe is { FlatOnly: true } ? 1 : _speedTest.Load; again > 1; again--)
         {
             PutOnScreen();
             Rlgl.DrawRenderBatchActive();
             _stage.Render(_content.Graphics, _quality, _theme);
         }
         PutOnScreen();
+        TimeTrial(started);
         double cpu = Stopwatch.GetElapsedTime(started).TotalSeconds;
         Raylib.EndDrawing();
         if (_speedTest.Update(_view, _stage.Size, _stage.Triangles, took, cpu, () => $"{_platform.ScreenState}, atualiza {Refresh} Hz") is { } report)
@@ -388,6 +389,7 @@ public sealed partial class GameApp : IDisposable
         _titleFont.Dispose();
         _jokeFont.Dispose();
         LeaveRoom();
+        CloseTrial();
         _sim?.Dispose();
     }
 }

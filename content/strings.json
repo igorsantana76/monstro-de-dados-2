@@ -305,11 +305,13 @@
   "fps": "Limite de FPS", // texto "fps"
   "fpsFree": "ilimitado", // texto "fpsFree"
   "scale": "Resolução 3D", // texto "scale"
-  "suggest": "Ver gráficos sugeridos", // texto "suggest"
-  "suggestTest": "Testando...", // texto "suggestTest"
-  "suggestUse": "Usar", // texto "suggestUse"
-  "suggestNo": "Não", // texto "suggestNo"
-  "suggestHelp": "Sugestão: folga de 2x o FPS da tela.", // texto "suggestHelp"
+  "suggest": "Aplicar gráficos sugeridos", // texto "suggest"
+  "suggestTest": "Testando gráficos", // texto "suggestTest"
+  "suggestSure": "Conferindo {fps} FPS", // texto "suggestSure"; {fps} vira o número
+  "suggestDone": "Aplicado:", // texto "suggestDone"
+  "suggestHolds": "Segura {fps} FPS.", // texto "suggestHolds"; {fps} vira o número
+  "suggestLess": "Só {fps} FPS na luta cheia.", // texto "suggestLess"; {fps} vira o número
+  "suggestHelp": "Testa uma luta cheia e busca {fps} FPS estáveis.", // texto "suggestHelp"; {fps} vira o número
   "save": "Salvar e carregar", // texto "save"
   "saveHelp": "O jogo já salva sozinho neste aparelho. Aqui você leva opções, progresso e ajustes para outro.", // texto "saveHelp"
   "saveFile": "Baixar arquivo", // texto "saveFile"

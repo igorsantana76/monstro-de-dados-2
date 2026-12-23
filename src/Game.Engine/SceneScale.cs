@@ -35,13 +35,6 @@ public sealed class SceneScale
         return Target(next, refresh) == next ? next : Off;
     }
 
-    /// <summary>The largest size with at most this many pixels, up to one to one.</summary>
-    public static int ForBudget(in PixelViewport view, int pixels)
-    {
-        long whole = (long)view.Width * view.Scale * view.Height * view.Scale;
-        return Steps.LastOrDefault(s => s <= 100 && whole * s * s / 10_000 <= pixels, Steps[0]);
-    }
-
     /// <summary>Call once per drawn frame.</summary>
     /// <param name="chosen">One of <see cref="Steps"/>, the most the scene may be.</param>
     /// <param name="patience">Seconds at the target before it tries a larger scene. A try that fails doubles the wait.</param>

@@ -12,7 +12,7 @@ public sealed partial class GameApp
 
     private readonly SceneScale _scale = new();
     private readonly RefreshMeter _meter = new();
-    private QualityPilot _pilot = null!;
+    private readonly QualityPilot _pilot = new();
     private QualityDef _quality = null!;
     private PixelViewport _pilotView;
     private readonly SpeedTest _speedTest = new();
@@ -24,18 +24,13 @@ public sealed partial class GameApp
     /// <summary>How often the screen shows a new picture, per second.</summary>
     private int Refresh => OperatingSystem.IsBrowser() || Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor()) is not (> 0 and var rate) ? _meter.Rate : rate;
 
-    private void StartGraphics()
-    {
-        _pilot = new QualityPilot(_content.Quality.Length);
-        ChooseQuality();
-    }
-
     private void OpenGraphics()
     {
         Play("tap");
         _graphicsBack = _scene;
         _scene = Scene.Graphics;
-        _pilot.Cancel();
+        CancelTrial();
+        _trialResult = "";
         _speedTest.Cancel();
     }
 
@@ -43,7 +38,7 @@ public sealed partial class GameApp
     private void ChooseQuality()
     {
         int level = Math.Clamp(_profile.Quality, 1, _content.Quality.Length) - 1;
-        if (_pilot.Testing) { _quality = _content.Quality[Math.Min(_pilot.Level, _content.Quality.Length - 1)]; return; }
+        if (_trial is not null) { _quality = _content.Quality[_rungs[_pilot.Rung].Level]; return; }
         QualityDef q = _content.Quality[level];
         int Part(string id, int[] steps, int own) => _profile.Looks.TryGetValue(id, out int set) && Array.IndexOf(steps, set) >= 0 ? set : own;
         _quality = q with
@@ -97,12 +92,12 @@ public sealed partial class GameApp
     private void CalibrateGraphics(int limit, float seconds)
     {
         int refresh = Refresh, target = Math.Min(SceneScale.Target(_profile.HoldFps, refresh), limit), chosen = ChosenScale;
-        // What was found is good for one window size.
-        if (_scene != Scene.Graphics || _view != _pilotView) _pilot.Cancel();
+        // What is found is good for one window size.
+        if (_scene != Scene.Graphics || _view != _pilotView) { _pilot.Cancel(); _trialResult = ""; }
         _pilotView = _view;
-        _pilot.Update(refresh, Math.Min(refresh, limit), seconds);
+        TurnTrial();
         ChooseQuality();
-        if (_pilot.Testing) (chosen, target) = (SceneScale.ForBudget(_view, _quality.Pixels), SceneScale.Off);
+        if (_trial is not null) (chosen, target) = (_rungs[_pilot.Rung].Percent, SceneScale.Off);
         if (_scene != Scene.Graphics) _speedTest.Cancel();
         if (_speedTest.Running) (chosen, target) = (_speedTest.Percent(chosen), SceneScale.Off);
         _scale.Update(chosen, target, _view, _content.Graphics.AutoRaiseSeconds, seconds);
@@ -111,6 +106,7 @@ public sealed partial class GameApp
 
     private void DrawGraphics()
     {
+        if (_trial is { } trial) { DrawTrial(trial); return; }
         if (GraphicsInRun && _sim is { } sim) DrawWorld(sim, InCoop ? _coop!.Alpha : 1);
         else Backdrop();
         if (_speedTest.Running)
@@ -127,7 +123,7 @@ public sealed partial class GameApp
         int w = _view.Wide ? (_view.Width - 28) / 2 : _view.Width - 24, next = 0;
         const int cells = 14;
         // Closer together on the shortest screens; below come two lines of help and the way back.
-        int step = _view.Wide ? Math.Min(21, (_view.Height - 72) / (cells / 2)) : Math.Min(20, (_view.Height - 80) / cells);
+        int step = _view.Wide ? Math.Min(21, (_view.Height - 72) / (cells / 2 + 1)) : Math.Min(20, (_view.Height - 80) / cells);
         (int X, int Y, int W, int H) Place(int i) => _view.Wide ? (12 + i % 2 * (w + 4), 30 + i / 2 * step, w, step - 2) : (12, 28 + i * step, w, step - 2);
         bool Row(string name, string value, bool own = false)
         {
@@ -176,11 +172,18 @@ public sealed partial class GameApp
         if (Row("fpsOpacity", $"{FpsOpacities[opacity]}%")) { _profile.FpsOpacity = FpsOpacities[(opacity + 1) % FpsOpacities.Length]; Persist(); }
 
         // A test would slow the friends' run down.
-        if (!InCoop) DrawSuggestion(Place(next), levels);
+        if (!InCoop)
+        {
+            (int left, int top, int width, int height) = Place(next);
+            // Its name is the longest: on a wide screen it has a row of its own, and an upright phone gives it the margins.
+            if (_view.Wide) (left, top, width, height) = Place(next + next % 2) with { W = 2 * w + 4 };
+            else (left, width) = (left - 6, width + 12);
+            if (_ui.Button(left, top, width, height, _content.Text("suggest"), Ui.Bright)) { Play("tap"); StartTrial(); }
+        }
 
-        int x = _view.Wide ? 68 : 12, y = _view.Wide ? _view.Height - 40 : Place(cells).Y + 2;
+        int x = 12, y = _view.Wide ? _view.Height - 40 : Place(cells).Y + 2;
         if (GraphicsInRun) Raylib.DrawRectangle(x - 3, y - 2, _view.Width - x - 6, _view.Wide ? 14 : 24, Ui.Panel);
-        foreach (string line in GameFont.Wrap(_content.Text("suggestHelp"), _view.Width - x - 12)) { _font.Draw(line, x, y, Ui.Soft); y += 10; }
+        foreach (string line in GameFont.Wrap(_trialResult != "" ? _trialResult : WithRate("suggestHelp", (int)_content.Graphics.TrialFps), _view.Width - x - 12)) { _font.Draw(line, x, y, Ui.Soft); y += 10; }
         if (_platform.HasText && !InCoop && _ui.Button(64, _view.Height - 28, _view.Width - 76, 24, _content.Text("slowStart")))
         {
             Play("tap");
@@ -189,28 +192,5 @@ public sealed partial class GameApp
         if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return;
         Play("back");
         _scene = _graphicsBack;
-    }
-
-    /// <summary>Asks for a suggestion, waits for it, then offers it: nothing changes until it is accepted.</summary>
-    private void DrawSuggestion((int X, int Y, int W, int H) at, QualityDef[] levels)
-    {
-        const int no = 32;
-        if (_pilot.Found is not { } found)
-        {
-            if (_ui.Button(at.X, at.Y, at.W, at.H, _content.Text(_pilot.Testing ? "suggestTest" : "suggest"), Ui.Bright) && !_pilot.Testing) { Play("tap"); _pilot.Start(); }
-            return;
-        }
-        QualityDef level = levels[Math.Min(found, levels.Length - 1)];
-        int percent = SceneScale.ForBudget(_view, level.Pixels);
-        if (_ui.Button(at.X, at.Y, at.W - no - 4, at.H, $"{_content.Text("suggestUse")} {level.Name} {percent}%", Ui.Gold))
-        {
-            Play("tap");
-            _profile.Quality = found + 1;
-            _profile.Looks.Clear();
-            _profile.Resolution = percent;
-            Persist();
-            _pilot.Cancel();
-        }
-        else if (_ui.Button(at.X + at.W - no, at.Y, no, at.H, _content.Text("suggestNo"))) { Play("back"); _pilot.Cancel(); }
     }
 }
