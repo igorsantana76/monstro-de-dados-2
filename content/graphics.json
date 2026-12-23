@@ -35,6 +35,7 @@
   "chaseFovTall": 70, // terceira pessoa: abertura da lente em graus, na vertical
   "chaseTurn": 0.7, // terceira pessoa: graus que a câmera gira por pixel virtual arrastado (negativo inverte)
   "chaseMouse": 0.12, // terceira pessoa: graus que a câmera gira por pixel do mouse (negativo inverte)
+  "chaseMouseDelay": 0.1, // terceira pessoa: atraso suave da câmera ao girar com o mouse, em segundos (0 = segue na hora; maior = mais macia)
   "chaseFollow": 55, // terceira pessoa: graus por segundo que a câmera gira sozinha quando o monstro anda de lado (0 = nunca)
   "chaseFollowDelay": 1.2, // terceira pessoa: segundos sem girar a câmera na mão até ela voltar a girar sozinha
   "chaseFogStart": 120, // terceira pessoa: distância do monstro onde a neblina começa

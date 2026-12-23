@@ -312,6 +312,7 @@ public sealed record Graphics(
     float ChaseFovTall,
     float ChaseTurn,
     float ChaseMouse,
+    float ChaseMouseDelay,
     float ChaseFollow,
     float ChaseFollowDelay,
     float ChaseFogStart,
