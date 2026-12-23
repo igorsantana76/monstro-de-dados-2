@@ -22,6 +22,7 @@
   #awake { position: fixed; left: 0; top: 0; width: 16px; height: 16px; z-index: -1; pointer-events: none; }
   #loading { position: fixed; left: 50%; top: 50%; width: 128px; height: 8px; margin: -8px 0 0 -68px; padding: 4px; border: 4px solid #3c7f8c; }
   #loading div { width: 0; height: 100%; background: #a8ece0; }
+  #waiting { position: fixed; left: 24px; right: 24px; top: calc(50% + 24px); text-align: center; color: #a8ece0; white-space: pre-wrap; font: calc(16px * var(--grow, 1)) monospace; }
   #error { position: fixed; inset: 0; margin: 0; padding: 24px; color: #ffb4a0; background: #0c0e22; white-space: pre-wrap; font: 14px monospace; overflow: auto; user-select: text; -webkit-user-select: text; }
   #box { position: fixed; left: 12px; right: 12px; top: 12%; padding: 1em; background: #161a36; border: 0.2em solid #ffd850; color: #a8ece0; font: calc(16px * var(--grow, 1)) monospace; }
   #box[hidden] { display: none; }
@@ -33,9 +34,10 @@
 <div id="edge"></div>
 <canvas id="canvas" tabindex="-1"></canvas>
 <div id="loading"><div></div></div>
+<div id="waiting" hidden></div>
 <pre id="error" hidden></pre>
 <div id="box" hidden><div id="boxTitle"></div><textarea id="boxText" spellcheck="false"></textarea><button id="boxOk">OK</button><button id="boxCancel">Fechar</button></div>
-<script type="module" src="./build-85488ea7a33e/main.js"></script>
+<script type="module" src="./build-4c81a55f1355/main.js"></script>
 <script>
 // Browsers mostly ignore the tags above, so the page also asks the server, past every cache, which build is the current one.
 // Each published build has its own address (tools/publish-pages.sh); a page from an older one is replaced while it loads.
