@@ -1,0 +1,73 @@
+// CORES E CLIMA DE CADA MAPA na versão 3D, em hexadecimal (#vermelho-verde-azul). O id é o do maps.json.
+// O menu usa o tema do último mapa liberado.
+[
+  {
+    "id": "cabos", // mapa ao qual estas cores pertencem; não mude
+    "sun": "#fff0c8", // cor da luz principal
+    "sunPower": 0.78, // força da luz principal
+    "sky": "#a4c4f0", // luz ambiente que vem de cima
+    "ground": "#66784a", // luz ambiente que vem do chão
+    "ambientPower": 0.74, // força da luz ambiente
+    "fog": "#c4e2ee", // cor da neblina e do horizonte
+    "sunAngle": 128, // direção da luz em graus
+    "sunHeight": 48, // altura da luz em graus (menor = sombras mais longas)
+    "motes": "#fffbe0", // cor das partículas que flutuam no ar
+    "air": "day", // céu: day (dia com nuvens), dusk (pôr do sol sobre as nuvens) ou space (estrelas)
+    "skyTop": "#3f8fe0", // cor do alto do céu
+    "patch": "#b4d2a0", // tom das manchas maiores do chão (#ffffff = sem manchas)
+    "path": "#d8bc84", // cor das trilhas que cruzam o chão
+    "pathWidth": 0.13, // largura das trilhas (0 = sem trilhas)
+    "clouds": 0.55, // sombra das nuvens que passam (0 = nenhuma, 1 = sem luz do sol)
+    "lamps": 0.35, // força das luzes coloridas dos monstros, torres e golpes (lugares claros pedem menos)
+    "wind": 1, // força do vento no mato (0 = parado)
+    "tufts": 0.42, // parte do chão com mato ou miudezas (0 a 1)
+    "panel": "#16343e", // cor do fundo dos botões e painéis
+    "border": "#c8b070" // cor da borda dos botões e painéis
+  },
+  {
+    "id": "deserto", // mapa ao qual estas cores pertencem; não mude
+    "sun": "#ffc890", // cor da luz principal
+    "sunPower": 0.8, // força da luz principal
+    "sky": "#9a90f4", // luz ambiente que vem de cima
+    "ground": "#7a5088", // luz ambiente que vem do chão
+    "ambientPower": 0.68, // força da luz ambiente
+    "fog": "#ec98ac", // cor da neblina e do horizonte
+    "sunAngle": 205, // direção da luz em graus
+    "sunHeight": 36, // altura da luz em graus (menor = sombras mais longas)
+    "motes": "#60f0f0", // cor das partículas que flutuam no ar
+    "air": "dusk", // céu: day (dia com nuvens), dusk (pôr do sol sobre as nuvens) ou space (estrelas)
+    "skyTop": "#402c98", // cor do alto do céu
+    "patch": "#b8a2d4", // tom das manchas maiores do chão (#ffffff = sem manchas)
+    "path": "#c89878", // cor das trilhas que cruzam o chão
+    "pathWidth": 0.1, // largura das trilhas (0 = sem trilhas)
+    "clouds": 0.3, // sombra das nuvens que passam (0 = nenhuma, 1 = sem luz do sol)
+    "lamps": 0.45, // força das luzes coloridas dos monstros, torres e golpes (lugares claros pedem menos)
+    "wind": 0.4, // força do vento no mato (0 = parado)
+    "tufts": 0.14, // parte do chão com mato ou miudezas (0 a 1)
+    "panel": "#2c1a48", // cor do fundo dos botões e painéis
+    "border": "#d88ab0" // cor da borda dos botões e painéis
+  },
+  {
+    "id": "nucleo", // mapa ao qual estas cores pertencem; não mude
+    "sun": "#ffbc84", // cor da luz principal
+    "sunPower": 1.0, // força da luz principal
+    "sky": "#86a4dc", // luz ambiente que vem de cima
+    "ground": "#4a3c70", // luz ambiente que vem do chão
+    "ambientPower": 0.98, // força da luz ambiente
+    "fog": "#6a58a0", // cor da neblina e do horizonte
+    "sunAngle": 236, // direção da luz em graus
+    "sunHeight": 42, // altura da luz em graus (menor = sombras mais longas)
+    "motes": "#ffb060", // cor das partículas que flutuam no ar
+    "air": "space", // céu: day (dia com nuvens), dusk (pôr do sol sobre as nuvens) ou space (estrelas)
+    "skyTop": "#0c0a20", // cor do alto do céu
+    "patch": "#c4bccc", // tom das manchas maiores do chão (#ffffff = sem manchas)
+    "path": "#000000", // cor das trilhas que cruzam o chão
+    "pathWidth": 0, // largura das trilhas (0 = sem trilhas)
+    "clouds": 0, // sombra das nuvens que passam (0 = nenhuma, 1 = sem luz do sol)
+    "lamps": 0.75, // força das luzes coloridas dos monstros, torres e golpes (lugares claros pedem menos)
+    "wind": 0, // força do vento no mato (0 = parado)
+    "tufts": 0.12, // parte do chão com mato ou miudezas (0 a 1)
+    "panel": "#161a30", // cor do fundo dos botões e painéis
+    "border": "#e08848" // cor da borda dos botões e painéis
+  }
+]
