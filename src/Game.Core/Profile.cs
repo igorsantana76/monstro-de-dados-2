@@ -15,6 +15,29 @@ public sealed record RunRules(int ExtraPowerSlots = 0, int ExtraProtocolSlots = 
 [System.Text.Json.Serialization.JsonSerializable(typeof(Backup))]
 internal sealed partial class ProfileJson : System.Text.Json.Serialization.JsonSerializerContext;
 
+/// <summary>How the run is played. Automatic, for who never chose, follows content/controls.json.</summary>
+public enum ControlsChoice { Automatic, OneHand, Stick }
+
+public enum CameraChoice { Automatic, Behind, Above }
+
+/// <summary>What the person chose for one way of holding the phone.</summary>
+public sealed class Hold
+{
+    public ControlsChoice Controls { get; set; }
+    public CameraChoice Camera { get; set; }
+    /// <summary>The side of the stick, with the buttons and the view on the other: 1 left, 2 right, 0 when the person never chose.</summary>
+    public int StickSide { get; set; }
+
+    internal void Mend(bool above, int side)
+    {
+        if (!Enum.IsDefined(Controls)) Controls = ControlsChoice.Automatic;
+        if (!Enum.IsDefined(Camera)) Camera = CameraChoice.Automatic;
+        if (StickSide is < 0 or > 2) StickSide = 0;
+        if (above && Camera == CameraChoice.Automatic) Camera = CameraChoice.Above;
+        if (StickSide == 0 && side is 1 or 2) StickSide = side;
+    }
+}
+
 /// <summary>Changes made in Ajustes, as <see cref="ContentStore.Export"/> writes them, under the name the person gave.</summary>
 public sealed record TuneSet(string Name, string Changes);
 
@@ -38,12 +61,19 @@ public sealed class Profile
     public bool NoShake { get; set; }
     /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
     public bool FixedStick { get; set; }
-    /// <summary>The side of the stick, with the buttons and the view on the other: 1 left, 2 right, 0 when the person never chose, so the default can change.</summary>
+    /// <summary>From older saves only: one side of the stick for both ways of holding.</summary>
     public int StickSide { get; set; }
-    public const bool RightByDefault = false;
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool StickRight { get => StickSide == 0 ? RightByDefault : StickSide == 2; set => StickSide = value ? 2 : 1; }
-    /// <summary>The camera above instead of behind the hero. Older saves had the opposite option, which is ignored: behind is the default since decision 39.</summary>
+    /// <summary>The choices for a phone held upright, and for one on its side. A computer uses the second.</summary>
+    public Hold Upright { get; set; } = new();
+    public Hold Sideways { get; set; } = new();
+    /// <summary>The questions about controls and camera that a phone asks once. A higher number asks everybody again.</summary>
+    public const int SetupVersion = 1;
+    /// <summary>The questions this person has answered; 0 in saves from before them.</summary>
+    public int SetupSeen { get; set; }
+    /// <summary>One hand: these two are on by default.</summary>
+    public bool NoWallRoll { get; set; }
+    public bool NoAutoUlt { get; set; }
+    /// <summary>From older saves only: the camera above was chosen.</summary>
     public bool TopView { get; set; }
     /// <summary>Frames per second; 0 is as many as the screen shows.</summary>
     public int FrameLimit { get; set; }
@@ -96,6 +126,9 @@ public sealed class Profile
         Name ??= "";
         TuneSets = [.. (TuneSets ?? []).Where(s => s is { Name: not null, Changes: not null })];
         if (Quality <= 0) Quality = DefaultQuality;
+        (Upright ??= new()).Mend(TopView, StickSide);
+        (Sideways ??= new()).Mend(TopView, StickSide);
+        (TopView, StickSide) = (false, 0);
         return true;
     }
 

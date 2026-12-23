@@ -78,6 +78,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(EventDef[]))]
 [JsonSerializable(typeof(Coop))]
 [JsonSerializable(typeof(Network))]
+[JsonSerializable(typeof(Controls))]
 [JsonSerializable(typeof(Graphics))]
 [JsonSerializable(typeof(QualityDef[]))]
 [JsonSerializable(typeof(ThemeDef[]))]
@@ -124,6 +125,7 @@ public sealed class Content
     public required EventDef[] Events { get; init; }
     public required Coop Coop { get; init; }
     public required Network Network { get; init; }
+    public required Controls Controls { get; init; }
     public required Graphics Graphics { get; init; }
     public required QualityDef[] Quality { get; init; }
     public required ThemeDef[] Themes { get; init; }
@@ -149,7 +151,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "events.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json",
+        "npcs.json", "events.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -193,6 +195,7 @@ public sealed class Content
             Events = Read("events.json", ContentJson.Default.EventDefArray),
             Coop = Read("coop.json", ContentJson.Default.Coop),
             Network = Read("network.json", ContentJson.Default.Network),
+            Controls = Read("controls.json", ContentJson.Default.Controls),
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
             Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
@@ -242,6 +245,11 @@ public sealed class Content
             && Coop.ReviveHealth is > 0 and <= 1 && Coop.TowersPerPlayer is >= 0 and <= 1 && Coop.XpPerPlayer >= 0, "coop.json: values");
         Check(Network.BufferSteps is >= 0 and <= 30 && Network.AwaySeconds > 0 && Network.LostSeconds > Network.AwaySeconds && Network.ConnectSeconds > Network.RelayAfterSeconds && Network.RelayAfterSeconds >= 0,
             "network.json: times");
+        Controls h = Controls;
+        // A tap may move up to 6 pixels, so a slide starts there.
+        Check(h.SlideStart is >= 6 and <= 40 && h.SlideLeash >= h.SlideStart && h.SlideLeash <= 80 && h.TurnPerPixel != 0 && h.FlickPixels > 0 && h.FlickSeconds is > 0 and <= 1
+            && h.SwingSpeed > 0 && h.DoubleTapSeconds is >= 0 and <= 1 && h.WallSeconds >= 0 && h.WallRollMin >= 0 && h.UltHealth is >= 0 and <= 1 && h.UltClose > 0
+            && h.UltCrowd is > 0 and <= 128 && h.UltCloseRange >= 0 && h.UltCrowdRange >= h.UltCloseRange, "controls.json: values");
 
         foreach (PowerDef p in Powers)
         {

@@ -259,8 +259,8 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
   The simulation is already over by then, so nothing in it can differ between phones; in co-op it plays when the whole group has fallen, and a hero that friends can still raise
   lies down as before. The chips are saved before it begins. Its times and distance are the `fall*` values in `graphics.json`.
 - Ajustes has one button at the top: everything back to the defaults on the list of files, and only the open file or entry inside it. It asks once more.
-- The stick can be on the right, fixed or floating; the buttons, the coin and the half that turns the view change with it. `StickSide` is 0 until the person chooses,
-  so the default (`Profile.RightByDefault`) can still change for everyone else.
+- The stick can be on the right, fixed or floating; the buttons, the coin and the half that turns the view change with it. `StickSide` is 0 until the person chooses;
+  until then the side is in `controls.json`.
 
 **53. One hero on the first screen (2026-12-23).** Asked for by Igor: the monsters stood about like toys. Now only the one last played is there, close, seen from low, in a fighting stance
 (`stance`, a clip of ModelGen), lit from one side, with a lamp of its own colour on the other. The world behind it is out of focus and darker, with rays of light opening behind the body.
@@ -280,7 +280,33 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - A set is only the changes, under a name, kept in the profile, so it goes along with Salvar e carregar. Loading one can be undone.
 - The JSON has the changes and every value (`ContentStore.ExportJson`). Read back, only what differs from the files of the current version becomes a change.
 
-**57. Wandering skeletons (2026-12-23).** Asked for by Igor: the weak enemies of the beginning were too fast. The hellhound (`chaser`, whose id stays, for saves and maps) became a skeleton 40% slower, 32 -> 19.2;
+**55. One film of the defeat for every view (2026-12-23).** Asked for by Igor.
+- The camera of the scene has a course of its own; the camera in use glides into it in the first third, so from there on both views show the same pictures. What stands in the way fades, towers too.
+- The large words are one of 10 English phrases of up to 4 words, and in the corner is one of 18 jokes in the language of the game, both drawn at random and never twice in a row.
+  They are the numbered texts `fallPhrase1`.. and `fallJoke1`.. in `strings.json`; the next number is all a new one needs.
+- `--film 20 --frames 146 --skip 12 --die-at 32 --screenshot folder/` saves the pictures of a film, for previews.
+
+**56. One hand (2026-12-23).** Asked for by Igor: a way to play with one thumb and no joystick, that rolls by itself after a second against a wall and casts the special when it
+is needed. A phone held upright starts with it and with the camera above; on its side it keeps the joystick and the camera behind. A computer does not change.
+- The hero keeps running when the thumb lifts. Camera above: he goes where the thumb last slid. Camera behind: sliding to the side turns him, a quick slide down turns him
+  around. A tap stops or goes on, because towers need 5 to 10 seconds. Two taps roll: with the roll only at walls, the autopilot held to these controls won 8% instead of 25%.
+- "Against a wall" means that the wall takes more than half of the way, so sliding along one does not count. The roll goes straight through a thin wall, or to the nearest side that is
+  open and has no live floor, and the hero goes on that way.
+- The special goes off with low life and somebody near, five enemies close, twelve around, or a boss or miniboss in reach.
+- It is all input (`OneHand` in the core presses buttons), so a room can mix it with sticks. In co-op the wall is judged by the predicted hero.
+- Each way of holding the phone has its own choices (`Profile.Upright` and `Profile.Sideways`; a computer uses the second), empty until the person chooses. The old single `topView` and
+  `stickSide` go to both. The old `topView` off counts as no choice.
+- With one hand the icons of the roll and the special stay by the right thumb, whatever the side of the stick.
+- The stick and the camera moved from Opções to Opções > Controles.
+
+**57. The first questions (2026-12-23).** Asked for by Igor: the first time a phone opens this version, it asks how to play, with pictures. "Usar o recomendado" answers everything
+with one touch; otherwise there are four pages, two for each way of holding the phone, where a touch on a picture answers and goes on (`Setup.cs`).
+- What is recommended is what `controls.json` gives to who never chose, so the two cannot differ. The side of the stick is asked only for a phone held upright.
+- `Profile.SetupSeen` keeps the version answered: who has progress is asked too and loses nothing. Raise `SetupVersion` to ask everybody again. A computer is not asked.
+- The pictures are taken from the game by `tools/setup-pictures.sh` (run it again when the look changes); the phone and the fingers over them are drawn by code.
+- The same pages open from Opções > Controles > "Escolher com imagens".
+
+**58. Wandering skeletons (2026-12-23).** Asked for by Igor: the weak enemies of the beginning were too fast. The hellhound (`chaser`, whose id stays, for saves and maps) became a skeleton 40% slower, 32 -> 19.2;
 the bat of the first minute, which was faster still, is 40% slower too, 53 -> 31.8, and stays a bat.
 - The behaviour `skeleton` gives each one a body of its own when it is made (`Skeletons.Roll`, `Frame`): two legs, one (0.6 of the speed) or none (0.35), arms, head, up to four pieces of armour, the level of
   the armour and one of three sizes. One leg or none is 20% of them. Life grows with every piece worn, with the level and with the size; damage never changes, so the rule of five hits holds.
