@@ -74,7 +74,8 @@ public sealed partial class GameApp
     {
         int w = _view.Width, h = _view.Height;
         int edge = _view.Wide ? 12 : 0; // on its side, the thumbs come from the edges
-        return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), new(w - 22 - edge, h - 30), new(w - 48 - edge, h - 64), 17, !_profile.FixedStick);
+        float Side(float fromStick) => _profile.StickRight ? w - fromStick : fromStick;
+        return new GamepadLayout(new(Side(34 + edge), h - 38 - edge / 2), new(Side(w - 22 - edge), h - 30), new(Side(w - 48 - edge), h - 64), 17, !_profile.FixedStick, _profile.StickRight);
     }
 
     private void DrawGamepad(Simulation sim)
@@ -101,7 +102,7 @@ public sealed partial class GameApp
         if (p.Monster.CoinSeconds > 0)
         {
             // The coin, beside the special: the side in charge and the time to the next toss.
-            Vector2 at = pad.Ult + new Vector2(-32, 0);
+            Vector2 at = pad.Ult + new Vector2(pad.Right ? 32 : -32, 0);
             Icon(p.Coin == CoinSide.Machine ? "coin_machine" : "coin_human", (int)at.X - IconSize / 2, (int)at.Y - IconSize / 2, p.Coin == CoinSide.None ? Dim : Color.White);
             Bar((int)at.X - 9, (int)at.Y + 14, 18, p.CoinTime / p.Monster.CoinSeconds, p.Coin == CoinSide.None ? Ui.Soft : p.Coin == CoinSide.Human ? Life : Hot);
         }
@@ -149,7 +150,7 @@ public sealed partial class GameApp
             int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;
             Heading(_content.Text("hint"), w / 2, hints, Ui.Bright);
             Heading(_content.Text("hint2"), w / 2, hints + 15, Ui.Soft);
-            Heading(_content.Text(ChaseView ? _platform.Touch ? "hintLook" : "hintMouse" : "hint3"), w / 2, hints + 30, Ui.Soft);
+            Heading(_content.Text(ChaseView ? _platform.Touch ? _profile.StickRight ? "hintLookLeft" : "hintLook" : "hintMouse" : "hint3"), w / 2, hints + 30, Ui.Soft);
         }
         DrawPointers(sim);
     }

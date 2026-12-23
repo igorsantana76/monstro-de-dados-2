@@ -34,6 +34,11 @@ public sealed class Profile
     public bool NoShake { get; set; }
     /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
     public bool FixedStick { get; set; }
+    /// <summary>The side of the stick, with the buttons and the view on the other: 1 left, 2 right, 0 when the person never chose, so the default can change.</summary>
+    public int StickSide { get; set; }
+    public const bool RightByDefault = false;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool StickRight { get => StickSide == 0 ? RightByDefault : StickSide == 2; set => StickSide = value ? 2 : 1; }
     /// <summary>The camera above instead of behind the hero. Older saves had the opposite option, which is ignored: behind is the default since decision 39.</summary>
     public bool TopView { get; set; }
     /// <summary>Frames per second; 0 is as many as the screen shows.</summary>

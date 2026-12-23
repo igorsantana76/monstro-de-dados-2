@@ -38,6 +38,12 @@ public sealed partial class Simulation
         TotalTime += seconds;
     }
 
+    public void CheatDie()
+    {
+        Player.Revived = true; // no spare life for this one
+        Player.Hp = -999; // below what healing gives in a step
+    }
+
     public void CheatBoss()
     {
         if (!BossCalled) SpawnSystem.CallBoss(this, Player.Position + new System.Numerics.Vector2(0, -60));

@@ -5,11 +5,12 @@ using Raylib_cs;
 namespace Game.Engine;
 
 /// <summary>Where the on-screen controls sit, in virtual pixels.</summary>
-public readonly record struct GamepadLayout(Vector2 Stick, Vector2 Roll, Vector2 Ult, float ButtonRadius, bool Floating);
+/// <param name="Right">The stick has the right half and the buttons and the view the left one, instead of the other way round.</param>
+public readonly record struct GamepadLayout(Vector2 Stick, Vector2 Roll, Vector2 Ult, float ButtonRadius, bool Floating, bool Right);
 
 /// <summary>
 /// A virtual gamepad for several fingers at once (stick, roll and ult), taps for menus, and the keyboard:
-/// WASD or arrows, space to roll, E or Q for the ult. With the camera behind the hero, a finger on the right or the mouse turns it.
+/// WASD or arrows, space to roll, E or Q for the ult. With the camera behind the hero, a finger on the side without the stick or the mouse turns it.
 /// </summary>
 public sealed class InputReader
 {
@@ -43,7 +44,7 @@ public sealed class InputReader
     /// <summary>Set while the run is being played; menus have no gamepad.</summary>
     public GamepadLayout? Gamepad { get; set; }
 
-    /// <summary>Set while a finger on the right, or anywhere without a gamepad, turns the camera.</summary>
+    /// <summary>Set while a finger on the side without the stick, or anywhere without a gamepad, turns the camera.</summary>
     public bool LookMode { get; set; }
 
     /// <summary>Set while the pointer is hidden and held: it only turns the camera, and its buttons roll and cast.</summary>
@@ -79,7 +80,7 @@ public sealed class InputReader
         bool wide = _viewport.Wide;
         if (Vector2.Distance(at, pad.Roll) <= pad.ButtonRadius + 4) { _roll = true; finger.Button = true; }
         else if (Vector2.Distance(at, pad.Ult) <= pad.ButtonRadius + 4) { _ult = true; finger.Button = true; }
-        else if (LookMode && (pad.Floating ? at.X > _viewport.Width / 2f : Vector2.Distance(at, pad.Stick) > StickCatch)) finger.Look = true;
+        else if (LookMode && (pad.Floating ? at.X > _viewport.Width / 2f != pad.Right : Vector2.Distance(at, pad.Stick) > StickCatch)) finger.Look = true;
         else if (!StickActive && (pad.Floating ? at.Y > (wide ? 54 : 70) : Vector2.Distance(at, pad.Stick) <= StickCatch))
         {
             finger.Stick = StickActive = true;

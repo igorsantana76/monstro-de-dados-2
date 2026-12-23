@@ -86,6 +86,7 @@ uniform float uMist;      // how much air lies between here and the horizon
 uniform vec3 uPatch;      // tint of the darker patches of the ground
 uniform vec4 uPath;       // colour of the trails, and their width
 uniform vec4 uAir;        // shadow of the clouds, how far they have drifted, and strength of the lamps
+uniform vec3 uDrain;      // how far around the focus the colour is gone, and the light left in the grey (third)
 // A hard edge with one soft pixel; 'soft' is how much the value changes over a pixel.
 float edge(float at, float value, float soft) { return clamp((value - at) / soft + 0.5, 0.0, 1.0); }
 // The four neighbours in the shadow map blended and cut in two again: a clean edge in place of squares.
@@ -145,6 +146,13 @@ void main()
     float far = clamp((length(vWorld.xz - uFocus.xz) - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);
     if (distant) far = mix(1.0, uMist, clamp(vWorld.y / 70.0, 0.0, 1.0)); // the feet are lost in the mist
     final = mix(final, uFog, far);
+    // Surfaces 0.94 (the hero) and 0.06 (its sparks) keep their colours.
+    if (uDrain.x > 0.0 && !(vLook.w > 0.92 && vLook.w < 0.96) && !(vLook.w > 0.04 && vLook.w < 0.09))
+    {
+        float gray = dot(final, vec3(0.3, 0.59, 0.11));
+        gray = mix(gray, gray * gray * (3.0 - 2.0 * min(gray, 1.0)), 0.6) * uDrain.z;
+        final = mix(final, vec3(gray), clamp((uDrain.x - length(vWorld.xz - uFocus.xz)) / (4.0 + uDrain.x * 0.25), 0.0, 1.0));
+    }
     // Alpha is how much it glows. 0.04 marks a plant, inked in its own green, and 0.08 what is seen through, which has no ink.
     gl_FragColor = vec4(final, max(max(lit * (1.0 - far), vLook.x * 0.6), vLook.z < 0.97 ? 0.08 : plant ? 0.04 : 0.0));
 }";
@@ -185,6 +193,7 @@ uniform vec3 uSkyTop;
 uniform vec3 uSunWay;
 uniform vec2 uAir;     // 0 day, 1 dusk, 2 space; seconds
 uniform vec4 uMood;    // tint of the moment, and flash
+uniform vec2 uDrain;   // how much of the colour of the sky is gone, and the light left in the grey
 uniform vec4 uLand;    // where the hero is, how far the floor is drawn from there (0 for all of it), and the size of the map
 float hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p)
@@ -298,7 +307,11 @@ void main()
     vec4 c = texture2D(texture0, fragTexCoord);
     vec3 color = c.rgb;
     float z = raw(fragTexCoord);
-    if (z >= 0.99999) color = sky(fragTexCoord);
+    if (z >= 0.99999)
+    {
+        color = sky(fragTexCoord);
+        color = mix(color, vec3(dot(color, vec3(0.3, 0.59, 0.11))) * uDrain.y, uDrain.x);
+    }
     else if (uTuning.x > 0.0)
     {
         float here = deep(z), fade = clamp((uFade.y - here) / (uFade.y - uFade.x), 0.0, 1.0);

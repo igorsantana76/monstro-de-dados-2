@@ -77,6 +77,7 @@ public sealed partial class GameApp
     private void PlayFrame(InputSnapshot input, int steps)
     {
         Simulation sim = _sim!;
+        if (_falling) { DrawFall(sim); return; }
         bool paused = sim.AnyDecision;
         _moved |= input.Move != Vector2.Zero;
 
@@ -113,10 +114,7 @@ public sealed partial class GameApp
         if (InCoop) DrawWaiting(sim);
         else if (sim.Outcome != Outcome.Running)
         {
-            _earned = _profile.Finish(sim, _content);
-            Persist();
-            Play(sim.Outcome == Outcome.Won ? "win" : "lose");
-            _scene = Scene.Result;
+            FinishRun(sim);
             return;
         }
         if (Choosing(sim)) DrawCards(sim, sim.Decision!);
@@ -183,12 +181,13 @@ public sealed partial class GameApp
             shake = new Vector3(MathF.Sin((float)_now * 71), 0, MathF.Sin((float)_now * 59 + 1)) * power;
         }
         _shaken = ChaseView ? shake * 0.5f : shake;
-        if (ChaseView) ChaseCamera(g, focus, shake);
+        if (_falling) FallCamera(g, sim, focus);
+        else if (ChaseView) ChaseCamera(g, focus, shake);
         else _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
         _stage.Time = time;
         DrawEvent(sim, focus, ahead, time);
         _particles.Limit(_quality.Particles);
-        if (_scene == Scene.Play && !sim.AnyDecision) _particles.Advance(_delta);
+        if (_scene == Scene.Play && !sim.AnyDecision) _particles.Advance(_falling ? _delta * 0.4f : _delta);
 
         foreach (PlayerState p in sim.Players)
         {
@@ -197,7 +196,7 @@ public sealed partial class GameApp
             DrawPlayer(sim, _looks[p.Index].Shown, alpha, ahead);
         }
         sim.Use(sim.Local);
-        foreach (Effect effect in sim.Effects) DrawEffect(sim, effect, ahead);
+        if (!_falling) foreach (Effect effect in sim.Effects) DrawEffect(sim, effect, ahead);
         foreach (Zone zone in sim.Zones) DrawZone(zone, ahead, time);
         foreach (Zone strike in sim.Strikes)
         {
@@ -240,6 +239,7 @@ public sealed partial class GameApp
             if (local) _shake = MathF.Max(_shake, 0.4f);
             _particles.Burst(At(focus, 10), 46, 130, aura, 2.6f, 1);
         }
+        if (local && _falling) { DrawFalling(p, body, focus, aura); return; }
         if (sim.Coop)
         {
             Vector2 tag = Screen(focus, body.Height + 5);
@@ -460,6 +460,7 @@ public sealed partial class GameApp
                 }
                 if (!boss) lift += _afloat * (5 + 2.5f * MathF.Sin((sim.Time + ahead) * 1.7f + offset));
                 // A blow squashes the body, which springs back.
+                if (_falling) opacity *= FallOpacity(at, body.Height * size * 0.4f);
                 float blow = Math.Clamp((e.Flash - ahead) / 0.08f, 0, 1), squash = blow * g.HitSquash;
                 Matrix4x4 world = Matrix4x4.CreateScale(size * (1 + squash * 0.7f), size * (1 - squash), size * (1 + squash * 0.7f))
                     * Matrix4x4.CreateRotationY(Angles.Lerp(e.PreviousYaw, e.Yaw, alpha)) * Matrix4x4.CreateTranslation(At(at, lift));

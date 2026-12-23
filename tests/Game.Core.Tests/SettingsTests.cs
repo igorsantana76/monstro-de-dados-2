@@ -68,4 +68,37 @@ public sealed class SettingsTests
         for (int i = 0; i < 60; i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); }
         Assert.True(sim.BossCalled);
     }
+
+    /// <summary>One entry of a list or one file goes back to the defaults, and the rest of the changes stay.</summary>
+    [Fact]
+    public void A_section_goes_back_to_the_defaults_alone()
+    {
+        string folder = SimulationTests.FindContent();
+        var store = new ContentStore(f => File.ReadAllText(Path.Combine(folder, f)));
+        store.Set("enemies.json", "tank.hp", "77");
+        store.Set("enemies.json", "chaser.hp", "78");
+        store.Set("graphics.json", "fallSeconds", "3");
+        Assert.Equal(3, store.ChangeCount);
+        Assert.Equal((2, 1), (store.ChangesIn("enemies.json", null), store.ChangesIn("enemies.json", "tank")));
+        Content after = store.ResetSection("enemies.json", "tank");
+        Assert.NotEqual(77, after.Enemies.First(e => e.Id == "tank").Hp);
+        Assert.Equal(78, after.Enemies.First(e => e.Id == "chaser").Hp);
+        after = store.ResetSection("enemies.json", null);
+        Assert.NotEqual(78, after.Enemies.First(e => e.Id == "chaser").Hp);
+        Assert.Equal(3, after.Graphics.FallSeconds);
+        store.ResetAll();
+        Assert.Equal(0, store.ChangeCount);
+    }
+
+    /// <summary>What is left of the changes may not work without the ones thrown away: then nothing changes.</summary>
+    [Fact]
+    public void A_section_that_cannot_go_back_alone_stays()
+    {
+        string folder = SimulationTests.FindContent();
+        var store = new ContentStore(f => File.ReadAllText(Path.Combine(folder, f)));
+        store.Set("graphics.json", "chasePitchMin", "2");
+        store.Set("graphics.json", "chasePitch", "4");
+        Assert.Throws<InvalidDataException>(() => store.Reset("graphics.json", "chasePitchMin"));
+        Assert.Equal(2, store.ChangeCount);
+    }
 }

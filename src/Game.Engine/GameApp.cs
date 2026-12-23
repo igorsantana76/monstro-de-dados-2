@@ -163,7 +163,7 @@ public sealed partial class GameApp : IDisposable
         _input.Clear();
         _clock.Reset();
         // Friends do not stop because this phone looked away.
-        if (_scene == Scene.Play && !InCoop) _scene = Scene.Pause;
+        if (_scene == Scene.Play && !InCoop && !_falling) _scene = Scene.Pause;
     }
 
     private void StartRun(bool autopilot = false)
@@ -191,7 +191,7 @@ public sealed partial class GameApp : IDisposable
         _sim = sim;
         _banning = false;
         _scene = Scene.Play;
-        _moved = false;
+        _moved = _falling = false;
         _message = "";
         _shownDecision = null;
         _shake = 0;
@@ -224,7 +224,7 @@ public sealed partial class GameApp : IDisposable
         _stepTime = 0;
         UpdateViewport();
         WatchFiles();
-        _input.Gamepad = _scene == Scene.Play && _sim is { AnyDecision: false, Idle: false, Player.Downed: false } ? Layout() : null;
+        _input.Gamepad = _scene == Scene.Play && !_falling && _sim is { AnyDecision: false, Idle: false, Player.Downed: false } ? Layout() : null;
         PrepareLook();
         InputSnapshot input = Steer(_input.Read(_view, nowSeconds));
         _ui.Begin(_input.Tap);
@@ -263,10 +263,10 @@ public sealed partial class GameApp : IDisposable
             case Scene.Online: DrawOnline(); break;
             case Scene.Room: DrawRoom(); break;
         }
-        if (_scene == Scene.Play) DrawFps();
+        if (_scene == Scene.Play && !_falling) DrawFps();
         AnswerTap();
         PlayMusic();
-        if (_debug && _scene == Scene.Play)
+        if (_debug && _scene == Scene.Play && !_falling)
         {
             _font.Draw(_stats.Line1, 4, _view.Height - (_view.Wide ? 24 : 90), Ui.Soft);
             _font.Draw(_stats.Line2, 4, _view.Height - (_view.Wide ? 13 : 79), Ui.Soft);
@@ -324,7 +324,7 @@ public sealed partial class GameApp : IDisposable
     public (int Width, int Height)? PretendSize { get; set; }
 
     /// <summary>For automated checks: notes what each frame puts on the panel.</summary>
-    public ScreenProbe? Probe { get => _ui.Probe; set => _ui.Probe = _font.Probe = _fpsFont.Probe = value; }
+    public ScreenProbe? Probe { get => _ui.Probe; set => _ui.Probe = _font.Probe = _fpsFont.Probe = _titleFont.Probe = value; }
 
     private PixelViewport Fit() => PretendSize is var (w, h) ? PixelViewport.Fit(w, h) : PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
 
@@ -354,6 +354,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.UnloadShader(_logoShader);
         _font.Dispose();
         _fpsFont.Dispose();
+        _titleFont.Dispose();
         LeaveRoom();
         _sim?.Dispose();
     }
