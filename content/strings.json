@@ -235,10 +235,11 @@
   "hintLookLeft": "Arraste à esquerda para olhar", // texto "hintLookLeft"
   "stick": "Direcional", // texto "stick"
   "controls": "Controles", // texto "controls"
+  "gameplay": "Jogabilidade", // texto "gameplay" (o menu Opções > Jogabilidade)
   "upright": "Vertical", // texto "upright"
   "sideways": "Horizontal", // texto "sideways"
   "setupTitle": "Como você quer jogar?", // texto "setupTitle"
-  "setupAbout": "Dá para mudar depois em Opções > Controles.", // texto "setupAbout"
+  "setupAbout": "Dá para mudar depois em Opções > Jogabilidade.", // texto "setupAbout"
   "setupAll": "Usar o recomendado", // texto "setupAll"
   "setupChoose": "Quero escolher", // texto "setupChoose"
   "setupAgain": "Escolher com imagens", // texto "setupAgain"

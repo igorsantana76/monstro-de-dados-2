@@ -299,14 +299,14 @@ is needed. A phone held upright starts with it and with the camera above; on its
 - Each way of holding the phone has its own choices (`Profile.Upright` and `Profile.Sideways`; a computer uses the second), empty until the person chooses. The old single `topView` and
   `stickSide` go to both. The old `topView` off counts as no choice.
 - With one hand the icons of the roll and the special stay by the right thumb, whatever the side of the stick.
-- The stick and the camera moved from Opções to Opções > Controles.
+- The stick and the camera moved from Opções to Opções > Controles, called Opções > Jogabilidade since later that day (asked for by Igor).
 
 **57. The first questions (2026-12-23).** Asked for by Igor: the first time a phone opens this version, it asks how to play, with pictures. "Usar o recomendado" answers everything
 with one touch; otherwise there are four pages, two for each way of holding the phone, where a touch on a picture answers and goes on (`Setup.cs`).
 - What is recommended is what `controls.json` gives to who never chose, so the two cannot differ. The side of the stick is asked only for a phone held upright.
 - `Profile.SetupSeen` keeps the version answered: who has progress is asked too and loses nothing. Raise `SetupVersion` to ask everybody again. A computer is not asked.
 - The pictures are taken from the game by `tools/setup-pictures.sh` (run it again when the look changes); the phone and the fingers over them are drawn by code.
-- The same pages open from Opções > Controles > "Escolher com imagens".
+- The same pages open from Opções > Jogabilidade > "Escolher com imagens".
 
 **58. Wandering skeletons (2026-12-23).** Asked for by Igor: the weak enemies of the beginning were too fast. The hellhound (`chaser`, whose id stays, for saves and maps) became a skeleton 40% slower, 32 -> 19.2;
 the bat of the first minute, which was faster still, is 40% slower too, 53 -> 31.8, and stays a bat.

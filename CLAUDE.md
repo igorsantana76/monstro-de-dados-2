@@ -66,7 +66,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 ## Controls
 
 - A joystick, or one thumb without a stick (`Hands.cs`, `Thumb.cs`, `OneHand.cs`, decision 56). What each device starts with is in `content/controls.json`; each way of holding
-  the phone has its own choices in Opções > Controles. Check a change to the run with both (`--touch` on desktop plays as a phone).
+  the phone has its own choices in Opções > Jogabilidade. Check a change to the run with both (`--touch` on desktop plays as a phone).
 
 ## Sound
 
