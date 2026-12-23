@@ -25,6 +25,9 @@
   "hitSquash": 0.22, // quanto um inimigo amassa ao levar um golpe
   "spawnFade": 0.45, // segundos que um inimigo leva para se materializar
   "treeFade": 0.25, // opacidade das paredes altas quando cobrem o monstro
+  "airAmount": 0.5, // ambientação (pássaros, pétalas, poeira de luz, vento, chuva e bichinhos): quantidade (0 = nada, 1 = tudo)
+  "airOpacity": 0.5, // ambientação: opacidade do que voa (0 = invisível, 1 = opaco); nunca cobre o monstro nem os inimigos
+  "airSize": 0.7, // ambientação: tamanho dos pássaros e do que o vento leva (1 = original)
   "shakePower": 2.2, // força do tremor de tela, em pixels virtuais
   "chaseDistance": 112, // terceira pessoa: distância da câmera até o monstro com a tela na horizontal, em pixels virtuais
   "chaseDistanceTall": 165, // terceira pessoa: a mesma distância com a tela na vertical

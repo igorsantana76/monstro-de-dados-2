@@ -177,26 +177,36 @@ public sealed partial class GameApp
     /// <summary>A place that follows the camera in a box, so that what floats in it never pops.</summary>
     private static float Wrap(float at, float middle, float box) => middle + ((at - middle) % box + box) % box - box / 2;
 
-    /// <summary>Dust of light, what the wind carries, and birds.</summary>
+    /// <summary>How many of these are left of the scenery that only decorates.</summary>
+    private int Fewer(int all) => (int)MathF.Ceiling(all * _content.Graphics.AirAmount);
+
+    /// <summary>How solid something in the air is: light everywhere, and gone right in front of the camera behind the hero, where it would fill the picture.</summary>
+    private float Airy(Vector3 at) => _content.Graphics.AirOpacity * (_stage.Chasing ? Math.Clamp((Vector3.Distance(at, _stage.Eye) - 60) / 60, 0, 1) : 1);
+
+    /// <summary>Dust of light, what the wind carries, and birds. All of it passes behind the hero and the enemies (<see cref="Surface.Air"/>).</summary>
     private void DrawAir(WorldModels world, Vector2 focus, float time, bool birds = true)
     {
         if (_quality.Details < 1) return;
-        float box = _view.Wide || _stage.Chasing ? 380 : 260;
-        for (int i = 0; birds && i < 3; i++)
+        float box = _view.Wide || _stage.Chasing ? 380 : 260, small = _content.Graphics.AirSize;
+        for (int i = 0; birds && i < Fewer(3); i++)
         {
             // High up, crossing now and then.
             float way = 0.6f + i * 2.1f, far = time * (26 + i * 5) * (_theme.Air == "space" ? 0.4f : 1) + i * 230;
             var at = new Vector2(Wrap(MathF.Sin(way) * far + i * 170, focus.X, 760), Wrap(MathF.Cos(way) * far + i * 90, focus.Y, 760));
-            _stage.Add(world.Flyer, At(at, 58 + i * 9), way, time + i * 0.7f, Look.Plain, 1.2f);
+            Vector3 high = At(at, 58 + i * 9);
+            _stage.Add(world.Flyer, high, way, time + i * 0.7f, new Look(Color.White, 0, 0, Airy(high), Surface.Air), 1.2f * small);
         }
         if (_quality.Details < 2) return;
+        _stage.InAir = true;
         Color color = Shade(_theme.Motes);
-        for (int i = 0; i < 26; i++)
+        for (int i = 0; i < Fewer(26); i++)
         {
             float x = Chance(i, 1, 9) * box + time * (3 + i % 5), z = Chance(i, 2, 9) * box + MathF.Sin(time * 0.5f + i) * 8, life = (Chance(i, 3, 9) + time * 0.06f) % 1;
-            _stage.Cube(new Vector3(Wrap(x, focus.X, box), 4 + life * 46, Wrap(z, focus.Y, box)), new Vector3(1), color, MathF.Sin(life * MathF.PI), time + i, time);
+            var at = new Vector3(Wrap(x, focus.X, box), 4 + life * 46, Wrap(z, focus.Y, box));
+            _stage.Cube(at, new Vector3(1), color, MathF.Sin(life * MathF.PI) * Airy(at), time + i, time);
         }
-        for (int i = 0; i < 16; i++)
+        int scraps = Fewer(_theme.Air == "space" ? 9 : 16);
+        for (int i = 0; i < scraps; i++)
         {
             float seed = Chance(i, 4, 9), life = (Chance(i, 5, 9) + time * (0.05f + seed * 0.04f)) % 1, there = MathF.Min(1, MathF.Sin(life * MathF.PI) * 4);
             Vector3 at;
@@ -213,15 +223,19 @@ public sealed partial class GameApp
                     at = new(Wrap(seed * box + time * 2, focus.X, box), 26 + seed * 34 + MathF.Sin(time * 0.4f + i) * 4, Wrap(Chance(i, 6, 9) * box + time, focus.Y, box));
                     size = 0.5f + seed * 0.8f;
                     there = 1;
-                    if (i > 8) return;
                     break;
             }
-            Matrix4x4 m = Matrix4x4.CreateScale(size) * Matrix4x4.CreateFromYawPitchRoll(time * (0.3f + seed) + i, _theme.Air == "dusk" ? 0 : time * (0.4f + seed), 0) * Matrix4x4.CreateTranslation(at);
-            world.Scrap.Meshes[0]!.Add(m, Still.TintBits, new Look(Color.White, 0, 0, there, Surface.Plain).Bits);
+            Matrix4x4 m = Matrix4x4.CreateScale(size * small) * Matrix4x4.CreateFromYawPitchRoll(time * (0.3f + seed) + i, _theme.Air == "dusk" ? 0 : time * (0.4f + seed), 0) * Matrix4x4.CreateTranslation(at);
+            world.Scrap.Meshes[0]!.Add(m, Still.TintBits, new Look(Color.White, 0, 0, there * Airy(at), Surface.Air).Bits);
         }
-        if (_gale <= 0.5f) return;
+        if (_gale > 0.5f) DrawWind(focus, time, box);
+        _stage.InAir = false;
+    }
+
+    private void DrawWind(Vector2 focus, float time, float box)
+    {
         // The wind itself, drawn as long thin curls.
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < Fewer(3); i++)
         {
             float life = (time * 0.22f + i / 3f) % 1, turn = MathF.Floor(time * 0.22f + i / 3f);
             // Each curl belongs to a place of the map, near the hero when it begins.
@@ -230,7 +244,7 @@ public sealed partial class GameApp
             for (int k = 1; k <= 8; k++)
             {
                 Vector3 next = Curl(k);
-                _stage.Rod(last, next, 0.7f, Color.White, 0.55f * MathF.Sin(k / 9f * MathF.PI) * MathF.Sin(life * MathF.PI));
+                _stage.Rod(last, next, 0.7f, Color.White, 1.1f * Airy(next) * MathF.Sin(k / 9f * MathF.PI) * MathF.Sin(life * MathF.PI));
                 last = next;
             }
             Vector3 Curl(int k)
@@ -265,7 +279,7 @@ public sealed partial class GameApp
     {
         if (_quality.Details < 1) return;
         Model3D body = _worlds[sim.MapIndex].Critter;
-        for (int i = 0; i < _animals.Length; i++)
+        for (int i = 0; i < Fewer(_animals.Length); i++)
         {
             ref Animal a = ref _animals[i];
             if (!a.Alive || Vector2.Distance(a.At, focus) > 300)
@@ -289,7 +303,7 @@ public sealed partial class GameApp
             }
             if (!Seen(a.At)) continue;
             Matrix4x4 world = Matrix4x4.CreateRotationY(a.Yaw) * Matrix4x4.CreateTranslation(At(a.At, _afloat * 6));
-            _stage.Add(body, world, [new Play(body.Clip(a.Run > 0 ? "move" : "idle"), AnimationClock.Hold(time + i, AnimationStep), 1)], Look.Plain);
+            _stage.Add(body, world, [new Play(body.Clip(a.Run > 0 ? "move" : "idle"), AnimationClock.Hold(time + i, AnimationStep), 1)], new Look(Color.White, 0, 0, 1, Surface.Air));
         }
     }
 
@@ -349,14 +363,16 @@ public sealed partial class GameApp
         if (!_profile.NoShake && roll > 0.94f) _stage.Flash = 0.14f * k;
         if (_quality.Details < 1) return;
         float box = _view.Wide || _stage.Chasing ? 340 : 240;
-        int drops = _quality.Details > 1 ? 110 : 50;
+        int drops = Fewer(_quality.Details > 1 ? 110 : 50);
+        _stage.InAir = true;
         for (int i = 0; i < drops; i++)
         {
             float fall = (Chance(i, 1, 22) + time * 2.1f) % 1, turn = MathF.Floor(Chance(i, 1, 22) + time * 2.1f);
             var at = new Vector3(Wrap(Chance(i, (int)turn, 23) * box, focus.X, box) + (1 - fall) * -24, (1 - fall) * 100, Wrap(Chance(i, (int)turn, 24) * box, focus.Y, box));
             if (_stage.Chasing && Vector3.Distance(at, _stage.Eye) < 60) continue; // would cover the picture
-            _stage.Rod(at, at + new Vector3(-2.4f, 10, 0), 0.6f, Cold, 0.7f * k);
+            _stage.Rod(at, at + new Vector3(-2.4f, 10, 0), 0.6f, Cold, 1.2f * Airy(at) * k);
         }
+        _stage.InAir = false;
     }
 
     /// <summary>What an event drops: a warning on the ground, then a strike or a gift, each map in its own way.</summary>

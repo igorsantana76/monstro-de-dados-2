@@ -365,3 +365,9 @@ of the screen and only offered a level.
 - The choices are 30, 60, 120, 144, auto and unlimited; the old ceiling of 240 is gone. A page can draw more frames than the screen refreshes, and the counter counts them, but the screen only
   shows the newest at each refresh. They cost heat and battery, so whoever never saved a choice now starts at auto. Older saves keep theirs.
 - To see Android's limit on a computer: Chrome with `--enable-features=ThrottleMainFrameTo60Hz` on a 120 Hz screen.
+
+**64. The air never covers who is fighting (2026-12-23).** Asked for by Igor: birds and other scenery in the air were hiding the enemies and the hero.
+- Birds, petals, dust, wind, rain and the small animals are drawn as `Surface.Air`: each keeps its place in the picture but takes the depth of the floor behind it, or of the far sky. So whatever stands
+  on the floor is drawn over it, exactly, from both cameras and at no cost per enemy. They have no halo, and what is see-through casts no shadow.
+- There are half as many, at half the opacity, and birds and what the wind carries are 30% smaller: `airAmount`, `airOpacity` and `airSize` in `graphics.json`. Behind the hero, they fade out close to the camera.
+- What tells something about the run (strikes, zones, hits, drops) is not air and stays as it was.

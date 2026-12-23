@@ -4,8 +4,9 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-/// <summary>What a body is to the light: Body has a lit rim, Plant is lit like the ground, Ground carries the patches and trails of the map, Distant stands on the horizon.</summary>
-public enum Surface : byte { Plain = 0, Spark = 16, Distant = 64, Ground = 128, Plant = 192, Hero = 240, Body = 255 }
+/// <summary>What a body is to the light: Body has a lit rim, Plant is lit like the ground, Ground carries the patches and trails of the map, Distant stands on the horizon,
+/// Air is scenery that anything standing on the floor covers, however high it flies.</summary>
+public enum Surface : byte { Plain = 0, Spark = 16, Air = 32, Distant = 64, Ground = 128, Plant = 192, Hero = 240, Body = 255 }
 
 /// <summary>How a body is drawn: tint, white flash, own light and opacity (dithered).</summary>
 public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0, float Opacity = 1, Surface Surface = Surface.Body)
@@ -231,7 +232,9 @@ public sealed unsafe class Stage : IDisposable
     public Vector3 Drain { get; set; } = new(0, 0, 1);
     /// <summary>While on, plain shapes keep their colours too.</summary>
     public bool InColour { get; set; }
-    private Surface Plain => InColour ? Surface.Spark : Surface.Plain;
+    /// <summary>While on, plain shapes are <see cref="Surface.Air"/>.</summary>
+    public bool InAir { get; set; }
+    private Surface Plain => InAir ? Surface.Air : InColour ? Surface.Spark : Surface.Plain;
     /// <summary>Seconds that move the clouds and the sky.</summary>
     public float Time { get; set; }
 
@@ -425,6 +428,7 @@ public sealed unsafe class Stage : IDisposable
         Raylib.SetShaderValueV(_body, At(_body, "uLightAt"), _lightAt, ShaderUniformDataType.Vec4, MaxLights);
         Raylib.SetShaderValueV(_body, At(_body, "uLight"), _light, ShaderUniformDataType.Vec4, MaxLights);
         Set(_body, "uPass", 0f);
+        Set(_body, "uFar", _far);
         Set(_body, "uSunWay", sunWay);
         Set(_body, "uSun", Rgb(theme.Sun) * theme.SunPower);
         Set(_body, "uSky", Rgb(theme.Sky) * theme.AmbientPower);

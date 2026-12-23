@@ -39,6 +39,9 @@ attribute vec4 copyTint;
 attribute vec4 copyLook;
 uniform vec4 uView[4];
 uniform vec4 uShadow[4];
+uniform vec3 uEye;
+uniform float uPass;
+uniform float uFar;
 varying vec2 vUv;
 varying vec3 vNormal;
 varying vec3 vWorld;
@@ -57,6 +60,15 @@ void main()
     vec4 s = vec4(w.xyz, 1.0);
     vInShadow = vec3(dot(s, uShadow[0]), dot(s, uShadow[1]), dot(s, uShadow[2])) * 0.5 + 0.5;
     gl_Position = vec4(dot(w, uView[0]), dot(w, uView[1]), dot(w, uView[2]), dot(w, uView[3]));
+    // Scenery in the air (0.125) keeps its place in the picture but takes the depth of the floor behind it, or of the far sky,
+    // so whatever stands on the floor is drawn over it. A little of its own depth stays, to sort its parts.
+    if (uPass < 0.5 && copyLook.w > 0.1 && copyLook.w < 0.15 && gl_Position.w > 1.0)
+    {
+        float most = max(uFar * 0.95 / gl_Position.w, 1.0), drop = uEye.y - w.y;
+        float reach = drop > 0.01 ? clamp((uEye.y - 0.05) / drop, 1.0, most) : most;
+        vec4 back = vec4(uEye + (w.xyz - uEye) * mix(1.0, reach, 0.998), 1.0);
+        gl_Position.z = dot(back, uView[2]) / dot(back, uView[3]) * gl_Position.w;
+    }
 }";
 
     public const string BodyFragment = Dither + Waves + @"
@@ -101,13 +113,14 @@ void main()
 {
     vec4 t = texture2D(texture0, vUv);
     if (t.a < 0.2 || vLook.z < bayer(gl_FragCoord.xy) * 0.98) discard;
+    if (uPass > 0.5 && vLook.z < 0.97 && vLook.w > 0.1 && vLook.w < 0.15) discard; // what flies by casts no shadow on the bodies
     if (uPass > 0.5) { gl_FragColor = vec4(1.0); return; }
     float lit = max(t.a < 0.8 ? 1.0 : 0.0, vLook.y);
     vec3 color = t.rgb * vTint.rgb, n = normalize(vNormal), away = uEye - vWorld;
     float reach = length(away), pixel = reach * uPixel;
     away /= reach;
     // The last number of the look says what this is: 1 a body with a lit rim, 0.75 a plant, 0.5 the ground, 0.25 a landmark on the horizon.
-    bool body = vLook.w > 0.9, plant = vLook.w > 0.7 && vLook.w < 0.8, ground = vLook.w > 0.4 && vLook.w < 0.6, distant = vLook.w > 0.2 && vLook.w < 0.3;
+    bool body = vLook.w > 0.9, plant = vLook.w > 0.7 && vLook.w < 0.8, ground = vLook.w > 0.4 && vLook.w < 0.6, distant = vLook.w > 0.2 && vLook.w < 0.3, air = vLook.w > 0.1 && vLook.w < 0.15;
     if (plant) n = normalize(n * 0.35 + vec3(0.0, 1.0, 0.0)); // thin plants take the light of the ground
     float floorPixel = pixel / max(dot(n, away), 0.08); // a pixel covers more of a floor seen from low
     if (ground && n.y > 0.9 && lit < 0.5)
@@ -154,6 +167,7 @@ void main()
         final = mix(final, vec3(gray), clamp((uDrain.x - length(vWorld.xz - uFocus.xz)) / (4.0 + uDrain.x * 0.25), 0.0, 1.0));
     }
     // Alpha is how much it glows. 0.04 marks a plant, inked in its own green, and 0.08 what is seen through, which has no ink.
+    if (air) { gl_FragColor = vec4(final, 0.08); return; } // no halo: it would spread over the bodies
     gl_FragColor = vec4(final, max(max(lit * (1.0 - far), vLook.x * 0.6), vLook.z < 0.97 ? 0.08 : plant ? 0.04 : 0.0));
 }";
 
