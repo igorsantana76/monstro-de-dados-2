@@ -18,12 +18,12 @@
   "towerReach": 22, // distância para usar uma estrutura
   "uploadReach": 34, // raio da área em volta de cada torre onde ela carrega
   "cacheReach": 12, // distância para quebrar um Arquivo Temporário
-  "uploadSeconds": 5, // segundos na área para carregar a Torre de Upload (a mais comum)
-  "miningSeconds": 6, // segundos na área para carregar a Torre de Mineração
-  "syncSeconds": 7, // segundos na área para carregar a Torre de Sincronização
-  "downloadSeconds": 8, // segundos na área para carregar a Torre de Download
-  "quarantineSeconds": 9, // segundos na área para carregar a Torre de Quarentena
-  "pirateSeconds": 10, // segundos na área para carregar a Torre Pirata (a mais rara)
+  "uploadSeconds": 3, // segundos na área para carregar a Torre de Upload (a mais comum)
+  "miningSeconds": 3.4, // segundos na área para carregar a Torre de Mineração
+  "syncSeconds": 3.8, // segundos na área para carregar a Torre de Sincronização
+  "downloadSeconds": 4.2, // segundos na área para carregar a Torre de Download
+  "quarantineSeconds": 4.6, // segundos na área para carregar a Torre de Quarentena
+  "pirateSeconds": 5, // segundos na área para carregar a Torre Pirata (a mais rara)
   "useSeconds": 0.5, // segundos parado para usar as outras estruturas
   "miningBaseBits": 20, // Bits fixos da Mineração
   "miningZipFraction": 0.25, // Mineração também paga esta fração do preço do próximo Zip

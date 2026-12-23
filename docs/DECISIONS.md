@@ -244,6 +244,9 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - Every tower charges in 5 to 10 seconds, more the fewer there are on a map: upload 5, mining 6, sync 7, download 8, quarantine 9, pirate 10 (`world.json`). Towers had no
   rarity of their own, so how many there are is taken as it. All of them now show the area of the upload tower, because nobody can stand still for that long beside one.
   Runs won by the autopilot (75 per level): 56%, 24% and 20%, against 45%, 20% and 17%.
+  Changed the same day: Igor found them too hard to start, so they take 3 to 5 seconds, in the same order: 3, 3.4, 3.8, 4.2, 4.6 and 5.
+  Every hero also walks 10% slower, asked for by Igor (`playerSpeed` 62 -> 55.8; the roll did not change). Won by the autopilot (144 per level): 54%, 24% and 21%, against 52%, 29%
+  and 21% before both changes, which is within chance.
 
 **51. Cel shading (2026-12-23).** Asked for by Igor from a plan with previews; it replaces the pixel-art look of the 3D scene. The panel and the icons stay in pixel art.
 - One lit tone and one shaded tone with a hard edge; the shade leans to a colour of each map. Shadows of the map are blended from four texels and cut again.
@@ -289,7 +292,7 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 **56. One hand (2026-12-23).** Asked for by Igor: a way to play with one thumb and no joystick, that rolls by itself after a second against a wall and casts the special when it
 is needed. A phone held upright starts with it and with the camera above; on its side it keeps the joystick and the camera behind. A computer does not change.
 - The hero keeps running when the thumb lifts. Camera above: he goes where the thumb last slid. Camera behind: sliding to the side turns him, a quick slide down turns him
-  around. A tap stops or goes on, because towers need 5 to 10 seconds. Two taps roll: with the roll only at walls, the autopilot held to these controls won 8% instead of 25%.
+  around. A tap stops or goes on, because towers need 3 to 5 seconds. Two taps roll: with the roll only at walls, the autopilot held to these controls won 8% instead of 25%.
 - "Against a wall" means that the wall takes more than half of the way, so sliding along one does not count. The roll goes straight through a thin wall, or to the nearest side that is
   open and has no live floor, and the hero goes on that way.
 - The special goes off with low life and somebody near, five enemies close, twelve around, or a boss or miniboss in reach.
