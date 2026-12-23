@@ -82,10 +82,13 @@ function physicalSize() {
 }
 
 // Storage may be blocked (private mode, sandboxed frame); the game then runs without saving.
-const saveKey = 'monstro-de-dados-2';
-const changesKey = 'monstro-de-dados-2-ajustes';
+// All addresses of the site share one storage, so the qa page (tools/publish-pages.sh) keeps its own save and never touches the real one.
+const isQa = document.body.dataset.channel === 'qa';
+const mainKey = 'monstro-de-dados-2', saveKey = isQa ? `${mainKey}-qa` : mainKey;
+const changesKey = `${saveKey}-ajustes`;
 globalThis.gameSave = {
-    load: () => { try { return localStorage.getItem(saveKey); } catch { return null; } },
+    // qa starts from a copy of the real progress.
+    load: () => { try { return localStorage.getItem(saveKey) ?? localStorage.getItem(mainKey); } catch { return null; } },
     store: text => { try { localStorage.setItem(saveKey, text); } catch { /* not saved */ } },
     loadChanges: () => { try { return localStorage.getItem(changesKey); } catch { return null; } },
     storeChanges: text => { try { localStorage.setItem(changesKey, text); } catch { /* not saved */ } },
@@ -330,6 +333,7 @@ async function start() {
     host.Start(...physicalSize(), crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, matchMedia('(pointer: coarse)').matches);
     mostPixels = host.MostPixels;
     loading.hidden = true;
+    if (isQa) document.title = `QA - ${document.title}`; // opening the window has just set it
     try { sessionStorage.removeItem(reloadsKey); } catch { /* nothing was counted */ }
 
     // Asks the browser not to throw the save away when the device is short of space. Only where that opens no question.
