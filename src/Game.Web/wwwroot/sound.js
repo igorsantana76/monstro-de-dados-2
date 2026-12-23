@@ -1,7 +1,7 @@
 /**
  * Plays the sounds away from the page's own thread. raylib mixes them on it, in buffers of 2048 samples (46 ms): every frame that takes about as long
  * leaves a hole in the sound, which weak phones do all the time. Here the browser decodes the files and mixes them on its audio thread, so the
- * game only says what to play. Decision 67.
+ * game only says what to play. Decision 68.
  */
 
 const Voices = 3; // how many times one sound can overlap itself

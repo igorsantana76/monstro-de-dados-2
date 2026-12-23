@@ -46,7 +46,7 @@
   "bossRingCooldown": 2.2, // chefe, padrão 1: segundos até o anel de tiros
   "bossRingShots": 16, // chefe: quantidade de tiros no anel
   "bossRingDamage": 0.6, // chefe: fração do dano em cada tiro do anel
-  "bossChargeWarning": 1, // chefe, padrão 2: segundos de aviso antes da investida
+  "bossChargeWarning": 1.1, // chefe, padrão 2: segundos de aviso antes da investida (a direção é a do começo do aviso)
   "bossChargeSeconds": 0.8, // chefe: duração da investida
   "bossChargeSpeed": 130, // chefe: velocidade da investida
   "bossStrikeCooldown": 2.4, // chefe, padrão 3: segundos até os golpes marcados
@@ -68,6 +68,22 @@
   "bossSpiralSeconds": 2.2, // duração do ataque em espiral
   "bossCrossShots": 6, // tiros em cada braço do ataque em cruz
   "bossSummonCount": 5, // inimigos chamados no ataque de invocar
+  "bossRest": 1.1, // chefe: segundos andando antes de cada ataque marcado no chão (cone, slam, halo, petals e a investida); enfurecido anda menos
+  "bossAreaDamage": 1, // chefe: fração do dano nos ataques marcados no chão
+  "bossConeWarning": 1.3, // cone: segundos de aviso antes do golpe (não encurta com o chefe enfurecido)
+  "bossConeReach": 90, // cone: alcance, em pixels
+  "bossConeAngle": 56, // cone: abertura, em graus
+  "bossEnragedCones": 2, // cone: golpes seguidos quando o chefe está enfurecido, cada um com o aviso inteiro
+  "bossSlamWarning": 1.4, // slam (círculo em volta do chefe): segundos de aviso
+  "bossSlamReach": 50, // slam: raio do círculo, em pixels
+  "bossHaloWarning": 1.4, // halo (anel; perto do chefe é seguro): segundos de aviso
+  "bossHaloInner": 40, // halo: raio do meio seguro, em pixels
+  "bossHaloReach": 95, // halo: raio de fora, em pixels
+  "bossPetalWarning": 1.3, // petals (cones em volta do chefe): segundos de aviso de cada rodada
+  "bossPetalReach": 95, // petals: alcance, em pixels
+  "bossPetalAngle": 44, // petals: abertura de cada cone, em graus
+  "bossPetals": 4, // petals: cones em cada rodada
+  "bossPetalVolleys": 2, // petals: rodadas; cada uma cai onde a anterior deixou livre
   "spreadSeconds": 0.5, // Vírus: segundos entre danos da infecção
   "rainRadius": 18, // Chuva de Pixels: raio de cada pixel que cai
   "mineTrigger": 10, // Minas de Bug: distância que arma a explosão

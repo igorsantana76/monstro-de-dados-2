@@ -2,7 +2,7 @@ using Game.Core;
 
 namespace Game.Engine;
 
-// The first time the game opens on a device, it finds the graphics for it by itself, with the test of "Aplicar gráficos sugeridos". Decision 67.
+// The first time the game opens on a device, it finds the graphics for it by itself, with the test of "Aplicar gráficos sugeridos". Decision 68.
 public sealed partial class GameApp
 {
     private Scene _fitNext = Scene.Title;

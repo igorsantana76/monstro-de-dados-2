@@ -75,7 +75,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 - `tools/SoundGen` writes `assets/audio`; levels, pitch variation and minimum gaps are in `content/sounds.json` and `content/audio.json`.
 - Touching the panel must feel good, in the manner of the Nintendo Switch (asked for by Igor): round, short, bouncy sounds in one scale, never clicks or noise. Every button answers;
   `AnswerTap` gives the common sound to one without its own. Use `back`, `select`, `on`/`off`, `start`, `buy` and `deny` where they fit.
-- In the browser the sounds play through `sound.js` (`ISpeaker`, decision 67), never on the page's own thread: slow frames would break them. raylib plays them on desktop.
+- In the browser the sounds play through `sound.js` (`ISpeaker`, decision 68), never on the page's own thread: slow frames would break them. raylib plays them on desktop.
 - `RunSounds.cs` turns what changed in the run into sounds. A new sound needs an entry in `sounds.json` and in `SoundDef.Used`.
 
 ## Architecture
@@ -117,7 +117,7 @@ Co-op (up to 4 players, decisions 24-26):
 - New state that affects the run belongs in `Checksum`. New rule files must be listed in `Settings.ExportRules`, so guests get the host's values.
 - Test connection changes against the real services too: `tools/net-check/check.mjs`, run by the workflow "Check the co-op services".
 
-**System order:** Input or Autopilot -> Movement -> Spatial grid -> Enemy steering -> Weapons -> Projectiles -> Collision -> Damage -> Death and drops -> Pickup -> XP and level-up -> Spawner -> Animation -> Cleanup.
+**System order:** Input or Autopilot -> Movement -> Spatial grid -> Enemy steering -> Weapons -> Projectiles -> Marked areas -> Collision -> Damage -> Death and drops -> Pickup -> XP and level-up -> Spawner -> Animation -> Cleanup.
 
 ## How to work
 

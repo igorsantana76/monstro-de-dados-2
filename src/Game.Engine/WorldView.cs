@@ -13,7 +13,7 @@ public sealed partial class GameApp
     private static readonly Color Fire = new(248, 120, 48, 255);
     private static readonly Color Spark = new(255, 240, 150, 255);
     private static readonly Color Cold = new(150, 215, 255, 255);
-    private static readonly Color Danger = new(232, 70, 100, 255);
+    private static readonly Color Danger = new(232, 70, 100, 255), Pale = new(255, 240, 226, 255);
     private static readonly Color Glitch = new(200, 100, 240, 255);
     private static readonly Color Toxic = new(128, 220, 104, 255);
     private static readonly Color Ash = new(90, 90, 110, 255);
@@ -201,6 +201,7 @@ public sealed partial class GameApp
         sim.Use(sim.Local);
         if (!_falling) foreach (Effect effect in sim.Effects) DrawEffect(sim, effect, ahead);
         foreach (Zone zone in sim.Zones) DrawZone(zone, ahead, time);
+        foreach (Area area in sim.Areas) DrawArea(sim, area, sim.FreezeAll > 0 ? 0 : ahead);
         foreach (Zone strike in sim.Strikes)
         {
             if (strike.Weather) { DrawWeatherStrike(sim, strike, ahead, time); continue; }
@@ -412,7 +413,7 @@ public sealed partial class GameApp
         {
             foreach (BossDef boss in _content.Bosses)
                 if (boss.Id == def.Id)
-                    return boss.Attacks[state % boss.Attacks.Length] switch { "charge" => "charge", "strikes" or "summon" => "slam", _ => "cast" };
+                    return boss.Attacks[state % boss.Attacks.Length] switch { "charge" => "charge", "strikes" or "summon" or "slam" or "halo" => "slam", _ => "cast" };
             return "move";
         }
         return state switch
@@ -758,6 +759,58 @@ public sealed partial class GameApp
                 if (boss) _stage.Lamp(At(effect.From, 24), 190, Fire, 1.6f * (1 - age));
                 break;
             }
+        }
+    }
+
+    /// <summary>Ground a boss is about to strike: the edge shows where it hurts and the stronger colour fills it as the blow comes.</summary>
+    private void DrawArea(Simulation sim, in Area area, float ahead)
+    {
+        float done = area.Struck ? 1 : Math.Clamp(1 - (area.Life - ahead) / area.Warning, 0, 1), left = area.Struck ? Math.Clamp((area.Life - ahead) / Game.Core.Systems.AreaSystem.ShownSeconds, 0, 1) : 1;
+        Color color = area.Struck ? Mix(Fire, Color.White, left * 0.6f) : Danger;
+        float faint = area.Struck ? 0 : 0.28f, strong = area.Struck ? 0.85f * left : 0.6f, edge = area.Struck ? left : 1;
+        Vector3 low = At(area.Position, 0.45f), high = At(area.Position, 0.6f), rim = At(area.Position, 0.9f);
+        // A light line inside a thick one is seen on the floor of every map.
+        Vector3 above = new(0, 0.5f, 0);
+        void Line(Vector3 from, Vector3 to) { _stage.Rod(from, to, 2.6f, color, edge); _stage.Rod(from + above * 2, to + above * 2, 1, Pale, edge); }
+        void Round(float radius) { _stage.Ring(rim, radius, color, 2.6f, 0, edge); _stage.Ring(rim + above, radius, Pale, 1, 0, edge); }
+        Vector3 Way(float yaw) => new(MathF.Sin(yaw), 0, MathF.Cos(yaw));
+        switch (area.Kind)
+        {
+            case AreaKind.Cone:
+            {
+                _stage.Cone(low, area.Yaw, area.Reach, area.Half, color, faint);
+                _stage.Cone(high, area.Yaw, area.Reach * done, area.Half, color, strong);
+                foreach (int side in (ReadOnlySpan<int>)[-1, 1]) Line(rim, rim + Way(area.Yaw + side * area.Half) * area.Reach);
+                int dashes = Math.Max(2, (int)(area.Reach * area.Half * 2 / 7));
+                for (int i = 0; i < dashes; i++)
+                {
+                    float a = area.Yaw - area.Half + area.Half * 2 * (i + 0.5f) / dashes;
+                    float wide = area.Reach * area.Half * 2 / dashes * 0.7f;
+                    _stage.Cube(rim + Way(a) * area.Reach, new Vector3(wide, 1, 2.6f), color, edge, a);
+                    _stage.Cube(rim + above + Way(a) * area.Reach, new Vector3(wide, 1, 1), Pale, edge, a);
+                }
+                break;
+            }
+            case AreaKind.Halo:
+                _stage.Band(low, area.Inner, area.Reach, color, faint);
+                _stage.Band(high, area.Inner, area.Inner + (area.Reach - area.Inner) * done, color, strong);
+                Round(area.Inner);
+                Round(area.Reach);
+                break;
+            case AreaKind.Lane:
+            {
+                Vector3 way = Way(area.Yaw), side = Way(area.Yaw + MathF.PI / 2) * area.Half;
+                _stage.Cube(low + way * area.Reach / 2, new Vector3(area.Half * 2, 0.3f, area.Reach), color, faint, area.Yaw);
+                _stage.Cube(high + way * area.Reach * done / 2, new Vector3(area.Half * 2, 0.3f, area.Reach * done), color, strong, area.Yaw);
+                Line(rim + side, rim + side + way * area.Reach);
+                Line(rim - side, rim - side + way * area.Reach);
+                break;
+            }
+            default:
+                _stage.Disc(low, area.Reach, color, faint);
+                _stage.Disc(high, area.Reach * done, color, strong);
+                Round(area.Reach);
+                break;
         }
     }
 

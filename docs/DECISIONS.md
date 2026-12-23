@@ -383,7 +383,18 @@ of the screen and only offered a level.
 - Birds (`Surface.Flyer`) keep their number, size and whole shadow, which Igor liked. From above only the shadow is drawn; from behind the hero, the bird is also there, see-through.
 - What tells something about the run (strikes, zones, hits, drops) is not air and stays as it was.
 
-**67. Graphics fitted at the first opening, sound off the page's thread, and a fuller speed test (2026-12-23).** Asked for by Igor, after a friend's phone (Mali-G57) had broken sound and 40 FPS on "Baixa".
+**67. Bosses that can be dodged (2026-12-23).** Asked for by Igor: the hitbox of the final boss gave no chance, and it should use more cones and areas, announced and dodgeable. Read as the six bosses of the maps, not the minibosses.
+- Touching a boss hurts within `hitbox` (`bosses.json`, 15) and no longer within its `radius` (22), which stays as the body that powers hit. So the hero gets closer without losing reach.
+- Four attacks mark the floor first: `cone`, `slam` (a circle around it), `halo` (a ring, safe close to the boss) and `petals` (cones all around, then again where the floor was free). Every boss has at least two kinds
+  and fewer bullets than before. What is drawn is exactly what hurts (`Area.Covers`); the colour fills the shape as the blow comes.
+- The boss stands still during the warning, and anger never shortens it: only the walk between attacks gets shorter. A test checks that every warning can be walked out of 0.4 s late, on sand and without a roll, so it
+  works with one hand.
+- The charge used to follow the player until the last instant, under a warning 12 pixels wide for a body that hurt over 54. Now it runs where the warning pointed, and the lane is as wide as what hurts.
+- One warning at a time (`AreaSystem.Busy`), so the two bosses of Hardcore never close every way out.
+- All values are in `combat.json` (`boss*`) and the order of the attacks in `bosses.json`, both in Ajustes.
+- The autopilot wins about 89, 76 and 71% of the boss fights it reaches on Normal, Desafio and Hardcore, and won 85, 62 and 61% (270 runs, so give or take 10). It was also taught to leave marked ground.
+
+**68. Graphics fitted at the first opening, sound off the page's thread, and a fuller speed test (2026-12-23).** Asked for by Igor, after a friend's phone (Mali-G57) had broken sound and 40 FPS on "Baixa".
 - The first time the game opens, `FirstFit.cs` runs the test of 61 by itself, before the first questions, and shows what it chose. It can be skipped. An older save is fitted too, once, unless its graphics were changed by hand.
   It is tried twice at most, in case the test itself brings the page down.
 - The goal is no longer 60 for everybody, which made weak phones ugly. Each level of `quality.json` says what it must hold in the full fight (`trialFps`): 30 for Baixa and Média, 45 for Alta, 60 for Ultra and

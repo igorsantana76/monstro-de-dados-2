@@ -46,6 +46,7 @@ public sealed partial class Simulation : IDisposable
     public List<Effect> Effects { get; } = new(256);
     public List<Zone> Zones { get; } = new(64);
     public List<Zone> Strikes { get; } = new(32);
+    public List<Area> Areas { get; } = new(16);
     /// <summary>Message keys for the screen; the renderer empties the list.</summary>
     public List<string> Messages { get; } = [];
 
@@ -283,6 +284,7 @@ public sealed partial class Simulation : IDisposable
         foreach (PlayerState p in Players) if (!p.Downed) { Player = p; WeaponSystem.Run(this); }
         WeaponSystem.RunZones(this);
         ProjectileSystem.Run(this);
+        AreaSystem.Run(this);
         foreach (PlayerState p in Players) if (!p.Downed) { Player = p; UltSystem.Run(this); }
         DamageSystem.Run(this);
         DeathSystem.Run(this);
@@ -346,6 +348,12 @@ public sealed partial class Simulation : IDisposable
         Mix(BitConverter.SingleToUInt32Bits(EventAge));
         Mix((uint)BossChests);
         Mix(BitConverter.SingleToUInt32Bits(ChestWait));
+        foreach (Area area in Areas)
+        {
+            Mix((uint)area.Kind);
+            Mix(BitConverter.SingleToUInt32Bits(area.Yaw));
+            Mix(BitConverter.SingleToUInt32Bits(area.Life));
+        }
         foreach (PlayerState p in Players)
         {
             Mix(BitConverter.SingleToUInt32Bits(p.Position.X));

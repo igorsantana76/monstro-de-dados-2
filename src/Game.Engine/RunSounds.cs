@@ -81,6 +81,14 @@ public sealed partial class GameApp
             for (int i = 0; i < Math.Min(p.Powers.Count, _timers.Count); i++)
                 if (p.Powers[i].Timer > _timers[i] + 0.02f && PowerSound(p.Powers[i].Def.Behavior) is { Length: > 0 } voice) Play(voice);
             if (p.Coin != CoinSide.None && p.CoinTime > _coinWas) Play("flip");
+            foreach (Area area in sim.Areas)
+            {
+                // Heard twice: when the floor is marked and when the blow falls.
+                float whole = area.Struck ? Game.Core.Systems.AreaSystem.ShownSeconds : area.Warning;
+                if (area.Life < whole - _stepTime - 0.001f) continue;
+                Play(area.Struck ? "blast" : "warn", 0, Math.Clamp(1.3f - Vector2.Distance(area.Position, p.Position) / 200, 0.3f, 1));
+                if (area.Struck && !_profile.NoShake) _shake = MathF.Max(_shake, 0.2f);
+            }
             foreach (Effect e in sim.Effects)
             {
                 if (e.Kind is not (EffectKind.Blast or EffectKind.Cleave or EffectKind.Pose or EffectKind.Chop) || e.Life < e.Duration - _stepTime - 0.001f) continue;

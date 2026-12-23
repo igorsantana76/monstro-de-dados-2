@@ -117,6 +117,37 @@ public struct Zone
     public bool Weather;
 }
 
+public enum AreaKind : byte { Cone, Circle, Halo, Lane }
+
+/// <summary>Ground marked by a boss before it strikes. What is drawn is exactly what hurts.</summary>
+public struct Area
+{
+    public AreaKind Kind;
+    public Vector2 Position;
+    /// <summary>Where a cone or a lane points, in the same measure as <see cref="Enemy.Yaw"/>.</summary>
+    public float Yaw;
+    /// <summary>How far it goes; the safe middle of a halo; half of a cone in radians, or half the width of a lane.</summary>
+    public float Reach, Inner, Half;
+    /// <summary>Seconds until the blow, and how long the warning is. Without damage it only shows where the boss will run.</summary>
+    public float Life, Warning, Damage;
+    public bool Struck;
+    public Entity Boss;
+
+    public readonly bool Covers(Vector2 at)
+    {
+        Vector2 to = at - Position;
+        float far = to.Length();
+        var way = new Vector2(MathF.Sin(Yaw), MathF.Cos(Yaw));
+        return Kind switch
+        {
+            AreaKind.Cone => far < Reach && Vector2.Dot(to, way) >= far * MathF.Cos(Half),
+            AreaKind.Halo => far < Reach && far > Inner,
+            AreaKind.Lane => Vector2.Dot(to, way) is >= 0 and var along && along < Reach && MathF.Abs(to.X * way.Y - to.Y * way.X) < Half,
+            _ => far < Reach,
+        };
+    }
+}
+
 public readonly record struct Hit(Entity Target, float Damage, bool Freeze, bool Slow, string Source = "", int Owner = 0);
 
 public enum CardKind : byte { NewPower, PowerUp, Protocol, Heal, Bits, Evolve, Stat, Module, Mine, OpenZip, CallBoss, Leave,
