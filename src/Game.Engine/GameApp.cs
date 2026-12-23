@@ -96,9 +96,16 @@ public sealed partial class GameApp : IDisposable
         _stage.Camera(Vector3.Zero, _view.Width, 38, 0, 20);
         for (int i = 0; i < models.Length; i++)
         {
-            Model3D body = _stage.Models.Get(models[i]);
+            string[] name = models[i].Replace('+', ',').Split(':');
+            Model3D body = _stage.Models.Get(name[0]);
             Matrix4x4 world = Matrix4x4.CreateRotationY(_galleryYaw);
             world.Translation = _stage.OnScreen(new((i % columns + 0.5f) * step, (i / columns + 0.85f) * _gallerySize), 40);
+            // e_skeleton:Arms+Head:Vest+Boots:3 is one without arms and head, in vest and boots of level 3.
+            if (name.Length == 4 && Enum.TryParse(name[1], out Lost lost) && Enum.TryParse(name[2], out Worn worn))
+            {
+                _bones.Draw(_stage, new Frame { Lost = lost, Worn = worn, Level = byte.Parse(name[3]), Size = 2 }, world, Held + i * 0.13f, Look.Plain);
+                continue;
+            }
             Play play = new(body.Clip(_galleryAction, body.Clips.ContainsKey("move") ? "move" : "idle"), Held + i * 0.13f, 1);
             _stage.Add(body, world, [play, new Play(body.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
         }

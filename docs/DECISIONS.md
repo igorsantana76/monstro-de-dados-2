@@ -279,3 +279,12 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - The search looks through every file at once: place, name, description and texts, without accents. Its results are edited right there.
 - A set is only the changes, under a name, kept in the profile, so it goes along with Salvar e carregar. Loading one can be undone.
 - The JSON has the changes and every value (`ContentStore.ExportJson`). Read back, only what differs from the files of the current version becomes a change.
+
+**57. Wandering skeletons (2026-12-23).** Asked for by Igor: the weak enemies of the beginning were too fast. The hellhound (`chaser`, whose id stays, for saves and maps) became a skeleton 40% slower, 32 -> 19.2;
+the bat of the first minute, which was faster still, is 40% slower too, 53 -> 31.8, and stays a bat.
+- The behaviour `skeleton` gives each one a body of its own when it is made (`Skeletons.Roll`, `Frame`): two legs, one (0.6 of the speed) or none (0.35), arms, head, up to four pieces of armour, the level of
+  the armour and one of three sizes. One leg or none is 20% of them. Life grows with every piece worn, with the level and with the size; damage never changes, so the rule of five hits holds.
+- Nobody wears armour in the first 45 s; bronze, iron and gold arrive one after the other. All of it is in `content/skeletons.json`.
+- One model for all (`e_skeleton`), drawn without the bones that are missing (`Model3D.Mask`), and three of armour (`armor_1` to `3`) with the same bones, drawn over it (`Bones.cs`).
+- Being slower, more of them are alive at once, about 85 around the hero instead of 45. A skeleton has fewer triangles than the hound had, and a frame costs 1 to 8% more with a software renderer.
+  Runs won by the autopilot on Normal (90 per monster): 37% on average before and 40% after, which is within the margin of 4.

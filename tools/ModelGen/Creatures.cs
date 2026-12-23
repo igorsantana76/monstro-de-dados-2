@@ -207,17 +207,7 @@ internal static partial class Models
         rig.Bone("root", null, 0, 0, 0);
         switch (id)
         {
-            case "e_chaser": // hellhound: low, black and burning along the back
-            {
-                Part body = rig.Bone("body", "root", 0, 6, 0).Box("fur:night", 6.4f, 6, 11, 0, 0.4f, -0.8f, 0.6f).Box("fur:steel", 7.2f, 6.6f, 5, 0, 1, 2.6f, 0.7f);
-                for (int i = 0; i < 4; i++) body.Spike("glow:fire", 2, 4.4f - i * 0.5f, 0, 3.6f - i * 0.4f, 3 - i * 2.7f, -44);
-                Part head = rig.Bone("head", "body", 0, 3, 5).Box("fur:night", 6.2f, 5.4f, 5.4f, 0, 0.6f, 1, 0.5f).Box("fur:steel", 3.6f, 2.4f, 5, 0, 0, 5, 0.3f).Box("skin:fire", 3, 0.8f, 4, 0, -1.5f, 4.6f).Box("fur:night", 3.2f, 1.2f, 4.6f, 0, -2.4f, 4.4f, 0.2f, rx: 12);
-                head.Eyes("glow:fire", 1.8f, 1.8f, 3.6f, 1.2f, 24);
-                foreach (int side in Sides) head.Spike("fur:night", 2.4f, 4.6f, side * 2.2f, 2.4f, 0, -14, -side * 16, depth: 1.4f).Box("skin:snow", 0.7f, 1.4f, 0.7f, side * 1.2f, -1.4f, 7);
-                Quad(rig, "fur:night", "skin:fire", 2.4f, 3.8f, 5.6f);
-                rig.Bone("tail", "body", 0, 2, -6).Spike("fur:night", 2, 5, 0, 0, 0, -56, taper: 0.8f, round: 0.4f).Spike("glow:fire", 2.6f, 4, 0, 2.6f, -4, -40);
-                return rig.Clip("move", "run");
-            }
+            case "e_skeleton": return Skeleton(s, rig);
             case "e_swarm": // vampire bat
             {
                 Part body = rig.Bone("body", "root", 0, 0, 0).Ball("fur:plum", 6, 0, 0, 0, Picture(s, id, 6, 6, (w, h) => Sheet.AngryFace("fur:plum", w, h, R("rose"), 0, 2))).Box("skin:snow", 0.7f, 1.8f, 0.7f, -1, -2, 2.8f, 0, 1).Box("skin:snow", 0.7f, 1.8f, 0.7f, 1, -2, 2.8f, 0, 1);

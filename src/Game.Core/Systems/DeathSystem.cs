@@ -35,7 +35,7 @@ public static class DeathSystem
             sim.Commands.Destroy(entity);
             sim.Player.Kills++;
             // The body the renderer lets fall apart: From is where, To.X the direction it faced, Value the kind of enemy.
-            sim.Effect(EffectKind.Death, at, new Vector2(e.Yaw, 0), e.Miniboss ? 2 : e.Elite ? 1 : 0, def.Behavior == "boss" ? 1.6f : 0.4f, e.Type);
+            sim.Effect(EffectKind.Death, at, new Vector2(e.Yaw, 0), e.Miniboss ? 2 : e.Elite ? 1 : 0, def.Behavior == "boss" ? 1.6f : 0.4f, e.Type, e.Frame);
             if (e.Arena && --sim.ArenaLeft == 0) sim.ArenaReward = true;
             if (sim.Stats["killCooldown"] > 0)
                 foreach (PowerSlot power in sim.Player.Powers) power.Timer -= sim.Stats["killCooldown"];

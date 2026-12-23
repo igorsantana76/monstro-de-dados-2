@@ -23,6 +23,7 @@ public sealed class Model3D
 {
     public const int MaxBones = 24;
     public required string Name { get; init; }
+    public required string[] Names { get; init; }
     public required int[] Parents { get; init; }
     public required Vector3[] Pivots { get; init; }
     public required MeshBatch?[] Meshes { get; init; }
@@ -30,6 +31,14 @@ public sealed class Model3D
     public int Bones => Parents.Length;
     /// <summary>The highest point at rest, for bars and labels.</summary>
     public float Height { get; init; }
+
+    /// <summary>These bones as bits, for a body drawn without some of them.</summary>
+    public uint Mask(params ReadOnlySpan<string> names)
+    {
+        uint mask = 0;
+        foreach (string name in names) mask |= Array.IndexOf(Names, name) is >= 0 and var i ? 1u << i : throw new KeyNotFoundException($"{Name}: no bone '{name}'");
+        return mask;
+    }
 
     /// <summary>The clip for an action, or the first one that exists among the fallbacks.</summary>
     public BoundClip? Clip(string action, string fallback = "move") =>
@@ -175,7 +184,7 @@ public sealed class ModelLibrary : IDisposable
         }
         return new Model3D
         {
-            Name = name, Parents = [.. data.Parts.Select(p => p.Parent)], Pivots = [.. data.Parts.Select(p => Vec(p.Pivot))], Meshes = meshes, Height = height,
+            Name = name, Names = [.. data.Parts.Select(p => p.Name)], Parents = [.. data.Parts.Select(p => p.Parent)], Pivots = [.. data.Parts.Select(p => Vec(p.Pivot))], Meshes = meshes, Height = height,
             Clips = data.Clips.Where(c => c.Value != "").ToDictionary(c => c.Key, c => Bind(_file.Clips[c.Value], data.Parts)),
         };
     }

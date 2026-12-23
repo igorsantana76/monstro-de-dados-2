@@ -13,8 +13,9 @@ var models = new SortedDictionary<string, Rig>(StringComparer.Ordinal);
 string[] monsters = ["brasito", "voltik", "nevi", "glub", "zunzo", "marombyte"];
 for (int kind = 0; kind < monsters.Length; kind++)
     for (int form = 0; form < 5; form++) models[$"{monsters[kind]}_{form}"] = Models.Monster(sheet, kind, form);
-foreach (string id in new[] { "e_chaser", "e_swarm", "e_exploder", "e_splitter", "e_shooter", "e_popup", "e_tank", "e_bigtank", "e_charger", "e_thief", "e_rage", "e_zombie",
+foreach (string id in new[] { "e_skeleton", "e_swarm", "e_exploder", "e_splitter", "e_shooter", "e_popup", "e_tank", "e_bigtank", "e_charger", "e_thief", "e_rage", "e_zombie",
     "boss", "boss_thorn", "boss_pharaoh", "boss_worm", "boss_zero", "boss_cooler" }) models[id] = Models.Enemy(sheet, id);
+for (int level = 1; level <= 3; level++) models["armor_" + level] = Models.Armor(sheet, level);
 string[] towers = ["upload", "mining", "download", "sync", "pirate", "quarantine"];
 for (int i = 0; i < towers.Length; i++) models["tower_" + towers[i]] = Models.Tower(sheet, i);
 foreach (string id in new[] { "zip", "cache", "copier", "contact", "goal_node", "goal_backup", "goal_guardian", "portal" }) models[id] = Models.Structure(sheet, id);

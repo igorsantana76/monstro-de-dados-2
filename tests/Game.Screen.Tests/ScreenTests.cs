@@ -258,7 +258,7 @@ public sealed class ScreenTests(GameWindow window)
             window.Play(width, height, p =>
             {
                 p.App.AutoStart(0, autopilot: true);
-                p.App.FastForward(40);
+                p.App.FastForward(60);
                 p.App.Probe = new ScreenProbe { FlatOnly = false };
                 p.Frames(8);
                 Assert.Equal(Scene.Play, p.Seen.Scene);
@@ -588,7 +588,7 @@ public sealed class ScreenTests(GameWindow window)
             Fits(p);
         }
         Change("Partida", null);
-        Change("Inimigos", "Cão Infernal");
+        Change("Inimigos", "Esqueleto Andarilho");
         p.Tap("Esta seção ao padrão (1)");
         p.Tap("Toque de novo");
         Fits(p);
@@ -619,15 +619,15 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(Scene.Tune, p.Seen.Scene);
         Fits(p);
 
-        p.Platform.Typed = "CAO infernal";
+        p.Platform.Typed = "ANDARílho";
         p.Tap("Buscar");
         Fits(p);
-        Assert.Contains(p.Seen.Text, t => t.Text == "Inimigos > Cão Infernal");
+        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Inimigos > Esqueleto", StringComparison.Ordinal));
         p.Tap("x2");
         Assert.True(Has("Desfazer"));
         Fits(p);
         p.Platform.Typed = "zzzz";
-        p.Tap("CAO");
+        p.Tap("ANDAR");
         Fits(p);
         p.Tap("X");
         Assert.True(Has("Partida"));

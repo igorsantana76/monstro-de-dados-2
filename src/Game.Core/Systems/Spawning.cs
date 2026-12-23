@@ -34,7 +34,7 @@ public static class Spawning
         sim.Commands.Set(entity, new Pickup { Kind = kind, Value = value });
     }
 
-    public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false)
+    public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false, Frame? body = null)
     {
         EnemyDef def = sim.Content.Enemies[type];
         Balance b = sim.Balance;
@@ -51,10 +51,14 @@ public static class Spawning
         float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * corruption * MathF.Pow(b.FormationDamageGrowth, over) * mapDamage;
         if (elite) { hp *= b.EliteHp; damage *= b.EliteDamage; }
         if (miniboss) { hp *= b.MinibossHp; damage *= b.MinibossDamage; }
+        // Skeletons are not all alike: each gets a body of its own, or keeps the one it has when the files change.
+        Frame frame = def.Behavior == Skeletons.Behavior && !miniboss ? body ?? Skeletons.Roll(sim) : default;
+        SkeletonRules bones = sim.Content.Skeletons;
+        hp *= Skeletons.Hp(bones, frame);
         return new Enemy
         {
-            Type = type, Hp = hp, MaxHp = hp, Damage = damage,
-            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Difficulty.EnemySpeed, Radius = def.Radius * (miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize),
+            Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
+            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Difficulty.EnemySpeed * Skeletons.Speed(bones, frame), Radius = def.Radius * (miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
             Elite = elite, Miniboss = miniboss, State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };
     }

@@ -55,6 +55,34 @@ public sealed record Balance(
     int UnlockMaps,
     int[] UltLevels);
 
+/// <summary>How the wandering skeletons differ from each other.</summary>
+public sealed record SkeletonRules(
+    int TwoLegsWeight,
+    int OneLegWeight,
+    int CrawlerWeight,
+    float OneLegSpeed,
+    float CrawlerSpeed,
+    int TwoArmsWeight,
+    int OneArmWeight,
+    int NoArmsWeight,
+    float HeadlessChance,
+    float ArmorFrom,
+    float ArmorChance,
+    float HelmetChance,
+    float VestChance,
+    float PantsChance,
+    float BootsChance,
+    float HelmetHp,
+    float VestHp,
+    float PantsHp,
+    float BootsHp,
+    float[] LevelFrom,
+    int[] LevelWeights,
+    float[] LevelHp,
+    int[] SizeWeights,
+    float[] SizeScale,
+    float[] SizeHp);
+
 public sealed record Combat(
     float ArmorConstant,
     float ArmorAgainstBoss,

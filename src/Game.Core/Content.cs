@@ -64,6 +64,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(MonsterDef[]))]
 [JsonSerializable(typeof(PowerDef[]))]
 [JsonSerializable(typeof(EnemyDef[]))]
+[JsonSerializable(typeof(SkeletonRules))]
 [JsonSerializable(typeof(ProtocolDef[]))]
 [JsonSerializable(typeof(ModuleDef[]))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
@@ -96,7 +97,7 @@ public sealed class Content
     public static readonly string[] Gifts = ["heal", "coins", "module", "level"];
     public static readonly string[] EventLooks = ["storm", "stars", "judgement", "gods", "debris", "gravity"];
     public static readonly string[] MissionTypes = ["kills", "level", "win", "winMonster", "winMap"];
-    public static readonly string[] EnemyBehaviors = ["chase", "explode", "split", "shoot", "popup", "charger", "thief", "rage", "zombie", "boss"];
+    public static readonly string[] EnemyBehaviors = ["chase", "explode", "split", "shoot", "popup", "charger", "thief", "rage", "zombie", "skeleton", "boss"];
 
     public required Balance Balance { get; init; }
     public required Combat Combat { get; init; }
@@ -109,6 +110,7 @@ public sealed class Content
     public required MonsterDef[] Monsters { get; init; }
     public required PowerDef[] Powers { get; init; }
     public required EnemyDef[] Enemies { get; init; }
+    public required SkeletonRules Skeletons { get; init; }
     public required ProtocolDef[] Protocols { get; init; }
     public required ModuleDef[] Modules { get; init; }
     public required Dictionary<string, string> Strings { get; init; }
@@ -146,7 +148,7 @@ public sealed class Content
     public static readonly string[] Files =
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
-        "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
+        "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
         "npcs.json", "events.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json",
     ];
 
@@ -177,6 +179,7 @@ public sealed class Content
             Monsters = Read("monsters.json", ContentJson.Default.MonsterDefArray),
             Powers = Read("powers.json", ContentJson.Default.PowerDefArray),
             Enemies = Read("enemies.json", ContentJson.Default.EnemyDefArray),
+            Skeletons = Read("skeletons.json", ContentJson.Default.SkeletonRules),
             Protocols = Read("protocols.json", ContentJson.Default.ProtocolDefArray),
             Modules = Read("modules.json", ContentJson.Default.ModuleDefArray),
             Strings = Read("strings.json", ContentJson.Default.DictionaryStringString),
@@ -258,6 +261,16 @@ public sealed class Content
             Check(EnemyBehaviors.Contains(e.Behavior), $"enemies.json {e.Id}: behavior");
             Check(e.Hp > 0 && e.Radius > 0, $"enemies.json {e.Id}: hp/radius");
         }
+        SkeletonRules k = Skeletons;
+        static bool Share(float v) => v is >= 0 and <= 1;
+        static bool Weights(params int[] all) => all.All(w => w >= 0) && all.Sum() > 0;
+        Check(Weights(k.TwoLegsWeight, k.OneLegWeight, k.CrawlerWeight) && Weights(k.TwoArmsWeight, k.OneArmWeight, k.NoArmsWeight), "skeletons.json: leg/arm weights must be 0 or more, and not all 0");
+        Check(k.OneLegSpeed is > 0 and <= 3 && k.CrawlerSpeed is > 0 and <= 3, "skeletons.json: oneLegSpeed/crawlerSpeed must be above 0, up to 3");
+        Check(Share(k.HeadlessChance) && Share(k.ArmorChance) && Share(k.HelmetChance) && Share(k.VestChance) && Share(k.PantsChance) && Share(k.BootsChance), "skeletons.json: chances go from 0 to 1");
+        Check(k.HelmetHp >= 0 && k.VestHp >= 0 && k.PantsHp >= 0 && k.BootsHp >= 0, "skeletons.json: the extra life of a piece cannot be negative");
+        Check(k.LevelFrom.Length == 3 && k.LevelWeights.Length == 3 && k.LevelHp.Length == 3 && Weights(k.LevelWeights) && k.LevelHp.All(v => v >= 0), "skeletons.json: levelFrom, levelWeights and levelHp need 3 entries");
+        Check(k.SizeWeights.Length == 3 && k.SizeScale.Length == 3 && k.SizeHp.Length == 3 && Weights(k.SizeWeights) && k.SizeScale.All(v => v is >= 0.3f and <= 3) && k.SizeHp.All(v => v > 0),
+            "skeletons.json: sizeWeights, sizeScale (0.3 to 3) and sizeHp need 3 entries");
         foreach (ProtocolDef p in Protocols) if (p.Stat != "random") Stat(p.Stat, $"protocols.json {p.Id}");
         foreach (ModuleDef m in Modules)
         {
