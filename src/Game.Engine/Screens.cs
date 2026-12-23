@@ -328,12 +328,13 @@ public sealed partial class GameApp
 
     private void DrawCards(Simulation sim, Decision decision)
     {
-        if (decision != _shownDecision)
+        if (decision != _shownDecision) OpenReveal(sim, decision);
+        if (Revealing)
         {
-            _shownDecision = decision;
-            _decisionOpened = _now;
-            Play(decision.LevelUp ? "level" : "cards");
+            DrawReveal(sim, decision);
+            return;
         }
+        if (decision.Chest) { DrawChest(sim, decision); return; }
         // Tall: stacked. Wide: side by side.
         bool wide = _view.Wide;
         int count = Math.Max(1, decision.Cards.Length), full = Math.Min(_view.Width - 16, wide ? count * 150 : int.MaxValue), left = (_view.Width - full) / 2;

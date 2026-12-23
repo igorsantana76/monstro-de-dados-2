@@ -123,6 +123,23 @@ public enum CardKind : byte { NewPower, PowerUp, Protocol, Heal, Bits, Evolve, S
 public sealed record Card(CardKind Kind, string Title, string Text, int Rarity = -1, string Id = "", float Value = 0);
 
 /// <summary>While one is open the whole run is paused; there is no timeout.</summary>
-public sealed record Decision(string Title, Card[] Cards, Structure? Source = null, bool LevelUp = false);
+/// <param name="Chest">What came out of a chest: any answer takes everything.</param>
+public sealed record Decision(string Title, Card[] Cards, Structure? Source = null, bool LevelUp = false, bool Chest = false)
+{
+    /// <summary>The best rarity among what was drawn by chance, from 0 to 4; -1 when nothing was, as in a shop or a question.</summary>
+    public int Luck(Cards rules)
+    {
+        int best = LevelUp || Chest ? 0 : -1;
+        foreach (Card card in Cards)
+            best = Math.Max(best, card.Kind switch
+            {
+                CardKind.NewPower => rules.NewPowerRarity,
+                CardKind.Evolve => rules.EvolutionRarity,
+                CardKind.PowerUp or CardKind.Protocol or CardKind.Stat or CardKind.Module => card.Rarity,
+                _ => -1,
+            });
+        return best;
+    }
+}
 
 public enum Outcome : byte { Running, Won, Lost }

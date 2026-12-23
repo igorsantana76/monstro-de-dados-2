@@ -224,6 +224,25 @@ internal static partial class Models
                 root.Box("cloth:gold", 14, 8, 10, 0, 4, 0, 0.12f, front: Picture(s, "zip_front", 14, 8, (w, h) => Zipper(w, h))).Box("plate:steel", 14.6f, 1.2f, 10.6f, 0, 1, 0);
                 rig.Bone("lid", "root", 0, 8, -5).Box("skin:gold", 14.6f, 3, 10.6f, 0, 1.4f, 5, 0.25f, 0.92f).Box("skin:gold", 5, 2, 9, -4, 3.4f, 4.4f, 0.1f).Box("plate:steel", 2, 3.6f, 1.6f, 0, 0, 10.6f, 0.3f);
                 return rig.Clip("move", "jiggle");
+            case "p_chest": // left by minibosses
+            case "chest_boss": // left by bosses: bigger, crowned and with horns
+            {
+                bool boss = id == "chest_boss";
+                float k = boss ? 1.3f : 1, w = 17 * k, d = 11 * k, h = 8 * k;
+                string wood = boss ? "plate:plum" : "plate:rose", trim = "skin:gold", glow = boss ? "glow:rose" : "glow:gold";
+                root.Box(wood, w, h, d, 0, h / 2, 0, 0.1f).Box(trim, w + 1, 1.6f * k, d + 1, 0, 0.8f * k, 0, 0.1f).Box(trim, w + 1, 1.4f * k, d + 1, 0, h - 0.7f * k, 0, 0.1f)
+                    .Box(glow, w - 3 * k, 0.8f, d - 3 * k, 0, h + 0.1f, 0);
+                foreach (int side in new[] { -1, 1 })
+                    root.Box(trim, 2.2f * k, h, d + 1.2f, side * w * 0.34f, h / 2, 0, 0.1f);
+                // The lid turns around its back edge.
+                Part lid = rig.Bone("lid", "root", 0, h, -d / 2).Box(wood, w, 4.4f * k, d, 0, 2.4f * k, d / 2, 0.45f, 0.86f).Box(trim, w + 1, 1.4f * k, d + 1, 0, 0.7f * k, d / 2, 0.1f);
+                foreach (int side in new[] { -1, 1 }) lid.Box(trim, 2.2f * k, 5 * k, d + 0.8f, side * w * 0.34f, 2.5f * k, d / 2, 0.45f, 0.86f);
+                lid.Box(trim, 5 * k, 5 * k, 1.6f * k, 0, 0, d + 0.6f * k, 0.3f).Box(glow, 2 * k, 2.4f * k, 2 * k, 0, 0, d + 0.9f * k, 0.6f);
+                if (boss)
+                    foreach (int side in new[] { -1, 1 })
+                        lid.Box("skin:snow", 2.6f, 8, 2.6f, side * (w / 2 + 1.4f), 6, d / 2, 0.2f, 0.1f, rz: -side * 28);
+                return rig.Clip("move", "jiggle").Clip("rattle", "rattle").Clip("open", "unlid");
+            }
             case "cache": // a bin of temporary files
                 root.Box("vent:steel", 8, 8.6f, 8, 0, 4.3f, 0, 0.3f, 1.16f).Box("plate:steel", 10, 1.6f, 10, 0, 9, 0, 0.3f).Box("skin:snow", 5, 5, 0.8f, 1, 11, 0.6f, rz: -14, rx: 8).Box("skin:snow", 4, 4, 0.8f, -2, 10.6f, -1, rz: 18);
                 return rig;

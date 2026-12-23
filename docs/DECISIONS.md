@@ -316,3 +316,13 @@ the bat of the first minute, which was faster still, is 40% slower too, 53 -> 31
 - One model for all (`e_skeleton`), drawn without the bones that are missing (`Model3D.Mask`), and three of armour (`armor_1` to `3`) with the same bones, drawn over it (`Bones.cs`).
 - Being slower, more of them are alive at once, about 85 around the hero instead of 45. A skeleton has fewer triangles than the hound had, and a frame costs 1 to 8% more with a software renderer.
   Runs won by the autopilot on Normal (90 per monster): 37% on average before and 40% after, which is within the margin of 4.
+
+**59. Chests, and a draw before the cards (2026-12-23).** Asked for by Igor: loot chests from minibosses and bosses, and one or two seconds of suspense, in the colour of the best rarity coming,
+on a new level, on a chest and on a tower.
+- A miniboss used to hand its module over at once. Now it leaves a chest (`PickupKind.Chest`), opened by walking up to it, never pulled, never inside a wall, with a column of light and a mark at the
+  edge of the screen. A boss leaves a bigger one: more modules, the first never common, and Bits. Everything inside is taken together (`Decision.Chest`), and in co-op each player gets a chest of their own.
+- The question at the end of a run waits for the boss's chest, for at most `bossChestWait` seconds, so that nobody is asked to leave before opening it.
+- The draw (`Reveal.cs`) is only for the eyes: the cards were already dealt, so no run changes. Reels stop on the very icons of the cards; a chest trembles and opens. The colour climbs from Comum to the
+  best rarity and stays there. 1 s for Comum to 2 s for Lendária, half for Recarregar; a touch ends it. Shops and yes-or-no questions have no draw, because nothing is drawn there.
+- Modules have four rarities and cards five, so Rara was shown as Incomum and Lendária as Épica. `Offers.RarityOf` puts that right.
+- Numbers: `drops.json` (chest*), `graphics.json` (reveal*), `cards.json` (newPowerRarity, evolutionRarity). The Teste panel has a button that drops a chest; on desktop, `--deal boss --deal-at 1.2`.

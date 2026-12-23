@@ -13,7 +13,7 @@ public sealed class Autopilot
     public int Style = 1; // 0 cautious, 1 balanced, 2 greedy
     private readonly FlowField _route = new();
     private Structure? _goal;
-    private Vector2? _shard, _hunt;
+    private Vector2? _shard, _hunt, _chest;
     private PlayerState? _friend;
     private Vector2 _heading, _smooth;
     private int _tick;
@@ -73,12 +73,25 @@ public sealed class Autopilot
             for (int i = 0; i < chunk.Count; i++)
                 if (enemies[i].Guardian) _hunt = positions[i].Value;
         }
+        _chest = null;
+        foreach (ref Chunk chunk in sim.World.Query(in PickupSystem.Pickups))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            Span<Pickup> items = chunk.GetSpan<Pickup>();
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                if (items[i].Kind != PickupKind.Chest) continue;
+                float score = pilot.ChestValue / (100 + Vector2.Distance(me, positions[i].Value));
+                if (score > bestScore) (_chest, bestScore, best) = (positions[i].Value, score, null);
+            }
+        }
         // In co-op, a fallen teammate comes before everything else.
         _friend = null;
         foreach (PlayerState p in sim.Players)
             if (p.Downed && (_friend is null || Vector2.DistanceSquared(me, p.Position) < Vector2.DistanceSquared(me, _friend.Position))) _friend = p;
-        if (_friend is not null) { _hunt = null; best = null; _route.Build(sim.Map, _friend.Position, avoidShock: true); }
-        else if (_hunt is { } prey) { best = null; _route.Build(sim.Map, prey, avoidShock: true); }
+        if (_friend is not null) { _hunt = _chest = null; best = null; _route.Build(sim.Map, _friend.Position, avoidShock: true); }
+        else if (_hunt is { } prey) { best = null; _chest = null; _route.Build(sim.Map, prey, avoidShock: true); }
+        else if (_chest is { } loot) _route.Build(sim.Map, loot, avoidShock: true);
         _goal = best;
         if (best is not null) _route.Build(sim.Map, best.Position, avoidShock: true);
 
@@ -138,6 +151,7 @@ public sealed class Autopilot
             float d = Vector2.Distance(me, guardian);
             want = d > 60 ? _route.Direction(me) : d < 30 ? Vector2.Normalize(me - guardian + new Vector2(0.01f, 0)) : new Vector2(-(guardian - me).Y, (guardian - me).X) / d;
         }
+        else if (_chest is { } chest) want = Vector2.Distance(me, chest) is < 24 and > 0.1f ? Vector2.Normalize(chest - me) : _route.Direction(me);
         else if (_goal is { Used: false } goal && !goal.Declined(sim.Player))
         {
             float d = Vector2.Distance(me, goal.Position);

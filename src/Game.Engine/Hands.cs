@@ -52,8 +52,10 @@ public sealed partial class GameApp
         Controls c = _content.Controls;
         bool roll = input.Roll, ult = input.Ult;
         bool On(Vector2 at, Vector2 button) => Vector2.Distance(at, button) <= pad.ButtonRadius + 4;
-        bool twice = _input.SlideBegan is { } began && _thumb.Touch(_now, c, _ui.Over(began) || On(began, pad.Roll) || On(began, pad.Ult));
-        if (_input.ThumbTap is { } tap && !_ui.Over(tap))
+        // With cards open, or their draw, a touch is for them and never for the hero.
+        bool cards = sim.Decision is not null;
+        bool twice = _input.SlideBegan is { } began && _thumb.Touch(_now, c, cards || _ui.Over(began) || On(began, pad.Roll) || On(began, pad.Ult));
+        if (_input.ThumbTap is { } tap && !cards && !_ui.Over(tap))
         {
             if (On(tap, pad.Roll)) roll = true;
             else if (On(tap, pad.Ult)) ult = true;

@@ -13,6 +13,7 @@ public static class PickupSystem
         Drops drops = sim.Drops;
         bool magnet = false;
         PlayerState? bomber = null;
+        int chest = -1;
         foreach (ref Chunk chunk in sim.World.Query(in Pickups))
         {
             Span<Position> positions = chunk.GetSpan<Position>();
@@ -24,6 +25,14 @@ public static class PickupSystem
                 previous[i].Value = positions[i].Value;
                 sim.UseNearest(positions[i].Value);
                 PlayerState p = sim.Player;
+                if (item.Kind == PickupKind.Chest)
+                {
+                    // It is walked up to, never pulled. One at a time: another waits until the cards of the first are gone.
+                    if (chest >= 0 || sim.AnyDecision || p.Downed || Vector2.Distance(p.Position, positions[i].Value) > drops.ChestReach) continue;
+                    chest = item.Value;
+                    sim.Commands.Destroy(chunk.Entity(i));
+                    continue;
+                }
                 float radius = sim.Balance.PickupRadius * (1 + p.Stats["pickup"]);
                 Vector2 to = p.Position - positions[i].Value;
                 float distance = to.Length();
@@ -55,6 +64,11 @@ public static class PickupSystem
             }
         }
         if (magnet) PullAll(sim);
+        if (chest >= 0)
+        {
+            if (chest > 0) sim.BossChests--;
+            sim.Everyone(each => Offers.OpenChest(each, chest > 0));
+        }
         if (bomber is not null)
         {
             sim.Use(bomber.Index);

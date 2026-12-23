@@ -71,7 +71,7 @@ public sealed partial class GameApp
         foreach ((ProtocolDef p, int n) in sim.Player.Protocols)
             all.Add(("protocol_" + p.Id, $"{n}", $"{p.Name} {level}{n}", PerLevel(p), Ui.Bright));
         foreach (IGrouping<string, ModuleDef> g in sim.Player.Modules.GroupBy(m => m.Id))
-            all.Add(("module_" + g.Key, g.Count() > 1 ? $"x{g.Count()}" : "", g.First().Name, g.First().Text, RarityColors[Math.Min(g.First().Rarity + 1, 4)]));
+            all.Add(("module_" + g.Key, g.Count() > 1 ? $"x{g.Count()}" : "", g.First().Name, g.First().Text, RarityColors[Offers.RarityOf(g.First())]));
         if (all.Count == 0) return;
         int chosen = Math.Max(0, all.FindIndex(a => a.Icon == _pauseIcon));
         foreach (string line in GameFont.Wrap(all[chosen].Name, width).Take(1)) _font.Draw(line, x, y, all[chosen].Border);

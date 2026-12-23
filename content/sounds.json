@@ -312,5 +312,29 @@
     "volume": 0.85, // volume: ult Sentença Final (0 = mudo, 1 = máximo)
     "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
     "gap": 0 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "tick", // estalo de cada giro da antecipação; identificador usado pelo código, não mude
+    "volume": 0.4, // volume: estalo de cada giro da antecipação (0 = mudo, 1 = máximo)
+    "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0.03 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "reveal", // resultado da antecipação; identificador usado pelo código, não mude
+    "volume": 0.6, // volume: resultado da antecipação (0 = mudo, 1 = máximo)
+    "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "jackpot", // resultado Épico ou Lendário da antecipação; identificador usado pelo código, não mude
+    "volume": 0.75, // volume: resultado Épico ou Lendário da antecipação (0 = mudo, 1 = máximo)
+    "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "chest", // baú destrancando; identificador usado pelo código, não mude
+    "volume": 0.6, // volume: baú destrancando (0 = mudo, 1 = máximo)
+    "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0 // segundos mínimos entre dois iguais (0 = sem limite)
   }
 ]

@@ -42,6 +42,9 @@ public static class DeathSystem
             if (sim.Player.UltRank > 0) sim.Player.UltCooldown -= sim.Ult.SecondsPerKill;
             if (def.Behavior == "boss")
             {
+                sim.BossChests++;
+                sim.ChestWait = drops.BossChestWait;
+                Spawning.Chest(sim, at, 1);
                 if (--sim.BossesLeft <= 0) sim.BossDefeated = true;
                 else sim.Messages.Add("bossFell");
                 continue;
@@ -67,7 +70,8 @@ public static class DeathSystem
             if (e.Miniboss)
             {
                 for (int i = 0; i < drops.MinibossBitsPiles; i++) Spawning.Pickup(sim, at + new Vector2(sim.Rng.Range(-18f, 18f), sim.Rng.Range(-18f, 18f)), PickupKind.Bits, drops.MinibossBitsValue);
-                sim.Everyone(Offers.FreeModule);
+                Spawning.Chest(sim, at, 0);
+                sim.Messages.Add("chestMsg");
             }
             if (sim.Stats["freeZip"] > 0 && e.Elite && sim.Rng.NextFloat() < sim.Stats["freeZip"]) Offers.FreeModule(sim);
             float roll = sim.Rng.NextFloat();
