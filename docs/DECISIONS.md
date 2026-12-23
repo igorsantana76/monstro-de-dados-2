@@ -321,6 +321,6 @@ on a new level, on a chest and on a tower.
   edge of the screen. A boss leaves a bigger one: more modules, the first never common, and Bits. Everything inside is taken together (`Decision.Chest`), and in co-op each player gets a chest of their own.
 - The question at the end of a run waits for the boss's chest, for at most `bossChestWait` seconds, so that nobody is asked to leave before opening it.
 - The draw (`Reveal.cs`) is only for the eyes: the cards were already dealt, so no run changes. Reels stop on the very icons of the cards; a chest trembles and opens. The colour climbs from Comum to the
-  best rarity and stays there. 1 s for Comum to 2 s for Lendária, half for Recarregar; a touch ends it. Shops and yes-or-no questions have no draw, because nothing is drawn there.
+  best rarity and stays there. 1 s for Comum to 2 s for Lendária, half for Recarregar; a touch does not skip it, what is left runs `revealSpeed` times faster (Igor's choice). Shops and yes-or-no questions have no draw, because nothing is drawn there.
 - Modules have four rarities and cards five, so Rara was shown as Incomum and Lendária as Épica. `Offers.RarityOf` puts that right.
 - Numbers: `drops.json` (chest*), `graphics.json` (reveal*), `cards.json` (newPowerRarity, evolutionRarity). The Teste panel has a button that drops a chest; on desktop, `--deal boss --deal-at 1.2`.

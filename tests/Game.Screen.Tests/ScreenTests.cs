@@ -138,7 +138,7 @@ public sealed class ScreenTests(GameWindow window)
         Assert.InRange(chosen, 3, 6);
     }, Friend);
 
-    /// <summary>Before the cards comes a draw of one to two seconds, longer the rarer; a touch ends it, and no card is taken by that touch.</summary>
+    /// <summary>Before the cards comes a draw of one to two seconds, longer the rarer; a touch hurries it without skipping its end, and no card is taken by that touch.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
     public void TheDrawComesBeforeTheCards(int width, int height) => window.Play(width, height, p =>
     {
@@ -160,7 +160,8 @@ public sealed class ScreenTests(GameWindow window)
                     Assert.All(p.Seen.Text, t => Assert.InRange(t.At.X, 0, p.View.Width - GameFont.Width(t.Text)));
                     if (touch && frames == 30) p.Tap(middle);
                 }
-                if (touch) Assert.InRange(frames, 30, 32); else Assert.InRange(frames, 58, 122);
+                if (touch) Assert.InRange(frames, 34, 48); // the rest of it, six times faster
+                else Assert.InRange(frames, 58, 122);
                 Assert.Single(heard, s => s is "reveal" or "jackpot");
                 p.Frames(2);
                 Assert.True(p.App.CardsShown, kind);
