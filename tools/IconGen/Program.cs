@@ -14,7 +14,7 @@ Icons.Draw(icons, name => bodies.Portrait(name));
 var pictures = new SortedDictionary<string, Canvas>(StringComparer.Ordinal);
 foreach ((string name, Art art) in icons) pictures[name] = art.Canvas;
 // The same names as the models: monster and form, npc_ and the person, e_ or boss_ and the enemy.
-string[] monsters = ["brasito", "voltik", "nevi", "glub", "zunzo"];
+string[] monsters = ["brasito", "voltik", "nevi", "glub", "zunzo", "marombyte"];
 foreach (string body in bodies.Names)
     if (monsters.Any(m => body.StartsWith(m + "_", StringComparison.Ordinal)) || body is "boss" || body.StartsWith("boss_", StringComparison.Ordinal)) pictures["body_" + body] = bodies.Portrait(body);
     else if (body.StartsWith("npc_", StringComparison.Ordinal)) pictures["body_" + body] = bodies.Portrait(body, 14, bust: body != "npc_musgo");

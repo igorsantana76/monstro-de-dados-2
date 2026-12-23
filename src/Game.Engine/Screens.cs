@@ -93,15 +93,18 @@ public sealed partial class GameApp
         Ui.Box(mid - sign / 2, head, sign, 40, Ui.Panel, Ui.Border);
         _font.Center(_content.Text("title"), mid, head + 8, Ui.Gold);
         _font.Center(_content.Text("subtitle"), mid, head + 22, Ui.Soft);
-        int shown = Math.Min(_monsters.Length, 5);
+        int shown = _monsters.Length;
         for (int i = 0; i < shown; i++)
         {
             float turnOut = i - (shown - 1) / 2f;
             Model3D body = _monsters[i][0];
             // Each one takes a turn at jumping for joy.
             bool turn = (int)(Held / 1.6f) % shown == i;
-            float away = MathF.Abs(turnOut), front = wide ? h - 34 : Math.Max(122, h - 218) - 16, apart = wide ? Math.Min(42, (left - 20) / 5f) : 31;
-            Vector3 place = _stage.OnFloor(new(mid + turnOut * apart, front - 5 * away));
+            float away = MathF.Abs(turnOut), front = wide ? h - 34 : Math.Max(122, h - 218) - 7, apart = MathF.Min(wide ? 42 : 31, (left - 20f) / shown);
+            var spot = new Vector2(mid + turnOut * apart, front - 3 * away);
+            Vector3 place = _stage.OnFloor(spot);
+            // In a low window they would stand far away, behind the trees: they come forward, on the same place of the screen.
+            if (_stage.Depth(place) > ShowDepth) place = _stage.OnScreen(spot, _stage.FocusDepth - ShowDepth);
             float size = 1.8f * _stage.UnitsPerPixel(_stage.Depth(place));
             _stage.Add(body, Matrix4x4.CreateScale(size) * Matrix4x4.CreateRotationY(-turnOut * 0.15f) * Matrix4x4.CreateTranslation(place),
                 [new Play(body.Clip(turn ? "win" : "idle"), Held % 1.6f + (turn ? 0 : i * 0.4f), 1), new Play(body.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
@@ -134,7 +137,7 @@ public sealed partial class GameApp
             // An open frame, so the body behind it shows.
             Raylib.DrawRectangle(x, 22, cell - 2, 36, Ui.Panel with { A = 60 });
             Raylib.DrawRectangleLines(x, 22, cell - 2, 36, i == _monster ? Ui.Gold : Ui.Border);
-            Show(_monsters[i][0], new(x + cell / 2f - 1, 53), 0.95f, i == _monster ? "walk" : "idle", 0.3f, open);
+            Show(_monsters[i][0], new(x + cell / 2f - 1, 53), MathF.Min(0.95f, 23 / _monsters[i][0].Height), i == _monster ? "walk" : "idle", 0.3f, open);
             if (_ui.Hit(x, 22, cell - 2, 36)) { PlayChoice(i); _monster = i; }
         }
         int floor = wide ? _view.Height - 44 : Math.Max(150, _view.Height - 172);

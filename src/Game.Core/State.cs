@@ -8,6 +8,10 @@ public sealed class PowerSlot
     public required PowerDef Def;
     public int Level = 1;
     public float Timer = 0.3f;
+    /// <summary>Axe: spins still to come, whether the full one is past, and the time to the next.</summary>
+    public int Spins;
+    public bool Spun;
+    public float Swing;
 }
 
 /// <summary>One hero of the run: everything that belongs to a single player.</summary>
@@ -46,6 +50,7 @@ public sealed class PlayerState
         (Position, Previous, Facing, RollFrom, RollTo, Slide) = (from.Position, from.Previous, from.Facing, from.RollFrom, from.RollTo, from.Slide);
         (WalkTime, RollTime, RollCooldown, Invulnerable, Turbo) = (from.WalkTime, from.RollTime, from.RollCooldown, from.Invulnerable, from.Turbo);
         (Yaw, PreviousYaw, FacingLeft, Trapped) = (from.Yaw, from.PreviousYaw, from.FacingLeft, from.Trapped);
+        (LeapFrom, LeapTo, LeapTime, LeapSeconds) = (from.LeapFrom, from.LeapTo, from.LeapTime, from.LeapSeconds);
         Stats = from.Stats;
     }
 
@@ -63,10 +68,25 @@ public sealed class PlayerState
     public readonly Dictionary<ProtocolDef, int> Protocols = [];
     public readonly List<ModuleDef> Modules = [];
     public float Shield, ShieldDelay, Overclock, Proxy, Stonks;
+    /// <summary>Pose: seconds until it can block again, how many were struck in this run and seconds since the last one.</summary>
+    public float PoseCooldown, PoseAge = 9;
+    public int Poses;
+    /// <summary>The coin: seconds until the next toss and the side in charge.</summary>
+    public float CoinTime;
+    public CoinSide Coin;
+    /// <summary>Leaps of the axe's special: the one under way, those still owed and those won by killing.</summary>
+    public Vector2 LeapFrom, LeapTo;
+    public float LeapTime, LeapSeconds;
+    public int Leaps, LeapsWon;
+    public Entity LeapPrey;
+    public bool LeapStruck;
 }
 
+/// <summary>None until the first toss.</summary>
+public enum CoinSide : byte { None, Human, Machine }
+
 /// <summary>Short-lived visuals. The simulation records them; only the renderer reads them.</summary>
-public enum EffectKind : byte { Arc, Bolt, Beam, Blast, Number, Crit, Warning, Spark, Death }
+public enum EffectKind : byte { Arc, Bolt, Beam, Blast, Number, Crit, Warning, Spark, Death, Cleave, Pose, Chop }
 
 public struct Effect
 {

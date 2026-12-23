@@ -10,7 +10,7 @@ Directory.CreateDirectory(folder);
 var sheet = new Sheet();
 var models = new SortedDictionary<string, Rig>(StringComparer.Ordinal);
 
-string[] monsters = ["brasito", "voltik", "nevi", "glub", "zunzo"];
+string[] monsters = ["brasito", "voltik", "nevi", "glub", "zunzo", "marombyte"];
 for (int kind = 0; kind < monsters.Length; kind++)
     for (int form = 0; form < 5; form++) models[$"{monsters[kind]}_{form}"] = Models.Monster(sheet, kind, form);
 foreach (string id in new[] { "e_chaser", "e_swarm", "e_exploder", "e_splitter", "e_shooter", "e_popup", "e_tank", "e_bigtank", "e_charger", "e_thief", "e_rage", "e_zombie",
@@ -36,6 +36,7 @@ foreach (string world in Models.Worlds)
 foreach (string id in Models.People) models["npc_" + id] = Models.Person(sheet, id);
 foreach (string kind in new[] { "shock", "sand", "ice", "fan" }) models["tile_" + kind] = Models.Tile(sheet, kind, () => Models.Special(kind));
 models["fan_blades"] = Models.FanBlades(sheet);
+models["coin"] = Models.Coin(sheet);
 sheet.Material("glow:snow"); // plain light for effects
 
 Dictionary<string, Clip> clips = Clips.All();

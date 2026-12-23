@@ -73,5 +73,26 @@
   "mineTrigger": 10, // Minas de Bug: distância que arma a explosão
   "novaPush": 16, // Pulso de Firewall: quanto empurra, em pixels
   "compressBossFactor": 0.15, // Compressão: fração do efeito percentual em chefes e minichefes
-  "enemyTurnSpeed": 9 // velocidade com que os inimigos viram o corpo, em radianos por segundo (só visual)
+  "enemyTurnSpeed": 9, // velocidade com que os inimigos viram o corpo, em radianos por segundo (só visual)
+  "cleaveWindup": 0.18, // Machado Binário: segundos preparando o giro antes de cortar
+  "cleaveSpinSeconds": 0.34, // Machado Binário: segundos entre um giro e o giro extra seguinte
+  "cleaveExtraSpin": 0.5, // Machado Binário: fração do dano nos giros extras
+  "cleaveHandle": 0.55, // Machado Binário: parte do alcance que é cabo e não corta (0.55 = 55%)
+  "cleaveHandleDamage": 0.5, // Machado Binário: fração do dano de quem é atingido pelo cabo
+  "cutMax": 5, // cortes que um inimigo pode acumular
+  "cutTick": 0.5, // segundos entre danos do sangramento
+  "posePerLevel": 0.2, // Pose: segundos a menos de recarga por nível
+  "poseMinSeconds": 12, // Pose: menor recarga possível, em segundos
+  "poseRadius": 55, // Pose: distância em que atordoa, em pixels
+  "poseStun": 1, // Pose: segundos de atordoamento (chefes não são atordoados)
+  "poseDamage": 0.02, // Pose: dano a mais por pose até o fim da partida (0.02 = +2%)
+  "poseDamageMax": 0.4, // Pose: teto do dano a mais somado pelas poses (0.4 = +40%)
+  "coinRegen": 1, // Cara (lado humano): vida a mais por segundo
+  "coinArmor": 0.15, // Cara (lado humano): armadura a mais
+  "coinDamage": 0.25, // Coroa (lado máquina): dano a mais (0.25 = +25%)
+  "coinArea": 0.1, // Coroa (lado máquina): área a mais (0.1 = +10%)
+  "leapRange": 130, // Sentença Final: distância máxima de cada salto, em pixels
+  "leapSplash": 0.5, // Sentença Final: fração do dano em quem está em volta da queda
+  "leapPerCut": 0.2, // Sentença Final: dano a mais por corte aberto no alvo (0.2 = +20%)
+  "leapExtra": 3 // Sentença Final: máximo de saltos extras ganhos por abate em cada uso
 }

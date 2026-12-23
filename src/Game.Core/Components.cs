@@ -18,6 +18,9 @@ public struct Enemy
     public float Hp, MaxHp, Damage, Speed, Radius;
     public float Freeze, Slow, Flash, Timer, OrbitCooldown, Age, PierceCooldown, Poison, PoisonTick, PoisonDamage, PoisonSpread;
     public int Stolen;
+    /// <summary>Open wounds of an axe: how many, for how long, and what each takes per second. Apart from the infection, so both can act.</summary>
+    public int Cuts, CutOwner;
+    public float CutTime, CutTick, CutDamage, Stun;
     /// <summary>Index of the player whose infection this is.</summary>
     public int PoisonOwner;
     public bool Revived, Guardian;

@@ -47,11 +47,23 @@ public static class WeaponSystem
                 }
                 continue;
             }
+            if (slot.Spins > 0 && (slot.Swing -= Simulation.StepSeconds) <= 0)
+            {
+                Spin(sim, slot, damage, def.Range * area);
+                if (slot == p.Powers[0] && slot.Spun) p.AttackAge = c.CleaveWindup; // the body turns again
+                (slot.Spun, slot.Swing) = (true, c.CleaveSpinSeconds);
+                slot.Spins--;
+            }
             if (slot.Timer > 0) continue;
             float cooldown = def.Cooldown / sim.Stats.AttackSpeed;
 
             switch (def.Behavior)
             {
+                case "cleave":
+                    // The swing waits for someone to cut, and for the one before it to end.
+                    if (slot.Spins > 0 || sim.Grid.Nearest(p.Position, def.Range * area, default) < 0) continue;
+                    (slot.Spins, slot.Spun, slot.Swing) = (count, false, c.CleaveWindup);
+                    break;
                 case "arc":
                 {
                     int nearest = sim.Grid.Nearest(p.Position, c.ArcAimRange, default);
@@ -264,6 +276,30 @@ public static class WeaponSystem
             if (slot == p.Powers[0]) p.AttackAge = 0;
             // Processador Duplo: the same attack again almost at once.
             if (sim.Stats["doubleAttack"] > 0 && sim.Rng.NextFloat() < sim.Stats["doubleAttack"]) slot.Timer = c.DoubleAttackDelay;
+        }
+    }
+
+    /// <summary>One turn of the axe: the blade at the rim cuts, the handle inside only hits.</summary>
+    private static void Spin(Simulation sim, PowerSlot slot, float weapon, float reach)
+    {
+        PlayerState p = sim.Player;
+        Combat c = sim.Combat;
+        PowerDef def = slot.Def;
+        float damage = weapon * (slot.Spun ? c.CleaveExtraSpin : 1);
+        sim.Effect(EffectKind.Cleave, p.Position, p.Position, reach, 0.44f);
+        Span<int> found = stackalloc int[96];
+        int hits = sim.Grid.Query(p.Position, reach, found);
+        for (int i = 0; i < hits; i++)
+        {
+            var item = sim.Grid[found[i]];
+            bool blade = Vector2.Distance(item.Position, p.Position) + item.Radius > reach * c.CleaveHandle;
+            Strike(sim, item.Entity, blade ? damage : damage * c.CleaveHandleDamage, def.Id);
+            if (!blade) continue;
+            ref Enemy e = ref sim.World.Get<Enemy>(item.Entity);
+            if (e.Cuts == 0) e.CutTick = c.CutTick;
+            e.Cuts = Math.Min(c.CutMax, e.Cuts + 1);
+            e.CutTime = def.Seconds * (1 + sim.Stats["duration"]);
+            (e.CutDamage, e.CutOwner) = (weapon * def.Speed, p.Index);
         }
     }
 

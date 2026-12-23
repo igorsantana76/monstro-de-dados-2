@@ -82,6 +82,7 @@ uniform float uPixel;     // world units a pixel covers, one unit away from the 
 uniform vec2 uFogRange;
 uniform vec4 uLightAt[6]; // place and reach
 uniform vec4 uLight[6];   // colour, and 1 when it is on
+uniform float uMist;      // how much air lies between here and the horizon
 uniform vec3 uPatch;      // tint of the darker patches of the ground
 uniform vec4 uPath;       // colour of the trails, and their width
 uniform vec4 uAir;        // shadow of the clouds, how far they have drifted, and strength of the lamps
@@ -142,7 +143,7 @@ void main()
     final = mix(final, color * 1.12, lit);
     final = mix(final, vec3(1.0, 0.98, 0.94), vLook.x);
     float far = clamp((length(vWorld.xz - uFocus.xz) - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);
-    if (distant) far = 0.5;
+    if (distant) far = mix(1.0, uMist, clamp(vWorld.y / 70.0, 0.0, 1.0)); // the feet are lost in the mist
     final = mix(final, uFog, far);
     // Alpha is how much it glows. 0.04 marks a plant, inked in its own green, and 0.08 what is seen through, which has no ink.
     gl_FragColor = vec4(final, max(max(lit * (1.0 - far), vLook.x * 0.6), vLook.z < 0.97 ? 0.08 : plant ? 0.04 : 0.0));
@@ -184,6 +185,7 @@ uniform vec3 uSkyTop;
 uniform vec3 uSunWay;
 uniform vec2 uAir;     // 0 day, 1 dusk, 2 space; seconds
 uniform vec4 uMood;    // tint of the moment, and flash
+uniform vec4 uLand;    // where the hero is, how far the floor is drawn from there (0 for all of it), and the size of the map
 float hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p)
 {
@@ -245,7 +247,14 @@ vec3 space(vec3 way)
 vec3 sky(vec2 at)
 {
     vec3 way = normalize(uAhead + uRight * (at.x * 2.0 - 1.0) + uUp * (at.y * 2.0 - 1.0));
-    if (uAir.x > 1.5) return space(way);
+    if (uLand.z > 0.0 && way.y < 0.0)
+    {
+        // Floor too far to be drawn is still there, lost in the fog: its edge stays where the map ends, whoever walks.
+        vec2 spot = uEye.xz - way.xz / way.y * uEye.y;
+        if (min(spot.x, spot.y) > 0.0 && max(spot.x, spot.y) < uLand.w && length(spot - uLand.xy) > uLand.z) return uFog;
+    }
+    // Seen from above, space slides a little, far below the floor.
+    if (uAir.x > 1.5) return space(normalize(way + vec3(uEye.x, 0.0, uEye.z) * 0.0005 * max(-way.y - 0.5, 0.0)));
     float high = max(way.y, 0.0);
     vec3 color = mix(uFog, uSkyTop, pow(min(high * 1.4, 1.0), 0.75));
     if (uAir.x < 0.5)

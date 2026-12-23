@@ -40,7 +40,7 @@ The site is `index.html`, `main.js`, `net.js`, `relay.js`, `content/` and `frame
 
 ## Visual rules
 
-Cel shading (decision 48): low-poly 3D bodies in flat colours, one lit tone and one shaded tone with a hard edge, and ink around them.
+Cel shading (decision 50): low-poly 3D bodies in flat colours, one lit tone and one shaded tone with a hard edge, and ink around them.
 
 - 1 world unit = 1 virtual pixel. The simulation is flat: its (x, y) is the world's (x, z), and y points up.
 - The scene is drawn at a low resolution (`content/quality.json`, `SceneScale`) of the window, upscaled with filtering and its edges softened on the way to the screen (`smooth`).

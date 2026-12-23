@@ -5,7 +5,8 @@ namespace Game.Core;
 
 public sealed record Branch(string Name, string Text, string Stat, float Value, string Stat2, float Value2);
 public sealed record MonsterDef(string Id, string Name, string Text, string Power, float MaxHp, string PassiveStat,
-    float PassivePerLevel, float SpeedToDamage, Dictionary<string, float> BaseStats, Branch[] Branches, string Unlock);
+    float PassivePerLevel, float SpeedToDamage, Dictionary<string, float> BaseStats, Branch[] Branches, string Unlock,
+    float PoseSeconds = 0, float CoinSeconds = 0);
 public sealed record UploadDef(string Stat, float Value);
 public sealed record PowerDef(string Id, string Name, string Text, string Behavior, float Damage, float DamagePerLevel,
     float Cooldown, float Range, int Count, int CountEvery, float Seconds, float Speed);
@@ -39,7 +40,7 @@ public sealed record SoundDef(string Id, float Volume, float Pitch, float Gap)
     public static readonly string[] Used =
     [
         .. OfPanel, "cards", "level", "hurt", "roll", "heal", "evolve", "gem", "coin", "power", "fire", "zap", "shot", "beam", "throw", "wave", "dark", "drop",
-        "kill", "blast", "bossfell", "warn", "boss", "gift", "ultready", "thunder", "pillar", "crash", "win", "lose", "music_menu",
+        "kill", "blast", "bossfell", "warn", "boss", "gift", "ultready", "thunder", "pillar", "crash", "cleave", "pose", "flip", "chop", "win", "lose", "music_menu",
     ];
     public bool IsMusic => Id.StartsWith("music_", StringComparison.Ordinal);
 }
@@ -87,9 +88,9 @@ internal sealed partial class ContentJson : JsonSerializerContext;
 public sealed class Content
 {
     public static readonly string[] Behaviors =
-        ["arc", "chain", "orbit", "homing", "zone", "beam", "boomerang", "saw", "nova", "trail", "rain", "vortex", "mines", "virus", "drone", "compress"];
+        ["arc", "chain", "orbit", "homing", "zone", "beam", "boomerang", "saw", "nova", "trail", "rain", "vortex", "mines", "virus", "drone", "compress", "cleave"];
     public static readonly string[] BossAttacks = ["ring", "charge", "strikes", "summon", "spiral", "cross"];
-    public static readonly string[] UltKinds = ["meteor", "storm", "blizzard", "singularity", "swarm"];
+    public static readonly string[] UltKinds = ["meteor", "storm", "blizzard", "singularity", "swarm", "guillotine"];
     public static readonly string[] Objectives = ["charge", "collect", "hunt"];
     public static readonly string[] Gifts = ["heal", "coins", "module", "level"];
     public static readonly string[] EventLooks = ["storm", "stars", "judgement", "gods", "debris", "gravity"];
@@ -241,6 +242,7 @@ public sealed class Content
         {
             Check(Powers.Any(p => p.Id == m.Power), $"monsters.json {m.Id}: power");
             Check(m.Branches.Length == 4, $"monsters.json {m.Id}: branches must have 4 entries");
+            Check(m.PoseSeconds >= 0 && m.CoinSeconds >= 0, $"monsters.json {m.Id}: poseSeconds/coinSeconds");
             Stat(m.PassiveStat, $"monsters.json {m.Id}");
             foreach (Branch b in m.Branches) { Stat(b.Stat, $"monsters.json {m.Id}"); Stat(b.Stat2, $"monsters.json {m.Id}"); }
         }

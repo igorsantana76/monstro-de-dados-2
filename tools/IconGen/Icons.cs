@@ -101,6 +101,10 @@ internal static class Icons
         New_("power_compress").Part(Steel, Box(12, 3.4f, 10, 2.4f, 0.8f), 2).Part(Steel, Box(12, 20.6f, 10, 2.4f, 0.8f), 2).Part(Gold, Box(12, 12, 6.4f, 3.4f, 0.6f), 2.4f).Flat(Gold[1], Box(12, 12, 0.6f, 3))
             .Part(Red, Join(Poly(1.4f, 8, 5, 8, 3.2f, 11), Poly(19, 8, 22.6f, 8, 20.8f, 11), Poly(1.4f, 16, 5, 16, 3.2f, 13), Poly(19, 16, 22.6f, 16, 20.8f, 13)), 2);
 
+        New_("power_axe").Glow(Red, Arc(12, 12, 10.6f, 0.8f, 100, 250), 2).Part(Wood, Line(4, 21.4f, 15.4f, 6, 1.3f), 2)
+            .Part(Steel, Poly(11, 2.4f, 16.6f, 0.8f, 22.6f, 5.4f, 23, 12.4f, 18.8f, 16, 17.8f, 11.4f, 14, 9.4f, 10.4f, 8), 3).Flat(Red[4], Path(0.8f, 17, 1.6f, 22, 5.8f, 22.2f, 12, 19, 15))
+            .Part(Gold, Ball(14.2f, 7.4f, 1.8f), 1.6f).Flat(Red[3], Join(Ball(5, 6, 1.2f), Ball(8, 9.6f, 0.9f)));
+
         // Protocols (protocols.json).
         New_("protocol_potency").Sword(Red);
         New_("protocol_precision").Target(12, 12, 11, Teal);
@@ -194,6 +198,12 @@ internal static class Icons
         New_("ult_glub").Part(Teal, Star(12, 12, 11.6f, 6.4f, 8, -80), 3).Part(Blue, Ball(12, 12, 6.8f), 3).Glow(Ice, Arc(12, 12, 4.8f, 0.8f, 180, 320), 1).Flat(Ink, Ball(12, 12, 3.2f)).Dots(White, 11, 11);
         New_("ult_zunzo").Part(Bone, Mirror(Join(Oval(4.6f, 7, 4, 2), Oval(5.4f, 10.4f, 3.6f, 1.9f), Oval(6.6f, 13.4f, 2.8f, 1.7f))), 2).Part(Gold, Arc(12, 3.4f, 3.2f, 0.8f), 1).Part(Steel, Box(12, 12, 4.4f, 4.4f, 2), 3).Part(Teal, Ball(12, 12, 2.2f), 2)
             .Part(Steel, Mirror(Ball(5, 19, 2.6f)), 2).Flat(Teal[4], Mirror(Ball(5, 19, 1.1f))).Part(Steel, Ball(12, 20.4f, 2.4f), 2).Flat(Teal[4], Ball(12, 20.4f, 1));
+        New_("ult_marombyte").Glow(Red, Poly(9.4f, 0, 14.6f, 0, 13.6f, 17, 10.4f, 17), 3).Part(Wood, Box(12, 7, 1.2f, 7), 1.6f)
+            .Part(Steel, Poly(10, 8, 14, 8, 21, 11, 22, 17.4f, 16.6f, 18.4f, 12, 20.6f, 7.4f, 18.4f, 2, 17.4f, 3, 11), 3).Flat(Red[4], Path(0.8f, 2.6f, 17, 7.4f, 18, 12, 20, 16.6f, 18, 21.4f, 17))
+            .Part(Fire, Join(Poly(3, 23, 5, 19.6f, 7, 23), Poly(17, 23, 19, 19.6f, 21, 23)), 2);
+        // The two faces of the coin.
+        New_("coin_human").Part(Gold, Ball(12, 12, 10), 2).Flat(Gold[4], Ball(12, 12, 7.4f)).Part(Green, Heart(12, 12.6f, 5.6f), 3);
+        New_("coin_machine").Part(Gold, Ball(12, 12, 10), 2).Flat(Gold[1], Ball(12, 12, 7.4f)).Part(Red, Star(12, 12, 6.2f, 4.2f, 8), 2).Flat(Ink, Ball(12, 12, 2)).Flat(Ink, Join(Line(5, 5, 10, 11, 0.6f), Line(8, 4, 19, 17, 0.6f)));
         New_("roll").Part(Teal, Arc(12, 12, 8, 1.7f, -30, 250), 2).Part(Teal, Poly(13.8f, 9.4f, 22.6f, 9.8f, 19.4f, 1.6f), 2).Part(Ice, Ball(11.6f, 12.4f, 3.4f), 3);
 
         // What the people of each map offer (npcs.json): the person's id and the place of the offer in the list.
@@ -255,7 +265,7 @@ internal static class Icons
         New_("mission_win1").Trophy(Bronze);
         New_("mission_win2").Trophy(Steel).Flat(Red[3], Star(12, 7.4f, 3.4f, 1.6f, 5));
         New_("mission_win3").Trophy(Gold).Skull(Bone, Red[3], 12, 6.6f, 0.42f);
-        foreach (string id in new[] { "brasito", "voltik", "nevi" }) New_("mission_win_" + id).Portrait(bodies, id + "_0").Trophy(Gold, 18.6f, 18, 0.52f);
+        foreach (string id in new[] { "brasito", "voltik", "nevi", "marombyte" }) New_("mission_win_" + id).Portrait(bodies, id + "_0").Trophy(Gold, 18.6f, 18, 0.52f);
         New_("mission_map2").Over(icons["map_deserto"].Canvas).Trophy(Gold, 18.6f, 18, 0.52f);
         New_("mission_map3").Over(icons["map_nucleo"].Canvas).Trophy(Gold, 18.6f, 18, 0.52f);
 

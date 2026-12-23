@@ -221,7 +221,22 @@ is modelled: the head is a third smaller (a fifth for Zunzo, who is a person), l
 the place the camera should reach, and `Glide` takes it there with a critically damped spring, about 0.1 s behind (`chaseMouseDelay`; 0 turns it off). It starts and stops
 softly, never overshoots and feels the same at any frame rate. A finger on a phone still moves the view at once.
 
-**48. Cel shading (2026-12-23).** Asked for by Igor from a plan with previews; it replaces the pixel-art look of the 3D scene. The panel and the icons stay in pixel art.
+**48. The horizon stands still (2026-12-23).** Igor saw the mountains and the marker turn and walk along with the camera: they stood 230 units from the hero.
+Now they stand at fixed places a thousand units from the middle of the map, so turning or walking hardly moves them against the sky. The camera behind the hero
+sees that far; the floor still ends in the fog, and the sky shader paints the rest of the map's floor in the fog's colour, so that no edge follows the hero.
+`--place 512,440` and `--pitch 8` on the desktop show it.
+
+**49. Marombyte (2026-12-23).** Planned with Igor and approved by them: a sixth monster, a shirtless brute who is half man and half machine. He is modelled apart
+(`tools/ModelGen/Marombyte.cs`), so `Grow` does not touch him, and stands at the end of the lists, so saves keep their last monster and missions.
+- Machado Binário, the behaviour `cleave`: a turn of the axe whose rim cuts and whose handle only hits. Up to five cuts bleed; they are apart from the infection of the Vírus, so
+  both act on one enemy. The swing waits for someone in reach. Like any weapon it is in everybody's cards.
+- Pose and coin belong to the monster (`poseSeconds` and `coinSeconds` in `monsters.json`, 0 for the others). The pose blocks one hit, so he falls to six hits at level 1 and not five;
+  the first toss comes after 12 s, so that the armour of the human side does not change that.
+- Sentença Final, the kind `guillotine`: the leap is part of `PlayerSystem.Walk`, like the roll, so a guest in co-op sees it at once. It lands beside the prey, never in a wall.
+- With the numbers of the plan the autopilot won 87, 57 and 60%. He was weakened (reach 46 -> 42, damage 16 -> 10 and 4 -> 3 per level, 1.5 -> 1.7 s, special 200 -> 150, pose 15 -> 20 s
+  and stun 1.5 -> 1 s, human side 2 -> 1 of life and 0.25 -> 0.15 of armour) to 52, 35 and 19% (75 runs per level, all maps); Nevi, the strongest until then, has 49, 16 and 9%.
+
+**50. Cel shading (2026-12-23).** Asked for by Igor from a plan with previews; it replaces the pixel-art look of the 3D scene. The panel and the icons stay in pixel art.
 - One lit tone and one shaded tone with a hard edge; the shade leans to a colour of each map. Shadows of the map are blended from four texels and cut again.
 - Ink comes from the depth: thick where a body ends, thin where it folds. Plants are inked in their own green and see-through things not at all, told apart by the alpha
   of the scene. Baixa and Média look for lines in two directions (`outline` 1), the others in four (2).

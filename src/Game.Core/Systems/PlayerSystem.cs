@@ -11,6 +11,14 @@ public static class PlayerSystem
         const float dt = Simulation.StepSeconds;
         p.AttackAge += dt;
         p.UltAge += dt;
+        p.PoseAge += dt;
+        p.PoseCooldown = MathF.Max(0, p.PoseCooldown - dt);
+        if (p.Monster.CoinSeconds > 0 && (p.CoinTime -= dt) <= 0)
+        {
+            p.CoinTime += p.Monster.CoinSeconds;
+            p.Coin = sim.Rng.NextFloat() < 0.5f ? CoinSide.Human : CoinSide.Machine;
+            sim.RecomputeStats();
+        }
         p.Flash = MathF.Max(0, p.Flash - dt);
         p.Hp = MathF.Min(sim.MaxHp, p.Hp + (balance.BaseRegen + sim.Stats["regen"]) * dt);
         p.Overclock = MathF.Max(0, p.Overclock - dt);
@@ -41,13 +49,13 @@ public static class PlayerSystem
         p.Turbo = MathF.Max(0, p.Turbo - dt);
         Vector2 move = input.Move;
         if (move.LengthSquared() > 1) move = Vector2.Normalize(move);
-        if (move != Vector2.Zero) p.Facing = Vector2.Normalize(move);
+        if (move != Vector2.Zero && p.LeapTime <= 0) p.Facing = Vector2.Normalize(move);
         if (move.X != 0) p.FacingLeft = move.X < 0;
         p.Yaw = Angles.Turn(p.Yaw, MathF.Atan2(p.Facing.X, p.Facing.Y), balance.PlayerTurnSpeed * dt);
         p.WalkTime = move == Vector2.Zero ? 0 : p.WalkTime + dt * move.Length();
 
         WorldConfig world = sim.World_;
-        if (input.Roll && p.RollCooldown <= 0 && p.RollTime <= 0)
+        if (input.Roll && p.LeapTime <= 0 && p.RollCooldown <= 0 && p.RollTime <= 0)
         {
             p.RollTime = balance.RollSeconds;
             p.RollCooldown = balance.RollCooldown;
@@ -60,7 +68,15 @@ public static class PlayerSystem
         Tile under = sim.Map[tx, ty];
         Vector2 velocity = move * balance.PlayerSpeed * p.Stats.MoveSpeed * (p.Turbo > 0 ? sim.Drops.TurboSpeed : 1) * (sim.Event?.PlayerSpeed ?? 1);
         if (under == Tile.Sand) velocity *= world.SandSpeed;
-        if (p.RollTime > 0)
+        if (p.LeapTime > 0)
+        {
+            // In the air: the place to land was checked at the start.
+            p.LeapTime = MathF.Max(0, p.LeapTime - dt);
+            float done = 1 - p.LeapTime / p.LeapSeconds;
+            p.Position = Vector2.Lerp(p.LeapFrom, p.LeapTo, done * done * (3 - 2 * done));
+            p.Slide = Vector2.Zero;
+        }
+        else if (p.RollTime > 0)
         {
             // A roll ignores walls on the way: where it ends was checked when it started.
             p.RollTime -= dt;

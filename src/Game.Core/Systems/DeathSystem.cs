@@ -28,6 +28,7 @@ public static class DeathSystem
                 e.State = EnemySystem.Down;
                 e.Timer = sim.Combat.ZombieReviveSeconds;
                 e.Poison = 0;
+                e.Cuts = 0;
                 continue;
             }
             e.State = -1; // counted once even if hit twice in a step
