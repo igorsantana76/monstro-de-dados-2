@@ -268,3 +268,11 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
   It costs only on that screen; without glow in the graphics options there is no blur.
 - The name is a shape and not a coloured picture: `tools/SpriteGen/Logo.cs` cuts and bevels letters of our own (`logo.png` holds which way each point leans), and a shader lights it as metal in the
   colours of the map. It falls into place once and gleams every few seconds. The horns on the M and the loose bits of the 2 are the monster and the data.
+
+**54. Ajustes out of the players' way, with a search and sets (2026-12-23).** All asked for by Igor.
+- Opções > Outros holds Debug and "Ajustes de jogabilidade para desenvolvedores"; the button in the main menu is gone. In a run, Ajustes is still behind Teste, which only Debug shows.
+- Debug starts off, on desktop too, and opening Ajustes no longer turns it on. Because it did, saves have "on" that nobody chose: the option has a new name in the save (`testTools`) and
+  starts off once for everyone. The FPS counter was already off by default, and a corner chosen by the player stays.
+- The search looks through every file at once: place, name, description and texts, without accents. Its results are edited right there.
+- A set is only the changes, under a name, kept in the profile, so it goes along with Salvar e carregar. Loading one can be undone.
+- The JSON has the changes and every value (`ContentStore.ExportJson`). Read back, only what differs from the files of the current version becomes a change.

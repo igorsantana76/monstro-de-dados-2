@@ -31,7 +31,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Frames();
         Assert.Equal(Wide.Contains((width, height)), p.View.Wide);
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -197,7 +197,7 @@ public sealed class ScreenTests(GameWindow window)
                     foreach ((Rectangle button, string label) in p.Seen.Touch) Assert.False(Raylib.CheckCollisionRecs(area, button), $"corner {corner}: over \"{label}\"");
                     GamepadLayout pad = p.Seen.Gamepad!.Value;
                     Assert.False(Raylib.CheckCollisionCircleRec(pad.Roll, pad.ButtonRadius, area) || Raylib.CheckCollisionCircleRec(pad.Ult, pad.ButtonRadius, area), $"corner {corner}: over a control");
-                }, $$"""{"version":1,"fpsCorner":{{corner}},"fpsSize":2,"fpsOpacity":50,"debug":{{debug}}}""");
+                }, $$"""{"version":1,"fpsCorner":{{corner}},"fpsSize":2,"fpsOpacity":50,"testTools":{{debug}}}""");
     }
 
     [Theory, MemberData(nameof(OneOfEach))]
@@ -581,6 +581,71 @@ public sealed class ScreenTests(GameWindow window)
         p.Tap("Toque de novo");
         Fits(p);
         Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Tudo ao", StringComparison.Ordinal));
+    });
+
+    /// <summary>Ajustes is only in Opções > Outros; its search edits what it finds, and sets of changes come and go.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void AjustesHasASearchAndSets(int width, int height) => window.Play(width, height, p =>
+    {
+        bool Has(string label) => p.Seen.Touch.Any(t => t.Label.StartsWith(label, StringComparison.Ordinal));
+        p.Frames(2);
+        Assert.False(Has("Ajustes"));
+        p.Tap("Opções");
+        Assert.False(Has("Debug"));
+        p.Tap("Outros");
+        Fits(p);
+        Assert.True(Has("Debug: desligado"));
+        Rectangle tune = p.Seen.Touch.Single(t => t.Label == "").Area; // its name is drawn in two lines, apart from the button
+        p.Tap(new Vector2(tune.X + tune.Width / 2, tune.Y + tune.Height / 2));
+        Assert.Equal(Scene.Tune, p.Seen.Scene);
+        Fits(p);
+
+        p.Platform.Typed = "CAO infernal";
+        p.Tap("Buscar");
+        Fits(p);
+        Assert.Contains(p.Seen.Text, t => t.Text == "Inimigos > Cão Infernal");
+        p.Tap("x2");
+        Assert.True(Has("Desfazer"));
+        Fits(p);
+        p.Platform.Typed = "zzzz";
+        p.Tap("CAO");
+        Fits(p);
+        p.Tap("X");
+        Assert.True(Has("Partida"));
+
+        p.Tap("Conjuntos");
+        Fits(p);
+        p.Platform.Typed = "Um nome comprido demais";
+        p.Tap("Guardar");
+        Fits(p);
+        p.Tap("Padrão do jogo");
+        Fits(p);
+        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Em uso:", StringComparison.Ordinal));
+        p.Tap("Copiar JSON");
+        string plain = p.Platform.Text;
+        p.Tap("Um nome");
+        p.Tap("Copiar JSON");
+        Assert.NotEqual(plain, p.Platform.Text);
+        p.Tap("Desfazer");
+        p.Tap("Abrir JSON"); // the changes again, from the file
+        p.Tap("Só mudanças");
+        Assert.Contains("enemies.json", p.Platform.Text);
+        p.Platform.Typed = "{}";
+        p.Tap("Colar JSON");
+        Fits(p);
+        for (int i = 0; i < 12; i++) { p.Platform.Typed = $"Conjunto {i}"; p.Tap("Guardar"); }
+        Fits(p);
+        while (Has("Um nome") == false) p.Tap(">>");
+        int before = p.Seen.Touch.Count(t => t.Label == "X");
+        p.Tap("X");
+        Assert.True(Has("Apagar?"));
+        Fits(p);
+        p.Tap("X");
+        Assert.False(Has("Um nome"));
+        Assert.True(before > 0);
+        p.Tap("Voltar");
+        p.Tap("Voltar");
+        Assert.Equal(Scene.Others, p.Seen.Scene);
     });
 
     /// <summary>The bar under the hero stands still while the hero walks, the camera turns and the screen shakes, in both views.</summary>

@@ -11,8 +11,6 @@ public class Platform
     /// <summary>Where in-game changes are kept when the files cannot be written.</summary>
     public ISaveStore? Changes { get; init; }
 
-    public bool DebugByDefault { get; init; }
-
     /// <summary>A touch screen.</summary>
     public bool Touch { get; set; }
 

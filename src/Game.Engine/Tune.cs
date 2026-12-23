@@ -45,6 +45,7 @@ public sealed partial class GameApp
         if (!InCoop) _sim?.Reload(content);
         _shownDecision = null;
         _settings = null;
+        _found = null;
         _monster = Math.Min(_monster, content.Monsters.Length - 1);
     }
 
@@ -52,10 +53,10 @@ public sealed partial class GameApp
         ? Core.Content.Files.Max(f => File.GetLastWriteTimeUtc(Path.Combine(directory, f)))
         : default;
 
-    /// <summary>In debug mode, a saved file shows up in the running game within half a second.</summary>
+    /// <summary>On a PC in development, a saved file shows up in the running game within half a second.</summary>
     private void WatchFiles()
     {
-        if (!_debug || _platform.ContentDirectory is null || _now < _nextCheck) return;
+        if (_platform.ContentDirectory is null || _now < _nextCheck) return;
         _nextCheck = _now + 0.5;
         try
         {
@@ -101,10 +102,8 @@ public sealed partial class GameApp
         _tuneFile = _tuneGroup = null;
         _page = 0;
         _settings = null;
-        if (_debug) return;
-        _debug = true;
-        _profile.Debug = true;
-        Persist();
+        _query = "";
+        _typing = false;
     }
 
     private static string FileName(string file) => file[..^".json".Length];
@@ -115,10 +114,7 @@ public sealed partial class GameApp
     {
         Backdrop();
         int w = _view.Width, h = _view.Height;
-        Ui.Box(2, 2, w - 4, 22, Ui.Panel, Ui.Gold);
-        string title = _tuneFile is null ? _content.Text("tune") : _content.Text("file_" + FileName(_tuneFile));
-        if (_tuneGroup is not null) title = GroupName(_tuneGroup);
-        _font.Center(title, w / 2, 8, Ui.Gold);
+        DrawTuneTop();
         int top = 28;
         if (_tuneError.Length > 0)
         {
@@ -130,15 +126,25 @@ public sealed partial class GameApp
         }
         int bottom = h - 30;
         // On a PC in development the values are written into the files, and there git brings them back.
-        if (_platform.ContentDirectory is null)
+        if (_platform.ContentDirectory is null && !Searching)
         {
-            DrawReset(top);
-            top += 21;
+            // The sets of changes are beside the button of the defaults, or below it on a phone.
+            bool list = _tuneFile is null, side = list && _view.Wide;
+            DrawReset(top, side ? w / 2 - 6 : w - 8);
+            if (list && _ui.Button(side ? w / 2 + 2 : 4, side ? top : top + 18, side ? w / 2 - 6 : w - 8, 16, _content.Text("sets"), Ui.Bright)) { OpenSets(); return; }
+            top += list && !side ? 36 : 19;
         }
 
-        if (_tuneFile is null) DrawFileList(top, bottom);
+        if (Searching && _query != "" && Found().Count == 0)
+        {
+            var lines = GameFont.Wrap(_content.Text("searchNone"), w - 16);
+            Plate(4, top, w - 8, lines.Count * 10 + 8);
+            for (int i = 0; i < lines.Count; i++) _font.Draw(lines[i], 8, top + 4 + i * 10, Ui.Soft);
+        }
+        else if (Searching) DrawValues(Found(), top, bottom);
+        else if (_tuneFile is null) DrawFileList(top, bottom);
         else if (_tuneGroup is null && Entries().Any(s => s.Group != "")) DrawGroupList(top, bottom);
-        else DrawValues(top, bottom);
+        else DrawValues(_found ??= OpenRows(), top, bottom);
 
         if (_scene != Scene.Tune) return;
         if (_ui.Button(4, h - 26, 52, 22, _content.Text("back")))
@@ -146,11 +152,13 @@ public sealed partial class GameApp
             _page = 0;
             _tuneError = "";
             _resetAsked = -9;
-            if (_tuneGroup is not null) _tuneGroup = null;
+            _found = null;
+            if (Searching) Search("");
+            else if (_tuneGroup is not null) _tuneGroup = null;
             else if (_tuneFile is not null) { _tuneFile = null; _settings = null; }
             else _scene = _tuneBack;
         }
-        bool inRun = _sim is { Outcome: Outcome.Running } && _tuneBack != Scene.Title;
+        bool inRun = _sim is { Outcome: Outcome.Running } && _tuneBack == Scene.Tools;
         if (_ui.Button(w - 74, h - 26, 70, 22, _content.Text(inRun ? "resume" : "play"), Ui.Gold))
         {
             Play(inRun ? "back" : "start");
@@ -160,23 +168,18 @@ public sealed partial class GameApp
     }
 
     /// <summary>Everything back to the defaults, or only the section that is open. It asks once more, because there is no way back.</summary>
-    private void DrawReset(int y)
+    private void DrawReset(int y, int width)
     {
-        int w = _view.Width, changes = _tuneFile is null ? _files.ChangeCount : _files.ChangesIn(_tuneFile, _tuneGroup);
+        int changes = _tuneFile is null ? _files.ChangeCount : _files.ChangesIn(_tuneFile, _tuneGroup);
         if (changes == 0)
         {
-            _font.Center(_content.Text("allDefault"), w / 2, y + 5, Ui.Soft);
+            Plate(4, y, width, 16);
+            _font.Center(_content.Text("allDefault"), 4 + width / 2, y + 4, Ui.Soft);
             return;
-        }
-        int width = w - 8;
-        if (_tuneFile is null && _platform.HasText)
-        {
-            width = w - 68;
-            if (_ui.Button(w - 60, y, 56, 18, _content.Text("export"))) _platform.Show(_content.Text("exportHint"), _files.Export());
         }
         bool sure = _now - _resetAsked < 4;
         string label = _content.Text(sure ? "resetSure" : _tuneFile is null ? "resetAll" : "resetSection");
-        if (!_ui.Button(4, y, width, 18, sure ? label : $"{label} ({changes})", sure ? Color.Red : Ui.Gold)) return;
+        if (!_ui.Button(4, y, width, 16, sure ? label : $"{label} ({changes})", sure ? Color.Red : Ui.Gold)) return;
         if (!sure) { _resetAsked = _now; return; }
         _resetAsked = -9;
         Play("back");
@@ -190,9 +193,10 @@ public sealed partial class GameApp
         _platform.Changes?.Save(_files.Export());
     }
 
-    private string GroupName(string group)
+    private string GroupName(string group) => GroupName(Entries(), group);
+
+    private string GroupName(List<Setting> all, string group)
     {
-        List<Setting> all = Entries();
         Setting? name = all.FirstOrDefault(s => s.Path == group + ".name");
         if (name is not null) return Settings.Unquote(name.Value);
         // Attack patterns and ults are addressed by someone else's id.
@@ -240,6 +244,7 @@ public sealed partial class GameApp
                 _resetAsked = -9;
                 _tuneFile = file;
                 _settings = null;
+                _found = null;
                 _page = 0;
             }
             i++;
@@ -264,30 +269,32 @@ public sealed partial class GameApp
                 Play("tap");
                 _resetAsked = -9;
                 _tuneGroup = group;
+                _found = null;
                 _page = 0;
                 return;
             }
         }
     }
 
-    private sealed record Row(Setting Setting, List<string> Comment, List<string> Text, string[]? Choices, int Height);
+    /// <param name="Where">The file and entry it is in, shown among the results of a search.</param>
+    private sealed record Row(string File, string Where, Setting Setting, List<string> Comment, List<string> Text, string[]? Choices, int Height);
 
-    private string[]? Choices(Setting s)
+    private string[]? Choices(string file, Setting s)
     {
         string key = s.Key[(s.Key.LastIndexOf('.') + 1)..];
         IEnumerable<string>? values = key switch
         {
-            "stat" when _tuneFile == "protocols.json" => [.. Stats.All.ToArray(), "random"],
+            "stat" when file == "protocols.json" => [.. Stats.All.ToArray(), "random"],
             "stat" or "passiveStat" => Stats.All.ToArray(),
             "stat2" => [.. new[] { "" }, .. Stats.All.ToArray()],
-            "behavior" when _tuneFile == "powers.json" => Core.Content.Behaviors,
+            "behavior" when file == "powers.json" => Core.Content.Behaviors,
             "behavior" => Core.Content.EnemyBehaviors,
             "power" => _content.Powers.Select(p => p.Id),
             "type" => Core.Content.MissionTypes,
-            "miniboss" or "summon" or "boss1" or "boss2" when _tuneFile != "difficulties.json" => _content.Enemies.Select(e => e.Id),
+            "miniboss" or "summon" or "boss1" or "boss2" when file != "difficulties.json" => _content.Enemies.Select(e => e.Id),
             _ when s.Key.StartsWith("enemies.", StringComparison.Ordinal) => _content.Enemies.Select(e => e.Id),
             _ when s.Key.StartsWith("attacks.", StringComparison.Ordinal) => Core.Content.BossAttacks,
-            "objective" when _tuneFile == "maps.json" => Core.Content.Objectives,
+            "objective" when file == "maps.json" => Core.Content.Objectives,
             "kind" => Core.Content.UltKinds,
             "unlock" => _content.Missions.Select(m => m.Id).Prepend(""),
             _ => null,
@@ -295,25 +302,31 @@ public sealed partial class GameApp
         return values?.Select(v => v == "" && key == "stat2" ? "null" : Settings.Quote(v)).ToArray();
     }
 
-    private Row Layout(Setting s)
+    private Row Layout(string file, string where, Setting s)
     {
         int width = ColumnWidth - 8;
-        string[]? choices = Choices(s);
+        string[]? choices = Choices(file, s);
         var comment = GameFont.Wrap(s.Comment.Replace('—', '-'), width);
         // A free text is shown whole above its edit button.
         var text = s.Kind == SettingKind.Text && choices is null ? GameFont.Wrap(Settings.Unquote(s.Value), width) : [];
-        return new Row(s, comment, text, choices, 17 + comment.Count * 10 + text.Count * 10 + 24);
+        return new Row(file, where, s, comment, text, choices, (where == "" ? 17 : 28) + comment.Count * 10 + text.Count * 10 + 24);
     }
 
-    private void DrawValues(int top, int bottom)
+    private static bool Editable(string file, Setting s) => s.Key is not ("id" or "sprite") && !(file == "upload.json" && s.Key == "stat");
+
+    /// <summary>The values of the open file, or of the open entry of its list.</summary>
+    private List<Row> OpenRows()
     {
-        var rows = Entries()
-            .Where(s => (_tuneGroup is null || s.Group == _tuneGroup) && s.Key is not ("id" or "sprite") && !(_tuneFile == "upload.json" && s.Key == "stat"))
-            .Select(Layout).ToList();
+        _rowWidth = ColumnWidth;
+        return [.. Entries().Where(s => (_tuneGroup is null || s.Group == _tuneGroup) && Editable(_tuneFile!, s)).Select(s => Layout(_tuneFile!, "", s))];
+    }
+
+    private void DrawValues(List<Row> rows, int top, int bottom)
+    {
         foreach ((Row row, int left, int y) in Paged(rows, r => r.Height, top, bottom))
         {
             Setting s = row.Setting;
-            string file = _tuneFile!;
+            string file = row.File;
             bool changed = _files.Changed(file, s.Path);
             int w = ColumnWidth, right = left + w;
             Ui.Box(left, y, w, row.Height, Ui.Panel, changed ? Ui.Gold : Ui.Border);
@@ -326,6 +339,7 @@ public sealed partial class GameApp
                 return;
             }
             int line = y + 15;
+            if (row.Where != "") { _font.Draw(GameFont.Clip(row.Where, w - 8), left + 4, line + 1, Ui.Gold); line += 11; }
             foreach (string t in row.Comment) { _font.Draw(t, left + 4, line, Ui.Soft); line += 10; }
             foreach (string t in row.Text) { _font.Draw(t, left + 4, line, Color.White); line += 10; }
             int at = line + 2;

@@ -271,7 +271,6 @@ public sealed partial class GameApp
         if (Option($"{_content.Text("stick")}: {_content.Text(_profile.FixedStick ? "stickFixed" : "stickFree")}")) { _profile.FixedStick = !_profile.FixedStick; Persist(); }
         if (Option(_content.Text(_profile.StickRight ? "sideRight" : "sideLeft"))) { _profile.StickRight = !_profile.StickRight; Persist(); }
         if (Option($"{_content.Text("view")}: {_content.Text(ChaseView ? "viewChase" : "viewTop")}")) { Play("tap"); SwitchView(); }
-        if (Option($"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; PlaySwitch(_debug); Persist(); }
         if (Option(_content.Text("graphics"), Ui.Bright)) { OpenGraphics(); return; }
         string full = !_platform.HasFullscreen ? _content.Text("missing") : State(_platform.Fullscreen);
         if (Option($"{_content.Text("fullscreen")}: {full}") && _platform.HasFullscreen)
@@ -281,6 +280,7 @@ public sealed partial class GameApp
             Persist();
         }
         if (Option(_content.Text("save"), Ui.Bright)) { Play("tap"); OpenSave(); return; }
+        if (Option(_content.Text("others"), Ui.Bright)) { Play("tap"); _scene = Scene.Others; return; }
         if (Option(_content.Text(_confirmReset ? "resetConfirm" : "reset"), _confirmReset ? Color.Red : null))
         {
             if (!_confirmReset) _confirmReset = true;
@@ -294,6 +294,39 @@ public sealed partial class GameApp
             }
         }
         BackButton();
+    }
+
+    /// <summary>What only someone working on the game needs, out of the way of everyone else.</summary>
+    private void DrawOthers()
+    {
+        Header("others");
+        int w = Math.Min(_view.Width - 24, 300), x = (_view.Width - w) / 2, y = 48;
+        void Help(string id)
+        {
+            var lines = GameFont.Wrap(_content.Text(id), w - 8);
+            Plate(x, y - 2, w, lines.Count * 10 + 4);
+            foreach (string line in lines) { _font.Draw(line, x + 4, y, Ui.Soft); y += 10; }
+            y += 10;
+        }
+        if (_ui.Button(x, y, w, 22, $"{_content.Text("debug")}: {_content.Text(_debug ? "on" : "off")}"))
+        {
+            _debug = _profile.TestTools = !_debug;
+            PlaySwitch(_debug);
+            Persist();
+        }
+        y += 26;
+        Help("debugHelp");
+        // Its name takes two lines on a phone.
+        var name = GameFont.Wrap(_content.Text("tuneLong"), w - 8);
+        int height = name.Count * 11 + 13;
+        bool open = _ui.Button(x, y, w, height, "", Ui.Bright);
+        for (int i = 0; i < name.Count; i++) _font.Center(name[i], x + w / 2, y + 7 + i * 11, Ui.Bright);
+        y += height + 4;
+        Help("tuneHelp");
+        if (open) { Play("tap"); OpenTune(Scene.Others); return; }
+        if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return;
+        Play("back");
+        _scene = Scene.Options;
     }
 
     private void DrawCards(Simulation sim, Decision decision)

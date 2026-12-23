@@ -35,8 +35,8 @@ The site is `index.html`, `main.js`, `net.js`, `relay.js`, `content/` and `frame
 - Every gameplay number lives in `content/*.json`, never in code, with a comment on its own line saying what it does
   (a test enforces it).
 - The in-game Ajustes screen lists whatever the files contain; a new value needs no screen code.
-- Debug mode: desktop writes to and watches `content/`; the web build fetches `content/` next to the page and keeps
-  in-game changes in `localStorage`.
+- Ajustes is hidden in Opções > Outros (decision 54), with a search, named sets of changes and JSON in and out. Debug (the Teste button) and the FPS counter start off.
+- Desktop writes to and watches `content/`; the web build fetches `content/` next to the page and keeps in-game changes in `localStorage`.
 
 ## Visual rules
 

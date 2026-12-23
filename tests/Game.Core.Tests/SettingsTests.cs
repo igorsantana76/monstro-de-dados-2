@@ -101,4 +101,41 @@ public sealed class SettingsTests
         Assert.Throws<InvalidDataException>(() => store.Reset("graphics.json", "chasePitchMin"));
         Assert.Equal(2, store.ChangeCount);
     }
+
+    /// <summary>The JSON goes out and comes back the same, whole or with only the changes, and an edited value becomes a change.</summary>
+    [Fact]
+    public void AjustesTravelAsJson()
+    {
+        ContentStore New() => new(Read);
+        ContentStore store = New();
+        Assert.Equal("", New().ReadJson(store.ExportJson(true)));
+        string text = store.Text("monsters.json"), path = Settings.Parse(text).First(s => s.Key == "maxHp").Path;
+        store.Set("monsters.json", path, "77");
+        store.Set("strings.json", "play", Settings.Quote("Jogar \"já\""));
+        foreach (bool everything in (bool[])[true, false])
+        {
+            string? changes = New().ReadJson(store.ExportJson(everything));
+            Assert.NotNull(changes);
+            Assert.Equal(2, ContentStore.CountIn(changes));
+            ContentStore other = New();
+            Assert.NotNull(other.TryImport(changes));
+            Assert.Equal(store.Text("monsters.json"), other.Text("monsters.json"));
+            Assert.Equal("Jogar \"já\"", other.Load().Text("play"));
+        }
+        Assert.True(ContentStore.Same("a\nb", "b\na"));
+        Assert.Contains("\t78", New().ReadJson(store.ExportJson(true).Replace("\"maxHp\": 77", "\"maxHp\": 78")));
+        foreach (string bad in (string[])["", "[]", "{}", "{\"game\":\"monstro-de-dados-2-ajustes\"}", "{\"game\":1}", "{\"game\":\"monstro-de-dados-2-ajustes\",\"changes\":{\"balance.json\":3}}"])
+            Assert.Null(New().ReadJson(bad));
+    }
+
+    [Fact]
+    public void SetsOfChangesStayInTheSave()
+    {
+        var profile = new Profile();
+        profile.TuneSets.Add(new TuneSet("Difícil", "a.json\tb\t1"));
+        Assert.Equal(profile.TuneSets, Profile.Parse(profile.Serialize()).TuneSets);
+        Assert.Empty(Profile.Parse("""{"version":1,"tuneSets":[null,{"name":"x"}]}""").TuneSets);
+        // "On" from a save of before was not a choice.
+        Assert.False(Profile.Parse("""{"version":1,"debug":true}""").TestTools);
+    }
 }
