@@ -157,6 +157,34 @@
   "jsonChangesHint": "Copie e cole na conversa com o Claude para gravar nos arquivos.", // texto "jsonChangesHint"
   "jsonPasteHint": "Cole aqui o JSON inteiro.", // texto "jsonPasteHint"
   "jsonBad": "Esse JSON não é de ajustes deste jogo. Nada mudou.", // texto "jsonBad"
+  "fallPhrase1": "CORRUPTED DATA", // cena da morte: frase grande 1, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase2": "GPU FAILED", // cena da morte: frase grande 2, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase3": "CPU FAILURE", // cena da morte: frase grande 3, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase4": "RAID 5: DISK FAILED", // cena da morte: frase grande 4, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase5": "FATAL MEMORY ERROR", // cena da morte: frase grande 5, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase6": "SEGMENTATION FAULT", // cena da morte: frase grande 6, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase7": "BLUE SCREEN OF DEATH", // cena da morte: frase grande 7, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase8": "KERNEL PANIC", // cena da morte: frase grande 8, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase9": "NO BACKUP FOUND", // cena da morte: frase grande 9, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase10": "SYSTEM32 DELETED", // cena da morte: frase grande 10, em inglês e com até 4 palavras; uma é sorteada
+  "fallJoke1": "Rapadura é doce, mas não é mole não.", // cena da morte: piada 1 do canto; uma é sorteada
+  "fallJoke2": "Vaso ruim não quebra. Você quebrou, parabéns!", // cena da morte: piada 2 do canto; uma é sorteada
+  "fallJoke3": "Devagar se vai ao longe. Você foi pro além.", // cena da morte: piada 3 do canto; uma é sorteada
+  "fallJoke4": "Foi sem querer querendo?", // cena da morte: piada 4 do canto; uma é sorteada
+  "fallJoke5": "E lá vamos nós... de novo!", // cena da morte: piada 5 do canto; uma é sorteada
+  "fallJoke6": "Esticou as canelas. Alongou antes?", // cena da morte: piada 6 do canto; uma é sorteada
+  "fallJoke7": "Abotoou o paletó. Ficou elegante!", // cena da morte: piada 7 do canto; uma é sorteada
+  "fallJoke8": "Foi comer capim pela raiz. Faltou tempero?", // cena da morte: piada 8 do canto; uma é sorteada
+  "fallJoke9": "Caixão não tem gaveta: gaste os seus chips!", // cena da morte: piada 9 do canto; uma é sorteada
+  "fallJoke10": "Descanse em paz. Cinco minutinhos e volta.", // cena da morte: piada 10 do canto; uma é sorteada
+  "fallJoke11": "Água mole em pedra dura... a pedra ganhou.", // cena da morte: piada 11 do canto; uma é sorteada
+  "fallJoke12": "Vestiu o pijama de madeira. Boa noite!", // cena da morte: piada 12 do canto; uma é sorteada
+  "fallJoke13": "Ninguém tem paciência com você, nem o chefe.", // cena da morte: piada 13 do canto; uma é sorteada
+  "fallJoke14": "Para morrer, basta estar jogando.", // cena da morte: piada 14 do canto; uma é sorteada
+  "fallJoke15": "Foi de base. E sem backup.", // cena da morte: piada 15 do canto; uma é sorteada
+  "fallJoke16": "Camarão que dorme a onda leva. Acorda!", // cena da morte: piada 16 do canto; uma é sorteada
+  "fallJoke17": "Bateu as botas. Tente bater nos monstros.", // cena da morte: piada 17 do canto; uma é sorteada
+  "fallJoke18": "Quem ri por último não foi você.", // cena da morte: piada 18 do canto; uma é sorteada
   "writesFiles": "Cada mudança é gravada nos arquivos da pasta content/.", // texto "writesFiles"
   "file_balance": "Partida", // texto "file_balance"
   "file_combat": "Combate", // texto "file_combat"

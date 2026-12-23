@@ -22,7 +22,7 @@ npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serv
 ```
 
 Screenshot from desktop: `dotnet run --project src/Game.Desktop -- --size 360x800 --frames 120 --screenshot out.png`
-More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run played by the autopilot, 300 s in), `--open Shop` (a menu), `--at Npc` (next to a structure), `--event storm` (an event of the map), `--bosses 2` (the bosses and 2 minibosses), `--die 2.5` (the scene of the defeat, 2.5 s in),
+More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run played by the autopilot, 300 s in), `--open Shop` (a menu), `--at Npc` (next to a structure), `--event storm` (an event of the map), `--bosses 2` (the bosses and 2 minibosses), `--die 2.5` (the scene of the defeat, 2.5 s in), `--film 20 --screenshot folder/` (every frame, for a preview),
 `--show e_tank,boss_zero --action attack --yaw 0.5` (models side by side).
 
 GitHub Pages must always be up to date: each push to main publishes it (`.github/workflows/pages.yml`). Check that the run finished well.

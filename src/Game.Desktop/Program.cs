@@ -40,6 +40,9 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
     if (args.Contains("--chase")) app.LookFromBehind(float.Parse(Option("--chase", "0"), CultureInfo.InvariantCulture), float.Parse(Option("--pitch", "20"), CultureInfo.InvariantCulture));
     if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
     app.StartAudio();
+    // --film 12 --frames 80 --screenshot out/ saves each frame of a film with this many per second; --die-at 20 brings the last scene in after that many.
+    double film = double.Parse(Option("--film", "0"), CultureInfo.InvariantCulture);
+    int dieAt = int.Parse(Option("--die-at", "0"), CultureInfo.InvariantCulture), skip = int.Parse(Option("--skip", "0"), CultureInfo.InvariantCulture);
     bool focused = true;
     for (int frame = 1; !Raylib.WindowShouldClose(); frame++)
     {
@@ -48,9 +51,11 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
             focused = !focused;
             app.ClearInput();
         }
-        app.Frame(Raylib.GetTime());
+        app.Frame(film > 0 ? frame / film : Raylib.GetTime());
+        if (film > 0 && frame > skip) SaveScreenshot(Path.Combine(startDirectory, $"{screenshot}{frame - skip - 1:000}.png"));
+        if (film > 0 && frame == dieAt) app.Kill();
         if (frame != frames) continue;
-        if (screenshot != "") SaveScreenshot(Path.Combine(startDirectory, screenshot));
+        if (screenshot != "" && film == 0) SaveScreenshot(Path.Combine(startDirectory, screenshot));
         break;
     }
 }
