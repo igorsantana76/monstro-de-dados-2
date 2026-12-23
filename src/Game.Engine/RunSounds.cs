@@ -15,6 +15,7 @@ public sealed partial class GameApp
     private (int Kills, int Level, int Xp, int Bits, int Stage, float Hp, float Roll, float Ult) _was;
     private readonly List<float> _timers = [];
     private int _gems;
+    private float _coinWas;
     private double _gemAt;
 
     private bool _tapHeard;
@@ -75,12 +76,18 @@ public sealed partial class GameApp
             if (p.UltCooldown > _was.Ult + 1) Play("ult_" + sim.Ult.Kind);
             for (int i = 0; i < Math.Min(p.Powers.Count, _timers.Count); i++)
                 if (p.Powers[i].Timer > _timers[i] + 0.02f && PowerSound(p.Powers[i].Def.Behavior) is { Length: > 0 } voice) Play(voice);
+            if (p.Coin != CoinSide.None && p.CoinTime > _coinWas) Play("flip");
             foreach (Effect e in sim.Effects)
             {
-                if (e.Kind != EffectKind.Blast || e.Life < e.Duration - _stepTime - 0.001f) continue;
+                if (e.Kind is not (EffectKind.Blast or EffectKind.Cleave or EffectKind.Pose or EffectKind.Chop) || e.Life < e.Duration - _stepTime - 0.001f) continue;
                 float far = Vector2.Distance(e.From, p.Position);
-                if (far < 6 && e.Size < sim.Drops.BombRadius) continue; // the hero's own wave, which has its voice
+                if (e.Kind == EffectKind.Blast && far < 6 && e.Size < sim.Drops.BombRadius) continue; // the hero's own wave, which has its voice
                 float strength = Math.Clamp(1.2f - far / 160, 0.15f, 1);
+                if (e.Kind != EffectKind.Blast)
+                {
+                    Play(e.Kind switch { EffectKind.Cleave => "cleave", EffectKind.Pose => "pose", _ => "chop" }, 0, strength);
+                    continue;
+                }
                 // A strike of the sky sounds like the sky of its map.
                 bool sky = sim.Event is { } happening && MathF.Abs(e.Size - happening.Radius) < 0.01f;
                 Play(sky ? sim.Event!.Look switch { "storm" => "thunder", "judgement" => "pillar", "debris" => "crash", _ => "heal" } : "blast", 0, strength);
@@ -88,6 +95,7 @@ public sealed partial class GameApp
         }
         _heard = sim;
         _was = (kills, p.Level, p.Xp, p.Bits, p.Stage, p.Hp, p.RollTime, p.UltCooldown);
+        _coinWas = p.CoinTime;
         _timers.Clear();
         foreach (PowerSlot slot in p.Powers) _timers.Add(slot.Timer);
     }

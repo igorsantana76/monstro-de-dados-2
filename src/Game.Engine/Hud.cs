@@ -49,6 +49,14 @@ public sealed partial class GameApp
         Button(pad.Ult, "ult_" + sim.Ult.Id, label, UltSystem.Ready(sim), locked ? 1 : p.UltCooldown / sim.Ult.Cooldown, Ui.Gold);
         for (int i = 0; i < p.UltRank; i++) Pixel(pad.Ult + new Vector2((i - (p.UltRank - 1) / 2f) * 6, -21), Ui.Gold, 3);
 
+        if (p.Monster.CoinSeconds > 0)
+        {
+            // The coin, beside the special: the side in charge and the time to the next toss.
+            Vector2 at = pad.Ult + new Vector2(-32, 0);
+            Icon(p.Coin == CoinSide.Machine ? "coin_machine" : "coin_human", (int)at.X - IconSize / 2, (int)at.Y - IconSize / 2, p.Coin == CoinSide.None ? Dim : Color.White);
+            Bar((int)at.X - 9, (int)at.Y + 14, 18, p.CoinTime / p.Monster.CoinSeconds, p.Coin == CoinSide.None ? Ui.Soft : p.Coin == CoinSide.Human ? Life : Hot);
+        }
+
         void Button(Vector2 at, string icon, string text, bool ready, float waiting, Color color)
         {
             DrawCentered(_button, ready && (int)(_now * 3) % 2 == 0 ? 1 : 0, at);

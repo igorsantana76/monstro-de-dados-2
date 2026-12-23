@@ -115,6 +115,7 @@ public sealed partial class Simulation : IDisposable
             foreach ((string stat, float value) in p.Rules.Bonus) p.Bonus.Add(stat, value);
             RecomputeStats();
             p.Hp = MaxHp;
+            p.CoinTime = p.Monster.CoinSeconds;
         }
         Use(Local);
     }
@@ -231,6 +232,9 @@ public sealed partial class Simulation : IDisposable
             s.Add(b.Stat, b.Value);
             s.Add(b.Stat2, b.Value2);
         }
+        s.Add("damage", MathF.Min(Combat.PoseDamageMax, Player.Poses * Combat.PoseDamage));
+        if (Player.Coin == CoinSide.Human) { s.Add("regen", Combat.CoinRegen); s.Add("armor", Combat.CoinArmor); }
+        if (Player.Coin == CoinSide.Machine) { s.Add("damage", Combat.CoinDamage); s.Add("area", Combat.CoinArea); }
         // Voltik's extra speed turns into damage.
         if (Monster.SpeedToDamage > 0) s.Add("damage", s["moveSpeed"] * Monster.SpeedToDamage);
         Player.Stats = s;
@@ -339,6 +343,9 @@ public sealed partial class Simulation : IDisposable
             Mix(BitConverter.SingleToUInt32Bits(p.Position.Y));
             Mix(BitConverter.SingleToUInt32Bits(p.Hp));
             Mix((uint)(p.Bits * 31 + p.Xp));
+            Mix((uint)(p.Poses * 31 + (int)p.Coin * 7 + p.Leaps));
+            Mix(BitConverter.SingleToUInt32Bits(p.PoseCooldown));
+            Mix(BitConverter.SingleToUInt32Bits(p.LeapTime));
         }
         foreach (ref Chunk chunk in World.Query(in GridSystem.Enemies))
         {
@@ -348,6 +355,8 @@ public sealed partial class Simulation : IDisposable
             {
                 Mix(BitConverter.SingleToUInt32Bits(positions[i].Value.X));
                 Mix(BitConverter.SingleToUInt32Bits(enemies[i].Hp));
+                Mix((uint)enemies[i].Cuts);
+                Mix(BitConverter.SingleToUInt32Bits(enemies[i].Stun));
             }
         }
         return hash;
@@ -373,7 +382,7 @@ public sealed partial class Simulation : IDisposable
             Player.Downed = true;
             Player.Rescue = 0;
             Player.Trapped = false;
-            Player.RollTime = Player.UltTime = 0;
+            Player.RollTime = Player.UltTime = Player.LeapTime = 0;
             Messages.Add("fell");
             if (Players.Any(p => !p.Downed)) return;
         }

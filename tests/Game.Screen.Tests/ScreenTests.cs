@@ -53,6 +53,16 @@ public sealed class ScreenTests(GameWindow window)
         Fits(p);
     }, Friend);
 
+    /// <summary>Marombyte has a coin beside the special.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void TheCoinFits(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.AutoStart(5, autopilot: false);
+        p.Frames(3);
+        Fits(p);
+        ControlsAreFree(p);
+    });
+
     [Theory, MemberData(nameof(Sizes))]
     public void TheRoomFits(int width, int height) => window.Play(width, height, p =>
     {

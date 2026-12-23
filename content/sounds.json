@@ -282,5 +282,35 @@
     "volume": 0.75, // volume: derrota (0 = mudo, 1 = máximo)
     "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
     "gap": 0 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "cleave", // giro do machado; identificador usado pelo código, não mude
+    "volume": 0.28, // volume: giro do machado (0 = mudo, 1 = máximo)
+    "pitch": 1.5, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0.12 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "pose", // pose que bloqueia o golpe; identificador usado pelo código, não mude
+    "volume": 0.8, // volume: pose que bloqueia o golpe (0 = mudo, 1 = máximo)
+    "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0.3 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "flip", // moeda girando; identificador usado pelo código, não mude
+    "volume": 0.5, // volume: moeda girando (0 = mudo, 1 = máximo)
+    "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0.3 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "chop", // machadada da Sentença Final; identificador usado pelo código, não mude
+    "volume": 0.8, // volume: machadada da Sentença Final (0 = mudo, 1 = máximo)
+    "pitch": 1, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0.1 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "ult_guillotine", // ult Sentença Final; identificador usado pelo código, não mude
+    "volume": 0.85, // volume: ult Sentença Final (0 = mudo, 1 = máximo)
+    "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0 // segundos mínimos entre dois iguais (0 = sem limite)
   }
 ]

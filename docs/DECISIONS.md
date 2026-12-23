@@ -225,3 +225,13 @@ softly, never overshoots and feels the same at any frame rate. A finger on a pho
 Now they stand at fixed places a thousand units from the middle of the map, so turning or walking hardly moves them against the sky. The camera behind the hero
 sees that far; the floor still ends in the fog, and the sky shader paints the rest of the map's floor in the fog's colour, so that no edge follows the hero.
 `--place 512,440` and `--pitch 8` on the desktop show it.
+
+**49. Marombyte (2026-12-23).** Planned with Igor and approved by them: a sixth monster, a shirtless brute who is half man and half machine. He is modelled apart
+(`tools/ModelGen/Marombyte.cs`), so `Grow` does not touch him, and stands at the end of the lists, so saves keep their last monster and missions.
+- Machado Binário, the behaviour `cleave`: a turn of the axe whose rim cuts and whose handle only hits. Up to five cuts bleed; they are apart from the infection of the Vírus, so
+  both act on one enemy. The swing waits for someone in reach. Like any weapon it is in everybody's cards.
+- Pose and coin belong to the monster (`poseSeconds` and `coinSeconds` in `monsters.json`, 0 for the others). The pose blocks one hit, so he falls to six hits at level 1 and not five;
+  the first toss comes after 12 s, so that the armour of the human side does not change that.
+- Sentença Final, the kind `guillotine`: the leap is part of `PlayerSystem.Walk`, like the roll, so a guest in co-op sees it at once. It lands beside the prey, never in a wall.
+- With the numbers of the plan the autopilot won 87, 57 and 60%. He was weakened (reach 46 -> 42, damage 16 -> 10 and 4 -> 3 per level, 1.5 -> 1.7 s, special 200 -> 150, pose 15 -> 20 s
+  and stun 1.5 -> 1 s, human side 2 -> 1 of life and 0.25 -> 0.15 of armour) to 52, 35 and 19% (75 runs per level, all maps); Nevi, the strongest until then, has 49, 16 and 9%.

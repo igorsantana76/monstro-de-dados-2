@@ -17,15 +17,16 @@ public sealed partial class GameApp
     private static readonly Color Glitch = new(200, 100, 240, 255);
     private static readonly Color Toxic = new(128, 220, 104, 255);
     private static readonly Color Ash = new(90, 90, 110, 255);
-    // Life, fire, thunder, ice, leaf and rose: the light each monster carries.
-    private static readonly Color[] Auras = [new(255, 140, 60, 255), new(255, 220, 90, 255), new(130, 200, 255, 255), new(130, 230, 110, 255), new(255, 120, 160, 255)];
+    private static readonly Color Blood = new(232, 40, 44, 255), Hot = new(255, 110, 70, 255), Life = new(120, 230, 120, 255);
+    // Fire, thunder, ice, leaf, rose and ember: the light each monster carries.
+    private static readonly Color[] Auras = [new(255, 140, 60, 255), new(255, 220, 90, 255), new(130, 200, 255, 255), new(130, 230, 110, 255), new(255, 120, 160, 255), new(255, 84, 60, 255)];
 
     private Model3D[][] _monsters = null!;
     private Model3D[] _enemies = null!, _towers = null!, _pickups = null!;
     private WorldModels[] _worlds = null!;
     private Model3D _shock = null!, _sand = null!, _ice = null!, _fan = null!, _fanBlades = null!, _portal = null!, _zip = null!, _cache = null!,
         _orb = null!, _shot = null!, _shotEnemy = null!, _crown = null!, _bigTank = null!, _copier = null!, _contact = null!, _boomerang = null!,
-        _saw = null!, _bolt = null!, _drone = null!, _mine = null!, _node = null!, _backup = null!, _guardian = null!, _meteor = null!, _shard = null!;
+        _saw = null!, _bolt = null!, _drone = null!, _mine = null!, _node = null!, _backup = null!, _guardian = null!, _coin = null!, _meteor = null!, _shard = null!;
     private readonly Particles _particles = new();
     /// <summary>What the drawing remembers about each hero from one frame to the next.</summary>
     private sealed class HeroLook
@@ -49,6 +50,7 @@ public sealed partial class GameApp
         (_shock, _sand, _ice, _fan, _fanBlades) = (m.Get("tile_shock"), m.Get("tile_sand"), m.Get("tile_ice"), m.Get("tile_fan"), m.Get("fan_blades"));
         (_portal, _zip, _cache, _copier, _contact) = (m.Get("portal"), m.Get("zip"), m.Get("cache"), m.Get("copier"), m.Get("contact"));
         (_node, _backup, _guardian, _crown, _bigTank) = (m.Get("goal_node"), m.Get("goal_backup"), m.Get("goal_guardian"), m.Get("crown"), m.Get("e_bigtank"));
+        _coin = m.Get("coin");
         (_shot, _shotEnemy, _boomerang, _saw, _bolt) = (m.Get("shot"), m.Get("shot_enemy"), m.Get("boomerang"), m.Get("saw"), m.Get("bolt"));
         (_orb, _drone, _mine, _meteor, _shard) = (m.Get("orb"), m.Get("drone"), m.Get("mine"), m.Get("meteor"), m.Get("shard"));
         _monsters = [.. _content.Monsters.Select(x => Enumerable.Range(0, 5).Select(i => m.Get($"{x.Id}_{i}")).ToArray())];
@@ -268,13 +270,18 @@ public sealed partial class GameApp
         float ult = body.Clip("ult") is { } big ? Pulse(p.UltAge + then, big.Seconds) : 0;
         float rolled = sim.Balance.RollSeconds > 0 && motion.RollTime > 0 ? Math.Clamp(1 - (motion.RollTime - then) / sim.Balance.RollSeconds, 0, 1) : 0;
         float roll = motion.RollTime > 0 ? MathF.Min(1, MathF.Sin(rolled * MathF.PI) * 4) : 0;
-        float rest = (1 - roll) * (1 - ult) * (1 - attack);
+        bool leaping = motion.LeapTime > 0;
+        if (leaping) ult = 1;
+        // The pose is a clip that loops, held for a moment.
+        float pose = p.PoseAge < 1.2f ? MathF.Min(1, MathF.Min((p.PoseAge + then) / 0.08f, (1.2f - p.PoseAge) / 0.2f)) * (1 - roll) * (1 - ult) : 0;
+        attack *= 1 - pose;
+        float rest = (1 - roll) * (1 - ult) * (1 - attack) * (1 - pose);
         float walkTime = (moving ? MathF.Max(0, motion.WalkTime + then) : held) * g.WalkRate;
         Span<Play> plays =
         [
             new(body.Clip("idle"), held, rest * (1 - look.WalkShown)), new(body.Clip("walk"), walkTime, rest * look.WalkShown),
             new(body.Clip("attack"), p.AttackAge + then, (1 - roll) * (1 - ult) * attack), new(body.Clip("ult"), p.UltAge + then, (1 - roll) * ult),
-            new(body.Clip("roll"), rolled, roll), new(body.Clips.GetValueOrDefault("always"), held, 1, true),
+            new(body.Clip("roll"), rolled, roll), new(body.Clip("flex", "win"), p.PoseAge + then, pose), new(body.Clips.GetValueOrDefault("always"), held, 1, true),
         ];
 
         float yaw = Angles.Lerp(motion.PreviousYaw, motion.Yaw, alpha);
@@ -297,14 +304,14 @@ public sealed partial class GameApp
 
         // Hits blink smoothly; safety after a roll shimmers.
         float flash = MathF.Max(MathF.Max(0, p.Flash - ahead) / 0.15f * 0.8f, 1 - evolving);
-        Color tint = p.Flash > 0 ? new Color(255, 150, 150, 255) : p.Invulnerable > 0.6f ? Cold : Color.White;
+        Color tint = p.Flash > 0 ? new Color(255, 150, 150, 255) : p.UltTime <= 0 && p.Invulnerable > 0.6f ? Cold : Color.White;
         _stage.Add(body, world, plays, new Look(tint, flash));
 
         bool casting = p.UltTime > 0;
         _stage.Lamp(At(focus, 16), casting ? 150 : 74, aura, casting ? 1.1f : p.AttackAge < 0.2f ? 0.8f : 0.45f);
         if (casting)
         {
-            _stage.Ring(At(focus, 1), 16 + MathF.Sin((float)_now * 9) * 2, aura, 1.6f, (float)_now * 3);
+            if (!leaping) _stage.Ring(At(focus, 1), 16 + MathF.Sin((float)_now * 9) * 2, aura, 1.6f, (float)_now * 3);
             if (sim.Ult.Kind is "blizzard" or "storm") _stage.Ring(At(focus, 1), sim.Ult.Radius * sim.Stats.Area, aura, 1.6f, (float)_now, 0.6f);
         }
 
@@ -318,6 +325,13 @@ public sealed partial class GameApp
             _stage.Ring(At(focus, 1), body.Height * 0.72f, Cold, 1.2f, (float)_now);
         }
 
+        if (p.Monster.PoseSeconds > 0)
+        {
+            float wait = MathF.Max(sim.Combat.PoseMinSeconds, p.Monster.PoseSeconds - sim.Combat.PosePerLevel * (p.Level - 1));
+            Bar((int)at.X - 10, (int)at.Y + 6, 20, 1 - p.PoseCooldown / wait, p.PoseCooldown > 0 ? Ui.Soft : Ui.Gold);
+        }
+        if (p.Coin != CoinSide.None) DrawSide(p, focus, yaw, ahead);
+
         // Footsteps and the trail of a roll.
         if (_stepTime > 0 && Vector2.Distance(focus, look.Dust) > (motion.RollTime > 0 ? 5 : 11))
         {
@@ -329,6 +343,13 @@ public sealed partial class GameApp
         float t = sim.Time + ahead;
         foreach (PowerSlot slot in p.Powers)
         {
+            if (local && slot.Def.Behavior == "cleave")
+            {
+                // Where the blade cuts and where only the handle hits.
+                float reach = slot.Def.Range * sim.Stats.Area;
+                _stage.Ring(At(focus, 0.7f), reach, Blood, 1, t * 0.2f, 0.4f);
+                _stage.Ring(At(focus, 0.7f), reach * sim.Combat.CleaveHandle, Ash, 0.8f, -t * 0.2f, 0.3f);
+            }
             int count = slot.Def.Behavior is "drone" or "orbit" ? WeaponSystem.Count(sim, slot) : 0;
             for (int k = 0; k < count; k++)
                 if (slot.Def.Behavior == "drone")
@@ -343,6 +364,26 @@ public sealed partial class GameApp
                     _stage.Add(_orb, At(focus, 8) + new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * WeaponSystem.OrbitRadius(sim, slot.Def), a, t + k * 0.1f, Look.Plain);
                 }
         }
+    }
+
+    /// <summary>The coin spins over his head when it is tossed; then the side it chose glows and smokes.</summary>
+    private void DrawSide(PlayerState p, Vector2 focus, float yaw, float ahead)
+    {
+        const float toss = 0.9f;
+        bool human = p.Coin == CoinSide.Human;
+        Color color = human ? Life : Hot;
+        float age = p.Monster.CoinSeconds - p.CoinTime + ahead;
+        if (age < toss + 0.5f)
+        {
+            float up = Math.Clamp(age / toss, 0, 1), turn = up * MathF.PI * 5 + (human ? 0 : MathF.PI), size = 1 - Math.Clamp((age - toss - 0.3f) / 0.2f, 0, 1);
+            _stage.Add(_coin, Matrix4x4.CreateRotationX(turn) * Matrix4x4.CreateScale(size) * Matrix4x4.CreateTranslation(At(focus, 40 + MathF.Sin(up * MathF.PI) * 10)), [], new Look(Color.White, 0, 0.35f));
+            if (age < toss) return;
+        }
+        // The man is the body's left, the machine its right.
+        Vector2 side = new Vector2(MathF.Cos(yaw), -MathF.Sin(yaw)) * (human ? -1 : 1);
+        _stage.Lamp(At(focus + side * 10, 16), 42, color, 1.1f);
+        if (_stepTime > 0 && _particles.Random(0, 1) < 0.35f)
+            _particles.Add(At(focus + side * _particles.Random(4, 11), _particles.Random(6, 22)), new Vector3(0, human ? 16 : 32, 0), color, human ? 1.8f : 1.4f, 0.6f, 0);
     }
 
     /// <summary>How present a one-shot clip is: in quickly, out softly.</summary>
@@ -426,6 +467,16 @@ public sealed partial class GameApp
                 if (e.Guardian) _stage.Add(_guardian, At(at, body.Height + 12), 0, age, Look.Plain);
                 if (boss) _stage.Lamp(At(at, 30), 130, Danger, 0.6f);
                 if (e.Miniboss) { Vector2 bar = Screen(at, body.Height + 5); Bar((int)bar.X - 14, (int)bar.Y, 28, e.Hp / e.MaxHp, Danger); }
+                float top = body.Height * size + 3 + lift + (e.Elite ? 8 : 0);
+                for (int k = 0; k < e.Cuts; k++)
+                    _stage.Cube(At(at, top) + _stage.Right * ((k - (e.Cuts - 1) / 2f) * 2.8f), new Vector3(1.3f, 3, 1.3f), Blood, 1, 0, 0.4f);
+                if (e.Cuts > 0 && _stepTime > 0 && _particles.Random(0, 1) < 0.02f * e.Cuts) _particles.Add(At(at, 8), new Vector3(0, 12, 0), Blood, 1.6f, 0.5f, 60);
+                if (e.Stun > 0)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float a = age * 5 + k * MathF.Tau / 3;
+                        _stage.Cube(At(at, top + 1) + new Vector3(MathF.Cos(a) * 5, 0, MathF.Sin(a) * 5), new Vector3(1.8f), Ui.Gold, 1, a, a);
+                    }
                 if (e.Poison > 0 && _stepTime > 0 && _particles.Random(0, 1) < 0.08f) _particles.Add(At(at, 8), new Vector3(0, 20, 0), Toxic, 1.8f, 0.6f, -10);
             }
         }
@@ -569,6 +620,30 @@ public sealed partial class GameApp
                         var dir = new Vector3(MathF.Sin(a), 0, MathF.Cos(a));
                         _particles.Add(at + dir * effect.Size * 0.8f, dir * 40 + new Vector3(0, 30, 0), i % 2 == 0 ? Fire : Spark, 2, 0.45f, 60);
                     }
+                break;
+            }
+            case EffectKind.Cleave:
+            {
+                // A turn and a bit of red crescents, one behind the other.
+                Vector2 hero = _looks[Math.Min(effect.Owner, _looks.Length - 1)].Shown;
+                float turn = age * 1.35f, yaw = 0.9f + turn * MathF.Tau * 0.95f, fade = Math.Clamp((1.35f - turn) / 0.5f, 0, 1);
+                for (int i = 0; i < 5; i++) _stage.Slash(At(hero, 13 - i * 0.2f), yaw - i * 0.5f, effect.Size * (1 - i * 0.015f), 0.04f, i == 0 ? Hot : Blood, fade * (0.95f - i * 0.18f));
+                _stage.Lamp(At(hero, 14), 110, Blood, fade);
+                break;
+            }
+            case EffectKind.Pose:
+            case EffectKind.Chop:
+            {
+                bool chop = effect.Kind == EffectKind.Chop;
+                float open = 1 - (1 - age) * (1 - age), reach = effect.Size * (0.3f + 0.7f * open);
+                Color color = chop ? Hot : Ui.Gold;
+                _stage.Ring(At(effect.From, 1), reach, color, 3, age, 1 - age * 0.6f);
+                _stage.Ball(At(effect.From, 2), reach, color, (chop ? 0.4f : 0.16f) * (1 - age), 0.5f);
+                _stage.Lamp(At(effect.From, 14), effect.Size * 3, color, 1.4f * (1 - age));
+                if (chop) _stage.Rod(At(effect.From), At(effect.From, 190), 7 * (1 - age), Blood, 0.8f * (1 - age));
+                if (!fresh) break;
+                if (effect.Owner == sim.Local) _shake = MathF.Max(_shake, chop ? 0.3f : 0.2f);
+                _particles.Burst(At(effect.From, chop ? 6 : 16), 22, 110, chop ? Blood : Ui.Gold, 2.2f, 0.6f);
                 break;
             }
             case EffectKind.Bolt:

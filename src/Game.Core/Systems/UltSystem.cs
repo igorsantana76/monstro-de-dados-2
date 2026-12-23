@@ -1,4 +1,5 @@
 using System.Numerics;
+using Arch.Core;
 
 namespace Game.Core.Systems;
 
@@ -14,6 +15,15 @@ public static class UltSystem
         if (!Ready(sim)) return;
         PlayerState p = sim.Player;
         UltDef ult = sim.Ult;
+        if (ult.Kind == "guillotine")
+        {
+            (p.Leaps, p.LeapsWon) = (Count(sim), 0);
+            if (!Leap(sim)) return; // nobody to jump on: it stays charged
+            p.UltCooldown = ult.Cooldown;
+            p.RollTime = 0;
+            sim.Tell("ultCast");
+            return;
+        }
         p.UltCooldown = ult.Cooldown;
         p.UltTime = ult.Seconds * (1 + sim.Stats["duration"]);
         p.UltTick = 0;
@@ -49,12 +59,99 @@ public static class UltSystem
         sim.Tell("ultCast");
     }
 
+    /// <summary>Jumps on whoever bleeds the most, or on the closest one.</summary>
+    private static bool Leap(Simulation sim)
+    {
+        PlayerState p = sim.Player;
+        Combat c = sim.Combat;
+        int best = -1, most = -1;
+        float nearest = float.MaxValue;
+        for (int i = 0; i < sim.Grid.Count && p.Leaps > 0; i++)
+        {
+            float far = Vector2.Distance(sim.Grid[i].Position, p.Position);
+            if (far > c.LeapRange + sim.Grid[i].Radius || !sim.World.IsAlive(sim.Grid[i].Entity)) continue;
+            ref Enemy e = ref sim.World.Get<Enemy>(sim.Grid[i].Entity);
+            if (e.Hp <= 0 || e.State == EnemySystem.Down || e.Cuts < most || (e.Cuts == most && far >= nearest)) continue;
+            (best, most, nearest) = (i, e.Cuts, far);
+        }
+        if (best < 0)
+        {
+            (p.Leaps, p.UltTime) = (0, 0);
+            return false;
+        }
+        var prey = sim.Grid[best];
+        p.Leaps--;
+        p.LeapPrey = prey.Entity;
+        p.LeapStruck = false;
+        p.UltAt = prey.Position;
+        p.LeapFrom = p.Position;
+        p.LeapTo = Landing(sim, p, prey.Position, prey.Radius);
+        p.LeapTime = p.LeapSeconds = sim.Ult.Seconds;
+        p.UltTime = 1; // until the last leap lands
+        p.UltAge = 0;
+        p.Invulnerable = MathF.Max(p.Invulnerable, sim.Ult.Seconds + sim.Balance.HurtSafetySeconds);
+        Vector2 way = prey.Position - p.Position;
+        if (way.LengthSquared() > 1)
+        {
+            p.Facing = Vector2.Normalize(way);
+            p.Yaw = MathF.Atan2(p.Facing.X, p.Facing.Y);
+        }
+        DamageSystem.Stun(sim, prey.Entity, sim.Ult.Seconds + Simulation.StepSeconds * 2);
+        return true;
+    }
+
+    /// <summary>A free spot at arm's length of the prey, starting with the near side; without one the blow falls from where he stands.</summary>
+    private static Vector2 Landing(Simulation sim, PlayerState p, Vector2 prey, float size)
+    {
+        Vector2 back = p.Position - prey;
+        float reach = size + sim.Balance.PlayerRadius, start = back.LengthSquared() > 0.01f ? MathF.Atan2(back.Y, back.X) : 0;
+        for (int i = 0; i < 8; i++)
+        {
+            float a = start + (i + 1) / 2 * (i % 2 == 0 ? 1 : -1) * MathF.PI / 4;
+            Vector2 at = prey + new Vector2(MathF.Cos(a), MathF.Sin(a)) * reach;
+            if (sim.Map.Blocked(at, sim.Balance.PlayerRadius)) continue;
+            if (sim.ArenaLeft > 0 && p.Trapped && Vector2.Distance(at, sim.ArenaCenter) > sim.World_.ArenaRadius) continue;
+            return at;
+        }
+        return p.Position;
+    }
+
+    private static void Execute(Simulation sim)
+    {
+        PlayerState p = sim.Player;
+        if (p.LeapTime > 0) return;
+        if (p.LeapStruck)
+        {
+            // The dead are gone only by the step after the blow: each one killed is worth one more leap.
+            if (p.LeapPrey != Entity.Null && !sim.World.IsAlive(p.LeapPrey) && p.LeapsWon < sim.Combat.LeapExtra) (p.Leaps, p.LeapsWon) = (p.Leaps + 1, p.LeapsWon + 1);
+            Leap(sim);
+            return;
+        }
+        // The axe comes down.
+        Combat c = sim.Combat;
+        float damage = Damage(sim), splash = sim.Ult.Radius * sim.Stats.Area;
+        Entity prey = p.LeapPrey;
+        if (sim.World.IsAlive(prey))
+        {
+            p.UltAt = sim.World.Get<Position>(prey).Value;
+            WeaponSystem.Strike(sim, prey, damage * (1 + c.LeapPerCut * sim.World.Get<Enemy>(prey).Cuts), "ult");
+        }
+        else p.LeapPrey = Entity.Null; // someone else was faster
+        Span<int> found = stackalloc int[96];
+        int near = sim.Grid.Query(p.UltAt, splash, found);
+        for (int i = 0; i < near; i++)
+            if (sim.Grid[found[i]].Entity != prey) WeaponSystem.Strike(sim, sim.Grid[found[i]].Entity, damage * c.LeapSplash, "ult");
+        sim.Effect(EffectKind.Chop, p.UltAt, p.UltAt, splash, 0.5f);
+        p.LeapStruck = true;
+    }
+
     public static void Run(Simulation sim)
     {
         PlayerState p = sim.Player;
         const float dt = Simulation.StepSeconds;
         p.UltCooldown = MathF.Max(0, p.UltCooldown - dt);
         if (p.UltTime <= 0) return;
+        if (sim.Ult.Kind == "guillotine") { Execute(sim); return; }
         p.UltTime -= dt;
         p.UltTick -= dt;
         if (p.UltTick > 0) return;
