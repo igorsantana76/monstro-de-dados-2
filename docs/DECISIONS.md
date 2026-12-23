@@ -283,7 +283,7 @@ is needed. A phone held upright starts with it and with the camera above; on its
 - A set is only the changes, under a name, kept in the profile, so it goes along with Salvar e carregar. Loading one can be undone.
 - The JSON has the changes and every value (`ContentStore.ExportJson`). Read back, only what differs from the files of the current version becomes a change.
 
-**55. The first questions (2026-12-23).** Asked for by Igor: the first time a phone opens this version, it asks how to play, with pictures. "Usar o recomendado" answers everything
+**56. The first questions (2026-12-23).** Asked for by Igor: the first time a phone opens this version, it asks how to play, with pictures. "Usar o recomendado" answers everything
 with one touch; otherwise there are four pages, two for each way of holding the phone, where a touch on a picture answers and goes on (`Setup.cs`).
 - What is recommended is what `controls.json` gives to who never chose, so the two cannot differ. The side of the stick is asked only for a phone held upright.
 - `Profile.SetupSeen` keeps the version answered: who has progress is asked too and loses nothing. Raise `SetupVersion` to ask everybody again. A computer is not asked.
