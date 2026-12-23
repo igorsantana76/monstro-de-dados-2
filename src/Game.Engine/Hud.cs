@@ -84,16 +84,12 @@ public sealed partial class GameApp
     {
         GamepadLayout pad = Layout();
         PlayerState p = sim.Player;
-        if (OneHanded)
-        {
-            if (_moved && !_thumb.Running) Heading(_content.Text("hintGo"), _view.Width / 2, _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 + 8, Ui.Bright);
-        }
-        else if (_input.StickActive)
+        if (_input.StickActive)
         {
             DrawCentered(_stickBase, 0, _input.StickOrigin);
             DrawCentered(_stickKnob, 0, _input.StickOrigin + _input.StickOffset);
         }
-        else if (!pad.Floating)
+        else if (!pad.Floating && !OneHanded)
         {
             DrawCentered(_stickBase, 0, pad.Stick);
             DrawCentered(_stickKnob, 0, pad.Stick);

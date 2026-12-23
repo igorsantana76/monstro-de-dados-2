@@ -8,6 +8,7 @@
   "tallStickRight": 0, // celular na vertical, lado do joystick para quem nunca escolheu: 1 = direita, 0 = esquerda
   "wideStickRight": 0, // celular na horizontal, lado do joystick para quem nunca escolheu: 1 = direita, 0 = esquerda
   "slideStart": 6, // uma mão: pixels virtuais que o polegar desliza até valer como direção (maior = menos toques por engano)
+  "holdSeconds": 0.12, // uma mão: segundos com o dedo parado na tela até o monstro andar (deslizar anda na hora; menor = um toque curto já anda)
   "slideLeash": 14, // uma mão, de cima: quanto o polegar precisa voltar para inverter a direção, em pixels virtuais (menor = mais nervoso)
   "turnPerPixel": 1.6, // uma mão, 3a pessoa: graus que o monstro vira por pixel virtual deslizado para o lado (negativo inverte)
   "flickPixels": 26, // uma mão, 3a pessoa: pixels de um deslize rápido para baixo que dá meia-volta
