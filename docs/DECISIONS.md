@@ -262,19 +262,6 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - The stick can be on the right, fixed or floating; the buttons, the coin and the half that turns the view change with it. `StickSide` is 0 until the person chooses;
   until then the side is in `controls.json`.
 
-**53. One hand (2026-12-23).** Asked for by Igor: a way to play with one thumb and no joystick, that rolls by itself after a second against a wall and casts the special when it
-is needed. A phone held upright starts with it and with the camera above; on its side it keeps the joystick and the camera behind. A computer does not change.
-- The hero keeps running when the thumb lifts. Camera above: he goes where the thumb last slid. Camera behind: sliding to the side turns him, a quick slide down turns him
-  around. A tap stops or goes on, because towers need 5 to 10 seconds. Two taps roll: with the roll only at walls, the autopilot held to these controls won 8% instead of 25%.
-- "Against a wall" means that the wall takes more than half of the way, so sliding along one does not count. The roll goes straight through a thin wall, or to the nearest side that is
-  open and has no live floor, and the hero goes on that way.
-- The special goes off with low life and somebody near, five enemies close, twelve around, or a boss or miniboss in reach.
-- It is all input (`OneHand` in the core presses buttons), so a room can mix it with sticks. In co-op the wall is judged by the predicted hero.
-- Each way of holding the phone has its own choices (`Profile.Upright` and `Profile.Sideways`; a computer uses the second), empty until the person chooses. The old single `topView` and
-  `stickSide` go to both. The old `topView` off counts as no choice.
-- With one hand the icons of the roll and the special stay by the right thumb, whatever the side of the stick.
-- The stick and the camera moved from Opções to Opções > Controles.
-
 **53. One hero on the first screen (2026-12-23).** Asked for by Igor: the monsters stood about like toys. Now only the one last played is there, close, seen from low, in a fighting stance
 (`stance`, a clip of ModelGen), lit from one side, with a lamp of its own colour on the other. The world behind it is out of focus and darker, with rays of light opening behind the body.
 - `Stage.Spot` says how deep the one in focus stands. The background is smeared at a quarter of the size, weighed by depth so that the body's colours do not leak out, and the last pass puts both together.
@@ -298,3 +285,16 @@ is needed. A phone held upright starts with it and with the camera above; on its
 - The large words are one of 10 English phrases of up to 4 words, and in the corner is one of 18 jokes in the language of the game, both drawn at random and never twice in a row.
   They are the numbered texts `fallPhrase1`.. and `fallJoke1`.. in `strings.json`; the next number is all a new one needs.
 - `--film 20 --frames 146 --skip 12 --die-at 32 --screenshot folder/` saves the pictures of a film, for previews.
+
+**56. One hand (2026-12-23).** Asked for by Igor: a way to play with one thumb and no joystick, that rolls by itself after a second against a wall and casts the special when it
+is needed. A phone held upright starts with it and with the camera above; on its side it keeps the joystick and the camera behind. A computer does not change.
+- The hero keeps running when the thumb lifts. Camera above: he goes where the thumb last slid. Camera behind: sliding to the side turns him, a quick slide down turns him
+  around. A tap stops or goes on, because towers need 5 to 10 seconds. Two taps roll: with the roll only at walls, the autopilot held to these controls won 8% instead of 25%.
+- "Against a wall" means that the wall takes more than half of the way, so sliding along one does not count. The roll goes straight through a thin wall, or to the nearest side that is
+  open and has no live floor, and the hero goes on that way.
+- The special goes off with low life and somebody near, five enemies close, twelve around, or a boss or miniboss in reach.
+- It is all input (`OneHand` in the core presses buttons), so a room can mix it with sticks. In co-op the wall is judged by the predicted hero.
+- Each way of holding the phone has its own choices (`Profile.Upright` and `Profile.Sideways`; a computer uses the second), empty until the person chooses. The old single `topView` and
+  `stickSide` go to both. The old `topView` off counts as no choice.
+- With one hand the icons of the roll and the special stay by the right thumb, whatever the side of the stick.
+- The stick and the camera moved from Opções to Opções > Controles.
