@@ -11,12 +11,16 @@ public sealed partial class GameApp
 {
     private const int ReelRow = 30;            // from one icon of a reel to the next
     private const float ReelTurns = 13;        // icons that pass before the first reel stops
-    private double _revealFrom, _revealUntil;
+    private double _revealUntil;
+    private float _revealSeconds, _revealSpeed; // how long it is, and how many times faster it runs since a touch
     private long _dealtAt = -1;
     private int _luck, _lit, _ticks;
     private bool _told;
     private float? _heldAt;                    // for checks: the draw stands still at this moment
     private readonly List<string[]> _reels = [];
+
+    /// <summary>How far into the draw we are, in its own seconds.</summary>
+    private float RevealAge => _heldAt ?? _revealSeconds - (float)(_revealUntil - _now) * _revealSpeed;
 
     public bool Revealing => _heldAt is not null || _now < _revealUntil;
 
@@ -29,7 +33,7 @@ public sealed partial class GameApp
         (_shownDecision, _dealtAt) = (decision, sim.StepCount);
         _luck = decision.Luck(sim.CardRules);
         float seconds = _luck < 0 ? 0 : (g.RevealMin + (g.RevealMax - g.RevealMin) * _luck / 4) * (again ? 0.5f : 1);
-        _revealFrom = _now;
+        (_revealSeconds, _revealSpeed) = (seconds, 1);
         _revealUntil = _decisionOpened = _now + seconds;
         (_lit, _ticks, _told) = (-1, 0, false);
         Play(decision.Chest ? "chest" : decision.LevelUp ? "level" : "cards");
@@ -58,14 +62,17 @@ public sealed partial class GameApp
     private void DrawReveal(Simulation sim, Decision decision)
     {
         Graphics g = _content.Graphics;
-        float seconds = (float)(_revealUntil - _revealFrom), age = _heldAt ?? (float)(_now - _revealFrom), t = Math.Clamp(age / MathF.Max(0.01f, seconds), 0, 1);
-        if (age > g.RevealSkip && _ui.TakeTap())
+        if (RevealAge > g.RevealTap && _ui.TakeTap())
         {
+            // A touch never cuts the draw short: all that is left of it runs, much faster.
             _tapHeard = true;
-            _revealUntil = _decisionOpened = _now;
-            Result();
-            return;
+            if (_revealSpeed <= 1)
+            {
+                _revealUntil = _decisionOpened = _now + (_revealUntil - _now) / g.RevealSpeed;
+                _revealSpeed = g.RevealSpeed;
+            }
         }
+        float seconds = _revealSeconds, age = RevealAge, t = Math.Clamp(age / MathF.Max(0.01f, seconds), 0, 1);
         // The colour climbs from Comum to the best that is coming, and stays there for the last part.
         float climb = Math.Clamp(t / (1 - g.RevealHold), 0, 1);
         int tier = Math.Min(_luck, (int)(climb * (_luck + 1)));
@@ -97,7 +104,7 @@ public sealed partial class GameApp
             if (_luck >= 3) Confetti(middle, (t - (1 - g.RevealHold)) * seconds, color);
         }
 
-        // Heard once, as the colour settles or when a touch cuts the wait short.
+        // Heard once, as the colour settles.
         void Result()
         {
             if (_told || _heldAt is not null) return;
@@ -177,7 +184,7 @@ public sealed partial class GameApp
     private void ShakeChest(Decision decision, Vector2 middle, float t, bool settled, Color color)
     {
         Model3D body = ChestOf(decision);
-        float running = 1 - _content.Graphics.RevealHold, seconds = (float)(_revealUntil - _revealFrom), beat = Math.Clamp(t / running, 0, 1);
+        float running = 1 - _content.Graphics.RevealHold, seconds = _revealSeconds, beat = Math.Clamp(t / running, 0, 1);
         int turns = (int)(beat * beat * 14);
         if (!settled && turns != _ticks) { _ticks = turns; Play("tick", beat * 7); }
         float size = 1.15f + 0.25f * beat + (settled ? 0.1f : 0);
@@ -268,6 +275,6 @@ public sealed partial class GameApp
         if (kind is "chest" or "boss") Offers.OpenChest(sim, kind == "boss");
         OpenReveal(sim, sim.Decision!);
         if (hold is not { } at) return;
-        if (at < _revealUntil - _revealFrom) _heldAt = at; else _revealUntil = _decisionOpened = _now;
+        if (at < _revealSeconds) _heldAt = at; else _revealUntil = _decisionOpened = _now;
     }
 }

@@ -57,7 +57,7 @@ public sealed class SoundTests(GameWindow window)
         Hears(content.Text("options"), "tap");
         Hears(content.Text("shake"), "off");
         Hears(content.Text("shake"), "on");
-        Hears(content.Text("controls"), "tap");
+        Hears(content.Text("gameplay"), "tap");
         Hears(content.Text("stick"), "tap"); // no sound of its own
         Hears(content.Text("wallRoll"), "off");
         Hears(content.Text("back"), "back");

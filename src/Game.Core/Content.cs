@@ -16,7 +16,11 @@ public sealed record ProtocolDef(string Id, string Name, string Stat, float Valu
 public sealed record ModuleDef(string Id, string Name, int Rarity, string Stat, float Value, string Text,
     string? Stat2 = null, float Value2 = 0);
 
-public sealed record ShopDef(string Id, string Name, string Text, int[] Costs, string Stat, float Value);
+public sealed record ShopDef(string Id, string Name, string Text, string Needs, int[] Costs, string Stat, float Value)
+{
+    /// <summary>The map and the difficulty (1 to 3) to beat before it is sold.</summary>
+    public (string Map, int Difficulty) Need => Needs.Split(':') is [var map, var level] && int.TryParse(level, out int difficulty) ? (map, difficulty) : ("", 0);
+}
 public sealed record MissionDef(string Id, string Name, string Type, int Target, int Reward);
 /// <summary>One world. The order in the file is the order they unlock.</summary>
 public sealed record MapDef(string Id, string Name, string Text, int CableRuns, int ShockPatches, int SandPatches, int IcePatches,
@@ -223,12 +227,14 @@ public sealed class Content
             && g.ChasePitch >= g.ChasePitchMin && g.ChasePitch <= g.ChasePitchMax && g.ChaseFov is >= 20 and <= 110 && g.ChaseFovTall is >= 20 and <= 110
             && g.ChaseFogStart >= 0 && g.ChaseFogEnd > g.ChaseFogStart && g.ChaseFogEnd <= 500 && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
         Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0, "graphics.json: fall values");
-        Check(g.RevealMin is >= 0 and <= 10 && g.RevealMax >= g.RevealMin && g.RevealMax <= 10 && g.RevealHold is >= 0.05f and <= 0.9f && g.RevealSkip >= 0 && g.RevealRays is >= 0 and <= 1 && g.RevealDim is >= 0 and <= 1, "graphics.json: reveal values");
+        Check(g.RevealMin is >= 0 and <= 10 && g.RevealMax >= g.RevealMin && g.RevealMax <= 10 && g.RevealHold is >= 0.05f and <= 0.9f && g.RevealTap >= 0 && g.RevealSpeed is >= 1 and <= 100 && g.RevealRays is >= 0 and <= 1 && g.RevealDim is >= 0 and <= 1, "graphics.json: reveal values");
+        Check(g.TrialFps is >= 30 and <= 240 && g.TrialRoom is >= 0.2f and <= 1 && g.TrialSeconds is >= 0.3f and <= 10 && g.TrialConfirm is >= 0.3f and <= 30
+            && g.TrialEnemies is >= 0 and <= 1000 && g.TrialPowers is >= 1 and <= 20 && g.TrialMap >= 1 && g.TrialMap <= Maps.Length, "graphics.json: trial values");
         Check(g.LightEdge is >= -1 and <= 1 && g.OutlineWidth is >= 0 and <= 6 && g.OutlineDepth > 0 && g.FogEnd > g.FogStart
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
         Check(Quality.Length > 0, "quality.json: no levels");
         foreach (QualityDef q in Quality)
-            Check(q.Pixels >= 50_000 && q.Shadows is 0 or (>= 128 and <= 4096) && q.Lights is >= 0 and <= 6
+            Check(q.TrialFrom is >= 25 and <= 200 && q.TrialTo >= q.TrialFrom && q.TrialTo <= 200 && q.Shadows is 0 or (>= 128 and <= 4096) && q.Lights is >= 0 and <= 6
                 && q.Particles is >= 0 and <= 4000 && q.Details is >= 0 and <= 2, $"quality.json: {q.Id}");
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
         foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border]) ThemeDef.Color(colour);
@@ -248,7 +254,7 @@ public sealed class Content
             "network.json: times");
         Controls h = Controls;
         // A tap may move up to 6 pixels, so a slide starts there.
-        Check(h.SlideStart is >= 6 and <= 40 && h.SlideLeash >= h.SlideStart && h.SlideLeash <= 80 && h.TurnPerPixel != 0 && h.FlickPixels > 0 && h.FlickSeconds is > 0 and <= 1
+        Check(h.SlideStart is >= 6 and <= 40 && h.HoldSeconds is >= 0 and <= 1 && h.SlideLeash >= h.SlideStart && h.SlideLeash <= 80 && h.TurnPerPixel != 0 && h.FlickPixels > 0 && h.FlickSeconds is > 0 and <= 1
             && h.SwingSpeed > 0 && h.DoubleTapSeconds is >= 0 and <= 1 && h.WallSeconds >= 0 && h.WallRollMin >= 0 && h.UltHealth is >= 0 and <= 1 && h.UltClose > 0
             && h.UltCrowd is > 0 and <= 128 && h.UltCloseRange >= 0 && h.UltCrowdRange >= h.UltCloseRange, "controls.json: values");
 
@@ -356,6 +362,7 @@ public sealed class Content
         foreach (ShopDef s in Shop)
         {
             Check(s.Costs.Length > 0, $"shop.json {s.Id}: costs");
+            Check(s.Needs == "" || Maps.Any(m => m.Id == s.Need.Map) && s.Need.Difficulty >= 1 && s.Need.Difficulty <= Difficulties.Length, $"shop.json {s.Id}: needs");
             if (s.Stat != "") Stat(s.Stat, $"shop.json {s.Id}");
         }
     }

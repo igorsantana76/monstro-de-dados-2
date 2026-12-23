@@ -39,6 +39,7 @@ public sealed partial class GameApp
     /// <summary>Puts new content to use, including in the run being played.</summary>
     private void ApplyContent(Content content)
     {
+        CancelTrial(); // it plays by the old files, and the run behind it must get the new ones
         _content = content;
         LoadModels();
         // A co-op run keeps the rules it started with, the same on every phone.

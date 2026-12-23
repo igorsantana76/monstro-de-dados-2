@@ -11,8 +11,8 @@
   "slowFactor": 0.5, // velocidade do inimigo lento (0.5 = metade)
   "knockbackDistance": 6, // pixels de empurrão a cada 100% de Repulsão
   "thornsInterval": 0.4, // intervalo entre danos de espinhos no mesmo inimigo
-  "shieldDelay": 4, // segundos sem levar dano para o escudo voltar
-  "shieldRefill": 0.25, // fração do escudo recuperada por segundo
+  "shieldDelay": 15, // segundos sem levar dano para o escudo voltar
+  "shieldRefill": 1, // fração do escudo recuperada por segundo (1 = volta inteiro em 1 segundo)
   "shockTileDamage": 4, // dano do chão energizado
   "deathBlastRadius": 22, // raio da explosão do Lixo Eletrônico
   "deathBlastDamage": 10, // dano da explosão do Lixo Eletrônico

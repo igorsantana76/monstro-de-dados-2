@@ -7,13 +7,6 @@ public static class SceneScale
     public static readonly int[] Steps = [25, 50, 75, 100, 200];
 
     public static int After(int current) => Steps[(Array.IndexOf(Steps, current) + 1) % Steps.Length];
-
-    /// <summary>The largest size with at most this many pixels, up to one to one.</summary>
-    public static int ForBudget(in PixelViewport view, int pixels)
-    {
-        long whole = (long)view.Width * view.Scale * view.Height * view.Scale;
-        return Steps.LastOrDefault(s => s <= 100 && whole * s * s / 10_000 <= pixels, Steps[0]);
-    }
 }
 
 /// <summary>Finds out how often the screen refreshes, from the moments when the browser asks for a frame.</summary>

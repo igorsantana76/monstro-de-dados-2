@@ -36,6 +36,9 @@ public sealed partial class Simulation : IDisposable
     public bool Coop => Players.Length > 1;
     public Stats Stats => Player.Stats;
     public Stats Bonus => Player.Bonus;
+    /// <summary>Slots of the player in use, with those bought in the shop.</summary>
+    public int PowerSlots => Balance.PowerSlots + Rules.ExtraPowerSlots;
+    public int ProtocolSlots => Balance.ProtocolSlots + Rules.ExtraProtocolSlots;
     public SpatialGrid Grid { get; } = new();
     public Autopilot Autopilot => Player.Autopilot;
 

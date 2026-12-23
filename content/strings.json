@@ -235,10 +235,11 @@
   "hintLookLeft": "Arraste à esquerda para olhar", // texto "hintLookLeft"
   "stick": "Direcional", // texto "stick"
   "controls": "Controles", // texto "controls"
+  "gameplay": "Jogabilidade", // texto "gameplay" (o menu Opções > Jogabilidade)
   "upright": "Vertical", // texto "upright"
   "sideways": "Horizontal", // texto "sideways"
   "setupTitle": "Como você quer jogar?", // texto "setupTitle"
-  "setupAbout": "Dá para mudar depois em Opções > Controles.", // texto "setupAbout"
+  "setupAbout": "Dá para mudar depois em Opções > Jogabilidade.", // texto "setupAbout"
   "setupAll": "Usar o recomendado", // texto "setupAll"
   "setupChoose": "Quero escolher", // texto "setupChoose"
   "setupAgain": "Escolher com imagens", // texto "setupAgain"
@@ -255,10 +256,9 @@
   "joystick": "Joystick", // texto "joystick"
   "wallRoll": "Rolar na parede", // texto "wallRoll"
   "autoUlt": "Ult sozinha", // texto "autoUlt"
-  "hintSlide": "Deslize: escolhe o caminho", // texto "hintSlide"
-  "hintTap": "Um toque: para ou anda", // texto "hintTap"
+  "hintSlide": "Deslize e segure: anda", // texto "hintSlide"
+  "hintTap": "Solte o dedo: para", // texto "hintTap"
   "hintTwice": "Dois toques: rola", // texto "hintTwice"
-  "hintGo": "Toque para andar", // texto "hintGo"
   "sideLeft": "Direcional à esquerda", // texto "sideLeft"
   "sideRight": "Direcional à direita", // texto "sideRight"
   "stickFixed": "Fixo", // texto "stickFixed"
@@ -307,11 +307,13 @@
   "fpsFree": "ilimitado", // texto "fpsFree"
   "fpsAuto": "auto {0}", // texto "fpsAuto"; {0} é quantas vezes por segundo a tela atualiza
   "scale": "Resolução 3D", // texto "scale"
-  "suggest": "Ver gráficos sugeridos", // texto "suggest"
-  "suggestTest": "Testando...", // texto "suggestTest"
-  "suggestUse": "Usar", // texto "suggestUse"
-  "suggestNo": "Não", // texto "suggestNo"
-  "suggestHelp": "Sugestão: folga de 2x o FPS da tela.", // texto "suggestHelp"
+  "suggest": "Aplicar gráficos sugeridos", // texto "suggest"
+  "suggestTest": "Testando gráficos", // texto "suggestTest"
+  "suggestSure": "Conferindo {fps} FPS", // texto "suggestSure"; {fps} vira o número
+  "suggestDone": "Aplicado:", // texto "suggestDone"
+  "suggestHolds": "Segura {fps} FPS.", // texto "suggestHolds"; {fps} vira o número
+  "suggestLess": "Só {fps} FPS na luta cheia.", // texto "suggestLess"; {fps} vira o número
+  "suggestHelp": "Testa uma luta cheia e busca {fps} FPS estáveis.", // texto "suggestHelp"; {fps} vira o número
   "save": "Salvar e carregar", // texto "save"
   "saveHelp": "O jogo já salva sozinho neste aparelho. Aqui você leva opções, progresso e ajustes para outro.", // texto "saveHelp"
   "saveFile": "Baixar arquivo", // texto "saveFile"
@@ -334,6 +336,11 @@
   "fullscreenLeave": "Sair da tela cheia", // texto "fullscreenLeave"
   "missing": "indisponível", // texto "missing"
   "perLevel": "por nível", // texto "perLevel"
+  "st_corruption": "+{0}% de Corrupção", // texto "st_corruption"
+  "shopNeeds": "Vença a fase {0} no {1}", // compra ainda fechada na loja
+  "shopNeedsShort": "Fase {0} no {1}", // o mesmo, onde há pouco espaço
+  "groupStatus": "Status", // título do grupo de atributos na pausa
+  "noneYet": "Nada ainda", // grupo vazio na pausa
   "st_random": "+{0}% aleatório", // texto "st_random"
   "ultName": "Ult", // texto "ultName"
   "cheatUlt": "Ult +1", // texto "cheatUlt"

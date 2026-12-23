@@ -27,15 +27,62 @@ public class SimulationTests
         }
     }
 
-    /// <summary>Asked for by Igor: 5 to 10 seconds, more the rarer the tower, and none works while someone only passes by.</summary>
+    /// <summary>Asked for by Igor: three slots of each kind, and a fourth sold apart after the first map is beaten on Desafio.</summary>
+    [Fact]
+    public void TheFourthSlotIsBoughtAfterTheFirstMapOnDesafio()
+    {
+        var profile = new Profile { Chips = 5000 };
+        (int, int) Slots()
+        {
+            using var sim = new Simulation(Data, Data.Monsters[0], 7, profile.Rules(Data));
+            return (sim.PowerSlots, sim.ProtocolSlots);
+        }
+        ShopDef power = Data.Shop.First(s => s.Id == "slot_power"), protocol = Data.Shop.First(s => s.Id == "slot_protocol");
+        Assert.Equal((3, 3), Slots());
+        profile.Cleared.Add("cabos:1");
+        profile.Cleared.Add("deserto:2");
+        Assert.False(profile.Buy(power));
+        Assert.Equal(5000, profile.Chips);
+        profile.Cleared.Add("cabos:2");
+        Assert.True(profile.Buy(power));
+        Assert.Equal((4, 3), Slots());
+        Assert.False(profile.Buy(power));
+        Assert.True(profile.Buy(protocol));
+        Assert.Equal((4, 4), Slots());
+    }
+
+    [Fact]
+    public void WhoBoughtSlotsBeforeLosesNothing()
+    {
+        Profile old = Profile.Parse("""{"version":1,"chips":10,"bought":{"slot_power":2,"slot_protocol":1}}""");
+        Assert.Equal((130, 1, 1), (old.Chips, old.Owned("slot_power"), old.Owned("slot_protocol")));
+        RunRules rules = old.Rules(Data);
+        Assert.Equal((1, 1), (rules.ExtraPowerSlots, rules.ExtraProtocolSlots));
+        Assert.Equal(130, Profile.Parse(old.Serialize()).Chips);
+    }
+
+    [Fact]
+    public void OnlyPlainAttributesCountAsStatus()
+    {
+        using Simulation sim = Start();
+        ProtocolDef protocol = Data.Protocols.First(p => p.Stat == "damage");
+        var decision = new Decision("", []);
+        Offers.Apply(sim, decision, new Card(CardKind.Protocol, "", "", 4, protocol.Id, 2));
+        Assert.Equal(0, sim.Player.Gained["damage"]);
+        Offers.Apply(sim, decision, new Card(CardKind.Stat, "", "", 0, "damage", 0.08f));
+        Assert.Equal(0.08f, sim.Player.Gained["damage"]);
+        Assert.Equal(protocol.Value + 0.08f, sim.Player.Bonus["damage"], 3);
+    }
+
+    /// <summary>Asked for by Igor: 3 to 5 seconds, more the rarer the tower, and none works while someone only passes by.</summary>
     [Fact]
     public void RarerTowersTakeLonger()
     {
         WorldConfig world = Content.Load(FindContent()).World;
         StructureKind[] kinds = [StructureKind.Upload, StructureKind.Mining, StructureKind.Sync, StructureKind.Download, StructureKind.Quarantine, StructureKind.Pirate];
         float[] times = [.. kinds.Select(k => StructureSystem.ChargeSeconds(world, k))];
-        Assert.Equal(5, times[0]);
-        Assert.Equal(10, times[^1]);
+        Assert.Equal(3, times[0]);
+        Assert.Equal(5, times[^1]);
         Assert.Equal(times.Order(), times);
         Assert.All(kinds, k => Assert.Equal(world.UploadReach, StructureSystem.ReachOf(world, k)));
         Assert.True(StructureSystem.ChargeSeconds(world, StructureKind.Zip) < 1);
@@ -158,7 +205,7 @@ public class ProgressTests
         profile.Cleared.Add("cabos:2");
         Assert.True(profile.Buy(Data.Shop.First(s => s.Id == "slot_power")));
         Profile again = Profile.Parse(profile.Serialize());
-        Assert.Equal(380, again.Chips);
+        Assert.Equal(150, again.Chips);
         Assert.True(again.IsCleared("cabos", 1));
     }
 
@@ -292,6 +339,25 @@ public class ProgressTests
                 }
                 Assert.True(sim.World.Size < 2500, $"{map}/{difficulty}: {sim.World.Size}");
             }
+    }
+
+    /// <summary>Asked for by Igor: the shield is back whole after 15 s without damage, and not before.</summary>
+    [Fact]
+    public void The_shield_comes_back_whole_after_fifteen_quiet_seconds()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 3) { Idle = true };
+        sim.Bonus.Add("shield", 40);
+        void Wait(float seconds) { for (int i = 0; i < (int)(seconds * 60); i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); } }
+        sim.RecomputeStats();
+        Wait(0.5f);
+        sim.Player.Invulnerable = 0;
+        DamageSystem.HurtPlayer(sim, 1000);
+        sim.Player.Hp = sim.MaxHp;
+        sim.Immortal = true; // nothing else may restart the wait
+        Wait(14.5f);
+        Assert.Equal(0, sim.Player.Shield);
+        Wait(2);
+        Assert.Equal(sim.Stats["shield"], sim.Player.Shield);
     }
 
     /// <summary>Asked for by Igor: at level 1, five attacks of one enemy are the end. Nevi, the one with more life, and Marombyte, whose pose blocks the first, take one more.</summary>

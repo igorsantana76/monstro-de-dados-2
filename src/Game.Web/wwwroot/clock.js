@@ -1,7 +1,7 @@
 /**
  * The clocks that say when to draw. Since version 145, Chrome on Android holds requestAnimationFrame, and whatever a page draws in it, to 60 a
  * second on a screen of 120 Hz, except while a finger moves. A worker's clock follows the screen, and a canvas whose pixels were handed over
- * (OffscreenCanvas) reaches the screen without waiting for the page. Decision 60.
+ * (OffscreenCanvas) reaches the screen without waiting for the page. Decision 63.
  */
 
 const Silent = 500; // milliseconds without a tick until the page's own clock takes over

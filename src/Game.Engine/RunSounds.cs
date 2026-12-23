@@ -37,12 +37,16 @@ public sealed partial class GameApp
         if (_ui.Took && !_tapHeard) Play("tap");
     }
 
+    /// <summary>For automated checks: the tune that should be heard.</summary>
+    public string MusicWanted { get; private set; } = "";
+
     /// <summary>One tune per map, looped. The menus have a calm one, then take the tune of the newest map.</summary>
     private void PlayMusic()
     {
-        bool inRun = _sim is not null && (_scene is Scene.Play or Scene.Pause or Scene.Tools || GraphicsInRun);
-        string wanted = _profile.Muted || _profile.NoMusic || _falling ? "" : "music_" + (inRun ? _sim!.Area.Id : MenuMap == 0 ? "menu" : _content.Maps[MenuMap].Id);
-        _audio.Update(_content, wanted, inRun && (_scene != Scene.Play || _sim!.Decision is not null), _delta);
+        Simulation? own = OwnRun;
+        bool inRun = own is not null && (_scene is Scene.Play or Scene.Pause or Scene.Tools || GraphicsInRun);
+        string wanted = MusicWanted = _profile.Muted || _profile.NoMusic || _falling ? "" : "music_" + (inRun ? own!.Area.Id : MenuMap == 0 ? "menu" : _content.Maps[MenuMap].Id);
+        _audio.Update(_content, wanted, inRun && (_scene != Scene.Play || own!.Decision is not null), _delta);
     }
 
     /// <summary>The voice of each kind of power; the ones that never stop, such as the ice orbit, have none.</summary>

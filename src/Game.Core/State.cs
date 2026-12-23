@@ -24,6 +24,8 @@ public sealed class PlayerState
     public Stats Stats = new();
     /// <summary>What towers and cards added.</summary>
     public readonly Stats Bonus = new();
+    /// <summary>The part of <see cref="Bonus"/> that came as plain attributes, from towers and people of the map. Only the pause reads it.</summary>
+    public readonly Stats Gained = new();
     public readonly HashSet<string> Banned = [];
     public readonly Dictionary<string, float> DamageBy = [];
     public readonly FlowField Field = new();

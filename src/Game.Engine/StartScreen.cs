@@ -4,7 +4,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-// The first screen: the monster last played, close and in focus, in front of the newest world, under the name of the game.
+// The first screen: one of the monsters, another each time it opens, close and in focus, in front of the newest world, under the name of the game.
 // What a new, changed or removed monster or map asks of it: docs/START_SCREEN.md.
 public sealed partial class GameApp
 {
@@ -15,6 +15,7 @@ public sealed partial class GameApp
     private Texture2D _logo;
     private Shader _logoShader;
     private double _titleSince = -1;
+    private int _star = -1; // the monster shown, chosen when the screen opens
 
     private void LoadLogo()
     {
@@ -47,11 +48,11 @@ public sealed partial class GameApp
     private void SetLogo<T>(string name, T value, ShaderUniformDataType type) where T : unmanaged =>
         Raylib.SetShaderValue(_logoShader, Raylib.GetShaderLocation(_logoShader, name), value, type);
 
-    /// <summary>The monster last played, large, from the thighs up, with the light opening behind it.</summary>
+    /// <summary>The monster of the turn, large, from the thighs up, with the light opening behind it.</summary>
     private void DrawStar(StartDef start, float middle, float head, float feet, float floor)
     {
         Graphics g = _content.Graphics;
-        Model3D body = _monsters[_monster][0];
+        Model3D body = _monsters[_star][0];
         float unit = _stage.UnitsPerPixel(ShowDepth), size = (feet - head) * g.StartSize * unit / body.Height, time = Held;
         var at = new Vector2(middle, feet);
         Matrix4x4 world = Matrix4x4.CreateScale(size) * Matrix4x4.CreateRotationY(-0.3f);
@@ -66,9 +67,19 @@ public sealed partial class GameApp
         _stage.Spot = new Spotlight(new(middle, head + (feet - head) * 0.38f), ShowDepth + tall * 1.2f, _quality.Glow != 0 ? g.StartBlur : 0, g.StartDim, g.StartRays, Shade(start.Rays), floor, Array.IndexOf(StartDef.Powers, start.Power), start.World);
     }
 
+    /// <summary>All of them take turns, those still locked too. The turn is saved, so opening the game again also brings another.</summary>
+    private void ChooseStar()
+    {
+        int count = _content.Monsters.Length;
+        _star = Math.Max(0, _profile.NextStar) % count;
+        _profile.NextStar = (_star + 1) % count;
+        Persist();
+    }
+
     private void DrawTitle()
     {
-        StartDef start = _content.Starts.First(s => s.Id == _content.Monsters[_monster].Id);
+        if (_star < 0 || _star >= _content.Monsters.Length) ChooseStar();
+        StartDef start = _content.Starts.First(s => s.Id == _content.Monsters[_star].Id);
         DrawVista(MenuMap, low: true, bare: start.Power != "none");
         _theme = _theme with { Panel = start.Panel, Border = start.Border };
         Ui.Dress(_theme);

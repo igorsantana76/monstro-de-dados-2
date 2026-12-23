@@ -11,9 +11,10 @@ public sealed class SkeletonTests
 
     private static Simulation Late(out List<Enemy> all, int count = 4000)
     {
-        var sim = new Simulation(Data, Data.Monsters[0], 5) { Idle = true, Immortal = true };
+        var sim = new Simulation(Data, Data.Monsters[0], 1) { Idle = true, Immortal = true };
         while (sim.TotalTime < 340)
         {
+            Assert.Equal(Outcome.Running, sim.Outcome); // a run already won stands still, and this would never end
             if (sim.Decision is not null) sim.Choose(0);
             sim.Step(default);
         }

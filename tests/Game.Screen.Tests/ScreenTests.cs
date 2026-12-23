@@ -44,7 +44,6 @@ public sealed class ScreenTests(GameWindow window)
     public void TheFirstScreenShowsEveryMonsterInEveryWorld(int width, int height)
     {
         Core.Content content = Core.Content.Load("content");
-        string missions = string.Join(',', content.Monsters.Where(m => m.Unlock != "").Select(m => $"\"{m.Unlock}\""));
         for (int map = 0; map < content.Maps.Length; map++)
             for (int monster = 0; monster < content.Monsters.Length; monster++)
             {
@@ -52,11 +51,27 @@ public sealed class ScreenTests(GameWindow window)
                 window.Play(width, height, p =>
                 {
                     p.Frames(2);
-                    Assert.Equal(Scene.Title, p.Seen.Scene);
+                    Assert.Equal(monster, p.App.Star);
                     Fits(p);
-                }, $$"""{"version":1,"lastMonster":{{monster}},"missions":[{{missions}}],"cleared":[{{cleared}}]}""");
+                }, $$"""{"version":1,"nextStar":{{monster}},"cleared":[{{cleared}}]}""");
             }
     }
+
+    [Fact]
+    public void TheFirstScreenShowsAnotherMonsterEachTime() => window.Play(360, 640, p =>
+    {
+        var seen = new List<int>();
+        for (int i = 0; i < 7; i++)
+        {
+            p.App.Open("Title");
+            p.Frames(3);
+            seen.Add(p.App.Star);
+            p.App.Open("Options");
+            p.Frames(2);
+        }
+        Assert.Equal([5, 0, 1, 2, 3, 4, 5], seen);
+        Assert.Contains("\"nextStar\":0", p.Save.Text);
+    }, """{"version":1,"lastMonster":1,"nextStar":5}""");
 
     [Theory, MemberData(nameof(Sizes))]
     public void TheRunFits(int width, int height) => window.Play(width, height, p =>
@@ -116,6 +131,49 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Contains(p.Seen.Icons, i => i.Name.StartsWith("objective_", StringComparison.Ordinal));
     }, """{"version":1,"cleared":["cabos:1"]}""");
 
+    /// <summary>Asked for by Igor: the pause tells apart each kind of thing, and shows the slots still empty.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void ThePauseShowsEachKindAndTheSlots(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.AutoStart(0, autopilot: true);
+        p.App.Open("Pause");
+        p.Frames(2);
+        Fits(p);
+        string[] words = [.. p.Seen.Text.Select(t => t.Text)];
+        foreach ((string title, string count) in new[] { ("Poderes", "1/3"), ("Protocolos", "0/4"), ("Módulos", "0"), ("Status", "0") })
+            Assert.Equal(count, words[Array.IndexOf(words, title) + 1]);
+
+        // With everything there is, what does not fit is on further pages, and all of it can be reached.
+        Core.Simulation sim = p.App.Run!;
+        sim.Player.Modules.AddRange(sim.Content.Modules);
+        foreach (string stat in sim.Content.Uploads.Select(u => u.Stat).Append("corruption")) sim.Player.Gained.Add(stat, 0.5f);
+        var seen = new HashSet<string>();
+        for (int turn = 0; turn < 20; turn++)
+        {
+            p.Frames(2);
+            Fits(p);
+            foreach ((_, string name) in p.Seen.Icons) seen.Add(name);
+            // The cell that turns the page of a group stands between its title and the next one.
+            float modules = p.Seen.Text.First(t => t.Text == "Módulos").At.Y, status = p.Seen.Text.First(t => t.Text == "Status").At.Y;
+            foreach ((float from, float to) in new[] { (modules, status), (status, float.MaxValue) })
+                if (p.Seen.Text.FirstOrDefault(t => t.At.Y > from + 5 && t.At.Y < to - 5 && t.Text.Length == 3 && t.Text[1] == '/') is { Text: not null } next)
+                    p.Tap(next.At + new Vector2(2, 4));
+        }
+        Assert.All(sim.Content.Modules, m => Assert.Contains("module_" + m.Id, seen));
+        Assert.All(sim.Content.Uploads, u => Assert.Contains("stat_" + u.Stat, seen));
+        Assert.Contains("card_mine", seen);
+    }, """{"version":1,"bought":{"slot_protocol":1}}""");
+
+    /// <summary>Asked for by Igor: the fourth slot of each kind is sold on its own, and only after the first map is beaten on Desafio.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void TheShopSaysWhatOpensASlot(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.Open("Shop");
+        p.Frames(2);
+        Fits(p);
+        Assert.Contains(p.Seen.Text, t => t.Text.Contains("ase 1"));
+    }, Friend);
+
     [Theory, MemberData(nameof(OneOfEach))]
     public void CardsFitAndCanBeChosen(int width, int height) => window.Play(width, height, p =>
     {
@@ -138,7 +196,7 @@ public sealed class ScreenTests(GameWindow window)
         Assert.InRange(chosen, 3, 6);
     }, Friend);
 
-    /// <summary>Before the cards comes a draw of one to two seconds, longer the rarer; a touch ends it, and no card is taken by that touch.</summary>
+    /// <summary>Before the cards comes a draw of one to two seconds, longer the rarer; a touch hurries it without skipping its end, and no card is taken by that touch.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
     public void TheDrawComesBeforeTheCards(int width, int height) => window.Play(width, height, p =>
     {
@@ -160,7 +218,8 @@ public sealed class ScreenTests(GameWindow window)
                     Assert.All(p.Seen.Text, t => Assert.InRange(t.At.X, 0, p.View.Width - GameFont.Width(t.Text)));
                     if (touch && frames == 30) p.Tap(middle);
                 }
-                if (touch) Assert.InRange(frames, 30, 32); else Assert.InRange(frames, 58, 122);
+                if (touch) Assert.InRange(frames, 34, 48); // the rest of it, six times faster
+                else Assert.InRange(frames, 58, 122);
                 Assert.Single(heard, s => s is "reveal" or "jackpot");
                 p.Frames(2);
                 Assert.True(p.App.CardsShown, kind);
@@ -361,29 +420,88 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(hero, p.App.Hero);
     });
 
-    [Theory, MemberData(nameof(OneOfEach))]
-    public void ASuggestionChangesNothingUntilAccepted(int width, int height) => window.Play(width, height, p =>
+    private static void UntilTested(Player p)
     {
+        for (int i = 0; i < 1500; i++)
+        {
+            p.Frames();
+            if (p.Seen.Touch.Any(t => t.Label == "Voltar")) { p.Frames(2); return; }
+        }
+        Assert.Fail("the test of the graphics never ends");
+    }
+
+    /// <summary>One touch tries the graphics on a busy scene of its own and puts the best ones to use. Here the machine is a pretended one.</summary>
+    [Theory, MemberData(nameof(OneOfEach))]
+    public void SuggestedGraphicsAreTestedAndApplied(int width, int height) => window.Play(width, height, p =>
+    {
+        string Words() => string.Join(' ', p.Seen.Text.Select(t => t.Text));
+        void Try(float light, float heavy)
+        {
+            p.App.PretendWork = (level, percent) => level > 2 || level == 2 && percent > 75 ? heavy : light;
+            p.Tap("Aplicar gráficos sugeridos");
+            Fits(p);
+            Assert.Equal(["Cancelar"], p.Seen.Touch.Select(t => t.Label));
+        }
         string[] Chosen() => [.. p.Seen.Touch.Take(10).Select(t => t.Label)];
         p.App.Open("Graphics");
         p.Frames(2);
-        p.Tap("Qualidade");
-        p.Tap("Qualidade");
-        p.Tap("Qualidade"); // Baixa
+        p.Tap("Limite de FPS"); // from "auto": unlimited
+        p.Tap("Limite de FPS"); // 30
+        p.Tap("Sombras"); // a part changed by hand
         string[] mine = Chosen();
-        Assert.Contains("Qualidade: Baixa", mine);
-        foreach (string reply in (string[])["Não", "Usar"])
-        {
-            p.Tap("Ver gráficos sugeridos");
-            Fits(p);
-            p.Frames(600);
-            Fits(p);
-            Assert.Equal(mine, Chosen());
-            p.Tap(reply);
-            Fits(p);
-            Assert.Equal(reply == "Não", mine.SequenceEqual(Chosen()));
-        }
-        Assert.Contains("Qualidade: Máxima", Chosen()); // this test machine never misses a frame
+        Assert.Contains(mine, l => l.EndsWith(": 30", StringComparison.Ordinal));
+
+        // Giving up changes nothing.
+        Try(0.004f, 0.03f);
+        p.Frames(60);
+        p.Tap("Cancelar");
+        Assert.Equal(mine, Chosen());
+
+        Try(0.004f, 0.03f);
+        UntilTested(p);
+        Fits(p);
+        Assert.Contains("Qualidade: Alta", Chosen());
+        Assert.Contains("Resolução 3D: 75%", Chosen());
+        Assert.Contains("Sombras: 1024", Chosen());
+        Assert.DoesNotContain(Chosen(), l => l.EndsWith(": 30", StringComparison.Ordinal)); // it would never reach 60
+        Assert.Contains("Segura 60 FPS", Words());
+
+        Try(0.05f, 0.05f);
+        UntilTested(p);
+        Fits(p);
+        Assert.Contains("Qualidade: Baixa", Chosen());
+        Assert.Contains("Só 20 FPS", Words());
+    });
+
+    /// <summary>Tested in the middle of a run, which is given back as it was, also when the phone is turned half way.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    public void TheRunWaitsWhileGraphicsAreTested(int width, int height) => window.Play(width, height, p =>
+    {
+        StartRun(p);
+        p.App.FastForward(20, stopAtDecision: true);
+        p.Tap("II");
+        p.Tap("Gráficos");
+        Vector2 hero = p.App.Hero!.Value;
+        uint run = p.App.Checksum;
+        string music = p.App.MusicWanted;
+        p.App.PretendWork = (_, _) => 0.004f;
+        p.Tap("Aplicar gráficos sugeridos");
+        p.Frames(100);
+        Assert.NotEqual(run, p.App.Checksum); // another scene is playing
+        Assert.Equal(music, p.App.MusicWanted);
+        p.Turn(height, width);
+        Assert.Contains(p.Seen.Touch, t => t.Label == "Aplicar gráficos sugeridos");
+        Assert.Equal((run, hero), (p.App.Checksum, p.App.Hero!.Value));
+        p.Turn(width, height);
+        p.Tap("Aplicar gráficos sugeridos");
+        UntilTested(p);
+        Assert.Contains("Qualidade: Máxima", p.Seen.Touch.Select(t => t.Label));
+        Assert.Equal((run, hero), (p.App.Checksum, p.App.Hero!.Value));
+        p.Tap("Voltar");
+        Assert.Equal(Scene.Pause, p.Seen.Scene);
+        p.Tap("Continuar");
+        p.Frames(5);
+        Assert.Equal(Scene.Play, p.Seen.Scene);
     });
 
     [Theory, MemberData(nameof(Sizes))]

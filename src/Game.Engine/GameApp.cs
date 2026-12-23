@@ -24,6 +24,8 @@ public sealed partial class GameApp : IDisposable
     private Content _content = null!;
 
     private Simulation? _sim;
+    /// <summary>For automated checks: the run being played.</summary>
+    public Simulation? Run => _sim;
     private bool _simOfRoom; // the co-op room owns it
     private Scene _scene = Scene.Title;
     private RenderTexture2D _target;
@@ -59,7 +61,7 @@ public sealed partial class GameApp : IDisposable
         _theme = _content.Themes[0];
         LoadModels();
         UpdateViewport();
-        StartGraphics();
+        ChooseQuality();
         _invited = _platform.Transport is null ? "" : _platform.InvitedRoom;
         if (_invited != "") _scene = Scene.Online;
         // Before anything else, also before the room of an invitation.
@@ -215,8 +217,8 @@ public sealed partial class GameApp : IDisposable
     private readonly FramePacer _pacer = new();
     private int _limit = -1;
 
-    /// <summary>The chosen frame rate; the speed test measures without one.</summary>
-    private int Rate => _speedTest.Running ? FramePacer.Unlimited : _profile.FrameLimit;
+    /// <summary>The chosen frame rate; the speed test and the trial of graphics run without one.</summary>
+    private int Rate => _speedTest.Running || _pilot.Testing ? FramePacer.Unlimited : _profile.FrameLimit;
 
     /// <summary>What the page should draw by, for the chosen frame rate.</summary>
     public ClockKind Pace => FramePacer.Clock(Rate, Refresh);
@@ -252,7 +254,7 @@ public sealed partial class GameApp : IDisposable
         int steps = _clock.Advance(nowSeconds) * (_scene == Scene.Play ? _speed : 1);
         if (InCoop) steps = _coopSteps;
         _stage.AnimationStep = AnimationStep;
-        CalibrateGraphics(limit, took);
+        CalibrateGraphics();
         if (Probe is { } probe) { probe.Clear(); (probe.View, probe.Gamepad, probe.Scene, probe.Panel, probe.World) = (_view, _input.Gamepad, _scene, _target.Texture, _stage.Image); }
         // The flat layer is drawn first, over nothing; bodies are only collected and drawn afterwards.
         Raylib.BeginTextureMode(_target);
@@ -262,6 +264,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.BeginBlendMode(BlendMode.CustomSeparate);
         // A camera and not Rlgl.Scalef, which the web build cannot call.
         Raylib.BeginMode2D(new Camera2D { Zoom = _view.Scale });
+        if (_scene != Scene.Title) _star = -1;
         if (_gallery is { } models) DrawGallery(models);
         else switch (_scene)
         {
@@ -300,14 +303,15 @@ public sealed partial class GameApp : IDisposable
         if (Probe is not { FlatOnly: true } && _speedTest.Load > 0) _stage.Render(_content.Graphics, _quality, _theme);
 
         Raylib.BeginDrawing();
-        // The automatic quality tests the machine by drawing the same picture again.
-        for (int again = Probe is { FlatOnly: true } ? 1 : Math.Max(_pilot.Load, _speedTest.Load); again > 1; again--)
+        // The speed test makes the work heavier by drawing the same picture again.
+        for (int again = Probe is { FlatOnly: true } ? 1 : _speedTest.Load; again > 1; again--)
         {
             PutOnScreen();
             Rlgl.DrawRenderBatchActive();
             _stage.Render(_content.Graphics, _quality, _theme);
         }
         PutOnScreen();
+        TimeTrial(started);
         double cpu = Stopwatch.GetElapsedTime(started).TotalSeconds;
         Raylib.EndDrawing();
         if (_speedTest.Update(_view, _stage.Size, _stage.Triangles, took, cpu, () => $"{_platform.ScreenState}, atualiza {Refresh} Hz") is { } report)
@@ -350,6 +354,8 @@ public sealed partial class GameApp : IDisposable
     public Vector2 HeroBar => _looks[_sim!.Local].BarAt;
     public bool ChaseShown => _stage.Chasing;
     public uint Checksum => _sim?.Checksum() ?? 0;
+    /// <summary>The monster on the first screen, or -1 on any other.</summary>
+    public int Star => _star;
     public bool CardsShown => _scene == Scene.Play && _sim?.Decision is { } open && open == _shownDecision && !Revealing;
 
     /// <summary>For automated checks: draws as if the window had this size.</summary>
@@ -371,7 +377,6 @@ public sealed partial class GameApp : IDisposable
         if (turned)
         {
             _input.Clear();
-            _thumb.Stop();
             _page = 0;
             // Each way up may have its own camera.
             if (ChaseView != behind) { ResetChase(); ResetThumb(); }
@@ -398,6 +403,7 @@ public sealed partial class GameApp : IDisposable
         _titleFont.Dispose();
         _jokeFont.Dispose();
         LeaveRoom();
+        CloseTrial();
         _sim?.Dispose();
     }
 }

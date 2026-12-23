@@ -90,6 +90,8 @@ public sealed class Profile
     public int FpsSize { get; set; } = 1;
     /// <summary>Its opacity in percent.</summary>
     public int FpsOpacity { get; set; } = 100;
+    /// <summary>The monster that the first screen shows next; each time it opens, another one.</summary>
+    public int NextStar { get; set; }
     /// <summary>The choices of the last run, offered again in the next.</summary>
     public int LastMonster { get; set; }
     public int LastMap { get; set; }
@@ -128,13 +130,24 @@ public sealed class Profile
         (Upright ??= new()).Mend(TopView, StickSide);
         (Sideways ??= new()).Mend(TopView, StickSide);
         (TopView, StickSide) = (false, 0);
+        // The third slot used to be sold too, for 120 Chips. Everybody has it now, so who bought both gets that back.
+        foreach (string slot in new[] { "slot_power", "slot_protocol" })
+            if (Owned(slot) > 1) { Bought[slot] = 1; Chips += 120; }
         return true;
+    }
+
+    /// <summary>Whether what the item asks for ("map:difficulty") was beaten, there or on a harder one.</summary>
+    public bool CanSell(ShopDef item)
+    {
+        if (item.Needs == "") return true;
+        (string map, int difficulty) = item.Need;
+        return Cleared.Any(c => c.Split(':') is [var at, var level] && at == map && int.TryParse(level, out int beaten) && beaten >= difficulty);
     }
 
     public bool Buy(ShopDef item)
     {
         int owned = Owned(item.Id);
-        if (owned >= item.Costs.Length || Chips < item.Costs[owned]) return false;
+        if (!CanSell(item) || owned >= item.Costs.Length || Chips < item.Costs[owned]) return false;
         Chips -= item.Costs[owned];
         Bought[item.Id] = owned + 1;
         return true;
@@ -158,7 +171,8 @@ public sealed class Profile
         foreach (ShopDef item in content.Shop)
             if (item.Stat != "" && Owned(item.Id) > 0) bonus[item.Stat] = item.Value * Owned(item.Id);
         bool all = content.Balance.UnlockContent != 0;
-        int Slots(string id) => all ? content.Shop.FirstOrDefault(s => s.Id == id)?.Costs.Length ?? 0 : Owned(id);
+        // Slots are always bought, even with everything else open (decision 60).
+        int Slots(string id) => Math.Min(Owned(id), content.Shop.FirstOrDefault(s => s.Id == id)?.Costs.Length ?? 0);
         return new RunRules(Slots("slot_power"), Slots("slot_protocol"),
             all || Owned("reroll") > 0, all || Owned("skip") > 0, all || Owned("ban") > 0) { Bonus = bonus };
     }
