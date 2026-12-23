@@ -23,13 +23,7 @@
     "wind": 1, // força do vento no mato (0 = parado)
     "tufts": 0.42, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#16343e", // cor do fundo dos botões e painéis
-    "border": "#c8b070", // cor da borda dos botões e painéis
-    "startAngle": 118, // tela inicial: de que lado vem a luz do personagem em graus (90 = direita, 270 = esquerda, 0 = por trás)
-    "startHeight": 30, // tela inicial: altura dessa luz em graus
-    "startRays": "#ffe9a8", // tela inicial: cor dos raios e do brilho atrás do personagem
-    "logoTop": "#fff6d2", // nome do jogo: cor do metal em cima
-    "logoBottom": "#f0a62e", // nome do jogo: cor do metal embaixo
-    "logoSide": "#7a2c10" // nome do jogo: cor da espessura das letras
+    "border": "#c8b070" // cor da borda dos botões e painéis
   },
   {
     "id": "deserto", // mapa ao qual estas cores pertencem; não mude
@@ -53,13 +47,7 @@
     "wind": 0.4, // força do vento no mato (0 = parado)
     "tufts": 0.14, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#2c1a48", // cor do fundo dos botões e painéis
-    "border": "#d88ab0", // cor da borda dos botões e painéis
-    "startAngle": 236, // tela inicial: de que lado vem a luz do personagem em graus (90 = direita, 270 = esquerda, 0 = por trás)
-    "startHeight": 24, // tela inicial: altura dessa luz em graus
-    "startRays": "#ff8fc0", // tela inicial: cor dos raios e do brilho atrás do personagem
-    "logoTop": "#ffe0f4", // nome do jogo: cor do metal em cima
-    "logoBottom": "#e0479a", // nome do jogo: cor do metal embaixo
-    "logoSide": "#2c1258" // nome do jogo: cor da espessura das letras
+    "border": "#d88ab0" // cor da borda dos botões e painéis
   },
   {
     "id": "nucleo", // mapa ao qual estas cores pertencem; não mude
@@ -83,12 +71,6 @@
     "wind": 0, // força do vento no mato (0 = parado)
     "tufts": 0.12, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#161a30", // cor do fundo dos botões e painéis
-    "border": "#e08848", // cor da borda dos botões e painéis
-    "startAngle": 112, // tela inicial: de que lado vem a luz do personagem em graus (90 = direita, 270 = esquerda, 0 = por trás)
-    "startHeight": 26, // tela inicial: altura dessa luz em graus
-    "startRays": "#ffa050", // tela inicial: cor dos raios e do brilho atrás do personagem
-    "logoTop": "#f2f6ff", // nome do jogo: cor do metal em cima
-    "logoBottom": "#7f92c8", // nome do jogo: cor do metal embaixo
-    "logoSide": "#2a1836" // nome do jogo: cor da espessura das letras
+    "border": "#e08848" // cor da borda dos botões e painéis
   }
 ]

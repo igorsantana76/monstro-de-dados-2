@@ -109,9 +109,9 @@ public sealed partial class GameApp
             [new Play(star.Clip("idle"), Held, 1), new Play(star.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
         pedestal.Y = 0.6f;
         unit *= 1.2f;
-        _stage.Disc(pedestal, 30 * unit, Auras[_monster], 0.5f);
-        _stage.Ring(pedestal, 33 * unit, Auras[_monster], 1.6f * unit, (float)_now * 0.6f);
-        _stage.Lamp(pedestal + new Vector3(-24, 40, 40) * unit, 130 * unit, Auras[_monster], 0.5f);
+        _stage.Disc(pedestal, 30 * unit, Auras[_monster % Auras.Length], 0.5f);
+        _stage.Ring(pedestal, 33 * unit, Auras[_monster % Auras.Length], 1.6f * unit, (float)_now * 0.6f);
+        _stage.Lamp(pedestal + new Vector3(-24, 40, 40) * unit, 130 * unit, Auras[_monster % Auras.Length], 0.5f);
 
         MonsterDef chosen = _content.Monsters[_monster];
         bool available = _profile.MonsterOpen(_content, chosen);

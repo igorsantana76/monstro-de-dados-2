@@ -16,8 +16,8 @@ public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0,
     private static uint Byte(float v) => (uint)(Math.Clamp(v, 0, 1) * 255);
 }
 
-/// <summary>What the light opens behind of, in virtual pixels, and the depth where the background begins. Floor is how high the bottom of the screen darkens.</summary>
-public readonly record struct Spotlight(Vector2 At, float Depth, float Blur, float Dim, float Rays, Color Color, float Floor);
+/// <summary>What the light opens behind of, in virtual pixels, and the depth where the background begins. Floor is how high the bottom of the screen darkens; Power counts as <see cref="StartDef.Powers"/>.</summary>
+public readonly record struct Spotlight(Vector2 At, float Depth, float Blur, float Dim, float Rays, Color Color, float Floor, int Power, float World);
 
 /// <summary>
 /// The 3D scene. Everything added during a frame is drawn twice (shadow map, then colour and depth) at a low
@@ -538,6 +538,7 @@ public sealed unsafe class Stage : IDisposable
             Set(_spotlight, "uSpot", new Vector4(spot.At.X / _viewport.Width, 1 - spot.At.Y / _viewport.Height, (float)_viewport.Width / _viewport.Height, Time));
             Set(_spotlight, "uTuning", new Vector4(spot.Dim, spot.Rays, smooth ? 1 : 0, spot.Floor / _viewport.Height));
             Set(_spotlight, "uRays", new Vector3(spot.Color.R, spot.Color.G, spot.Color.B) / 255);
+            Set(_spotlight, "uPower", new Vector2(spot.Power, spot.World));
             SetSlot(_spotlight, "uDepth", 2);
             SetSlot(_spotlight, "uSoft", 3);
             Rlgl.DrawRenderBatchActive();

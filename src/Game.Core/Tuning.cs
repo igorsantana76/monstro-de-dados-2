@@ -355,10 +355,17 @@ public sealed record Graphics(
     float FallZoom,
     float FallSkip);
 
+/// <summary>The first screen of one monster: the power behind it, its light and the metal of the game's name.</summary>
+public sealed record StartDef(string Id, string Power, float World, string Rays, string Light, string Lamp, float LightAngle, float LightHeight, string LogoTop, string LogoBottom, string LogoSide, string Panel, string Border)
+{
+    /// <summary>In the order the shader counts them.</summary>
+    public static readonly string[] Powers = ["none", "fire", "water", "earth", "air", "worlds", "portal"];
+}
+
 /// <summary>Light and colours of one map, as "#rrggbb".</summary>
 public sealed record ThemeDef(string Id, string Sun, float SunPower, string Sky, string Ground, float AmbientPower, string Shade, string Fog,
     float SunAngle, float SunHeight, string Motes, string Air, string SkyTop, string Patch, string Path, float PathWidth, float Clouds, float Lamps,
-    float Wind, float Tufts, string Panel, string Border, float StartAngle, float StartHeight, string StartRays, string LogoTop, string LogoBottom, string LogoSide)
+    float Wind, float Tufts, string Panel, string Border)
 {
     public static readonly string[] Airs = ["day", "dusk", "space"];
 

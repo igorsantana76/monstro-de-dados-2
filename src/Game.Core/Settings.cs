@@ -262,7 +262,7 @@ public sealed class ContentStore
             && double.TryParse(b, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double y) && x == y;
 
     /// <summary>Files that belong to the person and not to the run: looks, texts, shop and network.</summary>
-    private static readonly string[] Personal = ["graphics.json", "quality.json", "themes.json", "audio.json", "sounds.json", "strings.json", "shop.json", "missions.json", "economy.json", "network.json"];
+    private static readonly string[] Personal = ["graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "strings.json", "shop.json", "missions.json", "economy.json", "network.json"];
 
     /// <summary>The changes that alter a run, for the other players of a co-op room.</summary>
     public string ExportRules() => string.Join('\n', Export().Split('\n').Where(l => l != "" && !Personal.Contains(l.Split('\t')[0])));
