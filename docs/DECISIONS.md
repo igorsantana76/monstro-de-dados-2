@@ -293,8 +293,10 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 
 **56. One hand (2026-12-23).** Asked for by Igor: a way to play with one thumb and no joystick, that rolls by itself after a second against a wall and casts the special when it
 is needed. A phone held upright starts with it and with the camera above; on its side it keeps the joystick and the camera behind. A computer does not change.
-- The hero keeps running when the thumb lifts. Camera above: he goes where the thumb last slid. Camera behind: sliding to the side turns him, a quick slide down turns him
-  around. A tap stops or goes on, because towers need 3 to 5 seconds. Two taps roll: with the roll only at walls, the autopilot held to these controls won 8% instead of 25%.
+- The hero walks only while the thumb is on the glass, and stops when it lifts (Igor, same day, after playing the first version, where he kept running and a tap stopped him).
+  A slide starts him at once; a thumb that stays still, after `holdSeconds`, in the last direction, so a short tap does not move him.
+- Camera above: he goes where the thumb last slid. Camera behind: sliding to the side turns him, a quick slide down turns him around.
+- Two taps roll, when the second one comes down, so that it may stay and go on: with the roll only at walls, the autopilot held to these controls won 8% instead of 25%.
 - "Against a wall" means that the wall takes more than half of the way, so sliding along one does not count. The roll goes straight through a thin wall, or to the nearest side that is
   open and has no live floor, and the hero goes on that way.
 - The special goes off with low life and somebody near, five enemies close, twelve around, or a boss or miniboss in reach.
