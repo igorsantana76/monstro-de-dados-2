@@ -406,3 +406,11 @@ of the screen and only offered a level.
   Sound stops while the page is hidden. A decoded tune takes about 40 MB, so only one is kept.
 - "Testar lentidão" now also has the full fight, the panel, the time of the graphics chip, the spread of the frame times, the sound lost during each part, the device's cores, memory and battery, the last fitting, and how the last run went. It can
   end without turning the window.
+
+**69. A kinder fitting and fewer pixels on an upright phone (2026-12-23).** Asked for by Igor: the first fitting (68) gave the lightest graphics to a strong phone (Adreno 740, 1440x2760).
+- That phone drew the full fight at 44 to 63 frames per second on "Baixa" and still failed the goal of 30: a frame counted as late from 27 ms on, and 5% of them were enough. Now a frame has its whole time (`trialRoom` 1) and 10% may be
+  late (`trialLate`). The goals of `quality.json` stay: 30, 30, 45, 60, 60.
+- The scene has 110 enemies instead of 200, still more than the 85 that a run usually has near the hero, and each choice is tried for longer.
+- Upright, the same phone needed 7.5 ms for a frame without any 3D and 4.5 ms on its side: 4 million pixels for the panel and the canvas. On touch screens the canvas now has at most 1080 pixels on its short side (`touchPixels`), and the page
+  enlarges it smoothly. On that phone this is 44% fewer pixels; phones up to 1240 wide are untouched.
+- Graphics that the severe test chose are fitted again at the next opening; what a person chose by hand stays.

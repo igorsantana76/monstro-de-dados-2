@@ -66,7 +66,7 @@ public sealed partial class GameApp : IDisposable
         if (_invited != "") _scene = Scene.Online;
         // Before anything else, also before the room of an invitation.
         if (SetupDue) OpenSetup(_scene);
-        if (_platform.FitsGraphics && _profile.FitDue) OpenFirstFit(_scene);
+        if (_platform.FitsGraphics && FitDue) OpenFirstFit(_scene);
     }
 
     /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
@@ -224,6 +224,9 @@ public sealed partial class GameApp : IDisposable
 
     /// <summary>What the page should draw by, for the chosen frame rate.</summary>
     public ClockKind Pace => FramePacer.Clock(Rate, Refresh);
+
+    /// <summary>The most pixels for the short side of the picture, 0 for all that the screen has. A phone's screen has more than an eye can tell apart, and an upright one pays for them in every frame.</summary>
+    public int MostPixels => _platform.Touch ? _content.Graphics.TouchPixels : 0;
 
     /// <summary>The page calls this at every refresh of the screen, whether or not it draws.</summary>
     public void Refreshed(double nowSeconds) => _meter.Tick(nowSeconds);

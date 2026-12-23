@@ -314,7 +314,7 @@
   "suggestDone": "Aplicado:", // texto "suggestDone"
   "suggestHolds": "Segura {fps} FPS.", // texto "suggestHolds"; {fps} vira o número
   "suggestLess": "Só {fps} FPS na luta cheia.", // texto "suggestLess"; {fps} vira o número
-  "fitAbout": "Procurando os melhores gráficos para este aparelho. Leva uns 15 segundos.", // texto "fitAbout"
+  "fitAbout": "Procurando os melhores gráficos para este aparelho. Leva uns 20 segundos.", // texto "fitAbout"
   "fitDone": "Gráficos ajustados", // texto "fitDone"
   "fitLater": "Dá para mudar depois em Opções > Gráficos.", // texto "fitLater"
   "suggestHelp": "Testa uma luta cheia e garante ao menos {fps} FPS.", // texto "suggestHelp"; {fps} vira o número

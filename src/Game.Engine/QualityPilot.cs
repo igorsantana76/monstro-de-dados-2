@@ -7,11 +7,10 @@ namespace Game.Engine;
 /// </summary>
 public sealed class QualityPilot
 {
-    /// <summary>Of a hundred frames, how many may be late. A browser stops for a moment now and then, whatever is drawn.</summary>
-    private const float Late = 0.05f, Settle = 0.4f;
+    private const float Settle = 0.4f;
     private const int SettleFrames = 4, EnoughLate = 3;
     private int _passed, _failed, _frames, _late, _need;
-    private float _rest, _spent, _room, _seconds, _confirm;
+    private float _rest, _spent, _room, _lateShare, _seconds, _confirm;
     private float[] _rates = [];
 
     public bool Testing { get; private set; }
@@ -32,12 +31,13 @@ public sealed class QualityPilot
 
     /// <param name="rates">Frames per second that each choice must hold, never lower than the one before.</param>
     /// <param name="room">The part of a frame's time that its work may take; the rest is for the browser and for a phone that gets hot.</param>
+    /// <param name="late">The share of frames that may take longer: a browser stops for a moment now and then, whatever is drawn.</param>
     /// <param name="seconds">How long each choice is tried, counted in frames of that rate.</param>
     /// <param name="confirm">The same for the last test.</param>
-    public void Start(float[] rates, float room, float seconds, float confirm)
+    public void Start(float[] rates, float room, float late, float seconds, float confirm)
     {
         (Testing, Confirming, Found, Holds, Rate) = (true, false, null, false, 0);
-        (_rates, _room, _seconds, _confirm) = (rates, room, seconds, confirm);
+        (_rates, _room, _lateShare, _seconds, _confirm) = (rates, room, late, seconds, confirm);
         Tests.Clear();
         (_passed, _failed) = (-1, rates.Length);
         Try(rates.Length / 2, seconds);
@@ -57,7 +57,7 @@ public sealed class QualityPilot
         _spent += work;
         if (work > _room / Goal) _late++;
         // Too many late already: a slow choice is given up in a few frames.
-        bool bad = _late > Math.Max(EnoughLate, _need * Late);
+        bool bad = _late > Math.Max(EnoughLate, _need * _lateShare);
         if (!bad && _frames < _need) return;
         Rate = (int)MathF.Round(_frames / _spent);
         Tests.Add((Rung, Rate, !bad));

@@ -60,10 +60,12 @@
   "revealSpeed": 6, // momento cassino: quantas vezes mais rápido fica depois do toque (1 não acelera)
   "revealRays": 0.5, // momento cassino: força dos raios de luz (0 = sem raios)
   "revealDim": 0.6, // momento cassino: quanto o mapa escurece em volta (0 = nada, 1 = preto)
-  "trialRoom": 0.8, // aplicar gráficos sugeridos: parte do tempo de um quadro que o jogo pode usar (0.8 = sobra 20% para o aparelho esquentar sem travar; menor = mais folga e gráficos mais leves)
-  "trialSeconds": 1.5, // aplicar gráficos sugeridos: segundos de teste de cada opção
-  "trialConfirm": 4, // aplicar gráficos sugeridos: segundos do teste final, com a opção escolhida
-  "trialEnemies": 200, // aplicar gráficos sugeridos: inimigos em volta do monstro na cena de teste, além dos chefes (nas partidas, 95% do tempo há menos de 200 por perto)
+  "touchPixels": 1080, // celular: pontos do lado menor da imagem do jogo; telas com mais que isso recebem a imagem ampliada, o que deixa tudo mais leve, principalmente na vertical (0 = usa todos os pontos da tela)
+  "trialRoom": 1, // aplicar gráficos sugeridos: parte do tempo de um quadro que o jogo pode usar (1 = todo; menor = mais folga e gráficos mais leves)
+  "trialLate": 0.1, // aplicar gráficos sugeridos: parte dos quadros que pode atrasar sem reprovar os gráficos (0.1 = 10%; maior = mais otimista)
+  "trialSeconds": 2.5, // aplicar gráficos sugeridos: segundos de teste de cada opção
+  "trialConfirm": 5, // aplicar gráficos sugeridos: segundos do teste final, com a opção escolhida
+  "trialEnemies": 110, // aplicar gráficos sugeridos: inimigos em volta do monstro na cena de teste, além dos chefes (uma partida tem uns 85 por perto e, nos piores momentos, até 200)
   "trialPowers": 5, // aplicar gráficos sugeridos: poderes que o monstro usa na cena de teste
   "trialMap": 3 // aplicar gráficos sugeridos: mapa da cena de teste (1, 2 ou 3)
 }

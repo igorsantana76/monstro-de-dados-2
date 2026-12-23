@@ -60,8 +60,18 @@ function shrink() {
     return across > 0 && root.clientWidth > 0 ? Math.min(1, across / root.clientWidth) : 1;
 }
 
-/** Physical pixels for each CSS pixel, for the size of the canvas and the place of a touch. */
-const pixelRatio = () => (window.devicePixelRatio || 1) * shrink();
+/** The most pixels for the short side of the canvas, asked of the game once it runs; 0 is no limit. */
+let mostPixels = () => 0;
+
+/** Pixels of the canvas for each CSS pixel, for its size and the place of a touch: those of the screen, or fewer where it has more than the game wants. */
+function pixelRatio() {
+    const ratio = (window.devicePixelRatio || 1) * shrink();
+    const short = Math.min(canvas.clientWidth, canvas.clientHeight) * ratio, most = mostPixels();
+    // A little over the limit is not worth the loss of sharpness.
+    const fewer = most > 0 && short > most * 1.15;
+    canvas.style.setProperty('image-rendering', fewer ? 'auto' : 'pixelated');
+    return fewer ? ratio * most / short : ratio;
+}
 
 /** Canvas size in physical pixels, so one virtual pixel is a whole number of screen pixels. */
 function physicalSize() {
@@ -216,7 +226,7 @@ globalThis.gameScreen = {
     },
     state: () => {
         const at = canvas.getBoundingClientRect();
-        return `canvas ${canvas.width}x${canvas.height}, css ${at.width.toFixed(2)}x${at.height.toFixed(2)} em ${at.left.toFixed(2)},${at.top.toFixed(2)}, dpr ${devicePixelRatio}, reducao ${shrink().toFixed(3)}`
+        return `canvas ${canvas.width}x${canvas.height}, css ${at.width.toFixed(2)}x${at.height.toFixed(2)} em ${at.left.toFixed(2)},${at.top.toFixed(2)}, dpr ${devicePixelRatio}, reducao ${shrink().toFixed(3)}, ${(pixelRatio() / devicePixelRatio / shrink()).toFixed(2)} dos pontos da tela por lado`
             + `, monitor ${screen.width}x${screen.height} ${screen.orientation?.type ?? ''}, ${isFull() ? 'tela cheia' : 'janela'}, manter ligada: ${lock && !lock.released ? 'trava' : video ? 'video' : 'nao'}`;
     },
 };
@@ -318,6 +328,7 @@ async function start() {
     const openContext = canvas.getContext.bind(canvas);
     canvas.getContext = (kind, options) => openContext(kind, { ...options, powerPreference: 'high-performance' });
     host.Start(...physicalSize(), crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, matchMedia('(pointer: coarse)').matches);
+    mostPixels = host.MostPixels;
     loading.hidden = true;
     try { sessionStorage.removeItem(reloadsKey); } catch { /* nothing was counted */ }
 

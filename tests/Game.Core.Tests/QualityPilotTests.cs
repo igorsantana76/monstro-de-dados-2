@@ -10,7 +10,7 @@ public sealed class QualityPilotTests
     /// <summary>Plays the whole test on a machine whose frames take what <paramref name="work"/> says, by choice and number of the frame. Returns the seconds of work.</summary>
     private static float Run(QualityPilot pilot, int rungs, Func<int, int, float> work)
     {
-        pilot.Start([.. Enumerable.Repeat(60f, rungs)], 0.75f, 1.5f, 4);
+        pilot.Start([.. Enumerable.Repeat(60f, rungs)], 0.75f, 0.05f, 1.5f, 4);
         float spent = 0;
         for (int i = 0; pilot.Testing; i++)
         {
@@ -80,10 +80,21 @@ public sealed class QualityPilotTests
         float[] cost = [0.16f, 0.38f, 0.7f, 0.92f, 1.2f, 1.45f, 1.9f, 2.4f];
         Assert.Equal(cost.Length, rungs.Length);
         var pilot = new QualityPilot();
-        pilot.Start(rates, content.Graphics.TrialRoom, content.Graphics.TrialSeconds, content.Graphics.TrialConfirm);
+        pilot.Start(rates, content.Graphics.TrialRoom, content.Graphics.TrialLate, content.Graphics.TrialSeconds, content.Graphics.TrialConfirm);
         while (pilot.Testing) pilot.Update(content.Graphics.TrialRoom / 30 * cost[pilot.Rung] * slowness);
         Assert.Equal(((level, percent), holds), (rungs[pilot.Found!.Value], pilot.Holds));
         Assert.Equal((pilot.Found.Value, holds), (pilot.Tests[^1].Rung, pilot.Tests[^1].Passed));
+    }
+
+    /// <summary>Igor's strong phone, 1440x2760: 44 frames per second on average, one in twelve a little late, and it was given the lightest graphics.</summary>
+    [Fact]
+    public void AFewLateFramesDoNotFailAGoodPhone()
+    {
+        Graphics g = Content.Load(SimulationTests.FindContent()).Graphics;
+        var pilot = new QualityPilot();
+        pilot.Start([30, 30, 30], g.TrialRoom, g.TrialLate, g.TrialSeconds, g.TrialConfirm);
+        for (int i = 0; pilot.Testing; i++) pilot.Update(i % 12 == 0 ? 0.036f : 0.0222f);
+        Assert.Equal((2, true), (pilot.Found, pilot.Holds));
     }
 
     [Fact]
@@ -103,7 +114,7 @@ public sealed class QualityPilotTests
         var pilot = new QualityPilot();
         for (int i = 0; i < 1000; i++) pilot.Update(0.001f);
         Assert.Equal((false, null), (pilot.Testing, pilot.Found));
-        pilot.Start([.. Enumerable.Repeat(60f, 8)], 0.75f, 1.5f, 4);
+        pilot.Start([.. Enumerable.Repeat(60f, 8)], 0.75f, 0.05f, 1.5f, 4);
         for (int i = 0; i < 100; i++) pilot.Update(0.001f);
         Assert.True(pilot.Testing);
         pilot.Cancel();

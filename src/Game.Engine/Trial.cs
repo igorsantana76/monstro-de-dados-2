@@ -44,7 +44,7 @@ public sealed partial class GameApp
         Graphics g = _content.Graphics;
         _rungs = Rungs(_content.Quality);
         _trialResult = "";
-        _pilot.Start(Rates(_content.Quality, _rungs, _profile.FrameLimit), g.TrialRoom, g.TrialSeconds, g.TrialConfirm);
+        _pilot.Start(Rates(_content.Quality, _rungs, _profile.FrameLimit), g.TrialRoom, g.TrialLate, g.TrialSeconds, g.TrialConfirm);
     }
 
     private void CancelTrial()

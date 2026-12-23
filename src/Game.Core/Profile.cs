@@ -86,7 +86,9 @@ public sealed class Profile
     public int Resolution { get; set; } = 100;
     /// <summary>How often the first fitting of the graphics to this device was begun, or <see cref="Fitted"/> once it is over.</summary>
     public int FitTries { get; set; }
-    public const int Fitted = 100, MostFitTries = 2;
+    public const int Fitted = 101, MostFitTries = 2;
+    /// <summary>The first fitting was too severe and left strong phones with the lightest graphics. What it chose is chosen again; what a person chose is not.</summary>
+    public const int FittedSeverely = 100;
     /// <summary>What the last fitting measured, for the text of the speed test.</summary>
     public string FitReport { get; set; } = "";
     /// <summary>Whether to fit the graphics when the game opens. Whoever chose their own keeps them, and a device that stops half way twice is left alone.</summary>

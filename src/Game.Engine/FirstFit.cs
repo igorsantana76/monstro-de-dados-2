@@ -7,6 +7,9 @@ public sealed partial class GameApp
 {
     private Scene _fitNext = Scene.Title;
 
+    private bool FitDue => _profile.FitDue || _profile.FitTries == Profile.FittedSeverely && _profile.Looks.Count == 0
+        && _profile.FitReport.EndsWith($"-> {_content.Quality[Math.Clamp(_profile.Quality, 1, _content.Quality.Length) - 1].Id} {_profile.Resolution}%", StringComparison.Ordinal);
+
     private void OpenFirstFit(Scene next)
     {
         (_scene, _fitNext, _pilotView) = (Scene.FirstFit, next, _view);

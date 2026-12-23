@@ -229,6 +229,9 @@ public static partial class Host
     internal static bool Frame(double milliseconds) => s_app?.Frame(milliseconds / 1000) ?? false;
 
     [JSExport]
+    internal static int MostPixels() => s_app?.MostPixels ?? 0;
+
+    [JSExport]
     internal static void Refreshed(double milliseconds) => s_app?.Refreshed(milliseconds / 1000);
 
     /// <summary>What clock.js should draw by: a <see cref="ClockKind"/>.</summary>
