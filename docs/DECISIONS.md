@@ -221,7 +221,12 @@ is modelled: the head is a third smaller (a fifth for Zunzo, who is a person), l
 the place the camera should reach, and `Glide` takes it there with a critically damped spring, about 0.1 s behind (`chaseMouseDelay`; 0 turns it off). It starts and stops
 softly, never overshoots and feels the same at any frame rate. A finger on a phone still moves the view at once.
 
-**48. Bars that stand still, and towers that take their time (2026-12-23).** All asked for by Igor.
+**48. The horizon stands still (2026-12-23).** Igor saw the mountains and the marker turn and walk along with the camera: they stood 230 units from the hero.
+Now they stand at fixed places a thousand units from the middle of the map, so turning or walking hardly moves them against the sky. The camera behind the hero
+sees that far; the floor still ends in the fog, and the sky shader paints the rest of the map's floor in the fog's colour, so that no edge follows the hero.
+`--place 512,440` and `--pitch 8` on the desktop show it.
+
+**49. Bars that stand still, and towers that take their time (2026-12-23).** All asked for by Igor.
 - The life of the bosses, and now of minibosses and guardians too, is at the top of the screen under the clock (`DrawBosses`): bosses first, up to four, two side by side on
   a wide window. Nothing floats over their heads any more.
 - The bar under the hero no longer trembles. Whole panel pixels made it jump back and forth on rounding alone, and it shook with the camera. It now takes the shake out,

@@ -224,7 +224,8 @@ public sealed partial class GameApp
         for (int i = 0; i < 3; i++)
         {
             float life = (time * 0.22f + i / 3f) % 1, turn = MathF.Floor(time * 0.22f + i / 3f);
-            Vector2 from = focus + new Vector2(Chance(i, (int)turn, 11) - 0.8f, Chance(i, (int)turn, 12) - 0.5f) * box * 0.8f;
+            // Each curl belongs to a place of the map, near the hero when it begins.
+            var from = new Vector2(Wrap(Chance(i, (int)turn, 11) * box, focus.X - 40, box), Wrap(Chance(i, (int)turn, 12) * box, focus.Y, box));
             Vector3 last = Curl(0);
             for (int k = 1; k <= 8; k++)
             {
@@ -240,16 +241,16 @@ public sealed partial class GameApp
         }
     }
 
-    /// <summary>Great shapes around the horizon, as far as the eye goes wherever the hero is.</summary>
-    private void DrawHorizon(WorldModels world, Vector2 focus)
+    /// <summary>Great shapes around the map. They stay where they are: walking changes the view of them only a little, as with anything far.</summary>
+    private void DrawHorizon(WorldModels world)
     {
-        float away = _content.Graphics.ChaseFogEnd + 14;
+        const float middle = Map.Pixels / 2, away = 1050;
         for (int i = 0; i < 6; i++)
         {
             float a = i * MathF.Tau / 6 + 0.35f * MathF.Sin(i * 5) + MathF.PI + 0.3f;
             var way = new Vector2(MathF.Sin(a), MathF.Cos(a));
             bool adrift = _theme.Air == "space";
-            _stage.Add(world.Far[i % 3], At(focus + way * away, adrift ? 14 + i % 2 * 12 : -4), a + MathF.PI, 0, new Look(Color.White, 0, 0, 1, Surface.Distant), adrift ? 0.26f : 0.32f + i % 2 * 0.06f);
+            _stage.Add(world.Far[i % 3], At(new Vector2(middle) + way * away, adrift ? 70 + i % 2 * 50 : -6), a + MathF.PI, 0, new Look(Color.White, 0, 0, 1, Surface.Distant), adrift ? 0.9f : 1.15f + i % 2 * 0.25f);
         }
     }
 

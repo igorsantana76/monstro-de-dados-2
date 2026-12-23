@@ -40,10 +40,12 @@ public sealed partial class GameApp
             for (int i = 0; i < chunk.Count; i++) if (enemies[i].Miniboss) _bigOnes.Add((chunk.Entity(i).Id, enemies[i]));
         }
         _bigOnes.Sort(static (a, b) => a.Id.CompareTo(b.Id));
+        // Below the level and the bits, and below the frame rate where it is at the top.
+        if (_bigOnes.Count > 0) y = Math.Max(y, _profile.FpsCorner switch { 1 => 37, 2 => 62, _ => 33 });
         const int row = 30, gap = 8;
         // The cards need the room below.
         int columns = _view.Wide ? 2 : 1, count = Math.Min(_bigOnes.Count, sim.AnyDecision ? 2 : 4);
-        int width = _view.Wide ? Math.Min(150, (_view.Width - 100 - gap) / 2) : _view.Width - 54;
+        int width = _view.Wide ? Math.Min(150, (_view.Width - 62 - gap) / 2) : _view.Width - 54;
         for (int i = 0; i < count; i++)
         {
             Enemy body = _bigOnes[i].Body;

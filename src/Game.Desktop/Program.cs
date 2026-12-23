@@ -30,6 +30,7 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
         // --at Npc stands next to the first one; --event stars begins that event.
         if (Option("--at", "") is { Length: > 0 } kind) app.Visit(kind);
         if (Option("--bosses", "") is { Length: > 0 } more) app.CallBosses(int.Parse(more, CultureInfo.InvariantCulture));
+        if (Option("--place", "") is { Length: > 0 } place) app.PutHero(place);
         if (Option("--event", "") is { Length: > 0 } id) app.StartEvent(id);
     }
     // --show name,name [--action walk --yaw 0.5 --cell 40] lines up models; --open Shop opens a menu.
@@ -38,7 +39,7 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
             float.Parse(Option("--cell", "40"), CultureInfo.InvariantCulture));
     // The view is from behind the hero; --chase 90 turns it, --above looks from above.
     if (args.Contains("--above")) app.LookFromAbove();
-    if (args.Contains("--chase")) app.LookFromBehind(float.Parse(Option("--chase", "0"), CultureInfo.InvariantCulture));
+    if (args.Contains("--chase")) app.LookFromBehind(float.Parse(Option("--chase", "0"), CultureInfo.InvariantCulture), float.Parse(Option("--pitch", "20"), CultureInfo.InvariantCulture));
     if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
     app.StartAudio();
     bool focused = true;

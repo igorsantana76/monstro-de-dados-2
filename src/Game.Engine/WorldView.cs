@@ -213,7 +213,7 @@ public sealed partial class GameApp
         DrawTiles(sim, focus, time);
         DrawAir(_worlds[sim.MapIndex], focus, time);
         DrawLife(sim, focus, time);
-        if (_stage.Chasing) DrawHorizon(_worlds[sim.MapIndex], focus);
+        if (_stage.Chasing) DrawHorizon(_worlds[sim.MapIndex]);
         _particles.Draw(_stage);
         Probe?.Text.Clear(); // names and numbers of the world are not part of the panel
     }
