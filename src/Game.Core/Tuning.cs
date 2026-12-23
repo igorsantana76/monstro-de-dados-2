@@ -319,6 +319,7 @@ public sealed record Controls(
     int TallStickRight,
     int WideStickRight,
     float SlideStart,
+    float HoldSeconds,
     float SlideLeash,
     float TurnPerPixel,
     float FlickPixels,

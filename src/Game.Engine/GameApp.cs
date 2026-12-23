@@ -362,7 +362,6 @@ public sealed partial class GameApp : IDisposable
         if (turned)
         {
             _input.Clear();
-            _thumb.Stop();
             _page = 0;
             // Each way up may have its own camera.
             if (ChaseView != behind) { ResetChase(); ResetThumb(); }

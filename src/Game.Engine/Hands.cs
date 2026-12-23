@@ -51,13 +51,15 @@ public sealed partial class GameApp
         if (_input.Gamepad is not { } pad) { _help.Forget(); return input; }
         Controls c = _content.Controls;
         bool roll = input.Roll, ult = input.Ult;
-        if (_input.SlideBegan) _thumb.Touch();
+        bool On(Vector2 at, Vector2 button) => Vector2.Distance(at, button) <= pad.ButtonRadius + 4;
+        bool twice = _input.SlideBegan is { } began && _thumb.Touch(_now, c, _ui.Over(began) || On(began, pad.Roll) || On(began, pad.Ult));
         if (_input.ThumbTap is { } tap && !_ui.Over(tap))
         {
-            if (Vector2.Distance(tap, pad.Roll) <= pad.ButtonRadius + 4) roll = true;
-            else if (Vector2.Distance(tap, pad.Ult) <= pad.ButtonRadius + 4) ult = true;
-            else if (_thumb.Tap(_now, c.DoubleTapSeconds)) roll = true;
+            if (On(tap, pad.Roll)) roll = true;
+            else if (On(tap, pad.Ult)) ult = true;
+            else _thumb.Tap(_now);
         }
+        roll |= twice;
 
         if (ChaseView)
         {
@@ -68,15 +70,17 @@ public sealed partial class GameApp
             _chaseYaw = (_chaseYaw - turn + step) % 360;
         }
         else _thumb.Steer(_input.Slide, c);
+        _thumb.Hold(_input.ThumbDown, _now, c);
 
         Vector2 move = input.Move != Vector2.Zero ? ChaseView ? ChaseRight * input.Move.X + ChaseBack * input.Move.Y : input.Move
-            : !_thumb.Running ? Vector2.Zero : ChaseView ? Ahead(_chaseYaw + _swing) : _thumb.Heading;
+            : !_thumb.Running && !twice ? Vector2.Zero : ChaseView ? Ahead(_chaseYaw + _swing) : _thumb.Heading;
         PlayerState body = InCoop && _coop!.Ghost is { } ghost ? ghost : sim.Player;
         if (_profile.NoWallRoll) _help.Forget();
         else if (_help.Unstick(sim, body, move, _delta) is { } way)
         {
             // The hero goes on in the direction of the roll, and the camera comes round behind.
-            (roll, move, _thumb.Heading) = (true, way, way);
+            (roll, move) = (true, way);
+            _thumb.Lead(way, c);
             if (ChaseView) _swing = MathF.IEEERemainder(MathF.Atan2(-way.X, -way.Y) * 180 / MathF.PI - _chaseYaw, 360);
         }
         // Asked now and then, not at every frame: in co-op the answer takes a moment, and a special may find nobody to land on.

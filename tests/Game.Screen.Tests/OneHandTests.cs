@@ -1,6 +1,7 @@
 using System.Numerics;
 using Game.Core;
 using Game.Engine;
+using Raylib_cs;
 
 namespace Game.Screen.Tests;
 
@@ -20,13 +21,28 @@ public sealed class OneHandTests(GameWindow window)
         test(p);
     }, save);
 
+    /// <summary>Slides a thumb and leaves it on the glass.</summary>
     private static void Slide(Player p, Vector2 by, int frames = 6)
     {
-        Vector2 from = new(p.View.Width * 0.5f, p.View.Height * 0.55f);
+        Vector2 from = Glass(p);
         p.Finger(0, from);
         for (int i = 1; i <= frames; i++) { p.Finger(1, from + by * i / frames); p.Frames(); }
-        p.Finger(2, from + by);
-        p.Frames();
+    }
+
+    private static void Lift(Player p)
+    {
+        p.Finger(2, Glass(p));
+        p.Frames(2);
+    }
+
+    /// <summary>How far the hero goes while a thumb slides and stays, and that lifting it stops the hero.</summary>
+    private static Vector2 SlideAndLift(Player p, Vector2 by, int frames = 6)
+    {
+        Slide(p, by, frames);
+        Vector2 went = Walked(p);
+        Lift(p);
+        Assert.Equal(Vector2.Zero, Walked(p));
+        return went;
     }
 
     private static Vector2 Walked(Player p, int frames = 10)
@@ -45,11 +61,12 @@ public sealed class OneHandTests(GameWindow window)
         Assert.False(p.App.ChaseShown);
         Slide(p, new Vector2(20, 0));
         Assert.True(Walked(p).X > 5);
-        p.Turn(2340, 1080);
+        p.Turn(2340, 1080); // the thumb that stayed belongs to the old layout
         Assert.True(p.App.ChaseShown);
         Assert.Equal(Vector2.Zero, Walked(p));
+        Lift(p);
         Slide(p, new Vector2(-60, 0));
-        Assert.Equal(Vector2.Zero, Walked(p)); // a joystick lets go
+        Lift(p);
         p.Turn(1080, 2340);
         Assert.False(p.App.ChaseShown);
         Assert.Equal(Vector2.Zero, Walked(p));
@@ -62,6 +79,8 @@ public sealed class OneHandTests(GameWindow window)
         p.Frames(3);
         Assert.True(p.App.ChaseShown);
         Slide(p, new Vector2(0, -20));
+        Assert.True(Walked(p) != Vector2.Zero); // the joystick, held
+        Lift(p);
         Assert.Equal(Vector2.Zero, Walked(p));
     });
 
@@ -73,11 +92,7 @@ public sealed class OneHandTests(GameWindow window)
         {
             p.Turn(w, h);
             Assert.True(p.App.ChaseShown);
-            Slide(p, new Vector2(10, 0));
-            p.Tap(Glass(p));
-            p.Frames(30);
-            if (Walked(p) == Vector2.Zero) p.Tap(Glass(p));
-            Assert.True(Walked(p).Length() > 5);
+            Assert.True(SlideAndLift(p, new Vector2(10, 0)).Length() > 5);
         }
     }, """{"version":1,"upright":{"controls":1,"camera":1},"sideways":{"controls":1,"camera":1}}""");
 
@@ -87,8 +102,7 @@ public sealed class OneHandTests(GameWindow window)
         Assert.Equal(Vector2.Zero, Walked(p)); // waits for the first touch
         foreach (Vector2 way in new[] { Vector2.UnitX, -Vector2.UnitX, Vector2.UnitY, -Vector2.UnitY })
         {
-            Slide(p, way * 25);
-            Vector2 went = Walked(p);
+            Vector2 went = SlideAndLift(p, way * 25);
             Assert.True(Vector2.Dot(went, way) > 0.95f * went.Length() && went.Length() > 5, $"{way}: {went}");
         }
         // One slide may turn back without lifting.
@@ -101,52 +115,75 @@ public sealed class OneHandTests(GameWindow window)
         p.Frames();
     }, """{"version":1,"upright":{"controls":1,"camera":2},"sideways":{"controls":1,"camera":2}}""");
 
+    /// <summary>Asked for by Igor: the hero walks only while the finger is on the screen.</summary>
     [Theory, InlineData(1080, 2340, 1), InlineData(1080, 2340, 2), InlineData(2340, 1080, 1), InlineData(2340, 1080, 2)]
-    public void OneTapStopsAndTwoRoll(int width, int height, int camera) => Phone(width, height, p =>
+    public void TheHeroWalksOnlyWhileTheThumbIsDown(int width, int height, int camera) => Phone(width, height, p =>
     {
-        Slide(p, new Vector2(0, -20));
-        float speed = Walked(p, 18).Length();
-        Assert.True(speed > 10);
-        p.Tap(Glass(p));
-        p.Frames(30);
+        p.App.PutHero("512,530");
+        Vector2 way = SlideAndLift(p, new Vector2(0, -20));
+        Assert.True(way.Y < -5);
+        p.Frames(60);
         Assert.Equal(Vector2.Zero, Walked(p));
-        p.Tap(Glass(p));
+        // A thumb that only stays goes on in the last direction; a tap does not move the hero.
+        p.Finger(0, Glass(p));
+        p.Frames(12);
+        Assert.True(Walked(p).Y < -5);
+        Lift(p);
         p.Frames(30);
-        Assert.True(Walked(p).Length() > 5);
-        p.App.PutHero("512,530"); // room to roll
         Vector2 before = p.App.Hero!.Value;
         p.Tap(Glass(p));
+        p.Frames(30);
+        Assert.Equal(before, p.App.Hero!.Value);
+    }, new Profile { Upright = Choice(1, camera), Sideways = Choice(1, camera) }.Serialize());
+
+    [Theory, InlineData(1080, 2340, 1), InlineData(1080, 2340, 2), InlineData(2340, 1080, 1), InlineData(2340, 1080, 2)]
+    public void TwoTapsRoll(int width, int height, int camera) => Phone(width, height, p =>
+    {
+        p.App.PutHero("512,530"); // room to roll
+        float speed = 1.8f * SlideAndLift(p, new Vector2(0, -20)).Length();
+        p.App.PutHero("512,530");
+        p.Frames(30);
+        Vector2 before = p.App.Hero!.Value;
         p.Tap(Glass(p));
+        p.Finger(0, Glass(p)); // the second one stays: the hero rolls and goes on
         p.Frames(18);
-        Assert.True(Vector2.Distance(before, p.App.Hero!.Value) > speed * 2, $"{before} {p.App.Hero} {speed}");
-        Assert.True(Walked(p).Length() > 5); // still running, as before the two taps
+        Assert.True(before.Y - p.App.Hero!.Value.Y > speed * 1.8f, $"{before} {p.App.Hero} {speed}");
+        p.Frames(12);
+        Assert.True(Walked(p).Y < -5);
+        Lift(p);
+        Assert.Equal(Vector2.Zero, Walked(p));
     }, new Profile { Upright = Choice(1, camera), Sideways = Choice(1, camera) }.Serialize());
 
     [Theory, InlineData(1080, 2340), InlineData(2340, 1080)]
     public void FromBehindSlidingTurnsAndAQuickSlideDownTurnsAround(int width, int height) => Phone(width, height, p =>
     {
-        Slide(p, new Vector2(0, -12)); // the first slide starts the hero, away from the camera
-        Assert.True(Walked(p).Y < -5);
-        Slide(p, new Vector2(90 / Values.TurnPerPixel, 0), 20);
-        Vector2 went = Walked(p);
+        Assert.True(SlideAndLift(p, new Vector2(0, -12)).Y < -5); // away from the camera
+        Vector2 went = SlideAndLift(p, new Vector2(90 / Values.TurnPerPixel, 0), 20);
         Assert.True(went.X > 0.95f * went.Length(), $"{went}");
-        Slide(p, new Vector2(0, 40), 4);
-        went = Walked(p);
+        went = SlideAndLift(p, new Vector2(0, 40), 4);
         Assert.True(went.X < -0.95f * went.Length(), $"{went}");
-        Slide(p, new Vector2(0, 40), 60); // slowly, it means nothing
-        went = Walked(p);
+        went = SlideAndLift(p, new Vector2(0, 40), 60); // slowly, it means nothing
         Assert.True(went.X < -0.95f * went.Length(), $"{went}");
     }, """{"version":1,"upright":{"controls":1,"camera":1},"sideways":{"controls":1,"camera":1}}""");
 
+    /// <summary>Holding a button is not a thumb on the ground, and after the pause the hero waits for a new touch.</summary>
     [Fact]
-    public void ButtonsDoNotStopTheHero() => Phone(1080, 2340, p =>
+    public void ButtonsDoNotMoveTheHero() => Phone(1080, 2340, p =>
     {
-        Slide(p, new Vector2(20, 0));
+        (Rectangle area, _) = p.Seen.Touch.First(t => t.Label == "II");
+        Vector2 pause = new(area.X + area.Width / 2, area.Y + area.Height / 2);
+        p.Finger(0, pause);
+        p.Frames(12);
+        Assert.Equal(Vector2.Zero, Walked(p, 30));
+        p.Finger(2, pause);
+        p.Frames(2);
+        Assert.Equal(Scene.Play, p.Seen.Scene); // held too long to be a tap
         p.Tap("II");
         Assert.Equal(Scene.Pause, p.Seen.Scene);
         p.Tap("Continuar");
         p.Frames(5);
-        Assert.True(Walked(p).X > 5);
+        Assert.Equal(Vector2.Zero, Walked(p));
+        Assert.True(SlideAndLift(p, new Vector2(20, 0)).X > 5);
     });
 
     /// <summary>The way through the options: every choice is kept.</summary>
