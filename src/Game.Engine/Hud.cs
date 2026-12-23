@@ -74,15 +74,21 @@ public sealed partial class GameApp
     {
         int w = _view.Width, h = _view.Height;
         int edge = _view.Wide ? 12 : 0; // on its side, the thumbs come from the edges
-        float Side(float fromStick) => _profile.StickRight ? w - fromStick : fromStick;
-        return new GamepadLayout(new(Side(34 + edge), h - 38 - edge / 2), new(Side(w - 22 - edge), h - 30), new(Side(w - 48 - edge), h - 64), 17, !_profile.FixedStick, _profile.StickRight);
+        // With one hand there is no stick: the icons stay by the right thumb.
+        bool right = StickRight && !OneHanded;
+        float Side(float fromStick) => right ? w - fromStick : fromStick;
+        return new GamepadLayout(new(Side(34 + edge), h - 38 - edge / 2), new(Side(w - 22 - edge), h - 30), new(Side(w - 48 - edge), h - 64), 17, !_profile.FixedStick, right);
     }
 
     private void DrawGamepad(Simulation sim)
     {
         GamepadLayout pad = Layout();
         PlayerState p = sim.Player;
-        if (_input.StickActive)
+        if (OneHanded)
+        {
+            if (_moved && !_thumb.Running) Heading(_content.Text("hintGo"), _view.Width / 2, _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 + 8, Ui.Bright);
+        }
+        else if (_input.StickActive)
         {
             DrawCentered(_stickBase, 0, _input.StickOrigin);
             DrawCentered(_stickKnob, 0, _input.StickOrigin + _input.StickOffset);
@@ -148,9 +154,9 @@ public sealed partial class GameApp
         {
             // Seen from behind on a wide window, the hero stands where the words would be.
             int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;
-            Heading(_content.Text("hint"), w / 2, hints, Ui.Bright);
-            Heading(_content.Text("hint2"), w / 2, hints + 15, Ui.Soft);
-            Heading(_content.Text(ChaseView ? _platform.Touch ? _profile.StickRight ? "hintLookLeft" : "hintLook" : "hintMouse" : "hint3"), w / 2, hints + 30, Ui.Soft);
+            Heading(_content.Text(OneHanded ? "hintSlide" : "hint"), w / 2, hints, Ui.Bright);
+            Heading(_content.Text(OneHanded ? "hintTap" : "hint2"), w / 2, hints + 15, Ui.Soft);
+            Heading(_content.Text(OneHanded ? "hintTwice" : ChaseView ? _platform.Touch ? StickRight ? "hintLookLeft" : "hintLook" : "hintMouse" : "hint3"), w / 2, hints + 30, Ui.Soft);
         }
         DrawPointers(sim);
     }
@@ -175,6 +181,13 @@ public sealed partial class GameApp
                 _ => Glitch,
             };
             Mark(s.Position, color, goal ? 7 : s.Kind == StructureKind.Portal ? 5 : 3, goal || s.Kind == StructureKind.Portal ? float.MaxValue : 320);
+        }
+        foreach (ref Chunk chunk in sim.World.Query(in PickupSystem.Pickups))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            Span<Pickup> items = chunk.GetSpan<Pickup>();
+            for (int i = 0; i < chunk.Count; i++)
+                if (items[i].Kind == PickupKind.Chest) Mark(positions[i].Value, items[i].Value > 0 ? Glitch : Ui.Gold, 7, float.MaxValue);
         }
         foreach (PlayerState friend in sim.Players)
             if (friend.Index != sim.Local) Mark(friend.Position, friend.Downed ? Danger : PlayerColors[friend.Index], friend.Downed ? 7 : 5, float.MaxValue);

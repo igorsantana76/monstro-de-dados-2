@@ -26,7 +26,7 @@ public sealed partial class GameApp
     private WorldModels[] _worlds = null!;
     private Model3D _shock = null!, _sand = null!, _ice = null!, _fan = null!, _fanBlades = null!, _portal = null!, _zip = null!, _cache = null!,
         _orb = null!, _shot = null!, _shotEnemy = null!, _crown = null!, _bigTank = null!, _copier = null!, _contact = null!, _boomerang = null!,
-        _saw = null!, _bolt = null!, _drone = null!, _mine = null!, _node = null!, _backup = null!, _guardian = null!, _coin = null!, _meteor = null!, _shard = null!;
+        _saw = null!, _bolt = null!, _drone = null!, _mine = null!, _node = null!, _backup = null!, _guardian = null!, _coin = null!, _chest = null!, _bossChest = null!, _meteor = null!, _shard = null!;
     private readonly Particles _particles = new();
     /// <summary>What the drawing remembers about each hero from one frame to the next.</summary>
     private sealed class HeroLook
@@ -42,6 +42,8 @@ public sealed partial class GameApp
     private Vector3 _shaken;       // how far the camera shook in this frame
     private float _stepTime;       // simulated seconds since the last frame
 
+    private Bones _bones = null!;
+
     private void LoadModels()
     {
         ModelLibrary m = _stage.Models;
@@ -51,7 +53,8 @@ public sealed partial class GameApp
         (_shock, _sand, _ice, _fan, _fanBlades) = (m.Get("tile_shock"), m.Get("tile_sand"), m.Get("tile_ice"), m.Get("tile_fan"), m.Get("fan_blades"));
         (_portal, _zip, _cache, _copier, _contact) = (m.Get("portal"), m.Get("zip"), m.Get("cache"), m.Get("copier"), m.Get("contact"));
         (_node, _backup, _guardian, _crown, _bigTank) = (m.Get("goal_node"), m.Get("goal_backup"), m.Get("goal_guardian"), m.Get("crown"), m.Get("e_bigtank"));
-        _coin = m.Get("coin");
+        (_coin, _chest, _bossChest) = (m.Get("coin"), m.Get("p_chest"), m.Get("chest_boss"));
+        _bones = new Bones(m);
         (_shot, _shotEnemy, _boomerang, _saw, _bolt) = (m.Get("shot"), m.Get("shot_enemy"), m.Get("boomerang"), m.Get("saw"), m.Get("bolt"));
         (_orb, _drone, _mine, _meteor, _shard) = (m.Get("orb"), m.Get("drone"), m.Get("mine"), m.Get("meteor"), m.Get("shard"));
         _monsters = [.. _content.Monsters.Select(x => Enumerable.Range(0, 5).Select(i => m.Get($"{x.Id}_{i}")).ToArray())];
@@ -321,16 +324,17 @@ public sealed partial class GameApp
         Vector2 at = _stage.Project(At(focus) + _shaken);
         if (Vector2.Distance(at, look.BarAt) * _view.Scale > 0.75f) look.BarAt = at;
         at = look.BarAt;
+        bool bars = !(local && sim.Decision is { Chest: true }); // the chest stands in front of the hero
         look.SmoothHp += (p.Hp / sim.MaxHp - look.SmoothHp) * (1 - MathF.Exp(-_delta * 14));
-        Bar(at.X - 10, at.Y + 9, 20, look.SmoothHp, new Color(100, 220, 100, 255));
-        if (motion.RollCooldown > 0) Bar(at.X - 10, at.Y + 12, 20, 1 - (motion.RollCooldown - ahead) / sim.Balance.RollCooldown, Ui.Soft);
+        if (bars) Bar(at.X - 10, at.Y + 9, 20, look.SmoothHp, new Color(100, 220, 100, 255));
+        if (bars && motion.RollCooldown > 0) Bar(at.X - 10, at.Y + 12, 20, 1 - (motion.RollCooldown - ahead) / sim.Balance.RollCooldown, Ui.Soft);
         if (p.Shield > 0 || p.Proxy > 0)
         {
             _stage.Ball(At(focus, body.Height * 0.42f), body.Height * 0.72f, Cold, 0.16f + 0.05f * MathF.Sin((float)_now * 4));
             _stage.Ring(At(focus, 1), body.Height * 0.72f, Cold, 1.2f, (float)_now);
         }
 
-        if (p.Monster.PoseSeconds > 0)
+        if (bars && p.Monster.PoseSeconds > 0)
         {
             float wait = MathF.Max(sim.Combat.PoseMinSeconds, p.Monster.PoseSeconds - sim.Combat.PosePerLevel * (p.Level - 1));
             Bar(at.X - 10, at.Y + 6, 20, 1 - p.PoseCooldown / wait, p.PoseCooldown > 0 ? Ui.Soft : Ui.Gold);
@@ -435,7 +439,8 @@ public sealed partial class GameApp
                 EnemyDef def = _content.Enemies[e.Type];
                 bool boss = def.Behavior == "boss";
                 if (!Seen(at, boss ? 90 : 26)) continue;
-                Model3D body = e.Miniboss ? _bigTank : _enemies[e.Type];
+                bool skeleton = e.Frame.Size > 0 || !e.Miniboss && _enemies[e.Type] == _bones.Body;
+                Model3D body = skeleton ? _bones.Body : e.Miniboss ? _bigTank : _enemies[e.Type];
                 float age = e.Age + ahead, stride = (e.Stride + (e.Still ? 0 : ahead)) * g.EnemyRate, offset = chunk.Entity(i).Id * 0.37f;
                 // Each one changes pose at its own moment, so a crowd does not tick together.
                 float clock = sim.Time + ahead + offset, held = AnimationClock.Hold(clock, AnimationStep), then = ahead - (clock - held);
@@ -451,28 +456,30 @@ public sealed partial class GameApp
                     new(boss ? body.Clip("move") : null, stride, calm), new(body.Clips.GetValueOrDefault("always"), held, 1, true),
                 ];
 
-                float size = SizeOf(sim, boss || e.Miniboss, e.Elite), opacity = Math.Clamp(age / g.SpawnFade, 0, 1), lift = 0;
+                float size = SizeOf(sim, boss || e.Miniboss, e.Elite) * Skeletons.Scale(_content.Skeletons, e.Frame), tall = skeleton ? _bones.Height(e.Frame) : body.Height, opacity = Math.Clamp(age / g.SpawnFade, 0, 1), lift = 0;
                 if (e.State == EnemySystem.Rising)
                 {
                     float up = Math.Clamp(age / sim.Combat.PopupWarning, 0, 1);
-                    lift = (Ease(up) - 1) * body.Height * size;
+                    lift = (Ease(up) - 1) * tall * size;
                     opacity = 1;
                 }
                 if (!boss) lift += _afloat * (5 + 2.5f * MathF.Sin((sim.Time + ahead) * 1.7f + offset));
                 // A blow squashes the body, which springs back.
-                if (_falling) opacity *= FallOpacity(at, body.Height * size * 0.4f);
+                if (_falling) opacity *= FallOpacity(at, tall * size * 0.4f);
                 float blow = Math.Clamp((e.Flash - ahead) / 0.08f, 0, 1), squash = blow * g.HitSquash;
                 Matrix4x4 world = Matrix4x4.CreateScale(size * (1 + squash * 0.7f), size * (1 - squash), size * (1 + squash * 0.7f))
                     * Matrix4x4.CreateRotationY(Angles.Lerp(e.PreviousYaw, e.Yaw, alpha)) * Matrix4x4.CreateTranslation(At(at, lift));
                 bool frozen = e.Freeze > 0 || sim.FreezeAll > 0;
                 Color tint = e.State == EnemySystem.Down ? Ash : e.Poison > 0 ? new Color(160, 255, 120, 255) : frozen || e.Slow > 0 ? Cold
                     : def.Behavior == "rage" ? Mix(Color.White, new Color(255, 120, 90, 255), 1 - e.Hp / e.MaxHp) : Color.White;
-                _stage.Add(body, world, plays, new Look(tint, blow * 0.75f, 0, opacity));
-                if (frozen && !boss) _stage.Ball(At(at, body.Height * size * 0.4f), body.Height * 0.62f * size, Cold, 0.28f);
-                if (e.Elite) _stage.Add(_crown, At(at, body.Height * size + 4 + lift), 0, age, Look.Plain);
-                if (e.Guardian) _stage.Add(_guardian, At(at, body.Height + 12), 0, age, Look.Plain);
+                var look = new Look(tint, blow * 0.75f, 0, opacity);
+                if (skeleton) _bones.Draw(_stage, e.Frame, world, stride + offset, look);
+                else _stage.Add(body, world, plays, look);
+                if (frozen && !boss) _stage.Ball(At(at, tall * size * 0.4f), tall * 0.62f * size, Cold, 0.28f);
+                if (e.Elite) _stage.Add(_crown, At(at, tall * size + 4 + lift), 0, age, Look.Plain);
+                if (e.Guardian) _stage.Add(_guardian, At(at, tall + 12), 0, age, Look.Plain);
                 if (boss) _stage.Lamp(At(at, 30), 130, Danger, 0.6f);
-                float top = body.Height * size + 3 + lift + (e.Elite ? 8 : 0);
+                float top = tall * size + 3 + lift + (e.Elite ? 8 : 0);
                 for (int k = 0; k < e.Cuts; k++)
                     _stage.Cube(At(at, top) + _stage.Right * ((k - (e.Cuts - 1) / 2f) * 2.8f), new Vector3(1.3f, 3, 1.3f), Blood, 1, 0, 0.4f);
                 if (e.Cuts > 0 && _stepTime > 0 && _particles.Random(0, 1) < 0.02f * e.Cuts) _particles.Add(At(at, 8), new Vector3(0, 12, 0), Blood, 1.6f, 0.5f, 60);
@@ -517,7 +524,7 @@ public sealed partial class GameApp
             float offset = s.Position.X * 0.13f, lift = s.Kind == StructureKind.Guardian ? 12 + MathF.Sin(time * 2) * 1.5f : 0;
             if (s.Kind is not (StructureKind.Cache or StructureKind.Zip or StructureKind.Backup or StructureKind.Guardian or StructureKind.Contact))
                 Flat(_worlds[sim.MapIndex].Base, s.Position, 0, new Look(Color.White, 0, 0, 1, Surface.Plain));
-            _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint));
+            _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint, 0, 0, _falling ? FallOpacity(s.Position, 12) : 1));
             float need = node ? sim.Area.ObjectiveSeconds : StructureSystem.ChargeSeconds(sim.World_, s.Kind);
             if (StructureSystem.IsTower(s.Kind) && !s.Used)
             {
@@ -556,6 +563,17 @@ public sealed partial class GameApp
             {
                 Vector2 at = Vector2.Lerp(previous[i].Value, positions[i].Value, alpha);
                 if (!Seen(at, 8)) continue;
+                if (items[i].Kind == PickupKind.Chest)
+                {
+                    // A column of light tells from afar where it is.
+                    bool great = items[i].Value > 0;
+                    Color light = great ? Glitch : Ui.Gold;
+                    _stage.Add(great ? _bossChest : _chest, At(at), 0, time, Look.Plain);
+                    _stage.Ring(At(at, 0.8f), sim.Drops.ChestReach, light, 1.4f, time * 0.6f);
+                    _stage.Rod(At(at, 10), At(at, 130), 5 + MathF.Sin(time * 4), light, 0.35f);
+                    _stage.Lamp(At(at, 16), 70, light, 0.8f);
+                    continue;
+                }
                 bool small = items[i].Kind is PickupKind.Xp or PickupKind.Bits;
                 _stage.Add(_pickups[(int)items[i].Kind], At(at, small ? 0 : 3), 0, time + chunk.Entity(i).Id * 0.31f, Look.Plain, small ? 1 : 1.25f);
                 if (!small) _stage.Ring(At(at, 0.8f), 6, Spark, 1, time);
@@ -724,8 +742,9 @@ public sealed partial class GameApp
             case EffectKind.Death:
             {
                 bool boss = _content.Enemies[effect.Value].Behavior == "boss";
-                Model3D body = effect.Size >= 2 ? _bigTank : _enemies[effect.Value];
-                float size = SizeOf(sim, boss || effect.Size >= 2, effect.Size == 1), fall = Ease(age);
+                bool skeleton = effect.Frame.Size > 0 || effect.Size < 2 && _enemies[effect.Value] == _bones.Body;
+                Model3D body = skeleton ? _bones.Body : effect.Size >= 2 ? _bigTank : _enemies[effect.Value];
+                float size = SizeOf(sim, boss || effect.Size >= 2, effect.Size == 1) * Skeletons.Scale(_content.Skeletons, effect.Frame), fall = Ease(age);
                 Color color = boss ? Fire : Glitch;
                 if (fresh) _particles.Burst(At(effect.From, body.Height * size / 2), boss ? 90 : effect.Size >= 2 ? 40 : 9, boss ? 170 : 75, color, boss ? 3.6f : 2, boss ? 1.6f : 0.55f);
                 if (boss && _stepTime > 0) _particles.Burst(At(effect.From, _particles.Random(4, 44)), 2, 90, Spark, 3, 0.8f);
@@ -733,7 +752,9 @@ public sealed partial class GameApp
                 Matrix4x4 world = Matrix4x4.CreateScale(size * (1 + fall * 0.35f), size * (1 - fall * 0.7f), size * (1 + fall * 0.35f))
                     * Matrix4x4.CreateRotationX(-fall * 0.9f) * Matrix4x4.CreateRotationY(effect.To.X + (boss ? MathF.Sin(age * 60) * 0.08f : 0))
                     * Matrix4x4.CreateTranslation(At(effect.From, boss ? -fall * 8 : MathF.Sin(fall * MathF.PI) * 5));
-                _stage.Add(body, world, [new Play(body.Clip("move"), 0, 1)], new Look(Color.White, boss ? 0.5f + 0.5f * MathF.Sin(age * 50) : 0.9f * (1 - age), 0, 1 - age));
+                var look = new Look(Color.White, boss ? 0.5f + 0.5f * MathF.Sin(age * 50) : 0.9f * (1 - age), 0, 1 - age);
+                if (skeleton) _bones.Draw(_stage, effect.Frame, world, 0, look);
+                else _stage.Add(body, world, [new Play(body.Clip("move"), 0, 1)], look);
                 if (boss) _stage.Lamp(At(effect.From, 24), 190, Fire, 1.6f * (1 - age));
                 break;
             }
@@ -790,7 +811,7 @@ public sealed partial class GameApp
                 _stage.Disc(At(place, 0.5f), radius * 0.6f * Math.Clamp(1 - left, 0, 1), Danger, 0.4f);
                 if (left < 1.4f)
                 {
-                    _stage.Add(_meteor, Matrix4x4.CreateScale(1.3f) * Matrix4x4.CreateFromYawPitchRoll(0, -0.2f, -0.42f) * Matrix4x4.CreateTranslation(at), [], Look.Plain);
+                    _stage.Add(_meteor, Matrix4x4.CreateScale(1.3f) * Matrix4x4.CreateFromYawPitchRoll(0, -0.2f, -0.42f) * Matrix4x4.CreateTranslation(at), [], Look.Plain with { Opacity = _falling ? FallOpacity(new Vector2(at.X, at.Z), 14) : 1 });
                     if (_stepTime > 0) _particles.Add(at + new Vector3(0, 6, 0), new Vector3(_particles.Random(-14, 14), 30, _particles.Random(-14, 14)), Fire, 3.4f, 0.5f, 0);
                     _stage.Lamp(at, 90, Fire, 1);
                 }

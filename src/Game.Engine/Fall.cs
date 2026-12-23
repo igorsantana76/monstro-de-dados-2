@@ -8,8 +8,9 @@ namespace Game.Engine;
 // It is only a drawing. The simulation is over, and in co-op it is over for everybody, so nothing here can change it.
 public sealed partial class GameApp
 {
-    private const string FallenTitle = "lose";
-    private readonly GameFont _titleFont = new(FontPath);
+    private readonly GameFont _titleFont = new(FontPath), _jokeFont = new(FontPath);
+    private readonly Random _words = new(); // for the screen only; the run has its own
+    private int _phrase, _joke;
     private bool _falling;
     private float _fallAge;
     private (float Distance, float Height, float Pitch, float Yaw, float Fov) _fallFrom;
@@ -25,7 +26,20 @@ public sealed partial class GameApp
         _fallStart = at;
     }
 
+    /// <summary>For automated checks: the words of the last scene.</summary>
+    public (string Phrase, string Joke) LastWords => (_content.Text($"fallPhrase{_phrase}"), _content.Text($"fallJoke{_joke}"));
+
     private float _fallStart;
+
+    /// <summary>One of the numbered texts, never the same twice in a row. Ajustes edits them, and a new one only needs the next number.</summary>
+    private int AnotherText(string id, int last)
+    {
+        int count = 0;
+        while (_content.Strings.ContainsKey($"{id}{count + 1}")) count++;
+        if (count < 2) return count;
+        int next = _words.Next(1, last > 0 ? count : count + 1);
+        return last > 0 && next >= last ? next + 1 : next;
+    }
 
     /// <summary>The run is over: straight to the numbers, or first the fall of the hero.</summary>
     private void FinishRun(Simulation sim)
@@ -41,7 +55,8 @@ public sealed partial class GameApp
             ? (_view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, g.ChaseHeight, _chasePitch, _chaseYaw, _view.Wide ? g.ChaseFov : g.ChaseFovTall)
             : (width * _view.Height / _view.Width / 2 / MathF.Tan(g.CameraFov * MathF.PI / 360), 6, g.CameraPitch, 0, g.CameraFov);
         _input.Clear();
-        Play(FallenTitle);
+        (_phrase, _joke) = (AnotherText("fallPhrase", _phrase), AnotherText("fallJoke", _joke));
+        Play("lose");
     }
 
     private void ShowResult(Simulation sim)
@@ -54,14 +69,20 @@ public sealed partial class GameApp
 
     private static float Part(float at, float from, float to) => Ease(Math.Clamp((at - from) / (to - from), 0, 1));
 
+    /// <summary>
+    /// One film for every view: down in front of the hero, a little to the side, closer and closer, and then slowly on. The camera in use glides into it
+    /// in the first third, by the shorter way round, and from there on there is no telling which view the run had.
+    /// </summary>
     private void FallCamera(Graphics g, Simulation sim, Vector2 focus)
     {
-        float t = _fallAge / g.FallSeconds, near = Part(t, 0.02f, 0.62f);
-        // To the hero's face, a little to the side, the shorter way round; then it goes on turning slowly.
+        float t = _fallAge / g.FallSeconds, near = Part(t, 0.05f, 0.62f), into = Part(t, 0.02f, 0.34f);
         float face = sim.Player.Yaw * 180 / MathF.PI + 32, turn = MathF.IEEERemainder(face - _fallFrom.Yaw, 360);
-        float distance = (_view.Wide ? g.ChaseDistance : g.ChaseDistanceTall) * g.FallZoom;
-        _stage.Chase(At(focus, Mix(_fallFrom.Height, _view.Wide ? 9 : 12, near)), Mix(_fallFrom.Distance, distance, near), Mix(_fallFrom.Pitch, 17, near),
-            _fallFrom.Yaw + turn * near + t * 14, Mix(_fallFrom.Fov, _view.Wide ? g.ChaseFov : g.ChaseFovTall, near), g.ChaseFogEnd);
+        float far = _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, wide = _view.Wide ? g.ChaseFov : g.ChaseFovTall;
+        // The film itself...
+        float distance = Mix(far * 0.85f, far * g.FallZoom, near), pitch = Mix(30, 17, near), height = Mix(g.ChaseHeight, _view.Wide ? 9 : 12, near), side = MathF.CopySign(60, turn) * (near - 1) + t * 14;
+        // ...and the way into it.
+        _stage.Chase(At(focus, Mix(_fallFrom.Height, height, into)), Mix(_fallFrom.Distance, distance, into), Mix(_fallFrom.Pitch, pitch, into),
+            _fallFrom.Yaw + (turn + side) * into, Mix(_fallFrom.Fov, wide, into), g.ChaseFogEnd);
 
         static float Mix(float a, float b, float t) => a + (b - a) * t;
     }
@@ -90,16 +111,22 @@ public sealed partial class GameApp
         float dark = Part(t, 0.9f, 1);
         if (dark > 0) Raylib.DrawRectangle(0, 0, w, h, Color.Black with { A = (byte)(255 * dark) });
         // The words outlast the picture.
-        float shown = Part(t, 0.5f, 0.64f);
+        float shown = Part(t, 0.45f, 0.58f);
         if (shown > 0 && sim.Outcome == Outcome.Lost)
         {
-            string text = _content.Text(FallenTitle);
+            (string text, string joke) = LastWords;
             float times = MathF.Min(_view.Wide ? 2.6f : 2, (w - 14f) / GameFont.Width(text)), wide = GameFont.Width(text) * times;
-            float middle = h * (_view.Wide ? 0.74f : 0.73f), grown = w * 0.5f * Part(t, 0.5f, 0.75f);
+            float middle = h * (_view.Wide ? 0.74f : 0.73f), grown = w * 0.5f * Part(t, 0.45f, 0.7f);
             _titleFont.Fit(_view.Scale, times);
             Raylib.DrawRectangleGradientH((int)(w / 2f - grown), (int)middle - 4, (int)grown, (int)(10 * times) + 8, Color.Blank, Color.Black with { A = 190 });
             Raylib.DrawRectangleGradientH(w / 2, (int)middle - 4, (int)grown, (int)(10 * times) + 8, Color.Black with { A = 190 }, Color.Blank);
             _titleFont.Draw(text, (w - wide) / 2, middle, Danger with { A = (byte)(255 * shown) });
+            // Small, in the corner of the black band below: for whoever looks.
+            const float small = 0.85f;
+            var lines = GameFont.Wrap(joke, (int)((w - 16) / small));
+            _jokeFont.Fit(_view.Scale, small);
+            float line = h - 6 - lines.Count * 10 * small;
+            foreach (string words in lines) { _jokeFont.Draw(words, 8, line, new Color((byte)205, (byte)210, (byte)228, (byte)(255 * Part(t, 0.5f, 0.6f)))); line += 10 * small; }
         }
 
         bool skip = _input.Tap is not null || Raylib.IsKeyPressed(KeyboardKey.Space) || Raylib.IsKeyPressed(KeyboardKey.Enter) || Raylib.IsKeyPressed(KeyboardKey.Escape);

@@ -39,6 +39,12 @@ internal static class Clips
         ["win"] = new Clip(0.8f, true).Move("root", (0, 0, 0, 0), (0.25f, 0, 6, 0), (0.5f, 0, 0, 0), (0.75f, 0, 6, 0), (1, 0, 0, 0))
             .Swing("armL", 'z', 20, 0, -130).Swing("armR", 'z', 20, 0.5f, 130).Swing("head", 'z', 8).Swing("tail", 'y', 30)
             .Swing("wingL", 'y', 20, 0, -14).Swing("wingR", 'y', 20, 0.5f, 14).Breathe("body", 0.08f, 2),
+        // Ready for the fight, on the first screen: feet apart, chest forward, fists low and the head down.
+        ["stance"] = new Clip(2.4f, true).Breathe("body", 0.045f).Swing("body", 'x', 1.5f, 0, 9).Swing("body", 'y', 2, 0.2f, -14).Swing("head", 'x', 2, 0.15f, 5).Swing("head", 'y', 3, 0.3f, 16)
+            .Swing("armL", 'z', 4, 0, -34).Swing("armL", 'x', 3, 0.1f, -26).Swing("armR", 'z', 4, 0.5f, 40).Swing("armR", 'x', 3, 0.6f, 24)
+            .Swing("legL", 'z', 0, 0, -13).Swing("legL", 'x', 0, 0, -16).Swing("legR", 'z', 0, 0, 13).Swing("legR", 'x', 0, 0, 12)
+            .Swing("wingL", 'y', 7, 0, 16).Swing("wingR", 'y', 7, 0.5f, -16).Swing("tail", 'y', 16).Swing("tail2", 'y', 20, 0.2f)
+            .Swing("earL", 'z', 4, 0.1f).Swing("earR", 'z', 4, 0.6f).Bob("orbL", 1.1f).Bob("orbR", 1.1f, 1, 0.5f).Swing("crest", 'x', 5),
         ["lose"] = new Clip(2.4f, true).Swing("body", 'x', 2, 0, 24).Swing("head", 'x', 3, 0.2f, 26).Swing("armL", 'x', 3, 0, -30)
             .Swing("armR", 'x', 3, 0, -30).Swing("tail", 'x', 3, 0, 24).Swing("earL", 'x', 3, 0, 30).Swing("earR", 'x', 3, 0, 30),
         // Glub hops instead of walking.
@@ -112,6 +118,17 @@ internal static class Clips
         ["down"] = new Clip(2f, true).Turn("body", (0, 86, 0, 0), (0.5f, 84, 3, 0), (1, 86, 0, 0)).Move("body", (0, 0, -4.5f, 0), (1, 0, -4.5f, 0))
             .Turn("armL", (0, -160, 0, 0), (1, -160, 0, 0)).Turn("armR", (0, -150, 0, 0), (1, -150, 0, 0)),
 
+        // Skeletons: a loose walk with the arms ahead, a hop on the leg that is left, and a crawl on the arms.
+        ["sk_walk"] = new Clip(1.15f, true).Swing("legL", 'x', 30).Swing("legR", 'x', 30, 0.5f).Bob("body", 0.6f, 2, 0, 0.3f).Swing("body", 'x', 3, 0, 9).Swing("body", 'z', 6, 0.25f).Swing("body", 'y', 8)
+            .Swing("armL", 'x', 14, 0.4f, -62).Swing("armR", 'x', 14, 0.9f, -40).Swing("head", 'z', 9, 0.4f, 5).Swing("head", 'x', 5, 0.1f, -6),
+        ["sk_hop"] = new Clip(0.6f, true).Move("root", (0, 0, 0, 0), (0.15f, 0, -0.4f, 0), (0.5f, 0, 4.2f, 0), (0.85f, 0, 0, 0), (1, 0, 0, 0))
+            .Turn("legL", (0, -6, 0, 0), (0.3f, 26, 0, 0), (0.7f, -24, 0, 0), (1, -6, 0, 0)).Turn("legR", (0, -6, 0, 0), (0.3f, 26, 0, 0), (0.7f, -24, 0, 0), (1, -6, 0, 0))
+            .Turn("body", (0, 16, 0, 4), (0.3f, 4, 0, -5), (0.7f, 10, 0, 5), (1, 16, 0, 4)).Turn("head", (0, 8, 0, 0), (0.3f, -12, 0, 6), (0.7f, 0, 0, -6), (1, 8, 0, 0))
+            .Turn("armL", (0, -30, 0, -30), (0.5f, -50, 0, -78), (1, -30, 0, -30)).Turn("armR", (0, -30, 0, 30), (0.5f, -50, 0, 78), (1, -30, 0, 30)),
+        ["sk_crawl"] = new Clip(0.8f, true).Move("body", (0, 0, -5.6f, -3), (0.25f, 0, -5, -2), (0.5f, 0, -5.6f, -3), (0.75f, 0, -5, -2), (1, 0, -5.6f, -3))
+            .Turn("body", (0, 62, 9, 6), (0.5f, 62, -9, -6), (1, 62, 9, 6)).Turn("stump", (0, 24, 0, -14), (0.5f, 24, 0, 14), (1, 24, 0, -14)).Turn("head", (0, -56, -8, -8), (0.5f, -56, 8, 8), (1, -56, -8, -8))
+            .Turn("armL", (0, -152, 0, -22), (0.45f, -84, 0, -38), (0.72f, -112, 0, -56), (1, -152, 0, -22)).Turn("armR", (0, -88, 0, 40), (0.22f, -112, 0, 56), (0.5f, -152, 0, 22), (1, -88, 0, 40)),
+
         // ---- Bosses
         ["creep"] = new Clip(1.4f, true).Swing("legA", 'y', 13).Swing("legB", 'y', 13, 0.5f).Bob("legA", 1.8f, 1, 0.25f, 1).Bob("legB", 1.8f, 1, 0.75f, 1)
             .Breathe("body", 0.03f, 2).Swing("body", 'z', 3).Swing("armL", 'z', 8, 0, 4).Swing("armR", 'z', 8, 0.5f, -4).Swing("top", 'z', 7, 0.2f).Swing("spikes", 'z', 6),
@@ -151,6 +168,11 @@ internal static class Clips
         ["scan"] = new Clip(1.6f, true).Move("light", (0, -5.4f, 0, 0), (0.5f, 5.4f, 0, 0), (1, -5.4f, 0, 0)).Move("paper", (0, 0, 0, 0), (0.6f, 0, 0, 0), (0.85f, 0, 0, 3), (1, 0, 0, 0)),
         ["jiggle"] = new Clip(1.6f, true).Turn("lid", (0, 0, 0, 0), (0.7f, 0, 0, 0), (0.78f, -16, 0, 0), (0.86f, 0, 0, 0), (0.93f, -9, 0, 0), (1, 0, 0, 0))
             .Size("root", (0, 1, 1, 1), (0.7f, 1, 1, 1), (0.78f, 0.96f, 1.08f, 0.96f), (0.86f, 1.05f, 0.94f, 1.05f), (1, 1, 1, 1)),
+        // A chest about to open, and opening.
+        ["rattle"] = new Clip(0.3f, true).Turn("lid", (0, 0, 0, 0), (0.25f, -9, 0, 0), (0.5f, 0, 0, 0), (0.75f, -5, 0, 0), (1, 0, 0, 0)).Swing("root", 'z', 4)
+            .Size("root", (0, 1, 1, 1), (0.25f, 0.95f, 1.08f, 0.95f), (0.5f, 1.05f, 0.93f, 1.05f), (1, 1, 1, 1)),
+        ["unlid"] = new Clip(0.45f, false).Turn("lid", (0, 0, 0, 0), (0.4f, -128, 0, 0), (0.7f, -104, 0, 0), (1, -112, 0, 0))
+            .Size("root", (0, 1.1f, 0.84f, 1.1f), (0.35f, 0.9f, 1.18f, 0.9f), (0.7f, 1.04f, 0.96f, 1.04f), (1, 1, 1, 1)),
         ["sway"] = new Clip(3.2f, true).Swing("top", 'z', 5).Swing("top", 'x', 4, 0.25f).Swing("tip", 'z', 9, 0.15f),
     };
 }

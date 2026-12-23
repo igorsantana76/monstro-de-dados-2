@@ -55,6 +55,34 @@ public sealed record Balance(
     int UnlockMaps,
     int[] UltLevels);
 
+/// <summary>How the wandering skeletons differ from each other.</summary>
+public sealed record SkeletonRules(
+    int TwoLegsWeight,
+    int OneLegWeight,
+    int CrawlerWeight,
+    float OneLegSpeed,
+    float CrawlerSpeed,
+    int TwoArmsWeight,
+    int OneArmWeight,
+    int NoArmsWeight,
+    float HeadlessChance,
+    float ArmorFrom,
+    float ArmorChance,
+    float HelmetChance,
+    float VestChance,
+    float PantsChance,
+    float BootsChance,
+    float HelmetHp,
+    float VestHp,
+    float PantsHp,
+    float BootsHp,
+    float[] LevelFrom,
+    int[] LevelWeights,
+    float[] LevelHp,
+    int[] SizeWeights,
+    float[] SizeScale,
+    float[] SizeHp);
+
 public sealed record Combat(
     float ArmorConstant,
     float ArmorAgainstBoss,
@@ -153,6 +181,15 @@ public sealed record Combat(
 
 public sealed record Drops(
     int EliteXpMultiplier,
+    int ChestItems,
+    int BossChestItems,
+    float ChestMoreChance,
+    int ChestMaxItems,
+    int BossChestRarity,
+    int ChestBits,
+    int BossChestBits,
+    float ChestReach,
+    float BossChestWait,
     float BitsChance,
     int BitsValue,
     int EliteBits,
@@ -230,6 +267,8 @@ public sealed record Cards(
     float[] RarityChances,
     float[] ModuleChances,
     int DoubleLevelRarity,
+    int NewPowerRarity,
+    int EvolutionRarity,
     int HealCardValue,
     int BitsCardValue,
     int RerollBaseCost,
@@ -237,6 +276,7 @@ public sealed record Cards(
     int SkipBits);
 
 public sealed record Pilot(float ObjectiveValue, 
+    float ChestValue,
     float[] Fear,
     float[] UploadMinHealth,
     float[] PortalTime,
@@ -282,6 +322,29 @@ public sealed record Coop(
     float ReviveSafetySeconds);
 
 /// <summary>How the phones find and follow each other. The rules of the game never read it.</summary>
+/// <summary>The one-hand mode, and what a phone starts with each way up. It belongs to the person, not to the run.</summary>
+public sealed record Controls(
+    int TallOneHand,
+    int TallAbove,
+    int WideOneHand,
+    int WideAbove,
+    int TallStickRight,
+    int WideStickRight,
+    float SlideStart,
+    float SlideLeash,
+    float TurnPerPixel,
+    float FlickPixels,
+    float FlickSeconds,
+    float SwingSpeed,
+    float DoubleTapSeconds,
+    float WallSeconds,
+    float WallRollMin,
+    float UltHealth,
+    int UltClose,
+    float UltCloseRange,
+    int UltCrowd,
+    float UltCrowdRange);
+
 public sealed record Network(
     string SignalUrl,
     string SignalKey,
@@ -346,10 +409,27 @@ public sealed record Graphics(
     float ChaseFogStart,
     float ChaseFogEnd,
     float ChaseWarn,
+    float StartBlur,
+    float StartDim,
+    float StartRays,
+    float StartSize,
     float FallSeconds,
     float FallGray,
     float FallZoom,
-    float FallSkip);
+    float FallSkip,
+    float RevealMin,
+    float RevealMax,
+    float RevealHold,
+    float RevealSkip,
+    float RevealRays,
+    float RevealDim);
+
+/// <summary>The first screen of one monster: the power behind it, its light and the metal of the game's name.</summary>
+public sealed record StartDef(string Id, string Power, float World, string Rays, string Light, string Lamp, float LightAngle, float LightHeight, string LogoTop, string LogoBottom, string LogoSide, string Panel, string Border)
+{
+    /// <summary>In the order the shader counts them.</summary>
+    public static readonly string[] Powers = ["none", "fire", "water", "earth", "air", "worlds", "portal"];
+}
 
 /// <summary>Light and colours of one map, as "#rrggbb".</summary>
 public sealed record ThemeDef(string Id, string Sun, float SunPower, string Sky, string Ground, float AmbientPower, string Shade, string Fog,

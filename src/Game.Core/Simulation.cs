@@ -75,6 +75,9 @@ public sealed partial class Simulation : IDisposable
     public bool ObjectiveRequired => Difficulty.Objective != 0;
     public int ObjectiveDone, ObjectiveTotal;
     public bool ObjectiveMet => !ObjectiveRequired || ObjectiveDone >= ObjectiveTotal;
+    /// <summary>Chests of bosses still on the ground, and how much longer the end of the run waits for them.</summary>
+    public int BossChests;
+    public float ChestWait;
     public int Pirated;
     public Vector2 ArenaCenter;
     public int ArenaLeft;
@@ -293,7 +296,8 @@ public sealed partial class Simulation : IDisposable
         bool fell = false;
         foreach (PlayerState p in Players)
             if (p.Hp <= 0 && !p.Downed) { Player = p; Die(); fell = true; }
-        if (!fell && BossDefeated && !_bossAsked && !AnyDecision)
+        if (BossDefeated && !AnyDecision) ChestWait = MathF.Max(0, ChestWait - StepSeconds);
+        if (!fell && BossDefeated && !_bossAsked && !AnyDecision && (BossChests == 0 || ChestWait <= 0))
         {
             if (ObjectiveMet)
             {
@@ -337,6 +341,8 @@ public sealed partial class Simulation : IDisposable
         Mix((uint)Rng.State);
         Mix((uint)(Rng.State >> 32));
         Mix(BitConverter.SingleToUInt32Bits(EventAge));
+        Mix((uint)BossChests);
+        Mix(BitConverter.SingleToUInt32Bits(ChestWait));
         foreach (PlayerState p in Players)
         {
             Mix(BitConverter.SingleToUInt32Bits(p.Position.X));
@@ -356,6 +362,7 @@ public sealed partial class Simulation : IDisposable
                 Mix(BitConverter.SingleToUInt32Bits(positions[i].Value.X));
                 Mix(BitConverter.SingleToUInt32Bits(enemies[i].Hp));
                 Mix((uint)enemies[i].Cuts);
+                Mix((uint)enemies[i].Frame.Lost | (uint)enemies[i].Frame.Worn << 8 | (uint)enemies[i].Frame.Level << 16 | (uint)enemies[i].Frame.Size << 24);
                 Mix(BitConverter.SingleToUInt32Bits(enemies[i].Stun));
             }
         }
@@ -393,7 +400,8 @@ public sealed partial class Simulation : IDisposable
     {
         if (Decision is not { } decision || index < 0 || index >= decision.Cards.Length) return;
         Decision = null;
-        Offers.Apply(this, decision, decision.Cards[index]);
+        if (decision.Chest) foreach (Card card in decision.Cards) Offers.Apply(this, decision, card);
+        else Offers.Apply(this, decision, decision.Cards[index]);
         Autopilot.Forget();
     }
 
@@ -424,10 +432,10 @@ public sealed partial class Simulation : IDisposable
         Decision = Offers.LevelUp(this);
     }
 
-    public void Effect(EffectKind kind, Vector2 from, Vector2 to, float size, float duration, int value = 0)
+    public void Effect(EffectKind kind, Vector2 from, Vector2 to, float size, float duration, int value = 0, Frame frame = default)
     {
         if (Effects.Count < 250)
-            Effects.Add(new Effect { Kind = kind, From = from, To = to, Size = size, Life = duration, Duration = duration, Value = value, Owner = Player.Index });
+            Effects.Add(new Effect { Kind = kind, From = from, To = to, Size = size, Life = duration, Duration = duration, Value = value, Owner = Player.Index, Frame = frame });
     }
 
     /// <summary>
@@ -458,8 +466,8 @@ public sealed partial class Simulation : IDisposable
                 ref Enemy e = ref enemies[i];
                 int type = content.EnemyIndex(old.Enemies[e.Type].Id);
                 e.Type = Math.Max(0, type);
-                Enemy fresh = Spawning.Make(this, e.Type, e.Elite, e.Miniboss);
-                (e.Speed, e.Radius, e.Damage) = (fresh.Speed, fresh.Radius, fresh.Damage);
+                Enemy fresh = Spawning.Make(this, e.Type, e.Elite, e.Miniboss, e.Frame.Size > 0 ? e.Frame : null);
+                (e.Speed, e.Radius, e.Damage, e.Frame) = (fresh.Speed, fresh.Radius, fresh.Damage, fresh.Frame);
             }
         }
         // Open cards were written from the old numbers: deal level-up cards again, close the rest.

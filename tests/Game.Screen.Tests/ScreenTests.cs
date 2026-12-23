@@ -31,13 +31,32 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Frames();
         Assert.Equal(Wide.Contains((width, height)), p.View.Wide);
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
             Fits(p);
         }
     }, Friend);
+
+    /// <summary>See docs/START_SCREEN.md: a new monster or map must work here too.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    public void TheFirstScreenShowsEveryMonsterInEveryWorld(int width, int height)
+    {
+        Core.Content content = Core.Content.Load("content");
+        string missions = string.Join(',', content.Monsters.Where(m => m.Unlock != "").Select(m => $"\"{m.Unlock}\""));
+        for (int map = 0; map < content.Maps.Length; map++)
+            for (int monster = 0; monster < content.Monsters.Length; monster++)
+            {
+                string cleared = string.Join(',', content.Maps.Take(map).SelectMany(m => Enumerable.Range(1, content.Difficulties.Length).Select(d => $"\"{m.Id}:{d}\"")));
+                window.Play(width, height, p =>
+                {
+                    p.Frames(2);
+                    Assert.Equal(Scene.Title, p.Seen.Scene);
+                    Fits(p);
+                }, $$"""{"version":1,"lastMonster":{{monster}},"missions":[{{missions}}],"cleared":[{{cleared}}]}""");
+            }
+    }
 
     [Theory, MemberData(nameof(Sizes))]
     public void TheRunFits(int width, int height) => window.Play(width, height, p =>
@@ -107,6 +126,7 @@ public sealed class ScreenTests(GameWindow window)
         {
             p.App.FastForward(1, stopAtDecision: true);
             p.Frames();
+            for (int i = 0; i < 130 && p.App.Revealing; i++) p.Frames(); // the draw before the cards
             if (!p.App.CardsShown) continue;
             p.Frames(30); // the cards ignore touches at first
             if (!p.App.CardsShown) continue;
@@ -117,6 +137,64 @@ public sealed class ScreenTests(GameWindow window)
         }
         Assert.InRange(chosen, 3, 6);
     }, Friend);
+
+    /// <summary>Before the cards comes a draw of one to two seconds, longer the rarer; a touch ends it, and no card is taken by that touch.</summary>
+    [Theory, MemberData(nameof(OneOfEach))]
+    public void TheDrawComesBeforeTheCards(int width, int height) => window.Play(width, height, p =>
+    {
+        var heard = new List<string>();
+        p.App.Audio.Asked = heard.Add;
+        var middle = new Vector2(p.View.Width / 2f, p.View.Height * 0.6f);
+        foreach (string kind in (string[])["level", "tower", "module", "chest", "boss"])
+            foreach (bool touch in (bool[])[false, true])
+            {
+                p.App.AutoStart(0, autopilot: false);
+                p.Frames(2);
+                heard.Clear();
+                p.App.Deal(kind);
+                int frames = 0;
+                while (p.App.Revealing && frames < 200)
+                {
+                    p.Frames();
+                    frames++;
+                    Assert.All(p.Seen.Text, t => Assert.InRange(t.At.X, 0, p.View.Width - GameFont.Width(t.Text)));
+                    if (touch && frames == 30) p.Tap(middle);
+                }
+                if (touch) Assert.InRange(frames, 30, 32); else Assert.InRange(frames, 58, 122);
+                Assert.Single(heard, s => s is "reveal" or "jackpot");
+                p.Frames(2);
+                Assert.True(p.App.CardsShown, kind);
+                Fits(p);
+                p.Tap(middle); // too soon
+                Assert.True(p.App.CardsShown, kind);
+                p.Frames(30);
+                if (kind is "chest" or "boss") p.Tap("Pegar tudo");
+                else
+                {
+                    Rectangle card = p.Seen.Touch.First(t => t.Label == "" && t.Area.Height >= 30).Area;
+                    p.Tap(new Vector2(card.X + card.Width / 2, card.Y + card.Height / 2));
+                }
+                p.Frames(2);
+                Assert.False(p.App.CardsShown, kind);
+            }
+    }, Friend);
+
+    /// <summary>The fullest chest there can be, with the longest words.</summary>
+    [Theory, MemberData(nameof(Sizes)), MemberData(nameof(BothWays))]
+    public void EveryChestFits(int width, int height) => window.Play(width, height, p =>
+    {
+        int most = Game.Core.Content.Load("content").Drops.ChestMaxItems + 1, seen = 0;
+        p.App.AutoStart(0, autopilot: false);
+        p.Frames(2);
+        for (int i = 0; i < 60; i++)
+        {
+            p.App.Deal(i % 6 == 0 ? "chest" : "boss", 9);
+            p.Frames();
+            Fits(p);
+            seen = Math.Max(seen, p.Seen.Icons.Count(i => i.Name == "card_bits" || i.Name.StartsWith("module_", StringComparison.Ordinal)));
+        }
+        Assert.True(seen >= most, $"only {seen} things at once");
+    });
 
     [Theory, MemberData(nameof(OneOfEach))]
     public void AFingerAnywhereMovesTheHero(int width, int height) => window.Play(width, height, p =>
@@ -239,7 +317,7 @@ public sealed class ScreenTests(GameWindow window)
             window.Play(width, height, p =>
             {
                 p.App.AutoStart(0, autopilot: true);
-                p.App.FastForward(40);
+                p.App.FastForward(60);
                 p.App.Probe = new ScreenProbe { FlatOnly = false };
                 p.Frames(8);
                 Assert.Equal(Scene.Play, p.Seen.Scene);
@@ -399,7 +477,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(45);
         Assert.True(Walk(-Vector2.UnitY).Y < -0.95f);
         Assert.Equal(Scene.Play, p.Seen.Scene);
-    });
+    }, """{"version":1,"upright":{"controls":2,"camera":1},"sideways":{"controls":2,"camera":1}}""");
 
     /// <summary>The scene of the defeat: five seconds without controls, the hero in colour and all the rest grey, then the numbers. From both views.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
@@ -416,7 +494,11 @@ public sealed class ScreenTests(GameWindow window)
             p.App.ClearInput(); // looking at another tab does not stop it
             p.Frames(20);
             Assert.Equal(Scene.Play, p.Seen.Scene);
-            Assert.Contains(p.Seen.Text, t => t.Text == "DADOS PERDIDOS" && t.At.X >= 0);
+            (string phrase, string joke) = p.App.LastWords;
+            Assert.Contains(p.Seen.Text, t => t.Text == phrase && t.At.X >= 0);
+            var lines = p.Seen.Text.Where(t => t.Text != phrase).ToList();
+            Assert.Equal(joke, string.Join(' ', lines.Select(l => l.Text)));
+            Assert.All(lines, l => Assert.True(l.At.X >= 0 && l.At.X + GameFont.Width(l.Text) * 0.85f < p.View.Width && l.At.Y + 9 < p.View.Height && l.At.Y > p.View.Height * 0.86f, $"{l}"));
             (int grey, int coloured) = Colours(p);
             Assert.True(coloured > 200 && grey > 6 * coloured, $"{grey} grey and {coloured} coloured pixels");
             p.Frames(100);
@@ -507,9 +589,10 @@ public sealed class ScreenTests(GameWindow window)
     public void TheStickChangesSides(int width, int height) => window.Play(width, height, p =>
     {
         p.Platform.Touch = true;
+        p.Frames(1);
         for (int kind = 0; kind < 2; kind++)
         {
-            p.App.Open("Options");
+            p.App.Open("Controls");
             p.Frames(2);
             if (kind == 1) p.Tap("Direcional: Solto"); else p.Tap("Direcional à");
             Fits(p);
@@ -519,7 +602,7 @@ public sealed class ScreenTests(GameWindow window)
             ControlsAreFree(p);
             GamepadLayout pad = p.Seen.Gamepad!.Value;
             float middle = p.View.Width / 2f;
-            bool right = !Game.Core.Profile.RightByDefault;
+            const bool right = true; // it starts on the left
             Assert.Equal((right, right, right), (pad.Stick.X > middle, pad.Roll.X < middle, pad.Ult.X < middle));
             Assert.Equal(kind == 0, pad.Floating);
 
@@ -547,7 +630,7 @@ public sealed class ScreenTests(GameWindow window)
             p.Frames(2);
             Assert.True(p.App.Hero!.Value.X - from.X > 3);
         }
-    });
+    }, """{"version":1,"upright":{"controls":2,"camera":1},"sideways":{"controls":2,"camera":1}}""");
 
     /// <summary>In Ajustes, one button puts everything back to the defaults and, inside a section, only that section.</summary>
     [Theory, MemberData(nameof(Sizes))]
@@ -569,7 +652,7 @@ public sealed class ScreenTests(GameWindow window)
             Fits(p);
         }
         Change("Partida", null);
-        Change("Inimigos", "Cão Infernal");
+        Change("Inimigos", "Esqueleto Andarilho");
         p.Tap("Esta seção ao padrão (1)");
         p.Tap("Toque de novo");
         Fits(p);
@@ -600,15 +683,15 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(Scene.Tune, p.Seen.Scene);
         Fits(p);
 
-        p.Platform.Typed = "CAO infernal";
+        p.Platform.Typed = "ANDARílho";
         p.Tap("Buscar");
         Fits(p);
-        Assert.Contains(p.Seen.Text, t => t.Text == "Inimigos > Cão Infernal");
+        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Inimigos > Esqueleto", StringComparison.Ordinal));
         p.Tap("x2");
         Assert.True(Has("Desfazer"));
         Fits(p);
         p.Platform.Typed = "zzzz";
-        p.Tap("CAO");
+        p.Tap("ANDAR");
         Fits(p);
         p.Tap("X");
         Assert.True(Has("Partida"));
@@ -723,7 +806,7 @@ public sealed class ScreenTests(GameWindow window)
             p.Tap(new Vector2(p.View.Width - 13, 62));
             p.Frames(5);
             Assert.Equal(i == 1, p.App.ChaseShown);
-            Assert.Contains($"\"topView\":{(i == 0 ? "true" : "false")}", p.Save.Text);
+            Assert.Contains($"\"camera\":{(i == 0 ? 2 : 1)}", p.Save.Text);
             Fits(p);
             ControlsAreFree(p);
         }
@@ -796,7 +879,7 @@ public sealed class ScreenTests(GameWindow window)
     }
 
     /// <summary>Nothing outside the screen, no two buttons on the same place, no words wider than their button or over other words.</summary>
-    private static void Fits(Player p)
+    internal static void Fits(Player p)
     {
         var wrong = new List<string>();
         var screen = new Rectangle(0, 0, p.View.Width, p.View.Height);

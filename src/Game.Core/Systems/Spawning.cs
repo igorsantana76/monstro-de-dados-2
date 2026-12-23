@@ -34,7 +34,28 @@ public static class Spawning
         sim.Commands.Set(entity, new Pickup { Kind = kind, Value = value });
     }
 
-    public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false)
+    /// <summary>Left by a miniboss (0) or a boss (1), always where somebody can walk.</summary>
+    public static void Chest(Simulation sim, Vector2 at, int kind)
+    {
+        (int cx, int cy) = Map.TileOf(at);
+        for (int ring = 0; ring < 12; ring++)
+        {
+            Vector2? best = null;
+            for (int y = Math.Max(1, cy - ring); y <= Math.Min(Map.Size - 2, cy + ring); y++)
+                for (int x = Math.Max(1, cx - ring); x <= Math.Min(Map.Size - 2, cx + ring); x++)
+                {
+                    if (Math.Max(Math.Abs(x - cx), Math.Abs(y - cy)) != ring || sim.Map[x, y] == Tile.Cable || !sim.Player.Field.Reaches(x, y)) continue;
+                    Vector2 center = Map.Center(x, y);
+                    if (best is null || Vector2.DistanceSquared(center, at) < Vector2.DistanceSquared(best.Value, at)) best = center;
+                }
+            if (best is null) continue;
+            Pickup(sim, ring == 0 ? at : best.Value, PickupKind.Chest, kind);
+            return;
+        }
+        Pickup(sim, sim.Player.Position, PickupKind.Chest, kind);
+    }
+
+    public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false, Frame? body = null)
     {
         EnemyDef def = sim.Content.Enemies[type];
         Balance b = sim.Balance;
@@ -51,10 +72,14 @@ public static class Spawning
         float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * corruption * MathF.Pow(b.FormationDamageGrowth, over) * mapDamage;
         if (elite) { hp *= b.EliteHp; damage *= b.EliteDamage; }
         if (miniboss) { hp *= b.MinibossHp; damage *= b.MinibossDamage; }
+        // Skeletons are not all alike: each gets a body of its own, or keeps the one it has when the files change.
+        Frame frame = def.Behavior == Skeletons.Behavior && !miniboss ? body ?? Skeletons.Roll(sim) : default;
+        SkeletonRules bones = sim.Content.Skeletons;
+        hp *= Skeletons.Hp(bones, frame);
         return new Enemy
         {
-            Type = type, Hp = hp, MaxHp = hp, Damage = damage,
-            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Difficulty.EnemySpeed, Radius = def.Radius * (miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize),
+            Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
+            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Difficulty.EnemySpeed * Skeletons.Speed(bones, frame), Radius = def.Radius * (miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
             Elite = elite, Miniboss = miniboss, State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };
     }

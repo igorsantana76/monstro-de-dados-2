@@ -16,6 +16,9 @@ public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0,
     private static uint Byte(float v) => (uint)(Math.Clamp(v, 0, 1) * 255);
 }
 
+/// <summary>What the light opens behind of, in virtual pixels, and the depth where the background begins. Floor is how high the bottom of the screen darkens; Power counts as <see cref="StartDef.Powers"/>.</summary>
+public readonly record struct Spotlight(Vector2 At, float Depth, float Blur, float Dim, float Rays, Color Color, float Floor, int Power, float World);
+
 /// <summary>
 /// The 3D scene. Everything added during a frame is drawn twice (shadow map, then colour and depth) at a low
 /// resolution, and finished with outline, glow and limited colours.
@@ -27,7 +30,7 @@ public sealed unsafe class Stage : IDisposable
     private float _land;
     private float _near = TopNear, _slope;
     private readonly ModelLibrary _library;
-    private readonly Shader _body, _glow, _finish, _smooth;
+    private readonly Shader _body, _glow, _finish, _smooth, _behind, _spotlight;
     private readonly int[] _attributes;
     private readonly Dictionary<(uint, string), int> _uniforms = [];
     private readonly Vector4[] _lightAt = new Vector4[MaxLights], _light = new Vector4[MaxLights], _view = new Vector4[4], _shadow = new Vector4[4];
@@ -56,6 +59,8 @@ public sealed unsafe class Stage : IDisposable
         _glow = Shaders.Load(null, Shaders.GlowFragment);
         _finish = Shaders.Load(null, Shaders.FinishFragment);
         _smooth = Shaders.Load(null, Shaders.SmoothFragment);
+        _behind = Shaders.Load(null, Shaders.BehindFragment);
+        _spotlight = Shaders.Load(null, Shaders.SpotlightFragment);
         _attributes = [.. new[] { "vertexPosition", "vertexNormal", "vertexTexCoord", "copyX", "copyY", "copyZ", "copyTint", "copyLook" }
             .Select(name => Raylib.GetShaderLocationAttrib(_body, name))];
         _cube = library.Plain(0, 1);
@@ -69,7 +74,7 @@ public sealed unsafe class Stage : IDisposable
     public void Begin(in PixelViewport viewport, QualityDef quality, int percent)
     {
         _viewport = viewport;
-        (Fog, FogSpan, Mood, Flash) = (true, null, Vector3.One, 0);
+        (Fog, FogSpan, Mood, Flash, Spot) = (true, null, Vector3.One, 0, null);
         Drain = new Vector3(0, 0, 1);
         foreach (MeshBatch batch in _library.Batches) batch.Clear();
         _lights = 0;
@@ -220,6 +225,8 @@ public sealed unsafe class Stage : IDisposable
     /// <summary>For this frame, a tint over everything and a flash of light: the weather.</summary>
     public Vector3 Mood { get; set; } = Vector3.One;
     public float Flash { get; set; }
+    /// <summary>For this frame, one body in focus and the rest blurred and darker behind it.</summary>
+    public Spotlight? Spot { get; set; }
     /// <summary>For this frame, how far around the focus the colour is gone, how much of the sky's is, and the light left in the grey. <see cref="Surface.Hero"/> keeps its colours.</summary>
     public Vector3 Drain { get; set; } = new(0, 0, 1);
     /// <summary>While on, plain shapes keep their colours too.</summary>
@@ -231,6 +238,17 @@ public sealed unsafe class Stage : IDisposable
     /// <summary>Distance from the camera to what it looks at.</summary>
     public float FocusDepth => Vector3.Distance(_focus, _eye);
 
+    /// <summary>Turns a body to face the camera, whatever way that looks.</summary>
+    public Matrix4x4 Facing
+    {
+        get
+        {
+            Matrix4x4.Invert(Matrix4x4.CreateLookAt(_eye, _focus, Vector3.UnitY), out Matrix4x4 back);
+            back.Translation = Vector3.Zero;
+            return back;
+        }
+    }
+
     /// <summary>A point facing the camera at the depth of the focus, for bodies shown inside menus.</summary>
     public Vector3 OnScreen(Vector2 at, float toward = 0)
     {
@@ -241,12 +259,13 @@ public sealed unsafe class Stage : IDisposable
         return _eye + way * ((Vector3.Distance(_focus, _eye) - toward) / Vector3.Dot(way, forward));
     }
 
-    public void Add(Model3D model, in Matrix4x4 world, ReadOnlySpan<Play> plays, in Look look)
+    /// <param name="parts">The bones to draw, one bit each (<see cref="Model3D.Mask"/>).</param>
+    public void Add(Model3D model, in Matrix4x4 world, ReadOnlySpan<Play> plays, in Look look, uint parts = uint.MaxValue)
     {
         Span<Matrix4x4> bones = stackalloc Matrix4x4[Model3D.MaxBones];
         Poser.Pose(model, world, plays, bones);
         uint tint = look.TintBits, bits = look.Bits;
-        for (int i = 0; i < model.Bones; i++) model.Meshes[i]?.Add(bones[i], tint, bits);
+        for (int i = 0; i < model.Bones; i++) if ((parts >> i & 1) != 0) model.Meshes[i]?.Add(bones[i], tint, bits);
     }
 
     /// <summary>Seconds each animation frame is held; 0 is continuous.</summary>
@@ -475,6 +494,16 @@ public sealed unsafe class Stage : IDisposable
         Copy(_scene.Texture, _finished);
         Raylib.EndShaderMode();
         Raylib.EndTextureMode();
+        if (Spot is { Blur: > 0 } spot)
+        {
+            // The glow is already in the picture, so its targets are free to hold what is out of focus.
+            for (int i = 0; i < 2; i++)
+            {
+                float step = spot.Blur * (1 + i);
+                Smear(i == 0 ? _finished.Texture : _glowB.Texture, _glowA, i == 0, new Vector2(step / _glowA.Texture.Width, 0), spot.Depth);
+                Smear(_glowA.Texture, _glowB, false, new Vector2(0, step / _glowA.Texture.Height), spot.Depth);
+            }
+        }
         foreach (int slot in new[] { 1, 2, 3 }) { Rlgl.ActiveTextureSlot(slot); Rlgl.EnableTexture(0); }
         Rlgl.ActiveTextureSlot(0);
     }
@@ -491,19 +520,57 @@ public sealed unsafe class Stage : IDisposable
         Raylib.EndTextureMode();
     }
 
+    private void Smear(Texture2D from, RenderTexture2D to, bool first, Vector2 step, float depth)
+    {
+        Set(_behind, "uFirst", first ? 1f : 0f);
+        Set(_behind, "uStep", step);
+        Set(_behind, "uRange", new Vector3(_near, _far, depth));
+        SetSlot(_behind, "uDepth", 2);
+        Raylib.BeginTextureMode(to);
+        Raylib.ClearBackground(Color.Black);
+        Raylib.BeginShaderMode(_behind);
+        Rlgl.ActiveTextureSlot(2);
+        Rlgl.EnableTexture(_scene.Depth.Id);
+        Rlgl.ActiveTextureSlot(0);
+        Copy(from, to);
+        Raylib.EndShaderMode();
+        Raylib.EndTextureMode();
+    }
+
     /// <summary>Puts the finished picture on the screen.</summary>
     public void Show(Rectangle to, bool smooth)
     {
         Texture2D image = _finished.Texture;
         // More pixels than the screen are already softened by bringing them down.
         smooth &= Percent <= 100;
-        if (smooth)
+        if (Spot is { } spot)
+        {
+            Set(_spotlight, "uTexel", new Vector2(1f / image.Width, 1f / image.Height));
+            Set(_spotlight, "uRange", new Vector3(_near, _far, spot.Depth));
+            Set(_spotlight, "uSpot", new Vector4(spot.At.X / _viewport.Width, 1 - spot.At.Y / _viewport.Height, (float)_viewport.Width / _viewport.Height, Time));
+            Set(_spotlight, "uTuning", new Vector4(spot.Dim, spot.Rays, smooth ? 1 : 0, spot.Floor / _viewport.Height));
+            Set(_spotlight, "uRays", new Vector3(spot.Color.R, spot.Color.G, spot.Color.B) / 255);
+            Set(_spotlight, "uPower", new Vector2(spot.Power, spot.World));
+            SetSlot(_spotlight, "uDepth", 2);
+            SetSlot(_spotlight, "uSoft", 3);
+            Rlgl.DrawRenderBatchActive();
+            Raylib.BeginShaderMode(_spotlight);
+            Rlgl.ActiveTextureSlot(2);
+            Rlgl.EnableTexture(_scene.Depth.Id);
+            Rlgl.ActiveTextureSlot(3);
+            Rlgl.EnableTexture(spot.Blur > 0 ? _glowB.Texture.Id : _finished.Texture.Id);
+            Rlgl.ActiveTextureSlot(0);
+        }
+        else if (smooth)
         {
             Set(_smooth, "uTexel", new Vector2(1f / image.Width, 1f / image.Height));
             Raylib.BeginShaderMode(_smooth);
         }
         Raylib.DrawTexturePro(image, new Rectangle(0, 0, image.Width, -image.Height), to, Vector2.Zero, 0, Color.White);
-        if (smooth) Raylib.EndShaderMode();
+        if (smooth || Spot is not null) Raylib.EndShaderMode();
+        if (Spot is null) return;
+        foreach (int slot in new[] { 2, 3 }) { Rlgl.ActiveTextureSlot(slot); Rlgl.EnableTexture(0); }
+        Rlgl.ActiveTextureSlot(0);
     }
 
     /// <summary>Draws one target over another; both are stored bottom-up.</summary>
@@ -562,7 +629,7 @@ public sealed unsafe class Stage : IDisposable
     public void Dispose()
     {
         foreach (RenderTexture2D t in (RenderTexture2D[])[_scene, _shadowMap, _finished, _glowA, _glowB]) Drop(t);
-        foreach (Shader s in (Shader[])[_body, _glow, _finish, _smooth]) Raylib.UnloadShader(s);
+        foreach (Shader s in (Shader[])[_body, _glow, _finish, _smooth, _behind, _spotlight]) Raylib.UnloadShader(s);
         _library.Dispose();
     }
 }

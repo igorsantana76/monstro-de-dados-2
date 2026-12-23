@@ -144,10 +144,10 @@ public class ProgressTests
         Profile old = Profile.Parse("""{"version":1,"chips":7,"floatingStick":false}""");
         Assert.False(old.FixedStick);
         Assert.Equal(7, old.Chips);
-        Assert.Equal(Profile.RightByDefault, old.StickRight);
+        Assert.Equal(0, old.StickSide);
         old.FixedStick = true;
-        old.StickRight = !Profile.RightByDefault;
-        Assert.Equal(!Profile.RightByDefault, Profile.Parse(old.Serialize()).StickRight);
+        old.StickSide = 2;
+        Assert.Equal(2, Profile.Parse(old.Serialize()).Sideways.StickSide);
         Assert.True(Profile.Parse(old.Serialize()).FixedStick);
     }
 

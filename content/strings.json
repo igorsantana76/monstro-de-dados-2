@@ -1,8 +1,6 @@
 // TEXTOS do jogo em português. A chave (esquerda) é usada pelo código; mude só o texto (direita).
 // {0} é trocado por um número ou nome.
 {
-  "title": "MONSTRO DE DADOS 2", // texto "title"
-  "subtitle": "Campos, ruínas e estrelas", // frase abaixo do título na tela inicial
   "play": "Jogar", // texto "play"
   "choose": "Escolha seu monstro", // texto "choose"
   "seed": "Seed", // texto "seed"
@@ -30,6 +28,13 @@
   "ok": "Pegar", // texto "ok"
   "new": "NOVO", // texto "new"
   "level": "Nv", // texto "level"
+  "chest": "BAÚ ABERTO", // texto "chest"
+  "bossChest": "BAÚ DO CHEFE", // texto "bossChest"
+  "chestBits": "Bolsa de Bits", // texto "chestBits"
+  "chestBitsText": "+{0} Bits", // texto "chestBitsText"
+  "chestTake": "Pegar tudo", // texto "chestTake"
+  "chestMsg": "Baú no chão!", // texto "chestMsg"
+  "cheatChest": "Baú", // texto "cheatChest"
   "heal": "Reparo", // texto "heal"
   "healText": "Recupera 40 de vida", // texto "healText"
   "bitsCard": "Trocado", // texto "bitsCard"
@@ -157,6 +162,34 @@
   "jsonChangesHint": "Copie e cole na conversa com o Claude para gravar nos arquivos.", // texto "jsonChangesHint"
   "jsonPasteHint": "Cole aqui o JSON inteiro.", // texto "jsonPasteHint"
   "jsonBad": "Esse JSON não é de ajustes deste jogo. Nada mudou.", // texto "jsonBad"
+  "fallPhrase1": "CORRUPTED DATA", // cena da morte: frase grande 1, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase2": "GPU FAILED", // cena da morte: frase grande 2, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase3": "CPU FAILURE", // cena da morte: frase grande 3, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase4": "RAID 5: DISK FAILED", // cena da morte: frase grande 4, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase5": "FATAL MEMORY ERROR", // cena da morte: frase grande 5, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase6": "SEGMENTATION FAULT", // cena da morte: frase grande 6, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase7": "BLUE SCREEN OF DEATH", // cena da morte: frase grande 7, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase8": "KERNEL PANIC", // cena da morte: frase grande 8, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase9": "NO BACKUP FOUND", // cena da morte: frase grande 9, em inglês e com até 4 palavras; uma é sorteada
+  "fallPhrase10": "SYSTEM32 DELETED", // cena da morte: frase grande 10, em inglês e com até 4 palavras; uma é sorteada
+  "fallJoke1": "Rapadura é doce, mas não é mole não.", // cena da morte: piada 1 do canto; uma é sorteada
+  "fallJoke2": "Vaso ruim não quebra. Você quebrou, parabéns!", // cena da morte: piada 2 do canto; uma é sorteada
+  "fallJoke3": "Devagar se vai ao longe. Você foi pro além.", // cena da morte: piada 3 do canto; uma é sorteada
+  "fallJoke4": "Foi sem querer querendo?", // cena da morte: piada 4 do canto; uma é sorteada
+  "fallJoke5": "E lá vamos nós... de novo!", // cena da morte: piada 5 do canto; uma é sorteada
+  "fallJoke6": "Esticou as canelas. Alongou antes?", // cena da morte: piada 6 do canto; uma é sorteada
+  "fallJoke7": "Abotoou o paletó. Ficou elegante!", // cena da morte: piada 7 do canto; uma é sorteada
+  "fallJoke8": "Foi comer capim pela raiz. Faltou tempero?", // cena da morte: piada 8 do canto; uma é sorteada
+  "fallJoke9": "Caixão não tem gaveta: gaste os seus chips!", // cena da morte: piada 9 do canto; uma é sorteada
+  "fallJoke10": "Descanse em paz. Cinco minutinhos e volta.", // cena da morte: piada 10 do canto; uma é sorteada
+  "fallJoke11": "Água mole em pedra dura... a pedra ganhou.", // cena da morte: piada 11 do canto; uma é sorteada
+  "fallJoke12": "Vestiu o pijama de madeira. Boa noite!", // cena da morte: piada 12 do canto; uma é sorteada
+  "fallJoke13": "Ninguém tem paciência com você, nem o chefe.", // cena da morte: piada 13 do canto; uma é sorteada
+  "fallJoke14": "Para morrer, basta estar jogando.", // cena da morte: piada 14 do canto; uma é sorteada
+  "fallJoke15": "Foi de base. E sem backup.", // cena da morte: piada 15 do canto; uma é sorteada
+  "fallJoke16": "Camarão que dorme a onda leva. Acorda!", // cena da morte: piada 16 do canto; uma é sorteada
+  "fallJoke17": "Bateu as botas. Tente bater nos monstros.", // cena da morte: piada 17 do canto; uma é sorteada
+  "fallJoke18": "Quem ri por último não foi você.", // cena da morte: piada 18 do canto; uma é sorteada
   "writesFiles": "Cada mudança é gravada nos arquivos da pasta content/.", // texto "writesFiles"
   "file_balance": "Partida", // texto "file_balance"
   "file_combat": "Combate", // texto "file_combat"
@@ -169,6 +202,7 @@
   "file_monsters": "Monstros", // texto "file_monsters"
   "file_powers": "Poderes", // texto "file_powers"
   "file_enemies": "Inimigos", // texto "file_enemies"
+  "file_skeletons": "Esqueletos", // texto "file_skeletons"
   "file_protocols": "Protocolos", // texto "file_protocols"
   "file_modules": "Módulos", // texto "file_modules"
   "file_shop": "Loja", // texto "file_shop"
@@ -200,6 +234,31 @@
   "hintLook": "Arraste à direita para olhar", // texto "hintLook"
   "hintLookLeft": "Arraste à esquerda para olhar", // texto "hintLookLeft"
   "stick": "Direcional", // texto "stick"
+  "controls": "Controles", // texto "controls"
+  "upright": "Vertical", // texto "upright"
+  "sideways": "Horizontal", // texto "sideways"
+  "setupTitle": "Como você quer jogar?", // texto "setupTitle"
+  "setupAbout": "Dá para mudar depois em Opções > Controles.", // texto "setupAbout"
+  "setupAll": "Usar o recomendado", // texto "setupAll"
+  "setupChoose": "Quero escolher", // texto "setupChoose"
+  "setupAgain": "Escolher com imagens", // texto "setupAgain"
+  "recommended": "Recomendado", // texto "recommended"
+  "setupTall": "Celular na vertical", // texto "setupTall"
+  "setupWide": "Celular na horizontal", // texto "setupWide"
+  "setupControls": "Como quer controlar?", // texto "setupControls"
+  "setupCamera": "Qual câmera prefere?", // texto "setupCamera"
+  "viewAbove": "De cima", // texto "viewAbove"
+  "viewBehind": "3a pessoa", // texto "viewBehind"
+  "joyLeft": "Joystick à esquerda", // texto "joyLeft"
+  "joyRight": "Joystick à direita", // texto "joyRight"
+  "oneHand": "Uma mão", // texto "oneHand"
+  "joystick": "Joystick", // texto "joystick"
+  "wallRoll": "Rolar na parede", // texto "wallRoll"
+  "autoUlt": "Ult sozinha", // texto "autoUlt"
+  "hintSlide": "Deslize: escolhe o caminho", // texto "hintSlide"
+  "hintTap": "Um toque: para ou anda", // texto "hintTap"
+  "hintTwice": "Dois toques: rola", // texto "hintTwice"
+  "hintGo": "Toque para andar", // texto "hintGo"
   "sideLeft": "Direcional à esquerda", // texto "sideLeft"
   "sideRight": "Direcional à direita", // texto "sideRight"
   "stickFixed": "Fixo", // texto "stickFixed"
@@ -215,6 +274,7 @@
   "file_audio": "Volumes", // texto "file_audio"
   "file_sounds": "Sons", // texto "file_sounds"
   "file_themes": "Luz do mapa", // texto "file_themes"
+  "file_starts": "Tela inicial", // texto "file_starts"
   "graphics": "Gráficos", // texto "graphics"
   "quality": "Qualidade", // texto "quality"
   "shadows": "Sombras", // texto "shadows"
@@ -283,6 +343,7 @@
   "file_events": "Eventos", // texto "file_events"
   "ultCast": "Ult!", // texto "ultCast"
   "file_coop": "Co-op", // texto do co-op "file_coop"
+  "file_controls": "Controles", // texto do modo uma mão "file_controls"
   "file_network": "Rede", // texto do co-op "file_network"
   "online": "Jogar com amigos", // texto do co-op "online"
   "onlineText": "Até 4 pessoas no mesmo mapa, cada uma no seu celular, em qualquer rede. Um cria a sala e manda o código.", // texto do co-op "onlineText"
@@ -301,7 +362,7 @@
   "pathInternet": "internet", // texto do co-op "pathInternet"
   "pathRelay": "repasse", // texto do co-op "pathRelay"
   "invite": "Convidar amigos", // texto do co-op "invite"
-  "inviteText": "Bora jogar Monstro de Dados 2? Entre na minha sala:", // texto do co-op "inviteText"
+  "inviteText": "Bora jogar Project Survivor: Data Leak? Entre na minha sala:", // texto do co-op "inviteText"
   "inviteCopied": "Convite copiado", // texto do co-op "inviteCopied"
   "freeSlot": "Vaga livre", // texto do co-op "freeSlot"
   "you": "você", // texto do co-op "you"

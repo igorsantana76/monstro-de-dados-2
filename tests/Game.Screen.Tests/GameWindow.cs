@@ -44,10 +44,10 @@ public sealed class GameWindow : IDisposable
     }
 
     /// <summary>Runs a test on a fresh game with a window of this size, in physical pixels.</summary>
-    public void Play(int width, int height, Action<Player> test, string? save = null) => Do(() =>
+    public void Play(int width, int height, Action<Player> test, string? save = null, bool touch = false) => Do(() =>
     {
         var store = new MemorySave(save);
-        var platform = new TestPlatform();
+        var platform = new TestPlatform { Touch = touch };
         using var app = new GameApp(1, store, platform) { PretendSize = (width, height), Probe = new ScreenProbe() };
         test(new Player(app, store, platform));
     });
