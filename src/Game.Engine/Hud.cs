@@ -75,7 +75,7 @@ public sealed partial class GameApp
         int w = _view.Width, h = _view.Height;
         int edge = _view.Wide ? 12 : 0; // on its side, the thumbs come from the edges
         // The stick is on the left and the buttons on the right, always (asked for by Igor).
-        bool laidDown = LaidDown(_view.Wide);
+        bool laidDown = LaidDown(HeldWide);
         return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), new(w - 22 - edge, h - 30), new(w - 48 - edge, h - 64), 17, !laidDown && !_profile.FixedStick, laidDown);
     }
 

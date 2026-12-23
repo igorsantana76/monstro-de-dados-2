@@ -14,11 +14,11 @@ public sealed partial class GameApp
     private bool HeldWide => _view.Wide || !_platform.Touch;
     private Hold HoldOf(bool wide) => wide ? _profile.Sideways : _profile.Upright;
 
-    /// <summary>A phone on its side has one way to play (asked for by Igor): the stick, fixed on the left, with the buttons and the view on the right.</summary>
-    private bool LaidDown(bool wide) => wide && _platform.Touch;
+    /// <summary>A phone on its side and a computer have one way to play (asked for by Igor): the stick, fixed on the left, with the buttons and the view on the right.</summary>
+    private static bool LaidDown(bool wide) => wide;
 
-    /// <summary>One hand on a phone: nothing on the glass looks like a button, only the two powers, faint, in the corner.</summary>
-    private bool Bare => _platform.Touch && OneHanded;
+    /// <summary>One hand: nothing on the glass looks like a button, only the two powers, faint, in the corner.</summary>
+    private bool Bare => OneHanded;
 
     private bool OneHanded => UsesOneHand(HeldWide);
     private bool ChaseView => UsesChase(HeldWide);
@@ -27,7 +27,7 @@ public sealed partial class GameApp
     {
         ControlsChoice.OneHand => true,
         ControlsChoice.Stick => false,
-        _ => _platform.Touch && _content.Controls.TallOneHand != 0,
+        _ => _content.Controls.TallOneHand != 0,
     };
 
     /// <summary>One thumb plays with the view from above only (asked for by Igor), whatever camera was saved.</summary>
@@ -124,7 +124,7 @@ public sealed partial class GameApp
 
         y += _view.Wide ? (next + 1) / 2 * 23 + 4 : next * 24 + 6;
         if (fixedWay || UsesOneHand(wide))
-            foreach (string key in fixedWay ? ["sidewaysHint"] : _platform.Touch ? (string[])["hintSlide", "hintTap", "hintTwice", "hintPause"] : ["hintSlide", "hintTap", "hintTwice"])
+            foreach (string key in fixedWay ? ["sidewaysHint"] : (string[])["hintSlide", "hintTap", "hintTwice", "hintPause"])
                 foreach (string line in GameFont.Wrap(_content.Text(key), _view.Width - 28))
                 {
                     if (y > _view.Height - 42) break;

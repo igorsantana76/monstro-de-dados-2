@@ -433,6 +433,7 @@ change first; `main` follows only when Igor approves. How to do both is under "P
 
 **72. One way to hold each way up (2026-12-23).** Asked for by Igor. Replaces the choice of side of 30 and parts of 56 and 57.
 - The stick is always on the left and the buttons on the right. The choice of side is gone; a saved right side is ignored.
+- A computer, whatever the shape of its window, follows the rule of a phone on its side.
 - A phone on its side has only the stick, fixed, and the right half turns the camera in third person. A saved one hand or floating stick does not count there.
 - Upright: one hand, or the stick, fixed or invisible (it appears where the thumb lands).
 - One hand is seen from above only, so neither the setup nor the options offer a camera with it, and the third person with one thumb is gone.

@@ -78,11 +78,18 @@ public sealed class OneHandTests(GameWindow window)
         p.App.AutoStart(0, autopilot: false);
         p.Frames(3);
         Assert.True(p.App.ChaseShown);
+        // As a phone on its side, even with a tall window: the stick fixed on the left, whatever was saved.
         Slide(p, new Vector2(0, -20));
-        Assert.True(Walked(p) != Vector2.Zero); // the joystick, held
-        Lift(p);
         Assert.Equal(Vector2.Zero, Walked(p));
-    });
+        Lift(p);
+        Vector2 stick = new(34, p.View.Height - 38);
+        p.Finger(0, stick);
+        p.Finger(1, stick + new Vector2(0, -20));
+        Assert.True(Walked(p) != Vector2.Zero);
+        p.Finger(2, stick);
+        p.Frames(2);
+        Assert.Equal(Vector2.Zero, Walked(p));
+    }, """{"version":1,"upright":{"controls":1},"sideways":{"controls":1}}""");
 
     /// <summary>One hand and the camera behind, saved for both ways up: upright they survive a turn of the phone.</summary>
     [Fact]

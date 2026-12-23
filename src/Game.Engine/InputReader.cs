@@ -5,7 +5,7 @@ using Raylib_cs;
 namespace Game.Engine;
 
 /// <summary>Where the on-screen controls sit, in virtual pixels.</summary>
-/// <param name="LaidDown">A phone on its side: only the right half turns the camera.</param>
+/// <param name="LaidDown">A phone on its side or a computer: only the right half turns the camera.</param>
 public readonly record struct GamepadLayout(Vector2 Stick, Vector2 Roll, Vector2 Ult, float ButtonRadius, bool Floating, bool LaidDown = false);
 
 /// <summary>
