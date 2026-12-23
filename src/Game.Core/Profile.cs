@@ -25,16 +25,11 @@ public sealed class Hold
 {
     public ControlsChoice Controls { get; set; }
     public CameraChoice Camera { get; set; }
-    /// <summary>The side of the stick, with the buttons and the view on the other: 1 left, 2 right, 0 when the person never chose.</summary>
-    public int StickSide { get; set; }
-
-    internal void Mend(bool above, int side)
+    internal void Mend(bool above)
     {
         if (!Enum.IsDefined(Controls)) Controls = ControlsChoice.Automatic;
         if (!Enum.IsDefined(Camera)) Camera = CameraChoice.Automatic;
-        if (StickSide is < 0 or > 2) StickSide = 0;
         if (above && Camera == CameraChoice.Automatic) Camera = CameraChoice.Above;
-        if (StickSide == 0 && side is 1 or 2) StickSide = side;
     }
 }
 
@@ -63,8 +58,6 @@ public sealed class Profile
     public bool SoftEntrance { get; set; }
     /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
     public bool FixedStick { get; set; }
-    /// <summary>From older saves only: one side of the stick for both ways of holding.</summary>
-    public int StickSide { get; set; }
     /// <summary>The choices for a phone held upright, and for one on its side. A computer uses the second.</summary>
     public Hold Upright { get; set; } = new();
     public Hold Sideways { get; set; } = new();
@@ -139,9 +132,9 @@ public sealed class Profile
         FitReport ??= "";
         TuneSets = [.. (TuneSets ?? []).Where(s => s is { Name: not null, Changes: not null })];
         if (Quality <= 0) Quality = DefaultQuality;
-        (Upright ??= new()).Mend(TopView, StickSide);
-        (Sideways ??= new()).Mend(TopView, StickSide);
-        (TopView, StickSide) = (false, 0);
+        (Upright ??= new()).Mend(TopView);
+        (Sideways ??= new()).Mend(TopView);
+        TopView = false;
         // The third slot used to be sold too, for 120 Chips. Everybody has it now, so who bought both gets that back.
         foreach (string slot in new[] { "slot_power", "slot_protocol" })
             if (Owned(slot) > 1) { Bought[slot] = 1; Chips += 120; }

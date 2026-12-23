@@ -74,10 +74,9 @@ public sealed partial class GameApp
     {
         int w = _view.Width, h = _view.Height;
         int edge = _view.Wide ? 12 : 0; // on its side, the thumbs come from the edges
-        // With one hand there is no stick: the icons stay by the right thumb.
-        bool right = StickRight && !OneHanded;
-        float Side(float fromStick) => right ? w - fromStick : fromStick;
-        return new GamepadLayout(new(Side(34 + edge), h - 38 - edge / 2), new(Side(w - 22 - edge), h - 30), new(Side(w - 48 - edge), h - 64), 17, !_profile.FixedStick, right);
+        // The stick is on the left and the buttons on the right, always (asked for by Igor).
+        bool laidDown = LaidDown(HeldWide);
+        return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), new(w - 22 - edge, h - 30), new(w - 48 - edge, h - 64), 17, !laidDown && !_profile.FixedStick, laidDown);
     }
 
     private void DrawGamepad(Simulation sim)
@@ -99,24 +98,26 @@ public sealed partial class GameApp
         bool locked = p.UltRank == 0;
         string label = locked ? $"{_content.Text("level")}{(sim.Balance.UltLevels.Length > 0 ? sim.Balance.UltLevels[0] : 0)}" : "";
         Button(pad.Ult, "ult_" + sim.Ult.Id, label, UltSystem.Ready(sim), locked ? 1 : p.UltCooldown / sim.Ult.Cooldown, Ui.Gold);
-        for (int i = 0; i < p.UltRank; i++) Pixel(pad.Ult + new Vector2((i - (p.UltRank - 1) / 2f) * 6, -21), Ui.Gold, 3);
+        for (int i = 0; i < p.UltRank; i++) Pixel(pad.Ult + new Vector2((i - (p.UltRank - 1) / 2f) * 6, -21), Faint(Ui.Gold), 3);
 
         if (p.Monster.CoinSeconds > 0)
         {
             // The coin, beside the special: the side in charge and the time to the next toss.
-            Vector2 at = pad.Ult + new Vector2(pad.Right ? 32 : -32, 0);
-            Icon(p.Coin == CoinSide.Machine ? "coin_machine" : "coin_human", (int)at.X - IconSize / 2, (int)at.Y - IconSize / 2, p.Coin == CoinSide.None ? Dim : Color.White);
+            Vector2 at = pad.Ult + new Vector2(-32, 0);
+            Icon(p.Coin == CoinSide.Machine ? "coin_machine" : "coin_human", (int)at.X - IconSize / 2, (int)at.Y - IconSize / 2, Faint(p.Coin == CoinSide.None ? Dim : Color.White));
             Bar((int)at.X - 9, (int)at.Y + 14, 18, p.CoinTime / p.Monster.CoinSeconds, p.Coin == CoinSide.None ? Ui.Soft : p.Coin == CoinSide.Human ? Life : Hot);
         }
 
         void Button(Vector2 at, string icon, string text, bool ready, float waiting, Color color)
         {
-            DrawCentered(_button, ready && (int)(_now * 3) % 2 == 0 ? 1 : 0, at);
-            Icon(icon, (int)at.X - IconSize / 2, (int)at.Y - IconSize / 2, ready ? Color.White : Dim);
-            if (text != "") _font.Center(text, (int)at.X, (int)at.Y - 5, Color.White);
+            if (!Bare) DrawCentered(_button, ready && (int)(_now * 3) % 2 == 0 ? 1 : 0, at);
+            Icon(icon, (int)at.X - IconSize / 2, (int)at.Y - IconSize / 2, Faint(ready ? Color.White : Dim));
+            if (text != "") _font.Center(text, (int)at.X, (int)at.Y - 5, Faint(Color.White));
             if (!ready) Bar((int)at.X - 10, (int)at.Y + 8, 20, 1 - waiting, color);
         }
     }
+
+    private Color Faint(Color color) => Bare ? color with { A = (byte)(color.A * Math.Clamp(_content.Controls.OneHandOpacity, 0, 1)) } : color;
 
     private void DrawHud(Simulation sim)
     {
@@ -134,9 +135,14 @@ public sealed partial class GameApp
         if (sim.ObjectiveRequired)
             Heading($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, 36, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
 
-        if (_ui.Button(w - 26, 8, 22, 22, "II") || Raylib.IsKeyPressed(KeyboardKey.P)) _scene = Scene.Pause;
-        FullscreenButton(w - 4, 33, 18, false);
-        if (!sim.AnyDecision) ViewButton(w - 4, 53); // the cards need the room
+        // With one hand the clock is the way to the pause; the full screen and the camera are there.
+        bool pause = Bare ? _ui.Hit(w / 2 - 32, 2, 64, 28, "II") : _ui.Button(w - 26, 8, 22, 22, "II");
+        if (pause || Raylib.IsKeyPressed(KeyboardKey.P)) _scene = Scene.Pause;
+        if (!Bare)
+        {
+            FullscreenButton(w - 4, 33, 18, false);
+            if (!sim.AnyDecision && !OneHanded) ViewButton(w - 4, 53); // the cards need the room
+        }
         if (_debug && !InCoop && _ui.Button(4, 33, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
 
         // Right under the clock, where nothing else has the place.
@@ -153,8 +159,10 @@ public sealed partial class GameApp
             int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;
             Heading(_content.Text(OneHanded ? "hintSlide" : "hint"), w / 2, hints, Ui.Bright);
             Heading(_content.Text(OneHanded ? "hintTap" : "hint2"), w / 2, hints + 15, Ui.Soft);
-            Heading(_content.Text(OneHanded ? "hintTwice" : ChaseView ? _platform.Touch ? StickRight ? "hintLookLeft" : "hintLook" : "hintMouse" : "hint3"), w / 2, hints + 30, Ui.Soft);
+            Heading(_content.Text(OneHanded ? "hintTwice" : ChaseView ? _platform.Touch ? "hintLook" : "hintMouse" : "hint3"), w / 2, hints + 30, Ui.Soft);
         }
+        if (Bare && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
+            Heading(_content.Text("hintPause"), w / 2, _view.Height * 2 / 3 + 22, Ui.Soft);
         DrawPointers(sim);
     }
 

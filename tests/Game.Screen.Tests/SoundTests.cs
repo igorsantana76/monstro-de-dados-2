@@ -76,7 +76,6 @@ public sealed class SoundTests(GameWindow window)
         Hears(content.Text("shake"), "off");
         Hears(content.Text("shake"), "on");
         Hears(content.Text("gameplay"), "tap");
-        Hears(content.Text("stick"), "tap"); // no sound of its own
         Hears(content.Text("wallRoll"), "off");
         Hears(content.Text("back"), "back");
         Hears(content.Text("back"), "back");
@@ -84,7 +83,7 @@ public sealed class SoundTests(GameWindow window)
         Hears(content.Text("map"), "tap");
         Hears("-", "deny"); // a difficulty still closed
         Hears(content.Text("play"), "start");
-    });
+    }, new Profile { SetupSeen = Profile.SetupVersion }.Serialize(), touch: true);
 
     [Fact]
     public void SilenceIsRespected() => window.Play(720, 1280, p =>

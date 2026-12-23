@@ -11,7 +11,7 @@ public sealed partial class GameApp
     private static readonly string[] SetupPictures = ["tall_top", "tall_chase", "wide_top", "wide_chase"];
     private static readonly Color Skin = new(238, 190, 150, 255), SkinDark = new(120, 72, 56, 255);
 
-    private readonly record struct Answer(string Label, bool Recommended, bool Above, bool OneHand, bool Right, Action Take);
+    private readonly record struct Answer(string Label, bool Recommended, bool Above, bool OneHand, Action Take);
 
     private readonly Texture2D[] _setupViews = new Texture2D[SetupPictures.Length];
     private int _setupStep; // 0 is the offer of the recommended way; then one question each
@@ -34,16 +34,13 @@ public sealed partial class GameApp
         Controls c = _content.Controls;
         return new Hold
         {
-            Controls = (wide ? c.WideOneHand : c.TallOneHand) != 0 ? ControlsChoice.OneHand : ControlsChoice.Stick,
-            Camera = (wide ? c.WideAbove : c.TallAbove) != 0 ? CameraChoice.Above : CameraChoice.Behind,
-            StickSide = (wide ? c.WideStickRight : c.TallStickRight) != 0 ? 2 : 1,
+            Controls = !wide && c.TallOneHand != 0 ? ControlsChoice.OneHand : ControlsChoice.Stick,
+            Camera = (wide ? c.WideAbove : c.TallAbove) != 0 || !wide && c.TallOneHand != 0 ? CameraChoice.Above : CameraChoice.Behind,
         };
     }
 
     private void FinishSetup()
     {
-        // The side on a phone on its side is not asked, so a choice made in the options stays.
-        if (_profile.Sideways.StickSide != 0) _sideways.StickSide = _profile.Sideways.StickSide;
         (_profile.Upright, _profile.Sideways, _profile.SetupSeen) = (_upright, _sideways, Profile.SetupVersion);
         Persist();
         ResetChase();
@@ -56,21 +53,20 @@ public sealed partial class GameApp
     {
         Backdrop();
         if (_setupStep == 0) { DrawSetupOffer(); return; }
+        bool skipped = _upright.Controls == ControlsChoice.OneHand; // the camera of the upright phone
         bool wide = _setupStep > 2, camera = _setupStep is 2 or 3;
         Hold hold = wide ? _sideways : _upright, best = Recommended(wide);
-        bool above = hold.Camera == CameraChoice.Above, oneHand = hold.Controls == ControlsChoice.OneHand, right = hold.StickSide == 2;
-        Answer Camera(bool from) => new(from ? "viewAbove" : "viewBehind", best.Camera == CameraChoice.Above == from, from, oneHand, right,
+        bool above = hold.Camera == CameraChoice.Above, oneHand = hold.Controls == ControlsChoice.OneHand;
+        Answer Camera(bool from) => new(from ? "viewAbove" : "viewBehind", best.Camera == CameraChoice.Above == from, from, oneHand,
             () => hold.Camera = from ? CameraChoice.Above : CameraChoice.Behind);
-        Answer Stick(string label, int side) => new(label, best.Controls == ControlsChoice.Stick && (wide || best.StickSide == side), above, false, side == 2, () =>
-        {
-            hold.Controls = ControlsChoice.Stick;
-            if (!wide) hold.StickSide = side;
-        });
-        var hand = new Answer("oneHand", best.Controls == ControlsChoice.OneHand, above, true, right, () => hold.Controls = ControlsChoice.OneHand);
-        Answer[] answers = camera ? [Camera(true), Camera(false)] : wide ? [hand, Stick("joystick", right ? 2 : 1)] : [hand, Stick("joyLeft", 1), Stick("joyRight", 2)];
+        // One thumb is played from above only, so choosing it answers the camera too.
+        var hand = new Answer("oneHand", best.Controls == ControlsChoice.OneHand, true, true, () => (hold.Controls, hold.Camera) = (ControlsChoice.OneHand, CameraChoice.Above));
+        var stick = new Answer("joystick", best.Controls == ControlsChoice.Stick, above, false, () => hold.Controls = ControlsChoice.Stick);
+        // A phone on its side is only asked about the camera.
+        Answer[] answers = camera ? [Camera(true), Camera(false)] : [hand, stick];
 
         int middle = _view.Width / 2, bottom = _view.Height - 30;
-        Heading($"{_content.Text(wide ? "setupWide" : "setupTall")}  {_setupStep}/4", middle, 10);
+        Heading($"{_content.Text(wide ? "setupWide" : "setupTall")}  {(skipped && _setupStep == 3 ? 2 : _setupStep)}/{(skipped && _setupStep > 1 ? 2 : 3)}", middle, 10);
         Heading(_content.Text(camera ? "setupCamera" : "setupControls"), middle, 28, Ui.Bright);
 
         // Pictures of a phone on its side go one over the other on a phone held upright; everything else goes side by side.
@@ -96,14 +92,14 @@ public sealed partial class GameApp
             if (stacked) y += height + 6; else x += width + 5;
         }
         if (_ui.Button(_view.Width - 8 - 100, bottom, 100, 24, _content.Text("recommended"), Ui.Gold)) taken = answers.First(a => a.Recommended);
-        if (_ui.Button(8, bottom, 52, 24, _content.Text("back"))) { Play("back"); _setupStep--; return; }
+        if (_ui.Button(8, bottom, 52, 24, _content.Text("back"))) { Play("back"); _setupStep -= skipped && _setupStep == 3 ? 2 : 1; return; }
         if (taken is not { } chosen) return;
         chosen.Take();
-        if (_setupStep == 4) FinishSetup();
-        else { Play("select"); _setupStep++; }
+        if (_setupStep == 3) FinishSetup();
+        else { Play("select"); _setupStep += _setupStep == 1 && hold.Controls == ControlsChoice.OneHand ? 2 : 1; }
     }
 
-    /// <summary>The first page: everything as recommended with one touch, or the four questions.</summary>
+    /// <summary>The first page: everything as recommended with one touch, or the three questions.</summary>
     private void DrawSetupOffer()
     {
         int middle = _view.Width / 2, w = Math.Min(_view.Width - 24, 230);
@@ -139,7 +135,7 @@ public sealed partial class GameApp
             Hold best = Recommended(lying);
             bool above = best.Camera == CameraChoice.Above, oneHand = best.Controls == ControlsChoice.OneHand;
             Ui.Box(x, y, width, height, Ui.Panel, Ui.Border);
-            Phone(x + (width - picture.W) / 2, y + 5 + (height - words - 8 - picture.H) / 2, picture.W, picture.H, lying, new Answer("", true, above, oneHand, best.StickSide == 2, () => { }));
+            Phone(x + (width - picture.W) / 2, y + 5 + (height - words - 8 - picture.H) / 2, picture.W, picture.H, lying, new Answer("", true, above, oneHand, () => { }));
             int line = y + height - words + 2;
             _font.Center(_content.Text(lying ? "sideways" : "upright"), x + width / 2, line, Ui.Gold);
             _font.Center(_content.Text(above ? "viewAbove" : "viewBehind"), x + width / 2, line + 11, Ui.Bright);
@@ -189,15 +185,15 @@ public sealed partial class GameApp
             return;
         }
         float cx = lying ? 0.17f : 0.27f, cy = lying ? 0.72f : 0.82f;
-        Vector2 stick = At(a.Right ? 1 - cx : cx, cy), knob = stick + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * unit * 0.8f;
-        Vector2 roll = At(a.Right ? 0.11f : 0.89f, lying ? 0.82f : 0.88f), ult = At(a.Right ? 0.24f : 0.76f, lying ? 0.6f : 0.79f);
+        Vector2 stick = At(cx, cy), knob = stick + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * unit * 0.8f;
+        Vector2 roll = At(0.89f, lying ? 0.82f : 0.88f), ult = At(0.76f, lying ? 0.6f : 0.79f);
         Raylib.DrawCircleV(stick, unit * 1.9f, new Color(255, 255, 255, 90));
         Raylib.DrawRing(stick, unit * 1.6f, unit * 1.9f, 0, 360, 24, Color.White);
         Raylib.DrawCircleV(roll, unit * 0.9f, Ui.Bright);
         Raylib.DrawCircleV(ult, unit * 0.9f, Ui.Gold);
-        Finger(At(a.Right ? 1 : 0, 1), knob, unit);
+        Finger(At(0, 1), knob, unit);
         // On its side the phone is held with both hands.
-        if (lying) Finger(At(a.Right ? 0 : 1, 1), roll, unit);
+        if (lying) Finger(At(1, 1), roll, unit);
     }
 
     private static void Arrow(Vector2 tip, float toward, float unit)

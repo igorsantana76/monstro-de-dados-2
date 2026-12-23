@@ -256,10 +256,12 @@ public sealed class ScreenTests(GameWindow window)
     });
 
     [Theory, MemberData(nameof(OneOfEach))]
-    public void AFingerAnywhereMovesTheHero(int width, int height) => window.Play(width, height, p =>
+    public void TheStickMovesTheHero(int width, int height) => window.Play(width, height, p =>
     {
         StartRun(p);
-        Vector2 from = p.App.Hero!.Value, at = new(p.View.Width * 0.3f, p.View.Height * 0.6f);
+        // Without a touch screen it is a computer: the stick is fixed on the left, whatever the shape of the window.
+        int edge = p.View.Wide ? 12 : 0;
+        Vector2 from = p.App.Hero!.Value, at = new(34 + edge, p.View.Height - 38 - edge / 2);
         p.Finger(0, at);
         p.Finger(1, at + new Vector2(18, 0));
         p.Frames(40);
@@ -593,7 +595,8 @@ public sealed class ScreenTests(GameWindow window)
         Fits(p);
         ControlsAreFree(p);
         Assert.True(p.App.ChaseShown);
-        var left = new Vector2(p.View.Width * 0.25f, p.View.Height * 0.65f);
+        // On its side the stick is fixed; upright it appears under the thumb.
+        var left = p.View.Wide ? new Vector2(46, p.View.Height - 44) : new Vector2(p.View.Width * 0.25f, p.View.Height * 0.65f);
         var right = new Vector2(p.View.Width * 0.6f, p.View.Height * 0.4f);
         Vector2 Walk(Vector2 stick)
         {
@@ -727,9 +730,9 @@ public sealed class ScreenTests(GameWindow window)
         return (grey, coloured);
     }
 
-    /// <summary>The stick changes sides with everything that goes with it, fixed or floating.</summary>
+    /// <summary>Asked for by Igor: the stick is on the left and the buttons on the right, whatever was saved; on its side it is also fixed.</summary>
     [Theory, MemberData(nameof(Sizes))]
-    public void TheStickChangesSides(int width, int height) => window.Play(width, height, p =>
+    public void TheStickIsAlwaysOnTheLeft(int width, int height) => window.Play(width, height, p =>
     {
         p.Platform.Touch = true;
         p.Frames(1);
@@ -737,7 +740,8 @@ public sealed class ScreenTests(GameWindow window)
         {
             p.App.Open("Controls");
             p.Frames(2);
-            if (kind == 1) p.Tap("Direcional: Solto"); else p.Tap("Direcional à");
+            // The second time with the stick the other way, fixed or invisible, which only an upright phone offers.
+            if (kind == 1 && !p.View.Wide) p.Tap("Direcional: Invisível");
             Fits(p);
             p.App.AutoStart(5, autopilot: false); // the one with a coin beside the special
             p.Frames(5);
@@ -745,9 +749,8 @@ public sealed class ScreenTests(GameWindow window)
             ControlsAreFree(p);
             GamepadLayout pad = p.Seen.Gamepad!.Value;
             float middle = p.View.Width / 2f;
-            const bool right = true; // it starts on the left
-            Assert.Equal((right, right, right), (pad.Stick.X > middle, pad.Roll.X < middle, pad.Ult.X < middle));
-            Assert.Equal(kind == 0, pad.Floating);
+            Assert.True(pad.Stick.X < middle && pad.Roll.X > middle && pad.Ult.X > middle);
+            Assert.Equal(kind == 0 && !p.View.Wide, pad.Floating);
 
             Vector2 from = p.App.Hero!.Value;
             p.Finger(0, pad.Stick);

@@ -92,8 +92,8 @@ public class OneHandTests
     {
         Assert.Equal(CameraChoice.Automatic, Profile.Parse("""{"version":1,"topView":false}""").Upright.Camera);
         Profile old = Profile.Parse("""{"version":1,"topView":true,"stickSide":2}""");
-        Assert.Equal((CameraChoice.Above, 2), (old.Upright.Camera, old.Upright.StickSide));
-        Assert.Equal((CameraChoice.Above, 2), (old.Sideways.Camera, old.Sideways.StickSide));
+        Assert.Equal(CameraChoice.Above, old.Upright.Camera);
+        Assert.Equal(CameraChoice.Above, old.Sideways.Camera);
         old.Upright.Camera = CameraChoice.Behind;
         Profile again = Profile.Parse(old.Serialize());
         Assert.Equal((CameraChoice.Behind, CameraChoice.Above), (again.Upright.Camera, again.Sideways.Camera));
