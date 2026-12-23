@@ -530,6 +530,7 @@ public sealed unsafe class Stage : IDisposable
             Set(_spotlight, "uSpot", new Vector4(spot.At.X / _viewport.Width, 1 - spot.At.Y / _viewport.Height, (float)_viewport.Width / _viewport.Height, Time));
             Set(_spotlight, "uTuning", new Vector4(spot.Dim, spot.Rays, smooth ? 1 : 0, spot.Floor / _viewport.Height));
             Set(_spotlight, "uRays", new Vector3(spot.Color.R, spot.Color.G, spot.Color.B) / 255);
+            Set(_spotlight, "uElement", (float)GameApp.Element);
             SetSlot(_spotlight, "uDepth", 2);
             SetSlot(_spotlight, "uSoft", 3);
             Rlgl.DrawRenderBatchActive();

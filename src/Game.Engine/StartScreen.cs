@@ -10,6 +10,15 @@ public sealed partial class GameApp
     /// <summary>How many times wider than tall the name is; tools/SpriteGen says it when it draws it.</summary>
     private const float LogoShape = 2.3f;
     private const float LogoFall = 0.45f, GleamEvery = 6;
+    public static int Element = int.Parse(Environment.GetEnvironmentVariable("ELEMENT") ?? "0");
+    // light behind, top, bottom, side, panel, border, sun
+    private static readonly string[][] Powers = [
+        ["#ffb040", "#fff2a0", "#ff5a10", "#5a0a10", "#3a0c14", "#ff8a30", "#ffd090"],
+        ["#70f0ff", "#f0ffff", "#18a8e0", "#062a60", "#06264a", "#48d0e8", "#c8f4ff"],
+        ["#c8ff70", "#f4ffb0", "#c88a30", "#38200e", "#2a1c12", "#7ad850", "#ffe8b0"],
+        ["#f0f4ff", "#ffffff", "#8a9cf4", "#281a60", "#221a50", "#b4c4ff", "#f4f4ff"],
+        ["#ffffff", "#ffffff", "#b8bcd0", "#241c38", "#181428", "#ffffff", "#fff4e0"],
+        ["#c0a0ff", "#ffffff", "#ffc040", "#40105c", "#160c30", "#b080ff", "#fff0e0"]];
     private const string LogoPath = "assets/sprites/logo.png";
     private Texture2D _logo;
     private Shader _logoShader;
@@ -68,6 +77,11 @@ public sealed partial class GameApp
     private void DrawTitle()
     {
         DrawVista(MenuMap, low: true);
+        if (Element > 0)
+        {
+            string[] c = Powers[Element - 1];
+            _theme = _theme with { StartRays = c[0], LogoTop = c[1], LogoBottom = c[2], LogoSide = c[3], Panel = c[4], Border = c[5], Sun = c[6], Sky = "#b0b0d8", Ground = "#605878" };
+        }
         Ui.Dress(_theme);
         // Wide: name and monster on the left, the buttons in a column on the right. Tall: one under the other.
         bool wide = _view.Wide;

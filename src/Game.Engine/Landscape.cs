@@ -468,7 +468,7 @@ public sealed partial class GameApp
 
         // The ground, in tiles of two; the station ends where space begins.
         int end = fields ? -22 : temple ? -16 : -5;
-        for (int z = 11; z >= end; z--)
+        for (int z = 11; z >= end && !(low && Element > 0); z--)
         {
             float half = (VistaFar - z * 32) * tan * aspect * 1.08f + 40;
             for (int x = (int)MathF.Floor(-half / 32); x <= (int)(half / 32); x++)
@@ -481,7 +481,7 @@ public sealed partial class GameApp
 
         float stand = (VistaFar + 130) * tan * aspect * (wide ? 0.55f : 0.85f);
         // Plants in the middle distance.
-        if (_quality.Details > 0 && _theme.Tufts > 0)
+        if (_quality.Details > 0 && _theme.Tufts > 0 && !(low && Element > 0))
             for (int i = 0; i < (fields ? 420 : 90); i++)
             {
                 float z = 250 - Chance(i, 1, 32) * 520, half = (VistaFar - z) * tan * aspect + 10;

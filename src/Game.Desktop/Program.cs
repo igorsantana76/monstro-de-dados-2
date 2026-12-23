@@ -50,7 +50,9 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
             focused = !focused;
             app.ClearInput();
         }
-        app.Frame(Raylib.GetTime());
+        string film = Environment.GetEnvironmentVariable("FILM") ?? "";
+        app.Frame(film != "" ? frame / 15.0 : Raylib.GetTime());
+        if (film != "" && frame > 15) SaveScreenshot(Path.Combine(film, $"{frame - 16:000}.png"));
         if (frame != frames) continue;
         if (screenshot != "") SaveScreenshot(Path.Combine(startDirectory, screenshot));
         break;

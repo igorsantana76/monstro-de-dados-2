@@ -385,6 +385,107 @@ uniform sampler2D uSoft;
 uniform vec4 uSpot;   // where the light opens, how wide the picture is, seconds
 uniform vec4 uTuning; // darkness behind, rays, softening of the edges, and how far the darkness of the bottom climbs
 uniform vec3 uRays;
+uniform float uElement;
+float hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float noise(vec2 p)
+{
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float puffs(vec2 p) { return noise(p) * 0.5 + noise(p * 2.1 + 7.0) * 0.28 + noise(p * 4.3 + 3.0) * 0.14 + noise(p * 8.7) * 0.08; }
+float cut(float at, float v) { return smoothstep(at - 0.008, at + 0.008, v); }
+vec3 ramp(float v, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e) { return mix(mix(mix(mix(a, b, cut(0.2, v)), c, cut(0.4, v)), d, cut(0.6, v)), e, cut(0.8, v)); }
+// Two cell distances: the crack between plates is where they are equal.
+vec3 cells(vec2 p)
+{
+    vec2 i = floor(p), f = fract(p);
+    float a = 9.0, b = 9.0, id = 0.0;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++)
+    {
+        vec2 g = vec2(float(x), float(y)), o = vec2(hash(i + g), hash(i + g + 19.0));
+        float d = length(g + o * 0.86 - f);
+        if (d < a) { b = a; a = d; id = hash(i + g + 5.0); } else if (d < b) b = d;
+    }
+    return vec3(a, b - a, id);
+}
+vec3 fire(vec2 p, float t)
+{
+    float flame = puffs(vec2(p.x * 3.2, p.y * 1.7 - t * 1.5) + puffs(vec2(p.x * 2.0 + 9.0, p.y * 2.0 - t * 0.9)) * 1.1);
+    float v = flame * 1.5 - (p.y + 0.42) * 0.72 + 0.1;
+    vec3 c = ramp(v, vec3(0.2, 0.02, 0.09), vec3(0.56, 0.04, 0.08), vec3(0.95, 0.2, 0.04), vec3(1.0, 0.56, 0.06), vec3(1.0, 0.92, 0.45));
+    vec2 e = vec2(p.x * 13.0 + sin(p.y * 5.0 + t) * 0.8, p.y * 13.0 - t * 3.4), i = floor(e);
+    return hash(i) > 0.9 ? mix(vec3(1.0, 0.85, 0.35), c, smoothstep(0.05, 0.16, length(fract(e) - 0.5))) : c;
+}
+vec3 water(vec2 p, float t)
+{
+    // Light through the water, then a great wave that curls.
+    float web = min(cells(p * 4.0 + vec2(t * 0.25, sin(t * 0.4) * 0.3)).y, cells(p * 5.3 - vec2(t * 0.2, 0.0) + 4.0).y);
+    vec3 c = mix(vec3(0.01, 0.12, 0.36), vec3(0.0, 0.42, 0.68), smoothstep(-0.5, 0.5, p.y));
+    c = mix(c, vec3(0.3, 0.92, 0.94), (1.0 - smoothstep(0.03, 0.075, web)) * 0.75);
+    for (int i = 0; i < 3; i++)
+    {
+        float k = float(i), top = 0.18 - k * 0.2 + sin(p.x * (2.6 + k) + t * (0.9 + k * 0.3) + k * 2.0) * 0.09 + (puffs(vec2(p.x * 5.0 + t, k * 7.0 + t * 0.4)) - 0.5) * 0.1;
+        float under = top - p.y;
+        vec3 body = mix(vec3(0.02, 0.5, 0.78), vec3(0.01, 0.16, 0.46), k * 0.42);
+        body = mix(body, vec3(0.1, 0.78, 0.92), cut(0.55, fract(under * 9.0 + sin(p.x * 6.0 + t + k) * 0.35)) * 0.45);
+        c = mix(c, body, cut(0.0, under));
+        c = mix(c, vec3(0.93, 1.0, 1.0), cut(0.0, under) * (1.0 - cut(0.022 + 0.03 * noise(vec2(p.x * 16.0 + t * 2.0, k)), under)));
+    }
+    return c;
+}
+vec3 earth(vec2 p, float t)
+{
+    vec3 big = cells(p * 3.1 + 2.0), small = cells(p * 8.0 + 7.0);
+    float light = 0.5 + 0.5 * big.z, beat = 0.75 + 0.25 * sin(t * 1.6 - length(p) * 7.0);
+    vec3 c = mix(vec3(0.24, 0.13, 0.08), vec3(0.62, 0.38, 0.16), cut(0.62, light) * 0.5 + cut(0.82, light) * 0.5);
+    c *= 0.82 + 0.3 * cut(0.5, small.z);
+    c = mix(c, c * 0.55, 1.0 - cut(0.05, small.y));
+    float crack = big.y + (puffs(p * 11.0) - 0.5) * 0.1;
+    c = mix(c, vec3(0.1, 0.05, 0.05), 1.0 - cut(0.16, crack));
+    c = mix(c, vec3(0.12, 0.72, 0.28), 1.0 - cut(0.085, crack));
+    return mix(c, vec3(0.8, 1.0, 0.45) * beat + 0.1, 1.0 - cut(0.035, crack));
+}
+float bolt(vec2 p, float t, float k)
+{
+    float turn = floor(t * 1.7 + k * 0.37), x = (hash(vec2(turn, k)) - 0.5) * 1.9;
+    float way = x + (noise(vec2(p.y * 5.0, turn * 3.0 + k)) - 0.5) * 0.4 + (noise(vec2(p.y * 21.0, turn + k)) - 0.5) * 0.1;
+    return (1.0 - smoothstep(0.004, 0.012, abs(p.x - way))) * step(fract(t * 1.7 + k * 0.37), 0.45);
+}
+vec3 air(vec2 p, float t)
+{
+    float r = length(p), a = atan(p.y, p.x), arm = a + 1.6 * log(r + 0.05) + t * 0.45;
+    float v = puffs(vec2(cos(arm), sin(arm)) * 2.2 + vec2(r * 3.0 - t * 0.2, 5.0)) * 0.8 + 0.32 * (0.5 + 0.5 * sin(arm * 3.0));
+    vec3 c = ramp(v, vec3(0.13, 0.08, 0.36), vec3(0.3, 0.24, 0.66), vec3(0.44, 0.52, 0.92), vec3(0.66, 0.84, 1.0), vec3(0.96, 1.0, 1.0));
+    c = mix(c, vec3(0.94, 0.98, 1.0), 1.0 - smoothstep(0.02, 0.3, r));
+    return c + vec3(0.8, 0.75, 1.0) * (bolt(p, t, 1.0) + bolt(p, t, 2.0));
+}
+vec3 element(float n, vec2 p, float t) { return n < 0.5 ? fire(p, t) : n < 1.5 ? water(p, t) : n < 2.5 ? earth(p, t) : air(p, t); }
+vec3 elements(vec2 p, float t, float kind)
+{
+    if (kind < 4.5) return element(kind - 1.0, p, t);
+    float r = length(p), a = atan(p.y, p.x) / 6.28318 + 0.5;
+    if (kind < 5.5)
+    {
+        // Four worlds that meet behind the one in focus; the border is lightning.
+        a += (noise(vec2(r * 9.0, floor(t * 9.0))) - 0.5) * 0.05 * smoothstep(0.0, 0.4, r) + (noise(vec2(r * 3.0, 3.0)) - 0.5) * 0.06;
+        float part = fract(a + 0.125) * 4.0, n = floor(part), rim = min(fract(part), 1.0 - fract(part)) * r;
+        // From the left, clockwise from below: water, earth, air and fire.
+        vec3 c = element(n < 0.5 ? 1.0 : n < 1.5 ? 2.0 : n < 2.5 ? 3.0 : 0.0, p, t);
+        c = mix(c, vec3(0.05, 0.02, 0.1), 1.0 - smoothstep(0.016, 0.02, rim));
+        return mix(c, vec3(1.0, 1.0, 0.92), 1.0 - smoothstep(0.005, 0.01, rim));
+    }
+    if (uSpot.z < 1.0) { p *= 1.75; r *= 1.75; }
+    // A gate: four powers chase each other around a ring, over the deep.
+    float swirl = a - 0.12 / (r + 0.12) - t * 0.09 + (puffs(p * 4.0 + t * 0.2) - 0.5) * 0.14, part = fract(swirl) * 4.0, n = floor(part);
+    vec3 tone = n < 0.5 ? vec3(1.0, 0.3, 0.05) : n < 1.5 ? vec3(0.98, 0.72, 0.1) : n < 2.5 ? vec3(0.12, 0.8, 0.36) : vec3(0.05, 0.56, 1.0);
+    float ring = 1.0 - abs(r - 0.47) / 0.2 + (puffs(vec2(swirl * 24.0, r * 6.0 - t * 1.4)) - 0.5) * 1.5, tail = 0.5 + 0.5 * fract(part);
+    vec3 deep = mix(vec3(0.05, 0.02, 0.14), tone * 0.3, cut(0.5, puffs(p * 3.0 - t * 0.1)) * 0.6);
+    deep = mix(deep, tone * 0.55, cut(-0.3, ring) * 0.7);
+    vec3 c = mix(deep, tone, cut(0.12, ring * tail));
+    c = mix(c, mix(tone, vec3(1.0), 0.65), cut(0.62, ring * tail));
+    return r < 0.3 ? mix(c, mix(tone, vec3(1.0), 0.8), 0.25) : c;
+}
 void main()
 {
     vec2 uv = fragTexCoord, h = uTexel * 0.5;
@@ -406,7 +507,25 @@ void main()
         float halo = (1.0 - smoothstep(0.0, 0.006, r - 0.34)) * 0.35 + (1.0 - smoothstep(0.0, 0.006, r - 0.5)) * 0.25;
         far = mix(far, far * far, 0.35) * (1.0 - uTuning.x * smoothstep(0.1, 0.9, r));
         far = mix(far, uRays, uTuning.y * clamp(halo + wedge * smoothstep(0.1, 0.5, r) * (1.0 - smoothstep(0.7, 1.5, r)), 0.0, 1.0));
+        if (uElement > 0.5)
+        {
+            float light = dot(far, vec3(0.3, 0.59, 0.11));
+            vec3 power = elements(q, uSpot.w, uElement);
+            // A light behind the body, so that its dark side still stands out.
+            far = power * (0.78 + 0.35 * light) + uRays * 0.2 * (1.0 - smoothstep(0.1, 0.45, r));
+        }
         color = mix(color, far, back);
+    }
+    if (uElement > 0.5 && uElement < 4.5)
+    {
+        // The power also passes in front, low.
+        float t = uSpot.w, n = uElement;
+        float rise = n < 1.5 ? puffs(vec2(uv.x * uSpot.z * 7.0, uv.y * 4.0 - t * 1.9)) * 0.4 - 0.07 : n < 2.5 ? 0.1 + sin(uv.x * uSpot.z * 5.0 - t * 1.2) * 0.025 + puffs(vec2(uv.x * 9.0 - t, t * 0.5)) * 0.06
+            : n < 3.5 ? 0.02 + 0.17 * abs(fract(uv.x * uSpot.z * 2.3) - 0.5) * hash(vec2(floor(uv.x * uSpot.z * 2.3), 3.0)) + 0.05 : puffs(vec2(uv.x * uSpot.z * 3.0 - t * 0.6, uv.y * 3.0)) * 0.34 - 0.06;
+        vec3 a = n < 1.5 ? vec3(1.0, 0.42, 0.04) : n < 2.5 ? vec3(0.02, 0.42, 0.74) : n < 3.5 ? vec3(0.2, 0.1, 0.08) : vec3(0.72, 0.8, 1.0);
+        vec3 b = n < 1.5 ? vec3(1.0, 0.85, 0.3) : n < 2.5 ? vec3(0.9, 1.0, 1.0) : n < 3.5 ? vec3(0.5, 0.95, 0.35) : vec3(0.95, 0.98, 1.0);
+        float in_ = rise - uv.y;
+        color = mix(color, n < 1.5 ? mix(a, b, cut(0.05, in_)) : mix(b, a, cut(n < 3.5 ? 0.012 : 0.05, in_)), cut(0.0, in_) * (n > 3.5 ? 0.75 : 1.0));
     }
     color *= 1.0 - 0.75 * (1.0 - smoothstep(0.0, max(uTuning.w, 0.001), uv.y));
     gl_FragColor = vec4(color, 1.0);
