@@ -86,6 +86,7 @@ public sealed partial class GameApp
             bool pressed = input.Roll || input.Ult;
             for (int i = 0; i < steps; i++) sim.Step(i == 0 ? input : input with { Roll = false, Ult = false });
             if (pressed && steps == 0 && !paused) sim.Step(input);
+            Explore(sim);
         }
         _stepTime = (sim.StepCount - _before.Step) * Simulation.StepSeconds;
         if (sim.Player.Hp < _before.Hp - 1 && sim.StepCount - _lastHurtSound is > 20 or < 0)

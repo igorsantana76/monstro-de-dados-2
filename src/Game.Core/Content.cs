@@ -78,6 +78,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(Coop))]
 [JsonSerializable(typeof(Network))]
 [JsonSerializable(typeof(Graphics))]
+[JsonSerializable(typeof(Minimap))]
 [JsonSerializable(typeof(QualityDef[]))]
 [JsonSerializable(typeof(ThemeDef[]))]
 [JsonSerializable(typeof(AudioDef))]
@@ -122,6 +123,7 @@ public sealed class Content
     public required Coop Coop { get; init; }
     public required Network Network { get; init; }
     public required Graphics Graphics { get; init; }
+    public required Minimap Minimap { get; init; }
     public required QualityDef[] Quality { get; init; }
     public required ThemeDef[] Themes { get; init; }
     public required AudioDef Audio { get; init; }
@@ -145,7 +147,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "events.json", "graphics.json", "quality.json", "themes.json", "audio.json", "sounds.json", "coop.json", "network.json",
+        "npcs.json", "events.json", "graphics.json", "minimap.json", "quality.json", "themes.json", "audio.json", "sounds.json", "coop.json", "network.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -189,6 +191,7 @@ public sealed class Content
             Coop = Read("coop.json", ContentJson.Default.Coop),
             Network = Read("network.json", ContentJson.Default.Network),
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
+            Minimap = Read("minimap.json", ContentJson.Default.Minimap),
             Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
             Audio = Read("audio.json", ContentJson.Default.AudioDef),
@@ -215,12 +218,15 @@ public sealed class Content
             && g.ChaseFogStart >= 0 && g.ChaseFogEnd > g.ChaseFogStart && g.ChaseFogEnd <= 500 && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
         Check(g.LightEdge is >= -1 and <= 1 && g.OutlineWidth is >= 0 and <= 6 && g.OutlineDepth > 0 && g.FogEnd > g.FogStart
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
+        Check(Minimap.Sizes.Length == 3 && Minimap.Sizes.All(s => s is >= 16 and <= 60), "minimap.json: sizes needs 3 entries from 16 to 60");
+        Check(Minimap.Sight is >= 1 and <= 64 && Minimap.Opacity is >= 0 and <= 1 && Minimap.OpenOpacity is >= 0 and <= 1 && Minimap.Edge is >= 0 and <= 1, "minimap.json: sight/opacity/edge");
+        ThemeDef.Color(Minimap.Dark);
         Check(Quality.Length > 0, "quality.json: no levels");
         foreach (QualityDef q in Quality)
             Check(q.Pixels >= 50_000 && q.Shadows is 0 or (>= 128 and <= 4096) && q.Lights is >= 0 and <= 6
                 && q.Particles is >= 0 and <= 4000 && q.Details is >= 0 and <= 2, $"quality.json: {q.Id}");
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
-        foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border]) ThemeDef.Color(colour);
+        foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border, t.MapFloor, t.MapWall, t.MapGround]) ThemeDef.Color(colour);
         foreach (ThemeDef t in Themes) Check(ThemeDef.Airs.Contains(t.Air), $"themes.json {t.Id}: unknown air '{t.Air}'");
 
         Check(Audio.Music is >= 0 and <= 1 && Audio.Sounds is >= 0 and <= 1 && Audio.Low is >= 0 and <= 1 && Audio.Fade >= 0, "audio.json: values from 0 to 1");

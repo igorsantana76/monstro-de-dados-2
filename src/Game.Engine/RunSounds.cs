@@ -40,7 +40,7 @@ public sealed partial class GameApp
     /// <summary>One tune per map, looped. The menus have a calm one, then take the tune of the newest map.</summary>
     private void PlayMusic()
     {
-        bool inRun = _sim is not null && (_scene is Scene.Play or Scene.Pause or Scene.Tools || GraphicsInRun);
+        bool inRun = _sim is not null && (_scene is Scene.Play or Scene.Pause or Scene.Tools or Scene.Map || GraphicsInRun);
         string wanted = _profile.Muted || _profile.NoMusic ? "" : "music_" + (inRun ? _sim!.Area.Id : MenuMap == 0 ? "menu" : _content.Maps[MenuMap].Id);
         _audio.Update(_content, wanted, inRun && (_scene != Scene.Play || _sim!.Decision is not null), _delta);
     }

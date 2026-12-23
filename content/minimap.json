@@ -1,0 +1,15 @@
+// MINIMAPA: começa todo escuro e se revela por onde o monstro passa. Nada aqui muda as regras do jogo.
+// O tamanho e o desligar ficam em Opções > Gráficos. As cores do chão de cada mapa ficam em "Luz do mapa" (themes.json).
+{
+  "sight": 6, // quantos blocos o monstro revela em volta dele (o mapa tem 64 de lado; vale daqui para a frente na partida)
+  "sizes": [
+    34, // lado do minimapa no tamanho pequeno, em pixels virtuais (a tela em pé tem 180 de largura)
+    44, // lado do minimapa no tamanho médio
+    54 // lado do minimapa no tamanho grande
+  ],
+  "opacity": 0.92, // opacidade do minimapa (0 = invisível, 1 = sólido)
+  "openOpacity": 0.82, // opacidade do mapa grande quando a partida continua atrás dele
+  "touchPauses": 1, // abrir o mapa com o dedo pausa a partida (1 = sim, 0 = não; no co-op nunca pausa)
+  "edge": 0.6, // claridade da borda do que já foi revelado (1 = sem borda, menor = borda mais escura)
+  "dark": "#0a0d1c" // cor do que ainda não foi revelado
+}

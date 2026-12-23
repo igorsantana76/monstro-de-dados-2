@@ -23,7 +23,10 @@
     "wind": 1, // força do vento no mato (0 = parado)
     "tufts": 0.42, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#16343e", // cor do fundo dos botões e painéis
-    "border": "#c8b070" // cor da borda dos botões e painéis
+    "border": "#c8b070", // cor da borda dos botões e painéis
+    "mapFloor": "#86b060", // minimapa: cor do chão
+    "mapWall": "#46584e", // minimapa: cor das paredes
+    "mapGround": "#58c4ea" // minimapa: cor do chão especial (raios, hera, gelo e respiros)
   },
   {
     "id": "deserto", // mapa ao qual estas cores pertencem; não mude
@@ -47,7 +50,10 @@
     "wind": 0.4, // força do vento no mato (0 = parado)
     "tufts": 0.14, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#2c1a48", // cor do fundo dos botões e painéis
-    "border": "#d88ab0" // cor da borda dos botões e painéis
+    "border": "#d88ab0", // cor da borda dos botões e painéis
+    "mapFloor": "#d0a0a4", // minimapa: cor do chão
+    "mapWall": "#6c4486", // minimapa: cor das paredes
+    "mapGround": "#3f946c" // minimapa: cor do chão especial (raios, hera, gelo e respiros)
   },
   {
     "id": "nucleo", // mapa ao qual estas cores pertencem; não mude
@@ -71,6 +77,9 @@
     "wind": 0, // força do vento no mato (0 = parado)
     "tufts": 0.12, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#161a30", // cor do fundo dos botões e painéis
-    "border": "#e08848" // cor da borda dos botões e painéis
+    "border": "#e08848", // cor da borda dos botões e painéis
+    "mapFloor": "#8e98bc", // minimapa: cor do chão
+    "mapWall": "#3c4266", // minimapa: cor das paredes
+    "mapGround": "#a4e4ff" // minimapa: cor do chão especial (raios, hera, gelo e respiros)
   }
 ]

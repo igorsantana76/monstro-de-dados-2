@@ -41,6 +41,7 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
     if (args.Contains("--above")) app.LookFromAbove();
     if (args.Contains("--chase")) app.LookFromBehind(float.Parse(Option("--chase", "0"), CultureInfo.InvariantCulture), float.Parse(Option("--pitch", "20"), CultureInfo.InvariantCulture));
     if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
+    if (args.Contains("--map-open")) app.OpenMap();
     app.StartAudio();
     bool focused = true;
     for (int frame = 1; !Raylib.WindowShouldClose(); frame++)

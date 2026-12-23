@@ -69,9 +69,13 @@ public sealed class InputReader
         _look = _lookMouse = Vector2.Zero;
     }
 
+    /// <summary>The last press came from a finger and not from a mouse.</summary>
+    public bool Touched { get; private set; }
+
     /// <summary>A finger or the mouse button went down, in physical pixels.</summary>
-    public void Down(int id, Vector2 physical, double now)
+    public void Down(int id, Vector2 physical, double now, bool touch = false)
     {
+        Touched = touch;
         Vector2 at = _viewport.ToVirtual(physical);
         var finger = new Finger { Origin = at, Last = at, DownAt = now };
         _fingers[id] = finger;

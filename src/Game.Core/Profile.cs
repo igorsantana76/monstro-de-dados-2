@@ -50,6 +50,8 @@ public sealed class Profile
     public int FpsSize { get; set; } = 1;
     /// <summary>Its opacity in percent.</summary>
     public int FpsOpacity { get; set; } = 100;
+    /// <summary>Size of the small map: 0 none, then small, medium and large.</summary>
+    public int MapSize { get; set; } = 2;
     /// <summary>Frames per second to hold by changing the size of the scene; 0 never changes it.</summary>
     public int HoldFps { get; set; }
     /// <summary>The choices of the last run, offered again in the next.</summary>

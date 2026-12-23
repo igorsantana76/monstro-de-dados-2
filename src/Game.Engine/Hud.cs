@@ -41,17 +41,21 @@ public sealed partial class GameApp
         }
         _bigOnes.Sort(static (a, b) => a.Id.CompareTo(b.Id));
         // Below the level and the bits, and below the frame rate where it is at the top.
-        if (_bigOnes.Count > 0) y = Math.Max(y, _profile.FpsCorner switch { 1 => 37, 2 => 62, _ => 33 });
+        if (_bigOnes.Count > 0) y = Math.Max(y, _profile.FpsCorner switch { 1 => 37, 2 when !_view.Wide || MinimapSize == 0 => 62, _ => 33 });
         const int row = 30, gap = 8;
         // The cards need the room below.
-        int columns = _view.Wide ? 2 : 1, count = Math.Min(_bigOnes.Count, sim.AnyDecision ? 2 : 4);
-        int width = _view.Wide ? Math.Min(150, (_view.Width - 62 - gap) / 2) : _view.Width - 54;
+        int columns = _view.Wide ? 2 : 1, count = Math.Min(_bigOnes.Count, sim.AnyDecision || _mapOpen ? 2 : 4);
+        // The small map stands on the right: beside the first two on a wide window, and on a tall one beside those that reach down to it.
+        Rectangle map = MinimapArea;
+        bool besideMap = MinimapSize > 0 && !sim.AnyDecision && (_view.Wide || !_mapOpen && y + count * row > map.Y);
+        int end = besideMap ? (int)map.X - 4 : _view.Wide ? _view.Width - 31 : _view.Width;
+        int width = _view.Wide ? Math.Min(150, (end - 31 - gap) / 2) : Math.Min(_view.Width - 54, end - 4);
         int bottom = y;
         for (int i = 0; i < count; i++)
         {
             Enemy body = _bigOnes[i].Body;
             int inRow = Math.Min(columns, count - i / columns * columns);
-            int x = (_view.Width - inRow * width - (inRow - 1) * gap) / 2 + i % columns * (width + gap), top = y + i / columns * row;
+            int whole = inRow * width + (inRow - 1) * gap, x = Math.Min((_view.Width - whole) / 2, end - whole) + i % columns * (width + gap), top = y + i / columns * row;
             // On a wide window the hero stands in the middle, right below the first two: the others go to the sides, below the buttons.
             if (columns == 2 && i >= 2)
             {
@@ -140,9 +144,11 @@ public sealed partial class GameApp
         int y = _debug ? 54 : sim.ObjectiveRequired ? 51 : 25;
         if (sim.Coop) y = Math.Max(y, DrawGroup(sim) + 2);
         y = DrawBosses(sim, y);
+        DrawMinimap(sim, y);
+        int middle = MessageMiddle(sim, y + 2);
         // A message waits until the cards are gone: they need the room.
         if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
-        else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
+        else if (_now < _messageUntil) Heading(_message, middle, y + 2, Ui.Gold);
         if (!_moved && _bigOnes.Count == 0 && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
         {
             // Seen from behind on a wide window, the hero stands where the words would be.
@@ -201,6 +207,7 @@ public sealed partial class GameApp
             if (!_stage.Chasing && MathF.Abs(seen.X) <= half.X && MathF.Abs(seen.Y) <= half.Y && to.Y < 400) return;
             float over = MathF.Max(MathF.Abs(to.X) / half.X, MathF.Abs(to.Y) / half.Y);
             Vector2 at = center + to / MathF.Max(over, 0.01f);
+            at = BesideMinimap(sim, at);
             Pixel(at, Color.Black, size + 3);
             Pixel(at, color, size == 7 && (int)(_now * 4) % 2 == 0 ? 5 : size);
         }

@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Save, Graphics, Tune, Tools, MapSelect, Online, Room }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Save, Graphics, Tune, Tools, MapSelect, Online, Room, Map }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -64,10 +64,10 @@ public sealed partial class GameApp : IDisposable
     }
 
     /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
-    public void Pointer(int phase, float x, float y, double nowSeconds, int id = 0)
+    public void Pointer(int phase, float x, float y, double nowSeconds, int id = 0, bool touch = true)
     {
         _input.External = true;
-        if (phase == 0) _input.Down(id, new Vector2(x, y), nowSeconds);
+        if (phase == 0) _input.Down(id, new Vector2(x, y), nowSeconds, touch);
         else if (phase == 1) _input.Drag(id, new Vector2(x, y));
         else _input.Up(id, nowSeconds);
     }
@@ -119,6 +119,7 @@ public sealed partial class GameApp : IDisposable
         {
             if (_sim.Decision is not null) { if (stopAtDecision) return; _sim.Choose(0); }
             _sim.Step(default);
+            Explore(_sim);
         }
     }
 
@@ -144,6 +145,11 @@ public sealed partial class GameApp : IDisposable
         float[] at = [.. place.Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture))];
         if (_sim is { } sim) sim.Player.Position = sim.Player.Previous = new System.Numerics.Vector2(at[0], at[1]);
     }
+
+    /// <summary>For automated checks: the large map over the run.</summary>
+    public void OpenMap() => _mapOpen = true;
+    public bool MapOpen => _mapOpen;
+    public float Explored => _explored.Share;
 
     /// <summary>For automated checks: begins an event of the map, well into its course.</summary>
     public void StartEvent(string id)
@@ -194,6 +200,8 @@ public sealed partial class GameApp : IDisposable
         _message = "";
         _shownDecision = null;
         _shake = 0;
+        _explored = new Exploration(sim.Map);
+        _mapOpen = false;
         _particles.Clear();
         Array.Clear(_animals);
         ResetChase();
@@ -261,6 +269,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.MapSelect: DrawMapSelect(); break;
             case Scene.Online: DrawOnline(); break;
             case Scene.Room: DrawRoom(); break;
+            case Scene.Map: DrawMapScreen(); break;
         }
         if (_scene == Scene.Play) DrawFps();
         AnswerTap();
@@ -349,6 +358,7 @@ public sealed partial class GameApp : IDisposable
         _stage.Dispose();
         _atlas.Dispose();
         _icons.Dispose();
+        if (_mapPicture.Id != 0) Raylib.UnloadTexture(_mapPicture);
         _font.Dispose();
         _fpsFont.Dispose();
         LeaveRoom();

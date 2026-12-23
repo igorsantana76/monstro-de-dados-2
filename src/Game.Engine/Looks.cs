@@ -79,6 +79,7 @@ public sealed partial class GameApp
         (float x, float y) = _profile.FpsCorner switch
         {
             1 => (42, 20),
+            2 when _view.Wide && MinimapSize > 0 => (MinimapArea.X - 4 - GameFont.Width(text) * times, 8),
             2 => (right - 30, 45),
             3 => (4, _debug && _view.Wide ? bottom - 35 : bottom),
             _ => (right - 4, bottom),
@@ -125,7 +126,7 @@ public sealed partial class GameApp
         _font.Draw(title, start, 14, Ui.Gold);
         DrawRate(rate, start + GameFont.Width(title) + 10, 23 - 9 * times, times);
         int w = _view.Wide ? (_view.Width - 28) / 2 : _view.Width - 24, next = 0;
-        const int cells = 14;
+        const int cells = 15;
         // Closer together on the shortest screens; below come two lines of help and the way back.
         int step = _view.Wide ? Math.Min(21, (_view.Height - 72) / (cells / 2)) : Math.Min(20, (_view.Height - 80) / cells);
         (int X, int Y, int W, int H) Place(int i) => _view.Wide ? (12 + i % 2 * (w + 4), 30 + i / 2 * step, w, step - 2) : (12, 28 + i * step, w, step - 2);
@@ -174,6 +175,9 @@ public sealed partial class GameApp
         if (Row("fpsSize", _content.Text(FpsSizes[size]))) { _profile.FpsSize = (size + 1) % 3; Persist(); }
         int opacity = Math.Max(0, Array.IndexOf(FpsOpacities, _profile.FpsOpacity));
         if (Row("fpsOpacity", $"{FpsOpacities[opacity]}%")) { _profile.FpsOpacity = FpsOpacities[(opacity + 1) % FpsOpacities.Length]; Persist(); }
+
+        int map = Math.Clamp(_profile.MapSize, 0, 3);
+        if (Row("minimap", _content.Text(map == 0 ? "off" : FpsSizes[map - 1]))) { _profile.MapSize = (map + 1) % 4; Persist(); }
 
         // A test would slow the friends' run down.
         if (!InCoop) DrawSuggestion(Place(next), levels);

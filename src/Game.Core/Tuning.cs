@@ -347,10 +347,13 @@ public sealed record Graphics(
     float ChaseFogEnd,
     float ChaseWarn);
 
+/// <summary>The map that fills in as the heroes walk. Only the screen uses it.</summary>
+public sealed record Minimap(float Sight, int[] Sizes, float Opacity, float OpenOpacity, int TouchPauses, float Edge, string Dark);
+
 /// <summary>Light and colours of one map, as "#rrggbb".</summary>
 public sealed record ThemeDef(string Id, string Sun, float SunPower, string Sky, string Ground, float AmbientPower, string Shade, string Fog,
     float SunAngle, float SunHeight, string Motes, string Air, string SkyTop, string Patch, string Path, float PathWidth, float Clouds, float Lamps,
-    float Wind, float Tufts, string Panel, string Border)
+    float Wind, float Tufts, string Panel, string Border, string MapFloor, string MapWall, string MapGround)
 {
     public static readonly string[] Airs = ["day", "dusk", "space"];
 

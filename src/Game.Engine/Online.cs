@@ -85,6 +85,7 @@ public sealed partial class GameApp
         if (_coop.Members.Count > _roomSize && _scene == Scene.Room) Play("level");
         _roomSize = _coop.Members.Count;
         if (!InCoop) return;
+        Explore(_sim!);
         if (_coop.Solo && !_toldSolo)
         {
             _toldSolo = true;
