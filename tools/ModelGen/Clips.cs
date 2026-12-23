@@ -60,6 +60,29 @@ internal static class Clips
         // The guardian's feathered wings beat slowly, all the time.
         ["flap"] = new Clip(0.7f, true).Swing("wingL", 'z', 20, 0, -4).Swing("wingR", 'z', 20, 0.5f, 4).Swing("wingL", 'y', 12, 0.2f).Swing("wingR", 'y', 12, 0.7f),
 
+        // ---- Marombyte. The axe points up in the hand; half a turn makes it a longer arm.
+        ["mb_idle"] = new Clip(2f, true).Breathe("body", 0.025f).Swing("head", 'y', 6).Swing("armL", 'z', 3, 0, -20).Turn("foreL", (0, -24, 0, 14), (1, -24, 0, 14))
+            .Swing("armR", 'x', 3, 0, 14).Turn("foreR", (0, -118, 0, 0), (0.5f, -114, 0, 0), (1, -118, 0, 0)).Turn("axe", (0, 74, 0, -16), (1, 74, 0, -16)).Turn("blade", (0, 0, 78, 0), (1, 0, 78, 0)).Swing("tail", 'x', 4, 0, 4)
+            .Turn("legL", (0, 0, 0, -7), (1, 0, 0, -7)).Turn("legR", (0, 0, 0, 7), (1, 0, 0, 7)),
+        ["mb_walk"] = new Clip(0.62f, true).Swing("legL", 'x', 36).Swing("legR", 'x', 36, 0.5f).Swing("body", 'z', 5, 0.25f).Swing("body", 'y', 8, 0.5f).Swing("body", 'x', 0, 0, 8).Bob("body", 0.9f, 2, 0.05f, 0.3f)
+            .Swing("armL", 'x', 34, 0.5f).Swing("armL", 'z', 0, 0, -18).Turn("foreL", (0, -40, 0, 0), (1, -40, 0, 0)).Swing("armR", 'x', 8, 0, 10)
+            .Turn("foreR", (0, -116, 0, 0), (1, -116, 0, 0)).Turn("axe", (0, 74, 0, -16), (1, 74, 0, -16)).Turn("blade", (0, 0, 78, 0), (1, 0, 78, 0)).Swing("tail", 'x', 9, 0, 22),
+        ["mb_cleave"] = new Clip(0.62f, false).Turn("body", (0, 0, 0, 0), (0.22f, 6, -62, 0), (0.62f, 8, 270, 0), (0.8f, 4, 368, 0), (1, 0, 360, 0))
+            .Turn("armR", (0, 0, 0, 20), (0.2f, 0, 0, 84), (0.75f, 0, 0, 88), (1, 0, 0, 20)).Turn("foreR", (0, -60, 0, 0), (0.18f, 0, 0, 0), (0.8f, 0, 0, 0), (1, -100, 0, 0))
+            .Turn("axe", (0, 90, 0, 0), (0.2f, 180, 0, 0), (0.8f, 180, 0, 0), (1, 70, 0, 0)).Turn("armL", (0, 0, 0, -20), (0.3f, 0, 0, -74), (0.75f, 0, 0, -70), (1, 0, 0, -20))
+            .Turn("tail", (0, 0, 0, 0), (0.45f, 62, 0, 0), (0.75f, 50, 0, 0), (1, 6, 0, 0)).Turn("legL", (0, 0, 0, 0), (0.3f, 0, 0, -20), (0.75f, 0, 0, -20), (1, 0, 0, 0)).Turn("legR", (0, 0, 0, 0), (0.3f, 0, 0, 20), (0.75f, 0, 0, 20), (1, 0, 0, 0))
+            .Move("body", (0, 0, 0, 0), (0.3f, 0, -1, 0), (0.75f, 0, -1, 0), (1, 0, 0, 0)),
+        // The classic pose, both arms up, held with a tremble.
+        ["mb_flex"] = new Clip(1.1f, true).Turn("armL", (0, 0, 0, -84), (0.5f, 0, 0, -98), (1, 0, 0, -84)).Turn("foreL", (0, 0, 0, -112), (0.5f, 0, 0, -128), (1, 0, 0, -112))
+            .Turn("armR", (0, 0, 0, 84), (0.5f, 0, 0, 98), (1, 0, 0, 84)).Turn("foreR", (0, 0, 0, 100), (0.5f, 0, 0, 112), (1, 0, 0, 100)).Turn("axe", (0, 180, 0, 0), (1, 180, 0, 0)).Turn("blade", (0, 0, 90, 0), (1, 0, 90, 0))
+            .Swing("head", 'y', 16, 0, 0).Size("body", (0, 1, 1, 1), (0.5f, 1.06f, 1.02f, 1.05f), (1, 1, 1, 1)).Turn("legL", (0, 0, 0, -12), (1, 0, 0, -12)).Turn("legR", (0, 0, 0, 12), (1, 0, 0, 12)).Swing("tail", 'x', 5, 0, 12),
+        // One leap of the special: up with the axe overhead, down like a guillotine.
+        ["mb_leap"] = new Clip(0.6f, false).Move("root", (0, 0, 0, 0), (0.12f, 0, -1, 0), (0.42f, 0, 26, 0), (0.55f, 0, 25, 0), (0.75f, 0, 0, 0), (1, 0, 0, 0))
+            .Turn("body", (0, 14, 0, 0), (0.42f, -20, 0, 0), (0.75f, 34, 0, 0), (1, 8, 0, 0)).Turn("armR", (0, -40, 0, 0), (0.4f, -178, 0, -14), (0.55f, -178, 0, -14), (0.75f, -58, 0, -10), (1, -30, 0, 0))
+            .Turn("armL", (0, -40, 0, 0), (0.4f, -172, 0, 22), (0.55f, -172, 0, 22), (0.75f, -58, 0, 22), (1, -10, 0, -14)).Turn("foreR", (0, -40, 0, 0), (0.4f, -24, 0, 0), (0.75f, 0, 0, 0), (1, -70, 0, 0))
+            .Turn("axe", (0, 90, 0, 0), (0.4f, 130, 0, 0), (0.75f, 172, 0, 0), (1, 90, 0, 0)).Turn("legL", (0, 0, 0, 0), (0.42f, 50, 0, 0), (0.75f, -44, 0, 0), (1, 0, 0, 0)).Turn("legR", (0, 0, 0, 0), (0.42f, 66, 0, 0), (0.75f, 26, 0, 0), (1, 0, 0, 0))
+            .Turn("tail", (0, 0, 0, 0), (0.42f, 20, 0, 0), (0.65f, 95, 0, 0), (1, 6, 0, 0)),
+
         // ---- Enemies
         ["run"] = new Clip(0.4f, true).Swing("legA", 'x', 44).Swing("legB", 'x', 44, 0.5f).Bob("body", 0.8f, 2, 0, 0.4f).Swing("body", 'x', 6, 0.1f).Swing("head", 'x', 8, 0.35f).Swing("tail", 'y', 26),
         ["plod"] = new Clip(1f, true).Swing("legA", 'x', 26).Swing("legB", 'x', 26, 0.5f).Bob("body", 0.7f, 2, 0, 0.4f).Swing("body", 'z', 4, 0.2f).Swing("head", 'x', 7, 0.3f).Swing("tail", 'z', 24),

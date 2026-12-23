@@ -38,7 +38,7 @@
   },
   {
     "id": "win2", // identificador usado pelo código; não mude
-    "name": "Vencer um Desafio", // nome mostrado no jogo
+    "name": "Vencer um Desafio (libera Marombyte)", // nome mostrado no jogo
     "type": "win", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
     "target": 2, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 150 // Chips pagos
@@ -84,5 +84,12 @@
     "type": "winMap", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
     "target": 3, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
     "reward": 300 // Chips pagos
+  },
+  {
+    "id": "win_marombyte", // identificador usado pelo código; não mude
+    "name": "Vencer com Marombyte", // nome mostrado no jogo
+    "type": "winMonster", // tipo: kills (abates totais), level (nível numa partida), win (vencer na dificuldade), winMonster ou winMap (Desafio do mapa)
+    "target": 5, // meta: quantidade, nível, dificuldade, posição do monstro (0 = primeiro) ou número do mapa
+    "reward": 60 // Chips pagos
   }
 ]

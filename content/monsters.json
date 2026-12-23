@@ -395,5 +395,86 @@
         "value2": 0.15 // quanto soma no 2º atributo
       }
     ]
+  },
+  {
+    "id": "marombyte", // identificador usado pelo código; não mude
+    "name": "Marombyte", // nome mostrado no jogo
+    "text": "Ciborgue brigão. Machado Binário. Faz pose e bloqueia um golpe. A moeda sorteia o lado que manda.", // descrição mostrada no jogo
+    "power": "axe", // poder inicial (id em powers.json)
+    "maxHp": 100, // vida máxima inicial
+    "unlock": "win2", // missão que libera o monstro (id em missions.json); vazio = liberado
+    "baseStats": { // atributos iniciais
+      "damage": 0, // dano (0.1 = +10%)
+      "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
+      "area": 0, // tamanho das áreas de ataque
+      "moveSpeed": -0.06, // velocidade de movimento (0.1 = +10%)
+      "maxHp": 0, // vida máxima (pontos)
+      "regen": 0, // vida por segundo
+      "armor": 0, // armadura
+      "pickup": 0, // alcance de coleta (1 = +100%)
+      "xp": 0, // fragmentos ganhos
+      "luck": 0, // sorte: melhora raridades
+      "crit": 0, // chance de crítico (1 = 100%)
+      "count": 0, // projéteis a mais
+      "freeze": 0, // chance de congelar
+      "deathBlast": 0, // chance de o inimigo explodir ao morrer
+      "fatal": 0, // chance de Erro Fatal
+      "revive": 0, // reviver (1 = uma vez)
+      "corruption": 0, // Corrupção: mais inimigos e mais fortes
+      "duration": 0, // duração dos efeitos
+      "projSpeed": 0, // velocidade dos projéteis
+      "knockback": 0, // empurrão
+      "shield": 0, // escudo (pontos)
+      "lifesteal": 0, // chance de recuperar vida ao acertar
+      "evasion": 0, // esquiva
+      "thorns": 0, // dano de espinhos (pontos)
+      "bits": 0, // Bits ganhos
+      "chips": 0, // Chips ganhos
+      "shock": 0, // chance de choque em cadeia
+      "freeZip": 0, // chance de Zip grátis
+      "doubleAttack": 0, // chance de repetir o ataque
+      "eliteDamage": 0, // dano extra em elites
+      "maxLevel": 0, // níveis a mais no teto dos poderes
+      "killCooldown": 0 // segundos de recarga reduzidos por abate
+    },
+    "passiveStat": "armor", // passiva: atributo alterado: armor = armadura
+    "passivePerLevel": 0.004, // quanto a passiva soma a cada nível
+    "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+    "poseSeconds": 20, // Pose: segundos de recarga do bloqueio no nível 1 (0 = não faz pose)
+    "coinSeconds": 12, // Cara ou Coroa: segundos entre os sorteios da moeda (0 = não tem moeda)
+    "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
+      {
+        "name": "Gigabraço", // nome da forma evoluída
+        "text": "Alcance maior e mais vida.", // descrição mostrada no jogo
+        "stat": "area", // 1º atributo alterado: area = tamanho das áreas de ataque
+        "value": 0.35, // quanto soma no 1º atributo
+        "stat2": "maxHp", // 2º atributo alterado: maxHp = vida máxima (pontos)
+        "value2": 30 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Talhador", // nome da forma evoluída
+        "text": "Gira mais rápido e recupera vida.", // descrição mostrada no jogo
+        "stat": "attackSpeed", // 1º atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
+        "value": 0.25, // quanto soma no 1º atributo
+        "stat2": "lifesteal", // 2º atributo alterado: lifesteal = chance de recuperar vida ao acertar
+        "value2": 0.1 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Carrascor", // nome da forma evoluída
+        "text": "Muito mais dano, ainda mais em elites.", // descrição mostrada no jogo
+        "stat": "damage", // 1º atributo alterado: damage = dano (0.1 = +10%)
+        "value": 0.55, // quanto soma no 1º atributo
+        "stat2": "eliteDamage", // 2º atributo alterado: eliteDamage = dano extra em elites
+        "value2": 0.3 // quanto soma no 2º atributo
+      },
+      {
+        "name": "Teratitã", // nome da forma evoluída
+        "text": "Muita vida e armadura.", // descrição mostrada no jogo
+        "stat": "maxHp", // 1º atributo alterado: maxHp = vida máxima (pontos)
+        "value": 80, // quanto soma no 1º atributo
+        "stat2": "armor", // 2º atributo alterado: armor = armadura
+        "value2": 0.3 // quanto soma no 2º atributo
+      }
+    ]
   }
 ]

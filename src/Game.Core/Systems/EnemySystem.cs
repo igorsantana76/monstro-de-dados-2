@@ -48,12 +48,21 @@ public static class EnemySystem
                         sim.AddHit(chunk.Entity(i), e.PoisonDamage, false, false, "virus", e.PoisonOwner);
                     }
                 }
+                if (e.Cuts > 0)
+                {
+                    if ((e.CutTick -= dt) <= 0)
+                    {
+                        e.CutTick += c.CutTick;
+                        sim.AddHit(chunk.Entity(i), e.CutDamage * e.Cuts * c.CutTick, false, false, "axe", e.CutOwner);
+                    }
+                    if ((e.CutTime -= dt) <= 0) e.Cuts = 0;
+                }
                 if (e.State == Rising)
                 {
                     if (e.Age >= c.PopupWarning) e.State = 0;
                     continue;
                 }
-                if (sim.FreezeAll > 0 || e.Freeze > 0) { e.Freeze = MathF.Max(0, e.Freeze - dt); continue; }
+                if (sim.FreezeAll > 0 || e.Freeze > 0 || e.Stun > 0) { (e.Freeze, e.Stun) = (MathF.Max(0, e.Freeze - dt), MathF.Max(0, e.Stun - dt)); continue; }
 
                 EnemyDef def = sim.Content.Enemies[e.Type];
                 // Each one goes after whoever is closest.

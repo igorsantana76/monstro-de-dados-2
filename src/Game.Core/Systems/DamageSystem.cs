@@ -13,6 +13,7 @@ public static class DamageSystem
         float evasion = sim.Stats["evasion"];
         Combat rules = sim.Combat;
         if (evasion > 0 && sim.Rng.NextFloat() < evasion / (evasion + rules.EvasionConstant)) { p.Invulnerable = sim.Balance.DodgeSafetySeconds; return; }
+        if (p.Monster.PoseSeconds > 0 && p.PoseCooldown <= 0) { Pose(sim); return; }
         float armor = sim.Stats["armor"] * (boss || sim.BossCalled ? rules.ArmorAgainstBoss : 1); // armour counts for less against bosses
         damage *= 1 - armor / (armor + rules.ArmorConstant);
         p.ShieldDelay = rules.ShieldDelay;
@@ -21,6 +22,33 @@ public static class DamageSystem
         p.Hp -= damage - absorbed;
         p.Invulnerable = sim.Balance.HurtSafetySeconds;
         p.Flash = 0.15f;
+    }
+
+    /// <summary>The blow is shrugged off with a show of muscle that leaves whoever is near stunned, and the damage grows for the rest of the run.</summary>
+    private static void Pose(Simulation sim)
+    {
+        PlayerState p = sim.Player;
+        Combat c = sim.Combat;
+        p.PoseCooldown = MathF.Max(c.PoseMinSeconds, p.Monster.PoseSeconds - c.PosePerLevel * (p.Level - 1));
+        p.PoseAge = 0;
+        p.Poses++;
+        p.Invulnerable = sim.Balance.HurtSafetySeconds;
+        Span<int> found = stackalloc int[96];
+        int near = sim.Grid.Query(p.Position, c.PoseRadius, found);
+        for (int i = 0; i < near; i++)
+        {
+            Entity entity = sim.Grid[found[i]].Entity;
+            if (sim.World.IsAlive(entity)) Stun(sim, entity, c.PoseStun);
+        }
+        sim.Effect(EffectKind.Pose, p.Position, p.Position, c.PoseRadius, 0.5f);
+        sim.RecomputeStats();
+    }
+
+    /// <summary>Bosses are never stunned.</summary>
+    public static void Stun(Simulation sim, Entity entity, float seconds)
+    {
+        ref Enemy e = ref sim.World.Get<Enemy>(entity);
+        if (sim.Content.Enemies[e.Type].Behavior != "boss") e.Stun = MathF.Max(e.Stun, seconds);
     }
 
     public static void Run(Simulation sim)

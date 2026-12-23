@@ -16,6 +16,7 @@ internal static partial class Models
     /// <summary>Form 0 is the young monster, 1-2 the first evolutions, 3-4 the final ones.</summary>
     public static Rig Monster(Sheet s, int kind, int form)
     {
+        if (kind == 5) return Marombyte(s, form);
         string hide = kind switch { 0 => "plum", 1 => "teal", 2 => "snow", 3 => "moss", _ => "steel" };
         string crest = kind switch { 0 => "fire", 1 => "gold", 2 => "ice", 3 => "gold", _ => "rose" };
         if (form == 2) (hide, crest) = (crest, hide);

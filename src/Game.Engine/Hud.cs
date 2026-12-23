@@ -46,11 +46,19 @@ public sealed partial class GameApp
         // The cards need the room below.
         int columns = _view.Wide ? 2 : 1, count = Math.Min(_bigOnes.Count, sim.AnyDecision ? 2 : 4);
         int width = _view.Wide ? Math.Min(150, (_view.Width - 62 - gap) / 2) : _view.Width - 54;
+        int bottom = y;
         for (int i = 0; i < count; i++)
         {
             Enemy body = _bigOnes[i].Body;
             int inRow = Math.Min(columns, count - i / columns * columns);
             int x = (_view.Width - inRow * width - (inRow - 1) * gap) / 2 + i % columns * (width + gap), top = y + i / columns * row;
+            // On a wide window the hero stands in the middle, right below the first two: the others go to the sides, below the buttons.
+            if (columns == 2 && i >= 2)
+            {
+                x = i == 2 ? 4 : _view.Width - 4 - width;
+                top = Math.Max(top, 73);
+            }
+            bottom = top + row;
             string name = _content.Enemies[body.Type].Name;
             int from = x + SlotSize + 2, length = width - SlotSize - 3;
             IconSlot("body_" + _content.Enemies[body.Type].Sprite, x, top, Danger);
@@ -59,7 +67,7 @@ public sealed partial class GameApp
             Raylib.DrawRectangle(from, top + 19, length, 5, Ui.Panel);
             Raylib.DrawRectangleRec(new Rectangle(from, top + 19, length * Math.Clamp(body.Hp / body.MaxHp, 0, 1), 5), Danger);
         }
-        return y + (count + columns - 1) / columns * row;
+        return bottom;
     }
 
     private GamepadLayout Layout()
@@ -89,6 +97,14 @@ public sealed partial class GameApp
         string label = locked ? $"{_content.Text("level")}{(sim.Balance.UltLevels.Length > 0 ? sim.Balance.UltLevels[0] : 0)}" : "";
         Button(pad.Ult, "ult_" + sim.Ult.Id, label, UltSystem.Ready(sim), locked ? 1 : p.UltCooldown / sim.Ult.Cooldown, Ui.Gold);
         for (int i = 0; i < p.UltRank; i++) Pixel(pad.Ult + new Vector2((i - (p.UltRank - 1) / 2f) * 6, -21), Ui.Gold, 3);
+
+        if (p.Monster.CoinSeconds > 0)
+        {
+            // The coin, beside the special: the side in charge and the time to the next toss.
+            Vector2 at = pad.Ult + new Vector2(-32, 0);
+            Icon(p.Coin == CoinSide.Machine ? "coin_machine" : "coin_human", (int)at.X - IconSize / 2, (int)at.Y - IconSize / 2, p.Coin == CoinSide.None ? Dim : Color.White);
+            Bar((int)at.X - 9, (int)at.Y + 14, 18, p.CoinTime / p.Monster.CoinSeconds, p.Coin == CoinSide.None ? Ui.Soft : p.Coin == CoinSide.Human ? Life : Hot);
+        }
 
         void Button(Vector2 at, string icon, string text, bool ready, float waiting, Color color)
         {

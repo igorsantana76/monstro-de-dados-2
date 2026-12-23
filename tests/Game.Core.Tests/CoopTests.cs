@@ -80,6 +80,22 @@ internal sealed class FakeTransport(FakeNetwork net) : ITransport
 
 public sealed class CoopTests
 {
+    /// <summary>Wounds, poses, coins and leaps come out the same on every phone.</summary>
+    [Fact]
+    public void Four_of_the_same_brute_stay_together()
+    {
+        using var table = new Table(4, everyone: "marombyte");
+        table.Phones[0].Choose(new RunSetup(42, 0, 0));
+        table.Phones[0].Start();
+        table.Play(100);
+        Simulation sim = table.Phones[0].Sim!;
+        Assert.True(sim.Time > 20, $"{sim.Time}");
+        Assert.Contains(sim.Players, p => p.Poses > 0);
+        Assert.Contains(sim.Players, p => p.Coin != CoinSide.None);
+        Assert.Contains(sim.Players, p => p.DamageBy.ContainsKey("ult"));
+        AssertSame(table);
+    }
+
     private static string Read(string file) => File.ReadAllText(Path.Combine(SimulationTests.FindContent(), file));
     /// <summary>These tests are about the connection, so the enemies are weak and the run lasts.</summary>
     private static string ReadWeak(string file) =>
@@ -93,9 +109,11 @@ public sealed class CoopTests
         public readonly List<FakeTransport> Lines = [];
         public double Now;
         private int _tick;
+        private readonly string? _everyone;
 
-        public Table(int phones, int seed = 1, double loss = 0.05)
+        public Table(int phones, int seed = 1, double loss = 0.05, string? everyone = null)
         {
+            _everyone = everyone;
             Net = new FakeNetwork(seed, loss: loss);
             for (int i = 0; i < phones; i++) Add(i);
             Play(1);
@@ -105,7 +123,7 @@ public sealed class CoopTests
         public CoopSession Add(int i, ContentStore? files = null)
         {
             var line = new FakeTransport(Net);
-            var guest = new Guest("P" + i, Data.Monsters[i % Data.Monsters.Length].Id, new RunRules(1, 1, true, true, true) { Bonus = { ["damage"] = 0.1f * i } }, true);
+            var guest = new Guest("P" + i, _everyone ?? Data.Monsters[i % Data.Monsters.Length].Id, new RunRules(1, 1, true, true, true) { Bonus = { ["damage"] = 0.1f * i } }, true);
             var phone = new CoopSession(line, files ?? new ContentStore(ReadWeak), Data.Network, guest, (ulong)i + 1, i == 0 ? null : Phones[0].Room);
             Lines.Add(line);
             Phones.Add(phone);
@@ -413,8 +431,9 @@ public sealed class CoopTests
     public void Four_player_runs_reach_the_end()
     {
         for (int map = 0; map < Data.Maps.Length; map++)
+        foreach (MonsterDef? everyone in (MonsterDef?[])[null, Data.Monsters[^1]])
         {
-            using var sim = new Simulation(Data, [.. Enumerable.Range(0, 4).Select(i => new Entrant(Data.Monsters[(i + map) % Data.Monsters.Length], new RunRules(1, 1)))], 3, map, map);
+            using var sim = new Simulation(Data, [.. Enumerable.Range(0, 4).Select(i => new Entrant(everyone ?? Data.Monsters[(i + map) % Data.Monsters.Length], new RunRules(1, 1)))], 3, map, map);
             var still = new InputSnapshot[4];
             foreach (PlayerState p in sim.Players) p.Idle = true;
             for (int i = 0; i < 60 * 60 * 8 && sim.Outcome == Outcome.Running; i++)
