@@ -46,7 +46,7 @@ public sealed partial class GameApp
     /// <summary>Before the input is read: who may turn the camera, and whether the mouse is held for it.</summary>
     private void PrepareLook()
     {
-        _input.LookMode = ChaseView && _scene == Scene.Play && _sim is { AnyDecision: false };
+        _input.LookMode = ChaseView && _scene == Scene.Play && !_falling && _sim is { AnyDecision: false };
         // The automated checks play by themselves, so they need no pointer.
         _platform.HoldMouse(_input.LookMode && _sim is { Idle: false, Player.Downed: false });
         _input.MouseHeld = _platform.MouseHeld;
@@ -61,13 +61,13 @@ public sealed partial class GameApp
     /// <summary>The browser let the mouse go, usually by Esc: the game waits.</summary>
     public void MouseLost()
     {
-        if (_scene == Scene.Play && _platform.WantsMouse && !InCoop) _scene = Scene.Pause;
+        if (_scene == Scene.Play && _platform.WantsMouse && !InCoop && !_falling) _scene = Scene.Pause;
     }
 
     /// <summary>Turns the camera, and the stick's direction from the screen to the world.</summary>
     private InputSnapshot Steer(InputSnapshot input)
     {
-        if (_scene != Scene.Play || !ChaseView || _sim is not { } sim) { _glide.Stop(); return input; }
+        if (_scene != Scene.Play || _falling || !ChaseView || _sim is not { } sim) { _glide.Stop(); return input; }
         Graphics g = _content.Graphics;
         // A finger holds the view and moves it at once; the mouse and the keys of a PC lead it, and it follows smoothly.
         Vector2 turn = _input.Look * g.ChaseTurn, led = _input.LookMouse * g.ChaseMouse;

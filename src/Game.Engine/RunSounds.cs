@@ -41,7 +41,7 @@ public sealed partial class GameApp
     private void PlayMusic()
     {
         bool inRun = _sim is not null && (_scene is Scene.Play or Scene.Pause or Scene.Tools || GraphicsInRun);
-        string wanted = _profile.Muted || _profile.NoMusic ? "" : "music_" + (inRun ? _sim!.Area.Id : MenuMap == 0 ? "menu" : _content.Maps[MenuMap].Id);
+        string wanted = _profile.Muted || _profile.NoMusic || _falling ? "" : "music_" + (inRun ? _sim!.Area.Id : MenuMap == 0 ? "menu" : _content.Maps[MenuMap].Id);
         _audio.Update(_content, wanted, inRun && (_scene != Scene.Play || _sim!.Decision is not null), _delta);
     }
 

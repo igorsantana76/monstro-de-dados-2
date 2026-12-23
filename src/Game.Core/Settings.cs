@@ -163,10 +163,22 @@ public sealed class ContentStore
         }
     }
 
-    public Content Reset(string file, string path)
+    public Content Reset(string file, string path) => Forget(file, p => p == path);
+
+    /// <summary>Puts a whole file back, or only one entry of its list. Returns the reloaded content, or throws and leaves everything as it was.</summary>
+    public Content ResetSection(string file, string? group) => Forget(file, p => InGroup(p, group));
+
+    public int ChangesIn(string file, string? group) => _changes.TryGetValue(file, out var values) ? values.Keys.Count(p => InGroup(p, group)) : 0;
+
+    private static bool InGroup(string path, string? group) => group is null || path.StartsWith(group + ".", StringComparison.Ordinal);
+
+    private Content Forget(string file, Func<string, bool> which)
     {
-        if (_changes.TryGetValue(file, out var values)) values.Remove(path);
-        return Load();
+        if (!_changes.TryGetValue(file, out var values)) return Load();
+        _changes[file] = values.Where(v => !which(v.Key)).ToDictionary();
+        // What is left may only have made sense together with what went away.
+        try { return Load(); }
+        catch { _changes[file] = values; throw; }
     }
 
     public void ResetAll() => _changes.Clear();

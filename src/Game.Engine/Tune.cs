@@ -13,7 +13,7 @@ public sealed partial class GameApp
     private Scene _tuneBack = Scene.Title;
     private List<Setting>? _settings;
     private string _tuneError = "";
-    private bool _confirmUndo;
+    private double _resetAsked = -9; // when a button that throws changes away was touched for the first time
     private double _nextCheck;
     private DateTime _filesStamp;
 
@@ -129,6 +129,12 @@ public sealed partial class GameApp
             }
         }
         int bottom = h - 30;
+        // On a PC in development the values are written into the files, and there git brings them back.
+        if (_platform.ContentDirectory is null)
+        {
+            DrawReset(top);
+            top += 21;
+        }
 
         if (_tuneFile is null) DrawFileList(top, bottom);
         else if (_tuneGroup is null && Entries().Any(s => s.Group != "")) DrawGroupList(top, bottom);
@@ -139,6 +145,7 @@ public sealed partial class GameApp
         {
             _page = 0;
             _tuneError = "";
+            _resetAsked = -9;
             if (_tuneGroup is not null) _tuneGroup = null;
             else if (_tuneFile is not null) { _tuneFile = null; _settings = null; }
             else _scene = _tuneBack;
@@ -150,6 +157,37 @@ public sealed partial class GameApp
             if (inRun) { _scene = Scene.Play; _clock.Reset(); }
             else StartRun();
         }
+    }
+
+    /// <summary>Everything back to the defaults, or only the section that is open. It asks once more, because there is no way back.</summary>
+    private void DrawReset(int y)
+    {
+        int w = _view.Width, changes = _tuneFile is null ? _files.ChangeCount : _files.ChangesIn(_tuneFile, _tuneGroup);
+        if (changes == 0)
+        {
+            _font.Center(_content.Text("allDefault"), w / 2, y + 5, Ui.Soft);
+            return;
+        }
+        int width = w - 8;
+        if (_tuneFile is null && _platform.HasText)
+        {
+            width = w - 68;
+            if (_ui.Button(w - 60, y, 56, 18, _content.Text("export"))) _platform.Show(_content.Text("exportHint"), _files.Export());
+        }
+        bool sure = _now - _resetAsked < 4;
+        string label = _content.Text(sure ? "resetSure" : _tuneFile is null ? "resetAll" : "resetSection");
+        if (!_ui.Button(4, y, width, 18, sure ? label : $"{label} ({changes})", sure ? Color.Red : Ui.Gold)) return;
+        if (!sure) { _resetAsked = _now; return; }
+        _resetAsked = -9;
+        Play("back");
+        try
+        {
+            if (_tuneFile is null) _files.ResetAll();
+            ApplyContent(_tuneFile is null ? _files.Load() : _files.ResetSection(_tuneFile, _tuneGroup));
+            _tuneError = "";
+        }
+        catch (Exception error) when (error is InvalidDataException or InvalidOperationException or KeyNotFoundException) { _tuneError = error.Message; }
+        _platform.Changes?.Save(_files.Export());
     }
 
     private string GroupName(string group)
@@ -190,15 +228,16 @@ public sealed partial class GameApp
 
     private void DrawFileList(int top, int bottom)
     {
-        int across = _view.Wide ? 4 : 2, each = (_view.Width - 4 * (across + 1)) / across, half = (_view.Width - 12) / 2, i = 0;
+        int across = _view.Wide ? 4 : 2, each = (_view.Width - 4 * (across + 1)) / across, i = 0;
         // A short phone gets lower rows, to leave room for the buttons below.
-        int rows = (Core.Content.Files.Length + across - 1) / across, pitch = _view.Wide ? Math.Min(22, (bottom - top) / rows) : Math.Clamp((bottom - top - 38) / rows, 17, 22);
+        int rows = (Core.Content.Files.Length + across - 1) / across, pitch = Math.Min(22, (bottom - top) / rows);
         foreach (string file in Core.Content.Files)
         {
             int x = 4 + i % across * (each + 4), y = top + i / across * pitch;
             if (_ui.Button(x, y, each, pitch - 1, _content.Text("file_" + FileName(file))))
             {
                 Play("tap");
+                _resetAsked = -9;
                 _tuneFile = file;
                 _settings = null;
                 _page = 0;
@@ -206,31 +245,11 @@ public sealed partial class GameApp
             i++;
         }
         int below = top + rows * pitch + 2;
-        if (_platform.ContentDirectory is not null)
+        if (_platform.ContentDirectory is null || _view.Wide) return;
+        foreach (string line in GameFont.Wrap(_content.Text("writesFiles"), _view.Width - 8))
         {
-            if (!_view.Wide) foreach (string line in GameFont.Wrap(_content.Text("writesFiles"), _view.Width - 8))
-            {
-                _font.Draw(line, 4, below, Ui.Soft);
-                below += 10;
-            }
-            return;
-        }
-        // A wide window has room for these only between the two buttons of the bottom row.
-        bool low = _view.Wide;
-        if (low) (below, half) = (bottom - 8, (_view.Width - 144) / 2);
-        int start = low ? 60 : 4;
-        if (!low || _files.ChangeCount == 0) _font.Center($"{_content.Text("changed")} {_files.ChangeCount}", _view.Width / 2, low ? bottom + 9 : below, _files.ChangeCount > 0 ? Ui.Gold : Ui.Soft);
-        if (_files.ChangeCount == 0 || !low && below + 34 > bottom) return;
-        if (_platform.HasText && _ui.Button(start, below + 12, half, 22, _content.Text("export")))
-            _platform.Show(_content.Text("exportHint"), _files.Export());
-        if (_ui.Button(start + 4 + half, below + 12, half, 22, _content.Text(_confirmUndo ? "resetConfirm" : "undoAll"), _confirmUndo ? Color.Red : null))
-        {
-            if (!_confirmUndo) { _confirmUndo = true; return; }
-            _confirmUndo = false;
-            _files.ResetAll();
-            _platform.Changes?.Save("");
-            ApplyContent(_files.Load());
-            _tuneError = "";
+            _font.Draw(line, 4, below, Ui.Soft);
+            below += 10;
         }
     }
 
@@ -243,6 +262,7 @@ public sealed partial class GameApp
             if (_ui.Button(x, y, ColumnWidth, 22, GroupName(group), changed ? Ui.Gold : null))
             {
                 Play("tap");
+                _resetAsked = -9;
                 _tuneGroup = group;
                 _page = 0;
                 return;

@@ -252,3 +252,12 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - Flat textures painted by the same patterns and ramps; the sheet is doubled with Scale2x. Only the playable monsters and the bosses have more facets, so the triangles stay about the same.
 - Edges are softened (FXAA) in the copy to the screen, which costs no extra pass.
 - Cost per frame with a software renderer, against the look before: 5 to 18% more. The first prototype cost 100% more.
+
+**52. The defeat as a scene, defaults by section, and the side of the stick (2026-12-23).** All asked for by Igor.
+- A run lost ends in five seconds of film (`Fall.cs`): everything stops, the camera comes round to the hero's face from either view, and grey spreads from the hero over the floor,
+  the horizon and the sky, while only the hero and the pieces of data that leave it keep colour (`Stage.Drain`, `Surface.Hero`). A touch skips it after the first second.
+  The simulation is already over by then, so nothing in it can differ between phones; in co-op it plays when the whole group has fallen, and a hero that friends can still raise
+  lies down as before. The chips are saved before it begins. Its times and distance are the `fall*` values in `graphics.json`.
+- Ajustes has one button at the top: everything back to the defaults on the list of files, and only the open file or entry inside it. It asks once more.
+- The stick can be on the right, fixed or floating; the buttons, the coin and the half that turns the view change with it. `StickSide` is 0 until the person chooses,
+  so the default (`Profile.RightByDefault`) can still change for everyone else.

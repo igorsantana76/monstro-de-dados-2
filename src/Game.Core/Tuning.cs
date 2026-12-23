@@ -345,7 +345,11 @@ public sealed record Graphics(
     float ChaseFollowDelay,
     float ChaseFogStart,
     float ChaseFogEnd,
-    float ChaseWarn);
+    float ChaseWarn,
+    float FallSeconds,
+    float FallGray,
+    float FallZoom,
+    float FallSkip);
 
 /// <summary>Light and colours of one map, as "#rrggbb".</summary>
 public sealed record ThemeDef(string Id, string Sun, float SunPower, string Sky, string Ground, float AmbientPower, string Shade, string Fog,
