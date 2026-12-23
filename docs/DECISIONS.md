@@ -340,3 +340,9 @@ on a new level, on a chest and on a tower.
 - What does not fit goes to further pages of its own group. In portrait, Gráficos and Sair share a row to make room.
 - Everybody has three slots of each kind. The fourth is sold in the shop, powers and protocols apart, after the first map is beaten on Desafio (`needs` in `shop.json`). `unlockContent` no longer opens slots.
 - The shop used to sell the third slot as well: who had bought both gets the 120 Chips of it back, and who had bought one keeps it as the fourth, even without the victory.
+
+**61. Life and shield that come back (2026-12-23).** Asked for by Igor.
+- Every hero recovers 1 more life per second (`baseRegen` 0.6 -> 1.6), on top of what upgrades give.
+- The shield comes back after 15 s without damage, the whole of it in one second (`shieldDelay` 4 -> 15, `shieldRefill` 0.25 -> 1). It used to start after 4 s and take 4 s
+  to fill, so it now waits longer: my reading of "full regeneration after 15 s", told to Igor. Both values are in Ajustes.
+
