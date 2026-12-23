@@ -191,6 +191,8 @@
   "lights": "Luzes", // texto "lights"
   "glow": "Brilho", // texto "glow"
   "outline": "Contorno", // texto "outline"
+  "inkSimple": "simples", // texto "inkSimple"
+  "inkFull": "completo", // texto "inkFull"
   "particles": "Partículas", // texto "particles"
   "details": "Enfeites", // texto "details"
   "file_quality": "Qualidade", // texto "file_quality"

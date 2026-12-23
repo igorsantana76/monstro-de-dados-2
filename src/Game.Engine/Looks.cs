@@ -7,7 +7,7 @@ namespace Game.Engine;
 public sealed partial class GameApp
 {
     // The steps each part of the graphics can be set to.
-    private static readonly int[] ShadowSteps = [0, 512, 1024, 2048, 4096], LightSteps = [0, 2, 4, 6], Switch = [0, 1],
+    private static readonly int[] ShadowSteps = [0, 512, 1024, 2048, 4096], LightSteps = [0, 2, 4, 6], Switch = [0, 1], OutlineSteps = [0, 1, 2],
         ParticleSteps = [0, 120, 240, 420, 700, 1200], DetailSteps = [0, 1, 2];
 
     private readonly SceneScale _scale = new();
@@ -51,7 +51,7 @@ public sealed partial class GameApp
             Shadows = Part("shadows", ShadowSteps, q.Shadows),
             Lights = Part("lights", LightSteps, q.Lights),
             Glow = Part("glow", Switch, q.Glow),
-            Outline = Part("outline", Switch, q.Outline),
+            Outline = Part("outline", OutlineSteps, q.Outline),
             Particles = Part("particles", ParticleSteps, q.Particles),
             Details = Part("details", DetailSteps, q.Details),
         };
@@ -164,7 +164,7 @@ public sealed partial class GameApp
         Part("shadows", ShadowSteps, _quality.Shadows, _quality.Shadows == 0 ? _content.Text("off") : $"{_quality.Shadows}");
         Part("lights", LightSteps, _quality.Lights, $"{_quality.Lights}");
         Part("glow", Switch, _quality.Glow, State(_quality.Glow));
-        Part("outline", Switch, _quality.Outline, State(_quality.Outline));
+        Part("outline", OutlineSteps, _quality.Outline, _content.Text(_quality.Outline switch { 0 => "off", 1 => "inkSimple", _ => "inkFull" }));
         Part("particles", ParticleSteps, _quality.Particles, $"{_quality.Particles}");
         Part("details", DetailSteps, _quality.Details, _content.Text(_quality.Details switch { 0 => "someNone", 1 => "someProps", _ => "someAll" }));
 

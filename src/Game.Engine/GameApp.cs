@@ -281,9 +281,8 @@ public sealed partial class GameApp : IDisposable
     {
         Raylib.ClearBackground(Color.Black);
         Raylib.BeginScissorMode(_view.OffsetX, _view.OffsetY, _view.Width * _view.Scale, _view.Height * _view.Scale);
-        Texture2D scene = _stage.Image;
-        Raylib.DrawTexturePro(scene, new Rectangle(0, 0, scene.Width, -scene.Height),
-            new Rectangle(_view.OffsetX, _view.OffsetY, scene.Width * 100f / _stage.Percent, scene.Height * 100f / _stage.Percent), Vector2.Zero, 0, Color.White);
+        (int width, int height) = _stage.Size;
+        _stage.Show(new Rectangle(_view.OffsetX, _view.OffsetY, width * 100f / _stage.Percent, height * 100f / _stage.Percent), _quality.Smooth != 0);
         // Render textures are stored bottom-up, hence the negative source height.
         Raylib.BeginBlendMode(BlendMode.AlphaPremultiply);
         Raylib.DrawTexturePro(_target.Texture,

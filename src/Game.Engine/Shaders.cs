@@ -17,7 +17,7 @@ internal static class Shaders
         return shader;
     }
 
-    // Ordered 4x4 dithering: opacity and light steps become pixel patterns instead of blends.
+    // Ordered 4x4 dithering: opacity becomes a pattern instead of a blend, which would need sorting.
     private const string Dither = @"
 float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 float bayer(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a) + 0.03125; }
@@ -76,60 +76,76 @@ uniform vec3 uGround;
 uniform vec3 uFog;
 uniform vec3 uFocus;
 uniform vec3 uEye;
-uniform vec4 uTuning;     // light bands, rim, shadow strength, shadow texel
+uniform vec4 uTuning;     // where light turns to shade, rim, strength of the shade, shadow texel
+uniform vec3 uShade;      // colour the shaded side leans to
+uniform float uPixel;     // world units a pixel covers, one unit away from the camera
 uniform vec2 uFogRange;
 uniform vec4 uLightAt[6]; // place and reach
 uniform vec4 uLight[6];   // colour, and 1 when it is on
 uniform vec3 uPatch;      // tint of the darker patches of the ground
 uniform vec4 uPath;       // colour of the trails, and their width
 uniform vec4 uAir;        // shadow of the clouds, how far they have drifted, and strength of the lamps
+// A hard edge with one soft pixel; 'soft' is how much the value changes over a pixel.
+float edge(float at, float value, float soft) { return clamp((value - at) / soft + 0.5, 0.0, 1.0); }
+// The four neighbours in the shadow map blended and cut in two again: a clean edge in place of squares.
+float sunlight(vec2 at, float z)
+{
+    vec2 p = at / uTuning.w - 0.5, f = fract(p), o = (floor(p) + 0.5) * uTuning.w;
+    float a = step(z, texture2D(uShadowMap, o).r), b = step(z, texture2D(uShadowMap, o + vec2(uTuning.w, 0.0)).r);
+    float c = step(z, texture2D(uShadowMap, o + vec2(0.0, uTuning.w)).r), d = step(z, texture2D(uShadowMap, o + vec2(uTuning.w)).r);
+    return smoothstep(0.35, 0.65, mix(mix(a, b, f.x), mix(c, d, f.x), f.y));
+}
 void main()
 {
     vec4 t = texture2D(texture0, vUv);
-    float grid = bayer(gl_FragCoord.xy);
-    if (t.a < 0.2 || vLook.z < grid * 0.98) discard;
+    if (t.a < 0.2 || vLook.z < bayer(gl_FragCoord.xy) * 0.98) discard;
     if (uPass > 0.5) { gl_FragColor = vec4(1.0); return; }
     float lit = max(t.a < 0.8 ? 1.0 : 0.0, vLook.y);
-    vec3 color = t.rgb * vTint.rgb;
-    vec3 n = normalize(vNormal);
-    if (vLook.w > 0.7 && vLook.w < 0.8) n = normalize(n * 0.35 + vec3(0.0, 1.0, 0.0)); // thin plants take the light of the ground
+    vec3 color = t.rgb * vTint.rgb, n = normalize(vNormal), away = uEye - vWorld;
+    float reach = length(away), pixel = reach * uPixel;
+    away /= reach;
     // The last number of the look says what this is: 1 a body with a lit rim, 0.75 a plant, 0.5 the ground, 0.25 a landmark on the horizon.
-    bool ground = vLook.w > 0.4 && vLook.w < 0.6, distant = vLook.w > 0.2 && vLook.w < 0.3;
+    bool body = vLook.w > 0.9, plant = vLook.w > 0.7 && vLook.w < 0.8, ground = vLook.w > 0.4 && vLook.w < 0.6, distant = vLook.w > 0.2 && vLook.w < 0.3;
+    if (plant) n = normalize(n * 0.35 + vec3(0.0, 1.0, 0.0)); // thin plants take the light of the ground
+    float floorPixel = pixel / max(dot(n, away), 0.08); // a pixel covers more of a floor seen from low
     if (ground && n.y > 0.9 && lit < 0.5)
     {
-        float patches = clamp(waves(vWorld.xz * 0.017 + 9.0) * 0.4 + 0.5, 0.0, 1.0);
-        color *= mix(vec3(1.0), uPatch, floor(patches * 3.0 + grid * 0.9) / 3.0);
-        if (abs(waves(vWorld.xz * 0.011 + 3.0)) + grid * 0.07 < uPath.w) color = mix(color, uPath.rgb * (0.7 + dot(t.rgb, vec3(0.5))), 0.8);
+        float wide = waves(vWorld.xz * 0.017 + 9.0) * 0.4 + 0.5, trail = abs(waves(vWorld.xz * 0.011 + 3.0));
+        color *= mix(vec3(1.0), uPatch, 0.55 * edge(0.35, wide, floorPixel * 0.012) + 0.45 * edge(0.72, wide, floorPixel * 0.012));
+        float outside = edge(uPath.w, trail, floorPixel * 0.02), border = edge(uPath.w - 0.022, trail, floorPixel * 0.02);
+        color = mix(uPath.rgb * mix(vec3(1.06), vec3(0.74, 0.68, 0.62), border), color, outside);
     }
-    float facing = max(dot(n, uSunWay), 0.0);
-    float shade = 1.0;
-    if (vInShadow.x > 0.0 && vInShadow.x < 1.0 && vInShadow.y > 0.0 && vInShadow.y < 1.0 && vInShadow.z < 1.0)
+    float facing = dot(n, uSunWay), sun = edge(uTuning.x, facing, clamp(pixel * 0.3, 0.02, 0.3));
+    if (sun > 0.0 && vInShadow.x > 0.0 && vInShadow.x < 1.0 && vInShadow.y > 0.0 && vInShadow.y < 1.0 && vInShadow.z < 1.0)
+        sun *= sunlight(vInShadow.xy, vInShadow.z - 0.0018 - 0.005 * (1.0 - max(facing, 0.0)));
+    if (uAir.x > 0.0) sun *= 1.0 - uAir.x * 0.6 * edge(0.9, waves(vWorld.xz * 0.012 - uAir.yz), floorPixel * 0.025);
+    // The shaded side is another hue, not the same one darker.
+    vec3 bright = uSky * 0.42 + uSun * 0.92, dark = mix(bright, mix(uGround, uSky, 0.72) * uShade, uTuning.z);
+    vec3 light = mix(dark, bright + uSun * 0.16 * edge(0.86, facing, 0.03), sun);
+    if (!ground)
+        for (int i = 0; i < 6; i++)
+        {
+            if (uLight[i].w < 0.5) break; // the ones in use come first
+            vec3 to = uLightAt[i].xyz - vWorld;
+            float fall = 1.0 - dot(to, to) / (uLightAt[i].w * uLightAt[i].w + 0.001);
+            if (fall <= 0.0) continue;
+            fall *= 0.45 + 0.55 * max(dot(n, normalize(to + vec3(0.0, 0.01, 0.0))), 0.0);
+            light += uLight[i].rgb * uAir.w * 0.4 * edge(0.45, fall, 0.03);
+        }
+    vec3 final = color * light;
+    if (body)
     {
-        float bias = 0.0016 + 0.004 * (1.0 - facing);
-        if (vInShadow.z - bias > texture2D(uShadowMap, vInShadow.xy).r) shade = 1.0 - uTuning.z;
+        float glint = edge(0.965, dot(n, normalize(uSunWay + away)), 0.01) * sun;
+        float rim = edge(0.66, (1.0 - max(dot(n, away), 0.0)) * (0.62 + 0.45 * facing), 0.04);
+        final += (color * 0.35 + uSun * 0.16) * uTuning.y * max(glint * 0.7, rim * (0.25 + 0.45 * sun));
     }
-    if (uAir.x > 0.0) shade *= 1.0 - uAir.x * floor(clamp(waves(vWorld.xz * 0.012 - uAir.yz) - 0.3, 0.0, 1.0) * 2.0 + grid * 0.9) * 0.5;
-    float bands = uTuning.x;
-    float sun = floor(facing * shade * bands + grid * 0.8) / bands;
-    vec3 light = mix(uGround, uSky, n.y * 0.5 + 0.5) + uSun * sun;
-    for (int i = 0; i < 6; i++)
-    {
-        if (uLight[i].w < 0.5) break; // the ones in use come first
-        vec3 to = uLightAt[i].xyz - vWorld;
-        float fall = max(0.0, 1.0 - dot(to, to) / (uLightAt[i].w * uLightAt[i].w + 0.001));
-        if (fall <= 0.0) continue;
-        fall = fall * fall * (0.45 + 0.55 * max(dot(n, normalize(to + vec3(0.0, 0.01, 0.0))), 0.0));
-        light += uLight[i].rgb * uAir.w * (floor(fall * 5.0 + grid * 0.8) / 5.0);
-    }
-    vec3 away = normalize(uEye - vWorld);
-    float rim = pow(1.0 - max(dot(n, away), 0.0), 3.0) * uTuning.y * step(0.9, vLook.w);
-    vec3 final = mix(color * light + uSky * rim, color * 1.12, lit);
+    final = mix(final, color * 1.12, lit);
     final = mix(final, vec3(1.0, 0.98, 0.94), vLook.x);
     float far = clamp((length(vWorld.xz - uFocus.xz) - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);
-    far = floor(far * 8.0 + grid * 0.9) / 8.0;
     if (distant) far = 0.5;
-    final = mix(final, uFog, min(far, 1.0));
-    gl_FragColor = vec4(final, max(lit * (1.0 - far), vLook.x * 0.6));
+    final = mix(final, uFog, far);
+    // Alpha is how much it glows. 0.04 marks a plant, inked in its own green, and 0.08 what is seen through, which has no ink.
+    gl_FragColor = vec4(final, max(max(lit * (1.0 - far), vLook.x * 0.6), vLook.z < 0.97 ? 0.08 : plant ? 0.04 : 0.0));
 }";
 
     /// <summary>Keeps only what glows and smears it along one axis.</summary>
@@ -148,14 +164,15 @@ void main()
     gl_FragColor = vec4(sum, 1.0);
 }";
 
-    /// <summary>The sky where nothing was drawn, then outline from depth, glow, colour steps and vignette.</summary>
-    public const string FinishFragment = Dither + @"
+    /// <summary>A painted sky where nothing was drawn, then ink from depth, glow, colour and vignette.</summary>
+    public const string FinishFragment = @"
 varying vec2 fragTexCoord;
 uniform sampler2D texture0;
 uniform sampler2D uDepth;
 uniform sampler2D uGlow;
 uniform vec2 uTexel;
-uniform vec4 uTuning;  // outline, outline depth, glow, colour steps
+uniform vec4 uTuning;  // ink, depth that makes a line, glow, colour
+uniform vec3 uInk;     // width in pixels, strength on folds, and 1 for lines looked for in every direction
 uniform vec2 uFade;    // depths where outlines start to go and are gone, with the fog
 uniform vec4 uRange;   // near, far, vignette, how fast the floor itself gets deeper
 uniform vec3 uAhead;   // the way the camera looks, and half of the picture to the right and up
@@ -175,98 +192,153 @@ float noise(vec2 p)
     return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 float puffs(vec2 p) { return noise(p) * 0.55 + noise(p * 2.1 + 7.0) * 0.3 + noise(p * 4.3 + 3.0) * 0.15; }
-vec3 stars(vec3 way, float grid)
+float size() { return 2.0 * length(uUp) * uTexel.y; } // of a pixel, as an angle
+float cut(float at, float v, float steep) { return clamp((v - at) / (steep * size()) + 0.5, 0.0, 1.0); }
+vec3 stars(vec3 way)
 {
     vec2 p = way.xz / (1.0 + abs(way.y)) * 58.0, cell = floor(p);
     float h = hash(cell + 11.0);
     if (h < 0.93) return vec3(0.0);
-    vec2 at = fract(p) - 0.5;
     float twinkle = 0.7 + 0.3 * sin(uAir.y * (1.0 + h * 3.0) + h * 90.0);
-    return max(abs(at.x), abs(at.y)) < 0.05 + 0.1 * fract(h * 71.0) ? mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.85, 0.7), fract(h * 37.0)) * twinkle : vec3(0.0);
+    return mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.85, 0.7), fract(h * 37.0)) * twinkle * (1.0 - cut(0.06 + 0.12 * fract(h * 71.0), length(fract(p) - 0.5), 58.0));
 }
-vec3 sky(vec2 at, float grid)
+// Heaps of cloud standing on the horizon: a lit crown and a shaded belly.
+vec3 clouds(vec3 color, vec3 way, vec3 crown, vec3 belly)
 {
-    vec3 way = normalize(uAhead + uRight * (at.x * 2.0 - 1.0) + uUp * (at.y * 2.0 - 1.0));
-    float high = max(way.y, 0.0);
-    if (uAir.x > 1.5)
+    // Around the horizon on a circle whose radius is the height, so there is no seam where it closes.
+    float up = way.y * 9.0, drift = uAir.y * 0.02;
+    vec2 circle = normalize(way.xz);
+    float base = noise(circle * 2.9 + 40.0 + drift) * 1.7 - 0.25 - up * 1.02;
+    if (base < -1.0 || way.y < 0.0) return color;
+    float shape = base + puffs(circle * (7.0 + up * 1.7) + 40.0 + drift) * 1.5;
+    float under = base + puffs(circle * (7.3 + up * 1.7) + 40.15 + drift) * 1.5 - 0.12;
+    return mix(color, mix(crown, belly, cut(0.8, under, 18.0)), cut(0.55, shape, 18.0) * smoothstep(0.0, 0.06, way.y) * 0.96);
+}
+vec3 space(vec3 way)
+{
+    // Space all around: gas in flat layers, stars, and a world that broke apart.
+    vec2 p = vec2(way.x - way.z * 0.7, way.y * 1.2 + way.z * 0.5 + way.x * 0.2);
+    float gas = puffs(p * 3.4 + 5.0), warm = puffs(p * 2.6 + 21.0);
+    vec3 color = mix(uSkyTop, uFog, 0.3 * cut(0.42, gas, 6.0) + 0.3 * cut(0.54, gas, 6.0) + 0.25 * cut(0.66, gas, 6.0));
+    color = mix(color, vec3(0.86, 0.36, 0.42), 0.24 * cut(0.62, warm, 5.0) + 0.26 * cut(0.72, warm, 5.0));
+    color += stars(way);
+    vec3 center = normalize(vec3(-0.1, 0.1, -0.99)), side = normalize(cross(vec3(0.0, 1.0, 0.0), center)), top = cross(center, side);
+    if (dot(way, center) > 0.0)
     {
-        // Space all around: gas, stars, and a world that broke apart.
-        vec2 p = floor(vec2(way.x - way.z * 0.7, way.y * 1.2 + way.z * 0.5 + way.x * 0.2) * 80.0) / 80.0;
-        float gas = clamp(puffs(p * 3.4 + 5.0) * 2.2 - 0.75, 0.0, 1.0);
-        vec3 color = mix(uSkyTop, uFog, floor(gas * 5.0 + grid * 0.9) / 5.0);
-        color = mix(color, vec3(0.86, 0.36, 0.42), floor(clamp(puffs(p * 2.6 + 21.0) * 3.0 - 1.75, 0.0, 1.0) * 3.0 + grid * 0.9) / 3.0 * 0.55);
-        color += stars(way, grid);
-        vec3 center = normalize(vec3(-0.1, 0.1, -0.99)), side = normalize(cross(vec3(0.0, 1.0, 0.0), center)), top = cross(center, side);
-        if (dot(way, center) > 0.0)
+        vec2 q = vec2(dot(way, side), dot(way, top));
+        float crack = q.x * 0.8 + q.y * 0.6 + (noise(q * 30.0) - 0.5) * 0.06;
+        vec2 slid = crack > 0.05 ? q - vec2(0.05, 0.035) : q; // the piece that is drifting away
+        float r = length(slid) / 0.15;
+        if (r < 1.0 && (crack < 0.03 || crack > 0.075))
         {
-            vec2 q = floor(vec2(dot(way, side), dot(way, top)) * 150.0) / 150.0;
-            float crack = q.x * 0.8 + q.y * 0.6 + (noise(q * 30.0) - 0.5) * 0.06;
-            vec2 slid = crack > 0.05 ? q - vec2(0.05, 0.035) : q; // the piece that is drifting away
-            float r = length(slid) / 0.15;
-            if (r < 1.0 && (crack < 0.03 || crack > 0.075))
-            {
-                float light = clamp(dot(normalize(vec3(slid / 0.15, sqrt(1.0 - r * r))), normalize(vec3(-0.6, 0.6, 0.5))), 0.0, 1.0);
-                float land = step(0.52, puffs(slid * 21.0));
-                vec3 ground = mix(vec3(0.24, 0.3, 0.62), vec3(0.72, 0.5, 0.42), land);
-                color = ground * (0.14 + 1.05 * floor(light * 4.0 + grid * 0.9) / 4.0);
-                if (abs(crack - 0.05) < 0.05) color = mix(color, vec3(1.0, 0.55, 0.2), 0.8);
-            }
-            vec2 bit = floor(q * 60.0);
-            if (crack > 0.0 && abs(crack - 0.055) < 0.03 && length(q) < 0.19 && hash(bit + 5.0) > 0.72) color = vec3(0.5, 0.36, 0.36);
+            float light = dot(normalize(vec3(slid / 0.15, sqrt(1.0 - r * r))), normalize(vec3(-0.6, 0.6, 0.5)));
+            color = mix(vec3(0.24, 0.3, 0.62), vec3(0.72, 0.5, 0.42), cut(0.52, puffs(slid * 21.0), 40.0));
+            color *= mix(vec3(0.3, 0.26, 0.5), vec3(1.0), cut(0.2, light, 8.0)) + 0.18 * cut(0.8, light, 8.0);
+            if (abs(crack - 0.05) < 0.045) color = vec3(1.0, 0.6, 0.24);
+            color = mix(color, vec3(0.1, 0.07, 0.2), cut(0.965, r, 7.0));
         }
-        return color;
+        vec2 bit = floor(q * 60.0);
+        if (crack > 0.0 && abs(crack - 0.055) < 0.03 && length(q) < 0.19 && hash(bit + 5.0) > 0.72 && length(fract(q * 60.0) - 0.5) < 0.38) color = vec3(0.5, 0.36, 0.36);
     }
-    float rise = pow(min(high * 1.3, 1.0), uAir.x > 0.5 ? 0.75 : 0.6);
-    vec3 color = mix(uFog, uSkyTop, floor(rise * 12.0 + grid * 0.95) / 12.0);
-    if (uAir.x > 0.5)
-    {
-        if (way.y < 0.0)
-        {
-            // The temple stands above a sea of clouds.
-            vec2 p = (uEye.xz + way.xz / max(-way.y, 0.03) * (uEye.y + 160.0)) * 0.011;
-            float thick = puffs(floor(p * 26.0) / 26.0 + uAir.y * 0.02);
-            float fade = clamp(-way.y * 4.0, 0.0, 1.0);
-            return mix(uFog, mix(vec3(0.5, 0.34, 0.62), vec3(1.0, 0.8, 0.8), floor(clamp(thick * 2.2 - 0.6, 0.0, 1.0) * 5.0 + grid * 0.9) / 5.0), fade);
-        }
-        color += stars(way, grid) * clamp(high * 3.0 - 0.5, 0.0, 1.0);
-        // A great striped sun, low.
-        vec3 center = normalize(vec3(-0.05, 0.12, -1.0));
-        vec2 q = vec2(dot(way, normalize(cross(vec3(0.0, 1.0, 0.0), -center))), way.y - center.y);
-        float r = length(q);
-        if (dot(way, center) > 0.0 && r < 0.36) color = mix(color, vec3(1.0, 0.72, 0.6), floor((1.0 - r / 0.36) * 5.0 + grid * 0.9) / 5.0 * 0.5);
-        if (dot(way, center) > 0.0 && r < 0.17 && (q.y > 0.02 || fract(q.y * 26.0) > 0.2 - q.y * 2.4)) color = mix(vec3(1.0, 0.42, 0.62), vec3(1.0, 0.93, 0.6), clamp(floor((q.y + 0.17) * 26.0 + grid) / 8.8, 0.0, 1.0));
-    }
-    // Flat clouds of big pixels, drifting.
-    vec2 p = way.xz / (high + 0.14) * 1.5 + uAir.y * vec2(0.014, 0.006);
-    float thick = puffs(floor(p * 18.0) / 18.0) - 0.05 * step(high, 0.05);
-    vec3 cloud = uAir.x > 0.5 ? mix(vec3(1.0, 0.66, 0.68), uSkyTop, 0.12) : vec3(1.0, 0.99, 0.96);
-    if (way.y > 0.012 && thick > 0.5) color = mix(color, cloud, thick > 0.6 ? 0.95 : thick > 0.55 ? 0.75 : 0.45);
-    if (uAir.x < 0.5) { float d = dot(way, uSunWay); if (d > 0.9975) color = vec3(1.0, 0.98, 0.86); else if (d > 0.95) color = mix(color, vec3(1.0, 0.96, 0.8), floor((d - 0.95) * 20.0 * 4.0 + grid * 0.9) / 4.0 * 0.6); }
     return color;
 }
-float deep(vec2 at)
+vec3 sky(vec2 at)
 {
-    float z = texture2D(uDepth, at).r * 2.0 - 1.0;
-    return 2.0 * uRange.x * uRange.y / (uRange.y + uRange.x - z * (uRange.y - uRange.x));
+    vec3 way = normalize(uAhead + uRight * (at.x * 2.0 - 1.0) + uUp * (at.y * 2.0 - 1.0));
+    if (uAir.x > 1.5) return space(way);
+    float high = max(way.y, 0.0);
+    vec3 color = mix(uFog, uSkyTop, pow(min(high * 1.4, 1.0), 0.75));
+    if (uAir.x < 0.5)
+    {
+        color = clouds(color, way, vec3(1.0, 1.0, 0.98), vec3(0.76, 0.87, 0.97));
+        return mix(color, vec3(1.0, 0.98, 0.86), cut(0.9975, dot(way, uSunWay), 0.08));
+    }
+    if (way.y < 0.0)
+    {
+        // The temple stands above a sea of clouds.
+        vec2 p = (uEye.xz + way.xz / max(-way.y, 0.03) * (uEye.y + 160.0)) * 0.011;
+        float thick = puffs(p + uAir.y * 0.02), steep = 4.0 / max(-way.y, 0.03);
+        vec3 sea = mix(mix(vec3(0.62, 0.42, 0.7), vec3(0.86, 0.6, 0.76), cut(0.42, thick, steep)), vec3(1.0, 0.82, 0.82), cut(0.58, thick, steep));
+        return mix(uFog, sea, clamp(-way.y * 2.6, 0.0, 1.0));
+    }
+    color += stars(way) * clamp(high * 3.0 - 0.5, 0.0, 1.0);
+    // A great striped sun, low, with two flat halos.
+    vec3 center = normalize(vec3(-0.05, 0.12, -1.0));
+    if (dot(way, center) > 0.0)
+    {
+        vec2 q = vec2(dot(way, normalize(cross(vec3(0.0, 1.0, 0.0), -center))), way.y - center.y);
+        float r = length(q);
+        color = mix(color, vec3(1.0, 0.72, 0.6), 0.22 * (1.0 - cut(0.34, r, 1.0)) + 0.22 * (1.0 - cut(0.25, r, 1.0)));
+        float stripe = q.y > 0.02 ? 1.0 : cut(0.2 - q.y * 2.4, fract(q.y * 26.0), 26.0);
+        color = mix(color, mix(vec3(1.0, 0.42, 0.62), vec3(1.0, 0.88, 0.56), 0.5 * cut(-0.03, q.y, 1.0) + 0.5 * cut(0.06, q.y, 1.0)), stripe * (1.0 - cut(0.17, r, 1.0)));
+    }
+    return clouds(color, way, vec3(1.0, 0.74, 0.72), vec3(0.72, 0.46, 0.74));
+}
+float deep(float z) { return 2.0 * uRange.x * uRange.y / (uRange.y + uRange.x - (z * 2.0 - 1.0) * (uRange.y - uRange.x)); }
+float raw(vec2 at) { return texture2D(uDepth, at).r; }
+// The nearest and the farthest neighbours on a line through here, and how much the surface bends along it.
+void probe(inout float gap, inout float fold, vec2 o, float z, float near)
+{
+    float a = raw(fragTexCoord + o), b = raw(fragTexCoord - o);
+    gap = max(gap, max(a, b));
+    // A neighbour much nearer or farther is another body, not a fold of this one.
+    if (max(abs(a - z), abs(b - z)) * near < 5.0) fold = max(fold, abs(a + b - 2.0 * z));
 }
 void main()
 {
     vec4 c = texture2D(texture0, fragTexCoord);
     vec3 color = c.rgb;
-    bool open = texture2D(uDepth, fragTexCoord).r >= 0.99999;
-    if (open) color = sky(fragTexCoord, bayer(fragTexCoord / uTexel));
+    float z = raw(fragTexCoord);
+    if (z >= 0.99999) color = sky(fragTexCoord);
     else if (uTuning.x > 0.0)
     {
-        float here = deep(fragTexCoord);
-        float gap = max(max(deep(fragTexCoord + vec2(uTexel.x, 0.0)), deep(fragTexCoord - vec2(uTexel.x, 0.0))),
-            max(deep(fragTexCoord + vec2(0.0, uTexel.y)), deep(fragTexCoord - vec2(0.0, uTexel.y)))) - here;
-        if (gap > uTuning.y + uRange.w * here * here) color *= 1.0 - uTuning.x * (1.0 - c.a) * clamp((uFade.y - here) / (uFade.y - uFade.x), 0.0, 1.0);
+        float here = deep(z), fade = clamp((uFade.y - here) / (uFade.y - uFade.x), 0.0, 1.0);
+        if (fade > 0.0)
+        {
+            // Lines are thicker on what is close.
+            float r = max(1.0, uInk.x * clamp(150.0 / here, 0.55, 1.7)), gap = z, fold = 0.0, units = here * here / uRange.x;
+            probe(gap, fold, vec2(uTexel.x, 0.0) * r, z, units);
+            probe(gap, fold, vec2(0.0, uTexel.y) * r, z, units);
+            if (uInk.z > 0.5)
+            {
+                probe(gap, fold, uTexel * r * 0.707, z, units);
+                probe(gap, fold, vec2(uTexel.x, -uTexel.y) * r * 0.707, z, units);
+            }
+            float limit = uTuning.y + uRange.w * here * here * 1.5;
+            // In a plane the stored depth is linear over the picture, so what is left over is a fold.
+            fold = fold * units / (2.0 * r);
+            float ink = max(smoothstep(limit * 0.8, limit * 1.2, deep(gap) - here), uInk.y * smoothstep(0.45, 0.75, fold - here * 0.0012));
+            bool leaf = c.a > 0.02 && c.a < 0.06;
+            if (c.a > 0.06 && c.a < 0.1) ink = 0.0;
+            vec3 line = leaf ? color * vec3(0.62, 0.7, 0.66) : color * vec3(0.16, 0.12, 0.24) + vec3(0.02, 0.01, 0.05);
+            color = mix(color, line, ink * fade * uTuning.x * (1.0 - 0.75 * c.a));
+        }
     }
     if (uTuning.z > 0.0) color += texture2D(uGlow, fragTexCoord).rgb * uTuning.z;
     color = color * uMood.rgb + uMood.w;
+    color = mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, uTuning.w);
     vec2 off = fragTexCoord - 0.5;
-    color *= 1.0 - uRange.z * dot(off, off) * 2.0;
-    if (uTuning.w > 1.0) color = floor(color * uTuning.w + bayer(fragTexCoord / uTexel)) / uTuning.w;
-    gl_FragColor = vec4(color, 1.0);
+    gl_FragColor = vec4(clamp(color * (1.0 - uRange.z * dot(off, off) * 2.0), 0.0, 1.0), 1.0);
+}";
+
+    /// <summary>Softens the stairs of slanted lines while the picture goes to the screen (after FXAA).</summary>
+    public const string SmoothFragment = @"
+varying vec2 fragTexCoord;
+uniform sampler2D texture0;
+uniform vec2 uTexel;
+float bright(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
+vec3 at(vec2 o) { return texture2D(texture0, fragTexCoord + o * uTexel).rgb; }
+void main()
+{
+    vec3 here = at(vec2(0.0));
+    float m = bright(here), a = bright(at(vec2(-0.5, -0.5))), b = bright(at(vec2(0.5, -0.5))), c = bright(at(vec2(-0.5, 0.5))), d = bright(at(vec2(0.5, 0.5)));
+    float low = min(m, min(min(a, b), min(c, d))), high = max(m, max(max(a, b), max(c, d)));
+    if (high - low < max(0.04, high * 0.1)) { gl_FragColor = vec4(here, 1.0); return; }
+    // Along the line, not across it.
+    vec2 way = vec2((c + d) - (a + b), (a + c) - (b + d));
+    way = clamp(way / (min(abs(way.x), abs(way.y)) + max((a + b + c + d) * 0.03, 0.008)), -8.0, 8.0);
+    vec3 near = 0.5 * (at(way * -0.1667) + at(way * 0.1667)), wide = near * 0.5 + 0.25 * (at(way * -0.5) + at(way * 0.5));
+    float w = bright(wide);
+    gl_FragColor = vec4(w < low || w > high ? near : wide, 1.0);
 }";
 }

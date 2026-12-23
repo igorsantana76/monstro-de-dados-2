@@ -220,3 +220,11 @@ is modelled: the head is a third smaller (a fifth for Zunzo, who is a person), l
 **47. A camera that glides behind the mouse (2026-12-23).** Asked for by Igor. In third person the mouse (and the arrow keys, on a PC) no longer moves the camera itself: it moves
 the place the camera should reach, and `Glide` takes it there with a critically damped spring, about 0.1 s behind (`chaseMouseDelay`; 0 turns it off). It starts and stops
 softly, never overshoots and feels the same at any frame rate. A finger on a phone still moves the view at once.
+
+**48. Cel shading (2026-12-23).** Asked for by Igor from a plan with previews; it replaces the pixel-art look of the 3D scene. The panel and the icons stay in pixel art.
+- One lit tone and one shaded tone with a hard edge; the shade leans to a colour of each map. Shadows of the map are blended from four texels and cut again.
+- Ink comes from the depth: thick where a body ends, thin where it folds. Plants are inked in their own green and see-through things not at all, told apart by the alpha
+  of the scene. Baixa and Média look for lines in two directions (`outline` 1), the others in four (2).
+- Flat textures painted by the same patterns and ramps; the sheet is doubled with Scale2x. Only the playable monsters and the bosses have more facets, so the triangles stay about the same.
+- Edges are softened (FXAA) in the copy to the screen, which costs no extra pass.
+- Cost per frame with a software renderer, against the look before: 5 to 18% more. The first prototype cost 100% more.

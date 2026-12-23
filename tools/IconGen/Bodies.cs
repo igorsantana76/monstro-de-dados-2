@@ -85,7 +85,8 @@ internal sealed class Bodies
                     if ((t & 255) < 128) continue;
                     depth[y * side + x] = z;
                     Vector3 n = Vector3.Normalize(a.Normal * u + b.Normal * v + c.Normal * w);
-                    float light = 0.72f + 0.55f * MathF.Max(0, Vector3.Dot(n, Vector3.Normalize(new(-0.5f, 0.75f, 0.6f))));
+                    // Two tones with a hard edge, as in the run; the shaded one leans to blue.
+                    Vector3 light = Vector3.Dot(n, Vector3.Normalize(new(-0.5f, 0.75f, 0.6f))) is var facing && facing > 0.9f ? new(1.22f) : facing > 0.25f ? new(1.06f) : new(0.68f, 0.68f, 0.84f);
                     color[y * side + x] = new Vector3(t >> 24, t >> 16 & 255, t >> 8 & 255) / 255 * light;
                 }
         }
@@ -149,7 +150,7 @@ internal sealed class Bodies
             float tx = region[0].GetInt32(), ty = region[1].GetInt32(), tw = region[2].GetInt32(), th = region[3].GetInt32();
             if (side.Picture is null)
             {
-                float w = Math.Clamp(MathF.Round(Vector3.Dot(Vector3.Abs(side.U), size) * 1.5f), 1, tw), h = Math.Clamp(MathF.Round(Vector3.Dot(Vector3.Abs(side.V), size) * 1.5f), 1, th);
+                float w = Math.Clamp(MathF.Round(Vector3.Dot(Vector3.Abs(side.U), size) * 3), 1, tw), h = Math.Clamp(MathF.Round(Vector3.Dot(Vector3.Abs(side.V), size) * 3), 1, th);
                 (tx, ty, tw, th) = (tx + MathF.Floor((tw - w) / 2), ty + MathF.Floor((th - h) / 2), w, h);
             }
             for (int j = 0; j < n; j++)

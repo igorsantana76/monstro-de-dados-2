@@ -274,7 +274,7 @@ public sealed record Network(
 public sealed record IceServer(string Urls, string Username, string Credential);
 
 /// <summary>One level of graphics quality: how much work the 3D scene may be. The simulation never reads it.</summary>
-public sealed record QualityDef(string Id, string Name, int Pixels, int Shadows, int Lights, int Glow, int Outline, int Particles, int Details);
+public sealed record QualityDef(string Id, string Name, int Pixels, int Shadows, int Lights, int Glow, int Outline, int Smooth, int Particles, int Details);
 
 /// <summary>How the 3D scene looks. The simulation never reads it.</summary>
 public sealed record Graphics(
@@ -286,11 +286,13 @@ public sealed record Graphics(
     float CameraFov,
     float Outline,
     float OutlineDepth,
+    float OutlineWidth,
+    float OutlineFold,
     float ShadowDark,
-    float LightBands,
+    float LightEdge,
     float RimLight,
     float Glow,
-    float ColorSteps,
+    float ColorBoost,
     float Vignette,
     float FogStart,
     float FogEnd,
@@ -320,7 +322,7 @@ public sealed record Graphics(
     float ChaseWarn);
 
 /// <summary>Light and colours of one map, as "#rrggbb".</summary>
-public sealed record ThemeDef(string Id, string Sun, float SunPower, string Sky, string Ground, float AmbientPower, string Fog,
+public sealed record ThemeDef(string Id, string Sun, float SunPower, string Sky, string Ground, float AmbientPower, string Shade, string Fog,
     float SunAngle, float SunHeight, string Motes, string Air, string SkyTop, string Patch, string Path, float PathWidth, float Clouds, float Lamps,
     float Wind, float Tufts, string Panel, string Border)
 {

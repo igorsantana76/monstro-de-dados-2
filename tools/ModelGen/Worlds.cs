@@ -30,9 +30,9 @@ internal static partial class Models
                     c[x, y + 2] = g[0];
                 }
                 break;
-            case 2: // clover, a shade deeper
+            case 2: // clover: two soft patches of a deeper green
                 for (int i = 0; i < n; i++) for (int j = 0; j < n; j++)
-                    if ((i * 7 + j * 11) % 13 == 0 && Math.Abs(i - 16) + Math.Abs(j - 16) < 19) { c[i, j] = g[1]; c[i + 1, j] = g[0]; c[i, j + 1] = g[3]; }
+                    if ((i - 11) * (i - 11) + (j - 12) * (j - 12) * 2 < 60 || (i - 22) * (i - 22) + (j - 21) * (j - 21) * 2 < 30) c[i, j] = g[1];
                 break;
             case 3: // pebbles
                 foreach ((int x, int y, int w) in new[] { (6, 8, 3), (12, 11, 2), (21, 6, 2), (24, 20, 4), (10, 24, 3), (18, 17, 2) })
@@ -42,8 +42,8 @@ internal static partial class Models
                 for (int x = 4; x < 28; x++) for (int y = 4; y < 28; y++)
                 {
                     int edge = Math.Min(Math.Min(x - 4, 27 - x), Math.Min(y - 4, 27 - y));
-                    if (edge < 2 && (x * 5 + y * 3) % 7 < 4 - edge) continue;
-                    c[x, y] = edge == 0 ? rock[1] : (x * 3 + y * 7) % 17 == 0 ? rock[1] : rock[3];
+                    if (edge == 0 && (x is 4 or 27) && (y is 4 or 27)) continue;
+                    c[x, y] = edge == 0 ? rock[1] : rock[3];
                 }
                 c.Fill(8, 15, 7, 1, rock[1]); c.Fill(15, 9, 1, 7, rock[1]);
                 if (variant == 5) // still lit
@@ -77,7 +77,7 @@ internal static partial class Models
                 for (int i = 0; i < 24; i++) { int y = 6 + (i * 5 % 4) + i * 2 / 3; c[4 + i, y] = m[0]; c[4 + i, y + 1] = i % 5 < 2 ? Sheet.Glow(R("neon")[2]) : m[1]; }
                 break;
             case 2: // a chequered floor
-                for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) if ((x / 8 + y / 8) % 2 == 0) c[x, y] = sand[(x + y) % 8 == 0 || (x * 3 + y) % 11 == 0 ? 1 : 2];
+                for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) if ((x / 8 + y / 8) % 2 == 0) c[x, y] = sand[2];
                 break;
             case 3: // grass between the stones
                 Seams(16);
@@ -113,7 +113,7 @@ internal static partial class Models
         const int n = 32;
         var c = new Canvas(n, n);
         uint[] h = R("hull"), d = R("carbon");
-        for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) c[x, y] = h[(x * 13 + y * 7) % 29 == 0 ? 1 : 2];
+        for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) c[x, y] = h[2];
         void Panel(int x, int y, int w, int t, uint[] r)
         {
             c.Fill(x, y, w, t, r[2]);
@@ -159,7 +159,7 @@ internal static partial class Models
                 for (int x = 0; x < n; x++) for (int y = 0; y < n; y++)
                 {
                     float w = MathF.Sin((x + MathF.Sin(y * MathF.Tau / 32) * 3) * MathF.Tau / 16) + MathF.Sin((y + MathF.Sin(x * MathF.Tau / 32) * 3) * MathF.Tau / 16 + 1);
-                    c[x, y] = R("water")[w > 1.5f ? 4 : w > 0.9f ? 3 : w > -0.6f || (x + y) % 2 == 0 ? 2 : 1];
+                    c[x, y] = R("water")[w > 1.5f ? 4 : w > 0.9f ? 3 : w > -0.9f ? 2 : 1];
                 }
                 foreach ((int x, int y) in new[] { (6, 10), (20, 22), (24, 7) })
                     for (int i = 0; i < 6; i++) c[x + i, y + (i % 3 == 0 ? 1 : 0) - i / 3] = Sheet.Glow(R("gold")[4]);
@@ -173,7 +173,7 @@ internal static partial class Models
                 {
                     int row = y / 8, sx = (x + row % 2 * 8) % 16, sy = y % 8;
                     bool line = sy == 0 || sx == 0;
-                    c[x, y] = line ? Sheet.Glow(R("cyan")[2]) : R("royal")[sx < 4 && sy < 4 ? 3 : (sx + sy) % 5 == 0 ? 1 : 2];
+                    c[x, y] = line ? Sheet.Glow(R("cyan")[2]) : R("royal")[sx < 4 && sy < 4 ? 3 : 2];
                 }
                 return c;
             default: // a vent that still blows

@@ -17,7 +17,7 @@ internal static class Ramps
         ["rose"] = [0x6A1C40FF, 0x9C2858FF, 0xCC3E70FF, 0xF06C90FF, 0xFFACB8FF],
         ["steel"] = [0x262C40FF, 0x3C465EFF, 0x5A6880FF, 0x8492A8FF, 0xB8C4D4FF],
         ["moss"] = [0x14382CFF, 0x20583AFF, 0x327E44FF, 0x52A854FF, 0x90D474FF],
-        ["night"] = [0x0C1026FF, 0x141A3AFF, 0x1E284EFF, 0x2C3C68FF, 0x40588CFF],
+        ["night"] = [0x0E1430FF, 0x1C2650FF, 0x2A3A70FF, 0x3E5492FF, 0x5C78B4FF],
         ["board"] = [0x10283CFF, 0x163650FF, 0x1E4660FF, 0x2A5C72FF, 0x3E8088FF],
         ["peach"] = [0x9A5A4AFF, 0xC47E60FF, 0xE6A67EFF, 0xF8C8A0FF, 0xFFE4C4FF],
         ["dune"] = [0x6C4428FF, 0x946236FF, 0xB88448FF, 0xD8A862FF, 0xF4D08CFF],
@@ -45,7 +45,7 @@ internal static class Ramps
     };
 }
 
-/// <summary>The pixel-art texture sheet: tiling materials by pattern and ramp, plus hand-placed faces.</summary>
+/// <summary>The texture sheet: flat tiling materials by pattern and ramp, plus hand-placed faces.</summary>
 internal sealed class Sheet
 {
     public const int Side = 1024, Tile = 48;
@@ -67,7 +67,7 @@ internal sealed class Sheet
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
                 _canvas[_x + x, _y + y] = art[Math.Clamp(x - 1, 0, art.Width - 1), Math.Clamp(y - 1, 0, art.Height - 1)];
-        Regions[name] = [_x + 1, _y + 1, art.Width, art.Height];
+        Regions[name] = [(_x + 1) * Finer, (_y + 1) * Finer, art.Width * Finer, art.Height * Finer];
         _x += w;
         _shelf = Math.Max(_shelf, h);
         return name;
@@ -81,7 +81,10 @@ internal sealed class Sheet
         return Add(name, Pattern(parts[0], Ramps.All[parts[1]], Tile, Tile));
     }
 
-    public void Save(string path) => _canvas.SavePng(path);
+    public void Save(string path) => Smooth(_canvas).SavePng(path);
+
+    /// <summary>Every texel becomes this many, so that stairs turn into curves. <see cref="Regions"/> count the finer ones.</summary>
+    public const int Finer = 2;
 
     private static float Hash(int x, int y, int seed)
     {
@@ -102,108 +105,71 @@ internal sealed class Sheet
         return top + (low - top) * fy;
     }
 
-    private static readonly int[] Bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-
-    /// <summary>Picks a tone from the ramp, dithering between neighbours.</summary>
-    private static uint Tone(uint[] ramp, float level, int x, int y)
+    private static uint Mix(uint a, uint b, float t)
     {
-        float v = Math.Clamp(level, 0, 0.999f) * (ramp.Length - 1);
-        int i = (int)v;
-        return ramp[v - i > (Bayer[(y & 3) * 4 + (x & 3)] + 0.5f) / 16 ? i + 1 : i];
+        uint o = 0xFF;
+        for (int s = 8; s < 32; s += 8) o |= (uint)((a >> s & 255) * (1 - t) + (b >> s & 255) * t) << s;
+        return o;
     }
 
+    /// <summary>Flat colour with a few bold marks: the light bands do the rest.</summary>
     public static Canvas Pattern(string kind, uint[] r, int w, int h)
     {
         var c = new Canvas(w, h);
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
+        uint flat = Mix(r[2], r[3], 0.45f), dark = Mix(r[1], r[2], 0.45f), light = Mix(r[3], r[4], 0.35f), deep = r[0];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+        {
+            float n = Noise(x / 6f, y / 6f, 8, 1), slow = Noise(x / 12f, y / 12f, 4, 61);
+            uint tone = flat;
+            switch (kind)
             {
-                float n = Noise(x / 6f, y / 6f, 8, 1), fine = Hash(x, y, 7);
-                float level = 0.62f;
-                switch (kind)
+                case "fur": tone = Noise(x / 2f, y / 6f, 24, 3) > 0.8f ? dark : flat; break;
+                case "scale": { int row = y / 6, sx = (x + row % 2 * 5) % 10, sy = y % 6; tone = Hash((x + row % 2 * 5) / 10 % 5, row, 8) > 0.62f && (sy == 4 && sx is > 2 and < 7 || sy == 3 && sx is 2 or 7 && sy == 3) ? dark : flat; break; }
+                case "plate": tone = x % 24 == 0 || y % 16 == 0 ? dark : flat; break;
+                case "vent": tone = y % 6 < 2 ? deep : flat; break;
+                case "cable": tone = y % 6 == 0 ? deep : y % 6 < 3 ? light : flat; break;
+                case "rope": tone = (x + y) % 8 < 2 ? dark : flat; break;
+                case "crystal": tone = (x * 2 + y) % 44 < 16 ? light : flat; break;
+                case "stone": { int row = y / 12, sx = (x + row % 2 * 12) % 24; tone = sx == 0 || y % 12 == 11 ? dark : flat; break; }
+                case "rock": tone = slow > 0.66f ? light : slow < 0.3f ? dark : flat; break;
+                case "leaf":
                 {
-                    case "skin": level = 0.56f + n * 0.22f + (fine > 0.96f ? 0.16f : 0); break;
-                    case "fur": level = 0.5f + n * 0.2f + (Hash(x, y / 3, 3) > 0.72f ? 0.2f : 0); break;
-                    case "scale":
+                    const int cell = 12, cells = 4;
+                    float best = 9, lift = 0;
+                    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
                     {
-                        int row = y / 4, sx = (x + row % 2 * 3) % 6, sy = y % 4;
-                        level = sy == 3 || (sx == 0 && sy > 0) ? 0.3f : sy == 0 && sx is > 1 and < 5 ? 0.86f : 0.6f;
-                        break;
+                        int cx = x / cell + i, cy = y / cell + j, hx = (cx + cells) % cells, hy = (cy + cells) % cells;
+                        float dx = (x - (cx + 0.25f + Hash(hx, hy, 31) * 0.5f) * cell) / cell, dy = (y - (cy + 0.25f + Hash(hx, hy, 32) * 0.5f) * cell) / cell, d = dx * dx + dy * dy;
+                        if (d < best) (best, lift) = (d, -dy);
                     }
-                    case "plate":
-                    {
-                        int px = x % 16, py = y % 12;
-                        level = px == 0 || py == 0 ? 0.86f : px == 15 || py == 11 ? 0.2f : 0.55f + n * 0.08f;
-                        if ((px is 2 or 13) && py is 2 or 9 && px is 2 or 13) level = 0.95f;
-                        break;
-                    }
-                    case "vent": level = y % 4 == 0 ? 0.08f : y % 4 == 1 ? 0.8f : 0.52f; break;
-                    case "cable":
-                    {
-                        int s = y % 6;
-                        level = s switch { 0 => 0.2f, 1 => 0.7f, 2 => 0.95f, 3 => 0.68f, 4 => 0.48f, _ => 0.3f };
-                        if (x % 16 is 0 or 1) level -= 0.3f;
-                        break;
-                    }
-                    case "rope":
-                        level = ((x + y) % 6) switch { 0 => 0.2f, 1 => 0.45f, 2 => 0.75f, 3 => 0.9f, 4 => 0.65f, _ => 0.4f };
-                        break;
-                    case "crystal":
-                    {
-                        int d = (x * 2 + y) % 22, e = (x - y * 2 + 96) % 26;
-                        level = d < 2 ? 1 : d < 9 ? 0.78f : 0.5f;
-                        if (e < 5) level += 0.16f;
-                        break;
-                    }
-                    case "cloth": level = 0.5f + n * 0.16f + ((x + y) % 2 == 0 ? 0.06f : -0.04f) + (x % 8 == 0 ? -0.18f : 0); break;
-                    case "stone":
-                    {
-                        int row = y / 10, sx = (x + row % 2 * 12) % 24, sy = y % 10;
-                        level = sx == 0 || sy == 9 ? 0.12f : sy == 0 ? 0.88f : 0.46f + Noise(x / 4f, y / 4f, 12, 5) * 0.3f;
-                        if (fine > 0.97f) level = 0.2f;
-                        break;
-                    }
-                    case "rock":
-                    {
-                        // Broad facets with chipped edges.
-                        float f = Noise(x / 8f, y / 8f, 6, 21), g = Noise(x / 3f, y / 3f, 16, 22);
-                        level = 0.34f + MathF.Floor(f * 4) / 4 * 0.6f + (g > 0.72f ? 0.14f : g < 0.2f ? -0.16f : 0);
-                        break;
-                    }
-                    case "leaf":
-                    {
-                        // Round clumps of leaves of any size, each lit from above. They repeat every 48 pixels.
-                        const int cell = 6, cells = 8;
-                        float best = 9, lift = 0, shade = 0;
-                        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
-                        {
-                            int cx = x / cell + i, cy = y / cell + j, hx = (cx + cells) % cells, hy = (cy + cells) % cells;
-                            float dx = (x - (cx + 0.15f + Hash(hx, hy, 31) * 0.7f) * cell) / cell, dy = (y - (cy + 0.15f + Hash(hx, hy, 32) * 0.7f) * cell) / cell, d = dx * dx + dy * dy;
-                            if (d < best) (best, lift, shade) = (d, -dy - dx * 0.3f, Hash(hx, hy, 33));
-                        }
-                        level = 0.46f + shade * 0.16f + lift * 0.55f - best * 0.25f + n * 0.1f;
-                        break;
-                    }
-                    case "grass": level = 0.56f + n * 0.1f + (Hash(x, y / 2, 41) > 0.86f ? 0.17f : Hash(x, y / 2, 42) > 0.88f ? -0.14f : 0); break;
-                    case "marble":
-                    {
-                        // Pale stone with soft veins.
-                        float v = MathF.Abs(MathF.Sin((x + y * 0.6f) * MathF.Tau / 48 * 2 + Noise(x / 7f, y / 7f, 7, 51) * 6));
-                        level = v < 0.08f ? 0.42f : 0.74f + n * 0.14f;
-                        break;
-                    }
-                    case "flute": level = (x % 5) switch { 0 => 0.34f, 1 => 0.62f, 2 => 0.86f, 3 => 0.8f, _ => 0.56f } + n * 0.08f; break;
-                    case "goo": level = 0.45f + Noise(x / 8f, y / 8f, 6, 9) * 0.5f; break;
-                    case "stripe": level = x % 12 < 6 ? 0.8f : 0.25f; break;
-                    case "glow": level = 0.62f + n * 0.42f; break;
-                    case "lava": level = Noise(x / 5f, y / 5f, 48, 4) is > 0.44f and < 0.58f ? 1.5f : 0.35f + n * 0.2f; break;
+                    tone = lift > 0.16f ? light : lift < -0.38f ? dark : flat;
+                    break;
                 }
-                bool lit = kind == "glow";
-                uint tone = Tone(r, level, x, y);
-                if (kind == "lava" && level > 1) { tone = Tone(Ramps.All["fire"], 0.85f, x, y); lit = true; }
-                c[x, y] = lit ? Glow(tone) : tone;
+                case "grass": tone = Hash(x, y / 3, 41) > 0.985f ? light : flat; break;
+                case "marble": tone = MathF.Abs(MathF.Sin((x + y * 0.6f) * MathF.Tau / 48 + n * 4)) < 0.05f ? dark : light; break;
+                case "flute": tone = x % 6 < 2 ? dark : light; break;
+                case "goo": tone = slow > 0.6f ? light : flat; break;
+                case "stripe": tone = y % 9 < 2 ? dark : flat; break;
+                case "glow": tone = Glow(r[3]); break;
+                case "lava": tone = Noise(x / 5f, y / 5f, 48, 4) is > 0.44f and < 0.58f ? Glow(Ramps.All["fire"][3]) : dark; break;
             }
+            c[x, y] = tone;
+        }
         return c;
+    }
+
+    /// <summary>Doubles the sheet and rounds its stairs into curves (Scale2x).</summary>
+    public static Canvas Smooth(Canvas a)
+    {
+        var o = new Canvas(a.Width * 2, a.Height * 2);
+        for (int y = 0; y < a.Height; y++) for (int x = 0; x < a.Width; x++)
+        {
+            uint p = a[x, y], up = a[x, y - 1], down = a[x, y + 1], left = a[x - 1, y], right = a[x + 1, y];
+            uint e0 = p, e1 = p, e2 = p, e3 = p;
+            if (up != down && left != right) { if (left == up) e0 = left; if (up == right) e1 = right; if (left == down) e2 = left; if (down == right) e3 = right; }
+            o[x * 2, y * 2] = e0; o[x * 2 + 1, y * 2] = e1; o[x * 2, y * 2 + 1] = e2; o[x * 2 + 1, y * 2 + 1] = e3;
+        }
+        return o;
     }
 
     // ---- Faces -------------------------------------------------------------------------------------------------
@@ -255,7 +221,7 @@ internal sealed class Sheet
             int inner = w / 2 + side * (gap - ew / 2) - (side < 0 ? 1 : 0);
             for (int i = 0; i < ew; i++)
             {
-                int x = inner + side * i, lid = top - i * (1 + mood) / 4; // the brow falls towards the nose
+                int x = inner + side * i, lid = top - i * (2 + mood) / 4; // the brow falls towards the nose
                 c.Fill(x, lid - 1, 1, 2, Ink);
                 c.Fill(x, lid + 1, 1, top + 3 - lid, i is 1 or 2 ? iris[3] : White);
                 if (i is 1 or 2) c[x, top + 1] = Ink;

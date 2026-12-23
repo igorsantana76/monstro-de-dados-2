@@ -22,7 +22,7 @@ internal static partial class Models
         if (form == 3) hide = kind switch { 0 => "rose", 1 => "steel", 2 => "ice", 3 => "teal", _ => "plum" };
         if (form == 4) { hide = kind switch { 0 => "gold", 1 => "plum", 2 => "steel", 3 => "rose", _ => "snow" }; crest = kind == 2 ? "ice" : "fire"; }
         string belly = kind == 2 ? "ice" : hide == "gold" ? "snow" : "gold";
-        var rig = new Rig(s, form == 0 ? 1 : form < 3 ? 1.16f : 1.32f);
+        var rig = new Rig(s, form == 0 ? 1 : form < 3 ? 1.16f : 1.32f, fine: true);
         int mood = form == 0 ? 0 : form < 3 ? 1 : 2;
         string id = $"face_{kind}_{form}";
         switch (kind)

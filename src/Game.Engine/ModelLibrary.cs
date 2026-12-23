@@ -137,7 +137,7 @@ public static class Poser
 /// <summary>Loads the models once and builds their meshes from rounded boxes.</summary>
 public sealed class ModelLibrary : IDisposable
 {
-    private const float TexelsPerUnit = 1.5f;
+    private const float TexelsPerUnit = 3;
     private readonly ModelFile _file;
     private readonly Dictionary<string, Model3D> _models = [];
     private readonly List<MeshBatch> _batches = [];
@@ -150,7 +150,7 @@ public sealed class ModelLibrary : IDisposable
         string image = Path.Combine(Path.GetDirectoryName(jsonPath)!, _file.Image);
         Texture = Raylib.LoadTexture(image);
         if (Texture.Id == 0) throw new InvalidDataException($"{jsonPath}: image: cannot load {image}");
-        Raylib.SetTextureFilter(Texture, TextureFilter.Point);
+        Raylib.SetTextureFilter(Texture, TextureFilter.Bilinear);
         foreach ((string name, ModelData data) in _file.Models) _models[name] = Build(name, data);
     }
 

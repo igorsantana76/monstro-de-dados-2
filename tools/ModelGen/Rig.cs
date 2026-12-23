@@ -30,6 +30,9 @@ internal sealed class Part(Sheet sheet)
     /// <summary>Fewer facets, for bodies that show up by the hundred.</summary>
     [JsonIgnore] public bool Light;
 
+    /// <summary>Rounder, for the few bodies that are looked at closely.</summary>
+    [JsonIgnore] public bool Fine;
+
     /// <param name="tex">A material ("pattern:ramp").</param>
     /// <param name="front">A picture for the face that looks forward.</param>
     public Part Box(string tex, float w, float h, float d, float x = 0, float y = 0, float z = 0, float round = 0, float taper = 1,
@@ -42,7 +45,7 @@ internal sealed class Part(Sheet sheet)
             Size = [w * Scale, h * Scale, d * Scale], At = [x * Scale, y * Scale, z * Scale], Rot = [rx, ry, rz], Round = round, Taper = taper,
             Tex = tex, Front = front, Back = back, Top = top,
             // Small balls need fewer facets.
-            Seg = seg > 0 ? seg : round <= 0 ? 1 : Light ? (big < 3 ? 1 : big < 9 ? 2 : 3) : big < 4 ? 2 : big < 18 ? 3 : 4,
+            Seg = seg > 0 ? seg : round <= 0 ? 1 : Light ? (big < 3 ? 1 : big < 9 ? 2 : 3) : (big < 4 ? 2 : big < 18 ? 3 : 4) + (Fine ? big < 4 ? 1 : 3 : 0),
         });
         return this;
     }
@@ -51,7 +54,7 @@ internal sealed class Part(Sheet sheet)
         Box(tex, size, size, size, x, y, z, 1, front: front);
 }
 
-internal sealed class Rig(Sheet sheet, float scale = 1, bool light = false)
+internal sealed class Rig(Sheet sheet, float scale = 1, bool light = false, bool fine = false)
 {
     [JsonPropertyName("parts")] public List<Part> Parts { get; } = [];
     /// <summary>Which animation plays for each action.</summary>
@@ -61,7 +64,7 @@ internal sealed class Rig(Sheet sheet, float scale = 1, bool light = false)
     {
         int index = parent is null ? -1 : Parts.FindIndex(p => p.Name == parent);
         if (parent is not null && index < 0) throw new InvalidOperationException($"no bone {parent}");
-        var part = new Part(sheet) { Name = name, Parent = index, Pivot = [x * scale, y * scale, z * scale], Scale = scale, Light = light };
+        var part = new Part(sheet) { Name = name, Parent = index, Pivot = [x * scale, y * scale, z * scale], Scale = scale, Light = light, Fine = fine };
         Parts.Add(part);
         return part;
     }

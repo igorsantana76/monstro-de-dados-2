@@ -8,7 +8,8 @@
     "shadows": 0, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
     "lights": 0, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 0, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
-    "outline": 1, // contorno escuro dos objetos (1 = ligado, 0 = desligado)
+    "outline": 1, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
+    "smooth": 0, // bordas suavizadas ao ir para a tela (1 = ligado, 0 = desligado)
     "particles": 120, // máximo de cubinhos voando ao mesmo tempo
     "details": 0 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
   },
@@ -19,7 +20,8 @@
     "shadows": 512, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
     "lights": 2, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
-    "outline": 1, // contorno escuro dos objetos (1 = ligado, 0 = desligado)
+    "outline": 1, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
+    "smooth": 1, // bordas suavizadas ao ir para a tela (1 = ligado, 0 = desligado)
     "particles": 240, // máximo de cubinhos voando ao mesmo tempo
     "details": 1 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
   },
@@ -30,7 +32,8 @@
     "shadows": 1024, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
     "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
-    "outline": 1, // contorno escuro dos objetos (1 = ligado, 0 = desligado)
+    "outline": 2, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
+    "smooth": 1, // bordas suavizadas ao ir para a tela (1 = ligado, 0 = desligado)
     "particles": 420, // máximo de cubinhos voando ao mesmo tempo
     "details": 2 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
   },
@@ -41,7 +44,8 @@
     "shadows": 2048, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
     "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
-    "outline": 1, // contorno escuro dos objetos (1 = ligado, 0 = desligado)
+    "outline": 2, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
+    "smooth": 1, // bordas suavizadas ao ir para a tela (1 = ligado, 0 = desligado)
     "particles": 700, // máximo de cubinhos voando ao mesmo tempo
     "details": 2 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
   },
@@ -52,7 +56,8 @@
     "shadows": 4096, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
     "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
-    "outline": 1, // contorno escuro dos objetos (1 = ligado, 0 = desligado)
+    "outline": 2, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
+    "smooth": 1, // bordas suavizadas ao ir para a tela (1 = ligado, 0 = desligado)
     "particles": 1200, // máximo de cubinhos voando ao mesmo tempo
     "details": 2 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
   }

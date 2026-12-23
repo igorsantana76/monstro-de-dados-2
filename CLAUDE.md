@@ -40,13 +40,13 @@ The site is `index.html`, `main.js`, `net.js`, `relay.js`, `content/` and `frame
 
 ## Visual rules
 
-Modern retro: low-poly 3D bodies with pixel-art textures, seen through a low-resolution scene.
+Cel shading (decision 48): low-poly 3D bodies in flat colours, one lit tone and one shaded tone with a hard edge, and ink around them.
 
 - 1 world unit = 1 virtual pixel. The simulation is flat: its (x, y) is the world's (x, z), and y points up.
-- The scene is drawn at a low resolution (`content/quality.json`, `SceneScale`) and upscaled with nearest-neighbor filtering at 25, 50 and 100% of the window (75 and 200% are filtered).
+- The scene is drawn at a low resolution (`content/quality.json`, `SceneScale`) of the window, upscaled with filtering and its edges softened on the way to the screen (`smooth`).
   The panel is laid out on top at 180 or more virtual pixels of width, or 320x200 or more when `_view.Wide` (a PC, a phone on its side). Every screen must work in both; its text is drawn from a TTF at the real pixel size (`GameFont`). Scale is computed in **physical** pixels.
-- Textures are pixel art at 1.5 texels per unit, never filtered. Hue-shifted ramps of 4-6 tones per material.
-- Opacity, light bands and colour steps use a 4x4 dither pattern. No smooth gradients in the scene and no system fonts.
+- Textures are flat colour with a few bold marks, painted small (1.5 texels per unit) and rounded by `Sheet.Smooth`. No noise, no gradients: the light bands do the rest. Hue-shifted ramps of 5 tones per material.
+- Shade is another hue (`shade` in `content/themes.json`), never the same colour darker. Edges in shaders are cut with `edge` or `cut`, one soft pixel wide; no `fwidth`, which WebGL lacks here. Only opacity uses the 4x4 dither pattern. No system fonts.
 - **Three separate rates.** Logic runs at 60 Hz. Drawing runs at the chosen frame rate (30, 60, 120 or unlimited, never above 240).
   Poses change every `animationStep` (66 ms, asked for by Igor): each one is sampled from smooth curves with clips blended, then held.
   Places, turns, camera and particles are interpolated at every drawn frame and never held.

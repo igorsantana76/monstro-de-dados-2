@@ -26,7 +26,7 @@ public sealed unsafe class Stage : IDisposable
     private const float TopNear = 40, ChaseNear = 6;
     private float _near = TopNear, _slope;
     private readonly ModelLibrary _library;
-    private readonly Shader _body, _glow, _finish;
+    private readonly Shader _body, _glow, _finish, _smooth;
     private readonly int[] _attributes;
     private readonly Dictionary<(uint, string), int> _uniforms = [];
     private readonly Vector4[] _lightAt = new Vector4[MaxLights], _light = new Vector4[MaxLights], _view = new Vector4[4], _shadow = new Vector4[4];
@@ -54,6 +54,7 @@ public sealed unsafe class Stage : IDisposable
         _body = Shaders.Load(Shaders.BodyVertex, Shaders.BodyFragment);
         _glow = Shaders.Load(null, Shaders.GlowFragment);
         _finish = Shaders.Load(null, Shaders.FinishFragment);
+        _smooth = Shaders.Load(null, Shaders.SmoothFragment);
         _attributes = [.. new[] { "vertexPosition", "vertexNormal", "vertexTexCoord", "copyX", "copyY", "copyZ", "copyTint", "copyLook" }
             .Select(name => Raylib.GetShaderLocationAttrib(_body, name))];
         _cube = library.Plain(0, 1);
@@ -86,8 +87,8 @@ public sealed unsafe class Stage : IDisposable
         _finished = Raylib.LoadRenderTexture(w, h);
         _glowA = Raylib.LoadRenderTexture(Math.Max(1, w / 4), Math.Max(1, h / 4));
         _glowB = Raylib.LoadRenderTexture(Math.Max(1, w / 4), Math.Max(1, h / 4));
-        // Whole steps keep every scene pixel square and sharp; the others would come out uneven.
-        Raylib.SetTextureFilter(_finished.Texture, Percent is 75 or > 100 ? TextureFilter.Bilinear : TextureFilter.Point);
+        Raylib.SetTextureFilter(_finished.Texture, TextureFilter.Bilinear);
+        Raylib.SetTextureWrap(_finished.Texture, TextureWrap.Clamp);
         Raylib.SetTextureFilter(_glowA.Texture, TextureFilter.Bilinear);
         Raylib.SetTextureFilter(_glowB.Texture, TextureFilter.Bilinear);
         MatchShadow(quality);
@@ -403,7 +404,9 @@ public sealed unsafe class Stage : IDisposable
         Set(_body, "uFog", new Vector3(fog.r, fog.g, fog.b));
         Set(_body, "uFocus", FogSpan is null ? _focus : _eye);
         Set(_body, "uEye", _eye);
-        Set(_body, "uTuning", new Vector4(g.LightBands, g.RimLight, g.ShadowDark, 1f / _shadowMap.Texture.Width));
+        Set(_body, "uTuning", new Vector4(g.LightEdge, g.RimLight, g.ShadowDark, 1f / _shadowMap.Texture.Width));
+        Set(_body, "uShade", Rgb(theme.Shade));
+        Set(_body, "uPixel", 2 * _tan / _scene.Texture.Height);
         Set(_body, "uFogRange", Fog ? FogSpan ?? (Chasing ? new Vector2(g.ChaseFogStart, g.ChaseFogEnd) : new Vector2(g.FogStart, g.FogEnd)) : new Vector2(1e5f, 2e5f));
         Set(_body, "uPatch", Rgb(theme.Patch));
         Set(_body, "uPath", new Vector4(Rgb(theme.Path), theme.PathWidth));
@@ -432,7 +435,9 @@ public sealed unsafe class Stage : IDisposable
 
         // Pass 4: outline, glow and limited colours.
         Set(_finish, "uTexel", new Vector2(1f / _scene.Texture.Width, 1f / _scene.Texture.Height));
-        Set(_finish, "uTuning", new Vector4(quality.Outline != 0 ? g.Outline : 0, g.OutlineDepth, glow, g.ColorSteps));
+        Set(_finish, "uTuning", new Vector4(quality.Outline != 0 ? g.Outline : 0, g.OutlineDepth, glow, g.ColorBoost));
+        // The ink is as wide on every window and scene size.
+        Set(_finish, "uInk", new Vector3(g.OutlineWidth * Math.Min(_scene.Texture.Width, _scene.Texture.Height) / 720f, g.OutlineFold, quality.Outline > 1 ? 1 : 0));
         Set(_finish, "uRange", new Vector4(_near, _far, g.Vignette, _slope));
         Set(_finish, "uFade", Chasing ? new Vector2(FocusDepth + g.ChaseFogStart * 0.5f, FocusDepth + g.ChaseFogEnd * 0.8f) : new Vector2(1e5f, 2e5f));
         Set(_finish, "uAhead", _ahead);
@@ -471,6 +476,21 @@ public sealed unsafe class Stage : IDisposable
         Copy(from, to);
         Raylib.EndShaderMode();
         Raylib.EndTextureMode();
+    }
+
+    /// <summary>Puts the finished picture on the screen.</summary>
+    public void Show(Rectangle to, bool smooth)
+    {
+        Texture2D image = _finished.Texture;
+        // More pixels than the screen are already softened by bringing them down.
+        smooth &= Percent <= 100;
+        if (smooth)
+        {
+            Set(_smooth, "uTexel", new Vector2(1f / image.Width, 1f / image.Height));
+            Raylib.BeginShaderMode(_smooth);
+        }
+        Raylib.DrawTexturePro(image, new Rectangle(0, 0, image.Width, -image.Height), to, Vector2.Zero, 0, Color.White);
+        if (smooth) Raylib.EndShaderMode();
     }
 
     /// <summary>Draws one target over another; both are stored bottom-up.</summary>
@@ -529,7 +549,7 @@ public sealed unsafe class Stage : IDisposable
     public void Dispose()
     {
         foreach (RenderTexture2D t in (RenderTexture2D[])[_scene, _shadowMap, _finished, _glowA, _glowB]) Drop(t);
-        foreach (Shader s in (Shader[])[_body, _glow, _finish]) Raylib.UnloadShader(s);
+        foreach (Shader s in (Shader[])[_body, _glow, _finish, _smooth]) Raylib.UnloadShader(s);
         _library.Dispose();
     }
 }

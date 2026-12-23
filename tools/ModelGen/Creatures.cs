@@ -203,7 +203,7 @@ internal static partial class Models
 
     public static Rig Enemy(Sheet s, string id)
     {
-        var rig = new Rig(s, light: id.StartsWith("e_", StringComparison.Ordinal));
+        var rig = new Rig(s, light: id.StartsWith("e_", StringComparison.Ordinal), fine: id.StartsWith("boss", StringComparison.Ordinal));
         rig.Bone("root", null, 0, 0, 0);
         switch (id)
         {

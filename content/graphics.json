@@ -7,14 +7,16 @@
   "cameraWideMax": 330, // na horizontal: largura máxima do mundo visível; telas muito largas aproximam a câmera
   "cameraPitch": 54, // inclinação da câmera em graus (90 = vista de cima)
   "cameraFov": 32, // abertura da lente em graus (menor = menos perspectiva)
-  "outline": 0.55, // força do contorno escuro dos objetos (0 = sem contorno, 1 = preto); liga e desliga em Opções > Gráficos
-  "outlineDepth": 3.5, // diferença de profundidade que cria contorno, em pixels virtuais
-  "shadowDark": 0.72, // força da sombra (0 = invisível, 1 = sem luz do sol)
-  "lightBands": 4, // faixas de luz nos objetos (menos faixas = mais retrô)
-  "rimLight": 0.35, // brilho na borda dos personagens
-  "glow": 0.85, // força do brilho em volta das partes luminosas (0 = desligado); liga e desliga em Opções > Gráficos
-  "colorSteps": 40, // tons por cor na imagem final (menor = mais retrô, 0 = sem limite)
-  "vignette": 0.14, // escurecimento dos cantos da tela
+  "outline": 1, // força do contorno de tinta (0 = sem contorno, 1 = escuro); liga e desliga em Opções > Gráficos
+  "outlineDepth": 1.5, // diferença de profundidade que cria contorno (menor = mais linhas)
+  "outlineWidth": 1.6, // grossura do contorno, em pixels de uma tela com 720 de lado menor
+  "outlineFold": 0.75, // força das linhas finas nas dobras dos corpos (0 = só o contorno de fora, 1 = iguais)
+  "shadowDark": 1, // força do lado da sombra (0 = invisível, 1 = tom completo); a cor dele é "shade", na Luz do mapa
+  "lightEdge": 0.12, // onde a luz vira sombra em cada corpo (menor = mais luz, maior = mais sombra)
+  "rimLight": 1, // brilho duro na borda e no reflexo dos personagens (0 = nenhum)
+  "glow": 0.4, // força do brilho em volta das partes luminosas (0 = desligado); liga e desliga em Opções > Gráficos
+  "colorBoost": 1.14, // intensidade das cores (0 = cinza, 1 = normal, maior = mais vivas)
+  "vignette": 0, // escurecimento dos cantos da tela
   "fogStart": 130, // distância onde a neblina começa, em pixels virtuais além do monstro
   "fogEnd": 330, // distância onde a neblina cobre tudo
   "animationStep": 66, // milissegundos entre um quadro de animação e outro (66 = cerca de 15 por segundo; 0 = contínua). O movimento segue o FPS do jogo
