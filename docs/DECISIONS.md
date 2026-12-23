@@ -252,3 +252,14 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - Flat textures painted by the same patterns and ramps; the sheet is doubled with Scale2x. Only the playable monsters and the bosses have more facets, so the triangles stay about the same.
 - Edges are softened (FXAA) in the copy to the screen, which costs no extra pass.
 - Cost per frame with a software renderer, against the look before: 5 to 18% more. The first prototype cost 100% more.
+
+**52. One hand (2026-12-23).** Asked for by Igor: a way to play with one thumb and no joystick, that rolls by itself after a second against a wall and casts the special when it
+is needed. A phone held upright starts with it and with the camera above; on its side it keeps the joystick and the camera behind. A computer does not change.
+- The hero keeps running when the thumb lifts. Camera above: he goes where the thumb last slid. Camera behind: sliding to the side turns him, a quick slide down turns him
+  around. A tap stops or goes on, because towers need 5 to 10 seconds. Two taps roll: with the roll only at walls, the autopilot held to these controls won 8% instead of 25%.
+- "Against a wall" means that the wall takes more than half of the way, so sliding along one does not count. The roll goes straight through a thin wall, or to the nearest side that is
+  open and has no live floor, and the hero goes on that way.
+- The special goes off with low life and somebody near, five enemies close, twelve around, or a boss or miniboss in reach.
+- It is all input (`OneHand` in the core presses buttons), so a room can mix it with sticks. In co-op the wall is judged by the predicted hero.
+- `Profile.Controls` and `Profile.Camera` are Automatic until the person chooses. A save with the old `topView` on keeps the camera above; one with it off counts as no choice.
+- The stick and the camera moved from Opções to Opções > Controles.

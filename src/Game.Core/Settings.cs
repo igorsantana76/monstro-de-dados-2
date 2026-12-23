@@ -174,8 +174,8 @@ public sealed class ContentStore
     /// <summary>One change per line: file, path and value, separated by tabs.</summary>
     public string Export() => string.Join('\n', _changes.SelectMany(f => f.Value.Select(v => $"{f.Key}\t{v.Key}\t{v.Value}")));
 
-    /// <summary>Files that belong to the person and not to the run: looks, texts, shop and network.</summary>
-    private static readonly string[] Personal = ["graphics.json", "quality.json", "themes.json", "audio.json", "sounds.json", "strings.json", "shop.json", "missions.json", "economy.json", "network.json"];
+    /// <summary>Files that belong to the person and not to the run: looks, texts, shop, network and controls.</summary>
+    private static readonly string[] Personal = ["graphics.json", "quality.json", "themes.json", "audio.json", "sounds.json", "strings.json", "shop.json", "missions.json", "economy.json", "network.json", "controls.json"];
 
     /// <summary>The changes that alter a run, for the other players of a co-op room.</summary>
     public string ExportRules() => string.Join('\n', Export().Split('\n').Where(l => l != "" && !Personal.Contains(l.Split('\t')[0])));

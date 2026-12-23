@@ -12,22 +12,22 @@ public sealed partial class GameApp
     private double _lookedAt = -9;
     private readonly Glide _glide = new();
 
-    private bool ChaseView => !_profile.TopView;
     private Vector2 ChaseRight => new(MathF.Cos(_chaseYaw * MathF.PI / 180), -MathF.Sin(_chaseYaw * MathF.PI / 180));
     private Vector2 ChaseBack => new(MathF.Sin(_chaseYaw * MathF.PI / 180), MathF.Cos(_chaseYaw * MathF.PI / 180));
 
     private void SwitchView()
     {
-        _profile.TopView = !_profile.TopView;
+        _profile.Camera = ChaseView ? CameraChoice.Above : CameraChoice.Behind;
         _input.Clear();
         ResetChase();
+        ResetThumb();
         Persist();
     }
 
     /// <summary>For automated checks: the camera behind the hero, turned and tilted by these degrees.</summary>
     public void LookFromBehind(float yaw, float pitch = 20)
     {
-        if (_profile.TopView) SwitchView();
+        if (!ChaseView) SwitchView();
         (_chaseYaw, _chasePitch) = (yaw, pitch);
     }
 
@@ -46,7 +46,8 @@ public sealed partial class GameApp
     /// <summary>Before the input is read: who may turn the camera, and whether the mouse is held for it.</summary>
     private void PrepareLook()
     {
-        _input.LookMode = ChaseView && _scene == Scene.Play && _sim is { AnyDecision: false };
+        _input.OneHand = OneHanded;
+        _input.LookMode = !OneHanded && ChaseView && _scene == Scene.Play && _sim is { AnyDecision: false };
         // The automated checks play by themselves, so they need no pointer.
         _platform.HoldMouse(_input.LookMode && _sim is { Idle: false, Player.Downed: false });
         _input.MouseHeld = _platform.MouseHeld;
@@ -67,6 +68,7 @@ public sealed partial class GameApp
     /// <summary>Turns the camera, and the stick's direction from the screen to the world.</summary>
     private InputSnapshot Steer(InputSnapshot input)
     {
+        if (OneHanded && _scene == Scene.Play && _sim is { } run) { _glide.Stop(); return SteerOneHand(input, run); }
         if (_scene != Scene.Play || !ChaseView || _sim is not { } sim) { _glide.Stop(); return input; }
         Graphics g = _content.Graphics;
         // A finger holds the view and moves it at once; the mouse and the keys of a PC lead it, and it follows smoothly.

@@ -25,13 +25,14 @@ public sealed class InputReader
         public Vector2 Origin, Last;
         public double DownAt;
         public float Travel;
-        public bool Stick, Button, Look, Ignored;
+        public bool Stick, Button, Look, Thumb, Slide, Ignored;
     }
 
     private readonly Dictionary<int, Finger> _fingers = [];
     private Vector2? _pendingTap;
-    private bool _roll, _ult, _mouseHeld;
-    private Vector2 _look, _lookMouse;
+    private Vector2? _pendingThumb;
+    private bool _roll, _ult, _mouseHeld, _slideBegan;
+    private Vector2 _look, _lookMouse, _slide;
     private PixelViewport _viewport;
 
     /// <summary>
@@ -53,6 +54,14 @@ public sealed class InputReader
     public Vector2 Look { get; private set; }
     public Vector2 LookMouse { get; private set; }
 
+    /// <summary>Set while one thumb plays: no stick and no buttons to hold, only slides and taps anywhere.</summary>
+    public bool OneHand { get; set; }
+
+    /// <summary>One hand: how far the thumb slid since the last frame, whether it came down anew, and where it tapped, in virtual pixels.</summary>
+    public Vector2 Slide { get; private set; }
+    public bool SlideBegan { get; private set; }
+    public Vector2? ThumbTap { get; private set; }
+
     public bool StickActive { get; private set; }
     public Vector2 StickOrigin { get; private set; }
     public Vector2 StickOffset { get; private set; }
@@ -63,10 +72,10 @@ public sealed class InputReader
     /// <summary>Drops any held control. A finger still on the glass must lift before it counts again.</summary>
     public void Clear()
     {
-        foreach (Finger f in _fingers.Values) { f.Ignored = true; f.Stick = false; }
-        StickActive = _roll = _ult = false;
-        Tap = _pendingTap = null;
-        _look = _lookMouse = Vector2.Zero;
+        foreach (Finger f in _fingers.Values) { f.Ignored = true; f.Stick = f.Slide = false; }
+        StickActive = _roll = _ult = _slideBegan = false;
+        Tap = _pendingTap = _pendingThumb = null;
+        _look = _lookMouse = _slide = Vector2.Zero;
     }
 
     /// <summary>A finger or the mouse button went down, in physical pixels.</summary>
@@ -76,6 +85,13 @@ public sealed class InputReader
         var finger = new Finger { Origin = at, Last = at, DownAt = now };
         _fingers[id] = finger;
         if (Gamepad is not { } pad) { finger.Look = LookMode; return; }
+        if (OneHand)
+        {
+            finger.Thumb = true;
+            foreach (Finger other in _fingers.Values) if (other.Slide) return;
+            finger.Slide = _slideBegan = true;
+            return;
+        }
         bool wide = _viewport.Wide;
         if (Vector2.Distance(at, pad.Roll) <= pad.ButtonRadius + 4) { _roll = true; finger.Button = true; }
         else if (Vector2.Distance(at, pad.Ult) <= pad.ButtonRadius + 4) { _ult = true; finger.Button = true; }
@@ -94,6 +110,7 @@ public sealed class InputReader
         Vector2 before = finger.Last;
         finger.Last = _viewport.ToVirtual(physical);
         if (finger.Look) _look += finger.Last - before;
+        if (finger.Slide) _slide += finger.Last - before;
         finger.Travel = MathF.Max(finger.Travel, Vector2.Distance(finger.Origin, finger.Last));
         if (finger.Stick) Move(finger.Last);
     }
@@ -115,7 +132,11 @@ public sealed class InputReader
     {
         if (!_fingers.Remove(id, out Finger? finger)) return;
         if (finger.Stick) { StickActive = false; StickOffset = Vector2.Zero; }
-        if (!finger.Ignored && !finger.Button && now - finger.DownAt < TapSeconds && finger.Travel < TapSlop) _pendingTap = finger.Last;
+        if (!finger.Ignored && !finger.Button && now - finger.DownAt < TapSeconds && finger.Travel < TapSlop)
+        {
+            _pendingTap = finger.Last;
+            if (finger.Thumb) _pendingThumb = finger.Last;
+        }
     }
 
     public InputSnapshot Read(in PixelViewport viewport, double now)
@@ -136,7 +157,8 @@ public sealed class InputReader
             _mouseHeld = down;
         }
         Tap = _pendingTap;
-        _pendingTap = null;
+        (ThumbTap, Slide, SlideBegan) = (_pendingThumb, _slide, _slideBegan);
+        (_pendingTap, _pendingThumb, _slide, _slideBegan) = (null, null, Vector2.Zero, false);
         (Look, LookMouse, _look, _lookMouse) = (_look, _lookMouse, Vector2.Zero, Vector2.Zero);
 
         Vector2 move = StickActive ? StickOffset / StickRadius : Vector2.Zero;

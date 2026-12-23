@@ -31,7 +31,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Frames();
         Assert.Equal(Wide.Contains((width, height)), p.View.Wide);
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -399,7 +399,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(45);
         Assert.True(Walk(-Vector2.UnitY).Y < -0.95f);
         Assert.Equal(Scene.Play, p.Seen.Scene);
-    });
+    }, """{"version":1,"controls":2,"camera":1}""");
 
     /// <summary>The bar under the hero stands still while the hero walks, the camera turns and the screen shakes, in both views.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
@@ -476,7 +476,7 @@ public sealed class ScreenTests(GameWindow window)
             p.Tap(new Vector2(p.View.Width - 13, 62));
             p.Frames(5);
             Assert.Equal(i == 1, p.App.ChaseShown);
-            Assert.Contains($"\"topView\":{(i == 0 ? "true" : "false")}", p.Save.Text);
+            Assert.Contains($"\"camera\":{(i == 0 ? 2 : 1)}", p.Save.Text);
             Fits(p);
             ControlsAreFree(p);
         }

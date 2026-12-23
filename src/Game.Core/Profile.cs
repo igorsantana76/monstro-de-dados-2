@@ -15,6 +15,11 @@ public sealed record RunRules(int ExtraPowerSlots = 0, int ExtraProtocolSlots = 
 [System.Text.Json.Serialization.JsonSerializable(typeof(Backup))]
 internal sealed partial class ProfileJson : System.Text.Json.Serialization.JsonSerializerContext;
 
+/// <summary>How the run is played. Automatic follows content/controls.json.</summary>
+public enum ControlsChoice { Automatic, OneHand, Stick }
+
+public enum CameraChoice { Automatic, Behind, Above }
+
 /// <summary>Everything kept between runs, as versioned JSON.</summary>
 public sealed class Profile
 {
@@ -34,7 +39,12 @@ public sealed class Profile
     public bool NoShake { get; set; }
     /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
     public bool FixedStick { get; set; }
-    /// <summary>The camera above instead of behind the hero. Older saves had the opposite option, which is ignored: behind is the default since decision 39.</summary>
+    public ControlsChoice Controls { get; set; }
+    public CameraChoice Camera { get; set; }
+    /// <summary>One hand: these two are on by default.</summary>
+    public bool NoWallRoll { get; set; }
+    public bool NoAutoUlt { get; set; }
+    /// <summary>From older saves only: the camera above was chosen. It becomes <see cref="Camera"/>.</summary>
     public bool TopView { get; set; }
     /// <summary>Frames per second; 0 is as many as the screen shows.</summary>
     public int FrameLimit { get; set; }
@@ -84,6 +94,10 @@ public sealed class Profile
         Looks ??= [];
         Name ??= "";
         if (Quality <= 0) Quality = DefaultQuality;
+        if (TopView && Camera == CameraChoice.Automatic) Camera = CameraChoice.Above;
+        TopView = false;
+        if (!Enum.IsDefined(Controls)) Controls = ControlsChoice.Automatic;
+        if (!Enum.IsDefined(Camera)) Camera = CameraChoice.Automatic;
         return true;
     }
 

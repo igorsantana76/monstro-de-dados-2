@@ -81,7 +81,11 @@ public sealed partial class GameApp
     {
         GamepadLayout pad = Layout();
         PlayerState p = sim.Player;
-        if (_input.StickActive)
+        if (OneHanded)
+        {
+            if (_moved && !_thumb.Running) Heading(_content.Text("hintGo"), _view.Width / 2, _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 + 8, Ui.Bright);
+        }
+        else if (_input.StickActive)
         {
             DrawCentered(_stickBase, 0, _input.StickOrigin);
             DrawCentered(_stickKnob, 0, _input.StickOrigin + _input.StickOffset);
@@ -147,9 +151,9 @@ public sealed partial class GameApp
         {
             // Seen from behind on a wide window, the hero stands where the words would be.
             int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;
-            Heading(_content.Text("hint"), w / 2, hints, Ui.Bright);
-            Heading(_content.Text("hint2"), w / 2, hints + 15, Ui.Soft);
-            Heading(_content.Text(ChaseView ? _platform.Touch ? "hintLook" : "hintMouse" : "hint3"), w / 2, hints + 30, Ui.Soft);
+            Heading(_content.Text(OneHanded ? "hintSlide" : "hint"), w / 2, hints, Ui.Bright);
+            Heading(_content.Text(OneHanded ? "hintTap" : "hint2"), w / 2, hints + 15, Ui.Soft);
+            Heading(_content.Text(OneHanded ? "hintTwice" : ChaseView ? _platform.Touch ? "hintLook" : "hintMouse" : "hint3"), w / 2, hints + 30, Ui.Soft);
         }
         DrawPointers(sim);
     }

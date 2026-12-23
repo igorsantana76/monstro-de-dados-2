@@ -51,12 +51,17 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
   Poses change every `animationStep` (66 ms, asked for by Igor): each one is sampled from smooth curves with clips blended, then held.
   Places, turns, camera and particles are interpolated at every drawn frame and never held.
 - Every enemy must be recognizable by its shape. Enemy shots, player shots and pickups use separate color families.
-- Two cameras: behind the hero (the default) and from above (`Chase.cs`, decisions 35 and 39). Everything must look right from both, so check scenery and effects in each (`--chase 90` and `--above` on desktop).
+- Two cameras: behind the hero (the default, except on a phone held upright) and from above (`Chase.cs`, decisions 35, 39 and 52). Everything must look right from both, so check scenery and effects in each (`--chase 90` and `--above` on desktop).
 - Each map is a world of its own (decision 37): its light, sky and panel colours are in `content/themes.json`, its place in `Landscape.cs`. Keep the scenes light and clear, never dark.
 - Everything to choose has a 24x24 icon in a 16-bit style (`Icons.cs`, decision 40): named by group and content id, such as `power_saw`. Draw it at 24 virtual
   pixels. New content without one shows a question mark, and a test names it.
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
+
+## Controls
+
+- A joystick, or one thumb without a stick (`Hands.cs`, `Thumb.cs`, `OneHand.cs`, decision 52). What each device starts with is in `content/controls.json`; "Automático" in
+  Opções > Controles follows it, and a choice made there holds both ways up. Check a change to the run with both (`--touch` on desktop plays as a phone).
 
 ## Sound
 

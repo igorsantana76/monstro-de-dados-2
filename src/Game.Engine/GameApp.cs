@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Save, Graphics, Tune, Tools, MapSelect, Online, Room }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Save, Graphics, Tune, Tools, MapSelect, Online, Room }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -197,6 +197,7 @@ public sealed partial class GameApp : IDisposable
         _particles.Clear();
         Array.Clear(_animals);
         ResetChase();
+        ResetThumb();
         _looks = [.. sim.Players.Select(_ => new HeroLook())];
         _clock.Reset();
     }
@@ -254,6 +255,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.Shop: DrawShop(); break;
             case Scene.Missions: DrawMissions(); break;
             case Scene.Options: DrawOptions(); break;
+            case Scene.Controls: DrawControls(); break;
             case Scene.Save: DrawSave(); break;
             case Scene.Graphics: DrawGraphics(); break;
             case Scene.Tune: DrawTune(); break;
@@ -333,8 +335,16 @@ public sealed partial class GameApp : IDisposable
         if (view == _view) return;
         bool newSize = view.Width != _view.Width || view.Height != _view.Height || view.Scale != _view.Scale;
         // The phone was turned: a finger still down belongs to the old layout.
-        if (view.Wide != _view.Wide) { _input.Clear(); _page = 0; }
+        bool turned = view.Wide != _view.Wide, behind = ChaseView;
         _view = view;
+        if (turned)
+        {
+            _input.Clear();
+            _thumb.Stop();
+            _page = 0;
+            // Each way up may have its own camera.
+            if (ChaseView != behind) { ResetChase(); ResetThumb(); }
+        }
         if (!newSize) return;
         _font.Fit(view.Scale);
         if (_target.Id != 0) Raylib.UnloadRenderTexture(_target);
