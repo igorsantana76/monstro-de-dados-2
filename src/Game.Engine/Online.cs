@@ -193,7 +193,7 @@ public sealed partial class GameApp
         Heading(_content.Text("room"), mid, 4, Ui.Soft);
         Ui.Box(mid - 46, 16, 92, 20, Ui.Panel, Ui.Gold);
         _font.Center(string.Join(' ', room.Room.ToCharArray()), mid, 21, Ui.Gold);
-        if (leave) { Play("tap"); LeaveRoom(); _scene = Scene.Online; return; }
+        if (leave) { Play("back"); LeaveRoom(); _scene = Scene.Online; return; }
         if (room.Stage == CoopStage.Connecting)
         {
             _font.Center(_content.Text(room.Step) + new string('.', (int)(_now * 2) % 4), mid, h / 2, Ui.Bright);
@@ -247,12 +247,12 @@ public sealed partial class GameApp
             for (int d = 0; d < 3; d++)
             {
                 bool open = _profile.DifficultyOpen(_content, _map, d);
-                if (_ui.Button(from + 6 + d * (third + 2), at + 24, third, 20, open ? _content.Difficulties[d].Name : "-", d == _difficulty ? Ui.Gold : null) && open) _difficulty = d;
+                if (_ui.Button(from + 6 + d * (third + 2), at + 24, third, 20, open ? _content.Difficulties[d].Name : "-", d == _difficulty ? Ui.Gold : null) && open) { PlayChoice(d * 2); _difficulty = d; }
             }
             room.Choose(new RunSetup(_seed, _map, _difficulty));
             if (_ui.Button(from + (wide ? 8 : 64), h - 28, w - (wide ? 16 : 72), 24, _content.Text(room.CanStart ? "play" : room.Members.Count < 2 ? "waitFriends" : "waitReady"), room.CanStart ? Ui.Gold : null) && room.CanStart)
             {
-                Play("tap");
+                Play("start");
                 room.Start();
                 _seed = (_seed * 7919 + (ulong)(_now * 1000) + 1) % 1_000_000; // another map next time
             }
@@ -262,7 +262,7 @@ public sealed partial class GameApp
             bool ready = room.Members[room.Slot].Guest.Ready;
             _font.Center($"{_content.Maps[Math.Min(room.Setup.Map, _content.Maps.Length - 1)].Name} - {_content.Difficulties[Math.Min(room.Setup.Difficulty, 2)].Name}", from + w / 2, at + 6, Ui.Bright);
             _font.Center(_content.Text(ready ? "waitHost" : "tapReady"), from + w / 2, at + 24, Ui.Soft);
-            if (_ui.Button(from + (wide ? 8 : 64), h - 28, w - (wide ? 16 : 72), 24, _content.Text(ready ? "notReady" : "ready"), ready ? null : Ui.Gold)) { Play("tap"); room.Update(Me(!ready)); }
+            if (_ui.Button(from + (wide ? 8 : 64), h - 28, w - (wide ? 16 : 72), 24, _content.Text(ready ? "notReady" : "ready"), ready ? null : Ui.Gold)) { PlaySwitch(!ready); room.Update(Me(!ready)); }
         }
         if (_now < _messageUntil) _font.Center(_message, from + w / 2, h - 42, Ui.Gold);
 
@@ -271,7 +271,7 @@ public sealed partial class GameApp
             Ui.Box(from + 38, y, w - 76, 21, Ui.Panel, Ui.Border);
             _font.Center(label, from + w / 2, y + 5, Ui.Bright);
             int step = _ui.Button(from + 8, y, 28, 21, "<") ? -1 : _ui.Button(from + w - 36, y, 28, 21, ">") ? 1 : 0;
-            if (step != 0) Play("tap");
+            if (step != 0) Play("select", step * 2);
             return step;
         }
     }

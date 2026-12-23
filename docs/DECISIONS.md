@@ -195,3 +195,8 @@ balance checks and starts the automated runs (`--run`).
 minute went from 12% to 6% and the difficulties multiply damage by 1, 1.3 and 1.5; bosses hit as before and storms start about the same.
 Runs won by the autopilot (75 per level): Normal 59% -> 39%, Desafio 36% -> 24%, Hardcore 20% -> 13%, and most of its deaths are now in the first minute.
 `chaseDistanceTall` is the third-person distance in portrait: 165, against 112 in landscape.
+
+**43. A panel that is nice to touch (2026-12-23).** Asked for by Igor: menu sounds as pleasant as those of the Nintendo Switch and its games. Nothing is copied from them.
+- One family: soft bubbles that slide into their note, doubled by marimba and thumb piano, all in the scale of D. Going forward rises, going back falls.
+- Every button answers now; many were mute. Choices side by side climb the scale, and what cannot be used says so (`deny`).
+- These sounds skip the drive that the others get, and are loaded with the first touch so that it is heard too.

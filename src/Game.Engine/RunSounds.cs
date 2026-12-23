@@ -17,9 +17,23 @@ public sealed partial class GameApp
     private int _gems;
     private double _gemAt;
 
+    private bool _tapHeard;
+
     private void Play(string name, float step = 0, float strength = 1)
     {
+        _tapHeard |= SoundDef.OfPanel.Contains(name);
         if (!_profile.Muted) _audio.Play(_content, name, _now, step, strength);
+    }
+
+    /// <summary>Choices side by side sound one step of the scale apart, so going through them makes a little tune.</summary>
+    private void PlayChoice(int index) => Play("select", GemSteps[Math.Clamp(index, 0, GemSteps.Length - 1)]);
+
+    private void PlaySwitch(bool on) => Play(on ? "on" : "off");
+
+    /// <summary>No button is mute: one without a sound of its own gets the common one.</summary>
+    private void AnswerTap()
+    {
+        if (_ui.Took && !_tapHeard) Play("tap");
     }
 
     /// <summary>One tune per map, looped. The menus have a calm one, then take the tune of the newest map.</summary>

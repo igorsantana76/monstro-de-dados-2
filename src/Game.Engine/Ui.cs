@@ -26,11 +26,13 @@ public sealed class Ui(GameFont font)
     private readonly List<Rectangle> _areas = [];
 
     public Vector2? Tap { get; private set; }
+    /// <summary>A button took the tap of this frame.</summary>
+    public bool Took { get; private set; }
 
     /// <summary>Starts a frame with the tap that its buttons may take.</summary>
     public void Begin(Vector2? tap)
     {
-        Tap = tap;
+        (Tap, Took) = (tap, false);
         _areas.Clear();
     }
 
@@ -53,7 +55,7 @@ public sealed class Ui(GameFont font)
         _areas.Add(new Rectangle(x, y, w, h));
         Probe?.Touch.Add((new Rectangle(x, y, w, h), label));
         if (Tap is not { } t || t.X < x || t.Y < y || t.X >= x + w || t.Y >= y + h) return false;
-        Tap = null; // one tap, one button
+        (Tap, Took) = (null, true); // one tap, one button
         return true;
     }
 

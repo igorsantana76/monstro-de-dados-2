@@ -33,10 +33,12 @@ public sealed record EventDef(string Id, string Map, string Name, string Look, f
 /// <summary>One sound or tune: assets/audio/{Id}.ogg and how it is played. The rules never read it.</summary>
 public sealed record SoundDef(string Id, float Volume, float Pitch, float Gap)
 {
+    /// <summary>The answers of the panel to a touch.</summary>
+    public static readonly string[] OfPanel = ["tap", "back", "select", "on", "off", "start", "buy", "deny", "pick"];
     /// <summary>What the game plays by name.</summary>
     public static readonly string[] Used =
     [
-        "tap", "cards", "pick", "level", "hurt", "roll", "heal", "evolve", "gem", "coin", "power", "fire", "zap", "shot", "beam", "throw", "wave", "dark", "drop",
+        .. OfPanel, "cards", "level", "hurt", "roll", "heal", "evolve", "gem", "coin", "power", "fire", "zap", "shot", "beam", "throw", "wave", "dark", "drop",
         "kill", "blast", "bossfell", "warn", "boss", "gift", "ultready", "thunder", "pillar", "crash", "win", "lose", "music_menu",
     ];
     public bool IsMusic => Id.StartsWith("music_", StringComparison.Ordinal);

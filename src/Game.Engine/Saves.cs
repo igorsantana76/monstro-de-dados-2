@@ -75,7 +75,7 @@ public sealed partial class GameApp
                 (_replaced, _saveNote) = (null, _content.Text("saveUndone"));
         }
         if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return;
-        Play("tap");
+        Play("back");
         _scene = Scene.Options;
     }
 

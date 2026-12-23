@@ -62,6 +62,8 @@ Modern retro: low-poly 3D bodies with pixel-art textures, seen through a low-res
 
 - Modern and full, never 8-bit (asked for by Igor, decision 41): recorded instruments plus synthesizers, stereo, 44.1 kHz, Ogg Vorbis. Each map has its own tune.
 - `tools/SoundGen` writes `assets/audio`; levels, pitch variation and minimum gaps are in `content/sounds.json` and `content/audio.json`.
+- Touching the panel must feel good, in the manner of the Nintendo Switch (asked for by Igor): round, short, bouncy sounds in one scale, never clicks or noise. Every button answers;
+  `AnswerTap` gives the common sound to one without its own. Use `back`, `select`, `on`/`off`, `start`, `buy` and `deny` where they fit.
 - `RunSounds.cs` turns what changed in the run into sounds. A new sound needs an entry in `sounds.json` and in `SoundDef.Used`.
 
 ## Architecture

@@ -104,7 +104,7 @@ public sealed partial class GameApp
             Color? border = i == 0 ? Ui.Bright : own ? Ui.Gold : null;
             (int left, int top, int width, int height) = Place(i);
             bool hit = _ui.Button(left, top, width, height, label, border);
-            if (hit) Play("tap");
+            if (hit) Play("select");
             return hit;
         }
         // A part of the graphics: a tap goes to the next step, and a gold border marks one that no longer follows the quality.
@@ -146,7 +146,7 @@ public sealed partial class GameApp
         if (GraphicsInRun) Raylib.DrawRectangle(x - 3, y - 2, _view.Width - x - 6, _view.Wide ? 14 : 24, Ui.Panel);
         foreach (string line in GameFont.Wrap(_content.Text("suggestHelp"), _view.Width - x - 12)) { _font.Draw(line, x, y, Ui.Soft); y += 10; }
         if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return;
-        Play("tap");
+        Play("back");
         _scene = _graphicsBack;
     }
 
@@ -170,6 +170,6 @@ public sealed partial class GameApp
             Persist();
             _pilot.Cancel();
         }
-        else if (_ui.Button(at.X + at.W - no, at.Y, no, at.H, _content.Text("suggestNo"))) { Play("tap"); _pilot.Cancel(); }
+        else if (_ui.Button(at.X + at.W - no, at.Y, no, at.H, _content.Text("suggestNo"))) { Play("back"); _pilot.Cancel(); }
     }
 }

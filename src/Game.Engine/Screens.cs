@@ -55,7 +55,7 @@ public sealed partial class GameApp
     private bool BackButton()
     {
         if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return false;
-        Play("tap");
+        Play("back");
         _scene = Scene.Title;
         _confirmReset = false;
         return true;
@@ -68,7 +68,7 @@ public sealed partial class GameApp
         bool on = _platform.Fullscreen;
         string label = named ? _content.Text(on ? "fullscreenLeave" : "fullscreen") : "";
         int width = named ? GameFont.Width(label) + 26 : 22, x = right - width;
-        if (_ui.Button(x, y, width, height, "")) { Play("tap"); _platform.Fullscreen = !on; }
+        if (_ui.Button(x, y, width, height, "")) { PlaySwitch(!on); _platform.Fullscreen = !on; }
         if (named) _font.Draw(label, x + 18, y + (height - 10) / 2, Ui.Bright);
         // Four corners, pointing out to enter and in to leave.
         int left = x + (named ? 5 : 6), top = y + (height - 10) / 2;
@@ -135,7 +135,7 @@ public sealed partial class GameApp
             Raylib.DrawRectangle(x, 22, cell - 2, 36, Ui.Panel with { A = 60 });
             Raylib.DrawRectangleLines(x, 22, cell - 2, 36, i == _monster ? Ui.Gold : Ui.Border);
             Show(_monsters[i][0], new(x + cell / 2f - 1, 53), 0.95f, i == _monster ? "walk" : "idle", 0.3f, open);
-            if (_ui.Hit(x, 22, cell - 2, 36)) { Play("tap"); _monster = i; }
+            if (_ui.Hit(x, 22, cell - 2, 36)) { PlayChoice(i); _monster = i; }
         }
         int floor = wide ? _view.Height - 44 : Math.Max(150, _view.Height - 172);
         Vector3 pedestal = _stage.OnFloor(new(wide ? from / 2 + 4 : mid, floor));
@@ -170,10 +170,10 @@ public sealed partial class GameApp
             foreach (string line in GameFont.Wrap($"{_content.Text("ultName")}: {ult.Name}. {ult.Text}", room).Take(4)) { _font.Draw(line, text, y, Ui.Gold); y += 10; }
         }
 
-        if (_ui.Button(from + (wide ? 8 : 64), _view.Height - 28, w - (wide ? 16 : 72), 24, _content.Text("map") + " >>", available ? Ui.Gold : null) && available)
+        if (_ui.Button(from + (wide ? 8 : 64), _view.Height - 28, w - (wide ? 16 : 72), 24, _content.Text("map") + " >>", available ? Ui.Gold : null))
         {
-            Play("tap");
-            _scene = Scene.MapSelect;
+            Play(available ? "tap" : "deny");
+            if (available) _scene = Scene.MapSelect;
         }
         BackButton();
     }
@@ -201,8 +201,8 @@ public sealed partial class GameApp
             _font.Draw(open ? map.ObjectiveName : _content.Text("locked"), 36, y + 20, Ui.Soft);
             if (_ui.Hit(6, y, w - 12, 34))
             {
-                Play("tap");
-                if (open) _map = i;
+                if (open) { PlayChoice(i); _map = i; }
+                else Play("deny");
             }
         }
 
@@ -217,7 +217,9 @@ public sealed partial class GameApp
             Ui.Box(x, y + 2, third, 40, Ui.Panel, d == _difficulty ? Ui.Gold : Ui.Border);
             Icon("difficulty_" + _content.Difficulties[d].Id, x + (third - IconSize) / 2, y + 4, open ? null : Dim);
             _font.Center(name, x + third / 2, y + 30, open ? Ui.Bright : Ui.Soft);
-            if (_ui.Hit(x, y + 2, third, 40, name) && open) _difficulty = d;
+            if (!_ui.Hit(x, y + 2, third, 40, name)) continue;
+            if (open) { PlayChoice(d * 2); _difficulty = d; }
+            else Play("deny");
         }
         y += 48;
         DifficultyDef chosen = _content.Difficulties[_difficulty];
@@ -237,8 +239,8 @@ public sealed partial class GameApp
                 _platform.Ask(_content.Text("typeSeed"), _seed.ToString(), typed => { if (ulong.TryParse(typed.Trim(), out ulong s)) _seed = s % 1_000_000; });
             else _seed = (_seed * 7919 + (ulong)(_now * 1000) + 1) % 1_000_000;
         }
-        if (_ui.Button(from + (wide ? 8 : 64), _view.Height - 28, w - (wide ? 16 : 72), 24, _content.Text("play"), Ui.Gold)) { Play("tap"); StartRun(); }
-        if (_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) { Play("tap"); _scene = Scene.Select; }
+        if (_ui.Button(from + (wide ? 8 : 64), _view.Height - 28, w - (wide ? 16 : 72), 24, _content.Text("play"), Ui.Gold)) { Play("start"); StartRun(); }
+        if (_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) { Play("back"); _scene = Scene.Select; }
     }
 
     private void DrawShop()
@@ -258,11 +260,10 @@ public sealed partial class GameApp
             _font.Draw(item.Name, x + 31, y + 2, Ui.Bright);
             _font.Draw($"{owned}/{item.Costs.Length}  {(full ? _content.Text("max") : $"{item.Costs[owned]} {_content.Text("chips")}")}", x + 31, y + 13, affordable ? Ui.Gold : Ui.Soft);
             if (row >= 34 && GameFont.Width(item.Text) <= each - 34) _font.Draw(item.Text, x + 31, y + 23, Ui.Soft);
-            if (_ui.Hit(x, y, each, row - 2) && _profile.Buy(item))
-            {
-                Play("level");
-                Persist();
-            }
+            if (!_ui.Hit(x, y, each, row - 2)) continue;
+            bool bought = _profile.Buy(item);
+            Play(bought ? "buy" : "deny");
+            if (bought) Persist();
         }
         BackButton();
     }
@@ -298,19 +299,19 @@ public sealed partial class GameApp
             return _view.Wide ? _ui.Button(12 + i % 2 * (w + 4), 42 + i / 2 * 21, w, 20, label, border) : _ui.Button(12, 44 + i * 22 + (i == 10 ? 6 : 0), w, 20, label, border);
         }
         string State(bool on) => _content.Text(on ? "on" : "off");
-        if (Option($"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); Play("tap"); }
-        if (Option($"{_content.Text("music")}: {State(!_profile.NoMusic)}")) { _profile.NoMusic = !_profile.NoMusic; Persist(); }
-        if (Option($"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; Persist(); }
-        if (Option($"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; Persist(); }
+        if (Option($"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); PlaySwitch(true); }
+        if (Option($"{_content.Text("music")}: {State(!_profile.NoMusic)}")) { _profile.NoMusic = !_profile.NoMusic; PlaySwitch(!_profile.NoMusic); Persist(); }
+        if (Option($"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; PlaySwitch(!_profile.HideNumbers); Persist(); }
+        if (Option($"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; PlaySwitch(!_profile.NoShake); Persist(); }
         if (Option($"{_content.Text("stick")}: {_content.Text(_profile.FixedStick ? "stickFixed" : "stickFree")}")) { _profile.FixedStick = !_profile.FixedStick; Persist(); }
         if (Option($"{_content.Text("view")}: {_content.Text(ChaseView ? "viewChase" : "viewTop")}")) { Play("tap"); SwitchView(); }
-        if (Option($"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; Persist(); }
+        if (Option($"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; PlaySwitch(_debug); Persist(); }
         if (Option(_content.Text("graphics"), Ui.Bright)) { OpenGraphics(); return; }
         string full = !_platform.HasFullscreen ? _content.Text("missing") : State(_platform.Fullscreen);
         if (Option($"{_content.Text("fullscreen")}: {full}") && _platform.HasFullscreen)
         {
             _platform.Fullscreen = !_platform.Fullscreen;
-            Play("tap");
+            PlaySwitch(_platform.Fullscreen);
             Persist();
         }
         if (Option(_content.Text("save"), Ui.Bright)) { Play("tap"); OpenSave(); return; }
@@ -413,7 +414,7 @@ public sealed partial class GameApp
         (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : (24, bottom + new[] { 0, 27, 61 }[i], _view.Width - 48);
         (int X, int Y, int W) graphics = Place(0), resume = Place(wide ? 2 : 1), quit = Place(wide ? 1 : 2);
         if (_ui.Button(graphics.X, graphics.Y, graphics.W, 24, _content.Text("graphics"))) OpenGraphics();
-        if (_ui.Button(resume.X, resume.Y, resume.W, wide ? 24 : 28, _content.Text("resume"), Ui.Gold)) { _scene = Scene.Play; _clock.Reset(); }
+        if (_ui.Button(resume.X, resume.Y, resume.W, wide ? 24 : 28, _content.Text("resume"), Ui.Gold)) { Play("back"); _scene = Scene.Play; _clock.Reset(); }
         if (_ui.Button(quit.X, quit.Y, quit.W, 24, _content.Text("quit")))
         {
             _earned = _profile.Finish(sim, _content);

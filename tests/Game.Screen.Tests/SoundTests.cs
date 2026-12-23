@@ -47,6 +47,25 @@ public sealed class SoundTests(GameWindow window)
     });
 
     [Fact]
+    public void EveryButtonAnswers() => window.Play(720, 1280, p =>
+    {
+        Content content = Content.Load(Path.Combine(AppContext.BaseDirectory, "content"));
+        string last = "";
+        p.App.Audio.Asked = id => last = id;
+        p.Frames(2);
+        void Hears(string label, string sound) { last = ""; p.Tap(label); Assert.Equal(sound, last); }
+        Hears(content.Text("options"), "tap");
+        Hears(content.Text("shake"), "off");
+        Hears(content.Text("shake"), "on");
+        Hears(content.Text("stick"), "tap"); // no sound of its own
+        Hears(content.Text("back"), "back");
+        Hears(content.Text("play"), "tap");
+        Hears(content.Text("map"), "tap");
+        Hears("-", "deny"); // a difficulty still closed
+        Hears(content.Text("play"), "start");
+    });
+
+    [Fact]
     public void SilenceIsRespected() => window.Play(720, 1280, p =>
     {
         int heard = 0;

@@ -6,17 +6,30 @@ public static class Effects
     private const Pass Low = Pass.Low, High = Pass.High, Band = Pass.Band;
 
     /// <param name="Peak">How strong it is written to the file; the game sets the final volume in content/sounds.json.</param>
-    private sealed record Effect(string Name, double Seconds, double Room, Action<Synth> Play, Func<List<(int Program, Note[] Notes, double Gain)>>? Recorded = null);
+    private sealed record Effect(string Name, double Seconds, double Room, Action<Synth> Play, Func<List<(int Program, Note[] Notes, double Gain)>>? Recorded = null, bool Soft = false);
 
     private static Note[] Chord(double at, double length, double power, params int[] pitches) => [.. pitches.Select(p => new Note(at, length, p, power))];
     private static Note[] Run(double each, double length, double power, params int[] pitches) => [.. pitches.Select((p, i) => new Note(i * each, length, p, power))];
 
+    /// <summary>A bubble of sound: a pure tone that slides into its pitch from <paramref name="slide"/> semitones away.</summary>
+    private static void Pop(Synth s, double at, int note, double power, double slide, double fall = 0.12) =>
+        s.Fm(at, 0, note, power, 2, 0.35, 0.03, 0, fall * 1.8, 0.003, slide, 0.014);
+
     private static readonly Effect[] All =
     [
-        // Panel.
-        new("tap", 0.16, 0.1, s => { s.Fm(0, 0, 84, 0.5, 2, 0.6, 0.02, fall: 0.07, slide: 5, slideFall: 0.008); s.Noise(0, 0.02, 0.25, 4500, 3000, Band, 1); s.Sub(0, 0.012, 50, 0.25, 0.002, 0.012); }),
-        new("cards", 1.0, 0.5, s => { s.Noise(0, 0.5, 0.35, 700, 5200, Band, 1.2, 0.28, 4, 1); for (int i = 0; i < 4; i++) s.Fm(0.14 + i * 0.05, 0, new[] { 74, 81, 86, 93 }[i], 0.2, 3, 0.7, 0.1, i * 0.4 - 0.6, 0.6); }),
-        new("pick", 0.8, 0.35, s => { s.Fm(0, 0, 74, 0.45, 2, 0.8, 0.06, fall: 0.3); s.Fm(0.07, 0, 81, 0.5, 2, 0.9, 0.08, fall: 0.5); s.Sub(0, 0.06, 45, 0.45, 0.003, 0.05); s.Noise(0.07, 0.25, 0.12, 5000, 9000, High, 0.8, 0.004, 4, 1); }),
+        // Panel: round, bouncy and short, all in the scale of D so that they agree with each other. Wood and thumb piano over a soft pop.
+        new("tap", 0.32, 0.1, s => { Pop(s, 0, 74, 0.6, -7); Pop(s, 0.035, 81, 0.28, -3); }, () => [(12, [new(0.004, 0.2, 74, 0.8)], 0.8), (108, [new(0.034, 0.2, 81, 0.6)], 0.5)], true),
+        new("back", 0.32, 0.1, s => { Pop(s, 0, 74, 0.5, 4); Pop(s, 0.05, 66, 0.5, 4); }, () => [(12, [new(0.004, 0.2, 74, 0.6), new(0.052, 0.2, 66, 0.7)], 0.8)], true),
+        new("select", 0.26, 0.08, s => Pop(s, 0, 81, 0.6, -4, 0.09), () => [(108, [new(0.002, 0.2, 81, 0.75)], 0.7)], true),
+        new("on", 0.4, 0.12, s => { Pop(s, 0, 74, 0.5, -3, 0.08); Pop(s, 0.075, 81, 0.6, -3); }, () => [(12, [new(0.002, 0.2, 74, 0.7), new(0.077, 0.2, 81, 0.8)], 0.7)], true),
+        new("off", 0.4, 0.12, s => { Pop(s, 0, 78, 0.5, 2, 0.08); Pop(s, 0.075, 69, 0.55, 3); }, () => [(12, [new(0.002, 0.2, 78, 0.65), new(0.077, 0.2, 69, 0.7)], 0.7)], true),
+        new("start", 1.5, 0.35, s => { int[] up = [74, 78, 81, 86]; for (int i = 0; i < 4; i++) Pop(s, i * 0.07, up[i], 0.42, -5, 0.14); Pop(s, 0.3, 90, 0.4, -2, 0.4); s.Sub(0.3, 0.1, 38, 0.4, 0.006, 0.12, 1.1); },
+            () => [(12, [.. Run(0.07, 0.3, 0.8, 74, 78, 81, 86), .. Chord(0.3, 0.6, 0.8, 74, 81, 90)], 0.8), (8, Chord(0.3, 1, 0.6, 86, 90, 93), 0.5), (45, Chord(0.3, 0.4, 0.7, 50, 57, 62), 0.6)], true),
+        new("buy", 0.9, 0.25, s => { Pop(s, 0, 81, 0.5, -5, 0.1); Pop(s, 0.08, 86, 0.5, -3, 0.12); Pop(s, 0.16, 93, 0.4, -2, 0.3); }, () => [(108, Run(0.08, 0.5, 0.8, 81, 86, 93), 0.7), (8, [new(0.16, 0.8, 98, 0.5)], 0.4)], true),
+        new("deny", 0.36, 0.06, s => { Pop(s, 0, 57, 0.6, 2, 0.08); Pop(s, 0.09, 56, 0.6, 2, 0.1); }, () => [(12, [new(0.002, 0.1, 57, 0.6), new(0.092, 0.1, 56, 0.6)], 0.7)], true),
+        new("pick", 1.0, 0.3, s => { Pop(s, 0, 74, 0.6, -10, 0.1); Pop(s, 0.075, 81, 0.5, -3, 0.14); Pop(s, 0.15, 90, 0.42, -2, 0.35); s.Sub(0, 0.03, 50, 0.3, 0.004, 0.04, 1.1); },
+            () => [(12, [new(0.003, 0.3, 74, 0.85), new(0.077, 0.3, 81, 0.8)], 0.8), (108, [new(0.15, 0.6, 90, 0.75)], 0.7), (8, Chord(0.16, 0.8, 0.45, 93, 98), 0.4)], true),
+        new("cards", 0.9, 0.35, s => { int[] up = [69, 74, 78]; for (int i = 0; i < 3; i++) Pop(s, i * 0.055, up[i], 0.4, -4, 0.2); s.Noise(0, 0.3, 0.05, 1500, 4500, Band, 1, 0.12, 4, 1); }, () => [(108, Run(0.055, 0.5, 0.7, 69, 74, 78), 0.7)], true),
         new("level", 1.7, 0.55, s => { s.Noise(0, 0.5, 0.16, 1200, 8000, Band, 0.9, 0.3, 4, 1); s.Sub(0.02, 0.2, 38, 0.4, 0.01, 0.15); foreach (int p in (int[])[62, 69, 74, 78]) s.Saws(0.05, 0.35, p, 0.13, 5, 0.12, 0.05, 0.3, 900, 3500, 0.2); },
             () => [(8, Run(0.075, 1, 0.85, 74, 78, 81, 86, 90), 0.9), (46, Run(0.075, 1.2, 0.8, 62, 66, 69, 74, 78), 0.6)]),
         // The hero.
@@ -96,7 +109,8 @@ public static class Effects
         for (int i = 0; i < fade; i++) { float g = (float)i / fade; g *= g; dry.L[^(i + 1)] *= g; dry.R[^(i + 1)] *= g; }
         // All peaks end at the same height, rounded a little by the limiter; the game mixes them.
         float peak = Math.Max(dry.L.Max(Math.Abs), dry.R.Max(Math.Abs));
-        dry.Each(x => (float)Math.Tanh(x / peak * 1.5));
+        if (effect.Soft) dry.Filtered(Pass.Low, 7500).Each(x => x / peak * 0.8f);
+        else dry.Each(x => (float)Math.Tanh(x / peak * 1.5));
         Dsp.Limit(dry, 0.84f, loop: false);
         return dry;
     }

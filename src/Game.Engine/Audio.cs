@@ -40,7 +40,17 @@ public sealed class Audio : IDisposable
         Raylib.SetAudioStreamBufferSizeDefault(8192);
         Raylib.InitAudioDevice();
         if (_silent = !Raylib.IsAudioDeviceReady()) return; // raylib crashes on sounds without a device
-        foreach (SoundDef s in content.Sounds) if (!s.IsMusic) _toLoad.Enqueue(s.Id);
+        // The touch that opened the device wants its answer now; the rest can wait.
+        foreach (string id in SoundDef.OfPanel) Load(id);
+        foreach (SoundDef s in content.Sounds) if (!s.IsMusic && !_clips.ContainsKey(s.Id)) _toLoad.Enqueue(s.Id);
+    }
+
+    private void Load(string id)
+    {
+        var clip = new Clip();
+        clip.Voices[0] = Raylib.LoadSound($"assets/audio/{id}.ogg");
+        for (int v = 1; v < Voices; v++) clip.Voices[v] = Raylib.LoadSoundAlias(clip.Voices[0]);
+        _clips[id] = clip;
     }
 
     /// <param name="step">Semitones up or down.</param>
@@ -63,13 +73,7 @@ public sealed class Audio : IDisposable
     public void Update(Content content, string wanted, bool low, float seconds)
     {
         if (!_open || _silent) { _tune = wanted; return; }
-        for (int i = 0; i < LoadsPerFrame && _toLoad.TryDequeue(out string? id); i++)
-        {
-            var clip = new Clip();
-            clip.Voices[0] = Raylib.LoadSound($"assets/audio/{id}.ogg");
-            for (int v = 1; v < Voices; v++) clip.Voices[v] = Raylib.LoadSoundAlias(clip.Voices[0]);
-            _clips[id] = clip;
-        }
+        for (int i = 0; i < LoadsPerFrame && _toLoad.TryDequeue(out string? id); i++) Load(id);
 
         float fade = seconds / Math.Max(0.05f, content.Audio.Fade);
         if (_tune != wanted && _tunes.TryGetValue(_tune, out Music old) && _level > 0)

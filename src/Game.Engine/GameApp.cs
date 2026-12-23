@@ -210,6 +210,7 @@ public sealed partial class GameApp : IDisposable
         PrepareLook();
         InputSnapshot input = Steer(_input.Read(_view, nowSeconds));
         _ui.Begin(_input.Tap);
+        _tapHeard = false;
 
         AdvanceCoop(input);
         int steps = _clock.Advance(nowSeconds) * (_scene == Scene.Play ? _speed : 1);
@@ -245,6 +246,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.Room: DrawRoom(); break;
         }
         if (_scene == Scene.Play) DrawFps();
+        AnswerTap();
         PlayMusic();
         if (_debug && _scene == Scene.Play)
         {

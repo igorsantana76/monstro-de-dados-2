@@ -146,7 +146,7 @@ public sealed partial class GameApp
         bool inRun = _sim is { Outcome: Outcome.Running } && _tuneBack != Scene.Title;
         if (_ui.Button(w - 74, h - 26, 70, 22, _content.Text(inRun ? "resume" : "play"), Ui.Gold))
         {
-            Play("tap");
+            Play(inRun ? "back" : "start");
             if (inRun) { _scene = Scene.Play; _clock.Reset(); }
             else StartRun();
         }
@@ -356,7 +356,7 @@ public sealed partial class GameApp
 
     private void Nudge(string file, Setting s, double wanted, int direction)
     {
-        Play("tap");
+        Play("select", direction * 2);
         Change(file, s.Path, Math.Round(wanted, 4).ToString("0.####", CultureInfo.InvariantCulture));
         // Whole-number fields refuse fractions: move to the next whole number instead.
         if (_tuneError.Length == 0 || wanted == Math.Floor(wanted)) return;
