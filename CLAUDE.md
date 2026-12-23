@@ -58,7 +58,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 - Each map is a world of its own (decision 37): its light, sky and panel colours are in `content/themes.json`, its place in `Landscape.cs`. Keep the scenes light and clear, never dark.
 - Everything to choose has a 24x24 icon in a 16-bit style (`Icons.cs`, decision 40): named by group and content id, such as `power_saw`. Draw it at 24 virtual
   pixels. New content without one shows a question mark, and a test names it.
-- The first screen shows the monster last played, close and in focus, under the name of the game (`StartScreen.cs`). Each monster has its power, light and metal in `content/starts.json`; blur and darkness are in `graphics.json` (`start*`).
+- The first screen shows one monster, another each time it opens (asked for by Igor), close and in focus, under the name of the game (`StartScreen.cs`). Each monster has its power, light and metal in `content/starts.json`; blur and darkness are in `graphics.json` (`start*`).
 - Cards that come by chance are preceded by a draw in the colour of the best rarity (`Reveal.cs`, decision 59). It never changes the run.
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
@@ -66,7 +66,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 ## Controls
 
 - A joystick, or one thumb without a stick (`Hands.cs`, `Thumb.cs`, `OneHand.cs`, decision 56). What each device starts with is in `content/controls.json`; each way of holding
-  the phone has its own choices in Opções > Controles. Check a change to the run with both (`--touch` on desktop plays as a phone).
+  the phone has its own choices in Opções > Jogabilidade. Check a change to the run with both (`--touch` on desktop plays as a phone).
 
 ## Sound
 

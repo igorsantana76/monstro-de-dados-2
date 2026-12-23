@@ -24,6 +24,8 @@ public sealed partial class GameApp : IDisposable
     private Content _content = null!;
 
     private Simulation? _sim;
+    /// <summary>For automated checks: the run being played.</summary>
+    public Simulation? Run => _sim;
     private bool _simOfRoom; // the co-op room owns it
     private Scene _scene = Scene.Title;
     private RenderTexture2D _target;
@@ -254,6 +256,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.BeginBlendMode(BlendMode.CustomSeparate);
         // A camera and not Rlgl.Scalef, which the web build cannot call.
         Raylib.BeginMode2D(new Camera2D { Zoom = _view.Scale });
+        if (_scene != Scene.Title) _star = -1;
         if (_gallery is { } models) DrawGallery(models);
         else switch (_scene)
         {
@@ -342,6 +345,8 @@ public sealed partial class GameApp : IDisposable
     public Vector2 HeroBar => _looks[_sim!.Local].BarAt;
     public bool ChaseShown => _stage.Chasing;
     public uint Checksum => _sim?.Checksum() ?? 0;
+    /// <summary>The monster on the first screen, or -1 on any other.</summary>
+    public int Star => _star;
     public bool CardsShown => _scene == Scene.Play && _sim?.Decision is { } open && open == _shownDecision && !Revealing;
 
     /// <summary>For automated checks: draws as if the window had this size.</summary>

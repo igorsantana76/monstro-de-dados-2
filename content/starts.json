@@ -1,5 +1,5 @@
 // TELA INICIAL DE CADA PERSONAGEM: o poder atrás dele, a luz e o metal do nome do jogo. O id é o do monsters.json.
-// Cores em hexadecimal (#vermelho-verde-azul). Aparece a tela do último personagem jogado.
+// Cores em hexadecimal (#vermelho-verde-azul). A cada vez que o menu abre, aparece a tela de outro personagem, na ordem do monsters.json.
 // Ao criar, mudar ou remover um personagem ou mapa, siga docs/START_SCREEN.md.
 [
   {

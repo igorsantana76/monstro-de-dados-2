@@ -34,7 +34,7 @@ public static class Offers
         foreach (PowerSlot slot in p.Powers)
             if (slot.Level < MaxPowerLevel(sim) && !sim.Banned.Contains(slot.Def.Id))
                 pool.Add(new Card(CardKind.PowerUp, slot.Def.Name, slot.Def.Text, 0, slot.Def.Id));
-        if (p.Powers.Count < sim.Balance.PowerSlots + sim.Rules.ExtraPowerSlots)
+        if (p.Powers.Count < sim.PowerSlots)
             foreach (PowerDef def in c.Powers)
                 if (p.Powers.All(s => s.Def != def) && !sim.Banned.Contains(def.Id))
                     pool.Add(new Card(CardKind.NewPower, def.Name, def.Text, -1, def.Id));
@@ -42,7 +42,7 @@ public static class Offers
         {
             bool owned = p.Protocols.TryGetValue(def, out int level);
             if (!sim.Banned.Contains(def.Id) &&
-                (owned ? level < sim.Balance.MaxProtocolLevel : p.Protocols.Count < sim.Balance.ProtocolSlots + sim.Rules.ExtraProtocolSlots))
+                (owned ? level < sim.Balance.MaxProtocolLevel : p.Protocols.Count < sim.ProtocolSlots))
                 pool.Add(new Card(CardKind.Protocol, def.Name, def.Text, 0, def.Id));
         }
         Shuffle(sim, pool, 3);
@@ -82,7 +82,14 @@ public static class Offers
         return new Decision(c.Text("levelUp", p.Level), [.. cards], LevelUp: true);
     }
 
-    private static string Format(string stat, float value) =>
+    /// <summary>A plain attribute, which takes no slot and has no level.</summary>
+    private static void Gain(Simulation sim, string stat, float value)
+    {
+        sim.Bonus.Add(stat, value);
+        sim.Player.Gained.Add(stat, value);
+    }
+
+    public static string Format(string stat, float value) =>
         ((int)MathF.Round(stat is "maxHp" or "shield" or "thorns" ? value : value * 100)).ToString();
 
     /// <summary>Branches 0 and 1 are offered at level 10, branches 2 and 3 at level 20.</summary>
@@ -223,11 +230,11 @@ public static class Offers
                 p.Stage++;
                 p.Invulnerable = 2;
                 break;
-            case CardKind.Stat: sim.Bonus.Add(card.Id, card.Value); break;
+            case CardKind.Stat: Gain(sim, card.Id, card.Value); break;
             case CardKind.Module: p.Modules.Add(c.Modules.First(m => m.Id == card.Id)); break;
             case CardKind.Mine:
                 p.Bits += MiningBits(sim);
-                sim.Bonus.Add("corruption", sim.World_.MiningCorruption);
+                Gain(sim, "corruption", sim.World_.MiningCorruption);
                 break;
             case CardKind.OpenZip:
                 p.Bits -= ZipPrice(sim);
@@ -342,7 +349,7 @@ public static class Offers
             case "coins": p.Bits += (int)o.Value; break;
             case "level": p.Xp += (int)(sim.XpNeeded(p.Level) * o.Value); break;
             case "module": sim.Decision = new Decision(sim.Content.Text("zipGot"), [ModuleCard(sim, [])]); break;
-            default: sim.Bonus.Add(o.Gives, o.Value); break;
+            default: Gain(sim, o.Gives, o.Value); break;
         }
     }
 

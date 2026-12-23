@@ -60,36 +60,111 @@ public sealed partial class GameApp
     private string PerLevel(ProtocolDef p) =>
         p.Text.Contains("{0}") ? $"{p.Text.Replace("{0}", $"{MathF.Round(p.Value * (p.Value < 1 ? 100 : 1))}")} {_content.Text("perLevel")}" : p.Text;
 
+    /// <summary>One thing carried: its icon, the number over it and what a touch tells about it.</summary>
+    private readonly record struct Carried(string Icon, string Count, string Name, string Text, Color Border);
+
+    /// <summary>One kind of thing carried. Slots is how many fit in all, or 0 when there is no limit.</summary>
+    private sealed record CarriedGroup(string Title, Color Color, List<Carried> Things, int Slots = 0)
+    {
+        public int Cells => Math.Max(Things.Count, Slots);
+        public string Count => Slots > 0 ? $"{Things.Count}/{Slots}" : $"{Things.Count}";
+    }
+
+    private const int CellSize = IconSize + 2, GroupTitle = 11, GroupGap = 3; // each icon in a frame
+    private readonly Dictionary<string, int> _pausePages = [];
+
+    private CarriedGroup[] CarriedBy(Simulation sim)
+    {
+        string level = _content.Text("level");
+        PlayerState p = sim.Player;
+        return
+        [
+            new(_content.Text("file_powers"), Ui.Gold,
+                [.. p.Powers.Select(s => new Carried("power_" + s.Def.Id, $"{s.Level}", $"{s.Def.Name} {level}{s.Level}", s.Def.Text, Ui.Gold))], sim.PowerSlots),
+            new(_content.Text("file_protocols"), Ui.Bright,
+                [.. p.Protocols.Select(o => new Carried("protocol_" + o.Key.Id, $"{o.Value}", $"{o.Key.Name} {level}{o.Value}", PerLevel(o.Key), Ui.Bright))], sim.ProtocolSlots),
+            new(_content.Text("file_modules"), Ui.Bright,
+                [.. p.Modules.GroupBy(m => m.Id).Select(g => new Carried("module_" + g.Key, g.Count() > 1 ? $"x{g.Count()}" : "", g.First().Name, g.First().Text, RarityColors[Offers.RarityOf(g.First())]))]),
+            new(_content.Text("groupStatus"), Ui.Bright, [.. Gained(p)]),
+        ];
+
+        IEnumerable<Carried> Gained(PlayerState of)
+        {
+            foreach (string stat in Stats.All.ToArray())
+            {
+                if (of.Gained[stat] == 0) continue;
+                string amount = Offers.Format(stat, of.Gained[stat]);
+                // The corruption of the mines is the only one that no tower offers.
+                yield return new(stat == "corruption" ? "card_mine" : "stat_" + stat, "+" + amount, _content.Text("groupStatus"), _content.Text("st_" + stat, amount), Ui.Border);
+            }
+        }
+    }
+
     /// <summary>
-    /// Everything the hero carries, as icons with their level or number. A touch on one tells what it is, and what does not fit ends in a count.
+    /// Everything the hero carries, in one group for each kind, with the empty slots in sight. A touch on an icon tells what it is.
     /// </summary>
     private void DrawCarried(Simulation sim, int x, int y, int width, int bottom)
     {
-        var all = new List<(string Icon, string Count, string Name, string Text, Color Border)>();
-        string level = _content.Text("level");
-        foreach (PowerSlot s in sim.Player.Powers) all.Add(("power_" + s.Def.Id, $"{s.Level}", $"{s.Def.Name} {level}{s.Level}", s.Def.Text, Ui.Gold));
-        foreach ((ProtocolDef p, int n) in sim.Player.Protocols)
-            all.Add(("protocol_" + p.Id, $"{n}", $"{p.Name} {level}{n}", PerLevel(p), Ui.Bright));
-        foreach (IGrouping<string, ModuleDef> g in sim.Player.Modules.GroupBy(m => m.Id))
-            all.Add(("module_" + g.Key, g.Count() > 1 ? $"x{g.Count()}" : "", g.First().Name, g.First().Text, RarityColors[Offers.RarityOf(g.First())]));
-        if (all.Count == 0) return;
-        int chosen = Math.Max(0, all.FindIndex(a => a.Icon == _pauseIcon));
-        foreach (string line in GameFont.Wrap(all[chosen].Name, width).Take(1)) _font.Draw(line, x, y, all[chosen].Border);
-        int lines = _view.Wide ? 1 : 2, top = y + 14 + lines * 10;
-        int row = 0;
-        foreach (string line in GameFont.Wrap(all[chosen].Text, width).Take(lines)) _font.Draw(line, x, y + 11 + row++ * 10, Ui.Bright);
+        CarriedGroup[] groups = CarriedBy(sim);
+        Carried[] all = [.. groups.SelectMany(g => g.Things)];
+        if (all.Length == 0) return;
+        Carried chosen = all[Math.Max(0, Array.FindIndex(all, a => a.Icon == _pauseIcon))];
+        foreach (string line in GameFont.Wrap(chosen.Name, width).Take(1)) _font.Draw(line, x, y, chosen.Border);
+        int lines = _view.Wide ? 1 : 2, top = y + 14 + lines * 10, row = 0;
+        foreach (string line in GameFont.Wrap(chosen.Text, width).Take(lines)) _font.Draw(line, x, y + 11 + row++ * 10, Ui.Bright);
 
-        const int side = IconSize + 2; // each in a frame
-        int columns = width / side, room = Math.Max(1, (bottom - top) / side) * columns;
-        for (int i = 0; i < Math.Min(all.Count, room); i++)
+        // Tall: one group under the other. Wide: what has slots on the left, the rest on the right.
+        if (!_view.Wide) { DrawGroups(groups, chosen, x, top, width, bottom); return; }
+        int left = Math.Clamp(Math.Max(sim.PowerSlots, sim.ProtocolSlots) * CellSize, 4 * CellSize, width / 2 - 6);
+        DrawGroups(groups[..2], chosen, x, top, left, bottom);
+        DrawGroups(groups[2..], chosen, x + left + 12, top, width - left - 12, bottom);
+    }
+
+    private void DrawGroups(CarriedGroup[] groups, Carried chosen, int x, int y, int width, int bottom)
+    {
+        int columns = width / CellSize;
+        // A row for each, then the rows left over go to who needs them.
+        int[] rows = [.. groups.Select(_ => 1)];
+        int spare = (bottom - y - groups.Length * (GroupTitle + CellSize) - (groups.Length - 1) * GroupGap) / CellSize;
+        for (bool given = true; given && spare > 0;)
         {
-            var one = all[i];
-            int ix = x + i % columns * side, iy = top + i / columns * side;
-            if (i == room - 1 && all.Count > room) { _font.Draw($"+{all.Count - i}", ix + 4, iy + 8, Ui.Soft); break; }
-            Ui.Box(ix, iy, side, side, i == chosen ? Ui.Border : SlotFill, one.Border);
-            Icon(one.Icon, ix + 1, iy + 1);
-            if (one.Count != "") _font.Draw(one.Count, ix + side - 2 - GameFont.Width(one.Count), iy + 15, Color.White);
-            if (_ui.Hit(ix, iy, side, side, "")) { Play("tap"); _pauseIcon = one.Icon; }
+            given = false;
+            for (int i = 0; i < groups.Length && spare > 0; i++)
+                if (groups[i].Cells > rows[i] * columns) { rows[i]++; spare--; given = true; }
         }
+        for (int i = 0; i < groups.Length; i++)
+        {
+            DrawGroup(groups[i], chosen, x, y, columns, rows[i] * columns);
+            y += GroupTitle + rows[i] * CellSize + GroupGap;
+        }
+    }
+
+    private void DrawGroup(CarriedGroup group, Carried chosen, int x, int y, int columns, int room)
+    {
+        _font.Draw(group.Title, x, y, group.Color);
+        _font.Draw(group.Count, x + GameFont.Width(group.Title) + 5, y, Ui.Soft);
+        y += GroupTitle;
+        if (group.Cells == 0) { _font.Draw(_content.Text("noneYet"), x, y + 7, Ui.Soft); return; }
+
+        // What does not fit goes to further pages, turned by the last cell.
+        bool paged = group.Cells > room && room > 1;
+        int each = paged ? room - 1 : room, pages = (group.Cells + each - 1) / each;
+        int page = _pausePages.GetValueOrDefault(group.Title) % pages;
+        for (int cell = 0; cell < each && page * each + cell < group.Cells; cell++)
+        {
+            int ix = x + cell % columns * CellSize, iy = y + cell / columns * CellSize, i = page * each + cell;
+            if (i >= group.Things.Count) { Ui.Box(ix, iy, CellSize, CellSize, SlotFill, Dim); continue; } // an empty slot
+            Carried one = group.Things[i];
+            Ui.Box(ix, iy, CellSize, CellSize, one.Icon == chosen.Icon ? Ui.Border : SlotFill, one.Border);
+            Icon(one.Icon, ix + 1, iy + 1);
+            if (one.Count != "") _font.Draw(one.Count, ix + CellSize - 2 - GameFont.Width(one.Count), iy + 15, Color.White);
+            if (_ui.Hit(ix, iy, CellSize, CellSize, "")) { Play("tap"); _pauseIcon = one.Icon; }
+        }
+        if (!paged) return;
+        int lastX = x + (room - 1) % columns * CellSize, lastY = y + (room - 1) / columns * CellSize;
+        string turn = $"{page + 1}/{pages}";
+        Ui.Box(lastX, lastY, CellSize, CellSize, SlotFill, Ui.Gold);
+        _font.Center(turn, lastX + CellSize / 2, lastY + 8, Ui.Gold);
+        if (_ui.Hit(lastX, lastY, CellSize, CellSize, "")) { Play("tap"); _pausePages[group.Title] = page + 1; }
     }
 }

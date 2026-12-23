@@ -235,6 +235,8 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - Sentença Final, the kind `guillotine`: the leap is part of `PlayerSystem.Walk`, like the roll, so a guest in co-op sees it at once. It lands beside the prey, never in a wall.
 - With the numbers of the plan the autopilot won 87, 57 and 60%. He was weakened (reach 46 -> 42, damage 16 -> 10 and 4 -> 3 per level, 1.5 -> 1.7 s, special 200 -> 150, pose 15 -> 20 s
   and stun 1.5 -> 1 s, human side 2 -> 1 of life and 0.25 -> 0.15 of armour) to 52, 35 and 19% (75 runs per level, all maps); Nevi, the strongest until then, has 49, 16 and 9%.
+- Igor found him too big on the screen, so each form now stands 5% above the average height of the other five in the same form (he was 19 to 41% above). Only the body changed:
+  what hits him, his reach and his speed are the same.
 
 **50. Bars that stand still, and towers that take their time (2026-12-23).** All asked for by Igor.
 - The life of the bosses, and now of minibosses and guardians too, is at the top of the screen under the clock (`DrawBosses`): bosses first, up to four, two side by side on
@@ -244,6 +246,9 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - Every tower charges in 5 to 10 seconds, more the fewer there are on a map: upload 5, mining 6, sync 7, download 8, quarantine 9, pirate 10 (`world.json`). Towers had no
   rarity of their own, so how many there are is taken as it. All of them now show the area of the upload tower, because nobody can stand still for that long beside one.
   Runs won by the autopilot (75 per level): 56%, 24% and 20%, against 45%, 20% and 17%.
+  Changed the same day: Igor found them too hard to start, so they take 3 to 5 seconds, in the same order: 3, 3.4, 3.8, 4.2, 4.6 and 5.
+  Every hero also walks 10% slower, asked for by Igor (`playerSpeed` 62 -> 55.8; the roll did not change). Won by the autopilot (144 per level): 54%, 24% and 21%, against 52%, 29%
+  and 21% before both changes, which is within chance.
 
 **51. Cel shading (2026-12-23).** Asked for by Igor from a plan with previews; it replaces the pixel-art look of the 3D scene. The panel and the icons stay in pixel art.
 - One lit tone and one shaded tone with a hard edge; the shade leans to a colour of each map. Shadows of the map are blended from four texels and cut again.
@@ -271,6 +276,8 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - One screen per monster, chosen by Igor among six: fire, water, earth, air, the four at once, and a portal. They are flat colours painted by the last shader, in the place of the floor of the map; the
   horizon of the newest map shows through. All of it is in `content/starts.json`; `docs/START_SCREEN.md` says what to do when monsters or maps change.
 - The game is called "Project Survivor: Data Leak" for now (Igor, same day). Only what players see changed: the address, the repository, the keys of the saves and the ids in files stay, so nothing is lost.
+- Later the same day, Igor: it always showed the same monster, the last one played. Now they take turns, another each time the screen opens (`NextStar` in the save), locked ones too.
+  What is chosen for the run is still the monster last played.
 
 **54. Ajustes out of the players' way, with a search and sets (2026-12-23).** All asked for by Igor.
 - Opções > Outros holds Debug and "Ajustes de jogabilidade para desenvolvedores"; the button in the main menu is gone. In a run, Ajustes is still behind Teste, which only Debug shows.
@@ -299,14 +306,14 @@ is needed. A phone held upright starts with it and with the camera above; on its
 - Each way of holding the phone has its own choices (`Profile.Upright` and `Profile.Sideways`; a computer uses the second), empty until the person chooses. The old single `topView` and
   `stickSide` go to both. The old `topView` off counts as no choice.
 - With one hand the icons of the roll and the special stay by the right thumb, whatever the side of the stick.
-- The stick and the camera moved from Opções to Opções > Controles.
+- The stick and the camera moved from Opções to Opções > Controles, called Opções > Jogabilidade since later that day (asked for by Igor).
 
 **57. The first questions (2026-12-23).** Asked for by Igor: the first time a phone opens this version, it asks how to play, with pictures. "Usar o recomendado" answers everything
 with one touch; otherwise there are four pages, two for each way of holding the phone, where a touch on a picture answers and goes on (`Setup.cs`).
 - What is recommended is what `controls.json` gives to who never chose, so the two cannot differ. The side of the stick is asked only for a phone held upright.
 - `Profile.SetupSeen` keeps the version answered: who has progress is asked too and loses nothing. Raise `SetupVersion` to ask everybody again. A computer is not asked.
 - The pictures are taken from the game by `tools/setup-pictures.sh` (run it again when the look changes); the phone and the fingers over them are drawn by code.
-- The same pages open from Opções > Controles > "Escolher com imagens".
+- The same pages open from Opções > Jogabilidade > "Escolher com imagens".
 
 **58. Wandering skeletons (2026-12-23).** Asked for by Igor: the weak enemies of the beginning were too fast. The hellhound (`chaser`, whose id stays, for saves and maps) became a skeleton 40% slower, 32 -> 19.2;
 the bat of the first minute, which was faster still, is 40% slower too, 53 -> 31.8, and stays a bat.
@@ -323,11 +330,18 @@ on a new level, on a chest and on a tower.
   edge of the screen. A boss leaves a bigger one: more modules, the first never common, and Bits. Everything inside is taken together (`Decision.Chest`), and in co-op each player gets a chest of their own.
 - The question at the end of a run waits for the boss's chest, for at most `bossChestWait` seconds, so that nobody is asked to leave before opening it.
 - The draw (`Reveal.cs`) is only for the eyes: the cards were already dealt, so no run changes. Reels stop on the very icons of the cards; a chest trembles and opens. The colour climbs from Comum to the
-  best rarity and stays there. 1 s for Comum to 2 s for Lendária, half for Recarregar; a touch ends it. Shops and yes-or-no questions have no draw, because nothing is drawn there.
+  best rarity and stays there. 1 s for Comum to 2 s for Lendária, half for Recarregar; a touch does not skip it, what is left runs `revealSpeed` times faster (Igor's choice). Shops and yes-or-no questions have no draw, because nothing is drawn there.
 - Modules have four rarities and cards five, so Rara was shown as Incomum and Lendária as Épica. `Offers.RarityOf` puts that right.
 - Numbers: `drops.json` (chest*), `graphics.json` (reveal*), `cards.json` (newPowerRarity, evolutionRarity). The Teste panel has a button that drops a chest; on desktop, `--deal boss --deal-at 1.2`.
 
-**60. "Aplicar gráficos sugeridos" plays a busy scene and applies what holds 60 (2026-12-23).** Asked for by Igor; replaces "Ver gráficos sugeridos", which drew the still menu several times over, trusted the pace
+**60. The pause tells kinds apart, and the fourth slot is bought (2026-12-23).** Asked for by Igor: it was not clear what each thing picked up was.
+- The pause has a group for each kind: powers, protocols, modules and status. Status is the plain attributes from towers, people of the map and mines, summed (`PlayerState.Gained`, which only the screen reads).
+- Powers and protocols show how many slots are taken, as in 1/3, and the empty ones. The numbers come from the rules of the run (`Simulation.PowerSlots`), the same that the cards obey.
+- What does not fit goes to further pages of its own group. In portrait, Gráficos and Sair share a row to make room.
+- Everybody has three slots of each kind. The fourth is sold in the shop, powers and protocols apart, after the first map is beaten on Desafio (`needs` in `shop.json`). `unlockContent` no longer opens slots.
+- The shop used to sell the third slot as well: who had bought both gets the 120 Chips of it back, and who had bought one keeps it as the fourth, even without the victory.
+
+**61. "Aplicar gráficos sugeridos" plays a busy scene and applies what holds 60 (2026-12-23).** Asked for by Igor; replaces "Ver gráficos sugeridos", which drew the still menu several times over, trusted the pace
 of the screen and only offered a level.
 - `LoadScene` (core) is a run nobody plays: 200 enemies, the bosses, five powers and the special, on map 3, always full. Runs of the autopilot have fewer than 200 enemies near the hero 95% of the time.
   A run paused behind the options is set aside untouched.

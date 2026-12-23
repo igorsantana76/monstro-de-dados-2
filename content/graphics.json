@@ -54,7 +54,8 @@
   "revealMin": 1, // momento cassino: segundos de antecipação quando o melhor que vem é Comum
   "revealMax": 2, // momento cassino: segundos de antecipação quando vem algo Lendário (0 nos dois = sem antecipação)
   "revealHold": 0.35, // momento cassino: parte final do tempo em que a cor da raridade máxima fica acesa (0.35 = 35%)
-  "revealSkip": 0.3, // momento cassino: segundos até um toque poder pular
+  "revealTap": 0.3, // momento cassino: segundos até um toque poder acelerar
+  "revealSpeed": 6, // momento cassino: quantas vezes mais rápido fica depois do toque (1 não acelera)
   "revealRays": 0.5, // momento cassino: força dos raios de luz (0 = sem raios)
   "revealDim": 0.6, // momento cassino: quanto o mapa escurece em volta (0 = nada, 1 = preto)
   "trialFps": 60, // aplicar gráficos sugeridos: quadros por segundo que os gráficos escolhidos precisam segurar
