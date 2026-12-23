@@ -13,7 +13,7 @@ public sealed partial class GameApp
     /// <summary>Puts the profile to use: at the start and after an import.</summary>
     private void UseProfile()
     {
-        _debug = _profile.Debug || _platform.DebugByDefault;
+        _debug = _profile.TestTools;
         _monster = Math.Clamp(_profile.LastMonster, 0, _content.Monsters.Length - 1);
         _map = Math.Clamp(_profile.LastMap, 0, _content.Maps.Length - 1);
         _difficulty = Math.Clamp(_profile.LastDifficulty, 0, _content.Difficulties.Length - 1);

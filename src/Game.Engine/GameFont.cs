@@ -74,6 +74,9 @@ public sealed class GameFont(string path) : IDisposable
 
     public void Center(ReadOnlySpan<char> text, float centerX, float y, Color color) => Draw(text, centerX - Width(text) / 2f, y, color);
 
+    /// <summary>The start of a text that is too long for the width.</summary>
+    public static string Clip(string text, int width) => Width(text) <= width ? text : text[..Math.Max(1, (width + 1) / Advance - 2)] + "..";
+
     /// <summary>Breaks on spaces to fit the width. Allocates, so it is meant for menus and cards.</summary>
     public static List<string> Wrap(string text, int width)
     {

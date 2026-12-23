@@ -15,6 +15,9 @@ public sealed record RunRules(int ExtraPowerSlots = 0, int ExtraProtocolSlots = 
 [System.Text.Json.Serialization.JsonSerializable(typeof(Backup))]
 internal sealed partial class ProfileJson : System.Text.Json.Serialization.JsonSerializerContext;
 
+/// <summary>Changes made in Ajustes, as <see cref="ContentStore.Export"/> writes them, under the name the person gave.</summary>
+public sealed record TuneSet(string Name, string Changes);
+
 /// <summary>Everything kept between runs, as versioned JSON.</summary>
 public sealed class Profile
 {
@@ -29,7 +32,8 @@ public sealed class Profile
     public List<string> Missions { get; set; } = [];
     public bool Muted { get; set; }
     public bool HideNumbers { get; set; }
-    public bool Debug { get; set; }
+    /// <summary>The test button and the frame figures in a run. A new name in the save: opening Ajustes used to turn "debug" on by itself, and that is forgotten.</summary>
+    public bool TestTools { get; set; }
     public bool NoMusic { get; set; }
     public bool NoShake { get; set; }
     /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
@@ -64,6 +68,8 @@ public sealed class Profile
     /// <summary>Co-op: the name others see, and a random number that lets this device come back to a run it fell out of.</summary>
     public string Name { get; set; } = "";
     public ulong DeviceId { get; set; }
+    /// <summary>Sets of changes made in Ajustes, kept under a name.</summary>
+    public List<TuneSet> TuneSets { get; set; } = [];
 
     public int Owned(string id) => Bought.GetValueOrDefault(id);
 
@@ -88,6 +94,7 @@ public sealed class Profile
         Cleared ??= [];
         Looks ??= [];
         Name ??= "";
+        TuneSets = [.. (TuneSets ?? []).Where(s => s is { Name: not null, Changes: not null })];
         if (Quality <= 0) Quality = DefaultQuality;
         return true;
     }
