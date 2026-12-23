@@ -87,6 +87,7 @@ static string? FindContent(string from)
 
 internal sealed class DesktopPlatform : Platform
 {
+    public override bool FitsGraphics => Environment.GetCommandLineArgs().Length == 1; // not in automated checks
     private bool _full;
     private bool _held;
     public override bool MouseHeld => _held;

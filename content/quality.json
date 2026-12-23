@@ -6,6 +6,7 @@
     "name": "Baixa", // nome mostrado no jogo
     "trialFrom": 25, // só para "Aplicar gráficos sugeridos": menor resolução 3D que ele testa neste nível (25, 50, 75, 100 ou 200)
     "trialTo": 50, // só para "Aplicar gráficos sugeridos": maior resolução 3D que ele testa neste nível
+    "trialFps": 30, // só para "Aplicar gráficos sugeridos" e a primeira abertura: FPS que a luta cheia precisa segurar para este nível ser escolhido (15 a 240; vale no mínimo o do nível anterior)
     "shadows": 0, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
     "lights": 0, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 0, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
@@ -19,6 +20,7 @@
     "name": "Média", // nome mostrado no jogo
     "trialFrom": 50, // só para "Aplicar gráficos sugeridos": menor resolução 3D que ele testa neste nível (25, 50, 75, 100 ou 200)
     "trialTo": 75, // só para "Aplicar gráficos sugeridos": maior resolução 3D que ele testa neste nível
+    "trialFps": 30, // só para "Aplicar gráficos sugeridos" e a primeira abertura: FPS que a luta cheia precisa segurar para este nível ser escolhido (15 a 240; vale no mínimo o do nível anterior)
     "shadows": 512, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
     "lights": 2, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
@@ -32,6 +34,7 @@
     "name": "Alta", // nome mostrado no jogo
     "trialFrom": 75, // só para "Aplicar gráficos sugeridos": menor resolução 3D que ele testa neste nível (25, 50, 75, 100 ou 200)
     "trialTo": 100, // só para "Aplicar gráficos sugeridos": maior resolução 3D que ele testa neste nível
+    "trialFps": 45, // só para "Aplicar gráficos sugeridos" e a primeira abertura: FPS que a luta cheia precisa segurar para este nível ser escolhido (15 a 240; vale no mínimo o do nível anterior)
     "shadows": 1024, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
     "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
@@ -45,6 +48,7 @@
     "name": "Ultra", // nome mostrado no jogo
     "trialFrom": 100, // só para "Aplicar gráficos sugeridos": menor resolução 3D que ele testa neste nível (25, 50, 75, 100 ou 200)
     "trialTo": 100, // só para "Aplicar gráficos sugeridos": maior resolução 3D que ele testa neste nível
+    "trialFps": 60, // só para "Aplicar gráficos sugeridos" e a primeira abertura: FPS que a luta cheia precisa segurar para este nível ser escolhido (15 a 240; vale no mínimo o do nível anterior)
     "shadows": 2048, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
     "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
@@ -58,6 +62,7 @@
     "name": "Máxima", // nome mostrado no jogo
     "trialFrom": 100, // só para "Aplicar gráficos sugeridos": menor resolução 3D que ele testa neste nível (25, 50, 75, 100 ou 200)
     "trialTo": 100, // só para "Aplicar gráficos sugeridos": maior resolução 3D que ele testa neste nível
+    "trialFps": 60, // só para "Aplicar gráficos sugeridos" e a primeira abertura: FPS que a luta cheia precisa segurar para este nível ser escolhido (15 a 240; vale no mínimo o do nível anterior)
     "shadows": 4096, // tamanho do mapa de sombras: 0 (sem sombras), 512, 1024, 2048 ou 4096
     "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)

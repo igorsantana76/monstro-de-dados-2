@@ -4,12 +4,13 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-// "Aplicar gráficos sugeridos": a busy scene is played inside the game, each choice of graphics is timed on it, and the best that holds the rate is put to use.
+// "Aplicar gráficos sugeridos", and the same by itself the first time the game opens: a busy scene is played inside the game, each choice of graphics is timed on it, and the best that holds the rate is put to use.
 public sealed partial class GameApp
 {
     private const int WarmSteps = 240, WarmPerFrame = 12;
     private LoadScene? _trial;
     private int _warm;
+    private float _owed; // steps of the scene that the next picture must take
     private (int Level, int Percent)[] _rungs = [];
     // What belongs to the run behind the options, to be given back afterwards.
     private (Simulation? Sim, HeroLook[] Looks, Particles Particles, float Yaw, float Pitch, float Shake) _aside;
@@ -25,6 +26,17 @@ public sealed partial class GameApp
     public static (int Level, int Percent)[] Rungs(QualityDef[] levels) =>
         [.. levels.SelectMany((q, i) => SceneScale.Steps.Where(s => s >= q.TrialFrom && s <= q.TrialTo).Select(s => (i, s)))];
 
+    /// <summary>
+    /// Frames per second that each choice must hold. Weak devices get the best picture that never falls under 30, and stronger ones must be
+    /// fluid too before the heavy levels are theirs. More than the person's own limit is never asked for.
+    /// </summary>
+    public static float[] Rates(QualityDef[] levels, (int Level, int Percent)[] rungs, int limit)
+    {
+        float most = 0;
+        float[] byLevel = [.. levels.Select(q => most = Math.Max(most, q.TrialFps))];
+        return [.. rungs.Select(r => limit > 0 ? Math.Min(limit, byLevel[r.Level]) : byLevel[r.Level])];
+    }
+
     private string WithRate(string text, int rate) => _content.Text(text).Replace("{fps}", rate.ToString());
 
     private void StartTrial()
@@ -32,7 +44,7 @@ public sealed partial class GameApp
         Graphics g = _content.Graphics;
         _rungs = Rungs(_content.Quality);
         _trialResult = "";
-        _pilot.Start(_rungs.Length, g.TrialFps, g.TrialRoom, g.TrialSeconds, g.TrialConfirm);
+        _pilot.Start(Rates(_content.Quality, _rungs, _profile.FrameLimit), g.TrialRoom, g.TrialSeconds, g.TrialConfirm);
     }
 
     private void CancelTrial()
@@ -44,16 +56,18 @@ public sealed partial class GameApp
     /// <summary>Between two frames: brings the scene in when a test begins, and takes it away when it ends.</summary>
     private void TurnTrial()
     {
-        if (_pilot.Testing) { if (_trial is null) OpenTrial(); }
+        if (_pilot.Testing || _speedTest.Fight) { if (_trial is null) OpenTrial(); }
         else CloseTrial();
         if (_pilot.Found is not { } found) return;
         (int level, int percent) = _rungs[found];
         _profile.Quality = level + 1;
         _profile.Looks.Clear();
         _profile.Resolution = percent;
-        // A limit below the rate that was asked for would undo it. 0 and less are not numbers of frames.
-        int rate = (int)_content.Graphics.TrialFps;
-        if (_profile.FrameLimit > 0 && _profile.FrameLimit < rate) _profile.FrameLimit = FramePacer.Choices.Where(c => c >= rate).DefaultIfEmpty(0).Min();
+        _profile.FitTries = Profile.Fitted;
+        int rate = (int)_pilot.Goal;
+        _profile.FitReport = $"{_view.Width * _view.Scale}x{_view.Height * _view.Scale}: "
+            + string.Join(", ", _pilot.Tests.Select(t => $"{_content.Quality[_rungs[t.Rung].Level].Id} {_rungs[t.Rung].Percent}% {t.Rate} fps{(t.Passed ? "" : " (nao)")}"))
+            + $" -> {_content.Quality[level].Id} {percent}%";
         Persist();
         _trialResult = $"{_content.Text("suggestDone")} {_content.Quality[level].Name} {percent}%. "
             + (_pilot.Holds ? WithRate("suggestHolds", rate) : WithRate("suggestLess", Math.Min(_pilot.Rate, rate)));
@@ -68,7 +82,7 @@ public sealed partial class GameApp
         _sim = _trial.Sim;
         _looks = [new HeroLook()];
         _particles = new Particles();
-        (_chaseYaw, _chasePitch, _shake, _warm) = (0, _content.Graphics.ChasePitch, 0, WarmSteps);
+        (_chaseYaw, _chasePitch, _shake, _warm, _owed) = (0, _content.Graphics.ChasePitch, 0, WarmSteps, 0);
         Array.Clear(_animals);
     }
 
@@ -82,21 +96,24 @@ public sealed partial class GameApp
         Array.Clear(_animals);
     }
 
-    /// <summary>One step of the scene and its picture, as in a run at 60 frames per second.</summary>
+    /// <summary>The scene and its picture, with as many steps as a run has at the rate under test: at 30 frames per second, two for each.</summary>
     private void DrawTrial(LoadScene trial)
     {
         // The first seconds only bring the crowd and its effects to full strength.
-        int steps = _warm > 0 ? WarmPerFrame : 1;
+        float due = _pilot.Testing ? 60 / _pilot.Goal : Math.Clamp(_delta * 60, 1, MaxCatchUpSteps);
+        int steps = _warm > 0 ? WarmPerFrame : (int)(_owed += due);
+        if (_warm <= 0) _owed -= steps;
         for (int i = 0; i < steps; i++) trial.Step();
         _warm -= steps;
         _stepTime = steps * Simulation.StepSeconds;
-        _delta = Simulation.StepSeconds;
+        _delta = _stepTime;
         DrawWorld(trial.Sim, 1);
+        if (!_pilot.Testing) return;
         (int level, int percent) = _rungs[_pilot.Rung];
         int middle = _view.Width / 2;
-        Heading(_pilot.Confirming ? WithRate("suggestSure", (int)_content.Graphics.TrialFps) : _content.Text("suggestTest"), middle, 14, Ui.Gold);
+        Heading(_pilot.Confirming ? WithRate("suggestSure", (int)_pilot.Goal) : _content.Text("suggestTest"), middle, 14, Ui.Gold);
         Heading($"{_content.Quality[level].Name} {percent}%", middle, 32);
-        if (_ui.Button(8, _view.Height - 28, 60, 24, _content.Text("cancel"))) { Play("back"); _pilot.Cancel(); }
+        if (_ui.Button(8, _view.Height - 28, 60, 24, _content.Text(_scene == Scene.FirstFit ? "skip" : "cancel"))) { Play("back"); _pilot.Cancel(); }
     }
 
     /// <summary>

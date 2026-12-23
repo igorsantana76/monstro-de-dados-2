@@ -10,7 +10,7 @@ public sealed class QualityPilotTests
     /// <summary>Plays the whole test on a machine whose frames take what <paramref name="work"/> says, by choice and number of the frame. Returns the seconds of work.</summary>
     private static float Run(QualityPilot pilot, int rungs, Func<int, int, float> work)
     {
-        pilot.Start(rungs, 60, 0.75f, 1.5f, 4);
+        pilot.Start([.. Enumerable.Repeat(60f, rungs)], 0.75f, 1.5f, 4);
         float spent = 0;
         for (int i = 0; pilot.Testing; i++)
         {
@@ -61,13 +61,49 @@ public sealed class QualityPilotTests
         Assert.Equal((3, true), (pilot.Found, pilot.Holds));
     }
 
+    /// <summary>Asked for by Igor: at least 30 frames per second and not 60, or the picture gets ugly. Whoever can do more must also be fluid with the heavy levels.</summary>
+    [Theory]
+    [InlineData(5, 0, 0, 25, true)]    // 5 times too slow for medium: the lightest
+    [InlineData(2.4f, 0, 0, 50, true)]
+    [InlineData(1.05f, 0, 1, 75, true)] // 30 but not 45: medium, and not the lightest for the sake of 60
+    [InlineData(0.5f, 0, 2, 75, true)]
+    [InlineData(0.1f, 0, 4, 100, true)]
+    [InlineData(0.5f, 30, 3, 100, true)] // someone who chose a limit of 30 gets the picture for it
+    [InlineData(12, 0, 0, 25, false)]
+    public void WeakDevicesKeepThirtyAndStrongOnesAreFluid(float slowness, int limit, int level, int percent, bool holds)
+    {
+        Content content = Content.Load(SimulationTests.FindContent());
+        (int Level, int Percent)[] rungs = GameApp.Rungs(content.Quality);
+        float[] rates = GameApp.Rates(content.Quality, rungs, limit);
+        Assert.True(rates.Zip(rates.Skip(1)).All(r => r.First <= r.Second));
+        // Work of a frame on a device that takes exactly as long as 30 frames per second allow for medium at 75%.
+        float[] cost = [0.16f, 0.38f, 0.7f, 0.92f, 1.2f, 1.45f, 1.9f, 2.4f];
+        Assert.Equal(cost.Length, rungs.Length);
+        var pilot = new QualityPilot();
+        pilot.Start(rates, content.Graphics.TrialRoom, content.Graphics.TrialSeconds, content.Graphics.TrialConfirm);
+        while (pilot.Testing) pilot.Update(content.Graphics.TrialRoom / 30 * cost[pilot.Rung] * slowness);
+        Assert.Equal(((level, percent), holds), (rungs[pilot.Found!.Value], pilot.Holds));
+        Assert.Equal((pilot.Found.Value, holds), (pilot.Tests[^1].Rung, pilot.Tests[^1].Passed));
+    }
+
+    [Fact]
+    public void TheFrameLogTellsTheSlowOnes()
+    {
+        var log = new FrameLog();
+        for (int i = 0; i < 100; i++) log.Add(i < 90 ? 0.016 : 0.05);
+        Assert.Equal((100, 16, 50, 10.0), (log.Frames, log.Within(0.5), log.Within(0.95), log.Above(34)));
+        Assert.InRange(log.Rate, 51, 52);
+        log.Clear();
+        Assert.Equal((0, 0.0, 0.0), (log.Frames, log.Rate, log.Above(34)));
+    }
+
     [Fact]
     public void NothingIsTestedUntilAsked()
     {
         var pilot = new QualityPilot();
         for (int i = 0; i < 1000; i++) pilot.Update(0.001f);
         Assert.Equal((false, null), (pilot.Testing, pilot.Found));
-        pilot.Start(8, 60, 0.75f, 1.5f, 4);
+        pilot.Start([.. Enumerable.Repeat(60f, 8)], 0.75f, 1.5f, 4);
         for (int i = 0; i < 100; i++) pilot.Update(0.001f);
         Assert.True(pilot.Testing);
         pilot.Cancel();

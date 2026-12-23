@@ -382,3 +382,16 @@ of the screen and only offered a level.
 - There are half as many, at half the opacity, and what the wind carries is 30% smaller: `airAmount`, `airOpacity` and `airSize` in `graphics.json`. Behind the hero, they fade out close to the camera.
 - Birds (`Surface.Flyer`) keep their number, size and whole shadow, which Igor liked. From above only the shadow is drawn; from behind the hero, the bird is also there, see-through.
 - What tells something about the run (strikes, zones, hits, drops) is not air and stays as it was.
+
+**67. Graphics fitted at the first opening, sound off the page's thread, and a fuller speed test (2026-12-23).** Asked for by Igor, after a friend's phone (Mali-G57) had broken sound and 40 FPS on "Baixa".
+- The first time the game opens, `FirstFit.cs` runs the test of 61 by itself, before the first questions, and shows what it chose. It can be skipped. An older save is fitted too, once, unless its graphics were changed by hand.
+  It is tried twice at most, in case the test itself brings the page down.
+- The goal is no longer 60 for everybody, which made weak phones ugly. Each level of `quality.json` says what it must hold in the full fight (`trialFps`): 30 for Baixa and Média, 45 for Alta, 60 for Ultra and
+  Máxima. So a weak phone gets the best picture above 30, and a stronger one becomes fluid before it becomes heavier. A limit of FPS chosen by the person stays, and more than it is not asked for. Work may take 80% of a frame (`trialRoom`).
+- At 30 frames per second a run takes two steps per picture, and so does the scene of the test.
+- The cause of the broken sound: raylib's web audio mixes in a ScriptProcessorNode, on the thread that runs the game, 2048 samples (46 ms) at a time, and the tunes are decoded there too. Frames that take about that long leave holes: in a
+  browser kept busy 90 ms at a time, 130 clicks in 12 s, and 2 (as many as the tune itself has) with the new way.
+- `sound.js` gives the files to the browser, which decodes and mixes them on its own audio thread (`ISpeaker`). Same volumes: raylib leaves 0.6875 of a centred sound. raylib still plays on desktop and where a browser cannot decode Ogg Vorbis.
+  Sound stops while the page is hidden. A decoded tune takes about 40 MB, so only one is kept.
+- "Testar lentidão" now also has the full fight, the panel, the time of the graphics chip, the spread of the frame times, the sound lost during each part, the device's cores, memory and battery, the last fitting, and how the last run went. It can
+  end without turning the window.

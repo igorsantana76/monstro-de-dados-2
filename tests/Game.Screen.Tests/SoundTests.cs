@@ -16,6 +16,24 @@ public sealed class SoundTests(GameWindow window)
             Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "assets", "audio", sound.Id + ".ogg")), $"assets/audio/{sound.Id}.ogg");
     }
 
+    /// <summary>Where the host plays the sounds, raylib is left out; and it takes over when the host turns out unable to.</summary>
+    [Fact]
+    public void TheHostMayPlayTheSounds() => window.Play(720, 1280, p =>
+    {
+        var speaker = (TestSpeaker)p.Platform.Speaker!;
+        p.App.StartAudio();
+        p.Frames(60);
+        Assert.Superset(SoundDef.OfPanel.ToHashSet(), speaker.Loaded);
+        Assert.Equal(["music_menu"], speaker.Tunes.Keys);
+        p.App.AutoStart(0, autopilot: true);
+        p.Frames(240);
+        Assert.Equal(["music_cabos"], speaker.Tunes.Keys); // the other was let go of
+        Assert.NotEmpty(speaker.Played);
+        speaker.Broken = true;
+        p.Frames(2);
+        Assert.Equal(-1, p.App.Audio.Lost);
+    });
+
     [Fact]
     public void ARunIsHeard() => window.Play(720, 1280, p =>
     {

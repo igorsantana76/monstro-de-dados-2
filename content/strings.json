@@ -293,6 +293,7 @@
   "slowStart": "Testar lentidão", // texto "slowStart"
   "slowTest": "Medindo", // texto "slowTest"
   "slowTurn": "Agora vire o celular", // texto "slowTurn"
+  "slowEnough": "Encerrar aqui", // texto "slowEnough"
   "slowDone": "Copie e mande para o Claude", // texto "slowDone"
   "fpsSize": "Tamanho do FPS", // texto "fpsSize"
   "sizeSmall": "pequeno", // texto "sizeSmall"
@@ -313,7 +314,10 @@
   "suggestDone": "Aplicado:", // texto "suggestDone"
   "suggestHolds": "Segura {fps} FPS.", // texto "suggestHolds"; {fps} vira o número
   "suggestLess": "Só {fps} FPS na luta cheia.", // texto "suggestLess"; {fps} vira o número
-  "suggestHelp": "Testa uma luta cheia e busca {fps} FPS estáveis.", // texto "suggestHelp"; {fps} vira o número
+  "fitAbout": "Procurando os melhores gráficos para este aparelho. Leva uns 15 segundos.", // texto "fitAbout"
+  "fitDone": "Gráficos ajustados", // texto "fitDone"
+  "fitLater": "Dá para mudar depois em Opções > Gráficos.", // texto "fitLater"
+  "suggestHelp": "Testa uma luta cheia e garante ao menos {fps} FPS.", // texto "suggestHelp"; {fps} vira o número
   "save": "Salvar e carregar", // texto "save"
   "saveHelp": "O jogo já salva sozinho neste aparelho. Aqui você leva opções, progresso e ajustes para outro.", // texto "saveHelp"
   "saveFile": "Baixar arquivo", // texto "saveFile"

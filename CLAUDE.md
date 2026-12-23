@@ -31,7 +31,7 @@ More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run pla
 GitHub Pages must always be up to date: each push to main publishes it (`.github/workflows/pages.yml`). Check that the run finished well.
 
 Always check web changes in a published Release build; Debug is neither trimmed nor AOT compiled.
-The site is `index.html`, `main.js`, `clock.js`, `net.js`, `relay.js`, `content/` and `framework/` from the AppBundle folder.
+The site is `index.html`, `main.js`, `clock.js`, `sound.js`, `net.js`, `relay.js`, `content/` and `framework/` from the AppBundle folder.
 
 ## Tuning
 
@@ -75,6 +75,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 - `tools/SoundGen` writes `assets/audio`; levels, pitch variation and minimum gaps are in `content/sounds.json` and `content/audio.json`.
 - Touching the panel must feel good, in the manner of the Nintendo Switch (asked for by Igor): round, short, bouncy sounds in one scale, never clicks or noise. Every button answers;
   `AnswerTap` gives the common sound to one without its own. Use `back`, `select`, `on`/`off`, `start`, `buy` and `deny` where they fit.
+- In the browser the sounds play through `sound.js` (`ISpeaker`, decision 67), never on the page's own thread: slow frames would break them. raylib plays them on desktop.
 - `RunSounds.cs` turns what changed in the run into sounds. A new sound needs an entry in `sounds.json` and in `SoundDef.Used`.
 
 ## Architecture

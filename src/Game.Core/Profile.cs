@@ -84,6 +84,13 @@ public sealed class Profile
     public Dictionary<string, int> Looks { get; set; } = [];
     /// <summary>Size of the 3D scene in percent of the window. A new name in the save, so that sizes chosen by the old automatic are forgotten.</summary>
     public int Resolution { get; set; } = 100;
+    /// <summary>How often the first fitting of the graphics to this device was begun, or <see cref="Fitted"/> once it is over.</summary>
+    public int FitTries { get; set; }
+    public const int Fitted = 100, MostFitTries = 2;
+    /// <summary>What the last fitting measured, for the text of the speed test.</summary>
+    public string FitReport { get; set; } = "";
+    /// <summary>Whether to fit the graphics when the game opens. Whoever chose their own keeps them, and a device that stops half way twice is left alone.</summary>
+    public bool FitDue => FitTries < MostFitTries && Quality == DefaultQuality && Resolution == 100 && Looks.Count == 0;
     /// <summary>Corner that shows the frame rate; 0 is none.</summary>
     public int FpsCorner { get; set; }
     /// <summary>Its size: 0 small, 1 medium, 2 large.</summary>
@@ -125,6 +132,7 @@ public sealed class Profile
         Cleared ??= [];
         Looks ??= [];
         Name ??= "";
+        FitReport ??= "";
         TuneSets = [.. (TuneSets ?? []).Where(s => s is { Name: not null, Changes: not null })];
         if (Quality <= 0) Quality = DefaultQuality;
         (Upright ??= new()).Mend(TopView, StickSide);

@@ -10,13 +10,13 @@ page=$(find "$site" -mindepth 2 -maxdepth 2 -name index.html -not -path '*/.git/
 folder=$(dirname "$page")
 # Browsers keep files for 10 minutes without asking again. Each build therefore gets a folder of its own, named after
 # its contents, and only index.html changes: a browser never mixes two builds. The last builds stay for pages still open.
-build="build-$(cd "$app" && find main.js clock.js net.js relay.js content framework -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-12)"
+build="build-$(cd "$app" && find main.js clock.js sound.js net.js relay.js content framework -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-12)"
 old=$(sed -n 's|.*src="\./\(build-[0-9a-f]*\)/main.js".*|\1|p' "$folder/index.html")
 # The first layout had one build next to index.html. It goes away once no browser can still have a page that uses it.
-[ -z "$old" ] || rm -rf "$folder"/{main.js,clock.js,net.js,relay.js,content,framework}
+[ -z "$old" ] || rm -rf "$folder"/{main.js,clock.js,sound.js,net.js,relay.js,content,framework}
 if [ ! -d "$folder/$build" ]; then
   mkdir "$folder/$build"
-  cp -r "$app"/{main.js,clock.js,net.js,relay.js,content,framework} "$folder/$build/"
+  cp -r "$app"/{main.js,clock.js,sound.js,net.js,relay.js,content,framework} "$folder/$build/"
 fi
 # builds.txt lists them, oldest first.
 touch "$folder/builds.txt"

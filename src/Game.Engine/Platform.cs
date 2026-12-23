@@ -62,6 +62,12 @@ public class Platform
     public virtual string About => "";
     public virtual string ScreenState => "";
 
+    /// <summary>What plays the sounds in place of raylib; null where raylib does.</summary>
+    public virtual ISpeaker? Speaker => null;
+
+    /// <summary>Whether the graphics are fitted to the device the first time the game opens.</summary>
+    public virtual bool FitsGraphics => false;
+
     /// <summary>Shows text that the person can copy.</summary>
     public virtual void Show(string title, string text) { }
 }

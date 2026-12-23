@@ -1,6 +1,7 @@
 import { dotnet } from './framework/dotnet.js';
 import { startNet } from './net.js';
 import { handOver, startClock } from './clock.js';
+import { startSound } from './sound.js';
 
 const root = document.documentElement;
 const canvas = document.getElementById('canvas');
@@ -157,6 +158,8 @@ globalThis.gameFile = {
  * The second has its own API, but a page inside another page may be refused it; a playing video stream does the same.
  */
 let lock = null, asking = false, video = null;
+let handed = false, battery = null;
+navigator.getBattery?.().then(found => { battery = found; }, () => {});
 const isFull = () => Boolean(document.fullscreenElement ?? document.webkitFullscreenElement);
 async function fill(on) {
     try {
@@ -198,6 +201,14 @@ globalThis.gameScreen = {
     isFull,
     fill: on => { fill(on); },
     // For the speed test, whose text the person sees and decides whether to send.
+    build: () => /build-[0-9a-f]+/.exec(import.meta.url)?.[0] ?? 'local',
+    machine: () => {
+        const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl'), memory = performance.memory;
+        return [`${navigator.hardwareConcurrency ?? '?'} nucleos`, `${navigator.deviceMemory ?? '?'} GB`, gl?.getParameter(gl.VERSION),
+            `textura ate ${gl?.getParameter(gl.MAX_TEXTURE_SIZE)}`, `imagem ${handed ? 'fora da pagina' : 'na pagina'}`,
+            battery && `bateria ${Math.round(battery.level * 100)}%${battery.charging ? ' carregando' : ''}`,
+            memory && `memoria da pagina ${Math.round(memory.usedJSHeapSize / 1e6)} MB`].filter(Boolean).join(', ');
+    },
     about: () => {
         const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
         const info = gl?.getExtension('WEBGL_debug_renderer_info');
@@ -298,10 +309,11 @@ async function start() {
         navigator.clipboard?.writeText(boxText.value).then(() => { boxOk.textContent = 'Copiado'; }, () => { document.execCommand('copy'); });
     };
 
+    startSound();
     startNet((kind, peer, data, text) => host.Deliver(kind, peer, data ?? new Uint8Array(0), text));
     await graphicsReady();
     // Before anything asks the canvas for its context.
-    const fast = handOver(canvas);
+    const fast = handed = handOver(canvas);
     // A PC with two graphics chips should use the strong one.
     const openContext = canvas.getContext.bind(canvas);
     canvas.getContext = (kind, options) => openContext(kind, { ...options, powerPreference: 'high-performance' });

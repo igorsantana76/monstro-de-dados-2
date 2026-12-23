@@ -44,10 +44,10 @@ public sealed class GameWindow : IDisposable
     }
 
     /// <summary>Runs a test on a fresh game with a window of this size, in physical pixels.</summary>
-    public void Play(int width, int height, Action<Player> test, string? save = null, bool touch = false) => Do(() =>
+    public void Play(int width, int height, Action<Player> test, string? save = null, bool touch = false, bool fits = false) => Do(() =>
     {
         var store = new MemorySave(save);
-        var platform = new TestPlatform { Touch = touch };
+        var platform = new TestPlatform { Touch = touch, Fits = fits };
         using var app = new GameApp(1, store, platform) { PretendSize = (width, height), Probe = new ScreenProbe() };
         test(new Player(app, store, platform));
     });
@@ -88,6 +88,9 @@ public sealed class TestPlatform : Platform
     public override bool Fullscreen { get; set; }
     public override bool HasText => true;
     public override void Show(string title, string text) => Text = text;
+    public bool Fits { get; init; }
+    public override bool FitsGraphics => Fits;
+    public override ISpeaker? Speaker { get; } = new TestSpeaker();
     public override bool HasFiles => true;
     public override void OpenFile(Action<string> done) => done(Text);
     public ITransport? Line { get; init; }
@@ -95,6 +98,23 @@ public sealed class TestPlatform : Platform
     private readonly Nobody _nobody = new();
     public string Typed { get; set; } = "";
     public override void Ask(string title, string value, Action<string> done) => done(Typed);
+}
+
+/// <summary>Notes what a browser would be asked to play.</summary>
+public sealed class TestSpeaker : ISpeaker
+{
+    public HashSet<string> Loaded { get; } = [];
+    public List<string> Played { get; } = [];
+    public Dictionary<string, float> Tunes { get; } = [];
+    public bool Broken { get; set; }
+    public bool Open() => true;
+    public void Load(string id, byte[] ogg) { Assert.NotEmpty(ogg); Loaded.Add(id); }
+    public void Play(string id, float volume, float rate) => Played.Add(id);
+    public void Tune(string id, float volume) { Assert.Contains(id, Loaded); Tunes[id] = volume; }
+    public void Drop(string id) { Assert.True(Tunes.Remove(id)); Loaded.Remove(id); }
+    public double Lost => 12;
+    public double Clock => 34;
+    public string About => "teste";
 }
 
 /// <summary>A network where no one ever answers.</summary>

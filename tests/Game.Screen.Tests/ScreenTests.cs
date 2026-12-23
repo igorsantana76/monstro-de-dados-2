@@ -463,8 +463,8 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Contains("Qualidade: Alta", Chosen());
         Assert.Contains("Resolução 3D: 75%", Chosen());
         Assert.Contains("Sombras: 1024", Chosen());
-        Assert.DoesNotContain(Chosen(), l => l.EndsWith(": 30", StringComparison.Ordinal)); // it would never reach 60
-        Assert.Contains("Segura 60 FPS", Words());
+        Assert.Contains(Chosen(), l => l.EndsWith(": 30", StringComparison.Ordinal)); // the person's limit stays, and is all that is asked for
+        Assert.Contains("Segura 30 FPS", Words());
 
         Try(0.05f, 0.05f);
         UntilTested(p);
@@ -548,15 +548,40 @@ public sealed class ScreenTests(GameWindow window)
         p.Tap("Testar lentidão");
         p.Frames(100);
         Fits(p);
-        p.Frames(1100);
+        p.Frames(2300);
         Assert.Equal("", p.Platform.Text);
+        Fits(p);
         p.Turn(height, width);
-        p.Frames(1200);
+        p.Frames(2400);
         Assert.Contains("[vertical]", p.Platform.Text);
         Assert.Contains("[horizontal]", p.Platform.Text);
         Assert.Equal(2, p.Platform.Text.Split("sem contorno:").Length - 1);
+        Assert.Equal(2, p.Platform.Text.Split("luta, sem cena 3D:").Length - 1);
+        Assert.Contains("som: ", p.Platform.Text);
+        Assert.DoesNotContain("ultima partida", p.Platform.Text);
         Assert.Contains(p.Seen.Touch, t => t.Label == "Voltar");
         Assert.Equal(Scene.Graphics, p.Seen.Scene);
+    });
+
+    /// <summary>A computer's window is not turned: half of the test is enough. After a run, the text also tells how it went.</summary>
+    [Fact]
+    public void TheSpeedTestEndsWithoutTurning() => window.Play(1920, 1080, p =>
+    {
+        p.App.StartAudio();
+        StartRun(p);
+        p.Frames(120);
+        p.Tap("II");
+        p.Tap("Gráficos");
+        uint run = p.App.Checksum;
+        p.Tap("Testar lentidão");
+        p.Frames(2400);
+        p.Tap("Encerrar aqui");
+        Assert.Contains("ultima partida: 2 s, 60", p.Platform.Text);
+        Assert.Contains("som falhou 0 ms", p.Platform.Text);
+        Assert.Contains("[horizontal]", p.Platform.Text);
+        Assert.DoesNotContain("[vertical]", p.Platform.Text);
+        Assert.Equal(run, p.App.Checksum);
+        Assert.Contains(p.Seen.Touch, t => t.Label == "Voltar");
     });
 
     /// <summary>With the camera behind the hero, up on the stick is where the camera looks, also after it was turned.</summary>

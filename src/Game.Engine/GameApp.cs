@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, Save, Graphics, Tune, Sets, Others, Tools, MapSelect, Online, Room }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, FirstFit, Save, Graphics, Tune, Sets, Others, Tools, MapSelect, Online, Room }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -66,6 +66,7 @@ public sealed partial class GameApp : IDisposable
         if (_invited != "") _scene = Scene.Online;
         // Before anything else, also before the room of an invitation.
         if (SetupDue) OpenSetup(_scene);
+        if (_platform.FitsGraphics && _profile.FitDue) OpenFirstFit(_scene);
     }
 
     /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
@@ -166,7 +167,7 @@ public sealed partial class GameApp : IDisposable
     }
 
     /// <summary>Browsers only allow sound after a user gesture, so audio opens on demand.</summary>
-    public void StartAudio() => _audio.Open(_content);
+    public void StartAudio() => _audio.Open(_content, _platform.Speaker);
 
     /// <summary>Call when the window or tab loses or regains attention.</summary>
     public void ClearInput()
@@ -206,6 +207,7 @@ public sealed partial class GameApp : IDisposable
         _message = "";
         _shownDecision = null;
         _shake = 0;
+        _runLog.Clear();
         _particles.Clear();
         Array.Clear(_animals);
         ResetChase();
@@ -278,6 +280,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.Options: DrawOptions(); break;
             case Scene.Controls: DrawControls(); break;
             case Scene.Setup: DrawSetup(); break;
+            case Scene.FirstFit: DrawFirstFit(); break;
             case Scene.Save: DrawSave(); break;
             case Scene.Graphics: DrawGraphics(); break;
             case Scene.Tune: DrawTune(); break;
@@ -300,6 +303,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.EndMode2D();
         Raylib.EndBlendMode();
         Raylib.EndTextureMode();
+        double played = Stopwatch.GetElapsedTime(started).TotalSeconds;
         if (Probe is not { FlatOnly: true } && _speedTest.Load > 0) _stage.Render(_content.Graphics, _quality, _theme);
 
         Raylib.BeginDrawing();
@@ -312,10 +316,18 @@ public sealed partial class GameApp : IDisposable
         }
         PutOnScreen();
         TimeTrial(started);
-        double cpu = Stopwatch.GetElapsedTime(started).TotalSeconds;
+        double cpu = Stopwatch.GetElapsedTime(started).TotalSeconds, chip = 0;
+        if (_speedTest.Wait)
+        {
+            Rlgl.DrawRenderBatchActive();
+            WaitForChip();
+            chip = Stopwatch.GetElapsedTime(started).TotalSeconds - cpu;
+        }
         Raylib.EndDrawing();
-        if (_speedTest.Update(_view, _stage.Size, _stage.Triangles, took, cpu, () => $"{_platform.ScreenState}, atualiza {Refresh} Hz") is { } report)
+        if (_speedTest.Update(_view, _stage.Size, _stage.Triangles, took, new FrameCost(played, cpu - played, chip), _trial is null == !_speedTest.Fight && (_trial is null || _warm <= 0),
+            (_audio.Lost, _audio.Clock), () => $"{_platform.ScreenState}, atualiza {Refresh} Hz") is { } report)
             _platform.Show(_content.Text("slowDone"), report);
+        LogRun(took);
         _stats.Frame(nowSeconds, cpu, _sim?.World.Size ?? 0, _view, _stage.Triangles, _stage.Size);
         return true;
     }
@@ -327,6 +339,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.BeginScissorMode(_view.OffsetX, _view.OffsetY, _view.Width * _view.Scale, _view.Height * _view.Scale);
         (int width, int height) = _stage.Size;
         _stage.Show(new Rectangle(_view.OffsetX, _view.OffsetY, width * 100f / _stage.Percent, height * 100f / _stage.Percent), _quality.Smooth != 0);
+        if (!_speedTest.Panel) { Raylib.EndScissorMode(); return; }
         // Render textures are stored bottom-up, hence the negative source height.
         Raylib.BeginBlendMode(BlendMode.AlphaPremultiply);
         Raylib.DrawTexturePro(_target.Texture,

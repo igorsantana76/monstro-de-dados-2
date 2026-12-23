@@ -61,6 +61,53 @@ public static partial class Host
     [JSImport("globalThis.gameScreen.about")]
     internal static partial string AboutDevice();
 
+    [JSImport("globalThis.gameScreen.machine")]
+    internal static partial string AboutMachine();
+
+    [JSImport("globalThis.gameScreen.build")]
+    internal static partial string Build();
+
+    [JSImport("globalThis.gameSound.open")]
+    internal static partial bool OpenSound();
+
+    [JSImport("globalThis.gameSound.broken")]
+    internal static partial bool SoundBroken();
+
+    [JSImport("globalThis.gameSound.load")]
+    internal static partial void LoadSound(string id, byte[] ogg);
+
+    [JSImport("globalThis.gameSound.play")]
+    internal static partial void PlaySound(string id, float volume, float rate);
+
+    [JSImport("globalThis.gameSound.tune")]
+    internal static partial void PlayTune(string id, float volume);
+
+    [JSImport("globalThis.gameSound.drop")]
+    internal static partial void DropTune(string id);
+
+    [JSImport("globalThis.gameSound.lost")]
+    internal static partial double SoundLost();
+
+    [JSImport("globalThis.gameSound.clock")]
+    internal static partial double SoundClock();
+
+    [JSImport("globalThis.gameSound.about")]
+    internal static partial string AboutSound();
+
+    /// <summary>The browser's own audio thread, through sound.js.</summary>
+    private sealed class BrowserSpeaker : ISpeaker
+    {
+        public bool Open() => OpenSound();
+        public bool Broken => SoundBroken();
+        public void Load(string id, byte[] ogg) => LoadSound(id, ogg);
+        public void Play(string id, float volume, float rate) => PlaySound(id, volume, rate);
+        public void Tune(string id, float volume) => PlayTune(id, volume);
+        public void Drop(string id) => DropTune(id);
+        public double Lost => SoundLost();
+        public double Clock => SoundClock();
+        public string About => AboutSound();
+    }
+
     [JSImport("globalThis.gameScreen.state")]
     internal static partial string StateOfScreen();
 
@@ -131,7 +178,9 @@ public static partial class Host
         }
         public override bool MouseHeld => IsMouseHeld();
         protected override void OnHoldMouse(bool on) => HoldPointer(on);
-        public override string About => AboutDevice();
+        public override string About => $"{Build()} | {AboutDevice()} | {AboutMachine()}";
+        public override ISpeaker? Speaker { get; } = new BrowserSpeaker();
+        public override bool FitsGraphics => true;
         public override string ScreenState => StateOfScreen();
         public override bool HasFiles => true;
         public override void SaveFile(string name, string text) => SaveTextFile(name, text);

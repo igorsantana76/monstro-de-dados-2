@@ -37,7 +37,7 @@ public sealed partial class GameApp
     private void ChooseQuality()
     {
         int level = Math.Clamp(_profile.Quality, 1, _content.Quality.Length) - 1;
-        if (_trial is not null) { _quality = _content.Quality[_rungs[_pilot.Rung].Level]; return; }
+        if (_pilot.Testing && _trial is not null) { _quality = _content.Quality[_rungs[_pilot.Rung].Level]; return; }
         QualityDef q = _content.Quality[level];
         int Part(string id, int[] steps, int own) => _profile.Looks.TryGetValue(id, out int set) && Array.IndexOf(steps, set) >= 0 ? set : own;
         _quality = q with
@@ -49,7 +49,7 @@ public sealed partial class GameApp
             Particles = Part("particles", ParticleSteps, q.Particles),
             Details = Part("details", DetailSteps, q.Details),
         };
-        _quality = _speedTest.Quality(_quality);
+        _quality = _speedTest.Quality(_quality, _content.Quality[0]);
     }
 
     private int ChosenScale => Array.IndexOf(SceneScale.Steps, _profile.Resolution) >= 0 ? _profile.Resolution : 100;
@@ -92,12 +92,17 @@ public sealed partial class GameApp
     {
         int percent = ChosenScale;
         // What is found is good for one window size.
-        if (_scene != Scene.Graphics || _view != _pilotView) { _pilot.Cancel(); _trialResult = ""; }
+        if (_scene is not (Scene.Graphics or Scene.FirstFit) || _view != _pilotView)
+        {
+            bool again = _pilot.Testing && _scene == Scene.FirstFit;
+            CancelTrial();
+            if (again) StartTrial(); else if (_scene != Scene.FirstFit) _trialResult = "";
+        }
         _pilotView = _view;
+        if (_scene != Scene.Graphics) _speedTest.Cancel();
         TurnTrial();
         ChooseQuality();
-        if (_trial is not null) percent = _rungs[_pilot.Rung].Percent;
-        if (_scene != Scene.Graphics) _speedTest.Cancel();
+        if (_pilot.Testing) percent = _rungs[_pilot.Rung].Percent;
         if (_speedTest.Running) percent = _speedTest.Percent(percent);
         _stage.Begin(_view, _quality, percent);
     }
@@ -109,15 +114,53 @@ public sealed partial class GameApp
         _ => $"{_profile.FrameLimit}",
     };
 
+    /// <summary>What the speed test says before its measures: the device, what is chosen, the sound, the last fitting and the last run.</summary>
+    private string SpeedHeader()
+    {
+        string own = string.Join(", ", _profile.Looks.Select(l => $"{l.Key} {l.Value}"));
+        string text = $"{_platform.About}\nqualidade {_content.Quality[Math.Clamp(_profile.Quality, 1, _content.Quality.Length) - 1].Id} {ChosenScale}%{(own == "" ? "" : $" ({own})")}, limite {_profile.FrameLimit}, "
+            + $"{(GraphicsInRun ? $"mapa {_map + 1}" : "menu")}, camera {(ChaseView ? "atras" : "de cima")}, memoria do jogo {GC.GetTotalMemory(false) / 1_000_000} MB"
+            + $"\nsom: {_audio.About}, musica {(_profile.Muted || _profile.NoMusic ? "desligada" : "ligada")}, efeitos {(_profile.Muted ? "desligados" : "ligados")}";
+        if (_profile.FitReport != "") text += $"\nultimo ajuste automatico, {_profile.FitReport}";
+        if (_runLog.Frames > 0)
+        {
+            double lost = _runLostEnd - _runLost;
+            text += $"\nultima partida: {_runLog.Seconds:0} s, {_runLog}" + (_runLost >= 0 ? $", som falhou {lost:0} ms" : "") + (_runClockEnd >= 0 ? $", som tocou {_runClockEnd - _runClock:0} s" : "");
+        }
+        return text;
+    }
+
+    // How the last run went, frame by frame.
+    private readonly FrameLog _runLog = new();
+    private double _runLost, _runLostEnd, _runClock, _runClockEnd;
+    private bool _runSeen;
+
+    private void LogRun(float seconds)
+    {
+        // The first frame after a pause or an opened page says nothing.
+        bool playing = _scene == Scene.Play && _runSeen;
+        _runSeen = _scene == Scene.Play;
+        if (!playing || seconds > 1) return;
+        if (_runLog.Frames == 0) (_runLost, _runClock) = (_audio.Lost, _audio.Clock);
+        _runLog.Add(seconds);
+        (_runLostEnd, _runClockEnd) = (_audio.Lost, _audio.Clock);
+    }
+
     private void DrawGraphics()
     {
-        if (_trial is { } trial) { DrawTrial(trial); return; }
-        if (GraphicsInRun && _sim is { } sim) DrawWorld(sim, InCoop ? _coop!.Alpha : 1);
+        if (_trial is { } trial)
+        {
+            DrawTrial(trial);
+            if (!_speedTest.Running) return;
+        }
+        else if (GraphicsInRun && _sim is { } sim) DrawWorld(sim, InCoop ? _coop!.Alpha : 1);
         else Backdrop();
         if (_speedTest.Running)
         {
             Heading(_speedTest.Waiting ? _content.Text("slowTurn") : $"{_content.Text("slowTest")} {_speedTest.Step}/{SpeedTest.Steps}", _view.Width / 2, _view.Height / 2 - 6);
             if (_ui.Button(8, _view.Height - 28, 60, 24, _content.Text("cancel"))) { Play("tap"); _speedTest.Cancel(); }
+            // A computer's window has no other way up.
+            if (_speedTest.Waiting && _ui.Button(74, _view.Height - 28, _view.Width - 82, 24, _content.Text("slowEnough"))) { Play("tap"); _platform.Show(_content.Text("slowDone"), _speedTest.Finish()); }
             return;
         }
         // The frame rate beside the title looks as it will in the run.
@@ -186,11 +229,11 @@ public sealed partial class GameApp
 
         int x = 12, y = _view.Wide ? _view.Height - 40 : Place(cells).Y + 2;
         if (GraphicsInRun) Raylib.DrawRectangle(x - 3, y - 2, _view.Width - x - 6, _view.Wide ? 14 : 24, Ui.Panel);
-        foreach (string line in GameFont.Wrap(_trialResult != "" ? _trialResult : WithRate("suggestHelp", (int)_content.Graphics.TrialFps), _view.Width - x - 12)) { _font.Draw(line, x, y, Ui.Soft); y += 10; }
+        foreach (string line in GameFont.Wrap(_trialResult != "" ? _trialResult : WithRate("suggestHelp", (int)_content.Quality[0].TrialFps), _view.Width - x - 12)) { _font.Draw(line, x, y, Ui.Soft); y += 10; }
         if (_platform.HasText && !InCoop && _ui.Button(64, _view.Height - 28, _view.Width - 76, 24, _content.Text("slowStart")))
         {
             Play("tap");
-            _speedTest.Start(_view, $"{_platform.About} | qualidade {_quality.Id} {ChosenScale}% limite {_profile.FrameLimit} {(GraphicsInRun ? $"mapa {_map + 1}" : "menu")}");
+            _speedTest.Start(_view, SpeedHeader());
         }
         if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return;
         Play("back");
