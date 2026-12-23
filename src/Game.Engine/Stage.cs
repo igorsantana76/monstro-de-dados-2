@@ -35,7 +35,7 @@ public sealed unsafe class Stage : IDisposable
     private readonly int[] _attributes;
     private readonly Dictionary<(uint, string), int> _uniforms = [];
     private readonly Vector4[] _lightAt = new Vector4[MaxLights], _light = new Vector4[MaxLights], _view = new Vector4[4], _shadow = new Vector4[4];
-    private readonly MeshBatch _cube, _ball, _disc, _slash;
+    private readonly MeshBatch _cube, _ball, _disc, _wedge, _slash;
     private int _lights;
     private RenderTexture2D _scene, _shadowMap, _finished, _glowA, _glowB;
     private Matrix4x4 _camera;
@@ -67,6 +67,7 @@ public sealed unsafe class Stage : IDisposable
         _cube = library.Plain(0, 1);
         _ball = library.Plain(1, 5);
         _disc = library.Batch(Fan(0, 1, 40, MathF.Tau), false);
+        _wedge = library.Batch(Fan(0, 1, 1, WedgeAngle), false);
         _slash = library.Batch(Crescent(), false);
     }
 
@@ -311,6 +312,33 @@ public sealed unsafe class Stage : IDisposable
         Matrix4x4 m = Matrix4x4.CreateScale(radius, 1, radius);
         m.Translation = at;
         _disc.Add(m, Bits(color), new Look(color, 0, 0.8f, opacity, Plain).Bits);
+    }
+
+    private const float WedgeAngle = MathF.PI / 18;
+
+    /// <summary>A slice of a disc, <paramref name="half"/> radians to each side of where it points.</summary>
+    public void Cone(Vector3 at, float yaw, float radius, float half, Color color, float opacity)
+    {
+        int slices = Math.Max(1, (int)MathF.Ceiling(half * 2 / WedgeAngle));
+        float each = half * 2 / slices, wide = MathF.Tan(each / 2) / MathF.Tan(WedgeAngle / 2);
+        uint look = new Look(color, 0, 0.8f, opacity, Plain).Bits;
+        for (int i = 0; i < slices; i++)
+        {
+            Matrix4x4 m = Matrix4x4.CreateScale(radius * wide, 1, radius) * Matrix4x4.CreateRotationY(yaw - half + each * (i + 0.5f));
+            m.Translation = at;
+            _wedge.Add(m, Bits(color), look);
+        }
+    }
+
+    /// <summary>A band between two circles.</summary>
+    public void Band(Vector3 at, float inner, float outer, Color color, float opacity)
+    {
+        const int pieces = 40;
+        for (int i = 0; i < pieces; i++)
+        {
+            float a = i * MathF.Tau / pieces;
+            Cube(at + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * ((inner + outer) / 2), new Vector3(outer * MathF.Tau / pieces, 0.3f, outer - inner), color, opacity, a);
+        }
     }
 
     /// <summary>A circle of dashes lying on the floor.</summary>

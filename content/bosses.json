@@ -3,10 +3,13 @@
 [
   {
     "id": "root", // identificador usado pelo código; não mude
-    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral ou cross
-      "ring", // 1º ataque do ciclo
-      "charge", // 2º ataque do ciclo
-      "strikes" // 3º ataque do ciclo
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo ou petals
+      "cone", // 1º ataque do ciclo
+      "ring", // 2º ataque do ciclo
+      "slam", // 3º ataque do ciclo
+      "charge", // 4º ataque do ciclo
+      "strikes" // 5º ataque do ciclo
     ],
     "tempo": 1, // velocidade dos ataques (maior = ataca mais rápido)
     "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
@@ -15,11 +18,14 @@
   },
   {
     "id": "thorn", // identificador usado pelo código; não mude
-    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral ou cross
-      "spiral", // 1º ataque do ciclo
-      "charge", // 2º ataque do ciclo
-      "strikes", // 3º ataque do ciclo
-      "summon" // 4º ataque do ciclo
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo ou petals
+      "petals", // 1º ataque do ciclo
+      "spiral", // 2º ataque do ciclo
+      "cone", // 3º ataque do ciclo
+      "charge", // 4º ataque do ciclo
+      "summon", // 5º ataque do ciclo
+      "strikes" // 6º ataque do ciclo
     ],
     "tempo": 1.1, // velocidade dos ataques (maior = ataca mais rápido)
     "summon": "splitter", // inimigo que o chefe chama (id em enemies.json)
@@ -28,10 +34,14 @@
   },
   {
     "id": "pharaoh", // identificador usado pelo código; não mude
-    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral ou cross
-      "strikes", // 1º ataque do ciclo
-      "ring", // 2º ataque do ciclo
-      "summon" // 3º ataque do ciclo
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo ou petals
+      "halo", // 1º ataque do ciclo
+      "strikes", // 2º ataque do ciclo
+      "cone", // 3º ataque do ciclo
+      "ring", // 4º ataque do ciclo
+      "summon", // 5º ataque do ciclo
+      "slam" // 6º ataque do ciclo
     ],
     "tempo": 1, // velocidade dos ataques (maior = ataca mais rápido)
     "summon": "shooter", // inimigo que o chefe chama (id em enemies.json)
@@ -40,11 +50,14 @@
   },
   {
     "id": "worm", // identificador usado pelo código; não mude
-    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral ou cross
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo ou petals
       "charge", // 1º ataque do ciclo
-      "charge", // 2º ataque do ciclo
-      "spiral", // 3º ataque do ciclo
-      "strikes" // 4º ataque do ciclo
+      "slam", // 2º ataque do ciclo
+      "cone", // 3º ataque do ciclo
+      "charge", // 4º ataque do ciclo
+      "spiral", // 5º ataque do ciclo
+      "halo" // 6º ataque do ciclo
     ],
     "tempo": 1.15, // velocidade dos ataques (maior = ataca mais rápido)
     "summon": "charger", // inimigo que o chefe chama (id em enemies.json)
@@ -53,10 +66,13 @@
   },
   {
     "id": "zero", // identificador usado pelo código; não mude
-    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral ou cross
-      "cross", // 1º ataque do ciclo
-      "strikes", // 2º ataque do ciclo
-      "ring" // 3º ataque do ciclo
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo ou petals
+      "slam", // 1º ataque do ciclo
+      "cross", // 2º ataque do ciclo
+      "cone", // 3º ataque do ciclo
+      "strikes", // 4º ataque do ciclo
+      "petals" // 5º ataque do ciclo
     ],
     "tempo": 1, // velocidade dos ataques (maior = ataca mais rápido)
     "summon": "tank", // inimigo que o chefe chama (id em enemies.json)
@@ -65,11 +81,14 @@
   },
   {
     "id": "cooler", // identificador usado pelo código; não mude
-    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral ou cross
-      "spiral", // 1º ataque do ciclo
-      "cross", // 2º ataque do ciclo
-      "summon", // 3º ataque do ciclo
-      "charge" // 4º ataque do ciclo
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo ou petals
+      "cone", // 1º ataque do ciclo
+      "spiral", // 2º ataque do ciclo
+      "halo", // 3º ataque do ciclo
+      "summon", // 4º ataque do ciclo
+      "petals", // 5º ataque do ciclo
+      "charge" // 6º ataque do ciclo
     ],
     "tempo": 1.15, // velocidade dos ataques (maior = ataca mais rápido)
     "summon": "rage", // inimigo que o chefe chama (id em enemies.json)

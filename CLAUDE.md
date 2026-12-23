@@ -116,7 +116,7 @@ Co-op (up to 4 players, decisions 24-26):
 - New state that affects the run belongs in `Checksum`. New rule files must be listed in `Settings.ExportRules`, so guests get the host's values.
 - Test connection changes against the real services too: `tools/net-check/check.mjs`, run by the workflow "Check the co-op services".
 
-**System order:** Input or Autopilot -> Movement -> Spatial grid -> Enemy steering -> Weapons -> Projectiles -> Collision -> Damage -> Death and drops -> Pickup -> XP and level-up -> Spawner -> Animation -> Cleanup.
+**System order:** Input or Autopilot -> Movement -> Spatial grid -> Enemy steering -> Weapons -> Projectiles -> Marked areas -> Collision -> Damage -> Death and drops -> Pickup -> XP and level-up -> Spawner -> Animation -> Cleanup.
 
 ## How to work
 

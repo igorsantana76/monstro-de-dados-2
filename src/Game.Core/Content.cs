@@ -28,7 +28,7 @@ public sealed record MapDef(string Id, string Name, string Text, int CableRuns, 
     float ObjectiveSeconds, string ObjectiveName, float EnemyHp, float EnemyDamage);
 public sealed record DifficultyDef(string Id, string Name, string Text, float EnemyHp, float EnemyDamage, float EnemySpeed, float SpawnRate,
     float BossHp, float Chips, float HealDrops, int CanRevive, int Objective, int Boss1, int Boss2);
-public sealed record BossDef(string Id, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo);
+public sealed record BossDef(string Id, float Hitbox, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo);
 /// <summary>What someone living on a map offers: an attribute, or heal, bits, module or level.</summary>
 public sealed record NpcOffer(string Title, string Text, string Gives, float Value, int Bits, float Hp);
 public sealed record NpcDef(string Id, string Map, string Model, string Name, string Hello, string Thanks, NpcOffer[] Offers);
@@ -96,7 +96,7 @@ public sealed class Content
 {
     public static readonly string[] Behaviors =
         ["arc", "chain", "orbit", "homing", "zone", "beam", "boomerang", "saw", "nova", "trail", "rain", "vortex", "mines", "virus", "drone", "compress", "cleave"];
-    public static readonly string[] BossAttacks = ["ring", "charge", "strikes", "summon", "spiral", "cross"];
+    public static readonly string[] BossAttacks = ["ring", "charge", "strikes", "summon", "spiral", "cross", "cone", "slam", "halo", "petals"];
     public static readonly string[] UltKinds = ["meteor", "storm", "blizzard", "singularity", "swarm", "guillotine"];
     public static readonly string[] Objectives = ["charge", "collect", "hunt"];
     public static readonly string[] Gifts = ["heal", "coins", "module", "level"];
@@ -147,6 +147,8 @@ public sealed class Content
         ? value : throw new InvalidDataException($"content/strings.json: missing field '{key}'");
 
     public string Text(string key, object argument) => Text(key).Replace("{0}", argument.ToString());
+
+    public BossDef? BossOf(EnemyDef enemy) => Array.Find(Bosses, b => b.Id == enemy.Id);
 
     public int EnemyIndex(string id) => Array.FindIndex(Enemies, e => e.Id == id);
 
@@ -303,6 +305,10 @@ public sealed class Content
         Check(Balance.SpawnMaxDistance >= Balance.SpawnMinDistance, "balance.json: spawn distances");
         Check(Combat.CritMultipliers.Length >= 1, "combat.json: critMultipliers");
         Check(Combat.BossRingShots >= 0 && Combat.ZoneTick > 0, "combat.json: bossRingShots/zoneTick");
+        Check(Combat.BossRest >= 0 && Combat.BossChargeWarning > 0 && Combat.BossConeWarning > 0 && Combat.BossSlamWarning > 0 && Combat.BossHaloWarning > 0 && Combat.BossPetalWarning > 0
+            && Combat.BossConeReach > 0 && Combat.BossConeAngle is > 0 and < 360 && Combat.BossEnragedCones >= 1 && Combat.BossSlamReach > 0
+            && Combat.BossHaloInner >= 0 && Combat.BossHaloReach > Combat.BossHaloInner && Combat.BossPetalReach > 0 && Combat.BossPetals is >= 1 and <= 12
+            && Combat.BossPetalAngle > 0 && Combat.BossPetalAngle * Combat.BossPetals < 360 && Combat.BossPetalVolleys >= 1, "combat.json: marked attacks of the bosses");
         Check(Cards.RarityScale.Length == 5 && Cards.RarityChances.Length == 4, "cards.json: rarityScale needs 5 and rarityChances 4 entries");
         Check(Cards.ModuleChances.Length == 3, "cards.json: moduleChances needs 3 entries");
         Check(Cards.NewPowerRarity is >= 0 and <= 4 && Cards.EvolutionRarity is >= 0 and <= 4, "cards.json: newPowerRarity and evolutionRarity from 0 to 4");
@@ -352,8 +358,8 @@ public sealed class Content
             Check(Maps.Any(m => m.Id == e.Map) && EventLooks.Contains(e.Look) && e.Seconds > 0 && e.Every >= 0.1f && e.Delay > 0 && e.Strikes is >= 0 and <= 12
                 && e.Gifts is >= 0 and <= 20 && e.EnemySpeed >= 0 && e.PlayerSpeed > 0 && e.Radius > 0, $"events.json {e.Id}: map/look/values");
         foreach (BossDef b in Bosses)
-            Check(b.Attacks.Length > 0 && b.Attacks.All(BossAttacks.Contains) && b.Tempo > 0 && b.EnrageTempo > 0 && EnemyIndex(b.Summon) >= 0,
-                $"bosses.json {b.Id}: attacks/tempo/summon");
+            Check(b.Attacks.Length > 0 && b.Attacks.All(BossAttacks.Contains) && b.Hitbox is >= 1 and <= 40 && b.Tempo > 0 && b.EnrageTempo > 0 && EnemyIndex(b.Summon) >= 0,
+                $"bosses.json {b.Id}: hitbox/attacks/tempo/summon");
         foreach (DifficultyDef d in Difficulties)
             Check(d.Boss1 + d.Boss2 > 0, $"difficulties.json {d.Id}: at least one boss");
         foreach (MissionDef m in Missions) Check(MissionTypes.Contains(m.Type), $"missions.json {m.Id}: type");

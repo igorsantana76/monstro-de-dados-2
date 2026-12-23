@@ -43,6 +43,9 @@ public struct Enemy
     public int PoisonOwner;
     public bool Revived, Guardian;
     public Vector2 Charge;
+    /// <summary>Boss: seconds left of the warning of a marked attack, and how many blows of it have fallen.</summary>
+    public float Wind;
+    public int Volley;
     public int State;
     public bool Elite, Miniboss, FacingLeft, Arena;
     /// <summary>For the renderer: which way the body faces (radians, 0 = down the screen), now and one step ago.</summary>

@@ -199,6 +199,14 @@ public sealed class Autopilot
             foreach (Zone strike in sim.Strikes)
                 if (Vector2.Distance(probe, strike.Position) < strike.Radius + 6 && strike.Gifts == 0) danger += 3;
 
+            // Marked ground is left by the shortest way, and not entered.
+            foreach (Area area in sim.Areas)
+            {
+                if (area.Struck) continue;
+                if (area.Covers(me)) { for (int far = 8; far <= 56 && area.Covers(me + dir * far); far += 8) danger += 0.6f; }
+                else if (area.Covers(probe) || area.Covers(me + dir * 9)) danger += 4;
+            }
+
             float wall = dir != Vector2.Zero && sim.Map.Blocked(me + dir * 9, 5) ? 6 : 0;
             if (dir != Vector2.Zero && sim.Map.Blocked(me + dir * 30, 5)) wall += 1;
             (int x, int y) = Map.TileOf(probe);
