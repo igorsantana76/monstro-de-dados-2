@@ -365,3 +365,9 @@ of the screen and only offered a level.
 - The choices are 30, 60, 120, 144, auto and unlimited; the old ceiling of 240 is gone. A page can draw more frames than the screen refreshes, and the counter counts them, but the screen only
   shows the newest at each refresh. They cost heat and battery, so whoever never saved a choice now starts at auto. Older saves keep theirs.
 - To see Android's limit on a computer: Chrome with `--enable-features=ThrottleMainFrameTo60Hz` on a 120 Hz screen.
+
+**64. The page waits for the graphics chip before it starts (2026-12-23).** The game sometimes did not open on Igor's phone: "cannot load assets/sprites/icons.png", until the page was loaded again a few times.
+- The picture was fine. Chrome gave the page no WebGL context (`getContext` returned null), which it does for a while after its graphics process fails; raylib goes on without one, and icons.png is the first picture
+  the game asks for. Refusing the context in a test browser gives the same message, word for word. What made Chrome refuse it on that phone is not known.
+- `graphicsReady` in `main.js` tries every half second, says so on the page after one second, and loads the page again after 8 seconds, at most 3 times. After that it keeps trying and shows Chrome's own reason.
+- To see it: in a test browser, make `HTMLCanvasElement.prototype.getContext` and the one of `OffscreenCanvas` return null for a while.
