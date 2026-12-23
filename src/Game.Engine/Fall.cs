@@ -16,6 +16,8 @@ public sealed partial class GameApp
 
     /// <summary>For automated checks: from 0 to 1, how far the last scene has gone; null when it is not on.</summary>
     public float? Falling => _falling ? _fallAge / _content.Graphics.FallSeconds : null;
+    /// <summary>For automated checks: how many of the group are down.</summary>
+    public int Fallen => _sim?.Players.Count(p => p.Downed) ?? 0;
     /// <summary>For automated checks: the hero dies in the next step, and the scene opens this many seconds in.</summary>
     public void Kill(float at = 0)
     {

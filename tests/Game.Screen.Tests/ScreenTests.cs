@@ -441,6 +441,48 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(Scene.Result, p.Seen.Scene);
     });
 
+    /// <summary>In a group, one who falls waits for help as before; the scene is for the end of the run, on every phone, and then the group goes back to the room.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    public void AGroupSeesTheDefeatTogether(int width, int height)
+    {
+        string weak = string.Join('\n', Game.Core.Content.Load("content").Monsters.Select(m => $"monsters.json\t{m.Id}.maxHp\t1"));
+        window.PlayTogether(width, height, weak, (host, guest) =>
+        {
+            void Both(int frames) { for (int i = 0; i < frames; i++) { host.Frames(); guest.Frames(); } }
+            host.App.Open("Online"); guest.App.Open("Online");
+            Both(2);
+            host.Tap("Criar sala");
+            guest.Platform.Typed = "ABCDE";
+            guest.Tap("Entrar");
+            Both(30);
+            guest.Tap("Pronto");
+            Both(10);
+            host.Tap("Jogar");
+            Both(20);
+            Assert.Equal((Scene.Play, Scene.Play), (host.Seen.Scene, guest.Seen.Scene));
+            bool alone = false;
+            for (int i = 0; i < 6000 && host.App.Falling is null; i++)
+            {
+                Both(1);
+                alone |= host.App.Fallen == 1 && host.App.Falling is null && guest.App.Falling is null;
+                foreach (Player p in (Player[])[host, guest])
+                    if (p.App.CardsShown && p.Seen.Touch.Count > 0 && i % 60 == 0) p.Tap(new Vector2(p.Seen.Touch[^1].Area.X + 5, p.Seen.Touch[^1].Area.Y + 5));
+            }
+            Assert.NotNull(host.App.Falling);
+            Assert.True(alone, "nobody was seen down with a friend standing");
+            Both(20);
+            Assert.NotNull(guest.App.Falling);
+            Assert.Empty(guest.Seen.Touch);
+            Both(330);
+            Assert.Equal((Scene.Result, Scene.Result), (host.Seen.Scene, guest.Seen.Scene));
+            Fits(host);
+            Assert.Equal(host.App.Checksum, guest.App.Checksum);
+            host.Tap("Voltar");
+            Both(5);
+            Assert.Equal(Scene.Room, host.Seen.Scene);
+        }, Friend);
+    }
+
     private static (int Grey, int Coloured) Colours(Player p)
     {
         // The tests of the panel skip the scene, which is slow to draw without a graphics card.
