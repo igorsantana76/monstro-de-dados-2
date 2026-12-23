@@ -42,9 +42,24 @@ function watchEdge() {
 watchEdge();
 addEventListener('resize', watchEdge);
 
+/**
+ * How much of a CSS pixel's size reaches the screen. With "desktop site" on, a phone lays the page out 980 wide and shrinks it to fit,
+ * while devicePixelRatio stays as it was: drawing at that ratio would make over 6 times the pixels of the screen in portrait.
+ */
+function shrink() {
+    if (!matchMedia('(pointer: coarse)').matches) return 1; // a PC's window is never shrunk
+    const wide = root.clientWidth > root.clientHeight;
+    // Some phones do not turn the screen's own sides.
+    const across = wide ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    return across > 0 && root.clientWidth > 0 ? Math.min(1, across / root.clientWidth) : 1;
+}
+
+/** Physical pixels for each CSS pixel, for the size of the canvas and the place of a touch. */
+const pixelRatio = () => (window.devicePixelRatio || 1) * shrink();
+
 /** Canvas size in physical pixels, so one virtual pixel is a whole number of screen pixels. */
 function physicalSize() {
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = pixelRatio();
     const size = [Math.max(1, Math.round(canvas.clientWidth * ratio)), Math.max(1, Math.round(canvas.clientHeight * ratio))];
     // The browser's own count settles the last pixel: with a ratio such as 2.625 the product can be one off.
     return exact && exact.every((side, i) => Math.abs(side - size[i]) <= 1) ? exact : size;
@@ -71,6 +86,7 @@ function openBox(title, text, ok) {
     boxTitle.textContent = title;
     boxText.value = text;
     boxOk.textContent = ok;
+    root.style.setProperty('--grow', 1 / shrink()); // as large to read on a page that was shrunk
     box.hidden = false;
 }
 globalThis.gameText = {
@@ -184,7 +200,7 @@ globalThis.gameScreen = {
     },
     state: () => {
         const at = canvas.getBoundingClientRect();
-        return `canvas ${canvas.width}x${canvas.height}, css ${at.width.toFixed(2)}x${at.height.toFixed(2)} em ${at.left.toFixed(2)},${at.top.toFixed(2)}, dpr ${devicePixelRatio}`
+        return `canvas ${canvas.width}x${canvas.height}, css ${at.width.toFixed(2)}x${at.height.toFixed(2)} em ${at.left.toFixed(2)},${at.top.toFixed(2)}, dpr ${devicePixelRatio}, reducao ${shrink().toFixed(3)}`
             + `, monitor ${screen.width}x${screen.height} ${screen.orientation?.type ?? ''}, ${isFull() ? 'tela cheia' : 'janela'}, manter ligada: ${lock && !lock.released ? 'trava' : video ? 'video' : 'nao'}`;
     },
 };
@@ -247,7 +263,7 @@ async function start() {
     const fingers = new Set();
     const send = (phase, event) => {
         const bounds = canvas.getBoundingClientRect();
-        const ratio = window.devicePixelRatio || 1;
+        const ratio = pixelRatio();
         host.Pointer(phase, (event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio, event.timeStamp, event.pointerId);
     };
     canvas.addEventListener('pointerdown', event => {
@@ -258,7 +274,7 @@ async function start() {
         send(0, event);
         // Last, because holding the mouse ends the capture. Until it is held, the same click drags the camera.
         if (event.pointerType === 'mouse' && canvas.requestPointerLock) {
-            const bounds = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+            const bounds = canvas.getBoundingClientRect(), ratio = pixelRatio();
             if (host.TakesMouse((event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio)) takeMouse();
         }
     });

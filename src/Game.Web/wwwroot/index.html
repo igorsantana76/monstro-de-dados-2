@@ -21,10 +21,10 @@
   #loading { position: fixed; left: 50%; top: 50%; width: 128px; height: 8px; margin: -8px 0 0 -68px; padding: 4px; border: 4px solid #3c7f8c; }
   #loading div { width: 0; height: 100%; background: #a8ece0; }
   #error { position: fixed; inset: 0; margin: 0; padding: 24px; color: #ffb4a0; background: #0c0e22; white-space: pre-wrap; font: 14px monospace; overflow: auto; user-select: text; -webkit-user-select: text; }
-  #box { position: fixed; left: 12px; right: 12px; top: 12%; padding: 16px; background: #161a36; border: 3px solid #ffd850; color: #a8ece0; font: 16px monospace; }
+  #box { position: fixed; left: 12px; right: 12px; top: 12%; padding: 1em; background: #161a36; border: 0.2em solid #ffd850; color: #a8ece0; font: calc(16px * var(--grow, 1)) monospace; }
   #box[hidden] { display: none; }
-  #box textarea { box-sizing: border-box; width: 100%; max-height: calc(88dvh - 150px); margin: 12px 0; padding: 8px; font: 18px monospace; user-select: text; -webkit-user-select: text; touch-action: auto; }
-  #box button { font: 16px monospace; padding: 12px 20px; margin-right: 8px; }
+  #box textarea { box-sizing: border-box; width: 100%; max-height: calc(88dvh - 8.4em); margin: 0.7em 0; padding: 0.4em; font: 1.125em monospace; user-select: text; -webkit-user-select: text; touch-action: auto; }
+  #box button { font: 1em monospace; padding: 0.75em 1.25em; margin-right: 0.5em; }
 </style>
 </head>
 <body>

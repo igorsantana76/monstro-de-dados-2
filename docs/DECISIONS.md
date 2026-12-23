@@ -208,3 +208,7 @@ Runs won by the autopilot (75 per level): Normal 59% -> 39%, Desafio 36% -> 24%,
 - Igor's phone draws a third of the frames in portrait. It could not be reproduced here: draw calls, overdraw, canvas size and time per frame are alike both ways up.
   Opções > Gráficos > "Testar lentidão" measures the same picture with one part changed at a time, both ways up, and ends in a text the person can copy
   (`SpeedTest.cs`). Nothing is sent by itself. It is hidden in co-op, where a busy phone would hold the others back.
+
+**45. A page that the phone shrinks (2026-12-23).** Igor's speed test showed the cause of the slow portrait: with Chrome's "desktop site" on, the page is laid out 980 wide
+and shrunk to fit, but `devicePixelRatio` does not say so. The canvas had 3675x7028 pixels on a screen of about 1440 across: 26 million in portrait, 5 million in landscape.
+`shrink()` in `main.js` finds how much the page was shrunk, so the canvas has the pixels of the screen and no more, and the text box grows back to a readable size.
