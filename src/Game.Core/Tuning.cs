@@ -421,7 +421,8 @@ public sealed record Graphics(
     float RevealMin,
     float RevealMax,
     float RevealHold,
-    float RevealSkip,
+    float RevealTap,
+    float RevealSpeed,
     float RevealRays,
     float RevealDim);
 

@@ -74,15 +74,15 @@ public class SimulationTests
         Assert.Equal(protocol.Value + 0.08f, sim.Player.Bonus["damage"], 3);
     }
 
-    /// <summary>Asked for by Igor: 5 to 10 seconds, more the rarer the tower, and none works while someone only passes by.</summary>
+    /// <summary>Asked for by Igor: 3 to 5 seconds, more the rarer the tower, and none works while someone only passes by.</summary>
     [Fact]
     public void RarerTowersTakeLonger()
     {
         WorldConfig world = Content.Load(FindContent()).World;
         StructureKind[] kinds = [StructureKind.Upload, StructureKind.Mining, StructureKind.Sync, StructureKind.Download, StructureKind.Quarantine, StructureKind.Pirate];
         float[] times = [.. kinds.Select(k => StructureSystem.ChargeSeconds(world, k))];
-        Assert.Equal(5, times[0]);
-        Assert.Equal(10, times[^1]);
+        Assert.Equal(3, times[0]);
+        Assert.Equal(5, times[^1]);
         Assert.Equal(times.Order(), times);
         Assert.All(kinds, k => Assert.Equal(world.UploadReach, StructureSystem.ReachOf(world, k)));
         Assert.True(StructureSystem.ChargeSeconds(world, StructureKind.Zip) < 1);

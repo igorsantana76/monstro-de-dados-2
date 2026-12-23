@@ -186,7 +186,7 @@ public sealed class OneHandTests(GameWindow window)
         Assert.True(SlideAndLift(p, new Vector2(20, 0)).X > 5);
     });
 
-    /// <summary>The taps that end the draw before the cards do not roll or move the hero.</summary>
+    /// <summary>The taps that hurry the draw before the cards do not roll or move the hero.</summary>
     [Theory, InlineData(1080, 2340, 1), InlineData(2340, 1080, 2)]
     public void ATapOnTheDrawDoesNotMoveTheHero(int width, int height, int camera) => Phone(width, height, p =>
     {
@@ -195,6 +195,7 @@ public sealed class OneHandTests(GameWindow window)
         p.Frames(30);
         Assert.True(p.App.Revealing);
         p.Tap(Glass(p));
+        p.Frames(20);
         Assert.False(p.App.Revealing);
         p.Tap(Glass(p)); // too soon for the cards
         p.Frames(30);

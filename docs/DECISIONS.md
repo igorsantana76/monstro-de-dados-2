@@ -246,6 +246,9 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - Every tower charges in 5 to 10 seconds, more the fewer there are on a map: upload 5, mining 6, sync 7, download 8, quarantine 9, pirate 10 (`world.json`). Towers had no
   rarity of their own, so how many there are is taken as it. All of them now show the area of the upload tower, because nobody can stand still for that long beside one.
   Runs won by the autopilot (75 per level): 56%, 24% and 20%, against 45%, 20% and 17%.
+  Changed the same day: Igor found them too hard to start, so they take 3 to 5 seconds, in the same order: 3, 3.4, 3.8, 4.2, 4.6 and 5.
+  Every hero also walks 10% slower, asked for by Igor (`playerSpeed` 62 -> 55.8; the roll did not change). Won by the autopilot (144 per level): 54%, 24% and 21%, against 52%, 29%
+  and 21% before both changes, which is within chance.
 
 **51. Cel shading (2026-12-23).** Asked for by Igor from a plan with previews; it replaces the pixel-art look of the 3D scene. The panel and the icons stay in pixel art.
 - One lit tone and one shaded tone with a hard edge; the shade leans to a colour of each map. Shadows of the map are blended from four texels and cut again.
@@ -273,6 +276,8 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - One screen per monster, chosen by Igor among six: fire, water, earth, air, the four at once, and a portal. They are flat colours painted by the last shader, in the place of the floor of the map; the
   horizon of the newest map shows through. All of it is in `content/starts.json`; `docs/START_SCREEN.md` says what to do when monsters or maps change.
 - The game is called "Project Survivor: Data Leak" for now (Igor, same day). Only what players see changed: the address, the repository, the keys of the saves and the ids in files stay, so nothing is lost.
+- Later the same day, Igor: it always showed the same monster, the last one played. Now they take turns, another each time the screen opens (`NextStar` in the save), locked ones too.
+  What is chosen for the run is still the monster last played.
 
 **54. Ajustes out of the players' way, with a search and sets (2026-12-23).** All asked for by Igor.
 - Opções > Outros holds Debug and "Ajustes de jogabilidade para desenvolvedores"; the button in the main menu is gone. In a run, Ajustes is still behind Teste, which only Debug shows.
@@ -325,7 +330,7 @@ on a new level, on a chest and on a tower.
   edge of the screen. A boss leaves a bigger one: more modules, the first never common, and Bits. Everything inside is taken together (`Decision.Chest`), and in co-op each player gets a chest of their own.
 - The question at the end of a run waits for the boss's chest, for at most `bossChestWait` seconds, so that nobody is asked to leave before opening it.
 - The draw (`Reveal.cs`) is only for the eyes: the cards were already dealt, so no run changes. Reels stop on the very icons of the cards; a chest trembles and opens. The colour climbs from Comum to the
-  best rarity and stays there. 1 s for Comum to 2 s for Lendária, half for Recarregar; a touch ends it. Shops and yes-or-no questions have no draw, because nothing is drawn there.
+  best rarity and stays there. 1 s for Comum to 2 s for Lendária, half for Recarregar; a touch does not skip it, what is left runs `revealSpeed` times faster (Igor's choice). Shops and yes-or-no questions have no draw, because nothing is drawn there.
 - Modules have four rarities and cards five, so Rara was shown as Incomum and Lendária as Épica. `Offers.RarityOf` puts that right.
 - Numbers: `drops.json` (chest*), `graphics.json` (reveal*), `cards.json` (newPowerRarity, evolutionRarity). The Teste panel has a button that drops a chest; on desktop, `--deal boss --deal-at 1.2`.
 

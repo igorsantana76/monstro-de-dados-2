@@ -1,7 +1,7 @@
 // EQUILÍBRIO GERAL: jogador, nível, partida e ritmo das ondas.
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
-  "playerSpeed": 62, // velocidade base do monstro, em pixels virtuais por segundo
+  "playerSpeed": 55.8, // velocidade base do monstro, em pixels virtuais por segundo
   "playerRadius": 6, // raio do corpo do monstro para colisões, em pixels
   "baseRegen": 0.6, // vida recuperada por segundo sem nenhum bônus
   "baseCrit": 0.01, // chance de crítico inicial (0.01 = 1%)
