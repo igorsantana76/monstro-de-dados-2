@@ -451,15 +451,16 @@ public sealed partial class GameApp
     }
 
     /// <summary>A wide view of a world, from the foreground to the horizon.</summary>
-    private void DrawVista(int map)
+    /// <param name="low">Seen from the ground, so that who stands in front rises over the horizon.</param>
+    private void DrawVista(int map, bool low = false)
     {
         _theme = _content.Themes.First(t => t.Id == _content.Maps[map].Id);
         float time = (float)_now, sway = MathF.Sin(time * 0.16f) * 3;
         (_afloat, _gale, _stage.Time) = (0, _theme.Wind, time);
         bool wide = _view.Wide;
         const float k = MathF.PI / 180, distance = 500;
-        float fov = wide ? 40 : 48, pitch = wide ? 7.9f : 13.2f, aspect = (float)_view.Width / _view.Height, tan = MathF.Tan(fov * k / 2);
-        var focus = new Vector3(0, VistaEye - distance * MathF.Sin(pitch * k), VistaFar - distance * MathF.Cos(pitch * k));
+        float fov = wide ? 40 : 48, pitch = low ? wide ? -7 : -3 : wide ? 7.9f : 13.2f, eye = low ? 16 : VistaEye, aspect = (float)_view.Width / _view.Height, tan = MathF.Tan(fov * k / 2);
+        var focus = new Vector3(0, eye - distance * MathF.Sin(pitch * k), VistaFar - distance * MathF.Cos(pitch * k));
         _stage.Camera(focus, 2 * distance * tan * aspect, pitch, sway, fov);
         _stage.FogSpan = new(430, 1150);
         WorldModels world = _worlds[map];
@@ -486,7 +487,7 @@ public sealed partial class GameApp
                 float z = 250 - Chance(i, 1, 32) * 520, half = (VistaFar - z) * tan * aspect + 10;
                 var at = new Vector2((Chance(i, 2, 32) * 2 - 1) * half, z);
                 if (!fields && !temple && z < -120 || OnPath(at, 0.05f)) continue;
-                if (z is > -130 and < 60 && MathF.Abs(at.X) < stand) continue; // the monsters stand here
+                if (z is > -130 and < 60 && MathF.Abs(at.X) < stand || low && z > 200) continue; // the monsters stand here
                 Tuft(world.Tufts[i % 4 == 0 ? 1 : 0], at, i, 1 + Chance(i, 3, 32) * 0.7f, new(9999, 9999), time);
             }
 

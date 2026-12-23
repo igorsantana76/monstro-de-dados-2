@@ -42,5 +42,9 @@
   "chaseFollowDelay": 1.2, // terceira pessoa: segundos sem girar a câmera na mão até ela voltar a girar sozinha
   "chaseFogStart": 120, // terceira pessoa: distância do monstro onde a neblina começa
   "chaseFogEnd": 215, // terceira pessoa: distância onde a neblina cobre tudo; inimigos surgem a partir de 175
-  "chaseWarn": 75 // terceira pessoa: distância em que um inimigo fora da vista ganha um aviso na borda da tela (0 = nenhum)
+  "chaseWarn": 75, // terceira pessoa: distância em que um inimigo fora da vista ganha um aviso na borda da tela (0 = nenhum)
+  "startBlur": 1.5, // tela inicial: desfoque do que está atrás do personagem (0 = nítido)
+  "startDim": 0.3, // tela inicial: quanto o cenário escurece para o personagem saltar (0 = nada, 1 = preto)
+  "startRays": 0.42, // tela inicial: força dos raios de luz atrás do personagem (0 = sem raios)
+  "startSize": 1 // tela inicial: tamanho do personagem (1 = da base do nome até a borda de baixo)
 }

@@ -330,24 +330,113 @@ void main()
     gl_FragColor = vec4(clamp(color * (1.0 - uRange.z * dot(off, off) * 2.0), 0.0, 1.0), 1.0);
 }";
 
-    /// <summary>Softens the stairs of slanted lines while the picture goes to the screen (after FXAA).</summary>
-    public const string SmoothFragment = @"
+    private const string Smooth = @"
 varying vec2 fragTexCoord;
 uniform sampler2D texture0;
 uniform vec2 uTexel;
 float bright(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 vec3 at(vec2 o) { return texture2D(texture0, fragTexCoord + o * uTexel).rgb; }
-void main()
+vec3 smoothed()
 {
     vec3 here = at(vec2(0.0));
     float m = bright(here), a = bright(at(vec2(-0.5, -0.5))), b = bright(at(vec2(0.5, -0.5))), c = bright(at(vec2(-0.5, 0.5))), d = bright(at(vec2(0.5, 0.5)));
     float low = min(m, min(min(a, b), min(c, d))), high = max(m, max(max(a, b), max(c, d)));
-    if (high - low < max(0.04, high * 0.1)) { gl_FragColor = vec4(here, 1.0); return; }
+    if (high - low < max(0.04, high * 0.1)) return here;
     // Along the line, not across it.
     vec2 way = vec2((c + d) - (a + b), (a + c) - (b + d));
     way = clamp(way / (min(abs(way.x), abs(way.y)) + max((a + b + c + d) * 0.03, 0.008)), -8.0, 8.0);
     vec3 near = 0.5 * (at(way * -0.1667) + at(way * 0.1667)), wide = near * 0.5 + 0.25 * (at(way * -0.5) + at(way * 0.5));
     float w = bright(wide);
-    gl_FragColor = vec4(w < low || w > high ? near : wide, 1.0);
+    return w < low || w > high ? near : wide;
+}
+";
+
+    /// <summary>Softens the stairs of slanted lines while the picture goes to the screen (after FXAA).</summary>
+    public const string SmoothFragment = Smooth + @"
+void main() { gl_FragColor = vec4(smoothed(), 1.0); }";
+
+    // How far something is, from the depth that was stored.
+    private const string Depths = @"
+uniform sampler2D uDepth;
+uniform vec3 uRange; // near, far, and where the background begins
+float behind(vec2 at) { return step(uRange.z, 2.0 * uRange.x * uRange.y / (uRange.y + uRange.x - (texture2D(uDepth, at).r * 2.0 - 1.0) * (uRange.y - uRange.x))); }
+";
+
+    /// <summary>Smears only what lies behind the one in focus, whose colours must not leak out. Alpha counts how much of it there was.</summary>
+    public const string BehindFragment = @"
+varying vec2 fragTexCoord;
+uniform sampler2D texture0;
+uniform vec2 uStep;
+uniform float uFirst;" + Depths + @"
+vec4 pick(float i)
+{
+    vec2 at = fragTexCoord + uStep * i;
+    vec4 c = texture2D(texture0, at);
+    return uFirst > 0.5 ? vec4(c.rgb, 1.0) * behind(at) : c;
+}
+void main()
+{
+    gl_FragColor = pick(0.0) * 0.2 + (pick(1.0) + pick(-1.0)) * 0.17 + (pick(2.0) + pick(-2.0)) * 0.12 + (pick(3.0) + pick(-3.0)) * 0.07 + (pick(4.0) + pick(-4.0)) * 0.04;
+}";
+
+    /// <summary>One body in focus: the rest is out of focus and darker, with rays of light opening behind the body.</summary>
+    public const string SpotlightFragment = Smooth + Depths + @"
+uniform sampler2D uSoft;
+uniform vec4 uSpot;   // where the light opens, how wide the picture is, seconds
+uniform vec4 uTuning; // darkness behind, rays, softening of the edges, and how far the darkness of the bottom climbs
+uniform vec3 uRays;
+void main()
+{
+    vec2 uv = fragTexCoord, h = uTexel * 0.5;
+    float back = (behind(uv + h) + behind(uv - h) + behind(uv + vec2(h.x, -h.y)) + behind(uv + vec2(-h.x, h.y))) * 0.25;
+    vec3 color = uTuning.z > 0.5 ? smoothed() : at(vec2(0.0));
+    vec2 q = (uv - uSpot.xy) * vec2(uSpot.z, 1.0);
+    float r = length(q);
+    if (back > 0.0)
+    {
+        vec4 soft = texture2D(uSoft, uv);
+        vec3 far = soft.a > 0.01 ? soft.rgb / soft.a : color;
+        // The light: flat steps around the body, and wedges that turn slowly, some one way and some the other.
+        float a = atan(q.y, q.x) / 6.28318, wedge = 0.0, soften = 0.004 / max(r, 0.05);
+        for (int i = 0; i < 2; i++)
+        {
+            float n = i == 0 ? 11.0 : 7.0, t = fract(a * n + uSpot.w * (i == 0 ? 0.05 : -0.035));
+            wedge += smoothstep(0.0, soften * n, t) * smoothstep(0.0, soften * n, 0.42 - t) * (i == 0 ? 0.6 : 0.4);
+        }
+        float halo = (1.0 - smoothstep(0.0, 0.006, r - 0.34)) * 0.35 + (1.0 - smoothstep(0.0, 0.006, r - 0.5)) * 0.25;
+        far = mix(far, far * far, 0.35) * (1.0 - uTuning.x * smoothstep(0.1, 0.9, r));
+        far = mix(far, uRays, uTuning.y * clamp(halo + wedge * smoothstep(0.1, 0.5, r) * (1.0 - smoothstep(0.7, 1.5, r)), 0.0, 1.0));
+        color = mix(color, far, back);
+    }
+    color *= 1.0 - 0.75 * (1.0 - smoothstep(0.0, max(uTuning.w, 0.001), uv.y));
+    gl_FragColor = vec4(color, 1.0);
+}";
+
+    /// <summary>The name of the game: lights the shape that tools/SpriteGen cut, as metal in two flat tones with a gleam that passes.</summary>
+    public const string LogoFragment = @"
+varying vec2 fragTexCoord;
+varying vec4 fragColor;
+uniform sampler2D texture0;
+uniform vec3 uTop;
+uniform vec3 uBottom;
+uniform vec3 uSide;
+uniform vec2 uShine; // place of the gleam, and a flash over all of it
+void main()
+{
+    vec2 uv = fragTexCoord;
+    vec4 m = texture2D(texture0, uv);
+    float face = smoothstep(0.35, 0.65, m.b);
+    // Each line has its own horizon mirrored in it; the number spans both.
+    float high = uv.x > 0.745 + (0.5 - uv.y) * 0.05 ? (uv.y - 0.14) / 0.74 : uv.y < 0.53 ? (uv.y - 0.17) / 0.34 : (uv.y - 0.55) / 0.34;
+    float edge = 0.5 + 0.05 * sin(uv.x * 34.0) + 0.03 * sin(uv.x * 81.0);
+    vec3 metal = mix(uTop, uBottom, smoothstep(0.0, 1.1, high));
+    metal = mix(metal * 1.04, mix(uBottom, uSide, 0.22), smoothstep(edge - 0.012, edge + 0.012, high) * (1.0 - 0.75 * smoothstep(edge, 1.05, high)));
+    vec2 lean = (m.rg - 0.5) * 2.0;
+    float slope = smoothstep(0.5, 0.9, length(lean)), light = dot(lean, vec2(-0.45, -0.89));
+    metal = mix(metal, light > 0.0 ? mix(metal, vec3(1.0), 0.25 + 0.65 * light) : mix(metal, uSide, 0.3 - 0.5 * light), slope);
+    float across = uv.x + uv.y * 0.3 - uShine.x;
+    metal += (1.0 - smoothstep(0.0, 0.03, abs(across))) * 0.75 + (1.0 - smoothstep(0.0, 0.008, abs(across - 0.055))) * 0.5 + uShine.y;
+    vec3 side = uSide * (0.25 + 0.95 * m.r) * step(0.02, m.r) + vec3(0.025, 0.015, 0.05);
+    gl_FragColor = vec4(mix(side, metal, face), m.a * fragColor.a);
 }";
 }

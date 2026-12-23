@@ -340,12 +340,16 @@ public sealed record Graphics(
     float ChaseFollowDelay,
     float ChaseFogStart,
     float ChaseFogEnd,
-    float ChaseWarn);
+    float ChaseWarn,
+    float StartBlur,
+    float StartDim,
+    float StartRays,
+    float StartSize);
 
 /// <summary>Light and colours of one map, as "#rrggbb".</summary>
 public sealed record ThemeDef(string Id, string Sun, float SunPower, string Sky, string Ground, float AmbientPower, string Shade, string Fog,
     float SunAngle, float SunHeight, string Motes, string Air, string SkyTop, string Patch, string Path, float PathWidth, float Clouds, float Lamps,
-    float Wind, float Tufts, string Panel, string Border)
+    float Wind, float Tufts, string Panel, string Border, float StartAngle, float StartHeight, string StartRays, string LogoTop, string LogoBottom, string LogoSide)
 {
     public static readonly string[] Airs = ["day", "dusk", "space"];
 
