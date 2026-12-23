@@ -89,6 +89,12 @@ public static class PlayerSystem
             p.Slide = under == Tile.Ice ? Vector2.Lerp(p.Slide, velocity, MathF.Min(1, world.IceGrip * dt)) : velocity;
             Vector2 push = under == Tile.Fan ? Map.FanDirection(tx, ty) * world.FanPush : Vector2.Zero;
             p.Position = sim.Map.Move(p.Position, (p.Slide + push) * dt, balance.PlayerRadius);
+            if (p.Shove != Vector2.Zero)
+            {
+                Vector2 part = p.Shove.Length() < 1 ? p.Shove : p.Shove * MathF.Min(1, dt * 9);
+                p.Position = sim.Map.Move(p.Position, part, balance.PlayerRadius);
+                p.Shove -= part;
+            }
         }
         if (sim.ArenaLeft > 0 && p.Trapped)
         {

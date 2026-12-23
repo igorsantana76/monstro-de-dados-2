@@ -414,3 +414,12 @@ of the screen and only offered a level.
 - Upright, the same phone needed 7.5 ms for a frame without any 3D and 4.5 ms on its side: 4 million pixels for the panel and the canvas. On touch screens the canvas now has at most 1080 pixels on its short side (`touchPixels`), and the page
   enlarges it smoothly. On that phone this is 44% fewer pixels; phones up to 1240 wide are untouched.
 - Graphics that the severe test chose are fitted again at the next opening; what a person chose by hand stays.
+
+**70. The bosses come in (2026-12-23).** Asked for by Igor: the boss appeared at once on the portal, on top of whoever had called it. Igor chose one entrance for each map from three filmed proposals.
+- In 72 measured runs (maps 1 and 3) where the player walks away as soon as the boss is there, 14 were dead within 4 s. With 5 s of wait, none.
+- Map 1: it falls from the sky (5 s). Map 2: it breaks through the ground (6 s). Map 3: the lights go out and its eyes come nearer (7 s). `entrance` and `entranceSeconds` in `maps.json`; 0 seconds brings the boss at once, as before.
+- The player keeps the controls. A red circle shows where not to stand; whoever is still in it is thrown out, unhurt. The boss then roars for 1.2 s without moving, hurting or attacking (`bossEntrance*` in `combat.json`).
+- The two bosses of Hardcore land 1.6 s apart.
+- Meanwhile the common enemies run away, nobody new appears and the clock of the run stands still, so the wait costs nothing of the timeline (`WaitedForBoss`).
+- The rules are in `EntranceSystem`, with everything in the checksum; `Entrance.cs` of the engine only draws and plays. The heart beats faster as the time runs out, and the music steps back.
+- The dark of map 3 is the one exception to "never dark": it lasts 7 s, always leaves a light around the hero, and Opções > "Escuro/clarões" turns off the dark, the flashes and the red edges.

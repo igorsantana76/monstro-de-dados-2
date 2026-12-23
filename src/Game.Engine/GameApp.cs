@@ -151,6 +151,13 @@ public sealed partial class GameApp : IDisposable
         sim.Commands.Playback(sim.World);
     }
 
+    /// <summary>For automated checks: calls the bosses as the portal does, this long ago.</summary>
+    public void BringBosses(float seconds)
+    {
+        _sim?.CheatBoss(now: false);
+        FastForward(seconds);
+    }
+
     /// <summary>For automated checks: puts the hero at "x,y".</summary>
     public void PutHero(string place)
     {

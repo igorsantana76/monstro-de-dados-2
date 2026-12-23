@@ -139,6 +139,14 @@ public sealed class Autopilot
         else
         foreach (Entity boss in sim.Bosses) if (sim.World.IsAlive(boss)) { target = boss; break; }
         if (_friend is { Downed: true }) { }
+        else if (target == Entity.Null && EntranceSystem.Waiting(sim))
+        {
+            // Out of the circle, and then it waits there.
+            Vector2 away = me - sim.Entrance!.At;
+            float d = away.Length();
+            holding = d > sim.Combat.BossEntranceSafe + 50;
+            if (!holding) want = d > 0.1f ? away / d : Vector2.UnitX;
+        }
         else if (target != Entity.Null)
         {
             Vector2 to = sim.World.Get<Position>(target).Value - me;

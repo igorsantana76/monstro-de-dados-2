@@ -64,7 +64,20 @@ public static class EnemySystem
                 }
                 if (sim.FreezeAll > 0 || e.Freeze > 0 || e.Stun > 0) { (e.Freeze, e.Stun) = (MathF.Max(0, e.Freeze - dt), MathF.Max(0, e.Stun - dt)); continue; }
 
+                if (e.Calm > 0) { e.Calm -= dt; continue; }
+
                 EnemyDef def = sim.Content.Enemies[e.Type];
+                if (!e.Arena && EntranceSystem.Waiting(sim))
+                {
+                    // The swarm runs from what is coming, and forgets the attack it was preparing.
+                    Vector2 away = position - sim.Entrance!.At;
+                    away = away == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(away);
+                    positions[i].Value = sim.Map.Move(position, away * c.BossEntranceFlee * dt, e.Radius * 0.7f);
+                    (e.State, e.Timer, e.Still) = (0, 0, false);
+                    e.Stride += dt * 1.6f;
+                    e.Yaw = Angles.Turn(e.Yaw, MathF.Atan2(away.X, away.Y), c.EnemyTurnSpeed * dt);
+                    continue;
+                }
                 // Each one goes after whoever is closest.
                 sim.UseNearest(position);
                 Vector2 toPlayer = sim.Player.Position - position;

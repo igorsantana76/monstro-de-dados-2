@@ -27,7 +27,9 @@
     "objectiveSeconds": 6, // segundos para carregar cada alvo (só charge)
     "objectiveName": "Religar os Marcos", // nome do objetivo mostrado no jogo
     "enemyHp": 1, // multiplicador de vida dos inimigos neste mapa
-    "enemyDamage": 1 // multiplicador de dano neste mapa
+    "enemyDamage": 1, // multiplicador de dano neste mapa
+    "entrance": "fall", // como o chefe surge: fall (cai do céu), dig (rompe o chão) ou dark (apagão)
+    "entranceSeconds": 5 // segundos entre chamar o chefe e ele chegar (2 a 20; 0 = surge na hora)
   },
   {
     "id": "deserto", // identificador usado pelo código; não mude
@@ -54,7 +56,9 @@
     "objectiveSeconds": 0, // segundos para carregar cada alvo (só charge)
     "objectiveName": "Recuperar Relíquias", // nome do objetivo mostrado no jogo
     "enemyHp": 1.12, // multiplicador de vida dos inimigos neste mapa
-    "enemyDamage": 1.05 // multiplicador de dano neste mapa
+    "enemyDamage": 1.05, // multiplicador de dano neste mapa
+    "entrance": "dig", // como o chefe surge: fall (cai do céu), dig (rompe o chão) ou dark (apagão)
+    "entranceSeconds": 6 // segundos entre chamar o chefe e ele chegar (2 a 20; 0 = surge na hora)
   },
   {
     "id": "nucleo", // identificador usado pelo código; não mude
@@ -81,6 +85,8 @@
     "objectiveSeconds": 0, // segundos para carregar cada alvo (só charge)
     "objectiveName": "Caçar os Guardiões", // nome do objetivo mostrado no jogo
     "enemyHp": 1.25, // multiplicador de vida dos inimigos neste mapa
-    "enemyDamage": 1.1 // multiplicador de dano neste mapa
+    "enemyDamage": 1.1, // multiplicador de dano neste mapa
+    "entrance": "dark", // como o chefe surge: fall (cai do céu), dig (rompe o chão) ou dark (apagão)
+    "entranceSeconds": 7 // segundos entre chamar o chefe e ele chegar (2 a 20; 0 = surge na hora)
   }
 ]

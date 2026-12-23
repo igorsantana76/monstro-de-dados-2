@@ -44,9 +44,10 @@ public sealed partial class Simulation
         Player.Hp = -999; // below what healing gives in a step
     }
 
-    public void CheatBoss()
+    /// <param name="now">Without the wait before it comes in.</param>
+    public void CheatBoss(bool now = true)
     {
-        if (!BossCalled) SpawnSystem.CallBoss(this, Player.Position + new System.Numerics.Vector2(0, -60));
+        if (!BossCalled) SpawnSystem.CallBoss(this, Player.Position + new System.Numerics.Vector2(0, -60), now);
     }
 
     /// <summary>Drops a chest beside the hero: one of a boss after each one of a miniboss.</summary>

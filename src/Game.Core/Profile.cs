@@ -59,6 +59,8 @@ public sealed class Profile
     public bool TestTools { get; set; }
     public bool NoMusic { get; set; }
     public bool NoShake { get; set; }
+    /// <summary>The bosses come in without the dark, the flashes and the beating edges.</summary>
+    public bool SoftEntrance { get; set; }
     /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
     public bool FixedStick { get; set; }
     /// <summary>From older saves only: one side of the stick for both ways of holding.</summary>

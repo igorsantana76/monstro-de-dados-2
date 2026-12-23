@@ -19,7 +19,7 @@ public class BossAreaTests
     {
         int map = Array.FindIndex(Data.Maps, m => m.Boss1 == id || m.Boss2 == id), difficulty = Data.Maps[map].Boss1 == id ? 0 : 1;
         var sim = new Simulation(Data, Data.Monsters[0], seed, map: map, difficulty: difficulty) { Immortal = true };
-        SpawnSystem.CallBoss(sim, sim.Player.Position + new Vector2(0, -away));
+        SpawnSystem.CallBoss(sim, sim.Player.Position + new Vector2(0, -away), now: true);
         return (sim, sim.Bosses[0]);
     }
 
@@ -140,7 +140,7 @@ public class BossAreaTests
         for (int map = 0; map < 3; map++)
         {
             using var sim = new Simulation(Data, Data.Monsters[0], 5, map: map, difficulty: 2) { Immortal = true };
-            SpawnSystem.CallBoss(sim, sim.Player.Position + new Vector2(0, -60));
+            SpawnSystem.CallBoss(sim, sim.Player.Position + new Vector2(0, -60), now: true);
             var struck = new HashSet<Entity>();
             for (int i = 0; i < 60 * 60; i++)
             {

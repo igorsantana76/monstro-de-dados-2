@@ -46,7 +46,7 @@ public sealed partial class GameApp
         Simulation? own = OwnRun;
         bool inRun = own is not null && (_scene is Scene.Play or Scene.Pause or Scene.Tools || GraphicsInRun);
         string wanted = MusicWanted = _profile.Muted || _profile.NoMusic || _falling ? "" : "music_" + (inRun ? own!.Area.Id : MenuMap == 0 ? "menu" : _content.Maps[MenuMap].Id);
-        _audio.Update(_content, wanted, inRun && (_scene != Scene.Play || own!.Decision is not null), _delta);
+        _audio.Update(_content, wanted, inRun && (_scene != Scene.Play || own!.Decision is not null || own.Entrance is { Waiting: true }), _delta);
     }
 
     /// <summary>The voice of each kind of power; the ones that never stop, such as the ice orbit, have none.</summary>

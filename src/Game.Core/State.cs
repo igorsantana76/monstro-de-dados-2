@@ -53,9 +53,12 @@ public sealed class PlayerState
         (WalkTime, RollTime, RollCooldown, Invulnerable, Turbo) = (from.WalkTime, from.RollTime, from.RollCooldown, from.Invulnerable, from.Turbo);
         (Yaw, PreviousYaw, FacingLeft, Trapped) = (from.Yaw, from.PreviousYaw, from.FacingLeft, from.Trapped);
         (LeapFrom, LeapTo, LeapTime, LeapSeconds) = (from.LeapFrom, from.LeapTo, from.LeapTime, from.LeapSeconds);
+        Shove = from.Shove;
         Stats = from.Stats;
     }
 
+    /// <summary>What is left of a push that is not a blow, in pixels.</summary>
+    public Vector2 Shove;
     public Vector2 Position, Previous, Facing = Vector2.UnitX, RollFrom, RollTo;
     public float Hp, WalkTime, RollTime, RollCooldown, UltCooldown, UltTime, UltTick, TrailStep, Invulnerable, Turbo, Flash;
     public bool FacingLeft;

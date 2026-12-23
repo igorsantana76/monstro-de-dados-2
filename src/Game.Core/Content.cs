@@ -25,7 +25,7 @@ public sealed record MissionDef(string Id, string Name, string Type, int Target,
 /// <summary>One world. The order in the file is the order they unlock.</summary>
 public sealed record MapDef(string Id, string Name, string Text, int CableRuns, int ShockPatches, int SandPatches, int IcePatches,
     int FanPatches, int ExtraZips, string[] Enemies, string Miniboss, string Boss1, string Boss2, string Objective, int ObjectiveCount,
-    float ObjectiveSeconds, string ObjectiveName, float EnemyHp, float EnemyDamage);
+    float ObjectiveSeconds, string ObjectiveName, float EnemyHp, float EnemyDamage, string Entrance, float EntranceSeconds);
 public sealed record DifficultyDef(string Id, string Name, string Text, float EnemyHp, float EnemyDamage, float EnemySpeed, float SpawnRate,
     float BossHp, float Chips, float HealDrops, int CanRevive, int Objective, int Boss1, int Boss2);
 public sealed record BossDef(string Id, float Hitbox, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo);
@@ -44,7 +44,7 @@ public sealed record SoundDef(string Id, float Volume, float Pitch, float Gap)
     public static readonly string[] Used =
     [
         .. OfPanel, "cards", "level", "hurt", "roll", "heal", "evolve", "gem", "coin", "power", "fire", "zap", "shot", "beam", "throw", "wave", "dark", "drop",
-        "kill", "blast", "bossfell", "warn", "boss", "gift", "ultready", "thunder", "pillar", "crash", "cleave", "pose", "flip", "chop", "tick", "reveal", "jackpot", "chest", "win", "lose", "music_menu",
+        "kill", "blast", "bossfell", "warn", "boss", "heart", "rumble", "lightsout", "plunge", "roar", "gift", "ultready", "thunder", "pillar", "crash", "cleave", "pose", "flip", "chop", "tick", "reveal", "jackpot", "chest", "win", "lose", "music_menu",
     ];
     public bool IsMusic => Id.StartsWith("music_", StringComparison.Ordinal);
 }
@@ -97,6 +97,8 @@ public sealed class Content
     public static readonly string[] Behaviors =
         ["arc", "chain", "orbit", "homing", "zone", "beam", "boomerang", "saw", "nova", "trail", "rain", "vortex", "mines", "virus", "drone", "compress", "cleave"];
     public static readonly string[] BossAttacks = ["ring", "charge", "strikes", "summon", "spiral", "cross", "cone", "slam", "halo", "petals"];
+    /// <summary>How the bosses of a map come in: from the sky, from under the ground, or in the dark.</summary>
+    public static readonly string[] Entrances = ["fall", "dig", "dark"];
     public static readonly string[] UltKinds = ["meteor", "storm", "blizzard", "singularity", "swarm", "guillotine"];
     public static readonly string[] Objectives = ["charge", "collect", "hunt"];
     public static readonly string[] Gifts = ["heal", "coins", "module", "level"];
@@ -305,6 +307,7 @@ public sealed class Content
         Check(Balance.UltLevels.Length >= 1, "balance.json: ultLevels");
         Check(Balance.SpawnMaxDistance >= Balance.SpawnMinDistance, "balance.json: spawn distances");
         Check(Combat.CritMultipliers.Length >= 1, "combat.json: critMultipliers");
+        Check(Combat.BossEntranceSafe >= 0 && Combat.BossEntranceRoar >= 0 && Combat.BossEntranceGap >= 0 && Combat.BossEntranceFlee >= 0, "combat.json: bossEntrance*");
         Check(Combat.BossRingShots >= 0 && Combat.ZoneTick > 0, "combat.json: bossRingShots/zoneTick");
         Check(Combat.BossRest >= 0 && Combat.BossChargeWarning > 0 && Combat.BossConeWarning > 0 && Combat.BossSlamWarning > 0 && Combat.BossHaloWarning > 0 && Combat.BossPetalWarning > 0
             && Combat.BossConeReach > 0 && Combat.BossConeAngle is > 0 and < 360 && Combat.BossEnragedCones >= 1 && Combat.BossSlamReach > 0
@@ -348,6 +351,7 @@ public sealed class Content
             foreach (string boss in (string[])[m.Boss1, m.Boss2])
                 Check(EnemyIndex(boss) >= 0 && Enemies[EnemyIndex(boss)].Behavior == "boss" && Bosses.Any(b => b.Id == boss), $"maps.json {m.Id}: boss '{boss}'");
             Check(Objectives.Contains(m.Objective) && m.ObjectiveCount is >= 1 and <= 8, $"maps.json {m.Id}: objective");
+            Check(Entrances.Contains(m.Entrance) && m.EntranceSeconds is 0 or (>= 2 and <= 20), $"maps.json {m.Id}: entrance/entranceSeconds (0, or 2 to 20)");
         }
         foreach (NpcDef n in Npcs)
         {

@@ -227,6 +227,8 @@
   "stolen": "Bits roubados!", // texto "stolen"
   "music": "Música", // texto "music"
   "shake": "Tremor de tela", // texto "shake"
+  "strongEntrance": "Escuro/clarões", // texto "strongEntrance"
+  "moveAway": "AFASTE-SE!", // texto "moveAway"
   "view": "Câmera", // texto "view"
   "viewTop": "de cima", // texto "viewTop"
   "viewChase": "3a pessoa", // texto "viewChase"

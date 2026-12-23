@@ -9,7 +9,9 @@ public static class SpawnSystem
     public static void Run(Simulation sim)
     {
         Balance balance = sim.Balance;
-        float time = sim.Time, dt = Simulation.StepSeconds;
+        // Nobody new appears while a boss is on its way, and nothing of the timeline is lost.
+        if (EntranceSystem.Waiting(sim)) return;
+        float time = sim.Time - sim.WaitedForBoss, dt = Simulation.StepSeconds;
         float progress = MathF.Min(1, time / sim.RunLength);
 
         foreach (float at in balance.MinibossTimes)
@@ -71,22 +73,28 @@ public static class SpawnSystem
         }
     }
 
-    /// <summary>Normal brings the map's first boss, Desafio the second, Hardcore both at once.</summary>
-    public static void CallBoss(Simulation sim, Vector2 at)
+    /// <summary>
+    /// Normal brings the map's first boss, Desafio the second, Hardcore both. They come after the wait of the map (<see cref="EntranceSystem"/>),
+    /// or at once when it has none.
+    /// </summary>
+    public static void CallBoss(Simulation sim, Vector2 at, bool now = false)
     {
         sim.BossCalled = true;
-        sim.Messages.Add("bossComing");
+        MapDef map = sim.Area;
         DifficultyDef d = sim.Difficulty;
-        if (d.Boss1 != 0) Spawn(sim.Area.Boss1, new Vector2(d.Boss2 != 0 ? -36 : 0, 0));
-        if (d.Boss2 != 0) Spawn(sim.Area.Boss2, new Vector2(d.Boss1 != 0 ? 36 : 0, 0));
+        now |= map.EntranceSeconds <= 0;
+        if (now) sim.Messages.Add("bossComing");
+        else sim.Entrance = new Entrance(map.Entrance, at, map.EntranceSeconds);
+        if (d.Boss1 != 0) Call(map.Boss1, new Vector2(d.Boss2 != 0 ? -36 : 0, 0));
+        if (d.Boss2 != 0) Call(map.Boss2, new Vector2(d.Boss1 != 0 ? 36 : 0, 0));
 
-        void Spawn(string id, Vector2 offset)
+        void Call(string id, Vector2 offset)
         {
-            Enemy boss = Spawning.Make(sim, sim.Content.EnemyIndex(id));
-            boss.Hp = boss.MaxHp = boss.MaxHp * d.BossHp * (1 + sim.World_.PirateBossHp * sim.Pirated);
+            int type = sim.Content.EnemyIndex(id);
             Vector2 where = at + offset;
-            sim.Bosses.Add(sim.World.Create(new Position { Value = where }, new PreviousPosition { Value = where }, boss));
             sim.BossesLeft++;
+            if (now) sim.Bosses.Add(sim.World.Create(new Position { Value = where }, new PreviousPosition { Value = where }, EntranceSystem.Make(sim, type)));
+            else sim.Entrance!.Bosses.Add(new Coming(type, where, map.EntranceSeconds + sim.Entrance.Bosses.Count * sim.Combat.BossEntranceGap));
         }
     }
 }

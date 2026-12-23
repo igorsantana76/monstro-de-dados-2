@@ -212,6 +212,36 @@
     "gap": 0 // segundos mínimos entre dois iguais (0 = sem limite)
   },
   {
+    "id": "heart", // coração na entrada do chefe; identificador usado pelo código, não mude
+    "volume": 0.75, // volume: coração na entrada do chefe (0 = mudo, 1 = máximo)
+    "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "rumble", // tremor do chão na entrada do chefe; identificador usado pelo código, não mude
+    "volume": 0.6, // volume: tremor do chão na entrada do chefe (0 = mudo, 1 = máximo)
+    "pitch": 1, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0.2 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "lightsout", // luzes apagando na entrada do chefe; identificador usado pelo código, não mude
+    "volume": 0.7, // volume: luzes apagando na entrada do chefe (0 = mudo, 1 = máximo)
+    "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "plunge", // chefe despencando do céu; identificador usado pelo código, não mude
+    "volume": 0.7, // volume: chefe despencando do céu (0 = mudo, 1 = máximo)
+    "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
+    "id": "roar", // rugido do chefe ao chegar; identificador usado pelo código, não mude
+    "volume": 0.9, // volume: rugido do chefe ao chegar (0 = mudo, 1 = máximo)
+    "pitch": 0.5, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)
+    "gap": 0 // segundos mínimos entre dois iguais (0 = sem limite)
+  },
+  {
     "id": "gift", // presente ou objetivo cumprido; identificador usado pelo código, não mude
     "volume": 0.55, // volume: presente ou objetivo cumprido (0 = mudo, 1 = máximo)
     "pitch": 0, // quanto o tom varia a cada vez, em semitons (0 = sempre igual)

@@ -101,6 +101,7 @@ public sealed partial class GameApp
         }
         if (sim.Player.UltCooldown > _before.Ult + 1) _shake = 0.4f;
         ListenToRun(sim);
+        ListenToEntrance(sim);
         foreach (string key in sim.Messages)
         {
             _message = key == "event" ? sim.Event?.Name ?? "" : _content.Text(key);
@@ -113,6 +114,7 @@ public sealed partial class GameApp
 
         DrawWorld(sim, paused ? 1 : InCoop ? _coop!.Alpha : _clock.Alpha);
         _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
+        DrawEntrancePanel(sim);
         DrawHud(sim);
         if (InCoop) DrawWaiting(sim);
         else if (sim.Outcome != Outcome.Running)
@@ -189,6 +191,7 @@ public sealed partial class GameApp
         else _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
         _stage.Time = time;
         DrawEvent(sim, focus, ahead, time);
+        EntranceMood(sim, ahead);
         _particles.Limit(_quality.Particles);
         if ((_scene == Scene.Play || _trial is not null) && !sim.AnyDecision) _particles.Advance(_falling ? _delta * 0.4f : _delta);
 
@@ -214,6 +217,7 @@ public sealed partial class GameApp
         DrawStructures(sim, time);
         DrawPickups(sim, alpha, time);
         DrawEnemies(sim, alpha, ahead);
+        DrawEntrance(sim, ahead);
         DrawShots(sim, alpha, time);
         DrawTiles(sim, focus, time);
         DrawAir(_worlds[sim.MapIndex], focus, time);
@@ -451,9 +455,10 @@ public sealed partial class GameApp
                 float mix = Ease(Math.Clamp((e.StateAge + then) / g.BlendSeconds, 0, 1));
                 // Bosses walk between attacks: the attack shows while its timer runs.
                 float calm = boss ? 0.25f : 0;
+                string action = e.Calm > 0 ? "cast" : ActionOf(def, e.ShownState);
                 Span<Play> plays =
                 [
-                    new(body.Clip(ActionOf(def, e.FormerState)), stride + offset, (1 - mix) * (1 - calm)), new(body.Clip(ActionOf(def, e.ShownState)), e.State is 0 && !boss ? stride + offset : MathF.Max(0, e.StateAge + then), mix * (1 - calm)),
+                    new(body.Clip(ActionOf(def, e.FormerState)), stride + offset, (1 - mix) * (1 - calm)), new(body.Clip(action, "move"), e.State is 0 && !boss ? stride + offset : MathF.Max(0, e.StateAge + then), mix * (1 - calm)),
                     new(boss ? body.Clip("move") : null, stride, calm), new(body.Clips.GetValueOrDefault("always"), held, 1, true),
                 ];
 
@@ -511,6 +516,8 @@ public sealed partial class GameApp
         foreach (Structure s in sim.Map.Structures)
         {
             if (!Seen(s.Position, 60)) continue;
+            // The boss breaks the portal it comes out of.
+            if (s.Kind == StructureKind.Portal && sim.Entrance is { Landed: > 0 } entrance && Vector2.Distance(s.Position, entrance.At) < 40) continue;
             if (s.Kind == StructureKind.Npc) { DrawPerson(sim, s, time); continue; }
             if (s.Used && s.Kind is StructureKind.Cache or StructureKind.Backup or StructureKind.Guardian && s.Used) continue;
             Model3D body = s.Kind switch

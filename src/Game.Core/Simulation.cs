@@ -90,6 +90,10 @@ public sealed partial class Simulation : IDisposable
     public HashSet<string> Banned => Player.Banned;
     public int Rerolls => Player.Rerolls;
     public bool BossCalled { get; set; }
+    /// <summary>The bosses on their way, and what was left of it once they are here; null before the call.</summary>
+    public Entrance? Entrance { get; set; }
+    /// <summary>How long the clock of the run stood still for the bosses to come in.</summary>
+    public float WaitedForBoss { get; set; }
     public List<Entity> Bosses { get; } = new(2);
     public int BossesLeft;
     public float FreezeAll;
@@ -294,6 +298,7 @@ public sealed partial class Simulation : IDisposable
         StructureSystem.Run(this);
         LevelSystem.Run(this);
         EventSystem.Run(this);
+        EntranceSystem.Run(this);
         SpawnSystem.Run(this);
         Commands.Playback(World);
         EffectSystem.Run(this);
@@ -347,6 +352,7 @@ public sealed partial class Simulation : IDisposable
         Mix((uint)(Rng.State >> 32));
         Mix(BitConverter.SingleToUInt32Bits(EventAge));
         Mix((uint)BossChests);
+        if (Entrance is { } entrance) Mix((uint)entrance.Landed * 31 + BitConverter.SingleToUInt32Bits(entrance.Age));
         Mix(BitConverter.SingleToUInt32Bits(ChestWait));
         foreach (Area area in Areas)
         {
@@ -363,6 +369,7 @@ public sealed partial class Simulation : IDisposable
             Mix((uint)(p.Poses * 31 + (int)p.Coin * 7 + p.Leaps));
             Mix(BitConverter.SingleToUInt32Bits(p.PoseCooldown));
             Mix(BitConverter.SingleToUInt32Bits(p.LeapTime));
+            Mix(BitConverter.SingleToUInt32Bits(p.Shove.X) ^ BitConverter.SingleToUInt32Bits(p.Shove.Y) * 31);
         }
         foreach (ref Chunk chunk in World.Query(in GridSystem.Enemies))
         {

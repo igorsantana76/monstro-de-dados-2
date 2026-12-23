@@ -143,10 +143,11 @@ public sealed partial class GameApp
         int y = _debug ? 54 : sim.ObjectiveRequired ? 51 : 25;
         if (sim.Coop) y = Math.Max(y, DrawGroup(sim) + 2);
         y = DrawBosses(sim, y);
+        y = DrawEntranceName(sim, y);
         // A message waits until the cards are gone: they need the room.
         if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
         else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
-        if (!_moved && _bigOnes.Count == 0 && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
+        if (!_moved && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
         {
             // Seen from behind on a wide window, the hero stands where the words would be.
             int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;
@@ -178,6 +179,7 @@ public sealed partial class GameApp
             };
             Mark(s.Position, color, goal ? 7 : s.Kind == StructureKind.Portal ? 5 : 3, goal || s.Kind == StructureKind.Portal ? float.MaxValue : 320);
         }
+        if (sim.Entrance is { Waiting: true } entrance) Mark(entrance.At, Danger, 7, float.MaxValue);
         foreach (ref Chunk chunk in sim.World.Query(in PickupSystem.Pickups))
         {
             Span<Position> positions = chunk.GetSpan<Position>();

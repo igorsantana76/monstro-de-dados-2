@@ -43,6 +43,8 @@ public struct Enemy
     public int PoisonOwner;
     public bool Revived, Guardian;
     public Vector2 Charge;
+    /// <summary>Seconds a boss that has just come in still spends roaring: it neither moves, hurts nor attacks.</summary>
+    public float Calm;
     /// <summary>Boss: seconds left of the warning of a marked attack, and how many blows of it have fallen.</summary>
     public float Wind;
     public int Volley;

@@ -296,6 +296,7 @@ public sealed partial class GameApp
             _ when s.Key.StartsWith("enemies.", StringComparison.Ordinal) => _content.Enemies.Select(e => e.Id),
             _ when s.Key.StartsWith("attacks.", StringComparison.Ordinal) => Core.Content.BossAttacks,
             "objective" when file == "maps.json" => Core.Content.Objectives,
+            "entrance" => Core.Content.Entrances,
             "kind" => Core.Content.UltKinds,
             "unlock" => _content.Missions.Select(m => m.Id).Prepend(""),
             _ => null,
@@ -419,7 +420,7 @@ public sealed partial class GameApp
 
         if (Tool(_content.Text("cheatLevel"))) { sim.CheatLevelUp(); Back(); }
         if (Tool(_content.Text("cheatBits"))) { sim.CheatBits(100); Back(); }
-        if (Tool(_content.Text("cheatBoss"))) { sim.CheatBoss(); Back(); }
+        if (Tool(_content.Text("cheatBoss"))) { sim.CheatBoss(now: false); Back(); }
         if (Tool(_content.Text("cheatTime"))) { sim.CheatSkipTime(60); Back(); }
         if (Tool(_content.Text("cheatKill"))) { sim.CheatKillAll(); Back(); }
         if (Tool(_content.Text("immortal"), sim.Immortal)) sim.Immortal = !sim.Immortal;

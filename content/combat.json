@@ -84,6 +84,10 @@
   "bossPetalAngle": 44, // petals: abertura de cada cone, em graus
   "bossPetals": 4, // petals: cones em cada rodada
   "bossPetalVolleys": 2, // petals: rodadas; cada uma cai onde a anterior deixou livre
+  "bossEntranceSafe": 70, // entrada do chefe: raio do círculo vermelho, em pixels; quem ficar dentro é empurrado para fora, sem dano
+  "bossEntranceRoar": 1.2, // entrada do chefe: segundos rugindo ao chegar, sem andar, atacar nem ferir
+  "bossEntranceGap": 1.6, // entrada do chefe: segundos entre um chefe e o outro, quando vêm dois
+  "bossEntranceFlee": 62, // entrada do chefe: velocidade com que os inimigos comuns fogem do portal
   "spreadSeconds": 0.5, // Vírus: segundos entre danos da infecção
   "rainRadius": 18, // Chuva de Pixels: raio de cada pixel que cai
   "mineTrigger": 10, // Minas de Bug: distância que arma a explosão

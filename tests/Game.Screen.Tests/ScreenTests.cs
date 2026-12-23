@@ -914,6 +914,32 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(faces, p.Seen.Icons.Where(i => i.Name.StartsWith("body_", StringComparison.Ordinal)).Select(i => i.Area));
     });
 
+    /// <summary>The name of the boss that is coming fits on every window, with both kinds of effects, and so does the option that softens them.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void TheEntranceOfTheBossesFits(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.Open("Options");
+        p.Frames(2);
+        p.Tap("Escuro/clarões");
+        Fits(p);
+        ButtonsShow(p);
+        Assert.True(Core.Profile.Parse(p.Save.Text).SoftEntrance);
+        p.Tap("Escuro/clarões");
+        Assert.False(Core.Profile.Parse(p.Save.Text).SoftEntrance);
+        for (int map = 0; map < 3; map++)
+        {
+            p.App.AutoStart(0, autopilot: false, map, 2);
+            p.Frames(3);
+            p.App.BringBosses(0.5f);
+            for (int i = 0; i < 6; i++)
+            {
+                p.App.FastForward(1.3f);
+                p.Frames(2);
+                Fits(p);
+            }
+        }
+    });
+
     /// <summary>The camera starts slowly, never goes past the end, and does the same at any frame rate.</summary>
     [Theory, InlineData(30), InlineData(60), InlineData(144)]
     public void TheMouseTurnsTheCameraSmoothly(int rate)
