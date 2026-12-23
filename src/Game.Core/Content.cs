@@ -217,7 +217,7 @@ public sealed class Content
 
         Check(Balance.CommonSize is >= 0.3f and <= 3 && Balance.EliteSize is >= 0.3f and <= 3, "balance.json: commonSize/eliteSize must be from 0.3 to 3");
         Graphics g = Graphics;
-        Check(g.AutoRaiseSeconds >= 2 && g.CameraWidth is >= 60 and <= 400 && g.CameraWideHeight is >= 60 and <= 400 && g.CameraWideMax is >= 100 and <= 600 && g.CameraPitch is >= 20 and <= 89 && g.CameraFov is >= 5 and <= 100,
+        Check(g.CameraWidth is >= 60 and <= 400 && g.CameraWideHeight is >= 60 and <= 400 && g.CameraWideMax is >= 100 and <= 600 && g.CameraPitch is >= 20 and <= 89 && g.CameraFov is >= 5 and <= 100,
             "graphics.json: camera values");
         Check(g.ChaseDistance is >= 30 and <= 300 && g.ChaseDistanceTall is >= 30 and <= 300 && g.ChaseHeight is >= 0 and <= 80 && g.ChasePitchMin is >= 2 and <= 85 && g.ChasePitchMax is >= 2 and <= 85
             && g.ChasePitch >= g.ChasePitchMin && g.ChasePitch <= g.ChasePitchMax && g.ChaseFov is >= 20 and <= 110 && g.ChaseFovTall is >= 20 and <= 110

@@ -10,7 +10,6 @@ public sealed partial class GameApp
     private static readonly int[] ShadowSteps = [0, 512, 1024, 2048, 4096], LightSteps = [0, 2, 4, 6], Switch = [0, 1], OutlineSteps = [0, 1, 2],
         ParticleSteps = [0, 120, 240, 420, 700, 1200], DetailSteps = [0, 1, 2];
 
-    private readonly SceneScale _scale = new();
     private readonly RefreshMeter _meter = new();
     private QualityPilot _pilot = null!;
     private QualityDef _quality = null!;
@@ -96,18 +95,24 @@ public sealed partial class GameApp
     /// <summary>Settles the quality and the size of the scene for the frame about to be drawn.</summary>
     private void CalibrateGraphics(int limit, float seconds)
     {
-        int refresh = Refresh, target = Math.Min(SceneScale.Target(_profile.HoldFps, refresh), limit), chosen = ChosenScale;
+        int refresh = Refresh, percent = ChosenScale;
         // What was found is good for one window size.
         if (_scene != Scene.Graphics || _view != _pilotView) _pilot.Cancel();
         _pilotView = _view;
         _pilot.Update(refresh, Math.Min(refresh, limit), seconds);
         ChooseQuality();
-        if (_pilot.Testing) (chosen, target) = (SceneScale.ForBudget(_view, _quality.Pixels), SceneScale.Off);
+        if (_pilot.Testing) percent = SceneScale.ForBudget(_view, _quality.Pixels);
         if (_scene != Scene.Graphics) _speedTest.Cancel();
-        if (_speedTest.Running) (chosen, target) = (_speedTest.Percent(chosen), SceneScale.Off);
-        _scale.Update(chosen, target, _view, _content.Graphics.AutoRaiseSeconds, seconds);
-        _stage.Begin(_view, _quality, _scale.Percent);
+        if (_speedTest.Running) percent = _speedTest.Percent(percent);
+        _stage.Begin(_view, _quality, percent);
     }
+
+    private string RateName => _profile.FrameLimit switch
+    {
+        FramePacer.Unlimited => _content.Text("fpsFree"),
+        FramePacer.Auto => string.Format(_content.Text("fpsAuto"), Refresh),
+        _ => $"{_profile.FrameLimit}",
+    };
 
     private void DrawGraphics()
     {
@@ -125,9 +130,9 @@ public sealed partial class GameApp
         _font.Draw(title, start, 14, Ui.Gold);
         DrawRate(rate, start + GameFont.Width(title) + 10, 23 - 9 * times, times);
         int w = _view.Wide ? (_view.Width - 28) / 2 : _view.Width - 24, next = 0;
-        const int cells = 14;
+        const int cells = 13;
         // Closer together on the shortest screens; below come two lines of help and the way back.
-        int step = _view.Wide ? Math.Min(21, (_view.Height - 72) / (cells / 2)) : Math.Min(20, (_view.Height - 80) / cells);
+        int step = _view.Wide ? Math.Min(21, (_view.Height - 72) / ((cells + 1) / 2)) : Math.Min(20, (_view.Height - 80) / cells);
         (int X, int Y, int W, int H) Place(int i) => _view.Wide ? (12 + i % 2 * (w + 4), 30 + i / 2 * step, w, step - 2) : (12, 28 + i * step, w, step - 2);
         bool Row(string name, string value, bool own = false)
         {
@@ -156,11 +161,9 @@ public sealed partial class GameApp
             _profile.Looks.Clear();
             Persist();
         }
-        if (Row("fps", _profile.FrameLimit == 0 ? _content.Text("fpsFree") : $"{_profile.FrameLimit}")) { _profile.FrameLimit = FramePacer.After(_profile.FrameLimit); Persist(); }
+        if (Row("fps", RateName)) { _profile.FrameLimit = FramePacer.After(_profile.FrameLimit); Persist(); }
         int chosen = ChosenScale;
-        if (Row("scale", $"{chosen}%")) { _profile.Resolution = SceneScale.After(SceneScale.Steps, chosen); Persist(); }
-        int target = SceneScale.Target(_profile.HoldFps, Refresh);
-        if (Row("scaleTarget", target == SceneScale.Off ? _content.Text("off") : $"{target}")) { _profile.HoldFps = SceneScale.TargetAfter(target, Refresh); Persist(); }
+        if (Row("scale", $"{chosen}%")) { _profile.Resolution = SceneScale.After(chosen); Persist(); }
         Part("shadows", ShadowSteps, _quality.Shadows, _quality.Shadows == 0 ? _content.Text("off") : $"{_quality.Shadows}");
         Part("lights", LightSteps, _quality.Lights, $"{_quality.Lights}");
         Part("glow", Switch, _quality.Glow, State(_quality.Glow));
@@ -184,7 +187,7 @@ public sealed partial class GameApp
         if (_platform.HasText && !InCoop && _ui.Button(64, _view.Height - 28, _view.Width - 76, 24, _content.Text("slowStart")))
         {
             Play("tap");
-            _speedTest.Start(_view, $"{_platform.About} | qualidade {_quality.Id} {ChosenScale}% limite {_profile.FrameLimit} meta {_profile.HoldFps} {(GraphicsInRun ? $"mapa {_map + 1}" : "menu")}");
+            _speedTest.Start(_view, $"{_platform.About} | qualidade {_quality.Id} {ChosenScale}% limite {_profile.FrameLimit} {(GraphicsInRun ? $"mapa {_map + 1}" : "menu")}");
         }
         if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return;
         Play("back");

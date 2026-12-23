@@ -307,16 +307,15 @@ async function start() {
         document.addEventListener(type, event => { if (!box.contains(event.target)) event.preventDefault(); }, { passive: false });
     }
 
-    startClock(fast, time => {
+    startClock(canvas, fast, { clock: host.Clock, refreshed: host.Refreshed, draw: time => {
         try {
             // Compare with the canvas itself: Emscripten's GLFW resets it to CSS pixels when the
             // window opens and whenever the device pixel ratio changes.
             const [width, height] = physicalSize();
             if (canvas.width !== width || canvas.height !== height) host.Resize(width, height);
-            host.Frame(time);
-            return true;
-        } catch (error) { fail(error); return false; }
-    });
+            return host.Frame(time);
+        } catch (error) { fail(error); return null; }
+    } });
 
     // A page out of sight draws no frames, but the friends in the room still wait for its answers. A worker's clock keeps its pace there.
     const clock = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], { type: 'text/javascript' })));

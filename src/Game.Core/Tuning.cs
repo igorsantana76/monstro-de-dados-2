@@ -367,7 +367,6 @@ public sealed record QualityDef(string Id, string Name, int Pixels, int Shadows,
 
 /// <summary>How the 3D scene looks. The simulation never reads it.</summary>
 public sealed record Graphics(
-    float AutoRaiseSeconds,
     float CameraWidth,
     float CameraWideHeight,
     float CameraWideMax,

@@ -242,7 +242,7 @@ public sealed class ScreenTests(GameWindow window)
         foreach ((string option, string[] values) in new[]
         {
             ("Resolução 3D", new[] { "25%", "50%", "75%", "100%", "200%" }),
-            ("Meta de FPS", ["desligado", "30", "40", "60"]),
+            ("Limite de FPS", ["30", "60", "120", "144", "auto 60", "ilimitado"]),
             ("Tamanho do FPS", ["pequeno", "médio", "grande"]),
             ("Opacidade do FPS", ["25%", "50%", "75%", "100%"]),
         })

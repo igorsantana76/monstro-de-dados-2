@@ -75,8 +75,9 @@ public sealed class Profile
     public bool NoAutoUlt { get; set; }
     /// <summary>From older saves only: the camera above was chosen.</summary>
     public bool TopView { get; set; }
-    /// <summary>Frames per second; 0 is as many as the screen shows.</summary>
-    public int FrameLimit { get; set; }
+    public const int DefaultFrameLimit = -1;
+    /// <summary>Frames per second; 0 is as many as the device can draw, and -1 as many as the screen shows.</summary>
+    public int FrameLimit { get; set; } = DefaultFrameLimit;
     /// <summary>Graphics quality: a level of quality.json counted from 1. Older saves have 0, "automatic", and get the default.</summary>
     public int Quality { get; set; } = DefaultQuality;
     /// <summary>Parts of the graphics chosen one by one; a part that is missing follows the quality.</summary>
@@ -89,8 +90,6 @@ public sealed class Profile
     public int FpsSize { get; set; } = 1;
     /// <summary>Its opacity in percent.</summary>
     public int FpsOpacity { get; set; } = 100;
-    /// <summary>Frames per second to hold by changing the size of the scene; 0 never changes it.</summary>
-    public int HoldFps { get; set; }
     /// <summary>The choices of the last run, offered again in the next.</summary>
     public int LastMonster { get; set; }
     public int LastMap { get; set; }

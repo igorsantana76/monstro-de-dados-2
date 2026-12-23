@@ -305,6 +305,7 @@
   "cornerBottomRight": "baixo, direita", // texto "cornerBottomRight"
   "fps": "Limite de FPS", // texto "fps"
   "fpsFree": "ilimitado", // texto "fpsFree"
+  "fpsAuto": "auto {0}", // texto "fpsAuto"; {0} é quantas vezes por segundo a tela atualiza
   "scale": "Resolução 3D", // texto "scale"
   "suggest": "Ver gráficos sugeridos", // texto "suggest"
   "suggestTest": "Testando...", // texto "suggestTest"
@@ -329,7 +330,6 @@
   "saveUndo": "Desfazer carregamento", // texto "saveUndo"
   "saveUndone": "O salvamento anterior voltou.", // texto "saveUndone"
   "cancel": "Cancelar", // texto "cancel"
-  "scaleTarget": "Meta de FPS", // texto "scaleTarget"
   "fullscreen": "Tela cheia", // texto "fullscreen"
   "fullscreenLeave": "Sair da tela cheia", // texto "fullscreenLeave"
   "missing": "indisponível", // texto "missing"

@@ -215,18 +215,26 @@ public sealed partial class GameApp : IDisposable
     private readonly FramePacer _pacer = new();
     private int _limit = -1;
 
-    /// <summary>Draws one frame, unless the chosen frame rate says this refresh is not needed.</summary>
-    public void Frame(double nowSeconds)
+    /// <summary>The chosen frame rate; the speed test measures without one.</summary>
+    private int Rate => _speedTest.Running ? FramePacer.Unlimited : _profile.FrameLimit;
+
+    /// <summary>What the page should draw by, for the chosen frame rate.</summary>
+    public ClockKind Pace => FramePacer.Clock(Rate, Refresh);
+
+    /// <summary>The page calls this at every refresh of the screen, whether or not it draws.</summary>
+    public void Refreshed(double nowSeconds) => _meter.Tick(nowSeconds);
+
+    /// <summary>Draws one frame, unless the chosen frame rate says it is too soon. False when nothing was drawn.</summary>
+    public bool Frame(double nowSeconds)
     {
-        int limit = FramePacer.Limit(_speedTest.Running ? 0 : _profile.FrameLimit);
+        int limit = FramePacer.Limit(Rate, Refresh);
         if (OperatingSystem.IsBrowser())
         {
-            _meter.Tick(nowSeconds);
-            // A new size clears the canvas, so that refresh is always drawn.
+            // A new size clears the canvas, so that frame is always drawn. With "auto" every call is a refresh of the screen.
             bool resized = Fit() != _view;
-            if (!_pacer.Due(nowSeconds, limit) && !resized) return;
+            if (!_pacer.Due(nowSeconds, Rate == FramePacer.Auto ? int.MaxValue : limit) && !resized) return false;
         }
-        else if (limit != _limit) Raylib.SetTargetFPS(_limit = limit);
+        else if (limit != _limit) Raylib.SetTargetFPS((_limit = limit) == int.MaxValue ? 0 : limit);
         long started = Stopwatch.GetTimestamp();
         float took = (float)Math.Max(0, nowSeconds - _now);
         _delta = MathF.Min(took, 0.1f);
@@ -305,6 +313,7 @@ public sealed partial class GameApp : IDisposable
         if (_speedTest.Update(_view, _stage.Size, _stage.Triangles, took, cpu, () => $"{_platform.ScreenState}, atualiza {Refresh} Hz") is { } report)
             _platform.Show(_content.Text("slowDone"), report);
         _stats.Frame(nowSeconds, cpu, _sim?.World.Size ?? 0, _view, _stage.Triangles, _stage.Size);
+        return true;
     }
 
     /// <summary>The scene, then the panel over it.</summary>

@@ -177,7 +177,14 @@ public static partial class Host
     internal static void Resize(int width, int height) => Raylib.SetWindowSize(width, height);
 
     [JSExport]
-    internal static void Frame(double milliseconds) => s_app?.Frame(milliseconds / 1000);
+    internal static bool Frame(double milliseconds) => s_app?.Frame(milliseconds / 1000) ?? false;
+
+    [JSExport]
+    internal static void Refreshed(double milliseconds) => s_app?.Refreshed(milliseconds / 1000);
+
+    /// <summary>What clock.js should draw by: a <see cref="ClockKind"/>.</summary>
+    [JSExport]
+    internal static int Clock() => (int)(s_app?.Pace ?? ClockKind.Page);
 
     [JSExport]
     internal static void KeepRoom(double milliseconds) => s_app?.KeepRoom(milliseconds / 1000);

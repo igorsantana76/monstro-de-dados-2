@@ -9,17 +9,31 @@ public static class AnimationClock
     public static int Tick(float seconds, float step) => step <= 0 ? 0 : (int)MathF.Floor(seconds / step + 0.001f);
 }
 
-/// <summary>Decides which screen refreshes draw a frame. The browser calls at the pace of the screen, which we may not need.</summary>
+/// <summary>What the page should draw by. Chrome on Android holds the first to 60 a second, the second follows the screen, and the third waits for nothing.</summary>
+public enum ClockKind { Page, Screen, Free }
+
+/// <summary>Decides which calls of the page draw a frame. It may call more often than the chosen rate.</summary>
 public sealed class FramePacer
 {
-    public const int Fastest = 240;
-    /// <summary>The choices offered in the options; 0 is as fast as the screen goes, up to <see cref="Fastest"/>.</summary>
-    public static readonly int[] Choices = [30, 60, 120, 0];
+    /// <summary>Two of the choices: as fast as the device goes, and as often as the screen shows a new picture.</summary>
+    public const int Unlimited = 0, Auto = -1;
+    /// <summary>The choices offered in the options.</summary>
+    public static readonly int[] Choices = [30, 60, 120, 144, Auto, Unlimited];
     private double _next = double.NegativeInfinity;
 
-    public static int Limit(int choice) => choice <= 0 ? Fastest : Math.Min(choice, Fastest);
+    /// <summary>The most frames per second a choice allows.</summary>
+    public static int Limit(int choice, int refresh) => choice switch { Unlimited => int.MaxValue, Auto => refresh, _ => choice };
 
     public static int After(int choice) => Choices[(Array.IndexOf(Choices, choice) + 1) % Choices.Length];
+
+    /// <summary>The lightest clock that reaches a choice on this screen.</summary>
+    public static ClockKind Clock(int choice, int refresh) => choice switch
+    {
+        Unlimited => ClockKind.Free,
+        Auto => ClockKind.Screen,
+        <= 60 => ClockKind.Page,
+        _ => choice <= refresh * 1.03f ? ClockKind.Screen : ClockKind.Free,
+    };
 
     public bool Due(double now, int limit)
     {

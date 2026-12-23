@@ -50,7 +50,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
   The panel is laid out on top at 180 or more virtual pixels of width, or 320x200 or more when `_view.Wide` (a PC, a phone on its side). Every screen must work in both; its text is drawn from a TTF at the real pixel size (`GameFont`). Scale is computed in **physical** pixels.
 - Textures are flat colour with a few bold marks, painted small (1.5 texels per unit) and rounded by `Sheet.Smooth`. No noise, no gradients: the light bands do the rest. Hue-shifted ramps of 5 tones per material.
 - Shade is another hue (`shade` in `content/themes.json`), never the same colour darker. Edges in shaders are cut with `edge` or `cut`, one soft pixel wide; no `fwidth`, which WebGL lacks here. Only opacity uses the 4x4 dither pattern. No system fonts.
-- **Three separate rates.** Logic runs at 60 Hz. Drawing runs at the chosen frame rate (30, 60, 120 or unlimited, never above 240).
+- **Three separate rates.** Logic runs at 60 Hz. Drawing runs at the chosen frame rate (30, 60, 120, 144, auto for the screen's own, or unlimited, with no hidden cap: decision 60).
   Poses change every `animationStep` (66 ms, asked for by Igor): each one is sampled from smooth curves with clips blended, then held.
   Places, turns, camera and particles are interpolated at every drawn frame and never held.
 - Every enemy must be recognizable by its shape. Enemy shots, player shots and pickups use separate color families.

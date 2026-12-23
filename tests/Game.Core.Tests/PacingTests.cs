@@ -16,14 +16,18 @@ public sealed class PacingTests
     [InlineData(144, 60, 60)]
     [InlineData(144, 0, 144)]
     [InlineData(240, 0, 240)]
-    [InlineData(360, 0, 240)]
+    [InlineData(360, 0, 360)]
+    [InlineData(1000, 0, 1000)]
+    [InlineData(1000, 144, 144)]
+    [InlineData(120, 144, 120)]
+    [InlineData(144, -1, 144)]
     public void DrawsAtTheChosenRateOnAnyScreen(int screen, int choice, int expected)
     {
         var pacer = new FramePacer();
         var random = new Random(3);
         int drawn = 0;
         for (int i = 0; i < screen * 10; i++)
-            if (pacer.Due(5 + (i + random.NextDouble() * 0.1) / screen, FramePacer.Limit(choice))) drawn++;
+            if (pacer.Due(5 + (i + random.NextDouble() * 0.1) / screen, FramePacer.Limit(choice, screen))) drawn++;
         Assert.InRange(drawn / 10.0, expected * 0.97, expected * 1.03);
     }
 
@@ -49,7 +53,19 @@ public sealed class PacingTests
     {
         int choice = 0;
         var seen = new List<int>();
-        for (int i = 0; i < 4; i++) seen.Add(choice = FramePacer.After(choice));
-        Assert.Equal([30, 60, 120, 0], seen);
+        for (int i = 0; i < 6; i++) seen.Add(choice = FramePacer.After(choice));
+        Assert.Equal([30, 60, 120, 144, FramePacer.Auto, FramePacer.Unlimited], seen);
     }
+
+    /// <summary>Chrome on Android holds the page's own clock to 60, and only a clock that waits for nothing goes past the screen.</summary>
+    [Theory]
+    [InlineData(30, 120, ClockKind.Page)]
+    [InlineData(60, 120, ClockKind.Page)]
+    [InlineData(120, 120, ClockKind.Screen)]
+    [InlineData(120, 144, ClockKind.Screen)]
+    [InlineData(144, 120, ClockKind.Free)]
+    [InlineData(120, 60, ClockKind.Free)]
+    [InlineData(FramePacer.Auto, 60, ClockKind.Screen)]
+    [InlineData(FramePacer.Unlimited, 240, ClockKind.Free)]
+    public void EachChoiceHasAClockThatReachesIt(int choice, int refresh, ClockKind clock) => Assert.Equal(clock, FramePacer.Clock(choice, refresh));
 }

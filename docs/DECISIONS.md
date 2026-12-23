@@ -67,7 +67,7 @@ edited in Ajustes like everything else. For a slow phone, lower `sceneDensity` a
 **19. Animation frames of 66 ms (2026-12-22).** Replaces the first part of 16. `AnimationClock` holds each pose for `animationStep`
 milliseconds; 0 brings the continuous animation back. Each enemy changes pose at its own moment.
 
-**20. Frame rate.** The browser calls once per screen refresh; `FramePacer` skips the refreshes the chosen rate does not need. A browser
+**20. Frame rate.** (Clocks and limits replaced by 60.) The browser calls once per screen refresh; `FramePacer` skips the refreshes the chosen rate does not need. A browser
 cannot draw faster than the screen refreshes, so "ilimitado" means the rate of the screen, capped at 240.
 
 **21. Text.** Share Tech Mono (SIL Open Font License, `assets/fonts/OFL.txt`) replaces our 5x7 bitmap font. Glyphs are rasterized
@@ -324,3 +324,13 @@ on a new level, on a chest and on a tower.
   best rarity and stays there. 1 s for Comum to 2 s for Lendária, half for Recarregar; a touch ends it. Shops and yes-or-no questions have no draw, because nothing is drawn there.
 - Modules have four rarities and cards five, so Rara was shown as Incomum and Lendária as Épica. `Offers.RarityOf` puts that right.
 - Numbers: `drops.json` (chest*), `graphics.json` (reveal*), `cards.json` (newPowerRarity, evolutionRarity). The Teste panel has a button that drops a chest; on desktop, `--deal boss --deal-at 1.2`.
+
+**60. No hidden cap on the frame rate (2026-12-23).** Asked for by Igor, whose 120 Hz phone never passed 60. Replaces the clock and the limits of 20, and "Meta de FPS" of 33, which is gone.
+- Chrome on Android, since version 145, holds a page's `requestAnimationFrame` and what is drawn in it to 60 a second on a 120 Hz screen, unless a finger moves
+  (`ThrottleMainFrameTo60Hz` in Chromium's `cc/base/features.cc`). The clock of a worker is not held, and a canvas given over with `transferControlToOffscreen` reaches the screen without the page.
+- `clock.js` has three clocks, and `FramePacer.Clock` picks the lightest that reaches the choice: the page's up to 60, the screen's (the worker) for auto and for limits the screen can show, and
+  none at all for unlimited and for limits above the screen, where each frame starts when the one before it is ready. That one reads a pixel after each frame: otherwise frames pile up in the
+  graphics chip and touches answer late.
+- The choices are 30, 60, 120, 144, auto and unlimited; the old ceiling of 240 is gone. A page can draw more frames than the screen refreshes, and the counter counts them, but the screen only
+  shows the newest at each refresh. They cost heat and battery, so whoever never saved a choice now starts at auto. Older saves keep theirs.
+- To see Android's limit on a computer: Chrome with `--enable-features=ThrottleMainFrameTo60Hz` on a 120 Hz screen.
