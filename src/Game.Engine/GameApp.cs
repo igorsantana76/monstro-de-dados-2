@@ -54,6 +54,7 @@ public sealed partial class GameApp : IDisposable
         _atlas = new Atlas("assets/sprites/atlas.json");
         _font = new GameFont(FontPath);
         _ui = new Ui(_font);
+        LoadLogo();
         _stage = new Stage(new ModelLibrary("assets/models/models.json"));
         _theme = _content.Themes[0];
         LoadModels();
@@ -374,6 +375,8 @@ public sealed partial class GameApp : IDisposable
         _atlas.Dispose();
         _icons.Dispose();
         foreach (Texture2D view in _setupViews) if (view.Id != 0) Raylib.UnloadTexture(view);
+        Raylib.UnloadTexture(_logo);
+        Raylib.UnloadShader(_logoShader);
         _font.Dispose();
         _fpsFont.Dispose();
         _titleFont.Dispose();

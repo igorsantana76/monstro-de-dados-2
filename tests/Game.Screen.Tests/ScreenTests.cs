@@ -39,6 +39,25 @@ public sealed class ScreenTests(GameWindow window)
         }
     }, Friend);
 
+    /// <summary>See docs/START_SCREEN.md: a new monster or map must work here too.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    public void TheFirstScreenShowsEveryMonsterInEveryWorld(int width, int height)
+    {
+        Core.Content content = Core.Content.Load("content");
+        string missions = string.Join(',', content.Monsters.Where(m => m.Unlock != "").Select(m => $"\"{m.Unlock}\""));
+        for (int map = 0; map < content.Maps.Length; map++)
+            for (int monster = 0; monster < content.Monsters.Length; monster++)
+            {
+                string cleared = string.Join(',', content.Maps.Take(map).SelectMany(m => Enumerable.Range(1, content.Difficulties.Length).Select(d => $"\"{m.Id}:{d}\"")));
+                window.Play(width, height, p =>
+                {
+                    p.Frames(2);
+                    Assert.Equal(Scene.Title, p.Seen.Scene);
+                    Fits(p);
+                }, $$"""{"version":1,"lastMonster":{{monster}},"missions":[{{missions}}],"cleared":[{{cleared}}]}""");
+            }
+    }
+
     [Theory, MemberData(nameof(Sizes))]
     public void TheRunFits(int width, int height) => window.Play(width, height, p =>
     {

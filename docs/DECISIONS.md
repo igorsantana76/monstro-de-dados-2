@@ -275,6 +275,16 @@ is needed. A phone held upright starts with it and with the camera above; on its
 - With one hand the icons of the roll and the special stay by the right thumb, whatever the side of the stick.
 - The stick and the camera moved from Opções to Opções > Controles.
 
+**53. One hero on the first screen (2026-12-23).** Asked for by Igor: the monsters stood about like toys. Now only the one last played is there, close, seen from low, in a fighting stance
+(`stance`, a clip of ModelGen), lit from one side, with a lamp of its own colour on the other. The world behind it is out of focus and darker, with rays of light opening behind the body.
+- `Stage.Spot` says how deep the one in focus stands. The background is smeared at a quarter of the size, weighed by depth so that the body's colours do not leak out, and the last pass puts both together.
+  It costs only on that screen; without glow in the graphics options there is no blur.
+- The name is a shape and not a coloured picture: `tools/SpriteGen/Logo.cs` cuts and bevels letters of our own (`logo.png` holds which way each point leans), and a shader lights it as metal in the
+  colours of the monster. It falls into place once and gleams every few seconds. The horns are the monster; the bits that run out of the I are the leak.
+- One screen per monster, chosen by Igor among six: fire, water, earth, air, the four at once, and a portal. They are flat colours painted by the last shader, in the place of the floor of the map; the
+  horizon of the newest map shows through. All of it is in `content/starts.json`; `docs/START_SCREEN.md` says what to do when monsters or maps change.
+- The game is called "Project Survivor: Data Leak" for now (Igor, same day). Only what players see changed: the address, the repository, the keys of the saves and the ids in files stay, so nothing is lost.
+
 **54. Ajustes out of the players' way, with a search and sets (2026-12-23).** All asked for by Igor.
 - Opções > Outros holds Debug and "Ajustes de jogabilidade para desenvolvedores"; the button in the main menu is gone. In a run, Ajustes is still behind Teste, which only Debug shows.
 - Debug starts off, on desktop too, and opening Ajustes no longer turns it on. Because it did, saves have "on" that nobody chose: the option has a new name in the save (`testTools`) and

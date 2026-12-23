@@ -44,7 +44,7 @@ internal static partial class Models
                 rig.Bone(side < 0 ? "orbL" : "orbR", "root", side * 11.5f, 15, -3).Ball(orb, 3.6f).Box("plate:steel", 4.8f, 1, 4.8f, round: 0.4f);
         }
         return rig.Clip("idle", kind == 4 ? "hover" : "idle").Clip("walk", kind switch { 3 => "hop", 4 => "fly", _ => "walk" })
-            .Clip("attack", "attack").Clip("roll", "roll").Clip("ult", "ult").Clip("win", "win").Clip("lose", "lose").Clip("always", kind == 4 ? "flap" : "");
+            .Clip("attack", "attack").Clip("roll", "roll").Clip("ult", "ult").Clip("win", "win").Clip("lose", "lose").Clip("stance", kind == 4 ? "idle" : "stance").Clip("always", kind == 4 ? "flap" : "");
     }
 
     /// <summary>From the sketch's baby proportions to those of a fighter: a smaller head over a taller body with longer limbs.</summary>

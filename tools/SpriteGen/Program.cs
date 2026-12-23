@@ -1,7 +1,7 @@
 using System.Text.Json;
 using SpriteGen;
 
-// Writes assets/sprites/atlas.png, and atlas.json. The sounds come from tools/SoundGen.
+// Writes assets/sprites/atlas.png, and atlas.json, and logo.png. The sounds come from tools/SoundGen.
 // Usage: dotnet run --project tools/SpriteGen [repository root]
 string root = args.Length > 0 ? args[0] : Directory.GetCurrentDirectory();
 string sprites = Path.Combine(root, "assets", "sprites");
@@ -34,5 +34,7 @@ foreach ((string name, int frames, Func<int, Canvas> draw) in entries)
 atlas.SavePng(Path.Combine(sprites, "atlas.png"));
 File.WriteAllText(Path.Combine(sprites, "atlas.json"),
     JsonSerializer.Serialize(new { image = "atlas.png", sprites = metadata }, new JsonSerializerOptions { WriteIndented = true }) + "\n");
+
+Logo.Draw().SavePng(Path.Combine(sprites, "logo.png"));
 
 Console.WriteLine($"Wrote {entries.Count} sprites to {Path.Combine(root, "assets")}");

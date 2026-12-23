@@ -10,7 +10,7 @@ int frames = int.Parse(Option("--frames", "0"), CultureInfo.InvariantCulture);
 string screenshot = Option("--screenshot", "");
 
 Raylib.SetConfigFlags(ConfigFlags.ResizableWindow);
-Raylib.InitWindow(int.Parse(size[0], CultureInfo.InvariantCulture), int.Parse(size[1], CultureInfo.InvariantCulture), "Game");
+Raylib.InitWindow(int.Parse(size[0], CultureInfo.InvariantCulture), int.Parse(size[1], CultureInfo.InvariantCulture), "Project Survivor: Data Leak");
 
 using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirectory, "save.json")), new DesktopPlatform
 {
