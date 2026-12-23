@@ -188,13 +188,13 @@ public sealed partial class GameApp
     {
         if (_quality.Details < 1) return;
         float box = _view.Wide || _stage.Chasing ? 380 : 260, small = _content.Graphics.AirSize;
-        for (int i = 0; birds && i < Fewer(3); i++)
+        for (int i = 0; birds && i < (_content.Graphics.AirAmount > 0 ? 3 : 0); i++)
         {
-            // High up, crossing now and then.
+            // High up, crossing now and then. From above only their shadows are seen, which Igor liked; from behind the hero, they are also faint in the sky.
             float way = 0.6f + i * 2.1f, far = time * (26 + i * 5) * (_theme.Air == "space" ? 0.4f : 1) + i * 230;
             var at = new Vector2(Wrap(MathF.Sin(way) * far + i * 170, focus.X, 760), Wrap(MathF.Cos(way) * far + i * 90, focus.Y, 760));
             Vector3 high = At(at, 58 + i * 9);
-            _stage.Add(world.Flyer, high, way, time + i * 0.7f, new Look(Color.White, 0, 0, Airy(high), Surface.Air), 1.2f * small);
+            _stage.Add(world.Flyer, high, way, time + i * 0.7f, new Look(Color.White, 0, 0, _stage.Chasing ? Airy(high) : 0, Surface.Flyer), 1.2f);
         }
         if (_quality.Details < 2) return;
         _stage.InAir = true;

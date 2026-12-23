@@ -378,6 +378,7 @@ of the screen and only offered a level.
 
 **66. The air never covers who is fighting (2026-12-23).** Asked for by Igor: birds and other scenery in the air were hiding the enemies and the hero.
 - Birds, petals, dust, wind, rain and the small animals are drawn as `Surface.Air`: each keeps its place in the picture but takes the depth of the floor behind it, or of the far sky. So whatever stands
-  on the floor is drawn over it, exactly, from both cameras and at no cost per enemy. They have no halo, and what is see-through casts no shadow.
-- There are half as many, at half the opacity, and birds and what the wind carries are 30% smaller: `airAmount`, `airOpacity` and `airSize` in `graphics.json`. Behind the hero, they fade out close to the camera.
+  on the floor is drawn over it, exactly, from both cameras and at no cost per enemy. They have no halo, and what the wind carries casts no shadow.
+- There are half as many, at half the opacity, and what the wind carries is 30% smaller: `airAmount`, `airOpacity` and `airSize` in `graphics.json`. Behind the hero, they fade out close to the camera.
+- Birds (`Surface.Flyer`) keep their number, size and whole shadow, which Igor liked. From above only the shadow is drawn; from behind the hero, the bird is also there, see-through.
 - What tells something about the run (strikes, zones, hits, drops) is not air and stays as it was.

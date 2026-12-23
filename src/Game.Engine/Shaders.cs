@@ -60,9 +60,9 @@ void main()
     vec4 s = vec4(w.xyz, 1.0);
     vInShadow = vec3(dot(s, uShadow[0]), dot(s, uShadow[1]), dot(s, uShadow[2])) * 0.5 + 0.5;
     gl_Position = vec4(dot(w, uView[0]), dot(w, uView[1]), dot(w, uView[2]), dot(w, uView[3]));
-    // Scenery in the air (0.125) keeps its place in the picture but takes the depth of the floor behind it, or of the far sky,
+    // Scenery in the air (0.125, and 0.19 with a shadow) keeps its place in the picture but takes the depth of the floor behind it, or of the far sky,
     // so whatever stands on the floor is drawn over it. A little of its own depth stays, to sort its parts.
-    if (uPass < 0.5 && copyLook.w > 0.1 && copyLook.w < 0.15 && gl_Position.w > 1.0)
+    if (uPass < 0.5 && copyLook.w > 0.1 && copyLook.w < 0.2 && gl_Position.w > 1.0)
     {
         float most = max(uFar * 0.95 / gl_Position.w, 1.0), drop = uEye.y - w.y;
         float reach = drop > 0.01 ? clamp((uEye.y - 0.05) / drop, 1.0, most) : most;
@@ -112,15 +112,16 @@ float sunlight(vec2 at, float z)
 void main()
 {
     vec4 t = texture2D(texture0, vUv);
-    if (t.a < 0.2 || vLook.z < bayer(gl_FragCoord.xy) * 0.98) discard;
-    if (uPass > 0.5 && vLook.z < 0.97 && vLook.w > 0.1 && vLook.w < 0.15) discard; // what flies by casts no shadow on the bodies
+    bool shades = uPass > 0.5 && vLook.w > 0.15 && vLook.w < 0.2; // a bird: its shadow is whole, however faint it is itself
+    if (t.a < 0.2 || !shades && vLook.z < bayer(gl_FragCoord.xy) * 0.98) discard;
+    if (uPass > 0.5 && vLook.z < 0.97 && vLook.w > 0.1 && vLook.w < 0.15) discard; // what the wind carries casts no shadow on the bodies
     if (uPass > 0.5) { gl_FragColor = vec4(1.0); return; }
     float lit = max(t.a < 0.8 ? 1.0 : 0.0, vLook.y);
     vec3 color = t.rgb * vTint.rgb, n = normalize(vNormal), away = uEye - vWorld;
     float reach = length(away), pixel = reach * uPixel;
     away /= reach;
     // The last number of the look says what this is: 1 a body with a lit rim, 0.75 a plant, 0.5 the ground, 0.25 a landmark on the horizon.
-    bool body = vLook.w > 0.9, plant = vLook.w > 0.7 && vLook.w < 0.8, ground = vLook.w > 0.4 && vLook.w < 0.6, distant = vLook.w > 0.2 && vLook.w < 0.3, air = vLook.w > 0.1 && vLook.w < 0.15;
+    bool body = vLook.w > 0.9, plant = vLook.w > 0.7 && vLook.w < 0.8, ground = vLook.w > 0.4 && vLook.w < 0.6, distant = vLook.w > 0.2 && vLook.w < 0.3, air = vLook.w > 0.1 && vLook.w < 0.2;
     if (plant) n = normalize(n * 0.35 + vec3(0.0, 1.0, 0.0)); // thin plants take the light of the ground
     float floorPixel = pixel / max(dot(n, away), 0.08); // a pixel covers more of a floor seen from low
     if (ground && n.y > 0.9 && lit < 0.5)

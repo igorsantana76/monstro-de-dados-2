@@ -5,8 +5,8 @@ using Raylib_cs;
 namespace Game.Engine;
 
 /// <summary>What a body is to the light: Body has a lit rim, Plant is lit like the ground, Ground carries the patches and trails of the map, Distant stands on the horizon,
-/// Air is scenery that anything standing on the floor covers, however high it flies.</summary>
-public enum Surface : byte { Plain = 0, Spark = 16, Air = 32, Distant = 64, Ground = 128, Plant = 192, Hero = 240, Body = 255 }
+/// Air is scenery that anything standing on the floor covers, however high it flies; a Flyer is the same and casts its whole shadow, however faint it is itself.</summary>
+public enum Surface : byte { Plain = 0, Spark = 16, Air = 32, Flyer = 48, Distant = 64, Ground = 128, Plant = 192, Hero = 240, Body = 255 }
 
 /// <summary>How a body is drawn: tint, white flash, own light and opacity (dithered).</summary>
 public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0, float Opacity = 1, Surface Surface = Surface.Body)
