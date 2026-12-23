@@ -371,3 +371,7 @@ of the screen and only offered a level.
   the game asks for. Refusing the context in a test browser gives the same message, word for word. What made Chrome refuse it on that phone is not known.
 - `graphicsReady` in `main.js` tries every half second, says so on the page after one second, and loads the page again after 8 seconds, at most 3 times. After that it keeps trying and shows Chrome's own reason.
 - To see it: in a test browser, make `HTMLCanvasElement.prototype.getContext` and the one of `OffscreenCanvas` return null for a while.
+
+**65. The game opens without its sounds (2026-12-23).** On a company's computer (Chrome, Windows) the page stopped at the first sound, "download ... 0_back.ogg failed 0 Failed to fetch", and opened on another machine.
+- Something there refused the file after three tries: a network filter, an extension or an antivirus, not known which. A sound that does not arrive is now an empty file, and `Audio` skips it.
+- `fetchFile` in `main.js` tries every file again after 0.5 and 1.5 s. When one the game cannot do without fails, the page says so in Portuguese above the technical text.
