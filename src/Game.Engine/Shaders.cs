@@ -359,7 +359,7 @@ void main() { gl_FragColor = vec4(smoothed(), 1.0); }";
     private const string Depths = @"
 uniform sampler2D uDepth;
 uniform vec3 uRange; // near, far, and where the background begins
-float behind(vec2 at) { return step(uRange.z, 2.0 * uRange.x * uRange.y / (uRange.y + uRange.x - (texture2D(uDepth, at).r * 2.0 - 1.0) * (uRange.y - uRange.x))); }
+float behind(vec2 at) { return smoothstep(uRange.z, uRange.z * 2.2, 2.0 * uRange.x * uRange.y / (uRange.y + uRange.x - (texture2D(uDepth, at).r * 2.0 - 1.0) * (uRange.y - uRange.x))); }
 ";
 
     /// <summary>Smears only what lies behind the one in focus, whose colours must not leak out. Alpha counts how much of it there was.</summary>

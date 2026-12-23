@@ -24,7 +24,7 @@
     "tufts": 0.42, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#16343e", // cor do fundo dos botões e painéis
     "border": "#c8b070", // cor da borda dos botões e painéis
-    "startAngle": 62, // tela inicial: de que lado vem a luz do personagem em graus (90 = direita, 270 = esquerda, 0 = por trás)
+    "startAngle": 118, // tela inicial: de que lado vem a luz do personagem em graus (90 = direita, 270 = esquerda, 0 = por trás)
     "startHeight": 30, // tela inicial: altura dessa luz em graus
     "startRays": "#ffe9a8", // tela inicial: cor dos raios e do brilho atrás do personagem
     "logoTop": "#fff6d2", // nome do jogo: cor do metal em cima
@@ -54,7 +54,7 @@
     "tufts": 0.14, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#2c1a48", // cor do fundo dos botões e painéis
     "border": "#d88ab0", // cor da borda dos botões e painéis
-    "startAngle": 300, // tela inicial: de que lado vem a luz do personagem em graus (90 = direita, 270 = esquerda, 0 = por trás)
+    "startAngle": 236, // tela inicial: de que lado vem a luz do personagem em graus (90 = direita, 270 = esquerda, 0 = por trás)
     "startHeight": 24, // tela inicial: altura dessa luz em graus
     "startRays": "#ff8fc0", // tela inicial: cor dos raios e do brilho atrás do personagem
     "logoTop": "#ffe0f4", // nome do jogo: cor do metal em cima
@@ -84,7 +84,7 @@
     "tufts": 0.12, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#161a30", // cor do fundo dos botões e painéis
     "border": "#e08848", // cor da borda dos botões e painéis
-    "startAngle": 64, // tela inicial: de que lado vem a luz do personagem em graus (90 = direita, 270 = esquerda, 0 = por trás)
+    "startAngle": 112, // tela inicial: de que lado vem a luz do personagem em graus (90 = direita, 270 = esquerda, 0 = por trás)
     "startHeight": 26, // tela inicial: altura dessa luz em graus
     "startRays": "#ffa050", // tela inicial: cor dos raios e do brilho atrás do personagem
     "logoTop": "#f2f6ff", // nome do jogo: cor do metal em cima

@@ -8,7 +8,7 @@ namespace Game.Engine;
 public sealed partial class GameApp
 {
     /// <summary>How many times wider than tall the name is; tools/SpriteGen says it when it draws it.</summary>
-    private const float LogoShape = 2.246f;
+    private const float LogoShape = 2.3f;
     private const float LogoFall = 0.45f, GleamEvery = 6;
     private const string LogoPath = "assets/sprites/logo.png";
     private Texture2D _logo;
@@ -55,13 +55,13 @@ public sealed partial class GameApp
         var at = new Vector2(middle, feet);
         Matrix4x4 world = Matrix4x4.CreateScale(size) * Matrix4x4.CreateRotationY(-0.3f);
         world.Translation = _stage.OnScreen(at, _stage.FocusDepth - ShowDepth);
-        _stage.Add(body, world, [new Play(body.Clip("idle"), time, 1), new Play(body.Clips.GetValueOrDefault("always"), time, 1, true)], Look.Plain);
+        _stage.Add(body, world, [new Play(body.Clip("stance"), time, 1), new Play(body.Clips.GetValueOrDefault("always"), time, 1, true)], Look.Plain);
         // One lamp of its own colour from below on the dark side, and one of the light behind it on the other.
         float side = _theme.StartAngle < 180 ? -1 : 1, tall = body.Height * size;
         Vector3 chest = world.Translation + new Vector3(0, tall * 0.55f, 0);
         _stage.Lamp(chest + new Vector3(side * tall * 0.75f, -tall * 0.35f, tall * 0.35f), tall * 1.15f, Auras[_monster], 1.1f);
         _stage.Lamp(chest + new Vector3(-side * tall * 0.7f, tall * 0.5f, -tall * 0.3f), tall * 1.1f, Shade(_theme.StartRays), 1.1f);
-        _theme = _theme with { SunAngle = _theme.StartAngle, SunHeight = _theme.StartHeight };
+        _theme = _theme with { SunAngle = _theme.StartAngle, SunHeight = _theme.StartHeight, AmbientPower = _theme.AmbientPower * 1.2f };
         _stage.Spot = new Spotlight(new(middle, head + (feet - head) * 0.38f), ShowDepth + tall * 1.2f, g.StartBlur, g.StartDim, g.StartRays, Shade(_theme.StartRays), floor);
     }
 
@@ -75,7 +75,7 @@ public sealed partial class GameApp
         float name = wide ? Math.Min(left - 12, h * 0.42f * LogoShape) : _view.Width - 8, top = wide ? 5 : 30, under = top + name / LogoShape;
         const int block = 28 + 3 * 26, margin = 12;
         int x = wide ? left : 14, w = wide ? side - 12 : _view.Width - 28, half = (w - 4) / 2, y = h - block - margin;
-        DrawStar(left / 2f, under - (wide ? 6 : 2), wide ? h * 1.1f : y + 40, wide ? h * 0.25f : h - y + 20);
+        DrawStar(left / 2f, under - (wide ? 6 : 2), wide ? h * 1.27f : y + 40, wide ? h * 0.25f : h - y + 20);
         DrawLogo((left - name) / 2, top, name);
 
         FullscreenButton(_view.Width - (wide ? 12 : 8), 5, 20, true);
