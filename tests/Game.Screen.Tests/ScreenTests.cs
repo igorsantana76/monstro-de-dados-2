@@ -452,12 +452,12 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Contains(mine, l => l.EndsWith(": 30", StringComparison.Ordinal));
 
         // Giving up changes nothing.
-        Try(0.004f, 0.03f);
+        Try(0.004f, 0.04f);
         p.Frames(60);
         p.Tap("Cancelar");
         Assert.Equal(mine, Chosen());
 
-        Try(0.004f, 0.03f);
+        Try(0.004f, 0.04f);
         UntilTested(p);
         Fits(p);
         Assert.Contains("Qualidade: Alta", Chosen());
