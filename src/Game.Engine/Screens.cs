@@ -267,7 +267,7 @@ public sealed partial class GameApp
         if (Option($"{_content.Text("music")}: {State(!_profile.NoMusic)}")) { _profile.NoMusic = !_profile.NoMusic; PlaySwitch(!_profile.NoMusic); Persist(); }
         if (Option($"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; PlaySwitch(!_profile.HideNumbers); Persist(); }
         if (Option($"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; PlaySwitch(!_profile.NoShake); Persist(); }
-        if (Option(_content.Text("controls"), Ui.Bright)) { Play("tap"); OpenControls(); return; }
+        if (Option(_content.Text("gameplay"), Ui.Bright)) { Play("tap"); OpenControls(); return; }
         if (Option(_content.Text("graphics"), Ui.Bright)) { OpenGraphics(); return; }
         string full = !_platform.HasFullscreen ? _content.Text("missing") : State(_platform.Fullscreen);
         if (Option($"{_content.Text("fullscreen")}: {full}") && _platform.HasFullscreen)

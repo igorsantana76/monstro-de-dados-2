@@ -211,7 +211,7 @@ public sealed class OneHandTests(GameWindow window)
         p.Platform.Touch = true;
         p.App.Open("Options");
         p.Frames(2);
-        p.Tap("Controles");
+        p.Tap("Jogabilidade");
         Assert.Equal(Scene.Controls, p.Seen.Scene);
         // It opens on the way the phone is held now, and the other is one touch away.
         foreach (string button in (string[])["Controles", "Câmera", "Direcional à", "Rolar", "Ult"]) p.Tap(button);

@@ -96,7 +96,7 @@ public sealed partial class GameApp
 
     private void DrawControls()
     {
-        Header("controls");
+        Header("gameplay");
         bool wide = _controlsWide || !_platform.Touch;
         Hold hold = HoldOf(wide);
         int left = 12, full = _view.Width - 24, half = (full - 4) / 2, y = 44, next = 0;
