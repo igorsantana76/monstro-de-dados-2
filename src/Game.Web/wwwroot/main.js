@@ -1,5 +1,6 @@
 import { dotnet } from './framework/dotnet.js';
 import { startNet } from './net.js';
+import { handOver, startClock } from './clock.js';
 
 const root = document.documentElement;
 const canvas = document.getElementById('canvas');
@@ -216,6 +217,8 @@ async function start() {
             },
         })
         .create();
+    // Before anything asks the canvas for its context.
+    const fast = handOver(canvas);
     // A PC with two graphics chips should use the strong one.
     const openContext = canvas.getContext.bind(canvas);
     canvas.getContext = (kind, options) => openContext(kind, { ...options, powerPreference: 'high-performance' });
@@ -304,17 +307,16 @@ async function start() {
         document.addEventListener(type, event => { if (!box.contains(event.target)) event.preventDefault(); }, { passive: false });
     }
 
-    const frame = time => {
+    startClock(fast, time => {
         try {
             // Compare with the canvas itself: Emscripten's GLFW resets it to CSS pixels when the
             // window opens and whenever the device pixel ratio changes.
             const [width, height] = physicalSize();
             if (canvas.width !== width || canvas.height !== height) host.Resize(width, height);
             host.Frame(time);
-            requestAnimationFrame(frame);
-        } catch (error) { fail(error); }
-    };
-    requestAnimationFrame(frame);
+            return true;
+        } catch (error) { fail(error); return false; }
+    });
 
     // A page out of sight draws no frames, but the friends in the room still wait for its answers. A worker's clock keeps its pace there.
     const clock = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], { type: 'text/javascript' })));

@@ -28,7 +28,7 @@ More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run pla
 GitHub Pages must always be up to date: each push to main publishes it (`.github/workflows/pages.yml`). Check that the run finished well.
 
 Always check web changes in a published Release build; Debug is neither trimmed nor AOT compiled.
-The site is `index.html`, `main.js`, `net.js`, `relay.js`, `content/` and `framework/` from the AppBundle folder.
+The site is `index.html`, `main.js`, `clock.js`, `net.js`, `relay.js`, `content/` and `framework/` from the AppBundle folder.
 
 ## Tuning
 
