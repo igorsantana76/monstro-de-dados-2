@@ -118,6 +118,17 @@ internal static class Clips
         ["down"] = new Clip(2f, true).Turn("body", (0, 86, 0, 0), (0.5f, 84, 3, 0), (1, 86, 0, 0)).Move("body", (0, 0, -4.5f, 0), (1, 0, -4.5f, 0))
             .Turn("armL", (0, -160, 0, 0), (1, -160, 0, 0)).Turn("armR", (0, -150, 0, 0), (1, -150, 0, 0)),
 
+        // Skeletons: a loose walk with the arms ahead, a hop on the leg that is left, and a crawl on the arms.
+        ["sk_walk"] = new Clip(1.15f, true).Swing("legL", 'x', 30).Swing("legR", 'x', 30, 0.5f).Bob("body", 0.6f, 2, 0, 0.3f).Swing("body", 'x', 3, 0, 9).Swing("body", 'z', 6, 0.25f).Swing("body", 'y', 8)
+            .Swing("armL", 'x', 14, 0.4f, -62).Swing("armR", 'x', 14, 0.9f, -40).Swing("head", 'z', 9, 0.4f, 5).Swing("head", 'x', 5, 0.1f, -6),
+        ["sk_hop"] = new Clip(0.6f, true).Move("root", (0, 0, 0, 0), (0.15f, 0, -0.4f, 0), (0.5f, 0, 4.2f, 0), (0.85f, 0, 0, 0), (1, 0, 0, 0))
+            .Turn("legL", (0, -6, 0, 0), (0.3f, 26, 0, 0), (0.7f, -24, 0, 0), (1, -6, 0, 0)).Turn("legR", (0, -6, 0, 0), (0.3f, 26, 0, 0), (0.7f, -24, 0, 0), (1, -6, 0, 0))
+            .Turn("body", (0, 16, 0, 4), (0.3f, 4, 0, -5), (0.7f, 10, 0, 5), (1, 16, 0, 4)).Turn("head", (0, 8, 0, 0), (0.3f, -12, 0, 6), (0.7f, 0, 0, -6), (1, 8, 0, 0))
+            .Turn("armL", (0, -30, 0, -30), (0.5f, -50, 0, -78), (1, -30, 0, -30)).Turn("armR", (0, -30, 0, 30), (0.5f, -50, 0, 78), (1, -30, 0, 30)),
+        ["sk_crawl"] = new Clip(0.8f, true).Move("body", (0, 0, -5.6f, -3), (0.25f, 0, -5, -2), (0.5f, 0, -5.6f, -3), (0.75f, 0, -5, -2), (1, 0, -5.6f, -3))
+            .Turn("body", (0, 62, 9, 6), (0.5f, 62, -9, -6), (1, 62, 9, 6)).Turn("stump", (0, 24, 0, -14), (0.5f, 24, 0, 14), (1, 24, 0, -14)).Turn("head", (0, -56, -8, -8), (0.5f, -56, 8, 8), (1, -56, -8, -8))
+            .Turn("armL", (0, -152, 0, -22), (0.45f, -84, 0, -38), (0.72f, -112, 0, -56), (1, -152, 0, -22)).Turn("armR", (0, -88, 0, 40), (0.22f, -112, 0, 56), (0.5f, -152, 0, 22), (1, -88, 0, 40)),
+
         // ---- Bosses
         ["creep"] = new Clip(1.4f, true).Swing("legA", 'y', 13).Swing("legB", 'y', 13, 0.5f).Bob("legA", 1.8f, 1, 0.25f, 1).Bob("legB", 1.8f, 1, 0.75f, 1)
             .Breathe("body", 0.03f, 2).Swing("body", 'z', 3).Swing("armL", 'z', 8, 0, 4).Swing("armR", 'z', 8, 0.5f, -4).Swing("top", 'z', 7, 0.2f).Swing("spikes", 'z', 6),

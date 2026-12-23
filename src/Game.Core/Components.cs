@@ -12,8 +12,26 @@ public struct PreviousPosition { public Vector2 Value; }
 
 public struct Velocity { public Vector2 Value; }
 
+/// <summary>What a skeleton walks without.</summary>
+[Flags]
+public enum Lost : byte { None = 0, ArmL = 1, ArmR = 2, Arms = 3, LegL = 4, LegR = 8, Legs = 12, Head = 16 }
+
+/// <summary>The pieces of armour a skeleton wears.</summary>
+[Flags]
+public enum Worn : byte { None = 0, Helmet = 1, Vest = 2, Pants = 4, Boots = 8 }
+
+/// <summary>The body of one skeleton. Everybody else has the empty one: whole, unarmoured and of the common size.</summary>
+public struct Frame
+{
+    public Lost Lost;
+    public Worn Worn;
+    /// <summary>Armour from 1 to 3 and size from 1 to 3; 0 is none.</summary>
+    public byte Level, Size;
+}
+
 public struct Enemy
 {
+    public Frame Frame;
     public int Type;
     public float Hp, MaxHp, Damage, Speed, Radius;
     public float Freeze, Slow, Flash, Timer, OrbitCooldown, Age, PierceCooldown, Poison, PoisonTick, PoisonDamage, PoisonSpread;

@@ -362,6 +362,7 @@ public sealed partial class Simulation : IDisposable
                 Mix(BitConverter.SingleToUInt32Bits(positions[i].Value.X));
                 Mix(BitConverter.SingleToUInt32Bits(enemies[i].Hp));
                 Mix((uint)enemies[i].Cuts);
+                Mix((uint)enemies[i].Frame.Lost | (uint)enemies[i].Frame.Worn << 8 | (uint)enemies[i].Frame.Level << 16 | (uint)enemies[i].Frame.Size << 24);
                 Mix(BitConverter.SingleToUInt32Bits(enemies[i].Stun));
             }
         }
@@ -431,10 +432,10 @@ public sealed partial class Simulation : IDisposable
         Decision = Offers.LevelUp(this);
     }
 
-    public void Effect(EffectKind kind, Vector2 from, Vector2 to, float size, float duration, int value = 0)
+    public void Effect(EffectKind kind, Vector2 from, Vector2 to, float size, float duration, int value = 0, Frame frame = default)
     {
         if (Effects.Count < 250)
-            Effects.Add(new Effect { Kind = kind, From = from, To = to, Size = size, Life = duration, Duration = duration, Value = value, Owner = Player.Index });
+            Effects.Add(new Effect { Kind = kind, From = from, To = to, Size = size, Life = duration, Duration = duration, Value = value, Owner = Player.Index, Frame = frame });
     }
 
     /// <summary>
@@ -465,8 +466,8 @@ public sealed partial class Simulation : IDisposable
                 ref Enemy e = ref enemies[i];
                 int type = content.EnemyIndex(old.Enemies[e.Type].Id);
                 e.Type = Math.Max(0, type);
-                Enemy fresh = Spawning.Make(this, e.Type, e.Elite, e.Miniboss);
-                (e.Speed, e.Radius, e.Damage) = (fresh.Speed, fresh.Radius, fresh.Damage);
+                Enemy fresh = Spawning.Make(this, e.Type, e.Elite, e.Miniboss, e.Frame.Size > 0 ? e.Frame : null);
+                (e.Speed, e.Radius, e.Damage, e.Frame) = (fresh.Speed, fresh.Radius, fresh.Damage, fresh.Frame);
             }
         }
         // Open cards were written from the old numbers: deal level-up cards again, close the rest.

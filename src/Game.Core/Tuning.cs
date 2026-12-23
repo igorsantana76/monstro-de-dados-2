@@ -55,6 +55,34 @@ public sealed record Balance(
     int UnlockMaps,
     int[] UltLevels);
 
+/// <summary>How the wandering skeletons differ from each other.</summary>
+public sealed record SkeletonRules(
+    int TwoLegsWeight,
+    int OneLegWeight,
+    int CrawlerWeight,
+    float OneLegSpeed,
+    float CrawlerSpeed,
+    int TwoArmsWeight,
+    int OneArmWeight,
+    int NoArmsWeight,
+    float HeadlessChance,
+    float ArmorFrom,
+    float ArmorChance,
+    float HelmetChance,
+    float VestChance,
+    float PantsChance,
+    float BootsChance,
+    float HelmetHp,
+    float VestHp,
+    float PantsHp,
+    float BootsHp,
+    float[] LevelFrom,
+    int[] LevelWeights,
+    float[] LevelHp,
+    int[] SizeWeights,
+    float[] SizeScale,
+    float[] SizeHp);
+
 public sealed record Combat(
     float ArmorConstant,
     float ArmorAgainstBoss,
@@ -294,6 +322,29 @@ public sealed record Coop(
     float ReviveSafetySeconds);
 
 /// <summary>How the phones find and follow each other. The rules of the game never read it.</summary>
+/// <summary>The one-hand mode, and what a phone starts with each way up. It belongs to the person, not to the run.</summary>
+public sealed record Controls(
+    int TallOneHand,
+    int TallAbove,
+    int WideOneHand,
+    int WideAbove,
+    int TallStickRight,
+    int WideStickRight,
+    float SlideStart,
+    float SlideLeash,
+    float TurnPerPixel,
+    float FlickPixels,
+    float FlickSeconds,
+    float SwingSpeed,
+    float DoubleTapSeconds,
+    float WallSeconds,
+    float WallRollMin,
+    float UltHealth,
+    int UltClose,
+    float UltCloseRange,
+    int UltCrowd,
+    float UltCrowdRange);
+
 public sealed record Network(
     string SignalUrl,
     string SignalKey,

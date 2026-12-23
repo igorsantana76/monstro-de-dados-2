@@ -64,6 +64,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(MonsterDef[]))]
 [JsonSerializable(typeof(PowerDef[]))]
 [JsonSerializable(typeof(EnemyDef[]))]
+[JsonSerializable(typeof(SkeletonRules))]
 [JsonSerializable(typeof(ProtocolDef[]))]
 [JsonSerializable(typeof(ModuleDef[]))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
@@ -77,6 +78,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(EventDef[]))]
 [JsonSerializable(typeof(Coop))]
 [JsonSerializable(typeof(Network))]
+[JsonSerializable(typeof(Controls))]
 [JsonSerializable(typeof(Graphics))]
 [JsonSerializable(typeof(QualityDef[]))]
 [JsonSerializable(typeof(ThemeDef[]))]
@@ -96,7 +98,7 @@ public sealed class Content
     public static readonly string[] Gifts = ["heal", "coins", "module", "level"];
     public static readonly string[] EventLooks = ["storm", "stars", "judgement", "gods", "debris", "gravity"];
     public static readonly string[] MissionTypes = ["kills", "level", "win", "winMonster", "winMap"];
-    public static readonly string[] EnemyBehaviors = ["chase", "explode", "split", "shoot", "popup", "charger", "thief", "rage", "zombie", "boss"];
+    public static readonly string[] EnemyBehaviors = ["chase", "explode", "split", "shoot", "popup", "charger", "thief", "rage", "zombie", "skeleton", "boss"];
 
     public required Balance Balance { get; init; }
     public required Combat Combat { get; init; }
@@ -109,6 +111,7 @@ public sealed class Content
     public required MonsterDef[] Monsters { get; init; }
     public required PowerDef[] Powers { get; init; }
     public required EnemyDef[] Enemies { get; init; }
+    public required SkeletonRules Skeletons { get; init; }
     public required ProtocolDef[] Protocols { get; init; }
     public required ModuleDef[] Modules { get; init; }
     public required Dictionary<string, string> Strings { get; init; }
@@ -122,6 +125,7 @@ public sealed class Content
     public required EventDef[] Events { get; init; }
     public required Coop Coop { get; init; }
     public required Network Network { get; init; }
+    public required Controls Controls { get; init; }
     public required Graphics Graphics { get; init; }
     public required QualityDef[] Quality { get; init; }
     public required ThemeDef[] Themes { get; init; }
@@ -146,8 +150,8 @@ public sealed class Content
     public static readonly string[] Files =
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
-        "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "events.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json",
+        "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
+        "npcs.json", "events.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -177,6 +181,7 @@ public sealed class Content
             Monsters = Read("monsters.json", ContentJson.Default.MonsterDefArray),
             Powers = Read("powers.json", ContentJson.Default.PowerDefArray),
             Enemies = Read("enemies.json", ContentJson.Default.EnemyDefArray),
+            Skeletons = Read("skeletons.json", ContentJson.Default.SkeletonRules),
             Protocols = Read("protocols.json", ContentJson.Default.ProtocolDefArray),
             Modules = Read("modules.json", ContentJson.Default.ModuleDefArray),
             Strings = Read("strings.json", ContentJson.Default.DictionaryStringString),
@@ -190,6 +195,7 @@ public sealed class Content
             Events = Read("events.json", ContentJson.Default.EventDefArray),
             Coop = Read("coop.json", ContentJson.Default.Coop),
             Network = Read("network.json", ContentJson.Default.Network),
+            Controls = Read("controls.json", ContentJson.Default.Controls),
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
             Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
@@ -240,6 +246,11 @@ public sealed class Content
             && Coop.ReviveHealth is > 0 and <= 1 && Coop.TowersPerPlayer is >= 0 and <= 1 && Coop.XpPerPlayer >= 0, "coop.json: values");
         Check(Network.BufferSteps is >= 0 and <= 30 && Network.AwaySeconds > 0 && Network.LostSeconds > Network.AwaySeconds && Network.ConnectSeconds > Network.RelayAfterSeconds && Network.RelayAfterSeconds >= 0,
             "network.json: times");
+        Controls h = Controls;
+        // A tap may move up to 6 pixels, so a slide starts there.
+        Check(h.SlideStart is >= 6 and <= 40 && h.SlideLeash >= h.SlideStart && h.SlideLeash <= 80 && h.TurnPerPixel != 0 && h.FlickPixels > 0 && h.FlickSeconds is > 0 and <= 1
+            && h.SwingSpeed > 0 && h.DoubleTapSeconds is >= 0 and <= 1 && h.WallSeconds >= 0 && h.WallRollMin >= 0 && h.UltHealth is >= 0 and <= 1 && h.UltClose > 0
+            && h.UltCrowd is > 0 and <= 128 && h.UltCloseRange >= 0 && h.UltCrowdRange >= h.UltCloseRange, "controls.json: values");
 
         foreach (PowerDef p in Powers)
         {
@@ -259,6 +270,16 @@ public sealed class Content
             Check(EnemyBehaviors.Contains(e.Behavior), $"enemies.json {e.Id}: behavior");
             Check(e.Hp > 0 && e.Radius > 0, $"enemies.json {e.Id}: hp/radius");
         }
+        SkeletonRules k = Skeletons;
+        static bool Share(float v) => v is >= 0 and <= 1;
+        static bool Weights(params int[] all) => all.All(w => w >= 0) && all.Sum() > 0;
+        Check(Weights(k.TwoLegsWeight, k.OneLegWeight, k.CrawlerWeight) && Weights(k.TwoArmsWeight, k.OneArmWeight, k.NoArmsWeight), "skeletons.json: leg/arm weights must be 0 or more, and not all 0");
+        Check(k.OneLegSpeed is > 0 and <= 3 && k.CrawlerSpeed is > 0 and <= 3, "skeletons.json: oneLegSpeed/crawlerSpeed must be above 0, up to 3");
+        Check(Share(k.HeadlessChance) && Share(k.ArmorChance) && Share(k.HelmetChance) && Share(k.VestChance) && Share(k.PantsChance) && Share(k.BootsChance), "skeletons.json: chances go from 0 to 1");
+        Check(k.HelmetHp >= 0 && k.VestHp >= 0 && k.PantsHp >= 0 && k.BootsHp >= 0, "skeletons.json: the extra life of a piece cannot be negative");
+        Check(k.LevelFrom.Length == 3 && k.LevelWeights.Length == 3 && k.LevelHp.Length == 3 && Weights(k.LevelWeights) && k.LevelHp.All(v => v >= 0), "skeletons.json: levelFrom, levelWeights and levelHp need 3 entries");
+        Check(k.SizeWeights.Length == 3 && k.SizeScale.Length == 3 && k.SizeHp.Length == 3 && Weights(k.SizeWeights) && k.SizeScale.All(v => v is >= 0.3f and <= 3) && k.SizeHp.All(v => v > 0),
+            "skeletons.json: sizeWeights, sizeScale (0.3 to 3) and sizeHp need 3 entries");
         foreach (ProtocolDef p in Protocols) if (p.Stat != "random") Stat(p.Stat, $"protocols.json {p.Id}");
         foreach (ModuleDef m in Modules)
         {

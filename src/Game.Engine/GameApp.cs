@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Save, Graphics, Tune, Sets, Others, Tools, MapSelect, Online, Room }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, Save, Graphics, Tune, Sets, Others, Tools, MapSelect, Online, Room }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -62,6 +62,8 @@ public sealed partial class GameApp : IDisposable
         StartGraphics();
         _invited = _platform.Transport is null ? "" : _platform.InvitedRoom;
         if (_invited != "") _scene = Scene.Online;
+        // Before anything else, also before the room of an invitation.
+        if (SetupDue) OpenSetup(_scene);
     }
 
     /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
@@ -96,9 +98,16 @@ public sealed partial class GameApp : IDisposable
         _stage.Camera(Vector3.Zero, _view.Width, 38, 0, 20);
         for (int i = 0; i < models.Length; i++)
         {
-            Model3D body = _stage.Models.Get(models[i]);
+            string[] name = models[i].Replace('+', ',').Split(':');
+            Model3D body = _stage.Models.Get(name[0]);
             Matrix4x4 world = Matrix4x4.CreateRotationY(_galleryYaw);
             world.Translation = _stage.OnScreen(new((i % columns + 0.5f) * step, (i / columns + 0.85f) * _gallerySize), 40);
+            // e_skeleton:Arms+Head:Vest+Boots:3 is one without arms and head, in vest and boots of level 3.
+            if (name.Length == 4 && Enum.TryParse(name[1], out Lost lost) && Enum.TryParse(name[2], out Worn worn))
+            {
+                _bones.Draw(_stage, new Frame { Lost = lost, Worn = worn, Level = byte.Parse(name[3]), Size = 2 }, world, Held + i * 0.13f, Look.Plain);
+                continue;
+            }
             Play play = new(body.Clip(_galleryAction, body.Clips.ContainsKey("move") ? "move" : "idle"), Held + i * 0.13f, 1);
             _stage.Add(body, world, [play, new Play(body.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
         }
@@ -110,7 +119,7 @@ public sealed partial class GameApp : IDisposable
     private float Held => AnimationClock.Hold((float)_now, AnimationStep);
 
     /// <summary>For automated checks: opens a menu screen.</summary>
-    public void Open(string scene) => _scene = Enum.Parse<Scene>(scene, ignoreCase: true);
+    public void Open(string scene) => (_scene, _controlsWide) = (Enum.Parse<Scene>(scene, ignoreCase: true), HeldWide);
 
     /// <summary>For automated checks: runs the simulation ahead, taking the first card each time.</summary>
     public void FastForward(float seconds, bool stopAtDecision = false)
@@ -198,6 +207,7 @@ public sealed partial class GameApp : IDisposable
         _particles.Clear();
         Array.Clear(_animals);
         ResetChase();
+        ResetThumb();
         _looks = [.. sim.Players.Select(_ => new HeroLook())];
         _clock.Reset();
     }
@@ -255,6 +265,8 @@ public sealed partial class GameApp : IDisposable
             case Scene.Shop: DrawShop(); break;
             case Scene.Missions: DrawMissions(); break;
             case Scene.Options: DrawOptions(); break;
+            case Scene.Controls: DrawControls(); break;
+            case Scene.Setup: DrawSetup(); break;
             case Scene.Save: DrawSave(); break;
             case Scene.Graphics: DrawGraphics(); break;
             case Scene.Tune: DrawTune(); break;
@@ -312,6 +324,15 @@ public sealed partial class GameApp : IDisposable
         Raylib.EndScissorMode();
     }
 
+    /// <summary>Saves the 3D scene without the panel over it, for the pictures of the first questions (assets/setup).</summary>
+    public void SaveScene(string path)
+    {
+        Image picture = Raylib.LoadImageFromTexture(_stage.Image);
+        Raylib.ImageFlipVertical(ref picture);
+        Raylib.ExportImage(picture, path);
+        Raylib.UnloadImage(picture);
+    }
+
     /// <summary>For automated checks: where the hero is in the run on the screen, and whether cards wait for an answer.</summary>
     public Vector2? Hero => _sim?.Player.Position;
     /// <summary>For automated checks: as after a hit.</summary>
@@ -326,7 +347,7 @@ public sealed partial class GameApp : IDisposable
     public (int Width, int Height)? PretendSize { get; set; }
 
     /// <summary>For automated checks: notes what each frame puts on the panel.</summary>
-    public ScreenProbe? Probe { get => _ui.Probe; set => _ui.Probe = _font.Probe = _fpsFont.Probe = _titleFont.Probe = value; }
+    public ScreenProbe? Probe { get => _ui.Probe; set => _ui.Probe = _font.Probe = _fpsFont.Probe = _titleFont.Probe = _jokeFont.Probe = value; }
 
     private PixelViewport Fit() => PretendSize is var (w, h) ? PixelViewport.Fit(w, h) : PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
 
@@ -336,8 +357,16 @@ public sealed partial class GameApp : IDisposable
         if (view == _view) return;
         bool newSize = view.Width != _view.Width || view.Height != _view.Height || view.Scale != _view.Scale;
         // The phone was turned: a finger still down belongs to the old layout.
-        if (view.Wide != _view.Wide) { _input.Clear(); _page = 0; }
+        bool turned = view.Wide != _view.Wide, behind = ChaseView;
         _view = view;
+        if (turned)
+        {
+            _input.Clear();
+            _thumb.Stop();
+            _page = 0;
+            // Each way up may have its own camera.
+            if (ChaseView != behind) { ResetChase(); ResetThumb(); }
+        }
         if (!newSize) return;
         _font.Fit(view.Scale);
         if (_target.Id != 0) Raylib.UnloadRenderTexture(_target);
@@ -352,11 +381,13 @@ public sealed partial class GameApp : IDisposable
         _stage.Dispose();
         _atlas.Dispose();
         _icons.Dispose();
+        foreach (Texture2D view in _setupViews) if (view.Id != 0) Raylib.UnloadTexture(view);
         Raylib.UnloadTexture(_logo);
         Raylib.UnloadShader(_logoShader);
         _font.Dispose();
         _fpsFont.Dispose();
         _titleFont.Dispose();
+        _jokeFont.Dispose();
         LeaveRoom();
         _sim?.Dispose();
     }

@@ -31,7 +31,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Frames();
         Assert.Equal(Wide.Contains((width, height)), p.View.Wide);
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -317,7 +317,7 @@ public sealed class ScreenTests(GameWindow window)
             window.Play(width, height, p =>
             {
                 p.App.AutoStart(0, autopilot: true);
-                p.App.FastForward(40);
+                p.App.FastForward(60);
                 p.App.Probe = new ScreenProbe { FlatOnly = false };
                 p.Frames(8);
                 Assert.Equal(Scene.Play, p.Seen.Scene);
@@ -477,7 +477,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(45);
         Assert.True(Walk(-Vector2.UnitY).Y < -0.95f);
         Assert.Equal(Scene.Play, p.Seen.Scene);
-    });
+    }, """{"version":1,"upright":{"controls":2,"camera":1},"sideways":{"controls":2,"camera":1}}""");
 
     /// <summary>The scene of the defeat: five seconds without controls, the hero in colour and all the rest grey, then the numbers. From both views.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
@@ -494,7 +494,11 @@ public sealed class ScreenTests(GameWindow window)
             p.App.ClearInput(); // looking at another tab does not stop it
             p.Frames(20);
             Assert.Equal(Scene.Play, p.Seen.Scene);
-            Assert.Contains(p.Seen.Text, t => t.Text == "DADOS PERDIDOS" && t.At.X >= 0);
+            (string phrase, string joke) = p.App.LastWords;
+            Assert.Contains(p.Seen.Text, t => t.Text == phrase && t.At.X >= 0);
+            var lines = p.Seen.Text.Where(t => t.Text != phrase).ToList();
+            Assert.Equal(joke, string.Join(' ', lines.Select(l => l.Text)));
+            Assert.All(lines, l => Assert.True(l.At.X >= 0 && l.At.X + GameFont.Width(l.Text) * 0.85f < p.View.Width && l.At.Y + 9 < p.View.Height && l.At.Y > p.View.Height * 0.86f, $"{l}"));
             (int grey, int coloured) = Colours(p);
             Assert.True(coloured > 200 && grey > 6 * coloured, $"{grey} grey and {coloured} coloured pixels");
             p.Frames(100);
@@ -585,9 +589,10 @@ public sealed class ScreenTests(GameWindow window)
     public void TheStickChangesSides(int width, int height) => window.Play(width, height, p =>
     {
         p.Platform.Touch = true;
+        p.Frames(1);
         for (int kind = 0; kind < 2; kind++)
         {
-            p.App.Open("Options");
+            p.App.Open("Controls");
             p.Frames(2);
             if (kind == 1) p.Tap("Direcional: Solto"); else p.Tap("Direcional à");
             Fits(p);
@@ -597,7 +602,7 @@ public sealed class ScreenTests(GameWindow window)
             ControlsAreFree(p);
             GamepadLayout pad = p.Seen.Gamepad!.Value;
             float middle = p.View.Width / 2f;
-            bool right = !Game.Core.Profile.RightByDefault;
+            const bool right = true; // it starts on the left
             Assert.Equal((right, right, right), (pad.Stick.X > middle, pad.Roll.X < middle, pad.Ult.X < middle));
             Assert.Equal(kind == 0, pad.Floating);
 
@@ -625,7 +630,7 @@ public sealed class ScreenTests(GameWindow window)
             p.Frames(2);
             Assert.True(p.App.Hero!.Value.X - from.X > 3);
         }
-    });
+    }, """{"version":1,"upright":{"controls":2,"camera":1},"sideways":{"controls":2,"camera":1}}""");
 
     /// <summary>In Ajustes, one button puts everything back to the defaults and, inside a section, only that section.</summary>
     [Theory, MemberData(nameof(Sizes))]
@@ -647,7 +652,7 @@ public sealed class ScreenTests(GameWindow window)
             Fits(p);
         }
         Change("Partida", null);
-        Change("Inimigos", "Cão Infernal");
+        Change("Inimigos", "Esqueleto Andarilho");
         p.Tap("Esta seção ao padrão (1)");
         p.Tap("Toque de novo");
         Fits(p);
@@ -678,15 +683,15 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(Scene.Tune, p.Seen.Scene);
         Fits(p);
 
-        p.Platform.Typed = "CAO infernal";
+        p.Platform.Typed = "ANDARílho";
         p.Tap("Buscar");
         Fits(p);
-        Assert.Contains(p.Seen.Text, t => t.Text == "Inimigos > Cão Infernal");
+        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Inimigos > Esqueleto", StringComparison.Ordinal));
         p.Tap("x2");
         Assert.True(Has("Desfazer"));
         Fits(p);
         p.Platform.Typed = "zzzz";
-        p.Tap("CAO");
+        p.Tap("ANDAR");
         Fits(p);
         p.Tap("X");
         Assert.True(Has("Partida"));
@@ -801,7 +806,7 @@ public sealed class ScreenTests(GameWindow window)
             p.Tap(new Vector2(p.View.Width - 13, 62));
             p.Frames(5);
             Assert.Equal(i == 1, p.App.ChaseShown);
-            Assert.Contains($"\"topView\":{(i == 0 ? "true" : "false")}", p.Save.Text);
+            Assert.Contains($"\"camera\":{(i == 0 ? 2 : 1)}", p.Save.Text);
             Fits(p);
             ControlsAreFree(p);
         }
@@ -874,7 +879,7 @@ public sealed class ScreenTests(GameWindow window)
     }
 
     /// <summary>Nothing outside the screen, no two buttons on the same place, no words wider than their button or over other words.</summary>
-    private static void Fits(Player p)
+    internal static void Fits(Player p)
     {
         var wrong = new List<string>();
         var screen = new Rectangle(0, 0, p.View.Width, p.View.Height);

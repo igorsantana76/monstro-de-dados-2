@@ -14,6 +14,7 @@ Raylib.InitWindow(int.Parse(size[0], CultureInfo.InvariantCulture), int.Parse(si
 
 using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirectory, "save.json")), new DesktopPlatform
 {
+    Touch = args.Contains("--touch"), // controls and camera as on a phone; the mouse is the thumb
     // Edits go to the repository's own files, so they are picked up at once and kept by git.
     ContentDirectory = FindContent(startDirectory) ?? FindContent(AppContext.BaseDirectory),
 }))
@@ -21,7 +22,7 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
     // Automated checks: --run N [--map N --difficulty N] starts a run played by the autopilot, --ahead N simulates N seconds first.
     if (Option("--run", "") is { Length: > 0 } monster)
     {
-        app.AutoStart(int.Parse(monster, CultureInfo.InvariantCulture), autopilot: true,
+        app.AutoStart(int.Parse(monster, CultureInfo.InvariantCulture), autopilot: !args.Contains("--hands"), // --hands leaves the hero to the person
             int.Parse(Option("--map", "0"), CultureInfo.InvariantCulture), int.Parse(Option("--difficulty", "0"), CultureInfo.InvariantCulture));
         app.FastForward(float.Parse(Option("--ahead", "0"), CultureInfo.InvariantCulture));
         // --at Npc stands next to the first one; --event stars begins that event.
@@ -41,6 +42,9 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
     if (args.Contains("--chase")) app.LookFromBehind(float.Parse(Option("--chase", "0"), CultureInfo.InvariantCulture), float.Parse(Option("--pitch", "20"), CultureInfo.InvariantCulture));
     if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
     app.StartAudio();
+    // --film 12 --frames 80 --screenshot out/ saves each frame of a film with this many per second; --die-at 20 brings the last scene in after that many.
+    double film = double.Parse(Option("--film", "0"), CultureInfo.InvariantCulture);
+    int dieAt = int.Parse(Option("--die-at", "0"), CultureInfo.InvariantCulture), skip = int.Parse(Option("--skip", "0"), CultureInfo.InvariantCulture);
     bool focused = true;
     for (int frame = 1; !Raylib.WindowShouldClose(); frame++)
     {
@@ -49,9 +53,12 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
             focused = !focused;
             app.ClearInput();
         }
-        app.Frame(Raylib.GetTime());
+        app.Frame(film > 0 ? frame / film : Raylib.GetTime());
+        if (film > 0 && frame > skip) SaveScreenshot(Path.Combine(startDirectory, $"{screenshot}{frame - skip - 1:000}.png"));
+        if (film > 0 && frame == dieAt) app.Kill();
         if (frame != frames) continue;
-        if (screenshot != "") SaveScreenshot(Path.Combine(startDirectory, screenshot));
+        if (Option("--scene", "") is { Length: > 0 } scenePath) app.SaveScene(Path.Combine(startDirectory, scenePath));
+        if (screenshot != "" && film == 0) SaveScreenshot(Path.Combine(startDirectory, screenshot));
         break;
     }
 }

@@ -272,6 +272,28 @@ public sealed class CoopTests
         Assert.True(sim.Time > time);
     }
 
+    /// <summary>One hand is only another way of pressing the same buttons: it shares a room with sticks, and the help follows the predicted hero.</summary>
+    [Fact]
+    public void One_hand_and_a_stick_stay_together()
+    {
+        using var table = new Table(2);
+        table.Phones[0].Start();
+        table.Play(2);
+        var help = new[] { new OneHand(), new OneHand() };
+        Vector2[] ways = [-Vector2.UnitY, Vector2.UnitX];
+        int rolls = 0;
+        table.Play(25, i =>
+        {
+            CoopSession phone = table.Phones[i];
+            Simulation sim = phone.Sim!;
+            bool roll = false;
+            if (i == 1 && help[i].Unstick(sim, phone.Ghost ?? sim.Player, ways[i], 1 / 60f) is { } off) (ways[i], roll, rolls) = (off, true, rolls + 1);
+            return new InputSnapshot(ways[i], roll, i == 1 && OneHand.NeedsUlt(sim));
+        });
+        AssertSame(table);
+        Assert.True(rolls > 0);
+    }
+
     [Fact]
     public void Someone_who_drops_is_played_by_the_autopilot_and_can_come_back()
     {

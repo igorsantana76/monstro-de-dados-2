@@ -259,12 +259,13 @@ public sealed unsafe class Stage : IDisposable
         return _eye + way * ((Vector3.Distance(_focus, _eye) - toward) / Vector3.Dot(way, forward));
     }
 
-    public void Add(Model3D model, in Matrix4x4 world, ReadOnlySpan<Play> plays, in Look look)
+    /// <param name="parts">The bones to draw, one bit each (<see cref="Model3D.Mask"/>).</param>
+    public void Add(Model3D model, in Matrix4x4 world, ReadOnlySpan<Play> plays, in Look look, uint parts = uint.MaxValue)
     {
         Span<Matrix4x4> bones = stackalloc Matrix4x4[Model3D.MaxBones];
         Poser.Pose(model, world, plays, bones);
         uint tint = look.TintBits, bits = look.Bits;
-        for (int i = 0; i < model.Bones; i++) model.Meshes[i]?.Add(bones[i], tint, bits);
+        for (int i = 0; i < model.Bones; i++) if ((parts >> i & 1) != 0) model.Meshes[i]?.Add(bones[i], tint, bits);
     }
 
     /// <summary>Seconds each animation frame is held; 0 is continuous.</summary>

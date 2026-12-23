@@ -94,6 +94,8 @@ public struct Effect
     public Vector2 From, To;
     public float Size, Life, Duration;
     public int Value;
+    /// <summary>The body of a skeleton that fell.</summary>
+    public Frame Frame;
     /// <summary>Index of the player it came from.</summary>
     public int Owner;
 }

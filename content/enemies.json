@@ -3,14 +3,14 @@
 [
   {
     "id": "chaser", // identificador usado pelo código; não mude
-    "name": "Cão Infernal", // nome mostrado no jogo
-    "sprite": "e_chaser", // desenho usado (nome no atlas)
+    "name": "Esqueleto Andarilho", // nome mostrado no jogo
+    "sprite": "e_skeleton", // desenho usado (nome no atlas)
     "hp": 12, // vida no minuto 0
-    "speed": 32, // velocidade em pixels por segundo
+    "speed": 19.2, // velocidade em pixels por segundo (com duas pernas; o resto está em skeletons.json)
     "damage": 21, // dano por golpe no minuto 0
     "xp": 1, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
-    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "skeleton", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 0, // segundo em que começa a surgir
     "weight": 10 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -19,11 +19,11 @@
     "name": "Morcego Voraz", // nome mostrado no jogo
     "sprite": "e_swarm", // desenho usado (nome no atlas)
     "hp": 6, // vida no minuto 0
-    "speed": 53, // velocidade em pixels por segundo
+    "speed": 31.8, // velocidade em pixels por segundo
     "damage": 21, // dano por golpe no minuto 0
     "xp": 1, // fragmentos que solta
     "radius": 4, // raio do corpo para colisão
-    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 60, // segundo em que começa a surgir
     "weight": 7 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -36,7 +36,7 @@
     "damage": 30, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
-    "behavior": "explode", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "explode", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 120, // segundo em que começa a surgir
     "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -49,7 +49,7 @@
     "damage": 21, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
-    "behavior": "split", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "split", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 180, // segundo em que começa a surgir
     "weight": 4 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -62,7 +62,7 @@
     "damage": 21, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
-    "behavior": "shoot", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "shoot", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 240, // segundo em que começa a surgir
     "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -75,7 +75,7 @@
     "damage": 24, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
-    "behavior": "popup", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "popup", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 300, // segundo em que começa a surgir
     "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -88,7 +88,7 @@
     "damage": 30, // dano por golpe no minuto 0
     "xp": 5, // fragmentos que solta
     "radius": 9, // raio do corpo para colisão
-    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 360, // segundo em que começa a surgir
     "weight": 2 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -101,7 +101,7 @@
     "damage": 24, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
-    "behavior": "charger", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "charger", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 120, // segundo em que começa a surgir
     "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -114,7 +114,7 @@
     "damage": 21, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
-    "behavior": "thief", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "thief", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 180, // segundo em que começa a surgir
     "weight": 2 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -127,7 +127,7 @@
     "damage": 22, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
-    "behavior": "rage", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "rage", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 120, // segundo em que começa a surgir
     "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -140,7 +140,7 @@
     "damage": 24, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
-    "behavior": "zombie", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "zombie", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 240, // segundo em que começa a surgir
     "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -153,7 +153,7 @@
     "damage": 42, // dano por golpe no minuto 0
     "xp": 40, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 0, // segundo em que começa a surgir
     "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -166,7 +166,7 @@
     "damage": 46, // dano por golpe no minuto 0
     "xp": 0, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 0, // segundo em que começa a surgir
     "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -179,7 +179,7 @@
     "damage": 42, // dano por golpe no minuto 0
     "xp": 0, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 0, // segundo em que começa a surgir
     "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -192,7 +192,7 @@
     "damage": 42, // dano por golpe no minuto 0
     "xp": 0, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 0, // segundo em que começa a surgir
     "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -205,7 +205,7 @@
     "damage": 46, // dano por golpe no minuto 0
     "xp": 0, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 0, // segundo em que começa a surgir
     "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
   },
@@ -218,7 +218,7 @@
     "damage": 48, // dano por golpe no minuto 0
     "xp": 0, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
+    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton ou boss
     "from": 0, // segundo em que começa a surgir
     "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
   }
