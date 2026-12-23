@@ -129,6 +129,13 @@ public sealed partial class GameApp : IDisposable
             sim.Player.Position = sim.Player.Previous = there.Position + new System.Numerics.Vector2(4, 30);
     }
 
+    /// <summary>For automated checks: puts the hero at "x,y".</summary>
+    public void PutHero(string place)
+    {
+        float[] at = [.. place.Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture))];
+        if (_sim is { } sim) sim.Player.Position = sim.Player.Previous = new System.Numerics.Vector2(at[0], at[1]);
+    }
+
     /// <summary>For automated checks: begins an event of the map, well into its course.</summary>
     public void StartEvent(string id)
     {

@@ -23,7 +23,8 @@ public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0,
 public sealed unsafe class Stage : IDisposable
 {
     public const int MaxLights = 6;
-    private const float TopNear = 40, ChaseNear = 6;
+    private const float TopNear = 40, ChaseNear = 6, Horizon = 1900; // the last one reaches the landmarks beyond any corner of the map
+    private float _land;
     private float _near = TopNear, _slope;
     private readonly ModelLibrary _library;
     private readonly Shader _body, _glow, _finish;
@@ -145,6 +146,7 @@ public sealed unsafe class Stage : IDisposable
     {
         float aspect = (float)_viewport.Width / _viewport.Height, distance = width / aspect / 2 / MathF.Tan(fov * MathF.PI / 360);
         (Chasing, _near, _far) = (false, TopNear, distance + 900);
+        _land = 0;
         Aim(focus, distance, pitch, yaw, fov);
         _slope = pitch < 30 ? FloorSlope(fov) : 0;
     }
@@ -153,7 +155,8 @@ public sealed unsafe class Stage : IDisposable
     /// <param name="sight">World units from the focus to where the fog hides everything.</param>
     public void Chase(Vector3 focus, float distance, float pitch, float yaw, float fov, float sight)
     {
-        (Chasing, _near, _far) = (true, ChaseNear, distance + sight + 60);
+        (Chasing, _near, _far) = (true, ChaseNear, distance + sight + Horizon);
+        _land = sight;
         Aim(focus, distance, pitch, yaw, fov);
         _slope = FloorSlope(fov);
     }
@@ -405,6 +408,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_body, "uEye", _eye);
         Set(_body, "uTuning", new Vector4(g.LightBands, g.RimLight, g.ShadowDark, 1f / _shadowMap.Texture.Width));
         Set(_body, "uFogRange", Fog ? FogSpan ?? (Chasing ? new Vector2(g.ChaseFogStart, g.ChaseFogEnd) : new Vector2(g.FogStart, g.FogEnd)) : new Vector2(1e5f, 2e5f));
+        Set(_body, "uMist", Chasing ? 0.62f : 0.5f);
         Set(_body, "uPatch", Rgb(theme.Patch));
         Set(_body, "uPath", new Vector4(Rgb(theme.Path), theme.PathWidth));
         Set(_body, "uAir", new Vector4(theme.Clouds, Time * 0.14f, Time * 0.05f, theme.Lamps));
@@ -443,6 +447,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_finish, "uSkyTop", Rgb(theme.SkyTop));
         Set(_finish, "uSunWay", sunWay);
         Set(_finish, "uAir", new Vector2(Array.IndexOf(ThemeDef.Airs, theme.Air), Time));
+        Set(_finish, "uLand", new Vector4(_focus.X, _focus.Z, MathF.Max(0, _land - 6), Map.Pixels));
         Set(_finish, "uMood", new Vector4(Mood, Flash));
         SetSlot(_finish, "uDepth", 2);
         SetSlot(_finish, "uGlow", 3);

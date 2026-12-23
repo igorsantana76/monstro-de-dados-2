@@ -23,11 +23,11 @@ public sealed partial class GameApp
         Persist();
     }
 
-    /// <summary>For automated checks: the camera behind the hero, turned by this many degrees.</summary>
-    public void LookFromBehind(float yaw)
+    /// <summary>For automated checks: the camera behind the hero, turned and tilted by these degrees.</summary>
+    public void LookFromBehind(float yaw, float pitch = 20)
     {
         if (_profile.TopView) SwitchView();
-        _chaseYaw = yaw;
+        (_chaseYaw, _chasePitch) = (yaw, pitch);
     }
 
     /// <summary>For automated checks: the view from above.</summary>

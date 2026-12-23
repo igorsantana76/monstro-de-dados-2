@@ -216,3 +216,8 @@ and shrunk to fit, but `devicePixelRatio` does not say so. The canvas had 3675x7
 **46. Fighters, not toys (2026-12-23).** Asked for by Igor: smaller heads on the playable monsters, and less cute. `Grow` in `tools/ModelGen/Models.cs` reshapes every form after it
 is modelled: the head is a third smaller (a fifth for Zunzo, who is a person), legs, arms and chest are longer, and the pear-shaped body became a chest over a waist.
 `HeroFace` draws narrow eyes under a heavy brow in place of round ones with blush. Enemies, bosses and people keep their proportions. Portraits were made again.
+
+**47. The horizon stands still (2026-12-23).** Igor saw the mountains and the marker turn and walk along with the camera: they stood 230 units from the hero.
+Now they stand at fixed places a thousand units from the middle of the map, so turning or walking hardly moves them against the sky. The camera behind the hero
+sees that far; the floor still ends in the fog, and the sky shader paints the rest of the map's floor in the fog's colour, so that no edge follows the hero.
+`--place 512,440` and `--pitch 8` on the desktop show it.
