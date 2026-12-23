@@ -1,0 +1,60 @@
+// VISUAL 3D: câmera, luz e efeitos. Nada aqui muda as regras do jogo.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "autoRaiseSeconds": 20, // com a meta de FPS ligada: segundos na meta antes de tentar uma resolução 3D maior, até a escolhida
+  "cameraWidth": 158, // largura do mundo visível, em pixels virtuais (menor = mais perto)
+  "cameraWideHeight": 150, // na horizontal: altura do mundo visível, em pixels virtuais (menor = mais perto)
+  "cameraWideMax": 330, // na horizontal: largura máxima do mundo visível; telas muito largas aproximam a câmera
+  "cameraPitch": 54, // inclinação da câmera em graus (90 = vista de cima)
+  "cameraFov": 32, // abertura da lente em graus (menor = menos perspectiva)
+  "outline": 1, // força do contorno de tinta (0 = sem contorno, 1 = escuro); liga e desliga em Opções > Gráficos
+  "outlineDepth": 1.5, // diferença de profundidade que cria contorno (menor = mais linhas)
+  "outlineWidth": 1.6, // grossura do contorno, em pixels de uma tela com 720 de lado menor
+  "outlineFold": 0.75, // força das linhas finas nas dobras dos corpos (0 = só o contorno de fora, 1 = iguais)
+  "shadowDark": 1, // força do lado da sombra (0 = invisível, 1 = tom completo); a cor dele é "shade", na Luz do mapa
+  "lightEdge": 0.12, // onde a luz vira sombra em cada corpo (menor = mais luz, maior = mais sombra)
+  "rimLight": 1, // brilho duro na borda e no reflexo dos personagens (0 = nenhum)
+  "glow": 0.4, // força do brilho em volta das partes luminosas (0 = desligado); liga e desliga em Opções > Gráficos
+  "colorBoost": 1.14, // intensidade das cores (0 = cinza, 1 = normal, maior = mais vivas)
+  "vignette": 0, // escurecimento dos cantos da tela
+  "fogStart": 130, // distância onde a neblina começa, em pixels virtuais além do monstro
+  "fogEnd": 330, // distância onde a neblina cobre tudo
+  "animationStep": 66, // milissegundos entre um quadro de animação e outro (66 = cerca de 15 por segundo; 0 = contínua). O movimento segue o FPS do jogo
+  "blendSeconds": 0.16, // tempo de transição entre duas animações
+  "walkRate": 1, // velocidade da animação de andar do monstro
+  "enemyRate": 1, // velocidade das animações dos inimigos
+  "hitSquash": 0.22, // quanto um inimigo amassa ao levar um golpe
+  "spawnFade": 0.45, // segundos que um inimigo leva para se materializar
+  "treeFade": 0.25, // opacidade das paredes altas quando cobrem o monstro
+  "shakePower": 2.2, // força do tremor de tela, em pixels virtuais
+  "chaseDistance": 112, // terceira pessoa: distância da câmera até o monstro com a tela na horizontal, em pixels virtuais
+  "chaseDistanceTall": 165, // terceira pessoa: a mesma distância com a tela na vertical
+  "chaseHeight": 17, // terceira pessoa: altura do ponto para onde a câmera olha (maior = monstro mais embaixo na tela)
+  "chasePitch": 20, // terceira pessoa: inclinação inicial em graus (0 = rente ao chão, 90 = de cima)
+  "chasePitchMin": 6, // terceira pessoa: menor inclinação que o jogador consegue
+  "chasePitchMax": 62, // terceira pessoa: maior inclinação que o jogador consegue
+  "chaseFov": 52, // terceira pessoa: abertura da lente em graus, na horizontal
+  "chaseFovTall": 70, // terceira pessoa: abertura da lente em graus, na vertical
+  "chaseTurn": 0.7, // terceira pessoa: graus que a câmera gira por pixel virtual arrastado (negativo inverte)
+  "chaseMouse": 0.12, // terceira pessoa: graus que a câmera gira por pixel do mouse (negativo inverte)
+  "chaseMouseDelay": 0.1, // terceira pessoa: atraso suave da câmera ao girar com o mouse, em segundos (0 = segue na hora; maior = mais macia)
+  "chaseFollow": 55, // terceira pessoa: graus por segundo que a câmera gira sozinha quando o monstro anda de lado (0 = nunca)
+  "chaseFollowDelay": 1.2, // terceira pessoa: segundos sem girar a câmera na mão até ela voltar a girar sozinha
+  "chaseFogStart": 120, // terceira pessoa: distância do monstro onde a neblina começa
+  "chaseFogEnd": 215, // terceira pessoa: distância onde a neblina cobre tudo; inimigos surgem a partir de 175
+  "chaseWarn": 75, // terceira pessoa: distância em que um inimigo fora da vista ganha um aviso na borda da tela (0 = nenhum)
+  "startBlur": 0.45, // tela inicial: desfoque do que está atrás do personagem (0 = nítido)
+  "startDim": 0.3, // tela inicial: quanto o cenário escurece para o personagem saltar (0 = nada, 1 = preto)
+  "startRays": 0.34, // tela inicial: força dos raios de luz atrás do personagem (0 = sem raios)
+  "startSize": 1, // tela inicial: tamanho do personagem (1 = da base do nome até a borda de baixo)
+  "fallSeconds": 5, // cena da morte: duração em segundos (0 = sem cena, vai direto ao resultado)
+  "fallGray": 2, // cena da morte: segundos até tudo ficar em preto e branco, menos o personagem
+  "fallZoom": 0.36, // cena da morte: distância final da câmera, em partes da distância da terceira pessoa (menor = mais perto)
+  "fallSkip": 1, // cena da morte: segundos até um toque poder pular a cena
+  "revealMin": 1, // momento cassino: segundos de antecipação quando o melhor que vem é Comum
+  "revealMax": 2, // momento cassino: segundos de antecipação quando vem algo Lendário (0 nos dois = sem antecipação)
+  "revealHold": 0.35, // momento cassino: parte final do tempo em que a cor da raridade máxima fica acesa (0.35 = 35%)
+  "revealSkip": 0.3, // momento cassino: segundos até um toque poder pular
+  "revealRays": 0.5, // momento cassino: força dos raios de luz (0 = sem raios)
+  "revealDim": 0.6 // momento cassino: quanto o mapa escurece em volta (0 = nada, 1 = preto)
+}
