@@ -5,10 +5,14 @@ namespace Game.Core.Systems;
 /// <summary>Towers, Zips and the portal: stand next to one to use it.</summary>
 public static class StructureSystem
 {
+    /// <summary>Towers have an area around them and take their time, more so the rarer they are.</summary>
+    public static bool IsTower(StructureKind kind) => kind is StructureKind.Upload or StructureKind.Mining or StructureKind.Sync
+        or StructureKind.Download or StructureKind.Quarantine or StructureKind.Pirate;
+
     public static float ReachOf(WorldConfig world, StructureKind kind) =>
         kind switch
         {
-            StructureKind.Upload => world.UploadReach,
+            _ when IsTower(kind) => world.UploadReach,
             StructureKind.Cache or StructureKind.Backup => world.CacheReach,
             StructureKind.Guardian => world.GuardianRange,
             _ => world.TowerReach,
@@ -17,6 +21,11 @@ public static class StructureSystem
     public static float ChargeSeconds(WorldConfig world, StructureKind kind) => kind switch
     {
         StructureKind.Upload => world.UploadSeconds,
+        StructureKind.Mining => world.MiningSeconds,
+        StructureKind.Sync => world.SyncSeconds,
+        StructureKind.Download => world.DownloadSeconds,
+        StructureKind.Quarantine => world.QuarantineSeconds,
+        StructureKind.Pirate => world.PirateSeconds,
         StructureKind.Cache or StructureKind.Backup or StructureKind.Guardian => 0,
         _ => world.UseSeconds,
     };
