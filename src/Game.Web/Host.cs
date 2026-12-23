@@ -58,6 +58,12 @@ public static partial class Host
     internal static partial bool IsFull();
 
 
+    [JSImport("globalThis.gameScreen.about")]
+    internal static partial string AboutDevice();
+
+    [JSImport("globalThis.gameScreen.state")]
+    internal static partial string StateOfScreen();
+
     [JSImport("globalThis.gameScreen.fill")]
     internal static partial void Fill(bool on);
 
@@ -125,6 +131,8 @@ public static partial class Host
         }
         public override bool MouseHeld => IsMouseHeld();
         protected override void OnHoldMouse(bool on) => HoldPointer(on);
+        public override string About => AboutDevice();
+        public override string ScreenState => StateOfScreen();
         public override bool HasFiles => true;
         public override void SaveFile(string name, string text) => SaveTextFile(name, text);
         public override void OpenFile(Action<string> done)

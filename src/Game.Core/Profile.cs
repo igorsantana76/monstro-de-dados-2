@@ -46,6 +46,10 @@ public sealed class Profile
     public int Resolution { get; set; } = 100;
     /// <summary>Corner that shows the frame rate; 0 is none.</summary>
     public int FpsCorner { get; set; }
+    /// <summary>Its size: 0 small, 1 medium, 2 large.</summary>
+    public int FpsSize { get; set; } = 1;
+    /// <summary>Its opacity in percent.</summary>
+    public int FpsOpacity { get; set; } = 100;
     /// <summary>Frames per second to hold by changing the size of the scene; 0 never changes it.</summary>
     public int HoldFps { get; set; }
     /// <summary>The choices of the last run, offered again in the next.</summary>

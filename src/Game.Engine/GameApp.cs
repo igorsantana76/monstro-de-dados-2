@@ -29,6 +29,7 @@ public sealed partial class GameApp : IDisposable
     private RenderTexture2D _target;
     private PixelViewport _view;
     private ulong _seed;
+    private const string FontPath = "assets/fonts/ShareTechMono-Regular.ttf";
     private bool _debug, _moved;
     private int _monster, _map, _difficulty;
     private double _now, _decisionOpened, _messageUntil;
@@ -51,7 +52,7 @@ public sealed partial class GameApp : IDisposable
         OpenContent();
         UseProfile();
         _atlas = new Atlas("assets/sprites/atlas.json");
-        _font = new GameFont("assets/fonts/ShareTechMono-Regular.ttf");
+        _font = new GameFont(FontPath);
         _ui = new Ui(_font);
         _stage = new Stage(new ModelLibrary("assets/models/models.json"));
         _theme = _content.Themes[0];
@@ -190,7 +191,7 @@ public sealed partial class GameApp : IDisposable
     /// <summary>Draws one frame, unless the chosen frame rate says this refresh is not needed.</summary>
     public void Frame(double nowSeconds)
     {
-        int limit = FramePacer.Limit(_profile.FrameLimit);
+        int limit = FramePacer.Limit(_speedTest.Running ? 0 : _profile.FrameLimit);
         if (OperatingSystem.IsBrowser())
         {
             _meter.Tick(nowSeconds);
@@ -257,11 +258,11 @@ public sealed partial class GameApp : IDisposable
         Raylib.EndMode2D();
         Raylib.EndBlendMode();
         Raylib.EndTextureMode();
-        if (Probe is not { FlatOnly: true }) _stage.Render(_content.Graphics, _quality, _theme);
+        if (Probe is not { FlatOnly: true } && _speedTest.Load > 0) _stage.Render(_content.Graphics, _quality, _theme);
 
         Raylib.BeginDrawing();
         // The automatic quality tests the machine by drawing the same picture again.
-        for (int again = Probe is { FlatOnly: true } ? 1 : _pilot.Load; again > 1; again--)
+        for (int again = Probe is { FlatOnly: true } ? 1 : Math.Max(_pilot.Load, _speedTest.Load); again > 1; again--)
         {
             PutOnScreen();
             Rlgl.DrawRenderBatchActive();
@@ -270,6 +271,8 @@ public sealed partial class GameApp : IDisposable
         PutOnScreen();
         double cpu = Stopwatch.GetElapsedTime(started).TotalSeconds;
         Raylib.EndDrawing();
+        if (_speedTest.Update(_view, _stage.Size, _stage.Triangles, took, cpu, () => $"{_platform.ScreenState}, atualiza {Refresh} Hz") is { } report)
+            _platform.Show(_content.Text("slowDone"), report);
         _stats.Frame(nowSeconds, cpu, _sim?.World.Size ?? 0, _view, _stage.Triangles, _stage.Size);
     }
 
@@ -301,7 +304,7 @@ public sealed partial class GameApp : IDisposable
     public (int Width, int Height)? PretendSize { get; set; }
 
     /// <summary>For automated checks: notes what each frame puts on the panel.</summary>
-    public ScreenProbe? Probe { get => _ui.Probe; set => _ui.Probe = _font.Probe = value; }
+    public ScreenProbe? Probe { get => _ui.Probe; set => _ui.Probe = _font.Probe = _fpsFont.Probe = value; }
 
     private PixelViewport Fit() => PretendSize is var (w, h) ? PixelViewport.Fit(w, h) : PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
 
@@ -328,6 +331,7 @@ public sealed partial class GameApp : IDisposable
         _atlas.Dispose();
         _icons.Dispose();
         _font.Dispose();
+        _fpsFont.Dispose();
         LeaveRoom();
         _sim?.Dispose();
     }

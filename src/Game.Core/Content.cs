@@ -205,6 +205,7 @@ public sealed class Content
         }
         static void Stat(string? stat, string where) => Check(stat is null || Stats.Exists(stat), $"{where}: unknown stat '{stat}'");
 
+        Check(Balance.CommonSize is >= 0.3f and <= 3 && Balance.EliteSize is >= 0.3f and <= 3, "balance.json: commonSize/eliteSize must be from 0.3 to 3");
         Graphics g = Graphics;
         Check(g.AutoRaiseSeconds >= 2 && g.CameraWidth is >= 60 and <= 400 && g.CameraWideHeight is >= 60 and <= 400 && g.CameraWideMax is >= 100 and <= 600 && g.CameraPitch is >= 20 and <= 89 && g.CameraFov is >= 5 and <= 100,
             "graphics.json: camera values");

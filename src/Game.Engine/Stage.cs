@@ -447,6 +447,7 @@ public sealed unsafe class Stage : IDisposable
         SetSlot(_finish, "uDepth", 2);
         SetSlot(_finish, "uGlow", 3);
         Raylib.BeginTextureMode(_finished);
+        Raylib.ClearBackground(Color.Black);
         Raylib.BeginShaderMode(_finish);
         Rlgl.ActiveTextureSlot(2);
         Rlgl.EnableTexture(_scene.Depth.Id);
@@ -465,6 +466,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_glow, "uFirst", first);
         Set(_glow, "uStep", step);
         Raylib.BeginTextureMode(to);
+        Raylib.ClearBackground(Color.Black); // all of it is replaced, and a phone's chip would first read the old picture back
         Raylib.BeginShaderMode(_glow);
         Copy(from, to);
         Raylib.EndShaderMode();

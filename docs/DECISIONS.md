@@ -200,3 +200,11 @@ Runs won by the autopilot (75 per level): Normal 59% -> 39%, Desafio 36% -> 24%,
 - One family: soft bubbles that slide into their note, doubled by marimba and thumb piano, all in the scale of D. Going forward rises, going back falls.
 - Every button answers now; many were mute. Choices side by side climb the scale, and what cannot be used says so (`deny`).
 - These sounds skip the drive that the others get, and are loaded with the first touch so that it is heard too.
+
+**44. Smaller crowds, the size of the FPS counter and a speed test (2026-12-23).** Asked for by Igor.
+- Common enemies are drawn and collide at 0.65 of their size (`commonSize`), elites at 1 (`eliteSize`, was 1.35) and bosses stay as large as they were. Damage is
+  untouched. Runs won by the autopilot (75 per level): 45%, 20% and 17%, about the same as before.
+- The FPS counter has three sizes and four opacities, besides its corner. It has a font of its own, so it is as sharp at every size.
+- Igor's phone draws a third of the frames in portrait. It could not be reproduced here: draw calls, overdraw, canvas size and time per frame are alike both ways up.
+  Opções > Gráficos > "Testar lentidão" measures the same picture with one part changed at a time, both ways up, and ends in a text the person can copy
+  (`SpeedTest.cs`). Nothing is sent by itself. It is hidden in co-op, where a busy phone would hold the others back.

@@ -155,6 +155,8 @@ public sealed class ScreenTests(GameWindow window)
         {
             ("Resolução 3D", new[] { "25%", "50%", "75%", "100%", "200%" }),
             ("Meta de FPS", ["desligado", "30", "40", "60"]),
+            ("Tamanho do FPS", ["pequeno", "médio", "grande"]),
+            ("Opacidade do FPS", ["25%", "50%", "75%", "100%"]),
         })
         {
             var seen = new HashSet<string>();
@@ -181,11 +183,11 @@ public sealed class ScreenTests(GameWindow window)
                     Assert.Equal(corner is 1 or 3, at.X < p.View.Width / 2f);
                     Assert.Equal(corner <= 2, at.Y < p.View.Height / 2f);
                     Fits(p);
-                    var area = new Rectangle(at.X, at.Y + 1, GameFont.Width(text), 8);
+                    var area = new Rectangle(at.X, at.Y + 1, GameFont.Width(text) * 1.5f, 12);
                     foreach ((Rectangle button, string label) in p.Seen.Touch) Assert.False(Raylib.CheckCollisionRecs(area, button), $"corner {corner}: over \"{label}\"");
                     GamepadLayout pad = p.Seen.Gamepad!.Value;
                     Assert.False(Raylib.CheckCollisionCircleRec(pad.Roll, pad.ButtonRadius, area) || Raylib.CheckCollisionCircleRec(pad.Ult, pad.ButtonRadius, area), $"corner {corner}: over a control");
-                }, $$"""{"version":1,"fpsCorner":{{corner}},"debug":{{debug}}}""");
+                }, $$"""{"version":1,"fpsCorner":{{corner}},"fpsSize":2,"fpsOpacity":50,"debug":{{debug}}}""");
     }
 
     [Theory, MemberData(nameof(OneOfEach))]
@@ -330,6 +332,26 @@ public sealed class ScreenTests(GameWindow window)
             Assert.Contains("\"chips\":7", p.Save.Text);
         }, """{"version":1,"chips":7,"deviceId":9}""");
     }
+
+    /// <summary>The speed test measures one way up, waits for the phone to be turned and ends in a text to send.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    public void TheSpeedTestMeasuresBothWaysUp(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.Open("Graphics");
+        p.Frames(2);
+        p.Tap("Testar lentidão");
+        p.Frames(100);
+        Fits(p);
+        p.Frames(1100);
+        Assert.Equal("", p.Platform.Text);
+        p.Turn(height, width);
+        p.Frames(1200);
+        Assert.Contains("[vertical]", p.Platform.Text);
+        Assert.Contains("[horizontal]", p.Platform.Text);
+        Assert.Equal(2, p.Platform.Text.Split("sem contorno:").Length - 1);
+        Assert.Contains(p.Seen.Touch, t => t.Label == "Voltar");
+        Assert.Equal(Scene.Graphics, p.Seen.Scene);
+    });
 
     /// <summary>With the camera behind the hero, up on the stick is where the camera looks, also after it was turned.</summary>
     [Theory, MemberData(nameof(OneOfEach))]

@@ -60,6 +60,10 @@ public class Platform
     /// <summary>Lets the person pick a text file; <paramref name="done"/> is not called if they give up.</summary>
     public virtual void OpenFile(Action<string> done) { }
 
+    /// <summary>The device and its graphics chip, and how the window sits on the screen, for the speed test.</summary>
+    public virtual string About => "";
+    public virtual string ScreenState => "";
+
     /// <summary>Shows text that the person can copy.</summary>
     public virtual void Show(string title, string text) { }
 }

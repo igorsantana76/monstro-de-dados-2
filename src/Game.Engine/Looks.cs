@@ -15,6 +15,7 @@ public sealed partial class GameApp
     private QualityPilot _pilot = null!;
     private QualityDef _quality = null!;
     private PixelViewport _pilotView;
+    private readonly SpeedTest _speedTest = new();
     private Scene _graphicsBack = Scene.Options;
 
     /// <summary>The graphics screen opened over a run, which stays in sight behind it.</summary>
@@ -35,6 +36,7 @@ public sealed partial class GameApp
         _graphicsBack = _scene;
         _scene = Scene.Graphics;
         _pilot.Cancel();
+        _speedTest.Cancel();
     }
 
     /// <summary>What the person chose, in the menus and in the run alike. Only a test they asked for uses something else, while it lasts.</summary>
@@ -53,6 +55,7 @@ public sealed partial class GameApp
             Particles = Part("particles", ParticleSteps, q.Particles),
             Details = Part("details", DetailSteps, q.Details),
         };
+        _quality = _speedTest.Quality(_quality);
     }
 
     private int ChosenScale => Array.IndexOf(SceneScale.Steps, _profile.Resolution) >= 0 ? _profile.Resolution : 100;
@@ -60,20 +63,34 @@ public sealed partial class GameApp
     // Corners for the frame rate: 0 is none, then top left, top right, bottom left and bottom right.
     private static readonly string[] Corners = ["off", "cornerTopLeft", "cornerTopRight", "cornerBottomLeft", "cornerBottomRight"];
 
+    private static readonly string[] FpsSizes = ["sizeSmall", "sizeMedium", "sizeLarge"];
+    private static readonly float[] FpsTimes = [0.75f, 1, 1.5f];
+    private static readonly int[] FpsOpacities = [25, 50, 75, 100];
+    private readonly GameFont _fpsFont = new(FontPath);
+
     /// <summary>The frame rate, beside whatever the run already shows in that corner.</summary>
     private void DrawFps()
     {
         if (_profile.FpsCorner is not (> 0 and < 5)) return;
         string text = $"{_stats.Rate} FPS";
-        int right = _view.Width - GameFont.Width(text), bottom = _view.Height - 12;
-        (int x, int y) = _profile.FpsCorner switch
+        float times = FpsTimes[Math.Clamp(_profile.FpsSize, 0, 2)];
+        // The largest still goes under the roll button, whose lowest point is 13 from the edge.
+        float right = _view.Width - GameFont.Width(text) * times, bottom = _view.Height - 9.4f - 3 * times;
+        (float x, float y) = _profile.FpsCorner switch
         {
             1 => (42, 20),
             2 => (right - 30, 45),
             3 => (4, _debug && _view.Wide ? bottom - 35 : bottom),
             _ => (right - 4, bottom),
         };
-        _font.Draw(text, x, y, _stats.Rate < 30 ? Danger : _stats.Rate < 50 ? Ui.Gold : Ui.Bright);
+        DrawRate(text, x, y, times);
+    }
+
+    private void DrawRate(string text, float x, float y, float times)
+    {
+        _fpsFont.Fit(_view.Scale, times);
+        Color color = _stats.Rate < 30 ? Danger : _stats.Rate < 50 ? Ui.Gold : Ui.Bright;
+        _fpsFont.Draw(text, x, y, color with { A = (byte)(Math.Clamp(_profile.FpsOpacity, FpsOpacities[0], 100) * 255 / 100) });
     }
 
     /// <summary>Settles the quality and the size of the scene for the frame about to be drawn.</summary>
@@ -86,6 +103,8 @@ public sealed partial class GameApp
         _pilot.Update(refresh, Math.Min(refresh, limit), seconds);
         ChooseQuality();
         if (_pilot.Testing) (chosen, target) = (SceneScale.ForBudget(_view, _quality.Pixels), SceneScale.Off);
+        if (_scene != Scene.Graphics) _speedTest.Cancel();
+        if (_speedTest.Running) (chosen, target) = (_speedTest.Percent(chosen), SceneScale.Off);
         _scale.Update(chosen, target, _view, _content.Graphics.AutoRaiseSeconds, seconds);
         _stage.Begin(_view, _quality, _scale.Percent);
     }
@@ -94,9 +113,22 @@ public sealed partial class GameApp
     {
         if (GraphicsInRun && _sim is { } sim) DrawWorld(sim, InCoop ? _coop!.Alpha : 1);
         else Backdrop();
-        _font.Center($"{_content.Text("graphics")} - {_stats.Rate} FPS", _view.Width / 2, 14, Ui.Gold);
+        if (_speedTest.Running)
+        {
+            Heading(_speedTest.Waiting ? _content.Text("slowTurn") : $"{_content.Text("slowTest")} {_speedTest.Step}/{SpeedTest.Steps}", _view.Width / 2, _view.Height / 2 - 6);
+            if (_ui.Button(8, _view.Height - 28, 60, 24, _content.Text("cancel"))) { Play("tap"); _speedTest.Cancel(); }
+            return;
+        }
+        // The frame rate beside the title looks as it will in the run.
+        string title = _content.Text("graphics"), rate = $"{_stats.Rate} FPS";
+        float times = FpsTimes[Math.Clamp(_profile.FpsSize, 0, 2)], start = (_view.Width - GameFont.Width(title) - 10 - GameFont.Width(rate) * times) / 2;
+        _font.Draw(title, start, 14, Ui.Gold);
+        DrawRate(rate, start + GameFont.Width(title) + 10, 23 - 9 * times, times);
         int w = _view.Wide ? (_view.Width - 28) / 2 : _view.Width - 24, next = 0;
-        (int X, int Y, int W, int H) Place(int i) => _view.Wide ? (12 + i % 2 * (w + 4), 30 + i / 2 * 21, w, 19) : (12, 28 + i * 20, w, 18);
+        const int cells = 14;
+        // Closer together on the shortest screens; below come two lines of help and the way back.
+        int step = _view.Wide ? Math.Min(21, (_view.Height - 72) / (cells / 2)) : Math.Min(20, (_view.Height - 80) / cells);
+        (int X, int Y, int W, int H) Place(int i) => _view.Wide ? (12 + i % 2 * (w + 4), 30 + i / 2 * step, w, step - 2) : (12, 28 + i * step, w, step - 2);
         bool Row(string name, string value, bool own = false)
         {
             int i = next++;
@@ -138,13 +170,22 @@ public sealed partial class GameApp
 
         int corner = Math.Clamp(_profile.FpsCorner, 0, Corners.Length - 1);
         if (Row("showFps", _content.Text(Corners[corner]))) { _profile.FpsCorner = (corner + 1) % Corners.Length; Persist(); }
+        int size = Math.Clamp(_profile.FpsSize, 0, 2);
+        if (Row("fpsSize", _content.Text(FpsSizes[size]))) { _profile.FpsSize = (size + 1) % 3; Persist(); }
+        int opacity = Math.Max(0, Array.IndexOf(FpsOpacities, _profile.FpsOpacity));
+        if (Row("fpsOpacity", $"{FpsOpacities[opacity]}%")) { _profile.FpsOpacity = FpsOpacities[(opacity + 1) % FpsOpacities.Length]; Persist(); }
 
         // A test would slow the friends' run down.
         if (!InCoop) DrawSuggestion(Place(next), levels);
 
-        int x = _view.Wide ? 68 : 12, y = _view.Wide ? _view.Height - 40 : Place(12).Y + 2;
+        int x = _view.Wide ? 68 : 12, y = _view.Wide ? _view.Height - 40 : Place(cells).Y + 2;
         if (GraphicsInRun) Raylib.DrawRectangle(x - 3, y - 2, _view.Width - x - 6, _view.Wide ? 14 : 24, Ui.Panel);
         foreach (string line in GameFont.Wrap(_content.Text("suggestHelp"), _view.Width - x - 12)) { _font.Draw(line, x, y, Ui.Soft); y += 10; }
+        if (_platform.HasText && !InCoop && _ui.Button(64, _view.Height - 28, _view.Width - 76, 24, _content.Text("slowStart")))
+        {
+            Play("tap");
+            _speedTest.Start(_view, $"{_platform.About} | qualidade {_quality.Id} {ChosenScale}% limite {_profile.FrameLimit} meta {_profile.HoldFps} {(GraphicsInRun ? $"mapa {_map + 1}" : "menu")}");
+        }
         if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return;
         Play("back");
         _scene = _graphicsBack;

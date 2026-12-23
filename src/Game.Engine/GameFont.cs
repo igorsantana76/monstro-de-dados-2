@@ -16,17 +16,19 @@ public sealed class GameFont(string path) : IDisposable
     private readonly Rectangle[] _places = new Rectangle[Last - First + 1];
     private readonly Vector2[] _offsets = new Vector2[Last - First + 1];
     private Font _font;
-    private int _scale;
+    private float _scale; // screen pixels per virtual pixel of the letters
+    private int _screen; // the same of the panel
     private float _top;
 
     public ScreenProbe? Probe { get; set; }
 
-    /// <summary>Loads the glyphs for a new number of screen pixels per virtual pixel.</summary>
-    public void Fit(int scale)
+    /// <summary>Loads the glyphs for a new number of screen pixels per virtual pixel, larger or smaller than the panel's own by <paramref name="times"/>.</summary>
+    public void Fit(int screen, float times = 1)
     {
-        if (scale == _scale) return;
+        float scale = screen * times;
+        if (screen == _screen && scale == _scale) return;
         if (_scale != 0) Raylib.UnloadFont(_font);
-        _scale = scale;
+        (_screen, _scale) = (screen, scale);
         int size = (int)MathF.Round(Advance * scale / AdvancePart);
         int[] letters = [.. Enumerable.Range(First, Last - First + 1).Where(c => c is < 127 or > 160)]; // no control codes
         _font = Raylib.LoadFontEx(path, size, letters, letters.Length);
@@ -42,7 +44,7 @@ public sealed class GameFont(string path) : IDisposable
                 _offsets[place] = new Vector2(_font.Glyphs[i].OffsetX, _font.Glyphs[i].OffsetY);
             }
         }
-        _top = Baseline * scale - MathF.Round(size * BaselinePart);
+        _top = MathF.Round(Baseline * scale) - MathF.Round(size * BaselinePart);
     }
 
     public static int Width(ReadOnlySpan<char> text) => text.Length * Advance - 1;
@@ -58,15 +60,15 @@ public sealed class GameFont(string path) : IDisposable
 
     private void Letters(ReadOnlySpan<char> text, float x, float y, float shift, Color color)
     {
-        float left = MathF.Round(x * _scale) + shift, top = MathF.Round(y * _scale) + _top + shift;
+        float left = MathF.Round(x * _screen) + shift, top = MathF.Round(y * _screen) + _top + shift;
         for (int i = 0; i < text.Length; i++)
         {
             int index = text[i] - First;
             if (index <= 0 || index >= _places.Length) continue;
             Rectangle from = _places[index];
             if (from.Width <= 0) continue;
-            Raylib.DrawTexturePro(_font.Texture, from, new Rectangle((left + i * Advance * _scale + _offsets[index].X) / _scale,
-                (top + _offsets[index].Y) / _scale, from.Width / _scale, from.Height / _scale), Vector2.Zero, 0, color);
+            Raylib.DrawTexturePro(_font.Texture, from, new Rectangle((left + MathF.Round(i * Advance * _scale) + _offsets[index].X) / _screen,
+                (top + _offsets[index].Y) / _screen, from.Width / _screen, from.Height / _screen), Vector2.Zero, 0, color);
         }
     }
 

@@ -54,7 +54,7 @@ public static class Spawning
         return new Enemy
         {
             Type = type, Hp = hp, MaxHp = hp, Damage = damage,
-            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Difficulty.EnemySpeed, Radius = def.Radius * (miniboss ? b.MinibossSize : elite ? b.EliteSize : 1),
+            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Difficulty.EnemySpeed, Radius = def.Radius * (miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize),
             Elite = elite, Miniboss = miniboss, State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };
     }

@@ -34,6 +34,7 @@ public sealed record Balance(
     float EliteHp,
     float EliteDamage,
     float EliteSize,
+    float CommonSize,
     float[] MinibossTimes,
     float MinibossHp,
     float MinibossDamage,

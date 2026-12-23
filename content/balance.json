@@ -32,7 +32,8 @@
   "eliteChance": 0.018, // chance de um inimigo ser elite
   "eliteHp": 10, // multiplicador de vida das elites
   "eliteDamage": 1.5, // multiplicador de dano das elites
-  "eliteSize": 1.35, // multiplicador de tamanho das elites
+  "eliteSize": 1, // tamanho das elites (1 = médio); muda o corpo e o alcance dele, não o dano
+  "commonSize": 0.65, // tamanho dos inimigos comuns, do mesmo jeito
   "minibossTimes": [180, 480], // segundos em que surgem minichefes
   "minibossHp": 8, // multiplicador de vida do minichefe (sobre o Javali Blindado)
   "minibossDamage": 1.2, // multiplicador de dano do minichefe

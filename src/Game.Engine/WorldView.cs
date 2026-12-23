@@ -405,11 +405,11 @@ public sealed partial class GameApp
                     new(boss ? body.Clip("move") : null, stride, calm), new(body.Clips.GetValueOrDefault("always"), held, 1, true),
                 ];
 
-                float size = e.Elite ? sim.Balance.EliteSize : 1, opacity = Math.Clamp(age / g.SpawnFade, 0, 1), lift = 0;
+                float size = SizeOf(sim, boss || e.Miniboss, e.Elite), opacity = Math.Clamp(age / g.SpawnFade, 0, 1), lift = 0;
                 if (e.State == EnemySystem.Rising)
                 {
                     float up = Math.Clamp(age / sim.Combat.PopupWarning, 0, 1);
-                    lift = (Ease(up) - 1) * body.Height;
+                    lift = (Ease(up) - 1) * body.Height * size;
                     opacity = 1;
                 }
                 if (!boss) lift += _afloat * (5 + 2.5f * MathF.Sin((sim.Time + ahead) * 1.7f + offset));
@@ -421,7 +421,7 @@ public sealed partial class GameApp
                 Color tint = e.State == EnemySystem.Down ? Ash : e.Poison > 0 ? new Color(160, 255, 120, 255) : frozen || e.Slow > 0 ? Cold
                     : def.Behavior == "rage" ? Mix(Color.White, new Color(255, 120, 90, 255), 1 - e.Hp / e.MaxHp) : Color.White;
                 _stage.Add(body, world, plays, new Look(tint, blow * 0.75f, 0, opacity));
-                if (frozen && !boss) _stage.Ball(At(at, body.Height * 0.4f), body.Height * 0.62f * size, Cold, 0.28f);
+                if (frozen && !boss) _stage.Ball(At(at, body.Height * size * 0.4f), body.Height * 0.62f * size, Cold, 0.28f);
                 if (e.Elite) _stage.Add(_crown, At(at, body.Height * size + 4 + lift), 0, age, Look.Plain);
                 if (e.Guardian) _stage.Add(_guardian, At(at, body.Height + 12), 0, age, Look.Plain);
                 if (boss) _stage.Lamp(At(at, 30), 130, Danger, 0.6f);
@@ -430,6 +430,9 @@ public sealed partial class GameApp
             }
         }
     }
+
+    /// <summary>Common enemies are small, the elite medium and the bosses as big as their models.</summary>
+    private static float SizeOf(Simulation sim, bool boss, bool elite) => boss ? 1 : elite ? sim.Balance.EliteSize : sim.Balance.CommonSize;
 
     private static Color Mix(Color a, Color b, float t)
     {
@@ -642,9 +645,9 @@ public sealed partial class GameApp
             {
                 bool boss = _content.Enemies[effect.Value].Behavior == "boss";
                 Model3D body = effect.Size >= 2 ? _bigTank : _enemies[effect.Value];
-                float size = effect.Size == 1 ? sim.Balance.EliteSize : 1, fall = Ease(age);
+                float size = SizeOf(sim, boss || effect.Size >= 2, effect.Size == 1), fall = Ease(age);
                 Color color = boss ? Fire : Glitch;
-                if (fresh) _particles.Burst(At(effect.From, body.Height / 2), boss ? 90 : effect.Size >= 2 ? 40 : 9, boss ? 170 : 75, color, boss ? 3.6f : 2, boss ? 1.6f : 0.55f);
+                if (fresh) _particles.Burst(At(effect.From, body.Height * size / 2), boss ? 90 : effect.Size >= 2 ? 40 : 9, boss ? 170 : 75, color, boss ? 3.6f : 2, boss ? 1.6f : 0.55f);
                 if (boss && _stepTime > 0) _particles.Burst(At(effect.From, _particles.Random(4, 44)), 2, 90, Spark, 3, 0.8f);
                 // Bodies tip over, flatten and break up into pixels.
                 Matrix4x4 world = Matrix4x4.CreateScale(size * (1 + fall * 0.35f), size * (1 - fall * 0.7f), size * (1 + fall * 0.35f))

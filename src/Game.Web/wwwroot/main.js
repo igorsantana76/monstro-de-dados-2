@@ -176,6 +176,17 @@ globalThis.gameScreen = {
     can: () => Boolean(document.fullscreenEnabled ?? document.webkitFullscreenEnabled),
     isFull,
     fill: on => { fill(on); },
+    // For the speed test, whose text the person sees and decides whether to send.
+    about: () => {
+        const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+        const info = gl?.getExtension('WEBGL_debug_renderer_info');
+        return `${gl?.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '?'} | ${navigator.userAgent}`;
+    },
+    state: () => {
+        const at = canvas.getBoundingClientRect();
+        return `canvas ${canvas.width}x${canvas.height}, css ${at.width.toFixed(2)}x${at.height.toFixed(2)} em ${at.left.toFixed(2)},${at.top.toFixed(2)}, dpr ${devicePixelRatio}`
+            + `, monitor ${screen.width}x${screen.height} ${screen.orientation?.type ?? ''}, ${isFull() ? 'tela cheia' : 'janela'}, manter ligada: ${lock && !lock.released ? 'trava' : video ? 'video' : 'nao'}`;
+    },
 };
 document.addEventListener('visibilitychange', stayAwake);
 document.addEventListener('fullscreenchange', stayAwake);
