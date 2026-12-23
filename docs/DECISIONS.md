@@ -292,3 +292,9 @@ is needed. A phone held upright starts with it and with the camera above; on its
 - The search looks through every file at once: place, name, description and texts, without accents. Its results are edited right there.
 - A set is only the changes, under a name, kept in the profile, so it goes along with Salvar e carregar. Loading one can be undone.
 - The JSON has the changes and every value (`ContentStore.ExportJson`). Read back, only what differs from the files of the current version becomes a change.
+
+**55. One film of the defeat for every view (2026-12-23).** Asked for by Igor.
+- The camera of the scene has a course of its own; the camera in use glides into it in the first third, so from there on both views show the same pictures. What stands in the way fades, towers too.
+- The large words are one of 10 English phrases of up to 4 words, and in the corner is one of 18 jokes in the language of the game, both drawn at random and never twice in a row.
+  They are the numbered texts `fallPhrase1`.. and `fallJoke1`.. in `strings.json`; the next number is all a new one needs.
+- `--film 20 --frames 146 --skip 12 --die-at 32 --screenshot folder/` saves the pictures of a film, for previews.

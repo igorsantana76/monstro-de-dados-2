@@ -328,7 +328,7 @@ public sealed partial class GameApp : IDisposable
     public (int Width, int Height)? PretendSize { get; set; }
 
     /// <summary>For automated checks: notes what each frame puts on the panel.</summary>
-    public ScreenProbe? Probe { get => _ui.Probe; set => _ui.Probe = _font.Probe = _fpsFont.Probe = _titleFont.Probe = value; }
+    public ScreenProbe? Probe { get => _ui.Probe; set => _ui.Probe = _font.Probe = _fpsFont.Probe = _titleFont.Probe = _jokeFont.Probe = value; }
 
     private PixelViewport Fit() => PretendSize is var (w, h) ? PixelViewport.Fit(w, h) : PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
 
@@ -367,6 +367,7 @@ public sealed partial class GameApp : IDisposable
         _font.Dispose();
         _fpsFont.Dispose();
         _titleFont.Dispose();
+        _jokeFont.Dispose();
         LeaveRoom();
         _sim?.Dispose();
     }
