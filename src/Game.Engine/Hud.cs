@@ -182,6 +182,13 @@ public sealed partial class GameApp
             };
             Mark(s.Position, color, goal ? 7 : s.Kind == StructureKind.Portal ? 5 : 3, goal || s.Kind == StructureKind.Portal ? float.MaxValue : 320);
         }
+        foreach (ref Chunk chunk in sim.World.Query(in PickupSystem.Pickups))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            Span<Pickup> items = chunk.GetSpan<Pickup>();
+            for (int i = 0; i < chunk.Count; i++)
+                if (items[i].Kind == PickupKind.Chest) Mark(positions[i].Value, items[i].Value > 0 ? Glitch : Ui.Gold, 7, float.MaxValue);
+        }
         foreach (PlayerState friend in sim.Players)
             if (friend.Index != sim.Local) Mark(friend.Position, friend.Downed ? Danger : PlayerColors[friend.Index], friend.Downed ? 7 : 5, float.MaxValue);
         foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))

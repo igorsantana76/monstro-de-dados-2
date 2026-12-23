@@ -6,6 +6,7 @@
   "portalTime": [0.85, 0.75, 0.65], // fração do relógio em que decide ir ao portal
   "uploadValue": 10, // interesse na Torre de Upload (maior = vai mais)
   "downloadValue": 11, // interesse na Torre de Download
+  "chestValue": 40, // interesse em um baú no chão
   "zipValue": 14, // interesse em um Zip que os Bits pagam
   "cacheValue": 2, // interesse nos Arquivos Temporários
   "syncValue": 9, // interesse na Sincronização quando há muitos fragmentos no chão

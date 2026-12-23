@@ -52,7 +52,8 @@ public sealed partial class GameApp
         Controls c = _content.Controls;
         bool roll = input.Roll, ult = input.Ult;
         if (_input.SlideBegan) _thumb.Touch();
-        if (_input.ThumbTap is { } tap && !_ui.Over(tap))
+        // With cards open, or their draw, a tap is for them and never for the hero.
+        if (_input.ThumbTap is { } tap && sim.Decision is null && !_ui.Over(tap))
         {
             if (Vector2.Distance(tap, pad.Roll) <= pad.ButtonRadius + 4) roll = true;
             else if (Vector2.Distance(tap, pad.Ult) <= pad.ButtonRadius + 4) ult = true;
