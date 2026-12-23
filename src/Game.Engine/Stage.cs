@@ -238,6 +238,17 @@ public sealed unsafe class Stage : IDisposable
     /// <summary>Distance from the camera to what it looks at.</summary>
     public float FocusDepth => Vector3.Distance(_focus, _eye);
 
+    /// <summary>Turns a body to face the camera, whatever way that looks.</summary>
+    public Matrix4x4 Facing
+    {
+        get
+        {
+            Matrix4x4.Invert(Matrix4x4.CreateLookAt(_eye, _focus, Vector3.UnitY), out Matrix4x4 back);
+            back.Translation = Vector3.Zero;
+            return back;
+        }
+    }
+
     /// <summary>A point facing the camera at the depth of the focus, for bodies shown inside menus.</summary>
     public Vector3 OnScreen(Vector2 at, float toward = 0)
     {

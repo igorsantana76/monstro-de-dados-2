@@ -109,9 +109,13 @@ public static class Offers
         return new Decision(sim.Content.Text("upload"), cards, source);
     }
 
-    private static Card ModuleCard(Simulation sim, List<int> taken)
+    /// <summary>Modules have four rarities and cards five: modules have no Incomum.</summary>
+    public static int RarityOf(ModuleDef module) => module.Rarity == 0 ? 0 : module.Rarity + 1;
+
+    /// <param name="least">The lowest rarity it may have, as in modules.json.</param>
+    private static Card ModuleCard(Simulation sim, List<int> taken, int least = 0)
     {
-        int rarity = Roll(sim, sim.CardRules.ModuleChances);
+        int rarity = Math.Max(least, Roll(sim, sim.CardRules.ModuleChances));
         var pool = new List<int>();
         ModuleDef[] modules = sim.Content.Modules;
         for (int i = 0; i < modules.Length; i++)
@@ -121,7 +125,7 @@ public static class Offers
                 if (modules[i].Rarity == 0 && !taken.Contains(i)) pool.Add(i);
         int pick = pool[sim.Rng.Range(0, pool.Count)];
         taken.Add(pick);
-        return new Card(CardKind.Module, modules[pick].Name, modules[pick].Text, modules[pick].Rarity, modules[pick].Id);
+        return new Card(CardKind.Module, modules[pick].Name, modules[pick].Text, RarityOf(modules[pick]), modules[pick].Id);
     }
 
     public static Decision Download(Simulation sim, Structure source)
@@ -130,7 +134,22 @@ public static class Offers
         return new Decision(sim.Content.Text("download"), [ModuleCard(sim, taken), ModuleCard(sim, taken), ModuleCard(sim, taken)], source);
     }
 
-    /// <summary>A module for free, for example after a miniboss.</summary>
+    /// <summary>What is inside a chest. The one of a boss has more, and its first module is never common.</summary>
+    public static void OpenChest(Simulation sim, bool boss)
+    {
+        if (sim.Player.Downed || sim.Decision is not null) return;
+        Drops drops = sim.Drops;
+        int count = boss ? drops.BossChestItems : drops.ChestItems;
+        while (count < drops.ChestMaxItems && sim.Rng.NextFloat() < drops.ChestMoreChance * (1 + sim.Stats["luck"])) count++;
+        var taken = new List<int>();
+        var cards = new List<Card>();
+        for (int i = 0; i < count; i++) cards.Add(ModuleCard(sim, taken, boss && i == 0 ? drops.BossChestRarity : 0));
+        int bits = boss ? drops.BossChestBits : drops.ChestBits;
+        if (bits > 0) cards.Add(new Card(CardKind.Bits, sim.Content.Text("chestBits"), sim.Content.Text("chestBitsText", bits), -1, "", bits));
+        sim.Decision = new Decision(sim.Content.Text(boss ? "bossChest" : "chest"), [.. cards], Chest: true);
+    }
+
+    /// <summary>A module for free, for example from an arena.</summary>
     public static void FreeModule(Simulation sim)
     {
         if (!sim.Player.Downed && sim.Decision is null) sim.Decision = new Decision(sim.Content.Text("zipGot"), [ModuleCard(sim, [])]);
@@ -197,7 +216,7 @@ public static class Offers
                 else sim.Bonus.Add(protocol.Stat, protocol.Value * (card.Value - 1));
                 break;
             case CardKind.Heal: p.Hp = MathF.Min(sim.MaxHp, p.Hp + sim.CardRules.HealCardValue); break;
-            case CardKind.Bits: p.Bits += sim.CardRules.BitsCardValue; break;
+            case CardKind.Bits: p.Bits += card.Value > 0 ? (int)card.Value : sim.CardRules.BitsCardValue; break;
             case CardKind.Evolve:
                 if (p.Stage == 0) p.First = int.Parse(card.Id);
                 else p.Second = int.Parse(card.Id);
@@ -287,7 +306,7 @@ public static class Offers
                 int i = sim.Rng.Range(0, owned.Length);
                 ModuleDef copy = owned[i], lost = owned[(i + 1) % owned.Length];
                 cards.Add(new Card(CardKind.Copy, sim.Content.Text("copy", copy.Name), sim.Content.Text("copyText", lost.Name),
-                    copy.Rarity, copy.Id + "|" + lost.Id));
+                    RarityOf(copy), copy.Id + "|" + lost.Id));
             }
         if (cards.Count == 0) { source.Decline(sim.Player); return null; }
         cards.Add(Leave(sim));
@@ -334,7 +353,7 @@ public static class Offers
         for (int i = 0; i < 3; i++)
         {
             Card module = ModuleCard(sim, taken);
-            int price = (int)(ZipPrice(sim) * (1 + sim.World_.ContactRarityPrice * module.Rarity) * (1 + sim.World_.ContactSectorPrice * sim.MapIndex));
+            int price = (int)(ZipPrice(sim) * (1 + sim.World_.ContactRarityPrice * sim.Content.Modules[taken[^1]].Rarity) * (1 + sim.World_.ContactSectorPrice * sim.MapIndex));
             if (sim.Player.Bits >= price)
                 cards.Add(module with { Kind = CardKind.Buy, Value = price, Text = $"{module.Text} ({sim.Content.Text("price", price)})" });
         }

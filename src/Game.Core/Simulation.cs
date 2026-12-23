@@ -75,6 +75,9 @@ public sealed partial class Simulation : IDisposable
     public bool ObjectiveRequired => Difficulty.Objective != 0;
     public int ObjectiveDone, ObjectiveTotal;
     public bool ObjectiveMet => !ObjectiveRequired || ObjectiveDone >= ObjectiveTotal;
+    /// <summary>Chests of bosses still on the ground, and how much longer the end of the run waits for them.</summary>
+    public int BossChests;
+    public float ChestWait;
     public int Pirated;
     public Vector2 ArenaCenter;
     public int ArenaLeft;
@@ -293,7 +296,8 @@ public sealed partial class Simulation : IDisposable
         bool fell = false;
         foreach (PlayerState p in Players)
             if (p.Hp <= 0 && !p.Downed) { Player = p; Die(); fell = true; }
-        if (!fell && BossDefeated && !_bossAsked && !AnyDecision)
+        if (BossDefeated && !AnyDecision) ChestWait = MathF.Max(0, ChestWait - StepSeconds);
+        if (!fell && BossDefeated && !_bossAsked && !AnyDecision && (BossChests == 0 || ChestWait <= 0))
         {
             if (ObjectiveMet)
             {
@@ -337,6 +341,8 @@ public sealed partial class Simulation : IDisposable
         Mix((uint)Rng.State);
         Mix((uint)(Rng.State >> 32));
         Mix(BitConverter.SingleToUInt32Bits(EventAge));
+        Mix((uint)BossChests);
+        Mix(BitConverter.SingleToUInt32Bits(ChestWait));
         foreach (PlayerState p in Players)
         {
             Mix(BitConverter.SingleToUInt32Bits(p.Position.X));
@@ -393,7 +399,8 @@ public sealed partial class Simulation : IDisposable
     {
         if (Decision is not { } decision || index < 0 || index >= decision.Cards.Length) return;
         Decision = null;
-        Offers.Apply(this, decision, decision.Cards[index]);
+        if (decision.Chest) foreach (Card card in decision.Cards) Offers.Apply(this, decision, card);
+        else Offers.Apply(this, decision, decision.Cards[index]);
         Autopilot.Forget();
     }
 

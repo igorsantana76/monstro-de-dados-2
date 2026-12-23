@@ -49,6 +49,17 @@ public sealed partial class Simulation
         if (!BossCalled) SpawnSystem.CallBoss(this, Player.Position + new System.Numerics.Vector2(0, -60));
     }
 
+    /// <summary>Drops a chest beside the hero: one of a boss after each one of a miniboss.</summary>
+    public void CheatChest()
+    {
+        if (_chestOfBoss) { BossChests++; ChestWait = Drops.BossChestWait; }
+        Spawning.Chest(this, Player.Position + new System.Numerics.Vector2(0, -40), _chestOfBoss ? 1 : 0);
+        _chestOfBoss = !_chestOfBoss;
+        Commands.Playback(World);
+    }
+
+    private bool _chestOfBoss;
+
     /// <summary>Every living enemy takes a fatal hit, so drops and experience appear as usual.</summary>
     public void CheatKillAll()
     {

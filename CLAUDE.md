@@ -25,6 +25,7 @@ npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serv
 
 Screenshot from desktop: `dotnet run --project src/Game.Desktop -- --size 360x800 --frames 120 --screenshot out.png`
 More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run played by the autopilot, 300 s in), `--open Shop` (a menu), `--at Npc` (next to a structure), `--event storm` (an event of the map), `--bosses 2` (the bosses and 2 minibosses), `--die 2.5` (the scene of the defeat, 2.5 s in),
+`--deal boss --deal-at 1.2` (the draw before the cards, held 1.2 s in; also `level`, `tower`, `module` and `chest`),
 `--show e_tank,boss_zero --action attack --yaw 0.5` (models side by side).
 
 GitHub Pages must always be up to date: each push to main publishes it (`.github/workflows/pages.yml`). Check that the run finished well.
@@ -58,6 +59,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 - Everything to choose has a 24x24 icon in a 16-bit style (`Icons.cs`, decision 40): named by group and content id, such as `power_saw`. Draw it at 24 virtual
   pixels. New content without one shows a question mark, and a test names it.
 - The first screen shows the monster last played, close and in focus, under the name of the game (`StartScreen.cs`). Each monster has its power, light and metal in `content/starts.json`; blur and darkness are in `graphics.json` (`start*`).
+- Cards that come by chance are preceded by a draw in the colour of the best rarity (`Reveal.cs`, decision 55). It never changes the run.
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
 

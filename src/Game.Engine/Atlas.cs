@@ -39,7 +39,7 @@ public sealed class Atlas : IDisposable
     public SpriteInfo? Find(string name) => _sprites.GetValueOrDefault(name);
 
     /// <summary>Draws the first frame as a square of this side.</summary>
-    public void DrawSized(SpriteInfo sprite, int x, int y, int side, Color tint) =>
+    public void DrawSized(SpriteInfo sprite, float x, float y, int side, Color tint) =>
         Raylib.DrawTexturePro(_texture, new Rectangle(sprite.X, sprite.Y, sprite.W, sprite.H), new Rectangle(x, y, side, side), System.Numerics.Vector2.Zero, 0, tint);
 
     /// <summary>Draws with the top-left corner on a whole virtual pixel.</summary>

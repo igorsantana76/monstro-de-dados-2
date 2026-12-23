@@ -279,3 +279,13 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - The search looks through every file at once: place, name, description and texts, without accents. Its results are edited right there.
 - A set is only the changes, under a name, kept in the profile, so it goes along with Salvar e carregar. Loading one can be undone.
 - The JSON has the changes and every value (`ContentStore.ExportJson`). Read back, only what differs from the files of the current version becomes a change.
+
+**55. Chests, and a draw before the cards (2026-12-23).** Asked for by Igor: loot chests from minibosses and bosses, and one or two seconds of suspense, in the colour of the best rarity coming,
+on a new level, on a chest and on a tower.
+- A miniboss used to hand its module over at once. Now it leaves a chest (`PickupKind.Chest`), opened by walking up to it, never pulled, never inside a wall, with a column of light and a mark at the
+  edge of the screen. A boss leaves a bigger one: more modules, the first never common, and Bits. Everything inside is taken together (`Decision.Chest`), and in co-op each player gets a chest of their own.
+- The question at the end of a run waits for the boss's chest, for at most `bossChestWait` seconds, so that nobody is asked to leave before opening it.
+- The draw (`Reveal.cs`) is only for the eyes: the cards were already dealt, so no run changes. Reels stop on the very icons of the cards; a chest trembles and opens. The colour climbs from Comum to the
+  best rarity and stays there. 1 s for Comum to 2 s for Lendária, half for Recarregar; a touch ends it. Shops and yes-or-no questions have no draw, because nothing is drawn there.
+- Modules have four rarities and cards five, so Rara was shown as Incomum and Lendária as Épica. `Offers.RarityOf` puts that right.
+- Numbers: `drops.json` (chest*), `graphics.json` (reveal*), `cards.json` (newPowerRarity, evolutionRarity). The Teste panel has a button that drops a chest; on desktop, `--deal boss --deal-at 1.2`.

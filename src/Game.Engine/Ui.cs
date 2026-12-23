@@ -36,6 +36,14 @@ public sealed class Ui(GameFont font)
         _areas.Clear();
     }
 
+    /// <summary>A tap anywhere that no button took.</summary>
+    public bool TakeTap()
+    {
+        if (Tap is null) return false;
+        (Tap, Took) = (null, true);
+        return true;
+    }
+
     /// <summary>Whether this place is on a button of the last frame.</summary>
     public bool Over(Vector2 at) => _areas.Exists(a => Raylib.CheckCollisionPointRec(at, a));
 

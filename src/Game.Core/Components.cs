@@ -52,11 +52,12 @@ public struct Projectile
     public PowerDef? Source;
 }
 
-public enum PickupKind : byte { Xp, Bits, Heal, Magnet, Bomb, Freeze, Turbo, Overclock, Proxy, Stonks }
+public enum PickupKind : byte { Xp, Bits, Heal, Magnet, Bomb, Freeze, Turbo, Overclock, Proxy, Stonks, Chest }
 
 public struct Pickup
 {
     public PickupKind Kind;
+    /// <summary>How much it is worth. A chest: 0 from a miniboss, 1 from a boss.</summary>
     public int Value;
     public bool Pulled;
 }

@@ -153,6 +153,15 @@ public sealed record Combat(
 
 public sealed record Drops(
     int EliteXpMultiplier,
+    int ChestItems,
+    int BossChestItems,
+    float ChestMoreChance,
+    int ChestMaxItems,
+    int BossChestRarity,
+    int ChestBits,
+    int BossChestBits,
+    float ChestReach,
+    float BossChestWait,
     float BitsChance,
     int BitsValue,
     int EliteBits,
@@ -230,6 +239,8 @@ public sealed record Cards(
     float[] RarityChances,
     float[] ModuleChances,
     int DoubleLevelRarity,
+    int NewPowerRarity,
+    int EvolutionRarity,
     int HealCardValue,
     int BitsCardValue,
     int RerollBaseCost,
@@ -237,6 +248,7 @@ public sealed record Cards(
     int SkipBits);
 
 public sealed record Pilot(float ObjectiveValue, 
+    float ChestValue,
     float[] Fear,
     float[] UploadMinHealth,
     float[] PortalTime,
@@ -353,7 +365,13 @@ public sealed record Graphics(
     float FallSeconds,
     float FallGray,
     float FallZoom,
-    float FallSkip);
+    float FallSkip,
+    float RevealMin,
+    float RevealMax,
+    float RevealHold,
+    float RevealSkip,
+    float RevealRays,
+    float RevealDim);
 
 /// <summary>The first screen of one monster: the power behind it, its light and the metal of the game's name.</summary>
 public sealed record StartDef(string Id, string Power, float World, string Rays, string Light, string Lamp, float LightAngle, float LightHeight, string LogoTop, string LogoBottom, string LogoSide, string Panel, string Border)

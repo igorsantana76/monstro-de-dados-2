@@ -110,7 +110,7 @@ public sealed partial class GameApp
             "bossFell" => "bossfell",
             "event" => sim.Event is { Strikes: > 0 } ? "warn" : "gift",
             "ultReady" or "ultUp" => "ultready",
-            "objectiveDone" or "cleared" or "revived" or "rescued" => "gift",
+            "objectiveDone" or "chestMsg" or "cleared" or "revived" or "rescued" => "gift",
             "node" or "backup" or "syncDone" or "overclockMsg" or "proxyMsg" or "stonksMsg" or "magnetMsg" or "turboMsg" or "frozenMsg" => "power",
             _ => "",
         };

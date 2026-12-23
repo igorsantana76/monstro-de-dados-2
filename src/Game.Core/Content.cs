@@ -40,7 +40,7 @@ public sealed record SoundDef(string Id, float Volume, float Pitch, float Gap)
     public static readonly string[] Used =
     [
         .. OfPanel, "cards", "level", "hurt", "roll", "heal", "evolve", "gem", "coin", "power", "fire", "zap", "shot", "beam", "throw", "wave", "dark", "drop",
-        "kill", "blast", "bossfell", "warn", "boss", "gift", "ultready", "thunder", "pillar", "crash", "cleave", "pose", "flip", "chop", "win", "lose", "music_menu",
+        "kill", "blast", "bossfell", "warn", "boss", "gift", "ultready", "thunder", "pillar", "crash", "cleave", "pose", "flip", "chop", "tick", "reveal", "jackpot", "chest", "win", "lose", "music_menu",
     ];
     public bool IsMusic => Id.StartsWith("music_", StringComparison.Ordinal);
 }
@@ -217,6 +217,7 @@ public sealed class Content
             && g.ChasePitch >= g.ChasePitchMin && g.ChasePitch <= g.ChasePitchMax && g.ChaseFov is >= 20 and <= 110 && g.ChaseFovTall is >= 20 and <= 110
             && g.ChaseFogStart >= 0 && g.ChaseFogEnd > g.ChaseFogStart && g.ChaseFogEnd <= 500 && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
         Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0, "graphics.json: fall values");
+        Check(g.RevealMin is >= 0 and <= 10 && g.RevealMax >= g.RevealMin && g.RevealMax <= 10 && g.RevealHold is >= 0.05f and <= 0.9f && g.RevealSkip >= 0 && g.RevealRays is >= 0 and <= 1 && g.RevealDim is >= 0 and <= 1, "graphics.json: reveal values");
         Check(g.LightEdge is >= -1 and <= 1 && g.OutlineWidth is >= 0 and <= 6 && g.OutlineDepth > 0 && g.FogEnd > g.FogStart
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
         Check(Quality.Length > 0, "quality.json: no levels");
@@ -276,6 +277,9 @@ public sealed class Content
         Check(Combat.BossRingShots >= 0 && Combat.ZoneTick > 0, "combat.json: bossRingShots/zoneTick");
         Check(Cards.RarityScale.Length == 5 && Cards.RarityChances.Length == 4, "cards.json: rarityScale needs 5 and rarityChances 4 entries");
         Check(Cards.ModuleChances.Length == 3, "cards.json: moduleChances needs 3 entries");
+        Check(Cards.NewPowerRarity is >= 0 and <= 4 && Cards.EvolutionRarity is >= 0 and <= 4, "cards.json: newPowerRarity and evolutionRarity from 0 to 4");
+        Check(Drops.ChestMaxItems is >= 1 and <= 4 && Drops.ChestItems >= 1 && Drops.ChestItems <= Drops.ChestMaxItems && Drops.BossChestItems >= 1 && Drops.BossChestItems <= Drops.ChestMaxItems
+            && Drops.BossChestRarity is >= 0 and <= 3 && Drops.ChestReach >= 4 && Drops.BossChestWait >= 0, "drops.json: chest values");
         Check(Autopilot.Fear.Length == 3 && Autopilot.UploadMinHealth.Length == 3 && Autopilot.PortalTime.Length == 3,
             "autopilot.json: fear, uploadMinHealth and portalTime need 3 entries");
         Check(Economy.KillsPerChip > 0, "economy.json: killsPerChip");

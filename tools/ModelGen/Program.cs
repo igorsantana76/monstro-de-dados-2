@@ -17,7 +17,7 @@ foreach (string id in new[] { "e_chaser", "e_swarm", "e_exploder", "e_splitter",
     "boss", "boss_thorn", "boss_pharaoh", "boss_worm", "boss_zero", "boss_cooler" }) models[id] = Models.Enemy(sheet, id);
 string[] towers = ["upload", "mining", "download", "sync", "pirate", "quarantine"];
 for (int i = 0; i < towers.Length; i++) models["tower_" + towers[i]] = Models.Tower(sheet, i);
-foreach (string id in new[] { "zip", "cache", "copier", "contact", "goal_node", "goal_backup", "goal_guardian", "portal" }) models[id] = Models.Structure(sheet, id);
+foreach (string id in new[] { "zip", "cache", "copier", "contact", "goal_node", "goal_backup", "goal_guardian", "portal", "p_chest", "chest_boss" }) models[id] = Models.Structure(sheet, id);
 foreach (string id in new[] { "p_xp", "p_bits", "p_heal", "p_magnet", "p_bomb", "p_freeze", "p_turbo", "p_overclock", "p_proxy", "p_stonks",
     "shot", "shot_enemy", "boomerang", "saw", "bolt", "orb", "drone", "mine", "meteor", "shard", "crown" }) models[id] = Models.Item(sheet, id);
 foreach (string world in Models.Worlds)
