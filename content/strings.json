@@ -1,8 +1,6 @@
 // TEXTOS do jogo em português. A chave (esquerda) é usada pelo código; mude só o texto (direita).
 // {0} é trocado por um número ou nome.
 {
-  "title": "MONSTRO DE DADOS 2", // texto "title"
-  "subtitle": "Campos, ruínas e estrelas", // frase abaixo do título na tela inicial
   "play": "Jogar", // texto "play"
   "choose": "Escolha seu monstro", // texto "choose"
   "seed": "Seed", // texto "seed"
@@ -226,6 +224,7 @@
   "file_audio": "Volumes", // texto "file_audio"
   "file_sounds": "Sons", // texto "file_sounds"
   "file_themes": "Luz do mapa", // texto "file_themes"
+  "file_starts": "Tela inicial", // texto "file_starts"
   "graphics": "Gráficos", // texto "graphics"
   "quality": "Qualidade", // texto "quality"
   "shadows": "Sombras", // texto "shadows"
@@ -313,7 +312,7 @@
   "pathInternet": "internet", // texto do co-op "pathInternet"
   "pathRelay": "repasse", // texto do co-op "pathRelay"
   "invite": "Convidar amigos", // texto do co-op "invite"
-  "inviteText": "Bora jogar Monstro de Dados 2? Entre na minha sala:", // texto do co-op "inviteText"
+  "inviteText": "Bora jogar Project Survivor: Data Leak? Entre na minha sala:", // texto do co-op "inviteText"
   "inviteCopied": "Convite copiado", // texto do co-op "inviteCopied"
   "freeSlot": "Vaga livre", // texto do co-op "freeSlot"
   "you": "você", // texto do co-op "you"

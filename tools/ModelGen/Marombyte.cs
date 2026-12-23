@@ -68,7 +68,7 @@ internal static partial class Models
         foreach (int side in Sides)
             rig.Bone(side < 0 ? "legL" : "legR", "body", side * 2, -1, 0).Box(pants, 3.6f, 5, 4, side * 0.2f, -2, 0, 0.4f).Box(side > 0 ? steel : "skin:night", 3.3f, 3.4f, 3.7f, side * 0.3f, -5.4f, 0, 0.25f, 1.1f)
                 .Box(side > 0 ? dark : "skin:night", 3.6f, 1.9f, 5.4f, side * 0.3f, -7.4f, 0.8f, 0.35f);
-        return rig.Clip("idle", "mb_idle").Clip("walk", "mb_walk").Clip("attack", "mb_cleave").Clip("roll", "roll").Clip("ult", "mb_leap").Clip("win", "mb_flex").Clip("flex", "mb_flex").Clip("lose", "lose").Clip("always", "");
+        return rig.Clip("idle", "mb_idle").Clip("walk", "mb_walk").Clip("attack", "mb_cleave").Clip("roll", "roll").Clip("ult", "mb_leap").Clip("win", "mb_flex").Clip("flex", "mb_flex").Clip("lose", "lose").Clip("stance", "mb_flex").Clip("always", "");
     }
 
     private static string Fine(Sheet s, string name, float w, float h, Func<int, int, Canvas> draw, float density = 2.4f) =>
