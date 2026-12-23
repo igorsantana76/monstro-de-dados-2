@@ -1,0 +1,88 @@
+// ULT: o poder especial de cada monstro (botão ULT). Níveis de liberação em balance.json (ultLevels).
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+[
+  {
+    "id": "brasito", // monstro dono do poder (id em monsters.json)
+    "name": "Erupção", // nome mostrado no jogo
+    "text": "Meteoros caem nos inimigos.", // descrição mostrada no jogo
+    "kind": "meteor", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
+    "damage": 90, // dano no grau 1
+    "damagePerRank": 45, // dano a mais por grau
+    "radius": 34, // alcance ou raio, em pixels (guillotine: em volta da queda)
+    "count": 6, // meteoros, raios por pulso, drones ou saltos no grau 1
+    "countPerRank": 2, // quantos a mais por grau
+    "seconds": 0.8, // duração em segundos (guillotine: de cada salto)
+    "cooldown": 45, // segundos para recarregar
+    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+  },
+  {
+    "id": "voltik", // monstro dono do poder (id em monsters.json)
+    "name": "Tempestade", // nome mostrado no jogo
+    "text": "Raios sem parar.", // descrição mostrada no jogo
+    "kind": "storm", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
+    "damage": 28, // dano no grau 1
+    "damagePerRank": 14, // dano a mais por grau
+    "radius": 110, // alcance ou raio, em pixels (guillotine: em volta da queda)
+    "count": 3, // meteoros, raios por pulso, drones ou saltos no grau 1
+    "countPerRank": 1, // quantos a mais por grau
+    "seconds": 3.5, // duração em segundos (guillotine: de cada salto)
+    "cooldown": 45, // segundos para recarregar
+    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+  },
+  {
+    "id": "nevi", // monstro dono do poder (id em monsters.json)
+    "name": "Nevasca", // nome mostrado no jogo
+    "text": "Congela e fere tudo por perto.", // descrição mostrada no jogo
+    "kind": "blizzard", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
+    "damage": 16, // dano no grau 1
+    "damagePerRank": 9, // dano a mais por grau
+    "radius": 130, // alcance ou raio, em pixels (guillotine: em volta da queda)
+    "count": 1, // meteoros, raios por pulso, drones ou saltos no grau 1
+    "countPerRank": 0, // quantos a mais por grau
+    "seconds": 3.5, // duração em segundos (guillotine: de cada salto)
+    "cooldown": 50, // segundos para recarregar
+    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+  },
+  {
+    "id": "glub", // monstro dono do poder (id em monsters.json)
+    "name": "Singularidade", // nome mostrado no jogo
+    "text": "Suga inimigos e fragmentos e explode.", // descrição mostrada no jogo
+    "kind": "singularity", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
+    "damage": 140, // dano no grau 1
+    "damagePerRank": 70, // dano a mais por grau
+    "radius": 80, // alcance ou raio, em pixels (guillotine: em volta da queda)
+    "count": 1, // meteoros, raios por pulso, drones ou saltos no grau 1
+    "countPerRank": 0, // quantos a mais por grau
+    "seconds": 2, // duração em segundos (guillotine: de cada salto)
+    "cooldown": 50, // segundos para recarregar
+    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+  },
+  {
+    "id": "zunzo", // monstro dono do poder (id em monsters.json)
+    "name": "Enxame Espelho", // nome mostrado no jogo
+    "text": "Drones atiram em todas as direções.", // descrição mostrada no jogo
+    "kind": "swarm", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
+    "damage": 14, // dano no grau 1
+    "damagePerRank": 7, // dano a mais por grau
+    "radius": 120, // alcance ou raio, em pixels (guillotine: em volta da queda)
+    "count": 6, // meteoros, raios por pulso, drones ou saltos no grau 1
+    "countPerRank": 2, // quantos a mais por grau
+    "seconds": 5, // duração em segundos (guillotine: de cada salto)
+    "cooldown": 45, // segundos para recarregar
+    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+  },
+  {
+    "id": "marombyte", // monstro dono do poder (id em monsters.json)
+    "name": "Sentença Final", // nome mostrado no jogo
+    "text": "Salta em quem mais sangra. Cada abate vale outro salto.", // descrição mostrada no jogo
+    "kind": "guillotine", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
+    "damage": 150, // dano no grau 1
+    "damagePerRank": 75, // dano a mais por grau
+    "radius": 28, // alcance ou raio, em pixels (guillotine: em volta da queda)
+    "count": 3, // meteoros, raios por pulso, drones ou saltos no grau 1
+    "countPerRank": 1, // quantos a mais por grau
+    "seconds": 0.45, // duração em segundos (guillotine: de cada salto)
+    "cooldown": 50, // segundos para recarregar
+    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+  }
+]
