@@ -1,0 +1,95 @@
+// TELA INICIAL DE CADA PERSONAGEM: o poder atrás dele, a luz e o metal do nome do jogo. O id é o do monsters.json.
+// Cores em hexadecimal (#vermelho-verde-azul). Aparece a tela do último personagem jogado.
+// Ao criar, mudar ou remover um personagem ou mapa, siga docs/START_SCREEN.md.
+[
+  {
+    "id": "brasito", // personagem dono desta tela; não mude
+    "power": "fire", // o que há atrás dele: fire (fogo), water (água), earth (terra), air (ar), worlds (os quatro), portal (anel) ou none (só o cenário da fase)
+    "world": 0.4, // quanto do cenário da última fase liberada transparece no poder (0 = nada, 1 = muito)
+    "rays": "#ffb040", // cor do brilho atrás do personagem
+    "light": "#ffd090", // cor da luz no personagem
+    "lamp": "#ff8c3c", // cor da segunda luz, por baixo, do lado escuro do personagem
+    "lightAngle": 118, // de que lado vem a luz em graus (90 = direita, 270 = esquerda, 0 = por trás)
+    "lightHeight": 28, // altura da luz em graus
+    "logoTop": "#fff2a0", // nome do jogo: cor do metal em cima
+    "logoBottom": "#ff5a10", // nome do jogo: cor do metal embaixo
+    "logoSide": "#5a0a10", // nome do jogo: cor da espessura das letras
+    "panel": "#3a0c14", // cor do fundo dos botões nesta tela
+    "border": "#ff8a30" // cor da borda dos botões nesta tela
+  },
+  {
+    "id": "voltik", // personagem dono desta tela; não mude
+    "power": "portal", // o que há atrás dele: fire (fogo), water (água), earth (terra), air (ar), worlds (os quatro), portal (anel) ou none (só o cenário da fase)
+    "world": 0.4, // quanto do cenário da última fase liberada transparece no poder (0 = nada, 1 = muito)
+    "rays": "#c0a0ff", // cor do brilho atrás do personagem
+    "light": "#fff0e0", // cor da luz no personagem
+    "lamp": "#ffdc5a", // cor da segunda luz, por baixo, do lado escuro do personagem
+    "lightAngle": 118, // de que lado vem a luz em graus (90 = direita, 270 = esquerda, 0 = por trás)
+    "lightHeight": 28, // altura da luz em graus
+    "logoTop": "#ffffff", // nome do jogo: cor do metal em cima
+    "logoBottom": "#ffc040", // nome do jogo: cor do metal embaixo
+    "logoSide": "#40105c", // nome do jogo: cor da espessura das letras
+    "panel": "#160c30", // cor do fundo dos botões nesta tela
+    "border": "#b080ff" // cor da borda dos botões nesta tela
+  },
+  {
+    "id": "nevi", // personagem dono desta tela; não mude
+    "power": "water", // o que há atrás dele: fire (fogo), water (água), earth (terra), air (ar), worlds (os quatro), portal (anel) ou none (só o cenário da fase)
+    "world": 0.4, // quanto do cenário da última fase liberada transparece no poder (0 = nada, 1 = muito)
+    "rays": "#70f0ff", // cor do brilho atrás do personagem
+    "light": "#c8f4ff", // cor da luz no personagem
+    "lamp": "#82c8ff", // cor da segunda luz, por baixo, do lado escuro do personagem
+    "lightAngle": 118, // de que lado vem a luz em graus (90 = direita, 270 = esquerda, 0 = por trás)
+    "lightHeight": 28, // altura da luz em graus
+    "logoTop": "#f0ffff", // nome do jogo: cor do metal em cima
+    "logoBottom": "#18a8e0", // nome do jogo: cor do metal embaixo
+    "logoSide": "#062a60", // nome do jogo: cor da espessura das letras
+    "panel": "#06264a", // cor do fundo dos botões nesta tela
+    "border": "#48d0e8" // cor da borda dos botões nesta tela
+  },
+  {
+    "id": "glub", // personagem dono desta tela; não mude
+    "power": "earth", // o que há atrás dele: fire (fogo), water (água), earth (terra), air (ar), worlds (os quatro), portal (anel) ou none (só o cenário da fase)
+    "world": 0.4, // quanto do cenário da última fase liberada transparece no poder (0 = nada, 1 = muito)
+    "rays": "#c8ff70", // cor do brilho atrás do personagem
+    "light": "#ffe8b0", // cor da luz no personagem
+    "lamp": "#82e66e", // cor da segunda luz, por baixo, do lado escuro do personagem
+    "lightAngle": 118, // de que lado vem a luz em graus (90 = direita, 270 = esquerda, 0 = por trás)
+    "lightHeight": 28, // altura da luz em graus
+    "logoTop": "#f4ffb0", // nome do jogo: cor do metal em cima
+    "logoBottom": "#c88a30", // nome do jogo: cor do metal embaixo
+    "logoSide": "#38200e", // nome do jogo: cor da espessura das letras
+    "panel": "#2a1c12", // cor do fundo dos botões nesta tela
+    "border": "#7ad850" // cor da borda dos botões nesta tela
+  },
+  {
+    "id": "zunzo", // personagem dono desta tela; não mude
+    "power": "air", // o que há atrás dele: fire (fogo), water (água), earth (terra), air (ar), worlds (os quatro), portal (anel) ou none (só o cenário da fase)
+    "world": 0.4, // quanto do cenário da última fase liberada transparece no poder (0 = nada, 1 = muito)
+    "rays": "#f0f4ff", // cor do brilho atrás do personagem
+    "light": "#f4f4ff", // cor da luz no personagem
+    "lamp": "#ff78a0", // cor da segunda luz, por baixo, do lado escuro do personagem
+    "lightAngle": 118, // de que lado vem a luz em graus (90 = direita, 270 = esquerda, 0 = por trás)
+    "lightHeight": 28, // altura da luz em graus
+    "logoTop": "#ffffff", // nome do jogo: cor do metal em cima
+    "logoBottom": "#8a9cf4", // nome do jogo: cor do metal embaixo
+    "logoSide": "#281a60", // nome do jogo: cor da espessura das letras
+    "panel": "#221a50", // cor do fundo dos botões nesta tela
+    "border": "#b4c4ff" // cor da borda dos botões nesta tela
+  },
+  {
+    "id": "marombyte", // personagem dono desta tela; não mude
+    "power": "worlds", // o que há atrás dele: fire (fogo), water (água), earth (terra), air (ar), worlds (os quatro), portal (anel) ou none (só o cenário da fase)
+    "world": 0.4, // quanto do cenário da última fase liberada transparece no poder (0 = nada, 1 = muito)
+    "rays": "#ffffff", // cor do brilho atrás do personagem
+    "light": "#fff4e0", // cor da luz no personagem
+    "lamp": "#ff543c", // cor da segunda luz, por baixo, do lado escuro do personagem
+    "lightAngle": 118, // de que lado vem a luz em graus (90 = direita, 270 = esquerda, 0 = por trás)
+    "lightHeight": 28, // altura da luz em graus
+    "logoTop": "#ffffff", // nome do jogo: cor do metal em cima
+    "logoBottom": "#b8bcd0", // nome do jogo: cor do metal embaixo
+    "logoSide": "#241c38", // nome do jogo: cor da espessura das letras
+    "panel": "#181428", // cor do fundo dos botões nesta tela
+    "border": "#ffffff" // cor da borda dos botões nesta tela
+  }
+]
