@@ -245,6 +245,28 @@ internal sealed class Sheet
         return c;
     }
 
+    /// <summary>The player's monsters: narrow eyes under a heavy brow, sterner as they evolve.</summary>
+    public static Canvas HeroFace(string skin, int w, int h, uint[] iris, int mood, bool mouth = true, uint mark = 0)
+    {
+        Canvas c = On(skin, w, h);
+        int ew = Math.Max(3, w * 27 / 100), gap = Math.Max(w / 4, ew / 2 + 1), top = h * 40 / 100;
+        foreach (int side in new[] { -1, 1 })
+        {
+            int inner = w / 2 + side * (gap - ew / 2) - (side < 0 ? 1 : 0);
+            for (int i = 0; i < ew; i++)
+            {
+                int x = inner + side * i, lid = top - i * (1 + mood) / 4; // the brow falls towards the nose
+                c.Fill(x, lid - 1, 1, 2, Ink);
+                c.Fill(x, lid + 1, 1, top + 3 - lid, i is 1 or 2 ? iris[3] : White);
+                if (i is 1 or 2) c[x, top + 1] = Ink;
+                c[x, top + 3] = Ink;
+            }
+            if (mark != 0) for (int i = 0; i < 3; i++) c[inner + side * (ew - 1 - i / 2), top + 4 + i] = mark; // war paint
+        }
+        if (mouth) c.Fill(w / 2 - 2, top + 6, w % 2 == 0 ? 4 : 5, 1, Ink);
+        return c;
+    }
+
     /// <summary>Slanted glowing eyes for corrupted creatures.</summary>
     public static Canvas AngryFace(string skin, int w, int h, uint[] glow, int teeth = 0, int size = 3)
     {

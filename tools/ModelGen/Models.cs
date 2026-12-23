@@ -33,6 +33,8 @@ internal static partial class Models
             case 3: Glub(s, rig, hide, crest, belly, form, mood, id); break;
             default: Zunzo(s, rig, hide, crest, form, mood, id); break;
         }
+        if (kind == 4) Grow(rig, head: 0.8f, legs: 1.15f, chest: 1, arms: 1);
+        else Grow(rig, head: kind == 3 ? 0.68f : 0.66f, legs: kind == 3 ? 1.5f : 1.45f, chest: 1.18f, arms: 1.25f);
         if (form > 2)
         {
             // The final forms keep two companions in orbit.
@@ -42,6 +44,42 @@ internal static partial class Models
         }
         return rig.Clip("idle", kind == 4 ? "hover" : "idle").Clip("walk", kind switch { 3 => "hop", 4 => "fly", _ => "walk" })
             .Clip("attack", "attack").Clip("roll", "roll").Clip("ult", "ult").Clip("win", "win").Clip("lose", "lose").Clip("always", kind == 4 ? "flap" : "");
+    }
+
+    /// <summary>From the sketch's baby proportions to those of a fighter: a smaller head over a taller body with longer limbs.</summary>
+    private static void Grow(Rig rig, float head, float legs, float chest, float arms)
+    {
+        static void Stretch(Part part, float by)
+        {
+            foreach (Shape shape in part.Shapes)
+            {
+                shape.At[1] *= by;
+                // Only what stands upright grows; a tilted spike would be bent.
+                if (shape.Rot.All(r => MathF.Abs(r) < 15) && shape.Size[1] > 2 * part.Scale) shape.Size[1] *= by;
+            }
+        }
+
+        var inHead = new bool[rig.Parts.Count];
+        for (int i = 0; i < rig.Parts.Count; i++)
+        {
+            Part part = rig.Parts[i];
+            bool under = part.Parent >= 0 && inHead[part.Parent], onBody = part.Parent >= 0 && rig.Parts[part.Parent].Name == "body";
+            inHead[i] = under || part.Name == "head";
+            if (under) part.Pivot = [.. part.Pivot.Select(v => v * head)];
+            if (inHead[i])
+                foreach (Shape shape in part.Shapes) (shape.Size, shape.At) = ([.. shape.Size.Select(v => v * head)], [.. shape.At.Select(v => v * head)]);
+            if (onBody) part.Pivot[1] *= part.Name.StartsWith("leg", StringComparison.Ordinal) ? 1 : chest;
+            if (part.Name.StartsWith("leg", StringComparison.Ordinal)) Stretch(part, legs);
+            if (part.Name.StartsWith("arm", StringComparison.Ordinal)) Stretch(part, arms);
+        }
+        Part body = rig.Parts.Single(p => p.Name == "body"), leg = rig.Parts.Single(p => p.Name == "legL");
+        Stretch(body, chest);
+        if (chest > 1)
+        {
+            (body.Shapes[0].Taper, body.Shapes[0].Size[0]) = (1.2f, body.Shapes[0].Size[0] * 0.9f); // a chest over a waist, not a pear
+            body.Shapes[1].At[2] += body.Scale; // the belly's plate stays in front of it
+        }
+        body.Pivot[1] -= leg.Shapes[^1].At[1] * (1 - 1 / legs); // the feet stay on the floor
     }
 
     private static void Arms(Rig rig, string skin, string hand, float x, float y, bool evolved, string claw = "glow:gold")

@@ -63,7 +63,7 @@ internal static partial class Models
             .Box(skin, 8.8f, 8.4f, 8, 0, 3.2f, 0, 0.75f, 0.8f).Box("stripe:" + belly, 5.6f, 6, 3, 0, 2.8f, 3, 0.8f);
         for (int i = 0; i < 3; i++) body.Spike(flame, 2.6f, 4 - i * 0.5f, 0, 6.4f - i * 2.2f, -3 - i * 0.5f, -52 - i * 14, depth: 1.6f);
         Part head = rig.Bone("head", "body", 0, 6.8f, 0.6f)
-            .Box(soft, 11.4f, 9.4f, 9.6f, 0, 4, 0, 0.66f, front: Picture(s, id, 11.4f, 9.4f, (w, h) => Sheet.CuteFace(soft, w, h, R("fire"), mood, false)))
+            .Box(soft, 11.4f, 9.4f, 9.6f, 0, 4, 0, 0.66f, front: Picture(s, id, 11.4f, 9.4f, (w, h) => Sheet.HeroFace(soft, w, h, R("fire"), mood, false)))
             .Box(soft, 6.6f, 4, 6.4f, 0, 1.6f, 5.6f, 0.6f, 0.86f, front: Picture(s, id + "_snout", 6.6f, 4, (w, h) => Snout(soft, w, h)))
             .Box("skin:" + belly, 5.6f, 1.6f, 5.4f, 0, -0.6f, 5.2f, 0.5f);
         foreach (int side in Sides)
@@ -89,7 +89,7 @@ internal static partial class Models
         rig.Bone("root", null, 0, 0, 0);
         rig.Bone("body", "root", 0, 4.6f, 0).Box(fur, 7, 8, 6.4f, 0, 3, 0, 0.75f, 0.8f).Box("fur:snow", 5.4f, 4.6f, 3, 0, 4.8f, 2.4f, 0.8f, rx: 10).Spike("fur:snow", 3.4f, 4, 0, 5, 3, 160, depth: 2);
         Part head = rig.Bone("head", "body", 0, 6.4f, 0.4f)
-            .Box(fur, 11, 8.6f, 9, 0, 3.6f, 0, 0.7f, front: Picture(s, id, 11, 8.6f, (w, h) => Sheet.CuteFace(fur, w, h, R("teal"), mood, false, Sheet.Glow(R(bright)[3]))))
+            .Box(fur, 11, 8.6f, 9, 0, 3.6f, 0, 0.7f, front: Picture(s, id, 11, 8.6f, (w, h) => Sheet.HeroFace(fur, w, h, R("teal"), mood, false, Sheet.Glow(R(bright)[3]))))
             .Spike("fur:snow", 4.4f, 5.6f, 0, 1.4f, 3.2f, 92, taper: 0.45f, round: 0.5f, depth: 3).Box("skin:night", 1.6f, 1.3f, 1.2f, 0, 1.8f, 8.6f, 0.6f);
         foreach (int side in Sides)
         {
@@ -124,7 +124,7 @@ internal static partial class Models
         rig.Bone("root", null, 0, 0, 0);
         rig.Bone("body", "root", 0, 4.6f, 0).Box(coat, 8.6f, 8.4f, 9, 0, 3.2f, -0.4f, 0.8f).Box(hair, 7, 3.4f, 4, 0, 5.4f, 2.8f, 0.8f);
         Part head = rig.Bone("head", "body", 0, 7.4f, 1)
-            .Box(coat, 9.8f, 9.4f, 9, 0, 4, 0, 0.7f, front: Picture(s, id, 9.8f, 9.4f, (w, h) => Sheet.CuteFace(coat, w, h, R("ice"), mood, false)))
+            .Box(coat, 9.8f, 9.4f, 9, 0, 4, 0, 0.7f, front: Picture(s, id, 9.8f, 9.4f, (w, h) => Sheet.HeroFace(coat, w, h, R("ice"), mood, false)))
             .Box(coat, 6.2f, 4.6f, 6, 0, 1, 5, 0.75f, front: Picture(s, id + "_muzzle", 6.2f, 4.6f, (w, h) => Muzzle(coat, w, h)));
         foreach (int side in Sides) rig.Bone(side < 0 ? "earL" : "earR", "head", side * 3.4f, 7.8f, -1).Spike(coat, 2.8f, 4.6f, 0, 0, 0, -6, -side * 20, depth: 1.8f);
         Part crown = rig.Bone("crest", "head", 0, 7.4f, 2.6f).Spike("glow:" + (hide == "ice" ? "snow" : "ice"), 2.6f, form == 0 ? 8.6f : form < 3 ? 10.6f : 12.6f, 0, 0, 0, 34, taper: 0.06f, round: 0, depth: 2.6f).Box("skin:gold", 3.2f, 1.2f, 3.2f, 0, 0.8f, 0.4f, 0.4f, rx: 34);
@@ -150,9 +150,9 @@ internal static partial class Models
             .Box(skin, 10, 7.6f, 8.4f, 0, 2.6f, 0.6f, 0.8f).Box("stripe:" + belly, 7.4f, 6, 2.4f, 0, 2.4f, 3.8f, 0.7f)
             .Box(shell, 13.4f, 12, 7, 0, 4, -4.4f, 0.95f, rx: -14).Box(trim, 14, 12.6f, 2, 0, 3.8f, -2.4f, 0.9f, rx: -14);
         // The face sits on a wide head, over the beak.
-        body.Box(skin, 12, 8.4f, 9.4f, 0, 9.4f, 1.2f, 0.75f, front: Picture(s, id, 12, 8.4f, (w, h) => Sheet.CuteFace(skin, w, h, R("gold"), mood, false)))
-            .Box("skin:gold", 6.4f, 2.4f, 5, 0, 8, 6.4f, 0.6f, 0.8f).Box("skin:fire", 5, 1.2f, 3.8f, 0, 6.6f, 6, 0.5f);
-        Part hat = rig.Bone("crest", "body", 0, 13, 0.6f).Box("skin:snow", 8.6f, 2, 8, 0, 0.6f, 0, 0.7f, 1.25f).Box("glow:teal", 7.4f, 0.8f, 6.8f, 0, 1.7f, 0, 0.6f);
+        rig.Bone("head", "body", 0, 5.6f, 1).Box(skin, 12, 8.4f, 9.4f, 0, 3.8f, 0.2f, 0.75f, front: Picture(s, id, 12, 8.4f, (w, h) => Sheet.HeroFace(skin, w, h, R("gold"), mood, false)))
+            .Box("skin:gold", 6.4f, 2.4f, 5, 0, 2.4f, 5.4f, 0.6f, 0.8f).Box("skin:fire", 5, 1.2f, 3.8f, 0, 1, 5, 0.5f);
+        Part hat = rig.Bone("crest", "head", 0, 7.4f, -0.4f).Box("skin:snow", 8.6f, 2, 8, 0, 0.6f, 0, 0.7f, 1.25f).Box("glow:teal", 7.4f, 0.8f, 6.8f, 0, 1.7f, 0, 0.6f);
         for (int i = 0; i < 9; i++) hat.Spike("fur:night", 2.4f, 3.8f, MathF.Sin(i * 0.698f) * 4, 0.2f, MathF.Cos(i * 0.698f) * 3.8f, 116, ry: i * 40, taper: 0.2f, depth: 1.4f); // the fringe
         foreach (int side in Sides)
         {
@@ -161,7 +161,7 @@ internal static partial class Models
         }
         if (form > 0) for (int i = 0; i < (form > 2 ? 7 : 4); i++) body.Spike(i % 2 == 0 ? trim : "glow:teal", 2.4f, 4.4f, (i % 3 - 1) * 3.6f, 8.4f - i / 3 * 3.4f, -7, -62 - i / 3 * 22, -(i % 3 - 1) * 20);
         if (form > 2) foreach (int side in Sides) hat.Spike("glow:teal", 1.8f, 6, side * 3.4f, 1.4f, -1, -20, -side * 24);
-        if (form == 3) rig.Parts[2].Box("glow:ice", 3.2f, 3.2f, 3.2f, 0, 5.4f, 0, 1);
+        if (form == 3) hat.Box("glow:ice", 3.2f, 3.2f, 3.2f, 0, 5.4f, 0, 1);
         if (form == 4) Shoulders(rig, "plate:gold", "glow:rose");
     }
 
@@ -175,7 +175,7 @@ internal static partial class Models
             .Box(plate, 6.4f, 5.4f, 4.4f, 0, 4.2f, 0, 0.45f, 1.18f).Box(cloth, 4.6f, 3, 3.6f, 0, 1.2f, 0, 0.4f).Box(trim, 5.4f, 1, 4.4f, 0, 0.2f, 0, 0.4f)
             .Box(cloth, 6.6f, 3.6f, 5.2f, 0, -1.4f, 0, 0.4f, 0.7f).Box(glow, 1.8f, 1.8f, 1, 0, 4.8f, 2.4f, 0, rz: 45).Box(skin, 2.4f, 2, 2.4f, 0, 7.4f, 0, 0.5f);
         Part head = rig.Bone("head", "body", 0, 8, 0.2f)
-            .Box(skin, 7.4f, 7.2f, 6.8f, 0, 3.2f, 0, 0.55f, front: Picture(s, id, 7.4f, 7.2f, (w, h) => Sheet.CuteFace(skin, w, h, R(form > 2 ? "ice" : "teal"), mood, true)))
+            .Box(skin, 7.4f, 7.2f, 6.8f, 0, 3.2f, 0, 0.55f, front: Picture(s, id, 7.4f, 7.2f, (w, h) => Sheet.HeroFace(skin, w, h, R(form > 2 ? "ice" : "teal"), mood, true)))
             .Box(hair, 8, 3, 7, 0, 6.6f, -1, 0.75f).Box(hair, 8, 7, 3.6f, 0, 3, -2.8f, 0.6f).Box(hair, 3.4f, 1.8f, 1.4f, -1.8f, 6.4f, 2.7f, 0.4f, rz: 18).Box(trim, 8.2f, 0.9f, 7.2f, 0, 6, -0.4f, 0.6f).Box(glow, 1.3f, 1.6f, 1, 0, 6.4f, 3.4f, 0.3f);
         rig.Bone("tail", "head", 0, 4, -4).Spike(hair, 3, form > 0 ? 11 : 8, 0, 0, 0, -158, taper: 0.3f, round: 0.5f, depth: 2.4f); // a long braid
         foreach (int side in Sides)

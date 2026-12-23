@@ -212,3 +212,7 @@ Runs won by the autopilot (75 per level): Normal 59% -> 39%, Desafio 36% -> 24%,
 **45. A page that the phone shrinks (2026-12-23).** Igor's speed test showed the cause of the slow portrait: with Chrome's "desktop site" on, the page is laid out 980 wide
 and shrunk to fit, but `devicePixelRatio` does not say so. The canvas had 3675x7028 pixels on a screen of about 1440 across: 26 million in portrait, 5 million in landscape.
 `shrink()` in `main.js` finds how much the page was shrunk, so the canvas has the pixels of the screen and no more, and the text box grows back to a readable size.
+
+**46. Fighters, not toys (2026-12-23).** Asked for by Igor: smaller heads on the playable monsters, and less cute. `Grow` in `tools/ModelGen/Models.cs` reshapes every form after it
+is modelled: the head is a third smaller (a fifth for Zunzo, who is a person), legs, arms and chest are longer, and the pear-shaped body became a chest over a waist.
+`HeroFace` draws narrow eyes under a heavy brow in place of round ones with blush. Enemies, bosses and people keep their proportions. Portraits were made again.
