@@ -24,6 +24,8 @@ public sealed partial class GameApp : IDisposable
     private Content _content = null!;
 
     private Simulation? _sim;
+    /// <summary>For automated checks: the run being played.</summary>
+    public Simulation? Run => _sim;
     private bool _simOfRoom; // the co-op room owns it
     private Scene _scene = Scene.Title;
     private RenderTexture2D _target;

@@ -215,15 +215,27 @@ public sealed partial class GameApp
         foreach (ShopDef item in _content.Shop)
         {
             int owned = _profile.Owned(item.Id);
-            bool full = owned >= item.Costs.Length;
-            bool affordable = !full && _profile.Chips >= item.Costs[owned];
+            bool full = owned >= item.Costs.Length, locked = !full && !_profile.CanSell(item);
+            bool affordable = !full && !locked && _profile.Chips >= item.Costs[owned];
             int x = ColumnX(i % columns), y = 40 + i / columns * row;
             i++;
             Ui.Box(x, y, each, row - 2, Ui.Panel, affordable ? Ui.Gold : Ui.Border);
             Icon("shop_" + item.Id, x + 3, y + (row - 2 - IconSize) / 2, affordable || owned > 0 ? null : Dim);
             _font.Draw(item.Name, x + 31, y + 2, Ui.Bright);
-            _font.Draw($"{owned}/{item.Costs.Length}  {(full ? _content.Text("max") : $"{item.Costs[owned]} {_content.Text("chips")}")}", x + 31, y + 13, affordable ? Ui.Gold : Ui.Soft);
-            if (row >= 34 && GameFont.Width(item.Text) <= each - 34) _font.Draw(item.Text, x + 31, y + 23, Ui.Soft);
+            if (locked)
+            {
+                // What is missing, in one short line where the rows are low.
+                (string map, int difficulty) = item.Need;
+                string Say(string key) => _content.Text(key, Array.FindIndex(_content.Maps, m => m.Id == map) + 1).Replace("{1}", _content.Difficulties[difficulty - 1].Name);
+                int at = y + 13;
+                foreach (string line in row >= 34 ? GameFont.Wrap(Say("shopNeeds"), each - 34).Take(2) : [Say("shopNeedsShort")])
+                {
+                    _font.Draw(line, x + 31, at, Ui.Soft);
+                    at += 10;
+                }
+            }
+            else _font.Draw($"{owned}/{item.Costs.Length}  {(full ? _content.Text("max") : $"{item.Costs[owned]} {_content.Text("chips")}")}", x + 31, y + 13, affordable ? Ui.Gold : Ui.Soft);
+            if (!locked && row >= 34 && GameFont.Width(item.Text) <= each - 34) _font.Draw(item.Text, x + 31, y + 23, Ui.Soft);
             if (!_ui.Hit(x, y, each, row - 2)) continue;
             bool bought = _profile.Buy(item);
             Play(bought ? "buy" : "deny");
@@ -405,10 +417,10 @@ public sealed partial class GameApp
         _font.Center(_content.Text(InCoop ? "pauseCoop" : "pause"), mid, y, Ui.Gold);
         y += 16;
 
-        // Tall: one button over the other. Wide: a row of three.
-        int bottom = _view.Height - (wide ? 48 : 119), third = (_view.Width - 40) / 3;
+        // Tall: two small buttons over the way back to the game. Wide: a row of three.
+        int bottom = _view.Height - (wide ? 48 : 76), third = (_view.Width - 40) / 3, small = (_view.Width - 36) * 36 / 100;
         DrawCarried(sim, 12, y, _view.Width - 24, bottom - 2);
-        (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : (24, bottom + new[] { 0, 27, 61 }[i], _view.Width - 48);
+        (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : i == 1 ? (16, bottom + 29, _view.Width - 32) : i == 0 ? (16, bottom, small) : (20 + small, bottom, _view.Width - 36 - small);
         (int X, int Y, int W) graphics = Place(0), resume = Place(wide ? 2 : 1), quit = Place(wide ? 1 : 2);
         if (_ui.Button(graphics.X, graphics.Y, graphics.W, 24, _content.Text("graphics"))) OpenGraphics();
         if (_ui.Button(resume.X, resume.Y, resume.W, wide ? 24 : 28, _content.Text("resume"), Ui.Gold)) { Play("back"); _scene = Scene.Play; _clock.Reset(); }

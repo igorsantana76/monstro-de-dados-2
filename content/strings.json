@@ -334,6 +334,11 @@
   "fullscreenLeave": "Sair da tela cheia", // texto "fullscreenLeave"
   "missing": "indisponível", // texto "missing"
   "perLevel": "por nível", // texto "perLevel"
+  "st_corruption": "+{0}% de Corrupção", // texto "st_corruption"
+  "shopNeeds": "Vença a fase {0} no {1}", // compra ainda fechada na loja
+  "shopNeedsShort": "Fase {0} no {1}", // o mesmo, onde há pouco espaço
+  "groupStatus": "Status", // título do grupo de atributos na pausa
+  "noneYet": "Nada ainda", // grupo vazio na pausa
   "st_random": "+{0}% aleatório", // texto "st_random"
   "ultName": "Ult", // texto "ultName"
   "cheatUlt": "Ult +1", // texto "cheatUlt"

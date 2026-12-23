@@ -116,6 +116,49 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Contains(p.Seen.Icons, i => i.Name.StartsWith("objective_", StringComparison.Ordinal));
     }, """{"version":1,"cleared":["cabos:1"]}""");
 
+    /// <summary>Asked for by Igor: the pause tells apart each kind of thing, and shows the slots still empty.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void ThePauseShowsEachKindAndTheSlots(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.AutoStart(0, autopilot: true);
+        p.App.Open("Pause");
+        p.Frames(2);
+        Fits(p);
+        string[] words = [.. p.Seen.Text.Select(t => t.Text)];
+        foreach ((string title, string count) in new[] { ("Poderes", "1/3"), ("Protocolos", "0/4"), ("Módulos", "0"), ("Status", "0") })
+            Assert.Equal(count, words[Array.IndexOf(words, title) + 1]);
+
+        // With everything there is, what does not fit is on further pages, and all of it can be reached.
+        Core.Simulation sim = p.App.Run!;
+        sim.Player.Modules.AddRange(sim.Content.Modules);
+        foreach (string stat in sim.Content.Uploads.Select(u => u.Stat).Append("corruption")) sim.Player.Gained.Add(stat, 0.5f);
+        var seen = new HashSet<string>();
+        for (int turn = 0; turn < 20; turn++)
+        {
+            p.Frames(2);
+            Fits(p);
+            foreach ((_, string name) in p.Seen.Icons) seen.Add(name);
+            // The cell that turns the page of a group stands between its title and the next one.
+            float modules = p.Seen.Text.First(t => t.Text == "Módulos").At.Y, status = p.Seen.Text.First(t => t.Text == "Status").At.Y;
+            foreach ((float from, float to) in new[] { (modules, status), (status, float.MaxValue) })
+                if (p.Seen.Text.FirstOrDefault(t => t.At.Y > from + 5 && t.At.Y < to - 5 && t.Text.Length == 3 && t.Text[1] == '/') is { Text: not null } next)
+                    p.Tap(next.At + new Vector2(2, 4));
+        }
+        Assert.All(sim.Content.Modules, m => Assert.Contains("module_" + m.Id, seen));
+        Assert.All(sim.Content.Uploads, u => Assert.Contains("stat_" + u.Stat, seen));
+        Assert.Contains("card_mine", seen);
+    }, """{"version":1,"bought":{"slot_protocol":1}}""");
+
+    /// <summary>Asked for by Igor: the fourth slot of each kind is sold on its own, and only after the first map is beaten on Desafio.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void TheShopSaysWhatOpensASlot(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.Open("Shop");
+        p.Frames(2);
+        Fits(p);
+        Assert.Contains(p.Seen.Text, t => t.Text.Contains("ase 1"));
+    }, Friend);
+
     [Theory, MemberData(nameof(OneOfEach))]
     public void CardsFitAndCanBeChosen(int width, int height) => window.Play(width, height, p =>
     {

@@ -9,8 +9,8 @@
   "pickupPullSpeed": 180, // velocidade do item sendo puxado
   "hurtSafetySeconds": 0.7, // tempo sem levar dano depois de um golpe
   "dodgeSafetySeconds": 0.3, // tempo sem levar dano depois de uma esquiva
-  "powerSlots": 2, // slots de poder sem compras na loja
-  "protocolSlots": 2, // slots de protocolo sem compras na loja
+  "powerSlots": 3, // slots de poder sem compras na loja
+  "protocolSlots": 3, // slots de protocolo sem compras na loja
   "maxPowerLevel": 40, // nível máximo de um poder
   "maxProtocolLevel": 99, // nível máximo de um protocolo
   "xpBase": 4, // fragmentos para sair do nível 1
@@ -50,7 +50,7 @@
   "rollCooldown": 1.8, // recarga do Rolar, em segundos
   "playerTurnSpeed": 16, // velocidade com que o monstro vira o corpo, em radianos por segundo (só visual)
   "rollWallPixels": 18, // espessura máxima de parede que o Rolar atravessa (um bloco tem 16)
-  "unlockContent": 1, // 1 = monstros, slots extras, Recarregar, Pular e Excluir já começam liberados
+  "unlockContent": 1, // 1 = monstros, Recarregar, Pular e Excluir já começam liberados
   "unlockMaps": 0, // 1 = todos os mapas e dificuldades liberados (para testar)
   "ultLevels": [5, 15, 25, 35] // níveis da partida em que a ult libera e sobe de grau
 }

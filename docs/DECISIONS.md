@@ -324,3 +324,10 @@ on a new level, on a chest and on a tower.
   best rarity and stays there. 1 s for Comum to 2 s for Lendária, half for Recarregar; a touch ends it. Shops and yes-or-no questions have no draw, because nothing is drawn there.
 - Modules have four rarities and cards five, so Rara was shown as Incomum and Lendária as Épica. `Offers.RarityOf` puts that right.
 - Numbers: `drops.json` (chest*), `graphics.json` (reveal*), `cards.json` (newPowerRarity, evolutionRarity). The Teste panel has a button that drops a chest; on desktop, `--deal boss --deal-at 1.2`.
+
+**60. The pause tells kinds apart, and the fourth slot is bought (2026-12-23).** Asked for by Igor: it was not clear what each thing picked up was.
+- The pause has a group for each kind: powers, protocols, modules and status. Status is the plain attributes from towers, people of the map and mines, summed (`PlayerState.Gained`, which only the screen reads).
+- Powers and protocols show how many slots are taken, as in 1/3, and the empty ones. The numbers come from the rules of the run (`Simulation.PowerSlots`), the same that the cards obey.
+- What does not fit goes to further pages of its own group. In portrait, Gráficos and Sair share a row to make room.
+- Everybody has three slots of each kind. The fourth is sold in the shop, powers and protocols apart, after the first map is beaten on Desafio (`needs` in `shop.json`). `unlockContent` no longer opens slots.
+- The shop used to sell the third slot as well: who had bought both gets the 120 Chips of it back, and who had bought one keeps it as the fourth, even without the victory.
