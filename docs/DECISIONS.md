@@ -366,7 +366,13 @@ of the screen and only offered a level.
   shows the newest at each refresh. They cost heat and battery, so whoever never saved a choice now starts at auto. Older saves keep theirs.
 - To see Android's limit on a computer: Chrome with `--enable-features=ThrottleMainFrameTo60Hz` on a 120 Hz screen.
 
-**64. The air never covers who is fighting (2026-12-23).** Asked for by Igor: birds and other scenery in the air were hiding the enemies and the hero.
+**64. The page waits for the graphics chip before it starts (2026-12-23).** The game sometimes did not open on Igor's phone: "cannot load assets/sprites/icons.png", until the page was loaded again a few times.
+- The picture was fine. Chrome gave the page no WebGL context (`getContext` returned null), which it does for a while after its graphics process fails; raylib goes on without one, and icons.png is the first picture
+  the game asks for. Refusing the context in a test browser gives the same message, word for word. What made Chrome refuse it on that phone is not known.
+- `graphicsReady` in `main.js` tries every half second, says so on the page after one second, and loads the page again after 8 seconds, at most 3 times. After that it keeps trying and shows Chrome's own reason.
+- To see it: in a test browser, make `HTMLCanvasElement.prototype.getContext` and the one of `OffscreenCanvas` return null for a while.
+
+**65. The air never covers who is fighting (2026-12-23).** Asked for by Igor: birds and other scenery in the air were hiding the enemies and the hero.
 - Birds, petals, dust, wind, rain and the small animals are drawn as `Surface.Air`: each keeps its place in the picture but takes the depth of the floor behind it, or of the far sky. So whatever stands
   on the floor is drawn over it, exactly, from both cameras and at no cost per enemy. They have no halo, and what is see-through casts no shadow.
 - There are half as many, at half the opacity, and birds and what the wind carries are 30% smaller: `airAmount`, `airOpacity` and `airSize` in `graphics.json`. Behind the hero, they fade out close to the camera.

@@ -53,7 +53,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 - **Three separate rates.** Logic runs at 60 Hz. Drawing runs at the chosen frame rate (30, 60, 120, 144, auto for the screen's own, or unlimited, with no hidden cap: decision 63).
   Poses change every `animationStep` (66 ms, asked for by Igor): each one is sampled from smooth curves with clips blended, then held.
   Places, turns, camera and particles are interpolated at every drawn frame and never held.
-- Scenery that only decorates (birds, petals, dust, rain, small animals) is drawn as `Surface.Air`, so it never covers the hero or an enemy (asked for by Igor, decision 64).
+- Scenery that only decorates (birds, petals, dust, rain, small animals) is drawn as `Surface.Air`, so it never covers the hero or an enemy (asked for by Igor, decision 65).
 - Every enemy must be recognizable by its shape. Enemy shots, player shots and pickups use separate color families.
 - Two cameras: behind the hero (the default, except on a phone held upright) and from above (`Chase.cs`, decisions 35, 39 and 53). Everything must look right from both, so check scenery and effects in each (`--chase 90` and `--above` on desktop).
 - Each map is a world of its own (decision 37): its light, sky and panel colours are in `content/themes.json`, its place in `Landscape.cs`. Keep the scenes light and clear, never dark.

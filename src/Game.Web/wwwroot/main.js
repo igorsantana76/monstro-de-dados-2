@@ -5,11 +5,12 @@ import { handOver, startClock } from './clock.js';
 const root = document.documentElement;
 const canvas = document.getElementById('canvas');
 const loading = document.getElementById('loading');
+const waiting = document.getElementById('waiting');
 const errorBox = document.getElementById('error');
 
 /** Shows the failure on the page: a phone has no console to look at. */
 function fail(error) {
-    loading.hidden = true;
+    loading.hidden = waiting.hidden = true;
     errorBox.hidden = false;
     errorBox.textContent = `${error?.stack ?? error}\n\n${navigator.userAgent}`;
     // A bad value typed in the settings screen must not lock the game.
@@ -20,6 +21,7 @@ function fail(error) {
     console.error(error);
 }
 
+const reloadsKey = 'monstro-de-dados-2-reloads';
 let exact = null;
 try {
     new ResizeObserver(([entry]) => {
@@ -209,6 +211,43 @@ document.addEventListener('visibilitychange', stayAwake);
 document.addEventListener('fullscreenchange', stayAwake);
 addEventListener('pointerup', stayAwake, true);
 
+/**
+ * Waits until the browser gives 3D to a page. Chrome refuses it for a while after its graphics process fails or runs out of memory, which on a
+ * phone happens now and then; the game used to stop there, naming the first picture it could not load. Decision 64.
+ */
+async function graphicsReady() {
+    let reason = '';
+    for (let tries = 0; ; tries++) {
+        const trial = document.createElement('canvas');
+        trial.addEventListener('webglcontextcreationerror', event => { reason = event.statusMessage; });
+        const gl = trial.getContext('webgl');
+        if (gl && !gl.isContextLost()) {
+            gl.getExtension('WEBGL_lose_context')?.loseContext(); // a browser keeps only a few
+            waiting.hidden = true;
+            return;
+        }
+        if (tries === 2) {
+            waiting.hidden = false;
+            waiting.textContent = 'O navegador está sem acesso à placa de vídeo. Tentando de novo...';
+        }
+        // Some failures only end with a new page.
+        if (tries === 16) reloadForGraphics();
+        if (tries === 30) waiting.textContent = `O navegador continua sem acesso à placa de vídeo. Feche o navegador por completo e abra o jogo de novo.\n\n${reason}`;
+        await new Promise(done => setTimeout(done, 500));
+    }
+}
+
+/** Loads the page again, a few times at most until the game opens. True when it will. */
+function reloadForGraphics() {
+    try {
+        const reloads = Number(sessionStorage.getItem(reloadsKey));
+        if (reloads >= 3) return false;
+        sessionStorage.setItem(reloadsKey, reloads + 1);
+    } catch { return false; } // without storage there is no way to count
+    location.reload();
+    return true;
+}
+
 async function start() {
     const { getAssemblyExports, getConfig, runMain, Module } = await dotnet
         .withModuleConfig({
@@ -217,11 +256,6 @@ async function start() {
             },
         })
         .create();
-    // Before anything asks the canvas for its context.
-    const fast = handOver(canvas);
-    // A PC with two graphics chips should use the strong one.
-    const openContext = canvas.getContext.bind(canvas);
-    canvas.getContext = (kind, options) => openContext(kind, { ...options, powerPreference: 'high-performance' });
     Module.canvas = canvas; // raylib draws into this element
     await runMain();
     const host = (await getAssemblyExports(getConfig().mainAssemblyName)).Game.Web.Host;
@@ -247,8 +281,15 @@ async function start() {
     };
 
     startNet((kind, peer, data, text) => host.Deliver(kind, peer, data ?? new Uint8Array(0), text));
+    await graphicsReady();
+    // Before anything asks the canvas for its context.
+    const fast = handOver(canvas);
+    // A PC with two graphics chips should use the strong one.
+    const openContext = canvas.getContext.bind(canvas);
+    canvas.getContext = (kind, options) => openContext(kind, { ...options, powerPreference: 'high-performance' });
     host.Start(...physicalSize(), crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, matchMedia('(pointer: coarse)').matches);
     loading.hidden = true;
+    try { sessionStorage.removeItem(reloadsKey); } catch { /* nothing was counted */ }
 
     // Asks the browser not to throw the save away when the device is short of space. Only where that opens no question.
     if (navigator.userAgentData) navigator.storage?.persist?.().catch(() => {});
@@ -325,4 +366,8 @@ async function start() {
     };
 }
 
-start().catch(fail);
+start().catch(error => {
+    // The graphics may also be lost between the trial and the first picture.
+    const gl = canvas.getContext('webgl');
+    if (loading.hidden || gl && !gl.isContextLost() || !reloadForGraphics()) fail(error);
+});
