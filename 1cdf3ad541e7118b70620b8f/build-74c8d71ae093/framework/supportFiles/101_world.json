@@ -1,0 +1,44 @@
+// MAPA E TORRES: o que o gerador coloca em cada mundo e como cada estrutura funciona. Vale para a próxima partida.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "cableRuns": 130, // quantidade de fileiras de cabos (paredes)
+  "shockPatches": 40, // quantidade de poças de chão energizado
+  "clearStartTiles": 5, // blocos livres em volta do ponto inicial
+  "uploadCount": 7, // Torres de Upload por mapa
+  "miningCount": 3, // Torres de Mineração por mapa
+  "downloadCount": 2, // Torres de Download por mapa
+  "syncCount": 2, // Torres de Sincronização por mapa
+  "pirateCount": 1, // Torres Piratas por mapa
+  "quarantineCount": 2, // Torres de Quarentena por mapa
+  "copierCount": 1, // Copiadoras por mapa
+  "contactCount": 1, // Contatos Anônimos por mapa
+  "zipCount": 12, // Arquivos Zip por mapa
+  "cacheCount": 40, // Arquivos Temporários por mapa
+  "portalMinTiles": 20, // distância mínima do portal até o início, em blocos
+  "towerReach": 22, // distância para usar uma estrutura
+  "uploadReach": 34, // raio da área em volta de cada torre onde ela carrega
+  "cacheReach": 12, // distância para quebrar um Arquivo Temporário
+  "uploadSeconds": 3, // segundos na área para carregar a Torre de Upload (a mais comum)
+  "miningSeconds": 3.4, // segundos na área para carregar a Torre de Mineração
+  "syncSeconds": 3.8, // segundos na área para carregar a Torre de Sincronização
+  "downloadSeconds": 4.2, // segundos na área para carregar a Torre de Download
+  "quarantineSeconds": 4.6, // segundos na área para carregar a Torre de Quarentena
+  "pirateSeconds": 5, // segundos na área para carregar a Torre Pirata (a mais rara)
+  "useSeconds": 0.5, // segundos parado para usar as outras estruturas
+  "miningBaseBits": 20, // Bits fixos da Mineração
+  "miningZipFraction": 0.25, // Mineração também paga esta fração do preço do próximo Zip
+  "miningCorruption": 0.05, // Corrupção ganha em cada Mineração (0.05 = 5%)
+  "pirateBossHp": 0.16, // vida extra do chefe por Torre Pirata usada
+  "quarantineEnemies": 8, // inimigos na arena de Quarentena
+  "quarantineHp": 7, // multiplicador de vida dos inimigos da arena
+  "arenaRadius": 92, // raio da arena de Quarentena
+  "copierUses": 3, // usos de cada Copiadora
+  "contactRarityPrice": 0.6, // Contato: preço extra por nível de raridade (0.6 = +60%)
+  "contactSectorPrice": 0.25, // Contato: preço extra por mapa (segundo mapa = 1, terceiro = 2)
+  "sandSpeed": 0.6, // velocidade na areia (0.6 = 60%)
+  "iceGrip": 2.5, // aderência no gelo (menor = desliza mais)
+  "fanPush": 42, // força do empurrão da ventoinha
+  "guardsPerBackup": 3, // inimigos que defendem cada Backup
+  "guardianHp": 14, // multiplicador de vida de um Guardião
+  "guardianRange": 90 // distância em que o Guardião aparece
+}
