@@ -3,7 +3,7 @@
 {
   "playerSpeed": 55.8, // velocidade base do monstro, em pixels virtuais por segundo
   "playerRadius": 6, // raio do corpo do monstro para colisões, em pixels
-  "baseRegen": 0.6, // vida recuperada por segundo sem nenhum bônus
+  "baseRegen": 1.6, // vida recuperada por segundo sem nenhum bônus
   "baseCrit": 0.01, // chance de crítico inicial (0.01 = 1%)
   "pickupRadius": 26, // distância em que fragmentos e Bits são puxados
   "pickupPullSpeed": 180, // velocidade do item sendo puxado

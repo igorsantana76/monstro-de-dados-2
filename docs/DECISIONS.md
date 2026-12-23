@@ -350,3 +350,8 @@ of the screen and only offered a level.
   One passes when at most 5% of its frames take more than 75% of the time of a frame at 60. The winner must pass again for longer, or gives way to the next lighter one.
 - One touch does it all, about 10 seconds, with a way to cancel. It replaces the parts changed by hand and raises a frame limit below 60. If not even the lightest holds 60, that one is applied and the screen says how many it reaches.
 - The numbers are the `trial*` values in `graphics.json`.
+
+**62. Life and shield that come back (2026-12-23).** Asked for by Igor.
+- Every hero recovers 1 more life per second (`baseRegen` 0.6 -> 1.6), on top of what upgrades give.
+- The shield comes back after 15 s without damage, the whole of it in one second (`shieldDelay` 4 -> 15, `shieldRefill` 0.25 -> 1). It used to start after 4 s and take 4 s
+  to fill, so it now waits longer: my reading of "full regeneration after 15 s", told to Igor. Both values are in Ajustes.

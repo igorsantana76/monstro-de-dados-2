@@ -341,6 +341,25 @@ public class ProgressTests
             }
     }
 
+    /// <summary>Asked for by Igor: the shield is back whole after 15 s without damage, and not before.</summary>
+    [Fact]
+    public void The_shield_comes_back_whole_after_fifteen_quiet_seconds()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 3) { Idle = true };
+        sim.Bonus.Add("shield", 40);
+        void Wait(float seconds) { for (int i = 0; i < (int)(seconds * 60); i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); } }
+        sim.RecomputeStats();
+        Wait(0.5f);
+        sim.Player.Invulnerable = 0;
+        DamageSystem.HurtPlayer(sim, 1000);
+        sim.Player.Hp = sim.MaxHp;
+        sim.Immortal = true; // nothing else may restart the wait
+        Wait(14.5f);
+        Assert.Equal(0, sim.Player.Shield);
+        Wait(2);
+        Assert.Equal(sim.Stats["shield"], sim.Player.Shield);
+    }
+
     /// <summary>Asked for by Igor: at level 1, five attacks of one enemy are the end. Nevi, the one with more life, and Marombyte, whose pose blocks the first, take one more.</summary>
     [Fact]
     public void Five_hits_of_any_enemy_kill_at_level_one()
