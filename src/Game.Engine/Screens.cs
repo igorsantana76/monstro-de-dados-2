@@ -420,7 +420,12 @@ public sealed partial class GameApp
 
         // Tall: two small buttons over the way back to the game. Wide: a row of three.
         int bottom = _view.Height - (wide ? 48 : 76), third = (_view.Width - 40) / 3, small = (_view.Width - 36) * 36 / 100;
-        DrawCarried(sim, 12, y, _view.Width - 24, bottom - 2);
+        DrawCarried(sim, 12, y, _view.Width - 24, bottom - (Bare ? 31 : 2));
+        if (Bare)
+        {
+            // With one hand, what the run hides to stay clear of buttons.
+            FullscreenButton(_view.Width - 16, bottom - 29, 24, true);
+        }
         (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : i == 1 ? (16, bottom + 29, _view.Width - 32) : i == 0 ? (16, bottom, small) : (20 + small, bottom, _view.Width - 36 - small);
         (int X, int Y, int W) graphics = Place(0), resume = Place(wide ? 2 : 1), quit = Place(wide ? 1 : 2);
         if (_ui.Button(graphics.X, graphics.Y, graphics.W, 24, _content.Text("graphics"))) OpenGraphics();

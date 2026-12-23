@@ -430,3 +430,10 @@ change first; `main` follows only when Igor approves. How to do both is under "P
 - A release copies the files that were tested in qa instead of building again: `release-<source>.html` in each qa build tells which source it came from. Only what the build uses counts, so a change to the documents does not ask for a new one.
 - The build does not know where it is. The page tells it (`data-channel`), and shows the commit at the bottom edge of qa only.
 - GitHub Pages is one site, so both addresses share `localStorage`: qa has keys of its own and starts from a copy of the real progress. Changes made in Ajustes are not copied, so qa is tested with the values of the files.
+
+**72. One way to hold each way up (2026-12-23).** Asked for by Igor. Replaces the choice of side of 30 and parts of 56 and 57.
+- The stick is always on the left and the buttons on the right. The choice of side is gone; a saved right side is ignored.
+- A phone on its side has only the stick, fixed, and the right half turns the camera in third person. A saved one hand or floating stick does not count there.
+- Upright: one hand, or the stick, fixed or invisible (it appears where the thumb lands).
+- One hand is seen from above only, so neither the setup nor the options offer a camera with it, and the third person with one thumb is gone.
+- With one hand no button is on the glass: only the roll and the special, small and faint, in the corner (`oneHandOpacity`). A touch on the clock pauses; the full screen is in the pause.

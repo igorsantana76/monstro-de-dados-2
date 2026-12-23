@@ -84,19 +84,22 @@ public sealed class OneHandTests(GameWindow window)
         Assert.Equal(Vector2.Zero, Walked(p));
     });
 
-    /// <summary>One hand and the camera behind, chosen for both ways up, survive a turn of the phone.</summary>
+    /// <summary>One hand and the camera behind, saved for both ways up: upright they survive a turn of the phone.</summary>
     [Fact]
-    public void ChoicesSurviveATurn() => Phone(2340, 1080, p =>
+    public void ChoicesSurviveATurn() => Phone(1080, 2340, p =>
     {
-        foreach ((int w, int h) in new[] { (2340, 1080), (1080, 2340), (2340, 1080) })
+        foreach ((int w, int h) in new[] { (1080, 2340), (2340, 1080), (1080, 2340) })
         {
             p.Turn(w, h);
-            Assert.True(p.App.ChaseShown);
-            Assert.True(SlideAndLift(p, new Vector2(10, 0)).Length() > 5);
+            // Upright it is one hand, seen from above; on its side the stick, from behind.
+            Assert.Equal(w > h, p.App.ChaseShown);
+            // On its side the saved one hand does not count: a slide in the middle of the glass does nothing.
+            float went = SlideAndLift(p, new Vector2(10, 0)).Length();
+            Assert.True(w < h ? went > 5 : went == 0, $"{w}x{h}: {went}");
         }
     }, """{"version":1,"upright":{"controls":1,"camera":1},"sideways":{"controls":1,"camera":1}}""");
 
-    [Theory, InlineData(360, 640), InlineData(1080, 2340), InlineData(2340, 1080)]
+    [Theory, InlineData(360, 640), InlineData(1080, 2340)]
     public void FromAboveTheHeroGoesWhereTheThumbWent(int width, int height) => Phone(width, height, p =>
     {
         Assert.Equal(Vector2.Zero, Walked(p)); // waits for the first touch
@@ -116,7 +119,7 @@ public sealed class OneHandTests(GameWindow window)
     }, """{"version":1,"upright":{"controls":1,"camera":2},"sideways":{"controls":1,"camera":2}}""");
 
     /// <summary>Asked for by Igor: the hero walks only while the finger is on the screen.</summary>
-    [Theory, InlineData(1080, 2340, 1), InlineData(1080, 2340, 2), InlineData(2340, 1080, 1), InlineData(2340, 1080, 2)]
+    [Theory, InlineData(1080, 2340, 1), InlineData(1080, 2340, 2), InlineData(360, 640, 1)]
     public void TheHeroWalksOnlyWhileTheThumbIsDown(int width, int height, int camera) => Phone(width, height, p =>
     {
         p.App.PutHero("512,530");
@@ -136,7 +139,7 @@ public sealed class OneHandTests(GameWindow window)
         Assert.Equal(before, p.App.Hero!.Value);
     }, new Profile { Upright = Choice(1, camera), Sideways = Choice(1, camera) }.Serialize());
 
-    [Theory, InlineData(1080, 2340, 1), InlineData(1080, 2340, 2), InlineData(2340, 1080, 1), InlineData(2340, 1080, 2)]
+    [Theory, InlineData(1080, 2340, 1), InlineData(1080, 2340, 2), InlineData(360, 640, 1)]
     public void TwoTapsRoll(int width, int height, int camera) => Phone(width, height, p =>
     {
         p.App.PutHero("512,530"); // room to roll
@@ -153,18 +156,6 @@ public sealed class OneHandTests(GameWindow window)
         Lift(p);
         Assert.Equal(Vector2.Zero, Walked(p));
     }, new Profile { Upright = Choice(1, camera), Sideways = Choice(1, camera) }.Serialize());
-
-    [Theory, InlineData(1080, 2340), InlineData(2340, 1080)]
-    public void FromBehindSlidingTurnsAndAQuickSlideDownTurnsAround(int width, int height) => Phone(width, height, p =>
-    {
-        Assert.True(SlideAndLift(p, new Vector2(0, -12)).Y < -5); // away from the camera
-        Vector2 went = SlideAndLift(p, new Vector2(90 / Values.TurnPerPixel, 0), 20);
-        Assert.True(went.X > 0.95f * went.Length(), $"{went}");
-        went = SlideAndLift(p, new Vector2(0, 40), 4);
-        Assert.True(went.X < -0.95f * went.Length(), $"{went}");
-        went = SlideAndLift(p, new Vector2(0, 40), 60); // slowly, it means nothing
-        Assert.True(went.X < -0.95f * went.Length(), $"{went}");
-    }, """{"version":1,"upright":{"controls":1,"camera":1},"sideways":{"controls":1,"camera":1}}""");
 
     /// <summary>Holding a button is not a thumb on the ground, and after the pause the hero waits for a new touch.</summary>
     [Fact]
@@ -187,7 +178,7 @@ public sealed class OneHandTests(GameWindow window)
     });
 
     /// <summary>The taps that hurry the draw before the cards do not roll or move the hero.</summary>
-    [Theory, InlineData(1080, 2340, 1), InlineData(2340, 1080, 2)]
+    [Theory, InlineData(1080, 2340, 1), InlineData(360, 640, 2)]
     public void ATapOnTheDrawDoesNotMoveTheHero(int width, int height, int camera) => Phone(width, height, p =>
     {
         SlideAndLift(p, new Vector2(0, -20));
@@ -205,7 +196,58 @@ public sealed class OneHandTests(GameWindow window)
         Assert.True(SlideAndLift(p, new Vector2(0, -20)).Length() > 5);
     }, new Profile { Upright = Choice(1, camera), Sideways = Choice(1, camera) }.Serialize());
 
-    /// <summary>The way through the options: every choice is kept.</summary>
+    private static Vector2 Middle(Rectangle r) => new(r.X + r.Width / 2, r.Y + r.Height / 2);
+
+    /// <summary>Asked for by Igor: with one hand no button is on the glass, and the clock pauses.</summary>
+    [Theory, InlineData(1080, 2340), InlineData(360, 640)]
+    public void OneHandHasNoButtons(int width, int height) => Phone(width, height, p =>
+    {
+        (Rectangle clock, _) = p.Seen.Touch.First(t => t.Label == "II");
+        Assert.InRange(Middle(clock).X, p.View.Width * 0.4f, p.View.Width * 0.6f);
+        Assert.Single(p.Seen.Touch);
+        p.Tap("II");
+        Assert.Equal(Scene.Pause, p.Seen.Scene);
+        ScreenTests.Fits(p);
+        Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Câmera"));
+    });
+
+    /// <summary>Asked for by Igor: on its side, the stick is fixed on the left whatever was saved, and the right side turns the camera.</summary>
+    [Fact]
+    public void OnItsSideTheStickIsFixedOnTheLeft() => Phone(2340, 1080, p =>
+    {
+        p.App.PutHero("512,530");
+        float w = p.View.Width, h = p.View.Height;
+        Vector2 stick = new(46, h - 44);
+        // A thumb far from the stick, on either side, does not walk.
+        foreach (Vector2 far in new[] { new Vector2(w * 0.4f, h * 0.4f), new Vector2(w * 0.7f, h * 0.4f) })
+        {
+            p.Finger(0, far);
+            p.Finger(1, far + new Vector2(0, -20));
+            Assert.Equal(Vector2.Zero, Walked(p));
+            p.Finger(2, far);
+            p.Frames(2);
+        }
+        p.Finger(0, stick);
+        p.Finger(1, stick + new Vector2(0, -20));
+        Vector2 ahead = Walked(p);
+        Assert.True(ahead.Length() > 5);
+        p.Finger(2, stick);
+        p.Frames(2);
+        // A drag on the right turns the camera, so "ahead" is another way after it.
+        Vector2 look = new(w * 0.7f, h * 0.4f);
+        p.Finger(0, look);
+        for (int i = 1; i <= 10; i++) { p.Finger(1, look + new Vector2(8 * i, 0)); p.Frames(); }
+        p.Finger(2, look);
+        p.App.PutHero("512,530");
+        p.Frames(2);
+        p.Finger(0, stick);
+        p.Finger(1, stick + new Vector2(0, -20));
+        Vector2 turned = Walked(p);
+        Assert.True(Vector2.Dot(Vector2.Normalize(ahead), Vector2.Normalize(turned)) < 0.9f, $"{ahead} {turned}");
+        p.Finger(2, stick);
+    }, """{"version":1,"stickSide":2,"sideways":{"controls":1,"camera":1,"stickSide":2}}""");
+
+    /// <summary>The way through the options: every choice is kept, and on its side only the camera is offered.</summary>
     [Theory, InlineData(1080, 2340), InlineData(2340, 1080)]
     public void TheOptionsAreKept(int width, int height) => window.Play(width, height, p =>
     {
@@ -215,16 +257,19 @@ public sealed class OneHandTests(GameWindow window)
         p.Tap("Jogabilidade");
         Assert.Equal(Scene.Controls, p.Seen.Scene);
         // It opens on the way the phone is held now, and the other is one touch away.
-        foreach (string button in (string[])["Controles", "Câmera", "Direcional à", "Rolar", "Ult"]) p.Tap(button);
+        if (p.View.Wide)
+        {
+            Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Controles") || t.Label.StartsWith("Direcional"));
+            p.Tap("Câmera");
+            Assert.Equal(CameraChoice.Above, Profile.Parse(p.Save.Text).Sideways.Camera);
+            p.Tap("Vertical");
+        }
+        Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Câmera") || t.Label.StartsWith("Direcional"));
+        foreach (string button in (string[])["Rolar", "Ult", "Controles", "Câmera", "Direcional:"]) p.Tap(button);
         Profile kept = Profile.Parse(p.Save.Text);
-        (Hold now, Hold other) = p.View.Wide ? (kept.Sideways, kept.Upright) : (kept.Upright, kept.Sideways);
-        Assert.Equal(p.View.Wide ? (ControlsChoice.OneHand, CameraChoice.Above, 2) : (ControlsChoice.Stick, CameraChoice.Behind, 2), (now.Controls, now.Camera, now.StickSide));
-        Assert.Equal((ControlsChoice.Automatic, CameraChoice.Automatic, 0), (other.Controls, other.Camera, other.StickSide));
-        Assert.True(kept.NoWallRoll && kept.NoAutoUlt);
-        p.Tap(p.View.Wide ? "Vertical" : "Horizontal");
-        p.Tap("Câmera");
-        kept = Profile.Parse(p.Save.Text);
-        Assert.NotEqual(CameraChoice.Automatic, (p.View.Wide ? kept.Upright : kept.Sideways).Camera);
+        Assert.Equal(ControlsChoice.Stick, kept.Upright.Controls);
+        Assert.True(kept.NoWallRoll && kept.NoAutoUlt && kept.FixedStick);
+        Assert.Equal(ControlsChoice.Automatic, kept.Sideways.Controls);
         p.Tap("Voltar");
         Assert.Equal(Scene.Options, p.Seen.Scene);
     });

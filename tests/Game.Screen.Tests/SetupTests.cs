@@ -43,7 +43,6 @@ public sealed class SetupTests(GameWindow window)
             Profile kept = Profile.Parse(p.Save.Text);
             Assert.Equal(77, kept.Chips);
             Assert.Equal(["cabos:1"], kept.Cleared);
-            Assert.Equal(2, kept.Sideways.StickSide); // not asked, so it stays
             saved = p.Save.Text;
         }, Progress, touch: true);
         window.Play(width, height, p =>
@@ -68,24 +67,36 @@ public sealed class SetupTests(GameWindow window)
         ScreenTests.Fits(p);
         p.Tap("Quero escolher");
         ScreenTests.Fits(p);
-        Assert.Equal(3, p.Seen.Icons.Count);
-        Pick(p, 2); // the stick, on the right
+        Assert.Equal(2, p.Seen.Icons.Count);
+        Pick(p, 1); // the stick
         ScreenTests.Fits(p);
         Pick(p, 1); // from behind
         ScreenTests.Fits(p);
         p.Tap("Voltar");
         p.Tap("Voltar");
-        Assert.Equal(3, p.Seen.Icons.Count);
-        Pick(p, 2);
+        Pick(p, 1);
         Pick(p, 1);
         Assert.Equal("", p.Save.Text ?? ""); // nothing is kept until the end
-        Pick(p, 0); // from above
-        ScreenTests.Fits(p);
-        Pick(p, 0); // one hand
+        Pick(p, 0); // on its side, from above: the last question
         Assert.Equal(Scene.Title, p.Seen.Scene);
         Assert.Equal((ControlsChoice.Stick, CameraChoice.Behind), Of(Read(p, false)));
-        Assert.Equal(2, Read(p, false).StickSide);
-        Assert.Equal((ControlsChoice.OneHand, CameraChoice.Above), Of(Read(p, true)));
+        Assert.Equal((ControlsChoice.Stick, CameraChoice.Above), Of(Read(p, true)));
+    }, touch: true);
+
+    /// <summary>Asked for by Igor: one thumb is only seen from above, so its camera is not asked.</summary>
+    [Theory, InlineData(720, 1280), InlineData(2340, 1080)]
+    public void OneHandHasNoCameraQuestion(int width, int height) => window.Play(width, height, p =>
+    {
+        p.Frames(2);
+        p.Tap("Quero escolher");
+        Pick(p, 0); // one hand
+        p.Tap("Voltar");
+        Assert.Equal(2, p.Seen.Icons.Count);
+        Pick(p, 0);
+        Pick(p, 1); // on its side, from behind
+        Assert.Equal(Scene.Title, p.Seen.Scene);
+        Assert.Equal((ControlsChoice.OneHand, CameraChoice.Above), Of(Read(p, false)));
+        Assert.Equal((ControlsChoice.Stick, CameraChoice.Behind), Of(Read(p, true)));
     }, touch: true);
 
     [Theory, InlineData(720, 1280), InlineData(2340, 1080)]
@@ -93,7 +104,7 @@ public sealed class SetupTests(GameWindow window)
     {
         p.Frames(2);
         p.Tap("Quero escolher");
-        for (int i = 0; i < 4; i++) { Assert.Equal(Scene.Setup, p.Seen.Scene); p.Tap("Recomendado"); }
+        for (int i = 0; i < 2; i++) { Assert.Equal(Scene.Setup, p.Seen.Scene); p.Tap("Recomendado"); }
         Assert.Equal(Scene.Title, p.Seen.Scene);
         Assert.Equal((ControlsChoice.OneHand, CameraChoice.Above), Of(Read(p, false)));
         Assert.Equal((ControlsChoice.Stick, CameraChoice.Behind), Of(Read(p, true)));

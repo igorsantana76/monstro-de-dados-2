@@ -5,8 +5,8 @@ using Raylib_cs;
 namespace Game.Engine;
 
 /// <summary>Where the on-screen controls sit, in virtual pixels.</summary>
-/// <param name="Right">The stick has the right half and the buttons and the view the left one, instead of the other way round.</param>
-public readonly record struct GamepadLayout(Vector2 Stick, Vector2 Roll, Vector2 Ult, float ButtonRadius, bool Floating, bool Right);
+/// <param name="LaidDown">A phone on its side: only the right half turns the camera.</param>
+public readonly record struct GamepadLayout(Vector2 Stick, Vector2 Roll, Vector2 Ult, float ButtonRadius, bool Floating, bool LaidDown = false);
 
 /// <summary>
 /// A virtual gamepad for several fingers at once (stick, roll and ult), taps for menus, and the keyboard:
@@ -97,7 +97,7 @@ public sealed class InputReader
         bool wide = _viewport.Wide;
         if (Vector2.Distance(at, pad.Roll) <= pad.ButtonRadius + 4) { _roll = true; finger.Button = true; }
         else if (Vector2.Distance(at, pad.Ult) <= pad.ButtonRadius + 4) { _ult = true; finger.Button = true; }
-        else if (LookMode && (pad.Floating ? at.X > _viewport.Width / 2f != pad.Right : Vector2.Distance(at, pad.Stick) > StickCatch)) finger.Look = true;
+        else if (LookMode && (pad.Floating || pad.LaidDown ? at.X > _viewport.Width / 2f : Vector2.Distance(at, pad.Stick) > StickCatch)) finger.Look = true;
         else if (!StickActive && (pad.Floating ? at.Y > (wide ? 54 : 70) : Vector2.Distance(at, pad.Stick) <= StickCatch))
         {
             finger.Stick = StickActive = true;
