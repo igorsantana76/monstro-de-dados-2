@@ -17,7 +17,7 @@ public sealed partial class GameApp
 
     private void SwitchView()
     {
-        _profile.Camera = ChaseView ? CameraChoice.Above : CameraChoice.Behind;
+        HoldOf(HeldWide).Camera = ChaseView ? CameraChoice.Above : CameraChoice.Behind;
         _input.Clear();
         ResetChase();
         ResetThumb();

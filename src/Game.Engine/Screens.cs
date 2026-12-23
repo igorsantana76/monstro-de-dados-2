@@ -100,7 +100,7 @@ public sealed partial class GameApp
             Model3D body = _monsters[i][0];
             // Each one takes a turn at jumping for joy.
             bool turn = (int)(Held / 1.6f) % shown == i;
-            float away = MathF.Abs(turnOut), front = wide ? h - 34 : Math.Max(122, h - 218) - 7, apart = MathF.Min(wide ? 42 : 31, (left - 20f) / shown);
+            float away = MathF.Abs(turnOut), front = wide ? h - 34 : Math.Max(122, h - 188) - 7, apart = MathF.Min(wide ? 42 : 31, (left - 20f) / shown);
             var spot = new Vector2(mid + turnOut * apart, front - 3 * away);
             Vector3 place = _stage.OnFloor(spot);
             // In a low window they would stand far away, behind the trees: they come forward, on the same place of the screen.
@@ -110,15 +110,14 @@ public sealed partial class GameApp
                 [new Play(body.Clip(turn ? "win" : "idle"), Held % 1.6f + (turn ? 0 : i * 0.4f), 1), new Play(body.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
             _stage.Lamp(place + new Vector3(0, 16, 12) * size, 34 * size, Auras[i], 0.35f);
         }
-        int y = wide ? Math.Max(30, (h - 170) / 2 + 12) : Math.Max(122, h - 218), x = wide ? left : 30, w = wide ? side - 10 : _view.Width - 60, half = (w - 4) / 2;
+        int y = wide ? Math.Max(30, (h - 140) / 2 + 12) : Math.Max(122, h - 188), x = wide ? left : 30, w = wide ? side - 10 : _view.Width - 60, half = (w - 4) / 2;
         if (_ui.Button(x, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
         if (_ui.Button(x, y + 32, w, 24, _content.Text("online"), Ui.Bright)) { Play("tap"); _scene = Scene.Online; }
         y += 28;
         if (_ui.Button(x, y + 32, half, 24, _content.Text("shop"))) { Play("tap"); _scene = Scene.Shop; }
         if (_ui.Button(x + 4 + half, y + 32, half, 24, _content.Text("missions"))) { Play("tap"); _page = 0; _scene = Scene.Missions; }
         if (_ui.Button(x, y + 60, w, 24, _content.Text("options"))) { Play("tap"); _scene = Scene.Options; }
-        if (_ui.Button(x, y + 90, w, 26, _content.Text("tune"), Ui.Bright)) { Play("tap"); OpenTune(Scene.Title); }
-        Heading($"{_content.Text("chips")} {_profile.Chips}", x + w / 2, y + (wide ? 121 : 124), Ui.Soft);
+        Heading($"{_content.Text("chips")} {_profile.Chips}", x + w / 2, y + 94, Ui.Soft);
     }
 
     private void DrawSelect()
@@ -306,8 +305,7 @@ public sealed partial class GameApp
         if (Option($"{_content.Text("music")}: {State(!_profile.NoMusic)}")) { _profile.NoMusic = !_profile.NoMusic; PlaySwitch(!_profile.NoMusic); Persist(); }
         if (Option($"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; PlaySwitch(!_profile.HideNumbers); Persist(); }
         if (Option($"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; PlaySwitch(!_profile.NoShake); Persist(); }
-        if (Option(_content.Text("controls"), Ui.Bright)) { Play("tap"); _scene = Scene.Controls; return; }
-        if (Option($"{_content.Text("debug")}: {State(_debug)}")) { _debug = !_debug; _profile.Debug = _debug; PlaySwitch(_debug); Persist(); }
+        if (Option(_content.Text("controls"), Ui.Bright)) { Play("tap"); OpenControls(); return; }
         if (Option(_content.Text("graphics"), Ui.Bright)) { OpenGraphics(); return; }
         string full = !_platform.HasFullscreen ? _content.Text("missing") : State(_platform.Fullscreen);
         if (Option($"{_content.Text("fullscreen")}: {full}") && _platform.HasFullscreen)
@@ -317,6 +315,7 @@ public sealed partial class GameApp
             Persist();
         }
         if (Option(_content.Text("save"), Ui.Bright)) { Play("tap"); OpenSave(); return; }
+        if (Option(_content.Text("others"), Ui.Bright)) { Play("tap"); _scene = Scene.Others; return; }
         if (Option(_content.Text(_confirmReset ? "resetConfirm" : "reset"), _confirmReset ? Color.Red : null))
         {
             if (!_confirmReset) _confirmReset = true;
@@ -330,6 +329,39 @@ public sealed partial class GameApp
             }
         }
         BackButton();
+    }
+
+    /// <summary>What only someone working on the game needs, out of the way of everyone else.</summary>
+    private void DrawOthers()
+    {
+        Header("others");
+        int w = Math.Min(_view.Width - 24, 300), x = (_view.Width - w) / 2, y = 48;
+        void Help(string id)
+        {
+            var lines = GameFont.Wrap(_content.Text(id), w - 8);
+            Plate(x, y - 2, w, lines.Count * 10 + 4);
+            foreach (string line in lines) { _font.Draw(line, x + 4, y, Ui.Soft); y += 10; }
+            y += 10;
+        }
+        if (_ui.Button(x, y, w, 22, $"{_content.Text("debug")}: {_content.Text(_debug ? "on" : "off")}"))
+        {
+            _debug = _profile.TestTools = !_debug;
+            PlaySwitch(_debug);
+            Persist();
+        }
+        y += 26;
+        Help("debugHelp");
+        // Its name takes two lines on a phone.
+        var name = GameFont.Wrap(_content.Text("tuneLong"), w - 8);
+        int height = name.Count * 11 + 13;
+        bool open = _ui.Button(x, y, w, height, "", Ui.Bright);
+        for (int i = 0; i < name.Count; i++) _font.Center(name[i], x + w / 2, y + 7 + i * 11, Ui.Bright);
+        y += height + 4;
+        Help("tuneHelp");
+        if (open) { Play("tap"); OpenTune(Scene.Others); return; }
+        if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return;
+        Play("back");
+        _scene = Scene.Options;
     }
 
     private void DrawCards(Simulation sim, Decision decision)

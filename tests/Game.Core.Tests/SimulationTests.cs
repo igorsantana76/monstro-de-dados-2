@@ -147,7 +147,7 @@ public class ProgressTests
         Assert.Equal(0, old.StickSide);
         old.FixedStick = true;
         old.StickSide = 2;
-        Assert.Equal(2, Profile.Parse(old.Serialize()).StickSide);
+        Assert.Equal(2, Profile.Parse(old.Serialize()).Sideways.StickSide);
         Assert.True(Profile.Parse(old.Serialize()).FixedStick);
     }
 

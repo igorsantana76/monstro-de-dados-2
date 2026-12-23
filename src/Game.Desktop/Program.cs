@@ -17,9 +17,6 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
     Touch = args.Contains("--touch"), // controls and camera as on a phone; the mouse is the thumb
     // Edits go to the repository's own files, so they are picked up at once and kept by git.
     ContentDirectory = FindContent(startDirectory) ?? FindContent(AppContext.BaseDirectory),
-#if DEBUG
-    DebugByDefault = true,
-#endif
 }))
 {
     // Automated checks: --run N [--map N --difficulty N] starts a run played by the autopilot, --ahead N simulates N seconds first.

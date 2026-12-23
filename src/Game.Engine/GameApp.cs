@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Save, Graphics, Tune, Tools, MapSelect, Online, Room }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Save, Graphics, Tune, Sets, Others, Tools, MapSelect, Online, Room }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -109,7 +109,7 @@ public sealed partial class GameApp : IDisposable
     private float Held => AnimationClock.Hold((float)_now, AnimationStep);
 
     /// <summary>For automated checks: opens a menu screen.</summary>
-    public void Open(string scene) => _scene = Enum.Parse<Scene>(scene, ignoreCase: true);
+    public void Open(string scene) => (_scene, _controlsWide) = (Enum.Parse<Scene>(scene, ignoreCase: true), HeldWide);
 
     /// <summary>For automated checks: runs the simulation ahead, taking the first card each time.</summary>
     public void FastForward(float seconds, bool stopAtDecision = false)
@@ -259,6 +259,8 @@ public sealed partial class GameApp : IDisposable
             case Scene.Save: DrawSave(); break;
             case Scene.Graphics: DrawGraphics(); break;
             case Scene.Tune: DrawTune(); break;
+            case Scene.Sets: DrawSets(); break;
+            case Scene.Others: DrawOthers(); break;
             case Scene.Tools: DrawTools(); break;
             case Scene.MapSelect: DrawMapSelect(); break;
             case Scene.Online: DrawOnline(); break;

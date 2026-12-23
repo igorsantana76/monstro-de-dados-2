@@ -186,6 +186,81 @@ public sealed class ContentStore
     /// <summary>One change per line: file, path and value, separated by tabs.</summary>
     public string Export() => string.Join('\n', _changes.SelectMany(f => f.Value.Select(v => $"{f.Key}\t{v.Key}\t{v.Value}")));
 
+    /// <summary>How many of the changes in a text written by <see cref="Export"/> there are.</summary>
+    public static int CountIn(string changes) => changes.Split('\n').Count(l => l.Split('\t').Length == 3);
+
+    /// <summary>The same changes, in whatever order they were made.</summary>
+    public static bool Same(string a, string b) => a.Split('\n').ToHashSet().SetEquals(b.Split('\n'));
+
+    private const string ThisGame = "monstro-de-dados-2-ajustes";
+
+    /// <summary>The changes and, when asked for, every value of every file, as plain JSON for other programs.</summary>
+    public string ExportJson(bool everything)
+    {
+        using var stream = new MemoryStream();
+        using (var json = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        {
+            json.WriteStartObject();
+            json.WriteString("game", ThisGame);
+            json.WriteStartObject("changes");
+            foreach ((string file, var values) in _changes.Where(c => c.Value.Count > 0))
+            {
+                json.WriteStartObject(file);
+                foreach ((string path, string literal) in values) { json.WritePropertyName(path); json.WriteRawValue(literal); }
+                json.WriteEndObject();
+            }
+            json.WriteEndObject();
+            if (everything)
+            {
+                json.WriteStartObject("values");
+                foreach (string file in Content.Files)
+                {
+                    json.WritePropertyName(file);
+                    using JsonDocument text = JsonDocument.Parse(Text(file), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+                    text.RootElement.WriteTo(json);
+                }
+                json.WriteEndObject();
+            }
+            json.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    /// <summary>
+    /// The changes in a text written by <see cref="ExportJson"/>, perhaps edited since: what differs from the files of this version.
+    /// Values the game does not know are left out. Null when it is something else.
+    /// </summary>
+    public string? ReadJson(string text)
+    {
+        try
+        {
+            using JsonDocument json = JsonDocument.Parse(text, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            JsonElement root = json.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("game", out JsonElement game) || game.ValueKind != JsonValueKind.String || game.GetString() != ThisGame) return null;
+            bool whole = root.TryGetProperty("values", out JsonElement files);
+            if (!whole && !root.TryGetProperty("changes", out files) || files.ValueKind != JsonValueKind.Object) return null;
+            var lines = new List<string>();
+            foreach (JsonProperty file in files.EnumerateObject())
+            {
+                if (!Content.Files.Contains(file.Name)) continue;
+                // The whole file has the shape of the real one; the changes are a flat list of addresses.
+                Dictionary<string, string> found = whole
+                    ? Settings.Parse(file.Value.GetRawText()).GroupBy(s => s.Path).ToDictionary(g => g.Key, g => g.Last().Value)
+                    : file.Value.EnumerateObject().Where(v => v.Value.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array)).GroupBy(v => v.Name).ToDictionary(g => g.Key, g => g.Last().Value.GetRawText());
+                foreach (Setting s in Settings.Parse(_read(file.Name)))
+                    if (found.TryGetValue(s.Path, out string? value) && !SameValue(value, s.Value)) lines.Add($"{file.Name}\t{s.Path}\t{value}");
+            }
+            return string.Join('\n', lines);
+        }
+        catch (Exception error) when (error is JsonException or InvalidOperationException) { return null; }
+    }
+
+    /// <summary>The same value may be written in two ways, such as 0.5 and 0.50.</summary>
+    private static bool SameValue(string a, string b) => a == b
+        || a.StartsWith('"') && b.StartsWith('"') && Settings.Unquote(a) == Settings.Unquote(b)
+        || double.TryParse(a, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double x)
+            && double.TryParse(b, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double y) && x == y;
+
     /// <summary>Files that belong to the person and not to the run: looks, texts, shop, network and controls.</summary>
     private static readonly string[] Personal = ["graphics.json", "quality.json", "themes.json", "audio.json", "sounds.json", "strings.json", "shop.json", "missions.json", "economy.json", "network.json", "controls.json"];
 

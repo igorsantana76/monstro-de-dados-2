@@ -15,10 +15,31 @@ public sealed record RunRules(int ExtraPowerSlots = 0, int ExtraProtocolSlots = 
 [System.Text.Json.Serialization.JsonSerializable(typeof(Backup))]
 internal sealed partial class ProfileJson : System.Text.Json.Serialization.JsonSerializerContext;
 
-/// <summary>How the run is played. Automatic follows content/controls.json.</summary>
+/// <summary>How the run is played. Automatic, for who never chose, follows content/controls.json.</summary>
 public enum ControlsChoice { Automatic, OneHand, Stick }
 
 public enum CameraChoice { Automatic, Behind, Above }
+
+/// <summary>What the person chose for one way of holding the phone.</summary>
+public sealed class Hold
+{
+    public ControlsChoice Controls { get; set; }
+    public CameraChoice Camera { get; set; }
+    /// <summary>The side of the stick, with the buttons and the view on the other: 1 left, 2 right, 0 when the person never chose.</summary>
+    public int StickSide { get; set; }
+
+    internal void Mend(bool above, int side)
+    {
+        if (!Enum.IsDefined(Controls)) Controls = ControlsChoice.Automatic;
+        if (!Enum.IsDefined(Camera)) Camera = CameraChoice.Automatic;
+        if (StickSide is < 0 or > 2) StickSide = 0;
+        if (above && Camera == CameraChoice.Automatic) Camera = CameraChoice.Above;
+        if (StickSide == 0 && side is 1 or 2) StickSide = side;
+    }
+}
+
+/// <summary>Changes made in Ajustes, as <see cref="ContentStore.Export"/> writes them, under the name the person gave.</summary>
+public sealed record TuneSet(string Name, string Changes);
 
 /// <summary>Everything kept between runs, as versioned JSON.</summary>
 public sealed class Profile
@@ -34,19 +55,21 @@ public sealed class Profile
     public List<string> Missions { get; set; } = [];
     public bool Muted { get; set; }
     public bool HideNumbers { get; set; }
-    public bool Debug { get; set; }
+    /// <summary>The test button and the frame figures in a run. A new name in the save: opening Ajustes used to turn "debug" on by itself, and that is forgotten.</summary>
+    public bool TestTools { get; set; }
     public bool NoMusic { get; set; }
     public bool NoShake { get; set; }
     /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
     public bool FixedStick { get; set; }
-    /// <summary>The side of the stick, with the buttons and the view on the other: 1 left, 2 right, 0 when the person never chose: then content/controls.json tells.</summary>
+    /// <summary>From older saves only: one side of the stick for both ways of holding.</summary>
     public int StickSide { get; set; }
-    public ControlsChoice Controls { get; set; }
-    public CameraChoice Camera { get; set; }
+    /// <summary>The choices for a phone held upright, and for one on its side. A computer uses the second.</summary>
+    public Hold Upright { get; set; } = new();
+    public Hold Sideways { get; set; } = new();
     /// <summary>One hand: these two are on by default.</summary>
     public bool NoWallRoll { get; set; }
     public bool NoAutoUlt { get; set; }
-    /// <summary>From older saves only: the camera above was chosen. It becomes <see cref="Camera"/>.</summary>
+    /// <summary>From older saves only: the camera above was chosen.</summary>
     public bool TopView { get; set; }
     /// <summary>Frames per second; 0 is as many as the screen shows.</summary>
     public int FrameLimit { get; set; }
@@ -71,6 +94,8 @@ public sealed class Profile
     /// <summary>Co-op: the name others see, and a random number that lets this device come back to a run it fell out of.</summary>
     public string Name { get; set; } = "";
     public ulong DeviceId { get; set; }
+    /// <summary>Sets of changes made in Ajustes, kept under a name.</summary>
+    public List<TuneSet> TuneSets { get; set; } = [];
 
     public int Owned(string id) => Bought.GetValueOrDefault(id);
 
@@ -95,11 +120,11 @@ public sealed class Profile
         Cleared ??= [];
         Looks ??= [];
         Name ??= "";
+        TuneSets = [.. (TuneSets ?? []).Where(s => s is { Name: not null, Changes: not null })];
         if (Quality <= 0) Quality = DefaultQuality;
-        if (TopView && Camera == CameraChoice.Automatic) Camera = CameraChoice.Above;
-        TopView = false;
-        if (!Enum.IsDefined(Controls)) Controls = ControlsChoice.Automatic;
-        if (!Enum.IsDefined(Camera)) Camera = CameraChoice.Automatic;
+        (Upright ??= new()).Mend(TopView, StickSide);
+        (Sideways ??= new()).Mend(TopView, StickSide);
+        (TopView, StickSide) = (false, 0);
         return true;
     }
 

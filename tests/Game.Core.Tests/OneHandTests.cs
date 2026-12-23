@@ -90,11 +90,13 @@ public class OneHandTests
     [Fact]
     public void A_save_with_the_camera_above_keeps_it()
     {
-        Assert.Equal(CameraChoice.Automatic, Profile.Parse("""{"version":1,"topView":false}""").Camera);
-        Profile old = Profile.Parse("""{"version":1,"topView":true}""");
-        Assert.Equal(CameraChoice.Above, old.Camera);
-        old.Camera = CameraChoice.Automatic;
-        Assert.Equal(CameraChoice.Automatic, Profile.Parse(old.Serialize()).Camera);
-        Assert.Equal(ControlsChoice.Automatic, Profile.Parse("""{"version":1,"controls":9}""").Controls);
+        Assert.Equal(CameraChoice.Automatic, Profile.Parse("""{"version":1,"topView":false}""").Upright.Camera);
+        Profile old = Profile.Parse("""{"version":1,"topView":true,"stickSide":2}""");
+        Assert.Equal((CameraChoice.Above, 2), (old.Upright.Camera, old.Upright.StickSide));
+        Assert.Equal((CameraChoice.Above, 2), (old.Sideways.Camera, old.Sideways.StickSide));
+        old.Upright.Camera = CameraChoice.Behind;
+        Profile again = Profile.Parse(old.Serialize());
+        Assert.Equal((CameraChoice.Behind, CameraChoice.Above), (again.Upright.Camera, again.Sideways.Camera));
+        Assert.Equal(ControlsChoice.Automatic, Profile.Parse("""{"version":1,"upright":{"controls":9},"sideways":null}""").Upright.Controls);
     }
 }

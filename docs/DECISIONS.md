@@ -260,7 +260,7 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
   lies down as before. The chips are saved before it begins. Its times and distance are the `fall*` values in `graphics.json`.
 - Ajustes has one button at the top: everything back to the defaults on the list of files, and only the open file or entry inside it. It asks once more.
 - The stick can be on the right, fixed or floating; the buttons, the coin and the half that turns the view change with it. `StickSide` is 0 until the person chooses;
-  until then the side is in `controls.json`: right on a phone held upright, left on its side and on a computer.
+  until then the side is in `controls.json`.
 
 **53. One hand (2026-12-23).** Asked for by Igor: a way to play with one thumb and no joystick, that rolls by itself after a second against a wall and casts the special when it
 is needed. A phone held upright starts with it and with the camera above; on its side it keeps the joystick and the camera behind. A computer does not change.
@@ -270,6 +270,15 @@ is needed. A phone held upright starts with it and with the camera above; on its
   open and has no live floor, and the hero goes on that way.
 - The special goes off with low life and somebody near, five enemies close, twelve around, or a boss or miniboss in reach.
 - It is all input (`OneHand` in the core presses buttons), so a room can mix it with sticks. In co-op the wall is judged by the predicted hero.
-- `Profile.Controls` and `Profile.Camera` are Automatic until the person chooses. A save with the old `topView` on keeps the camera above; one with it off counts as no choice.
+- Each way of holding the phone has its own choices (`Profile.Upright` and `Profile.Sideways`; a computer uses the second), empty until the person chooses. The old single `topView` and
+  `stickSide` go to both. The old `topView` off counts as no choice.
 - With one hand the icons of the roll and the special stay by the right thumb, whatever the side of the stick.
 - The stick and the camera moved from Opções to Opções > Controles.
+
+**54. Ajustes out of the players' way, with a search and sets (2026-12-23).** All asked for by Igor.
+- Opções > Outros holds Debug and "Ajustes de jogabilidade para desenvolvedores"; the button in the main menu is gone. In a run, Ajustes is still behind Teste, which only Debug shows.
+- Debug starts off, on desktop too, and opening Ajustes no longer turns it on. Because it did, saves have "on" that nobody chose: the option has a new name in the save (`testTools`) and
+  starts off once for everyone. The FPS counter was already off by default, and a corner chosen by the player stays.
+- The search looks through every file at once: place, name, description and texts, without accents. Its results are edited right there.
+- A set is only the changes, under a name, kept in the profile, so it goes along with Salvar e carregar. Loading one can be undone.
+- The JSON has the changes and every value (`ContentStore.ExportJson`). Read back, only what differs from the files of the current version becomes a change.

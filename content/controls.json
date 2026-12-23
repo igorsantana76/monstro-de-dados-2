@@ -1,11 +1,11 @@
 // CONTROLES: o modo uma mão e o que vem ligado em cada posição do celular. Nada aqui muda as regras do jogo.
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
-  "tallOneHand": 1, // celular na vertical, controle Automático: 1 = uma mão, 0 = joystick
-  "tallAbove": 1, // celular na vertical, câmera Automática: 1 = de cima, 0 = 3a pessoa
-  "wideOneHand": 0, // celular na horizontal, controle Automático: 1 = uma mão, 0 = joystick
-  "wideAbove": 0, // celular na horizontal, câmera Automática: 1 = de cima, 0 = 3a pessoa
-  "tallStickRight": 1, // celular na vertical, lado do joystick para quem nunca escolheu: 1 = direita, 0 = esquerda
+  "tallOneHand": 1, // celular na vertical, controle de quem nunca escolheu: 1 = uma mão, 0 = joystick
+  "tallAbove": 1, // celular na vertical, câmera de quem nunca escolheu: 1 = de cima, 0 = 3a pessoa
+  "wideOneHand": 0, // celular na horizontal, controle de quem nunca escolheu: 1 = uma mão, 0 = joystick
+  "wideAbove": 0, // celular na horizontal, câmera de quem nunca escolheu: 1 = de cima, 0 = 3a pessoa
+  "tallStickRight": 0, // celular na vertical, lado do joystick para quem nunca escolheu: 1 = direita, 0 = esquerda
   "wideStickRight": 0, // celular na horizontal, lado do joystick para quem nunca escolheu: 1 = direita, 0 = esquerda
   "slideStart": 6, // uma mão: pixels virtuais que o polegar desliza até valer como direção (maior = menos toques por engano)
   "slideLeash": 14, // uma mão, de cima: quanto o polegar precisa voltar para inverter a direção, em pixels virtuais (menor = mais nervoso)
