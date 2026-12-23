@@ -81,6 +81,9 @@ internal sealed class FakeTransport(FakeNetwork net) : ITransport
 public sealed class CoopTests
 {
     private static string Read(string file) => File.ReadAllText(Path.Combine(SimulationTests.FindContent(), file));
+    /// <summary>These tests are about the connection, so the enemies are weak and the run lasts.</summary>
+    private static string ReadWeak(string file) =>
+        file == "enemies.json" ? System.Text.RegularExpressions.Regex.Replace(Read(file), "\"damage\": [\\d.]+", "\"damage\": 4") : Read(file);
     private static readonly Content Data = Content.Load(Read);
 
     private sealed class Table : IDisposable
@@ -103,7 +106,7 @@ public sealed class CoopTests
         {
             var line = new FakeTransport(Net);
             var guest = new Guest("P" + i, Data.Monsters[i % Data.Monsters.Length].Id, new RunRules(1, 1, true, true, true) { Bonus = { ["damage"] = 0.1f * i } }, true);
-            var phone = new CoopSession(line, files ?? new ContentStore(Read), Data.Network, guest, (ulong)i + 1, i == 0 ? null : Phones[0].Room);
+            var phone = new CoopSession(line, files ?? new ContentStore(ReadWeak), Data.Network, guest, (ulong)i + 1, i == 0 ? null : Phones[0].Room);
             Lines.Add(line);
             Phones.Add(phone);
             phone.Advance(Now, default);

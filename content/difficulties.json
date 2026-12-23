@@ -6,7 +6,7 @@
     "name": "Normal", // nome mostrado no jogo
     "text": "Derrote o chefe.", // descrição mostrada no jogo
     "enemyHp": 1.25, // multiplicador de vida dos inimigos
-    "enemyDamage": 1.6, // multiplicador de dano dos inimigos
+    "enemyDamage": 1, // multiplicador de dano dos inimigos
     "enemySpeed": 1, // multiplicador de velocidade dos inimigos
     "spawnRate": 1, // multiplicador de inimigos por segundo
     "bossHp": 1.8, // multiplicador de vida dos chefes
@@ -22,7 +22,7 @@
     "name": "Desafio", // nome mostrado no jogo
     "text": "Chefe mais forte e um objetivo.", // descrição mostrada no jogo
     "enemyHp": 1.6, // multiplicador de vida dos inimigos
-    "enemyDamage": 2.1, // multiplicador de dano dos inimigos
+    "enemyDamage": 1.3, // multiplicador de dano dos inimigos
     "enemySpeed": 1.05, // multiplicador de velocidade dos inimigos
     "spawnRate": 1.08, // multiplicador de inimigos por segundo
     "bossHp": 2.4, // multiplicador de vida dos chefes
@@ -38,7 +38,7 @@
     "name": "Hardcore", // nome mostrado no jogo
     "text": "Dois chefes, objetivo, sem reviver.", // descrição mostrada no jogo
     "enemyHp": 1.85, // multiplicador de vida dos inimigos
-    "enemyDamage": 2.3, // multiplicador de dano dos inimigos
+    "enemyDamage": 1.5, // multiplicador de dano dos inimigos
     "enemySpeed": 1.1, // multiplicador de velocidade dos inimigos
     "spawnRate": 1.18, // multiplicador de inimigos por segundo
     "bossHp": 2.6, // multiplicador de vida dos chefes

@@ -302,6 +302,7 @@ public sealed record Graphics(
     float TreeFade,
     float ShakePower,
     float ChaseDistance,
+    float ChaseDistanceTall,
     float ChaseHeight,
     float ChasePitch,
     float ChasePitchMin,

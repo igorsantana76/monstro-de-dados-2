@@ -78,7 +78,7 @@ public sealed partial class GameApp
     }
 
     private void ChaseCamera(Graphics g, Vector2 focus, Vector3 shake) =>
-        _stage.Chase(At(focus, g.ChaseHeight) + shake * 0.5f, g.ChaseDistance, _chasePitch, _chaseYaw, _view.Wide ? g.ChaseFov : g.ChaseFovTall, g.ChaseFogEnd);
+        _stage.Chase(At(focus, g.ChaseHeight) + shake * 0.5f, _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, _chasePitch, _chaseYaw, _view.Wide ? g.ChaseFov : g.ChaseFovTall, g.ChaseFogEnd);
 
     /// <summary>Whether something on the floor may be in sight of the camera behind the hero.</summary>
     private bool ChaseSees(Vector2 place, float margin)

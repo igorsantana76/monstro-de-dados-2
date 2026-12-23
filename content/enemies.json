@@ -1,4 +1,4 @@
-// INIMIGOS E CHEFES.
+// INIMIGOS E CHEFES. Um monstro de 100 de vida no nível 1 morre com 5 golpes de 21.
 // Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 [
   {
@@ -7,7 +7,7 @@
     "sprite": "e_chaser", // desenho usado (nome no atlas)
     "hp": 12, // vida no minuto 0
     "speed": 32, // velocidade em pixels por segundo
-    "damage": 6, // dano por golpe no minuto 0
+    "damage": 21, // dano por golpe no minuto 0
     "xp": 1, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
     "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -20,7 +20,7 @@
     "sprite": "e_swarm", // desenho usado (nome no atlas)
     "hp": 6, // vida no minuto 0
     "speed": 53, // velocidade em pixels por segundo
-    "damage": 4, // dano por golpe no minuto 0
+    "damage": 21, // dano por golpe no minuto 0
     "xp": 1, // fragmentos que solta
     "radius": 4, // raio do corpo para colisão
     "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -33,7 +33,7 @@
     "sprite": "e_exploder", // desenho usado (nome no atlas)
     "hp": 12, // vida no minuto 0
     "speed": 43, // velocidade em pixels por segundo
-    "damage": 14, // dano por golpe no minuto 0
+    "damage": 30, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
     "behavior": "explode", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -46,7 +46,7 @@
     "sprite": "e_splitter", // desenho usado (nome no atlas)
     "hp": 30, // vida no minuto 0
     "speed": 29, // velocidade em pixels por segundo
-    "damage": 7, // dano por golpe no minuto 0
+    "damage": 21, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
     "behavior": "split", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -59,7 +59,7 @@
     "sprite": "e_shooter", // desenho usado (nome no atlas)
     "hp": 20, // vida no minuto 0
     "speed": 26, // velocidade em pixels por segundo
-    "damage": 7, // dano por golpe no minuto 0
+    "damage": 21, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
     "behavior": "shoot", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -72,7 +72,7 @@
     "sprite": "e_popup", // desenho usado (nome no atlas)
     "hp": 24, // vida no minuto 0
     "speed": 36, // velocidade em pixels por segundo
-    "damage": 9, // dano por golpe no minuto 0
+    "damage": 24, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
     "behavior": "popup", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -85,7 +85,7 @@
     "sprite": "e_tank", // desenho usado (nome no atlas)
     "hp": 90, // vida no minuto 0
     "speed": 20, // velocidade em pixels por segundo
-    "damage": 13, // dano por golpe no minuto 0
+    "damage": 30, // dano por golpe no minuto 0
     "xp": 5, // fragmentos que solta
     "radius": 9, // raio do corpo para colisão
     "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -98,7 +98,7 @@
     "sprite": "e_charger", // desenho usado (nome no atlas)
     "hp": 26, // vida no minuto 0
     "speed": 29, // velocidade em pixels por segundo
-    "damage": 9, // dano por golpe no minuto 0
+    "damage": 24, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
     "behavior": "charger", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -111,7 +111,7 @@
     "sprite": "e_thief", // desenho usado (nome no atlas)
     "hp": 18, // vida no minuto 0
     "speed": 55, // velocidade em pixels por segundo
-    "damage": 3, // dano por golpe no minuto 0
+    "damage": 21, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 6, // raio do corpo para colisão
     "behavior": "thief", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -124,7 +124,7 @@
     "sprite": "e_rage", // desenho usado (nome no atlas)
     "hp": 30, // vida no minuto 0
     "speed": 26, // velocidade em pixels por segundo
-    "damage": 8, // dano por golpe no minuto 0
+    "damage": 22, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
     "behavior": "rage", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -137,7 +137,7 @@
     "sprite": "e_zombie", // desenho usado (nome no atlas)
     "hp": 34, // vida no minuto 0
     "speed": 23, // velocidade em pixels por segundo
-    "damage": 9, // dano por golpe no minuto 0
+    "damage": 24, // dano por golpe no minuto 0
     "xp": 2, // fragmentos que solta
     "radius": 7, // raio do corpo para colisão
     "behavior": "zombie", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -150,7 +150,7 @@
     "sprite": "boss", // desenho usado (nome no atlas)
     "hp": 2600, // vida no minuto 0
     "speed": 20, // velocidade em pixels por segundo
-    "damage": 20, // dano por golpe no minuto 0
+    "damage": 42, // dano por golpe no minuto 0
     "xp": 40, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
     "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -163,7 +163,7 @@
     "sprite": "boss_thorn", // desenho usado (nome no atlas)
     "hp": 3120, // vida no minuto 0
     "speed": 23.0, // velocidade em pixels por segundo
-    "damage": 22.0, // dano por golpe no minuto 0
+    "damage": 46, // dano por golpe no minuto 0
     "xp": 0, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
     "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -176,7 +176,7 @@
     "sprite": "boss_pharaoh", // desenho usado (nome no atlas)
     "hp": 2860, // vida no minuto 0
     "speed": 20, // velocidade em pixels por segundo
-    "damage": 20, // dano por golpe no minuto 0
+    "damage": 42, // dano por golpe no minuto 0
     "xp": 0, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
     "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -189,7 +189,7 @@
     "sprite": "boss_worm", // desenho usado (nome no atlas)
     "hp": 3250, // vida no minuto 0
     "speed": 26.0, // velocidade em pixels por segundo
-    "damage": 20, // dano por golpe no minuto 0
+    "damage": 42, // dano por golpe no minuto 0
     "xp": 0, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
     "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -202,7 +202,7 @@
     "sprite": "boss_zero", // desenho usado (nome no atlas)
     "hp": 3380, // vida no minuto 0
     "speed": 18.0, // velocidade em pixels por segundo
-    "damage": 22.0, // dano por golpe no minuto 0
+    "damage": 46, // dano por golpe no minuto 0
     "xp": 0, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
     "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss
@@ -215,7 +215,7 @@
     "sprite": "boss_cooler", // desenho usado (nome no atlas)
     "hp": 3770, // vida no minuto 0
     "speed": 20, // velocidade em pixels por segundo
-    "damage": 23.0, // dano por golpe no minuto 0
+    "damage": 48, // dano por golpe no minuto 0
     "xp": 0, // fragmentos que solta
     "radius": 22, // raio do corpo para colisão
     "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie ou boss

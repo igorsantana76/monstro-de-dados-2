@@ -189,3 +189,9 @@ balance checks and starts the automated runs (`--run`).
   frame, so the rules do not know about it and co-op is not affected.
 - Volumes, pitch variation and minimum gaps are in `sounds.json` and `audio.json`, which belong to the person, not to the run.
 - Tunes are streamed (little memory) and sounds load over the first frames after the first touch. Ogg Vorbis: about 5 MB in all.
+
+**42. Five hits at level 1, and the camera further in portrait (2026-12-23).** Both asked for by Igor. A common enemy's hit is 21 or more, so a level 1 monster of
+85 to 100 of life falls to five hits of any single enemy (Nevi, with 120, to six). So that the end of a run did not get four times harder too, the growth per
+minute went from 12% to 6% and the difficulties multiply damage by 1, 1.3 and 1.5; bosses hit as before and storms start about the same.
+Runs won by the autopilot (75 per level): Normal 59% -> 39%, Desafio 36% -> 24%, Hardcore 20% -> 13%, and most of its deaths are now in the first minute.
+`chaseDistanceTall` is the third-person distance in portrait: 165, against 112 in landscape.

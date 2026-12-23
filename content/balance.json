@@ -25,7 +25,7 @@
   "spawnMinDistance": 175, // distância mínima do jogador para um inimigo surgir
   "spawnMaxDistance": 220, // distância máxima do jogador para um inimigo surgir
   "hpPerMinute": 0.24, // vida extra dos inimigos por minuto de partida (0.24 = +24%)
-  "damagePerMinute": 0.12, // dano extra dos inimigos por minuto de partida
+  "damagePerMinute": 0.06, // dano extra dos inimigos por minuto de partida
   "formationHpGrowth": 4, // na Formatação, a vida dos inimigos multiplica por isto a cada minuto
   "formationDamageGrowth": 2, // na Formatação, o dano multiplica por isto a cada minuto
   "eliteFromSeconds": 90, // a partir de quantos segundos surgem elites

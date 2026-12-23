@@ -25,7 +25,8 @@
   "spawnFade": 0.45, // segundos que um inimigo leva para se materializar
   "treeFade": 0.25, // opacidade das paredes altas quando cobrem o monstro
   "shakePower": 2.2, // força do tremor de tela, em pixels virtuais
-  "chaseDistance": 112, // terceira pessoa: distância da câmera até o monstro, em pixels virtuais
+  "chaseDistance": 112, // terceira pessoa: distância da câmera até o monstro com a tela na horizontal, em pixels virtuais
+  "chaseDistanceTall": 165, // terceira pessoa: a mesma distância com a tela na vertical
   "chaseHeight": 17, // terceira pessoa: altura do ponto para onde a câmera olha (maior = monstro mais embaixo na tela)
   "chasePitch": 20, // terceira pessoa: inclinação inicial em graus (0 = rente ao chão, 90 = de cima)
   "chasePitchMin": 6, // terceira pessoa: menor inclinação que o jogador consegue

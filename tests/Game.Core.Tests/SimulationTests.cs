@@ -276,4 +276,26 @@ public class ProgressTests
                 Assert.True(sim.World.Size < 2500, $"{map}/{difficulty}: {sim.World.Size}");
             }
     }
+
+    /// <summary>Asked for by Igor: at level 1, five attacks of one enemy are the end. Nevi, the one with more life, takes one more.</summary>
+    [Fact]
+    public void Five_hits_of_any_enemy_kill_at_level_one()
+    {
+        foreach (EnemyDef enemy in Data.Enemies.Where(e => e.Weight > 0))
+            for (int monster = 0; monster < Data.Monsters.Length; monster++)
+            {
+                using var sim = new Simulation(Data, Data.Monsters[monster], 3);
+                int hits = 0;
+                float wait = Data.Balance.HurtSafetySeconds;
+                while (sim.Player.Hp > 0)
+                {
+                    sim.Player.Hp = Math.Min(sim.MaxHp, sim.Player.Hp + (hits > 0 ? Data.Balance.BaseRegen * wait : 0));
+                    sim.Player.Invulnerable = 0;
+                    DamageSystem.HurtPlayer(sim, enemy.Damage);
+                    hits++;
+                }
+                Assert.InRange(hits, 3, Data.Monsters[monster].MaxHp > 100 ? 6 : 5);
+                if (enemy.Id == "chaser") Assert.True(hits >= 5, $"{Data.Monsters[monster].Id}: {hits}");
+            }
+    }
 }

@@ -22,7 +22,7 @@ public sealed class Audio : IDisposable
     private readonly Dictionary<string, double> _last = [];
     private readonly Queue<string> _toLoad = new();
     private readonly Random _random = new(1);
-    private bool _open;
+    private bool _open, _silent;
     private string _tune = "";
     private float _level;
 
@@ -39,6 +39,7 @@ public sealed class Audio : IDisposable
         // Room for a slow frame: the tunes are fed once per drawn frame.
         Raylib.SetAudioStreamBufferSizeDefault(8192);
         Raylib.InitAudioDevice();
+        if (_silent = !Raylib.IsAudioDeviceReady()) return; // raylib crashes on sounds without a device
         foreach (SoundDef s in content.Sounds) if (!s.IsMusic) _toLoad.Enqueue(s.Id);
     }
 
@@ -61,7 +62,7 @@ public sealed class Audio : IDisposable
     /// <param name="low">Something is open over the run, so the tune steps back.</param>
     public void Update(Content content, string wanted, bool low, float seconds)
     {
-        if (!_open) { _tune = wanted; return; }
+        if (!_open || _silent) { _tune = wanted; return; }
         for (int i = 0; i < LoadsPerFrame && _toLoad.TryDequeue(out string? id); i++)
         {
             var clip = new Clip();
