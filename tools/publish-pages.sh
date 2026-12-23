@@ -10,7 +10,8 @@ site=$(cd "$1" && pwd)
 mode=$2
 app="$repo/src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle"
 parts=(main.js clock.js sound.js net.js relay.js content framework)
-tree=$(git -C "$repo" rev-parse 'HEAD^{tree}')
+# What the build is made of: the documents, tests and tools may change without a new one.
+source=$(git -C "$repo" ls-tree HEAD src assets content global.json Directory.Build.props Directory.Packages.props | sha256sum | cut -c1-16)
 
 fail() { echo "$1" >&2; exit 1; }
 
@@ -55,7 +56,7 @@ publish() {
   grep -q 'name="robots" content="noindex' "$folder/index.html" || fail "the page would be indexed"
   if [ "$branch" = qa ]; then
     # The page as it goes to main, kept inside the build under the name of its source: a release looks for it there.
-    cp "$folder/index.html" "$folder/$build/release-$tree.html"
+    cp "$folder/index.html" "$folder/$build/release-$source.html"
     # Only the page differs between the two addresses: the game reads from it where it is.
     sed -i "s|<body>|<body data-channel=\"qa\" data-version=\"QA $(git -C "$repo" rev-parse --short HEAD)\">|; s|<title>|<title>QA - |" "$folder/index.html"
     grep -q 'data-channel="qa"' "$folder/index.html" || fail "the page would not know it is qa"
@@ -81,7 +82,7 @@ for _ in 1 2 3 4 5; do
   git -C "$site" reset -q --hard FETCH_HEAD
   git -C "$site" clean -qfd
   if [ "$mode" = release ]; then
-    page=$(find "$site" -mindepth 3 -maxdepth 3 -path "$site/qa-*/build-*/release-$tree.html" | head -n 1)
+    page=$(find "$site" -mindepth 3 -maxdepth 3 -path "$site/qa-*/build-*/release-$source.html" | head -n 1)
     [ -n "$page" ] || { echo "qa has no build of this source"; exit 0; }
     release "$page"
   else publish "$mode"; fi

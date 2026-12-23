@@ -35,13 +35,20 @@ Asked for by Igor: nothing goes straight to `main`. Two branches, two addresses 
 - `qa` is published at the qa address on each push. Every change goes here first.
 - `main` is what everybody plays. It changes only after Igor says that qa is ok and can be released.
 
-To put a change in qa: start from the newest `origin/qa`, test, merge into `qa` and push. One thread at a time; a newer push stops the
-run of the one before. Check that the run finished well and that the qa page shows the new commit at its bottom edge, then tell Igor what to try.
+`qa` is a stack (asked for by Igor): any thread adds its work on top of what the others put there, Igor tests the whole, and everything in qa goes to `main` together.
 
-To release, once Igor has approved: `git push origin <approved commit>:main`, where the commit is the one shown on the qa page they tested.
-It must be a fast-forward. The run finds the build of that source in qa and copies the same files to main, without testing or building again.
-Do not push new work to `qa` while Igor is testing. If they approved a commit and `qa` has moved on, release only that commit: qa keeps the last 4 builds.
-If the build is no longer there, the run tests and builds from the start.
+To add a change to qa:
+
+1. Work and test in a branch of your own, started from the newest `origin/qa`.
+2. `git merge --no-ff` it into `qa`, one merge for each request, with a message that says in one line what Igor will see. Run the tests on the result: it holds the others' work too.
+3. Push. If it is refused, someone else pushed first: fetch, merge theirs, test, push again. Never force. A push stops the run of the one before, which is fine: the newer one contains it.
+4. Check that the run finished well and that the qa page shows the commit at its bottom edge, then tell Igor what to try.
+
+What is waiting in qa: `git log --first-parent --oneline origin/main..origin/qa`. To take one request out of the stack: `git revert -m 1 <its merge>` in `qa`; to bring it back later, revert that revert. Never use `[skip ci]` in a commit of qa: a release of it would not run.
+
+To release everything, once Igor has approved: `git push origin <commit shown on the qa page they tested>:main`. It must be a fast-forward. If something was added to qa after
+they tested, that part waits for the next release. The run finds the build of that source in qa and copies the same files to main, without testing or building again;
+qa keeps its last 4 builds, and an older one is tested and built from the start.
 
 To undo a release, `git revert` in `qa`, and release that. Never push `gh-pages` by hand.
 

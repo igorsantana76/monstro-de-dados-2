@@ -426,6 +426,7 @@ of the screen and only offered a level.
 
 **71. A qa address before main (2026-12-23).** Asked for by Igor, so that the page everybody plays never breaks. Replaces "every push to main" of 27: the branch `qa` has its own GitHub Pages address and gets each
 change first; `main` follows only when Igor approves. How to do both is under "Publishing" in `CLAUDE.md`.
-- A release copies the files that were tested in qa instead of building again: `release-<source tree>.html` in each qa build tells which source it came from.
+- qa is a stack: several threads add to it, one merge for each request, and Igor approves the whole at once.
+- A release copies the files that were tested in qa instead of building again: `release-<source>.html` in each qa build tells which source it came from. Only what the build uses counts, so a change to the documents does not ask for a new one.
 - The build does not know where it is. The page tells it (`data-channel`), and shows the commit at the bottom edge of qa only.
 - GitHub Pages is one site, so both addresses share `localStorage`: qa has keys of its own and starts from a copy of the real progress. Changes made in Ajustes are not copied, so qa is tested with the values of the files.
