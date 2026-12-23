@@ -62,7 +62,7 @@ public sealed partial class GameApp
         _stage.Lamp(chest + new Vector3(side * tall * 0.75f, -tall * 0.35f, tall * 0.35f), tall * 1.15f, Auras[_monster], 1.1f);
         _stage.Lamp(chest + new Vector3(-side * tall * 0.7f, tall * 0.5f, -tall * 0.3f), tall * 1.1f, Shade(_theme.StartRays), 1.1f);
         _theme = _theme with { SunAngle = _theme.StartAngle, SunHeight = _theme.StartHeight, AmbientPower = _theme.AmbientPower * 1.2f };
-        _stage.Spot = new Spotlight(new(middle, head + (feet - head) * 0.38f), ShowDepth + tall * 1.2f, g.StartBlur, g.StartDim, g.StartRays, Shade(_theme.StartRays), floor);
+        _stage.Spot = new Spotlight(new(middle, head + (feet - head) * 0.38f), ShowDepth + tall * 1.2f, _quality.Glow != 0 ? g.StartBlur : 0, g.StartDim, g.StartRays, Shade(_theme.StartRays), floor);
     }
 
     private void DrawTitle()

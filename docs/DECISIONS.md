@@ -252,3 +252,10 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - Flat textures painted by the same patterns and ramps; the sheet is doubled with Scale2x. Only the playable monsters and the bosses have more facets, so the triangles stay about the same.
 - Edges are softened (FXAA) in the copy to the screen, which costs no extra pass.
 - Cost per frame with a software renderer, against the look before: 5 to 18% more. The first prototype cost 100% more.
+
+**52. One hero on the first screen (2026-12-23).** Asked for by Igor: the monsters stood about like toys. Now only the one last played is there, close, seen from low, in a fighting stance
+(`stance`, a clip of ModelGen), lit from one side, with a lamp of its own colour on the other. The world behind it is out of focus and darker, with rays of light opening behind the body.
+- `Stage.Spot` says how deep the one in focus stands. The background is smeared at a quarter of the size, weighed by depth so that the body's colours do not leak out, and the last pass puts both together.
+  It costs only on that screen; without glow in the graphics options there is no blur.
+- The name is a shape and not a coloured picture: `tools/SpriteGen/Logo.cs` cuts and bevels letters of our own (`logo.png` holds which way each point leans), and a shader lights it as metal in the
+  colours of the map. It falls into place once and gleams every few seconds. The horns on the M and the loose bits of the 2 are the monster and the data.

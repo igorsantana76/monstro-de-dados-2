@@ -15,7 +15,7 @@ dotnet test tests/Game.Core.Tests                  # unit tests
 dotnet test tests/Game.Screen.Tests                # every screen on 12 window sizes, both ways up; needs a screen (xvfb-run -a on a server)
 dotnet run --project tools/ModelGen                # regenerate 3D models, textures and animations
 dotnet run --project tools/IconGen                 # regenerate the icons, after ModelGen (portraits come from its bodies)
-dotnet run --project tools/SpriteGen               # regenerate the panel sprites
+dotnet run --project tools/SpriteGen               # regenerate the panel sprites and the name of the game
 dotnet run -c Release --project tools/SoundGen     # regenerate sounds and music, 2 minutes; name some to make only those (needs fluidsynth, ffmpeg, musescore-general-soundfont)
 dotnet publish src/Game.Web -c Release             # web build, about a minute
 npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serve it
@@ -55,6 +55,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 - Each map is a world of its own (decision 37): its light, sky and panel colours are in `content/themes.json`, its place in `Landscape.cs`. Keep the scenes light and clear, never dark.
 - Everything to choose has a 24x24 icon in a 16-bit style (`Icons.cs`, decision 40): named by group and content id, such as `power_saw`. Draw it at 24 virtual
   pixels. New content without one shows a question mark, and a test names it.
+- The first screen shows the monster last played, close and in focus, under the name of the game (`StartScreen.cs`): its light, rays and metal are per map in `content/themes.json`, blur and darkness in `graphics.json` (`start*`).
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
 
