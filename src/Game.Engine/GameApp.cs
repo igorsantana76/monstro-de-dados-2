@@ -342,13 +342,9 @@ public sealed partial class GameApp : IDisposable
     public Vector2 HeroBar => _looks[_sim!.Local].BarAt;
     public bool ChaseShown => _stage.Chasing;
     public uint Checksum => _sim?.Checksum() ?? 0;
-<<<<<<< HEAD
     /// <summary>The monster on the first screen, or -1 on any other.</summary>
     public int Star => _star;
-    public bool CardsShown => _scene == Scene.Play && _sim?.Decision is not null;
-=======
     public bool CardsShown => _scene == Scene.Play && _sim?.Decision is { } open && open == _shownDecision && !Revealing;
->>>>>>> origin/main
 
     /// <summary>For automated checks: draws as if the window had this size.</summary>
     public (int Width, int Height)? PretendSize { get; set; }
