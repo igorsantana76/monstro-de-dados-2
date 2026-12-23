@@ -47,8 +47,10 @@ public sealed class Audio : IDisposable
 
     private void Load(string id)
     {
+        Sound sound = Raylib.LoadSound($"assets/audio/{id}.ogg");
+        if (!Raylib.IsSoundValid(sound)) return; // the page puts an empty file where one did not arrive
         var clip = new Clip();
-        clip.Voices[0] = Raylib.LoadSound($"assets/audio/{id}.ogg");
+        clip.Voices[0] = sound;
         for (int v = 1; v < Voices; v++) clip.Voices[v] = Raylib.LoadSoundAlias(clip.Voices[0]);
         _clips[id] = clip;
     }
@@ -86,6 +88,7 @@ public sealed class Audio : IDisposable
         if (_tune != wanted) (_tune, _level) = (wanted, 0);
         if (wanted == "") return;
         if (!_tunes.TryGetValue(wanted, out Music music)) _tunes[wanted] = music = Raylib.LoadMusicStream($"assets/audio/{wanted}.ogg");
+        if (!Raylib.IsMusicValid(music)) return;
         if (!Raylib.IsMusicStreamPlaying(music)) Raylib.PlayMusicStream(music);
         float goal = low ? Math.Clamp(content.Audio.Low, 0, 1) : 1;
         _level = _level < goal ? Math.Min(goal, _level + fade) : Math.Max(goal, _level - fade);
@@ -106,7 +109,7 @@ public sealed class Audio : IDisposable
             for (int v = 1; v < Voices; v++) Raylib.UnloadSoundAlias(clip.Voices[v]);
             Raylib.UnloadSound(clip.Voices[0]);
         }
-        foreach (Music music in _tunes.Values) Raylib.UnloadMusicStream(music);
+        foreach (Music music in _tunes.Values) if (Raylib.IsMusicValid(music)) Raylib.UnloadMusicStream(music);
         Raylib.CloseAudioDevice();
         _open = false;
     }

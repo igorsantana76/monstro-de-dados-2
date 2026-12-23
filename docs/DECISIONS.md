@@ -372,7 +372,11 @@ of the screen and only offered a level.
 - `graphicsReady` in `main.js` tries every half second, says so on the page after one second, and loads the page again after 8 seconds, at most 3 times. After that it keeps trying and shows Chrome's own reason.
 - To see it: in a test browser, make `HTMLCanvasElement.prototype.getContext` and the one of `OffscreenCanvas` return null for a while.
 
-**65. The air never covers who is fighting (2026-12-23).** Asked for by Igor: birds and other scenery in the air were hiding the enemies and the hero.
+**65. The game opens without its sounds (2026-12-23).** On a company's computer (Chrome, Windows) the page stopped at the first sound, "download ... 0_back.ogg failed 0 Failed to fetch", and opened on another machine.
+- Something there refused the file after three tries: a network filter, an extension or an antivirus, not known which. A sound that does not arrive is now an empty file, and `Audio` skips it.
+- `fetchFile` in `main.js` tries every file again after 0.5 and 1.5 s. When one the game cannot do without fails, the page says so in Portuguese above the technical text.
+
+**66. The air never covers who is fighting (2026-12-23).** Asked for by Igor: birds and other scenery in the air were hiding the enemies and the hero.
 - Birds, petals, dust, wind, rain and the small animals are drawn as `Surface.Air`: each keeps its place in the picture but takes the depth of the floor behind it, or of the far sky. So whatever stands
   on the floor is drawn over it, exactly, from both cameras and at no cost per enemy. They have no halo, and what is see-through casts no shadow.
 - There are half as many, at half the opacity, and birds and what the wind carries are 30% smaller: `airAmount`, `airOpacity` and `airSize` in `graphics.json`. Behind the hero, they fade out close to the camera.

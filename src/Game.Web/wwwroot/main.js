@@ -12,7 +12,9 @@ const errorBox = document.getElementById('error');
 function fail(error) {
     loading.hidden = waiting.hidden = true;
     errorBox.hidden = false;
-    errorBox.textContent = `${error?.stack ?? error}\n\n${navigator.userAgent}`;
+    const missing = /^download '|Failed to fetch/.test(error?.message ?? '')
+        ? 'Um arquivo do jogo não chegou. Confira a internet e recarregue. Redes e computadores de empresa podem bloquear alguns arquivos.\n\n' : '';
+    errorBox.textContent = `${missing}${error?.stack ?? error}\n\n${navigator.userAgent}`;
     // A bad value typed in the settings screen must not lock the game.
     const clear = document.createElement('button');
     clear.textContent = 'Apagar meus ajustes e recarregar';
@@ -248,6 +250,20 @@ function reloadForGraphics() {
     return true;
 }
 
+/** Fetches one file of the game, trying again after a failure. Without a sound the game is quiet, so an empty file does; the others it needs. Decision 65. */
+async function fetchFile(url, integrity) {
+    const sound = url.endsWith('.ogg');
+    for (const wait of [500, 1500, 0]) {
+        try {
+            const response = await fetch(url, { integrity, cache: 'no-cache' });
+            if (response.ok || !sound && !wait) return response;
+        } catch (error) { if (!wait && !sound) throw error; }
+        await new Promise(done => setTimeout(done, wait));
+    }
+    console.warn(`${url} did not arrive`);
+    return new Response(new Uint8Array(0));
+}
+
 async function start() {
     const { getAssemblyExports, getConfig, runMain, Module } = await dotnet
         .withModuleConfig({
@@ -255,6 +271,8 @@ async function start() {
                 loading.firstElementChild.style.width = `${Math.floor(done / total * 16) / 16 * 100}%`;
             },
         })
+        // The scripts and the list of files are left to the runtime, which wants an address for them.
+        .withResourceLoader((type, name, url, integrity) => type === 'dotnetjs' || type === 'manifest' ? null : fetchFile(url, integrity))
         .create();
     Module.canvas = canvas; // raylib draws into this element
     await runMain();
