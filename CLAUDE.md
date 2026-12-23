@@ -22,7 +22,7 @@ npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serv
 ```
 
 Screenshot from desktop: `dotnet run --project src/Game.Desktop -- --size 360x800 --frames 120 --screenshot out.png`
-More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run played by the autopilot, 300 s in), `--open Shop` (a menu), `--at Npc` (next to a structure), `--event storm` (an event of the map),
+More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run played by the autopilot, 300 s in), `--open Shop` (a menu), `--at Npc` (next to a structure), `--event storm` (an event of the map), `--bosses 2` (the bosses and 2 minibosses),
 `--show e_tank,boss_zero --action attack --yaw 0.5` (models side by side).
 
 GitHub Pages must always be up to date: each push to main publishes it (`.github/workflows/pages.yml`). Check that the run finished well.
@@ -40,7 +40,7 @@ The site is `index.html`, `main.js`, `net.js`, `relay.js`, `content/` and `frame
 
 ## Visual rules
 
-Cel shading (decision 50): low-poly 3D bodies in flat colours, one lit tone and one shaded tone with a hard edge, and ink around them.
+Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and one shaded tone with a hard edge, and ink around them.
 
 - 1 world unit = 1 virtual pixel. The simulation is flat: its (x, y) is the world's (x, z), and y points up.
 - The scene is drawn at a low resolution (`content/quality.json`, `SceneScale`) of the window, upscaled with filtering and its edges softened on the way to the screen (`smooth`).

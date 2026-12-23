@@ -29,6 +29,7 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
         app.FastForward(float.Parse(Option("--ahead", "0"), CultureInfo.InvariantCulture));
         // --at Npc stands next to the first one; --event stars begins that event.
         if (Option("--at", "") is { Length: > 0 } kind) app.Visit(kind);
+        if (Option("--bosses", "") is { Length: > 0 } more) app.CallBosses(int.Parse(more, CultureInfo.InvariantCulture));
         if (Option("--place", "") is { Length: > 0 } place) app.PutHero(place);
         if (Option("--event", "") is { Length: > 0 } id) app.StartEvent(id);
     }

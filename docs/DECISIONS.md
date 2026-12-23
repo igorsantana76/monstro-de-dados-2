@@ -236,7 +236,16 @@ sees that far; the floor still ends in the fog, and the sky shader paints the re
 - With the numbers of the plan the autopilot won 87, 57 and 60%. He was weakened (reach 46 -> 42, damage 16 -> 10 and 4 -> 3 per level, 1.5 -> 1.7 s, special 200 -> 150, pose 15 -> 20 s
   and stun 1.5 -> 1 s, human side 2 -> 1 of life and 0.25 -> 0.15 of armour) to 52, 35 and 19% (75 runs per level, all maps); Nevi, the strongest until then, has 49, 16 and 9%.
 
-**50. Cel shading (2026-12-23).** Asked for by Igor from a plan with previews; it replaces the pixel-art look of the 3D scene. The panel and the icons stay in pixel art.
+**50. Bars that stand still, and towers that take their time (2026-12-23).** All asked for by Igor.
+- The life of the bosses, and now of minibosses and guardians too, is at the top of the screen under the clock (`DrawBosses`): bosses first, up to four, two side by side on
+  a wide window. Nothing floats over their heads any more.
+- The bar under the hero no longer trembles. Whole panel pixels made it jump back and forth on rounding alone, and it shook with the camera. It now takes the shake out,
+  ignores moves of less than a pixel, and lies on the screen's own pixels.
+- Every tower charges in 5 to 10 seconds, more the fewer there are on a map: upload 5, mining 6, sync 7, download 8, quarantine 9, pirate 10 (`world.json`). Towers had no
+  rarity of their own, so how many there are is taken as it. All of them now show the area of the upload tower, because nobody can stand still for that long beside one.
+  Runs won by the autopilot (75 per level): 56%, 24% and 20%, against 45%, 20% and 17%.
+
+**51. Cel shading (2026-12-23).** Asked for by Igor from a plan with previews; it replaces the pixel-art look of the 3D scene. The panel and the icons stay in pixel art.
 - One lit tone and one shaded tone with a hard edge; the shade leans to a colour of each map. Shadows of the map are blended from four texels and cut again.
 - Ink comes from the depth: thick where a body ends, thin where it folds. Plants are inked in their own green and see-through things not at all, told apart by the alpha
   of the scene. Baixa and Média look for lines in two directions (`outline` 1), the others in four (2).

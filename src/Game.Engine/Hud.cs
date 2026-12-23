@@ -15,10 +15,59 @@ public sealed partial class GameApp
     private static void Pixel(Vector2 at, Color color, int size = 1) =>
         Raylib.DrawRectangle((int)at.X - size / 2, (int)at.Y - size / 2, size, size, color);
 
-    private static void Bar(int x, int y, int width, float fill, Color color)
+    /// <summary>A small bar over the world. It lies on the pixels of the screen and not on the larger ones of the panel, so it glides.</summary>
+    private void Bar(float x, float y, int width, float fill, Color color)
     {
-        Raylib.DrawRectangle(x - 1, y - 1, width + 2, 3, Color.Black);
-        Raylib.DrawRectangle(x, y, (int)(width * Math.Clamp(fill, 0, 1)), 1, color);
+        (x, y) = (MathF.Round(x * _view.Scale) / _view.Scale, MathF.Round(y * _view.Scale) / _view.Scale);
+        Raylib.DrawRectangleRec(new Rectangle(x - 1, y - 1, width + 2, 3), Color.Black);
+        Raylib.DrawRectangleRec(new Rectangle(x, y, width * Math.Clamp(fill, 0, 1), 1), color);
+    }
+
+    private readonly List<(int Id, Enemy Body)> _bigOnes = [];
+
+    /// <summary>
+    /// The life of the bosses and minibosses, always at the top: the bosses first, then the others in the order they came.
+    /// Two side by side on a wide window. Returns where the next thing may be drawn.
+    /// </summary>
+    private int DrawBosses(Simulation sim, int y)
+    {
+        _bigOnes.Clear();
+        foreach (Entity entity in sim.Bosses)
+            if (sim.World.IsAlive(entity)) _bigOnes.Add((int.MinValue + _bigOnes.Count, sim.World.Get<Enemy>(entity)));
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+        {
+            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
+            for (int i = 0; i < chunk.Count; i++) if (enemies[i].Miniboss) _bigOnes.Add((chunk.Entity(i).Id, enemies[i]));
+        }
+        _bigOnes.Sort(static (a, b) => a.Id.CompareTo(b.Id));
+        // Below the level and the bits, and below the frame rate where it is at the top.
+        if (_bigOnes.Count > 0) y = Math.Max(y, _profile.FpsCorner switch { 1 => 37, 2 => 62, _ => 33 });
+        const int row = 30, gap = 8;
+        // The cards need the room below.
+        int columns = _view.Wide ? 2 : 1, count = Math.Min(_bigOnes.Count, sim.AnyDecision ? 2 : 4);
+        int width = _view.Wide ? Math.Min(150, (_view.Width - 62 - gap) / 2) : _view.Width - 54;
+        int bottom = y;
+        for (int i = 0; i < count; i++)
+        {
+            Enemy body = _bigOnes[i].Body;
+            int inRow = Math.Min(columns, count - i / columns * columns);
+            int x = (_view.Width - inRow * width - (inRow - 1) * gap) / 2 + i % columns * (width + gap), top = y + i / columns * row;
+            // On a wide window the hero stands in the middle, right below the first two: the others go to the sides, below the buttons.
+            if (columns == 2 && i >= 2)
+            {
+                x = i == 2 ? 4 : _view.Width - 4 - width;
+                top = Math.Max(top, 73);
+            }
+            bottom = top + row;
+            string name = _content.Enemies[body.Type].Name;
+            int from = x + SlotSize + 2, length = width - SlotSize - 3;
+            IconSlot("body_" + _content.Enemies[body.Type].Sprite, x, top, Danger);
+            Heading(name, from + length / 2, top + 4, Danger);
+            Raylib.DrawRectangle(from - 1, top + 18, length + 2, 7, Color.Black);
+            Raylib.DrawRectangle(from, top + 19, length, 5, Ui.Panel);
+            Raylib.DrawRectangleRec(new Rectangle(from, top + 19, length * Math.Clamp(body.Hp / body.MaxHp, 0, 1), 5), Danger);
+        }
+        return bottom;
     }
 
     private GamepadLayout Layout()
@@ -87,23 +136,14 @@ public sealed partial class GameApp
         if (!sim.AnyDecision) ViewButton(w - 4, 53); // the cards need the room
         if (_debug && !InCoop && _ui.Button(4, 33, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
 
-        int y = 54;
+        // Right under the clock, where nothing else has the place.
+        int y = _debug ? 54 : sim.ObjectiveRequired ? 51 : 25;
         if (sim.Coop) y = Math.Max(y, DrawGroup(sim) + 2);
-        foreach (Entity entity in sim.Bosses)
-        {
-            if (!sim.World.IsAlive(entity)) continue;
-            ref Enemy boss = ref sim.World.Get<Enemy>(entity);
-            // The face on the left, the name and the life beside it.
-            int length = Math.Min(w - 64, 220), from = (w - length) / 2;
-            Heading(_content.Enemies[boss.Type].Name, w / 2, y + 3, Danger);
-            Bar(from, y + 18, length, boss.Hp / boss.MaxHp, Danger);
-            IconSlot("body_" + _content.Enemies[boss.Type].Sprite, from - SlotSize - 2, y - 3, Danger);
-            y += 30;
-        }
+        y = DrawBosses(sim, y);
         // A message waits until the cards are gone: they need the room.
         if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
         else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
-        if (!_moved && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
+        if (!_moved && _bigOnes.Count == 0 && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
         {
             // Seen from behind on a wide window, the hero stands where the words would be.
             int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;

@@ -130,6 +130,15 @@ public sealed partial class GameApp : IDisposable
             sim.Player.Position = sim.Player.Previous = there.Position + new System.Numerics.Vector2(4, 30);
     }
 
+    /// <summary>For automated checks: the bosses of the map, and some minibosses.</summary>
+    public void CallBosses(int minibosses)
+    {
+        if (_sim is not { } sim) return;
+        sim.CheatBoss();
+        for (int i = 0; i < minibosses; i++) Game.Core.Systems.SpawnSystem.SpawnNear(sim, _content.EnemyIndex(sim.Area.Miniboss), miniboss: true);
+        sim.Commands.Playback(sim.World);
+    }
+
     /// <summary>For automated checks: puts the hero at "x,y".</summary>
     public void PutHero(string place)
     {
@@ -303,6 +312,10 @@ public sealed partial class GameApp : IDisposable
 
     /// <summary>For automated checks: where the hero is in the run on the screen, and whether cards wait for an answer.</summary>
     public Vector2? Hero => _sim?.Player.Position;
+    /// <summary>For automated checks: as after a hit.</summary>
+    public void Shake() => _shake = 0.9f;
+    /// <summary>Where the bar under the hero is, in virtual pixels.</summary>
+    public Vector2 HeroBar => _looks[_sim!.Local].BarAt;
     public bool ChaseShown => _stage.Chasing;
     public uint Checksum => _sim?.Checksum() ?? 0;
     public bool CardsShown => _scene == Scene.Play && _sim?.Decision is not null;
