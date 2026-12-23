@@ -58,7 +58,7 @@ public sealed partial class GameApp
             if (_saveNote != "") Lines(_saveNote, Ui.Gold);
             if (_platform.HasFiles)
             {
-                if (Choice(_content.Text("saveFile"))) _platform.SaveFile("monstro-de-dados-2.json", Everything());
+                if (Choice(_content.Text("saveFile"))) _platform.SaveFile("data-leak.json", Everything());
                 if (Choice(_content.Text("saveOpen"))) _platform.OpenFile(Examine);
             }
             if (Choice(_content.Text("saveCopy")))

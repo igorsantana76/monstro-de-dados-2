@@ -39,6 +39,12 @@ internal static class Clips
         ["win"] = new Clip(0.8f, true).Move("root", (0, 0, 0, 0), (0.25f, 0, 6, 0), (0.5f, 0, 0, 0), (0.75f, 0, 6, 0), (1, 0, 0, 0))
             .Swing("armL", 'z', 20, 0, -130).Swing("armR", 'z', 20, 0.5f, 130).Swing("head", 'z', 8).Swing("tail", 'y', 30)
             .Swing("wingL", 'y', 20, 0, -14).Swing("wingR", 'y', 20, 0.5f, 14).Breathe("body", 0.08f, 2),
+        // Ready for the fight, on the first screen: feet apart, chest forward, fists low and the head down.
+        ["stance"] = new Clip(2.4f, true).Breathe("body", 0.045f).Swing("body", 'x', 1.5f, 0, 9).Swing("body", 'y', 2, 0.2f, -14).Swing("head", 'x', 2, 0.15f, 5).Swing("head", 'y', 3, 0.3f, 16)
+            .Swing("armL", 'z', 4, 0, -34).Swing("armL", 'x', 3, 0.1f, -26).Swing("armR", 'z', 4, 0.5f, 40).Swing("armR", 'x', 3, 0.6f, 24)
+            .Swing("legL", 'z', 0, 0, -13).Swing("legL", 'x', 0, 0, -16).Swing("legR", 'z', 0, 0, 13).Swing("legR", 'x', 0, 0, 12)
+            .Swing("wingL", 'y', 7, 0, 16).Swing("wingR", 'y', 7, 0.5f, -16).Swing("tail", 'y', 16).Swing("tail2", 'y', 20, 0.2f)
+            .Swing("earL", 'z', 4, 0.1f).Swing("earR", 'z', 4, 0.6f).Bob("orbL", 1.1f).Bob("orbR", 1.1f, 1, 0.5f).Swing("crest", 'x', 5),
         ["lose"] = new Clip(2.4f, true).Swing("body", 'x', 2, 0, 24).Swing("head", 'x', 3, 0.2f, 26).Swing("armL", 'x', 3, 0, -30)
             .Swing("armR", 'x', 3, 0, -30).Swing("tail", 'x', 3, 0, 24).Swing("earL", 'x', 3, 0, 30).Swing("earR", 'x', 3, 0, 30),
         // Glub hops instead of walking.

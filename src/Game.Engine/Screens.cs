@@ -82,44 +82,6 @@ public sealed partial class GameApp
             }
     }
 
-    private void DrawTitle()
-    {
-        Backdrop(0);
-        FullscreenButton(_view.Width - 10, 5, 20, true);
-        // Wide: the monsters on the left and the buttons in a column on the right.
-        bool wide = _view.Wide;
-        int h = _view.Height, side = wide ? Math.Clamp(_view.Width * 2 / 5, 136, 170) : 0, left = _view.Width - side, mid = left / 2;
-        int head = wide ? 8 : 30, sign = Math.Min(left - 20, 240);
-        Ui.Box(mid - sign / 2, head, sign, 40, Ui.Panel, Ui.Border);
-        _font.Center(_content.Text("title"), mid, head + 8, Ui.Gold);
-        _font.Center(_content.Text("subtitle"), mid, head + 22, Ui.Soft);
-        int shown = _monsters.Length;
-        for (int i = 0; i < shown; i++)
-        {
-            float turnOut = i - (shown - 1) / 2f;
-            Model3D body = _monsters[i][0];
-            // Each one takes a turn at jumping for joy.
-            bool turn = (int)(Held / 1.6f) % shown == i;
-            float away = MathF.Abs(turnOut), front = wide ? h - 34 : Math.Max(122, h - 188) - 7, apart = MathF.Min(wide ? 42 : 31, (left - 20f) / shown);
-            var spot = new Vector2(mid + turnOut * apart, front - 3 * away);
-            Vector3 place = _stage.OnFloor(spot);
-            // In a low window they would stand far away, behind the trees: they come forward, on the same place of the screen.
-            if (_stage.Depth(place) > ShowDepth) place = _stage.OnScreen(spot, _stage.FocusDepth - ShowDepth);
-            float size = 1.8f * _stage.UnitsPerPixel(_stage.Depth(place));
-            _stage.Add(body, Matrix4x4.CreateScale(size) * Matrix4x4.CreateRotationY(-turnOut * 0.15f) * Matrix4x4.CreateTranslation(place),
-                [new Play(body.Clip(turn ? "win" : "idle"), Held % 1.6f + (turn ? 0 : i * 0.4f), 1), new Play(body.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
-            _stage.Lamp(place + new Vector3(0, 16, 12) * size, 34 * size, Auras[i], 0.35f);
-        }
-        int y = wide ? Math.Max(30, (h - 140) / 2 + 12) : Math.Max(122, h - 188), x = wide ? left : 30, w = wide ? side - 10 : _view.Width - 60, half = (w - 4) / 2;
-        if (_ui.Button(x, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
-        if (_ui.Button(x, y + 32, w, 24, _content.Text("online"), Ui.Bright)) { Play("tap"); _scene = Scene.Online; }
-        y += 28;
-        if (_ui.Button(x, y + 32, half, 24, _content.Text("shop"))) { Play("tap"); _scene = Scene.Shop; }
-        if (_ui.Button(x + 4 + half, y + 32, half, 24, _content.Text("missions"))) { Play("tap"); _page = 0; _scene = Scene.Missions; }
-        if (_ui.Button(x, y + 60, w, 24, _content.Text("options"))) { Play("tap"); _scene = Scene.Options; }
-        Heading($"{_content.Text("chips")} {_profile.Chips}", x + w / 2, y + 94, Ui.Soft);
-    }
-
     private void DrawSelect()
     {
         Backdrop(0);
@@ -147,9 +109,9 @@ public sealed partial class GameApp
             [new Play(star.Clip("idle"), Held, 1), new Play(star.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
         pedestal.Y = 0.6f;
         unit *= 1.2f;
-        _stage.Disc(pedestal, 30 * unit, Auras[_monster], 0.5f);
-        _stage.Ring(pedestal, 33 * unit, Auras[_monster], 1.6f * unit, (float)_now * 0.6f);
-        _stage.Lamp(pedestal + new Vector3(-24, 40, 40) * unit, 130 * unit, Auras[_monster], 0.5f);
+        _stage.Disc(pedestal, 30 * unit, Auras[_monster % Auras.Length], 0.5f);
+        _stage.Ring(pedestal, 33 * unit, Auras[_monster % Auras.Length], 1.6f * unit, (float)_now * 0.6f);
+        _stage.Lamp(pedestal + new Vector3(-24, 40, 40) * unit, 130 * unit, Auras[_monster % Auras.Length], 0.5f);
 
         MonsterDef chosen = _content.Monsters[_monster];
         bool available = _profile.MonsterOpen(_content, chosen);

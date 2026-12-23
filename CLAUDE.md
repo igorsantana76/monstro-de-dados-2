@@ -1,4 +1,6 @@
-# Monstro de Dados 2
+# Project Survivor: Data Leak
+
+The name players see since 2026-12-23. The repository, the address, the save keys and other internal ids keep the old one, `monstro-de-dados-2`: changing them would lose saves and break links.
 
 The 3D version of the digital-monster survivors game: same rules and content as the first game, which lives in its own
 repository and must never be changed from here.
@@ -15,7 +17,7 @@ dotnet test tests/Game.Core.Tests                  # unit tests
 dotnet test tests/Game.Screen.Tests                # every screen on 12 window sizes, both ways up; needs a screen (xvfb-run -a on a server)
 dotnet run --project tools/ModelGen                # regenerate 3D models, textures and animations
 dotnet run --project tools/IconGen                 # regenerate the icons, after ModelGen (portraits come from its bodies)
-dotnet run --project tools/SpriteGen               # regenerate the panel sprites
+dotnet run --project tools/SpriteGen               # regenerate the panel sprites and the name of the game
 dotnet run -c Release --project tools/SoundGen     # regenerate sounds and music, 2 minutes; name some to make only those (needs fluidsynth, ffmpeg, musescore-general-soundfont)
 dotnet publish src/Game.Web -c Release             # web build, about a minute
 npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serve it
@@ -55,6 +57,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 - Each map is a world of its own (decision 37): its light, sky and panel colours are in `content/themes.json`, its place in `Landscape.cs`. Keep the scenes light and clear, never dark.
 - Everything to choose has a 24x24 icon in a 16-bit style (`Icons.cs`, decision 40): named by group and content id, such as `power_saw`. Draw it at 24 virtual
   pixels. New content without one shows a question mark, and a test names it.
+- The first screen shows the monster last played, close and in focus, under the name of the game (`StartScreen.cs`). Each monster has its power, light and metal in `content/starts.json`; blur and darkness are in `graphics.json` (`start*`).
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
 
@@ -94,6 +97,7 @@ Rules:
 - Use a uniform spatial grid for collision and target search. No all-pairs loops.
 - Avoid allocations in the per-frame path. Pool projectiles, particles and damage numbers.
 - The floor is a chunked tile array, not entities.
+- Adding, changing or removing a **monster or a map** also changes the first screen: follow `docs/START_SCREEN.md` in the same commit (asked for by Igor).
 - Adding an enemy, weapon or upgrade that reuses existing behaviors must require only JSON, a model in `tools/ModelGen` and an icon in `tools/IconGen`.
 
 Co-op (up to 4 players, decisions 24-26):

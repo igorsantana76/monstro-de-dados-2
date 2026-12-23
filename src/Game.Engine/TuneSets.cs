@@ -134,7 +134,7 @@ public sealed partial class GameApp
             if (_platform.HasText) _platform.Ask(_content.Text("setName"), name, Keep);
             else Keep(name);
         }
-        if (_platform.HasFiles && Choice("jsonFile")) _platform.SaveFile("monstro-de-dados-2-ajustes.json", _files.ExportJson(everything: true));
+        if (_platform.HasFiles && Choice("jsonFile")) _platform.SaveFile("data-leak-ajustes.json", _files.ExportJson(everything: true));
         if (Choice("jsonCopy")) Copy("jsonHint", true);
         if (Choice("jsonChanges")) Copy("jsonChangesHint", false);
         if (Choice("jsonPaste"))
