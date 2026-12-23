@@ -7,7 +7,8 @@ internal static partial class Models
     /// <summary>A shirtless brute, half man (left of the picture) and half machine (right), with a huge axe.</summary>
     private static Rig Marombyte(Sheet s, int form)
     {
-        var rig = new Rig(s, form == 0 ? 1.08f : form < 3 ? 1.18f : 1.3f, fine: true);
+        // From the floor to the top of the head: 5% above the average of the other monsters in the same form.
+        var rig = new Rig(s, form switch { 0 => 0.805f, 1 or 2 => 0.945f, 3 => 1.108f, _ => 1.145f }, fine: true);
         bool big = form == 1, lean = form == 2, hood = form == 3, titan = form == 4;
         const string skin = "skin:peach", steel = "plate:steel", dark = "plate:carbon", pants = "cloth:night", red = "cloth:blood", leather = "skin:bark", hair = "fur:night", hot = "glow:ember";
         rig.Bone("root", null, 0, 0, 0);
