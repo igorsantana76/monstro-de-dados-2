@@ -1,0 +1,30 @@
+// ESQUELETOS ANDARILHOS: o que falta no corpo, a armadura e o tamanho de cada um.
+// Vale para todo inimigo com "behavior": "skeleton" em enemies.json; a vida, o dano e a velocidade base estão lá.
+// "Peso" é a frequência em relação aos outros pesos do mesmo grupo (0 = nunca).
+{
+  "twoLegsWeight": 80, // peso do esqueleto com duas pernas (velocidade base)
+  "oneLegWeight": 12, // peso do esqueleto com uma perna só, que anda pulando (mais raro)
+  "crawlerWeight": 8, // peso do esqueleto sem pernas, que se arrasta (mais raro)
+  "oneLegSpeed": 0.6, // velocidade com uma perna (1 = igual à de duas pernas)
+  "crawlerSpeed": 0.35, // velocidade de quem se arrasta (1 = igual à de duas pernas)
+  "twoArmsWeight": 50, // peso do esqueleto com os dois braços
+  "oneArmWeight": 30, // peso do esqueleto com um braço só
+  "noArmsWeight": 20, // peso do esqueleto sem braços (quem se arrasta fica com um, para se puxar)
+  "headlessChance": 0.18, // chance de não ter cabeça (0.18 = 18%)
+  "armorFrom": 45, // segundo da partida em que começam a surgir esqueletos com armadura
+  "armorChance": 0.35, // chance de um esqueleto ter armadura (0.35 = 35%)
+  "helmetChance": 0.5, // em quem tem armadura: chance de ter o capacete (só com cabeça)
+  "vestChance": 0.5, // em quem tem armadura: chance de ter o colete
+  "pantsChance": 0.4, // em quem tem armadura: chance de ter a calça (só com pernas)
+  "bootsChance": 0.4, // em quem tem armadura: chance de ter a bota (só com pernas)
+  "helmetHp": 0.5, // vida extra do capacete no nível 1 (0.5 = +50%); as peças somam
+  "vestHp": 0.8, // vida extra do colete no nível 1
+  "pantsHp": 0.5, // vida extra da calça no nível 1
+  "bootsHp": 0.3, // vida extra da bota no nível 1
+  "levelFrom": [0, 150, 330], // segundo em que surge cada nível de armadura: 1 bronze, 2 ferro, 3 ouro
+  "levelWeights": [60, 30, 15], // peso de cada nível de armadura, entre os que já surgem
+  "levelHp": [1, 1.75, 2.75], // multiplicador da vida extra das peças em cada nível
+  "sizeWeights": [25, 55, 20], // peso de cada tamanho: pequeno, médio e grande
+  "sizeScale": [0.8, 1, 1.3], // tamanho do corpo e do alcance: pequeno, médio e grande
+  "sizeHp": [0.8, 1, 1.4] // multiplicador de vida de cada tamanho: pequeno, médio e grande
+}
