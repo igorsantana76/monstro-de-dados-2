@@ -1,0 +1,8 @@
+// VOLUMES GERAIS. O volume de cada som fica em sounds.json.
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "music": 0.7, // volume de todas as músicas (0 = mudo, 1 = máximo)
+  "sounds": 0.8, // volume de todos os efeitos (0 = mudo, 1 = máximo)
+  "low": 0.5, // quanto da música sobra com cartas ou pausa abertas (1 = não abaixa)
+  "fade": 1.2 // segundos para uma música aparecer; some na metade desse tempo
+}
