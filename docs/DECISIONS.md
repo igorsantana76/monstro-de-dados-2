@@ -438,3 +438,10 @@ change first; `main` follows only when Igor approves. How to do both is under "P
 - Upright: one hand, or the stick, fixed or invisible (it appears where the thumb lands).
 - One hand is seen from above only, so neither the setup nor the options offer a camera with it, and the third person with one thumb is gone.
 - With one hand no button is on the glass: only the roll and the special, small and faint, in the corner (`oneHandOpacity`). A touch on the clock pauses; the full screen is in the pause.
+
+**Weight in the turns (2026-12-24).** Asked for by Igor: a small but noticeable delay, as in Dota, when the hero turns or changes direction.
+- The body turns at `playerTurnSpeed` (half a turn in 0.24 s) and holds the walk back until it comes round: full speed up to `turnFreeAngle` off, `turnPace` of it from `turnStopAngle` on.
+  A sharp turn costs about 0.16 s of walking and a gentle curve nothing. It is the same in every way of controlling and in both cameras. `turnPace` 1 takes it away.
+- A roll never waits: it leaves at once to where the thumb points. Powers aim as before.
+- It is part of the run, not of the drawing (`PlayerSystem.Walk`), so it is in the checksum and co-op guests foresee it.
+- In the same request every hero walks 10% slower (`playerSpeed` 55.8 -> 50.2). The marked blows of the bosses warn 0.3 s longer (`boss*Warning`), so that each can still be walked out of, turn included, without a roll.
