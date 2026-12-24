@@ -81,7 +81,7 @@ public sealed class ChestTests
             Assert.Equal(bits + Data.Drops.BossChestBits, sim.Player.Bits);
             Assert.Equal(cards.Length - 1, sim.Player.Modules.Count);
             Step(sim);
-            Assert.Contains(sim.Decision!.Cards, c => c.Kind == CardKind.LeaveWin);
+            Assert.True(sim.Surviving);
         }
     }
 
@@ -93,8 +93,8 @@ public sealed class ChestTests
         Kill(sim, IsBoss);
         Step(sim);
         sim.Player.Position = sim.Player.Previous = Chests(sim)[0].At + new Vector2(0, 300);
-        for (int i = 0; i < Data.Drops.BossChestWait * 60 + 5 && sim.Decision is null; i++) Step(sim);
-        Assert.Contains(sim.Decision!.Cards, c => c.Kind == CardKind.LeaveWin);
+        for (int i = 0; i < Data.Drops.BossChestWait * 60 + 5 && !sim.Surviving; i++) Step(sim);
+        Assert.True(sim.Surviving);
     }
 
     [Fact]

@@ -49,6 +49,8 @@
   "startDim": 0.3, // tela inicial: quanto o cenário escurece para o personagem saltar (0 = nada, 1 = preto)
   "startRays": 0.34, // tela inicial: força dos raios de luz atrás do personagem (0 = sem raios)
   "startSize": 1, // tela inicial: tamanho do personagem (1 = da base do nome até a borda de baixo)
+  "nightSeconds": 14, // sobrevivência: segundos para o dia virar noite
+  "nightTension": 0.5, // sobrevivência: quanto a luz avermelha com o passar dos minutos (0 = nada, 1 = muito)
   "fallSeconds": 5, // cena da morte: duração em segundos (0 = sem cena, vai direto ao resultado)
   "fallGray": 2, // cena da morte: segundos até tudo ficar em preto e branco, menos o personagem
   "fallZoom": 0.36, // cena da morte: distância final da câmera, em partes da distância da terceira pessoa (menor = mais perto)

@@ -11,6 +11,7 @@ public static class SpawnSystem
         Balance balance = sim.Balance;
         // Nobody new appears while a boss is on its way, and nothing of the timeline is lost.
         if (EntranceSystem.Waiting(sim)) return;
+        if (sim.Victorious) return; // what follows is up to SurvivalSystem
         float time = sim.Time - sim.WaitedForBoss, dt = Simulation.StepSeconds;
         float progress = MathF.Min(1, time / sim.RunLength);
 

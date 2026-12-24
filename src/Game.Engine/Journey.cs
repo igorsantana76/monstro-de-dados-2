@@ -1,0 +1,159 @@
+using System.Numerics;
+using Game.Core;
+using Game.Core.Systems;
+using Raylib_cs;
+
+namespace Game.Engine;
+
+// After the boss: night falls (or it begins to thunder where it was night already) over the survival, or the heroes leave for the next map.
+// The rules are in Game.Core/Journey.cs and SurvivalSystem; here it is only drawn and heard.
+public sealed partial class GameApp
+{
+    private const float FadeOut = 0.5f, FadeIn = 0.8f, TitleSeconds = 2.6f;
+    private const int NightSteps = 60;
+    private int _mapShown, _secured, _securedChips, _lastBeat;
+    private double _arrivedAt = -9;
+    private float _thunderAt, _boltAge = 9;
+    private Vector2 _boltAt;
+    private (ThemeDef? Day, int Step, ThemeDef? Shown) _night;
+
+    private void ResetJourney(Simulation sim)
+    {
+        (_mapShown, _secured, _securedChips, _lastBeat) = (sim.MapIndex, 0, 0, -1);
+        (_arrivedAt, _thunderAt, _boltAge) = (-9, 0, 9);
+    }
+
+    /// <summary>Call after the steps of a frame: what a beaten map and a new one change outside the run.</summary>
+    private void WatchJourney(Simulation sim)
+    {
+        if (sim.Beaten.Count > _secured)
+        {
+            _secured = sim.Beaten.Count;
+            _securedChips += _profile.Secure(sim, _content);
+            Persist();
+        }
+        if (_mapShown != sim.MapIndex)
+        {
+            (_mapShown, _arrivedAt) = (sim.MapIndex, _now);
+            _particles.Clear();
+            Array.Clear(_animals);
+            foreach (HeroLook look in _looks) (look.Placed, look.Drift) = (false, Vector2.Zero);
+            ResetChase();
+        }
+        if (!sim.Surviving || sim.AnyDecision || _stepTime <= 0) return;
+
+        // The last seconds of each minute beat like a heart.
+        float left = 60 - sim.Time % 60;
+        int beat = left <= 5 ? (int)sim.Time : -1;
+        if (beat != _lastBeat && beat >= 0) Play("heart", 0, 1 - left * 0.1f);
+        _lastBeat = beat;
+
+        _boltAge += _stepTime;
+        float every = _theme.ThunderEvery;
+        if (every <= 0) return;
+        if (_thunderAt <= 0) _thunderAt = 1.5f;
+        if (sim.Time < _thunderAt) return;
+        // More and more often, but never so often that the flashes tire.
+        _thunderAt = sim.Time + MathF.Max(3, every * MathF.Pow(0.85f, SurvivalSystem.Minutes(sim))) * _particles.Random(0.7f, 1.3f);
+        float turn = _particles.Random(-0.7f, 0.7f);
+        // Far away, ahead of the camera: near the hero it would look like an attack.
+        Vector2 ahead = _stage.Chasing ? -ChaseBack : -Vector2.UnitY, side = new(-ahead.Y, ahead.X);
+        _boltAt = sim.Player.Position + (ahead * MathF.Cos(turn) + side * MathF.Sin(turn)) * 185;
+        _boltAge = 0;
+        Play("thunder", 0, _particles.Random(0.6f, 1));
+    }
+
+    private float NightOf(Simulation sim) => Ease(Math.Clamp(sim.Time / MathF.Max(0.1f, _content.Graphics.NightSeconds), 0, 1));
+
+    /// <summary>The colours of the map at this moment: its own, or on the way to those of the night.</summary>
+    private ThemeDef Dusk(ThemeDef day, Simulation sim)
+    {
+        if (!sim.Surviving) return day;
+        int step = (int)(NightOf(sim) * NightSteps);
+        if (_night.Day == day && _night.Step == step) return _night.Shown!;
+        float t = step / (float)NightSteps;
+        ThemeDef shown = day with
+        {
+            Sun = Blend(day.Sun, day.NightSun), SunPower = Between(day.SunPower, day.NightSunPower), Sky = Blend(day.Sky, day.NightSky), Ground = Blend(day.Ground, day.NightGround),
+            AmbientPower = Between(day.AmbientPower, day.NightAmbientPower), Shade = Blend(day.Shade, day.NightShade), Fog = Blend(day.Fog, day.NightFog),
+            SkyTop = Blend(day.SkyTop, day.NightSkyTop), Lamps = Between(day.Lamps, day.NightLamps), Clouds = day.Clouds * (1 - t),
+        };
+        _night = (day, step, shown);
+        return shown;
+
+        float Between(float a, float b) => a + (b - a) * t;
+        string Blend(string a, string b)
+        {
+            Color c = Mix(Shade(a), Shade(b), t);
+            return $"#{c.R:x2}{c.G:x2}{c.B:x2}";
+        }
+    }
+
+    /// <summary>The light of the survival: redder with the minutes, and lightning far away. Marks on the ground are never covered.</summary>
+    private void SurvivalMood(Simulation sim, float ahead)
+    {
+        if (!sim.Surviving) return;
+        _stage.Night = NightOf(sim);
+        if (_falling) return;
+        float time = sim.Time + ahead, tense = _content.Graphics.NightTension * MathF.Min(1, time / 360), left = 60 - time % 60;
+        if (left < 5 && !_profile.SoftEntrance) tense += 0.35f * MathF.Exp(-4 * (1 - left % 1));
+        _stage.Mood *= Vector3.Lerp(Vector3.One, new Vector3(1.12f, 0.74f, 0.76f), Math.Clamp(tense, 0, 1));
+        if (_boltAge > 0.4f || _theme.ThunderEvery <= 0) return;
+        float shine = 1 - _boltAge / 0.4f;
+        if (!_profile.SoftEntrance && !_profile.NoShake) _stage.Flash = MathF.Max(_stage.Flash, 0.13f * shine);
+        _stage.InAir = true;
+        Vector3 last = At(_boltAt, 4);
+        for (int i = 1; i <= 9; i++)
+        {
+            Vector3 next = At(_boltAt, 4 + i * 20) + new Vector3(MathF.Sin(i * 2.7f + _boltAt.X) * 11, 0, MathF.Cos(i * 1.9f + _boltAt.Y) * 7);
+            _stage.Rod(last, next, 3, Cold, shine);
+            if (i % 3 == 0) _stage.Rod(next, next + new Vector3(MathF.Sin(i) * 22, -17, 5), 1.6f, Cold, shine);
+            last = next;
+        }
+        _stage.InAir = false;
+    }
+
+    /// <summary>Light gathers around the heroes who are about to leave.</summary>
+    private void DrawTravel(Simulation sim, float time)
+    {
+        if (sim.TravelLeft <= 0) return;
+        float near = 1 - Math.Clamp(sim.TravelLeft / MathF.Max(1, sim.Content.Survival.TravelSeconds), 0, 1);
+        foreach (PlayerState p in sim.Players)
+        {
+            Vector2 at = _looks[p.Index].Shown;
+            if (!Seen(at, 40)) continue;
+            for (int i = 0; i < 3; i++) _stage.Ring(At(at, (time * 24 + i * 16) % 48), 11 + 3 * near, Glitch, 1.2f, time, 0.35f + 0.5f * near);
+            _stage.Rod(At(at, 2), At(at, 200), 2 + 9 * near * near, Glitch, 0.12f + 0.2f * near);
+        }
+        _stage.Lamp(At(_looks[sim.Local].Shown, 20), 100, Glitch, 0.4f + near);
+    }
+
+    /// <summary>Out of one map and into the other, through black, with the name of the new one.</summary>
+    private void DrawJourneyPanel(Simulation sim)
+    {
+        int w = _view.Width, h = _view.Height;
+        float since = (float)(_now - _arrivedAt), dark = sim.TravelLeft > 0 ? 1 - sim.TravelLeft / FadeOut : 1 - since / FadeIn;
+        if (dark > 0) Raylib.DrawRectangle(0, 0, w, h, Color.Black with { A = (byte)(255 * Ease(Math.Clamp(dark, 0, 1))) });
+        if (since > TitleSeconds || sim.AnyDecision) return;
+        string name = sim.Area.Name;
+        float shown = Part(since, 0.1f, 0.5f) * (1 - Part(since, TitleSeconds - 0.5f, TitleSeconds)), times = MathF.Min(_view.Wide ? 2.4f : 1.9f, (w - 24f) / GameFont.Width(name)), middle = h * 0.3f;
+        _titleFont.Fit(_view.Scale, times);
+        Color band = Color.Black with { A = (byte)(180 * shown) }, none = Color.Black with { A = 0 };
+        Raylib.DrawRectangleGradientH(0, (int)middle - 4, w / 2, (int)(10 * times) + 8, none, band);
+        Raylib.DrawRectangleGradientH(w / 2, (int)middle - 4, w - w / 2, (int)(10 * times) + 8, band, none);
+        _titleFont.Draw(name, (w - GameFont.Width(name) * times) / 2, middle, Ui.Gold with { A = (byte)(255 * shown) });
+    }
+
+    /// <summary>For automated checks: what is kept between runs.</summary>
+    public Profile Saved => _profile;
+
+    /// <summary>For automated checks: the bosses are beaten, and the run goes on this many seconds with a hero that cannot fall.</summary>
+    public void WinMap(float seconds)
+    {
+        if (_sim is not { } sim) return;
+        sim.Immortal = true;
+        sim.CheatWin();
+        FastForward(0.1f);
+        FastForward(seconds);
+    }
+}

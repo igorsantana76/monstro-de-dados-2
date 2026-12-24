@@ -70,6 +70,7 @@ public static class Spawning
         float hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * corruption * MathF.Pow(b.FormationHpGrowth, over) * mapHp
             * sim.PerPlayer(boss ? sim.Content.Coop.BossHpPerPlayer : sim.Content.Coop.EnemyHpPerPlayer);
         float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * corruption * MathF.Pow(b.FormationDamageGrowth, over) * mapDamage;
+        (hp, damage) = (hp * SurvivalSystem.Hp(sim), damage * SurvivalSystem.Damage(sim));
         if (elite) { hp *= b.EliteHp; damage *= b.EliteDamage; }
         if (miniboss) { hp *= b.MinibossHp; damage *= b.MinibossDamage; }
         // Skeletons are not all alike: each gets a body of its own, or keeps the one it has when the files change.
@@ -79,7 +80,7 @@ public static class Spawning
         return new Enemy
         {
             Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
-            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Difficulty.EnemySpeed * Skeletons.Speed(bones, frame), Radius = def.Radius * (miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
+            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Difficulty.EnemySpeed * SurvivalSystem.Speed(sim) * Skeletons.Speed(bones, frame), Radius = def.Radius * (miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
             Elite = elite, Miniboss = miniboss, State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };
     }

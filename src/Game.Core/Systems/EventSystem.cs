@@ -14,7 +14,7 @@ public static class EventSystem
             if (sim.EventAge >= now.Seconds || sim.BossCalled) End(sim);
             return;
         }
-        if (sim.BossCalled || sim.Formatting) return;
+        if (sim.BossCalled || sim.Formatting || sim.Surviving) return;
         foreach (EventDef e in sim.Content.Events)
             if (e.Map == sim.Area.Id)
                 foreach (float at in e.Times)

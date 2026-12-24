@@ -76,7 +76,7 @@ public sealed unsafe class Stage : IDisposable
     public void Begin(in PixelViewport viewport, QualityDef quality, int percent)
     {
         _viewport = viewport;
-        (Fog, FogSpan, Mood, Flash, Spot) = (true, null, Vector3.One, 0, null);
+        (Fog, FogSpan, Mood, Flash, Night, Spot) = (true, null, Vector3.One, 0, 0, null);
         Drain = new Vector3(0, 0, 1);
         foreach (MeshBatch batch in _library.Batches) batch.Clear();
         _lights = 0;
@@ -227,6 +227,8 @@ public sealed unsafe class Stage : IDisposable
     /// <summary>For this frame, a tint over everything and a flash of light: the weather.</summary>
     public Vector3 Mood { get; set; } = Vector3.One;
     public float Flash { get; set; }
+    /// <summary>How much of the day is gone from the sky, from 0 to 1.</summary>
+    public float Night { get; set; }
     /// <summary>For this frame, one body in focus and the rest blurred and darker behind it.</summary>
     public Spotlight? Spot { get; set; }
     /// <summary>For this frame, how far around the focus the colour is gone, how much of the sky's is, and the light left in the grey. <see cref="Surface.Hero"/> keeps its colours.</summary>
@@ -511,6 +513,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_finish, "uSunWay", sunWay);
         Set(_finish, "uAir", new Vector2(Array.IndexOf(ThemeDef.Airs, theme.Air), Time));
         Set(_finish, "uLand", new Vector4(_focus.X, _focus.Z, MathF.Max(0, _land - 6), Map.Pixels));
+        Set(_finish, "uNight", Night);
         Set(_finish, "uMood", new Vector4(Mood, Flash));
         Set(_finish, "uDrain", new Vector2(Drain.Y, Drain.Z));
         SetSlot(_finish, "uDepth", 2);

@@ -29,6 +29,7 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
         if (Option("--at", "") is { Length: > 0 } kind) app.Visit(kind);
         if (Option("--bosses", "") is { Length: > 0 } more) app.CallBosses(int.Parse(more, CultureInfo.InvariantCulture));
         if (Option("--entrance", "") is { Length: > 0 } since) app.BringBosses(float.Parse(since, CultureInfo.InvariantCulture)); // the bosses on their way, this far in
+        if (Option("--win", "") is { Length: > 0 } after) app.WinMap(float.Parse(after, CultureInfo.InvariantCulture)); // the map is beaten, and what follows is this far in
         if (Option("--place", "") is { Length: > 0 } place) app.PutHero(place);
         if (Option("--die", "") is { Length: > 0 } seconds) app.Kill(float.Parse(seconds, CultureInfo.InvariantCulture)); // the last scene, this far in
         if (Option("--deal", "") is { Length: > 0 } draw) app.Deal(draw, float.Parse(Option("--deal-at", "9"), CultureInfo.InvariantCulture)); // level, tower, module, chest or boss, this far into the draw

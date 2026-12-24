@@ -207,6 +207,7 @@ uniform vec3 uFog;
 uniform vec3 uSkyTop;
 uniform vec3 uSunWay;
 uniform vec2 uAir;     // 0 day, 1 dusk, 2 space; seconds
+uniform float uNight;  // how much of the day is gone
 uniform vec4 uMood;    // tint of the moment, and flash
 uniform vec2 uDrain;   // how much of the colour of the sky is gone, and the light left in the grey
 uniform vec4 uLand;    // where the hero is, how far the floor is drawn from there (0 for all of it), and the size of the map
@@ -283,8 +284,9 @@ vec3 sky(vec2 at)
     vec3 color = mix(uFog, uSkyTop, pow(min(high * 1.4, 1.0), 0.75));
     if (uAir.x < 0.5)
     {
-        color = clouds(color, way, vec3(1.0, 1.0, 0.98), vec3(0.76, 0.87, 0.97));
-        return mix(color, vec3(1.0, 0.98, 0.86), cut(0.9975, dot(way, uSunWay), 0.08));
+        if (uNight > 0.0) color += stars(way) * uNight * clamp(high * 3.0 - 0.3, 0.0, 1.0);
+        color = clouds(color, way, mix(vec3(1.0, 1.0, 0.98), vec3(0.36, 0.44, 0.7), uNight), mix(vec3(0.76, 0.87, 0.97), vec3(0.2, 0.27, 0.5), uNight));
+        return mix(color, mix(vec3(1.0, 0.98, 0.86), vec3(0.9, 0.95, 1.0), uNight), cut(0.9975, dot(way, uSunWay), 0.08));
     }
     if (way.y < 0.0)
     {
@@ -292,7 +294,7 @@ vec3 sky(vec2 at)
         vec2 p = (uEye.xz + way.xz / max(-way.y, 0.03) * (uEye.y + 160.0)) * 0.011;
         float thick = puffs(p + uAir.y * 0.02), steep = 4.0 / max(-way.y, 0.03);
         vec3 sea = mix(mix(vec3(0.62, 0.42, 0.7), vec3(0.86, 0.6, 0.76), cut(0.42, thick, steep)), vec3(1.0, 0.82, 0.82), cut(0.58, thick, steep));
-        return mix(uFog, sea, clamp(-way.y * 2.6, 0.0, 1.0));
+        return mix(uFog, sea * mix(vec3(1.0), vec3(0.36, 0.32, 0.58), uNight), clamp(-way.y * 2.6, 0.0, 1.0));
     }
     color += stars(way) * clamp(high * 3.0 - 0.5, 0.0, 1.0);
     // A great striped sun, low, with two flat halos.
@@ -301,11 +303,12 @@ vec3 sky(vec2 at)
     {
         vec2 q = vec2(dot(way, normalize(cross(vec3(0.0, 1.0, 0.0), -center))), way.y - center.y);
         float r = length(q);
-        color = mix(color, vec3(1.0, 0.72, 0.6), 0.22 * (1.0 - cut(0.34, r, 1.0)) + 0.22 * (1.0 - cut(0.25, r, 1.0)));
+        color = mix(color, vec3(1.0, 0.72, 0.6), (1.0 - uNight) * (0.22 * (1.0 - cut(0.34, r, 1.0)) + 0.22 * (1.0 - cut(0.25, r, 1.0))));
         float stripe = q.y > 0.02 ? 1.0 : cut(0.2 - q.y * 2.4, fract(q.y * 26.0), 26.0);
-        color = mix(color, mix(vec3(1.0, 0.42, 0.62), vec3(1.0, 0.88, 0.56), 0.5 * cut(-0.03, q.y, 1.0) + 0.5 * cut(0.06, q.y, 1.0)), stripe * (1.0 - cut(0.17, r, 1.0)));
+        color = mix(color, mix(vec3(1.0, 0.42, 0.62), vec3(1.0, 0.88, 0.56), 0.5 * cut(-0.03, q.y, 1.0) + 0.5 * cut(0.06, q.y, 1.0)), (1.0 - uNight) * stripe * (1.0 - cut(0.17, r, 1.0)));
     }
-    return clouds(color, way, vec3(1.0, 0.74, 0.72), vec3(0.72, 0.46, 0.74));
+    if (uNight > 0.0) color = mix(color, vec3(0.92, 0.9, 1.0), uNight * cut(0.9975, dot(way, uSunWay), 0.08));
+    return clouds(color, way, mix(vec3(1.0, 0.74, 0.72), vec3(0.42, 0.34, 0.68), uNight), mix(vec3(0.72, 0.46, 0.74), vec3(0.26, 0.2, 0.48), uNight));
 }
 float deep(float z) { return 2.0 * uRange.x * uRange.y / (uRange.y + uRange.x - (z * 2.0 - 1.0) * (uRange.y - uRange.x)); }
 float raw(vec2 at) { return texture2D(uDepth, at).r; }

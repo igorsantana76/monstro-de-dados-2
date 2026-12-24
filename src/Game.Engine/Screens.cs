@@ -432,7 +432,7 @@ public sealed partial class GameApp
         if (_ui.Button(resume.X, resume.Y, resume.W, wide ? 24 : 28, _content.Text("resume"), Ui.Gold)) { Play("back"); _scene = Scene.Play; _clock.Reset(); }
         if (_ui.Button(quit.X, quit.Y, quit.W, 24, _content.Text("quit")))
         {
-            _earned = _profile.Finish(sim, _content);
+            _earned = _securedChips + _profile.Finish(sim, _content);
             Persist();
             _scene = Scene.Result;
             _coopDone = true;
@@ -444,7 +444,7 @@ public sealed partial class GameApp
     {
         if (_sim is not { } sim) { _scene = Scene.Title; return; }
         Backdrop(0, sim.MapIndex);
-        bool won = sim.Victorious, wide = _view.Wide;
+        bool won = sim.Victorious || sim.Outcome == Outcome.Won, wide = _view.Wide;
         // Tall: monster, numbers and damage one under the other. Wide: the monster on the left, the rest on the right.
         int w = _view.Width, h = _view.Height, from = wide ? Math.Max(116, w / 3) : 8, mid = wide ? from / 2 : w / 2, top = 16;
         int panel = wide ? 12 : 87, y = panel + 3;
@@ -454,10 +454,11 @@ public sealed partial class GameApp
         foreach (string part in wide ? new[] { sim.Area.Name, sim.Difficulty.Name } : [$"{sim.Area.Name} - {sim.Difficulty.Name}"]) _font.Center(part, mid, top += 12, Ui.Soft);
         Show(_monsters[KindOf(sim)][FormOf(sim)], new(mid, wide ? h - 50 : 85), wide ? 1.9f : 1.15f, won ? "win" : "lose", MathF.Sin((float)_now) * 0.4f);
         string goal = sim.ObjectiveRequired ? $"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}" : "";
+        if (sim.Beaten.Count > 0 && sim.Difficulty.NextMap != 0) goal = $"{_content.Text("mapsBeaten")} {sim.Beaten.Count}";
         Fact(0, 0, $"{_content.Text("time")} {Clock(sim.TotalTime)}", Ui.Bright);
         Fact(1, 12, $"{_content.Text("kills")} {sim.Player.Kills}", Ui.Bright);
         Fact(2, 24, $"{_content.Text("levelLabel")} {sim.Player.Level}", Ui.Bright);
-        Fact(4, 36, goal, sim.ObjectiveMet ? Ui.Gold : Ui.Soft);
+        Fact(4, 36, goal, sim.ObjectiveMet || sim.Beaten.Count > 0 ? Ui.Gold : Ui.Soft);
         Fact(3, 48, $"{_content.Text("seed")} {sim.Seed}", Ui.Soft);
         Fact(5, 62, $"+{_earned} {_content.Text("chips")}", Ui.Gold);
         int start = wide ? from + 8 : 16, line = y + (wide ? 44 : 78), last = wide ? h - 40 : h - 80;

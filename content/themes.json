@@ -23,7 +23,17 @@
     "wind": 1, // força do vento no mato (0 = parado)
     "tufts": 0.42, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#16343e", // cor do fundo dos botões e painéis
-    "border": "#c8b070" // cor da borda dos botões e painéis
+    "border": "#c8b070", // cor da borda dos botões e painéis
+    "nightSun": "#b4c8ff", // sobrevivência, à noite: cor da luz principal
+    "nightSunPower": 0.62, // sobrevivência: força da luz principal
+    "nightSky": "#5c78c8", // sobrevivência: luz ambiente que vem de cima
+    "nightGround": "#34486a", // sobrevivência: luz ambiente que vem do chão
+    "nightAmbientPower": 0.86, // sobrevivência: força da luz ambiente (menor = mais escuro)
+    "nightShade": "#9096e8", // sobrevivência: cor para onde o lado da sombra puxa
+    "nightFog": "#33477c", // sobrevivência: cor da neblina e do horizonte
+    "nightSkyTop": "#0c1638", // sobrevivência: cor do alto do céu
+    "nightLamps": 0.85, // sobrevivência: força das luzes coloridas dos monstros, torres e golpes
+    "thunderEvery": 0 // sobrevivência: segundos entre os trovões no primeiro minuto; ficam mais frequentes (0 = sem trovões). Para o mapa que já é noturno
   },
   {
     "id": "deserto", // mapa ao qual estas cores pertencem; não mude
@@ -47,7 +57,17 @@
     "wind": 0.4, // força do vento no mato (0 = parado)
     "tufts": 0.14, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#2c1a48", // cor do fundo dos botões e painéis
-    "border": "#d88ab0" // cor da borda dos botões e painéis
+    "border": "#d88ab0", // cor da borda dos botões e painéis
+    "nightSun": "#c4b0ff", // sobrevivência, à noite: cor da luz principal
+    "nightSunPower": 0.62, // sobrevivência: força da luz principal
+    "nightSky": "#6a5cc4", // sobrevivência: luz ambiente que vem de cima
+    "nightGround": "#4a3470", // sobrevivência: luz ambiente que vem do chão
+    "nightAmbientPower": 0.84, // sobrevivência: força da luz ambiente (menor = mais escuro)
+    "nightShade": "#9484e0", // sobrevivência: cor para onde o lado da sombra puxa
+    "nightFog": "#4a3278", // sobrevivência: cor da neblina e do horizonte
+    "nightSkyTop": "#120c34", // sobrevivência: cor do alto do céu
+    "nightLamps": 0.9, // sobrevivência: força das luzes coloridas dos monstros, torres e golpes
+    "thunderEvery": 0 // sobrevivência: segundos entre os trovões no primeiro minuto; ficam mais frequentes (0 = sem trovões). Para o mapa que já é noturno
   },
   {
     "id": "nucleo", // mapa ao qual estas cores pertencem; não mude
@@ -71,6 +91,16 @@
     "wind": 0, // força do vento no mato (0 = parado)
     "tufts": 0.12, // parte do chão com mato ou miudezas (0 a 1)
     "panel": "#161a30", // cor do fundo dos botões e painéis
-    "border": "#e08848" // cor da borda dos botões e painéis
+    "border": "#e08848", // cor da borda dos botões e painéis
+    "nightSun": "#ffa890", // sobrevivência, à noite: cor da luz principal
+    "nightSunPower": 0.92, // sobrevivência: força da luz principal
+    "nightSky": "#8088d8", // sobrevivência: luz ambiente que vem de cima
+    "nightGround": "#4a3468", // sobrevivência: luz ambiente que vem do chão
+    "nightAmbientPower": 0.94, // sobrevivência: força da luz ambiente (menor = mais escuro)
+    "nightShade": "#9890e8", // sobrevivência: cor para onde o lado da sombra puxa
+    "nightFog": "#4c3a80", // sobrevivência: cor da neblina e do horizonte
+    "nightSkyTop": "#08061a", // sobrevivência: cor do alto do céu
+    "nightLamps": 0.9, // sobrevivência: força das luzes coloridas dos monstros, torres e golpes
+    "thunderEvery": 7 // sobrevivência: segundos entre os trovões no primeiro minuto; ficam mais frequentes (0 = sem trovões). Para o mapa que já é noturno
   }
 ]

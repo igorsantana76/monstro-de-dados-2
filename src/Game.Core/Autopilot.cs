@@ -56,7 +56,7 @@ public sealed class Autopilot
                 StructureKind.Cache => pilot.CacheValue,
                 StructureKind.Npc => pilot.NpcValue,
                 StructureKind.Sync => sim.World.CountEntities(in PickupSystem.Pickups) > pilot.SyncMinPickups ? pilot.SyncValue : 0,
-                StructureKind.Portal => !sim.BossCalled && sim.Time > sim.RunLength * pilot.PortalTime[Style] ? pilot.PortalValue : 0,
+                StructureKind.Portal => !sim.BossCalled && !sim.Surviving && sim.Time > sim.RunLength * pilot.PortalTime[Style] ? pilot.PortalValue : 0,
                 // The objective matters more than anything once the monster has grown a little.
                 StructureKind.Node or StructureKind.Backup or StructureKind.Guardian => sim.Player.Level >= 8 ? pilot.ObjectiveValue : 0,
                 _ => 0,

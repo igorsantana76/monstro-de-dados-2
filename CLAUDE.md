@@ -24,7 +24,7 @@ npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serv
 ```
 
 Screenshot from desktop: `dotnet run --project src/Game.Desktop -- --size 360x800 --frames 120 --screenshot out.png`
-More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run played by the autopilot, 300 s in), `--open Shop` (a menu), `--at Npc` (next to a structure), `--event storm` (an event of the map), `--bosses 2` (the bosses and 2 minibosses), `--entrance 3` (the bosses on their way in, 3 s after the call), `--die 2.5` (the scene of the defeat, 2.5 s in), `--film 20 --screenshot folder/` (every frame, for a preview),
+More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run played by the autopilot, 300 s in), `--open Shop` (a menu), `--at Npc` (next to a structure), `--event storm` (an event of the map), `--bosses 2` (the bosses and 2 minibosses), `--entrance 3` (the bosses on their way in, 3 s after the call), `--win 90` (the map beaten and what follows, 90 s in: survival, or the next map with `--difficulty 1`), `--die 2.5` (the scene of the defeat, 2.5 s in), `--film 20 --screenshot folder/` (every frame, for a preview),
 `--deal boss --deal-at 1.2` (the draw before the cards, held 1.2 s in; also `level`, `tower`, `module` and `chest`),
 `--show e_tank,boss_zero --action attack --yaw 0.5` (models side by side; `e_skeleton:Arms+Head:Vest+Boots:3` is a skeleton without arms and head, in a vest and boots of level 3).
 

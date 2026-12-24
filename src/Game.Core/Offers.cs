@@ -202,6 +202,7 @@ public static class Offers
         if (source is not null)
         {
             if (card.Kind == CardKind.Leave) source.Decline(sim.Player);
+            else if (card.Kind == CardKind.Stay) foreach (PlayerState each in sim.Players) source.Decline(each);
             else if (card.Kind == CardKind.Copy) source.Used = ++source.Uses >= sim.World_.CopierUses;
             else source.Used = true;
             if (card.Kind == CardKind.Copy) source.Decline(sim.Player);
@@ -243,7 +244,6 @@ public static class Offers
                 break;
             case CardKind.CallBoss: SpawnSystem.CallBoss(sim, source!.Position); break;
             case CardKind.LeaveWin: sim.Outcome = Outcome.Won; break;
-            case CardKind.Stay: sim.FormatStart = sim.Time; sim.Messages.Add("format"); break;
             case CardKind.Pirate:
                 sim.Pirated++;
                 SpawnSystem.SpawnNear(sim, c.EnemyIndex(sim.Area.Miniboss), miniboss: true);
@@ -270,11 +270,11 @@ public static class Offers
 
     private static Card Leave(Simulation sim) => new(CardKind.Leave, sim.Content.Text("leave"), "");
 
-    public static Decision BossDown(Simulation sim)
+    /// <summary>The portal during survival: win and end the run, or go on.</summary>
+    public static Decision WayOut(Simulation sim, Structure source)
     {
         Content c = sim.Content;
-        Card first = new(CardKind.LeaveWin, c.Text("leaveWin"), c.Text("leaveWinText"));
-        return new Decision(c.Text("bossDown"), [first, new Card(CardKind.Stay, c.Text("stay"), c.Text("stayText"))]);
+        return new Decision(c.Text("portal"), [new Card(CardKind.LeaveWin, c.Text("leaveWin"), c.Text("leaveWinText")), new Card(CardKind.Stay, c.Text("stay"), c.Text("stayText"))], source);
     }
 
     public static Decision Pirate(Simulation sim, Structure source) => new(sim.Content.Text("pirate"),

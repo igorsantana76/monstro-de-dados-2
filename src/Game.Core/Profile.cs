@@ -167,7 +167,8 @@ public sealed class Profile
         map == 0 || content.Balance.UnlockMaps != 0 || IsCleared(content.Maps[map - 1].Id, 1) || IsCleared(content.Maps[map - 1].Id, 2);
 
     public bool DifficultyOpen(Content content, int map, int difficulty) =>
-        MapOpen(content, map) && (difficulty == 0 || content.Balance.UnlockMaps != 0 || IsCleared(content.Maps[map].Id, difficulty - 1));
+        // A run that goes on from map to map can beat one on a difficulty whose turn had not come: that opens it, and those below.
+        MapOpen(content, map) && (difficulty == 0 || content.Balance.UnlockMaps != 0 || Enumerable.Range(difficulty - 1, content.Difficulties.Length - difficulty + 1).Any(d => IsCleared(content.Maps[map].Id, d)));
 
     public bool MonsterOpen(Content content, MonsterDef monster) =>
         content.Balance.UnlockContent != 0 || monster.Unlock == "" || Missions.Contains(monster.Unlock);
@@ -184,18 +185,13 @@ public sealed class Profile
             all || Owned("reroll") > 0, all || Owned("skip") > 0, all || Owned("ban") > 0) { Bonus = bonus };
     }
 
-    /// <summary>Banks a finished run: chips, unlocks and missions. Returns the chips earned.</summary>
-    public int Finish(Simulation sim, Content content)
+    /// <summary>Keeps the maps beaten so far, with their missions, while the run goes on: closing the game no longer loses them. Returns the chips of the missions.</summary>
+    public int Secure(Simulation sim, Content content)
     {
-        bool won = sim.Victorious;
-        float overtime = MathF.Max(0, sim.Time - sim.FormatStart) / 60;
-        Economy e = content.Economy;
-        float earned = sim.Player.Kills / e.KillsPerChip + sim.TotalTime / 60 * e.ChipsPerMinute + sim.Player.Level * e.ChipsPerLevel +
-                       overtime * e.ChipsPerFormationMinute + (won ? e.WinChips * (sim.DifficultyIndex + 1) : 0);
-        int chips = (int)(earned * sim.Difficulty.Chips * (1 + sim.Stats["chips"]));
-        Kills += sim.Player.Kills;
-        if (won && !IsCleared(sim.Area.Id, sim.DifficultyIndex)) Cleared.Add($"{sim.Area.Id}:{sim.DifficultyIndex + 1}");
-        int monster = Array.IndexOf(content.Monsters, sim.Monster);
+        foreach (int map in sim.Beaten)
+            if (!IsCleared(content.Maps[map].Id, sim.DifficultyIndex)) Cleared.Add($"{content.Maps[map].Id}:{sim.DifficultyIndex + 1}");
+        int monster = Array.IndexOf(content.Monsters, sim.Monster), chips = 0;
+        bool won = sim.Beaten.Count > 0;
         foreach (MissionDef m in content.Missions)
         {
             if (Missions.Contains(m.Id)) continue;
@@ -205,7 +201,7 @@ public sealed class Profile
                 "level" => sim.Player.Level >= m.Target,
                 "win" => won && sim.DifficultyIndex + 1 >= m.Target,
                 "winMonster" => won && monster == m.Target,
-                "winMap" => won && sim.DifficultyIndex >= 1 && sim.MapIndex + 1 == m.Target,
+                "winMap" => sim.DifficultyIndex >= 1 && sim.Beaten.Contains(m.Target - 1),
                 _ => false,
             };
             if (!met) continue;
@@ -214,5 +210,17 @@ public sealed class Profile
         }
         Chips += chips;
         return chips;
+    }
+
+    /// <summary>Banks a finished run: chips, unlocks and missions. Returns the chips earned.</summary>
+    public int Finish(Simulation sim, Content content)
+    {
+        Economy e = content.Economy;
+        float earned = sim.Player.Kills / e.KillsPerChip + sim.TotalTime / 60 * e.ChipsPerMinute + sim.Player.Level * e.ChipsPerLevel +
+                       sim.Overtime / 60 * e.ChipsPerFormationMinute + sim.Beaten.Count * e.WinChips * (sim.DifficultyIndex + 1);
+        int chips = (int)(earned * sim.Difficulty.Chips * (1 + sim.Stats["chips"]));
+        Kills += sim.Player.Kills;
+        Chips += chips;
+        return chips + Secure(sim, content);
     }
 }

@@ -57,6 +57,15 @@ public sealed class PlayerState
         Stats = from.Stats;
     }
 
+    /// <summary>Arrives on another map: what was under way on the old one is over, and what was won stays.</summary>
+    public void Land(float safety)
+    {
+        (RollTime, RollCooldown, UltTime, UltTick, WalkTime) = (0, 0, 0, 0, 0);
+        (LeapTime, Leaps, LeapsWon, LeapPrey, LeapStruck) = (0, 0, 0, Entity.Null, false);
+        (Slide, Shove, Trapped, Invulnerable) = (Vector2.Zero, Vector2.Zero, false, safety);
+        Autopilot.Forget();
+    }
+
     /// <summary>What is left of a push that is not a blow, in pixels.</summary>
     public Vector2 Shove;
     public Vector2 Position, Previous, Facing = Vector2.UnitX, RollFrom, RollTo;
