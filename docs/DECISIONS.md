@@ -438,3 +438,9 @@ change first; `main` follows only when Igor approves. How to do both is under "P
 - Upright: one hand, or the stick, fixed or invisible (it appears where the thumb lands).
 - One hand is seen from above only, so neither the setup nor the options offer a camera with it, and the third person with one thumb is gone.
 - With one hand no button is on the glass: only the roll and the special, small and faint, in the corner (`oneHandOpacity`). A touch on the clock pauses; the full screen is in the pause.
+
+**QA only tools (2026-12-24).** Asked for by Igor. The page tells the build whether it is qa. There, every map and difficulty is open and Debug and Ajustes are offered.
+In main neither is: the progress opens the maps, Opções > Outros is gone and changes kept from Ajustes are not applied (they stay stored). Saves are not marked by either.
+
+**Version numbers (2026-12-24).** Asked for by Igor: semantic `vX.Y.Z`. `X.Y` is in `VERSION`; each new source in qa gets the next `Z`, shown there as `vX.Y.Z-qa`.
+A release shows the same number without `-qa` in main, so main may skip numbers.

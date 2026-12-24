@@ -108,6 +108,9 @@ public static partial class Host
         public string About => AboutSound();
     }
 
+    [JSImport("globalThis.gameChannel.isQa")]
+    private static partial bool IsQaPage();
+
     [JSImport("globalThis.gameScreen.state")]
     internal static partial string StateOfScreen();
 
@@ -169,6 +172,8 @@ public static partial class Host
         public override bool Invite(string room, string text) => ShareInvite(room, text);
         public Action<string>? Pending;
         public override bool HasText => true;
+        public override bool AllMapsOpen => IsQaPage();
+        public override bool DevTools => IsQaPage();
         public override bool HasFullscreen => CanFill();
         public override bool Fullscreen { get => IsFull(); set => Fill(value); }
         public override void Ask(string title, string current, Action<string> done)

@@ -461,7 +461,7 @@ public sealed partial class GameApp
         get
         {
             int map = _content.Maps.Length - 1;
-            while (map > 0 && !_profile.MapOpen(_content, map)) map--;
+            while (map > 0 && !_profile.MapReached(_content, map)) map--;
             return map;
         }
     }
