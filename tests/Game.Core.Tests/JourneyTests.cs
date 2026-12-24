@@ -51,7 +51,7 @@ public class JourneyTests
         Assert.Equal(map + 1, sim.MapIndex);
         Assert.False(sim.Victorious || sim.BossCalled || sim.Surviving);
         Assert.InRange(sim.Time, 0, 0.3f);
-        Assert.Equal(sim.RunLength, sim.FormatStart);
+        Assert.Equal(sim.RunLength + Data.Balance.BossGraceSeconds, sim.FormatStart);
         Assert.Equal((0, Data.Maps[map + 1].ObjectiveCount), (sim.ObjectiveDone, sim.ObjectiveTotal));
         Assert.All(sim.Residents, n => Assert.Equal(Data.Maps[map + 1].Id, n.Map));
     }

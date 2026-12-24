@@ -11,11 +11,12 @@ public sealed partial class GameApp
     private float _goalLeft;
 
     /// <summary>The objective of a map on a difficulty, before the run.</summary>
-    private string GoalBefore(int map, int difficulty) => _content.Text("goal");
+    private string GoalBefore(int map, int difficulty) =>
+        _content.Text(_content.Difficulties[difficulty].NextMap != 0 && map + 1 < _content.Maps.Length ? "goalThenNext" : "goal");
 
     /// <summary>The text for the objective of this moment of the run.</summary>
     private static string Goal(Simulation sim) =>
-        sim.Victorious ? "goalWon" : sim.BossDefeated ? "goalAlso" : sim.BossCalled ? "goalBoss" : "goal";
+        sim.Surviving ? "goalSurvive" : sim.Victorious ? (sim.HasNextMap ? "goalNext" : "goalWon") : sim.BossDefeated ? "goalAlso" : sim.BossCalled ? "goalBoss" : "goal";
 
     private string GoalText(Simulation sim) => _content.Text(Goal(sim)).Replace("{0}", sim.Area.ObjectiveName);
 

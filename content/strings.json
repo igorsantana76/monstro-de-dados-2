@@ -220,7 +220,10 @@
   "goal": "Fique forte e derrote o chefe", // objetivo da partida: antes de o chefe aparecer (também na escolha do mapa)
   "goalBoss": "Derrote o chefe!", // objetivo da partida: com o chefe em jogo
   "goalAlso": "Chefe derrotado! Falta: {0}", // objetivo da partida: chefe morto e objetivo do mapa por cumprir; {0} é o objetivo
-  "goalWon": "Mapa vencido! Sobreviva o quanto puder", // objetivo da partida: tudo cumprido e a partida segue
+  "goalWon": "Mapa vencido! Pegue o baú", // objetivo da partida: tudo cumprido e a partida segue
+  "goalThenNext": "Fique forte, derrote o chefe e siga para o próximo mapa", // objetivo na escolha do mapa, quando o chefe leva ao mapa seguinte
+  "goalNext": "Mapa vencido! Pegue o baú para ir ao próximo mapa", // objetivo da partida: chefe caído, a caminho do próximo mapa
+  "goalSurvive": "Sobreviva! Volte ao portal para vencer e sair", // objetivo da partida: na sobrevivência depois do chefe
   "goalHow": "O portal chama o chefe", // objetivo da partida: linha menor, embaixo do objetivo, no começo
   "alsoNeeds": "E também", // escolha do mapa: o que mais é preciso cumprir, além do chefe
   "bossFell": "Chefe derrotado!", // texto "bossFell"
