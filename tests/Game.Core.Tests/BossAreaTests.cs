@@ -9,18 +9,34 @@ namespace Game.Core.Tests;
 public class BossAreaTests
 {
     private static readonly Content Data = Content.Load(SimulationTests.FindContent());
-    private static readonly string[] Marked = ["cone", "slam", "halo", "petals"];
+    private static readonly string[] Marked = ["cone", "slam", "halo", "petals", "square", "plus", "spears", "fan"];
     /// <summary>Time to notice a warning.</summary>
     private const float Reaction = 0.4f;
 
     public static TheoryData<string> Everyone => [.. Data.Bosses.Select(b => b.Id)];
 
+    /// <summary>The bosses of the maps; the others in the file are the minibosses of the events.</summary>
+    private static bool OfMap(BossDef boss) => Data.Maps.Any(m => m.Boss1 == boss.Id || m.Boss2 == boss.Id);
+
     private static (Simulation Sim, Entity Boss) Fight(string id, float away = 60, ulong seed = 3)
     {
+        if (!OfMap(Data.Bosses.First(b => b.Id == id))) return FightCaptain(id, away, seed);
         int map = Array.FindIndex(Data.Maps, m => m.Boss1 == id || m.Boss2 == id), difficulty = Data.Maps[map].Boss1 == id ? 0 : 1;
         var sim = new Simulation(Data, Data.Monsters[0], seed, map: map, difficulty: difficulty) { Immortal = true };
         SpawnSystem.CallBoss(sim, sim.Player.Position + new Vector2(0, -away), now: true);
         return (sim, sim.Bosses[0]);
+    }
+
+    private static (Simulation Sim, Entity Boss) FightCaptain(string id, float away, ulong seed)
+    {
+        WaveDef wave = Data.Waves.First(w => w.Captains.Contains(id) || w.CaptainsHard.Contains(id));
+        var sim = new Simulation(Data, Data.Monsters[0], seed, map: Array.FindIndex(Data.Maps, m => m.Id == wave.Map)) { Immortal = true };
+        Spawning.At(sim, sim.Player.Position + new Vector2(0, -away), Spawning.Make(sim, Data.EnemyIndex(id), miniboss: true));
+        sim.Commands.Playback(sim.World);
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+            for (int i = 0; i < chunk.Count; i++)
+                if (chunk.GetSpan<Enemy>()[i].Miniboss) return (sim, chunk.Entity(i));
+        throw new InvalidOperationException(id);
     }
 
     private static void Step(Simulation sim, Vector2 move = default)
@@ -34,7 +50,7 @@ public class BossAreaTests
     [Fact]
     public void Every_boss_uses_cones_or_areas_most_of_the_time()
     {
-        foreach (BossDef boss in Data.Bosses)
+        foreach (BossDef boss in Data.Bosses.Where(OfMap))
         {
             Assert.True(boss.Attacks.Count(a => Marked.Contains(a) || a is "strikes" or "charge") * 2 > boss.Attacks.Length, boss.Id);
             Assert.True(boss.Attacks.Count(Marked.Contains) >= 2, boss.Id);
@@ -61,6 +77,14 @@ public class BossAreaTests
             {
                 if (i == 60 * 30) sim.World.Get<Enemy>(boss).Hp = sim.World.Get<Enemy>(boss).MaxHp * 0.3f;
                 Step(sim);
+                // Circles around the player: out of all of them, just as late.
+                if (sim.Strikes.Count > 0 && sim.Strikes.All(s => s.Life >= Data.Combat.BossStrikeDelay - 1.5f * Simulation.StepSeconds))
+                {
+                    rounds++;
+                    float far = (Data.Combat.BossStrikeDelay - Reaction) * speed;
+                    Assert.Contains(Enumerable.Range(0, 48 * 4), k => !sim.Strikes.Any(s =>
+                        Vector2.Distance(s.Position, sim.Player.Position + Way(k * MathF.Tau / 48) * far * (1 - k / 48 / 4f)) < s.Radius));
+                }
                 Area[] fresh = [.. sim.Areas.Where(a => !a.Struck)];
                 if (fresh.Length == 0 || fresh[0].Life < fresh[0].Warning - 1.5f * Simulation.StepSeconds) continue;
                 rounds++;
@@ -78,7 +102,8 @@ public class BossAreaTests
                     }
             }
             Assert.True(rounds >= 6, $"{id}: {rounds}");
-            foreach ((string attack, AreaKind kind) in new[] { ("cone", AreaKind.Cone), ("petals", AreaKind.Cone), ("slam", AreaKind.Circle), ("halo", AreaKind.Halo), ("charge", AreaKind.Lane) })
+            foreach ((string attack, AreaKind kind) in new[] { ("cone", AreaKind.Cone), ("petals", AreaKind.Cone), ("slam", AreaKind.Circle), ("halo", AreaKind.Halo), ("charge", AreaKind.Lane),
+                ("square", AreaKind.Square), ("plus", AreaKind.Plus), ("spears", AreaKind.Spear), ("fan", AreaKind.Spear) })
                 if (Data.Bosses.First(b => b.Id == id).Attacks.Contains(attack)) Assert.Contains(kind, seen);
         }
     }

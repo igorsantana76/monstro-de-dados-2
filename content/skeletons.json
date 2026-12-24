@@ -11,7 +11,7 @@
   "oneArmWeight": 30, // peso do esqueleto com um braço só
   "noArmsWeight": 20, // peso do esqueleto sem braços (quem se arrasta fica com um, para se puxar)
   "headlessChance": 0.18, // chance de não ter cabeça (0.18 = 18%)
-  "armorFrom": 45, // segundo da partida em que começam a surgir esqueletos com armadura
+  "armorFrom": 35, // segundo da partida em que começam a surgir esqueletos com armadura
   "armorChance": 0.35, // chance de um esqueleto ter armadura (0.35 = 35%)
   "helmetChance": 0.5, // em quem tem armadura: chance de ter o capacete (só com cabeça)
   "vestChance": 0.5, // em quem tem armadura: chance de ter o colete
@@ -21,7 +21,7 @@
   "vestHp": 0.8, // vida extra do colete no nível 1
   "pantsHp": 0.5, // vida extra da calça no nível 1
   "bootsHp": 0.3, // vida extra da bota no nível 1
-  "levelFrom": [0, 150, 330], // segundo em que surge cada nível de armadura: 1 bronze, 2 ferro, 3 ouro
+  "levelFrom": [0, 110, 250], // segundo em que surge cada nível de armadura: 1 bronze, 2 ferro, 3 ouro
   "levelWeights": [60, 30, 15], // peso de cada nível de armadura, entre os que já surgem
   "levelHp": [1, 1.75, 2.75], // multiplicador da vida extra das peças em cada nível
   "sizeWeights": [25, 55, 20], // peso de cada tamanho: pequeno, médio e grande

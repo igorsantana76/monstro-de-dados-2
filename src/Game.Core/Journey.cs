@@ -23,7 +23,7 @@ public sealed partial class Simulation
     public bool HasNextMap => Difficulty.NextMap != 0 && MapIndex + 1 < Content.Maps.Length;
 
     /// <summary>Sets the clock of a map to its beginning.</summary>
-    private void StartClock() => (Time, WaitedForBoss, FormatStart) = (0, 0, RunLength);
+    private void StartClock() => (Time, WaitedForBoss, FormatStart) = (0, 0, RunLength + Balance.BossGraceSeconds);
 
     /// <summary>At the end of each step: notes the win, waits for the chest, and then goes on.</summary>
     private void GoOn(bool fell)
@@ -84,6 +84,7 @@ public sealed partial class Simulation
         Areas.Clear();
         Bosses.Clear();
         (Entrance, Event, EventAge) = (null, null, 0);
+        Waves = new WaveState();
         (BossCalled, BossDefeated, _settled, _toldMissing) = (false, false, false, false);
         (BossesLeft, BossChests, ChestWait, Pirated) = (0, 0, 0, 0);
         (ArenaLeft, ArenaReward, ObjectiveDone, FreezeAll, TravelLeft) = (0, false, 0, 0, 0);

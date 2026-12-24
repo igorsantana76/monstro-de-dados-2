@@ -265,7 +265,7 @@ public static class WeaponSystem
                         used[best] = true;
                         var item = sim.Grid[found[best]];
                         Enemy e = sim.World.Get<Enemy>(item.Entity);
-                        bool big = e.Miniboss || sim.Content.Enemies[e.Type].Behavior == "boss";
+                        bool big = e.Miniboss || sim.Content.Enemies[e.Type].IsBig;
                         sim.Effect(EffectKind.Warning, item.Position, item.Position, item.Radius + 5, 0.25f);
                         Strike(sim, item.Entity, damage + e.MaxHp * def.Speed * (big ? c.CompressBossFactor : 1), def.Id);
                     }

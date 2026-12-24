@@ -454,3 +454,13 @@ In main neither is: the progress opens the maps, Opções > Outros is gone and c
 
 **Version numbers (2026-12-24).** Asked for by Igor: semantic `vX.Y.Z`. `X.Y` is in `VERSION`; each new source in qa gets the next `Z`, shown there as `vX.Y.Z-qa`.
 A release shows the same number without `-qa` in main, so main may skip numbers.
+
+**74. Six events in 7:30, on top of the normal hordes (2026-12-24).** Asked for by Igor: a run lasts 7:30, and at 1:30, 2:30, 3:30, 4:30, 5:30 and 6:30 something new happens: a pack stuck together, a giant with spears, five in robes, a horde with two
+two-headed brothers, a super horde with weak copies of all of them, and a young version of the boss. Each map has its own order, colours and powers.
+- `content/waves.json` holds the events, `WaveSystem` runs them. The boss comes by itself at the end of the clock.
+- They add to the normal hordes (2:00, 3:00, 5:00). The old scheduled minibosses are gone: a smaller, weaker one, the nano boss, comes with each normal horde.
+- Every horde leaves a chest: normal ones on their nano boss, events on an elite the panel points to and on a miniboss. To make up for it the first levels ask for more XP (`xpEarly`).
+- The minibosses are `captain`s in `enemies.json` with attacks in `bosses.json`, the same code as the bosses. They mark the floor one at a time, whoever waited the longest first, and a
+  test checks that every blow can be walked out of 0.4 s late, on sand, without a roll. They attack only within reach and stop when the boss of the map arrives.
+- All designs are our own; nothing is copied from the series that inspired them.
+- Autopilot, 60 runs each, margin about 12, before and after, Normal: Brasito 32/55%, Nevi 73/83%, Zunzo 23/32%. Hardcore for Zunzo fell from 7 to about 4%: the XP of the first levels.

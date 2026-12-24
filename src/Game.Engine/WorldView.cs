@@ -105,9 +105,9 @@ public sealed partial class GameApp
         WatchJourney(sim);
         foreach (string key in sim.Messages)
         {
-            _message = key == "event" ? sim.Event?.Name ?? "" : _content.Text(key);
+            _message = key == "event" ? sim.Event?.Name ?? "" : key == "wave" ? sim.Waves.Now?.Name ?? "" : _content.Text(key);
             _messageUntil = _now + 2.2;
-            if (key is "bossComing" or "format" or "horde" or "miniboss" or "guardian" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
+            if (key is "bossComing" or "format" or "horde" or "wave" or "bossTime" or "miniboss" or "guardian" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
             PlayMessage(sim, key);
         }
         sim.Messages.Clear();
@@ -418,11 +418,11 @@ public sealed partial class GameApp
     /// <summary>The action that shows an enemy's state.</summary>
     private string ActionOf(EnemyDef def, int state)
     {
-        if (def.Behavior == "boss")
+        if (def.IsBig)
         {
             foreach (BossDef boss in _content.Bosses)
                 if (boss.Id == def.Id)
-                    return boss.Attacks[state % boss.Attacks.Length] switch { "charge" => "charge", "strikes" or "summon" or "slam" or "halo" => "slam", _ => "cast" };
+                    return boss.Attacks[state % boss.Attacks.Length] switch { "charge" => "charge", "strikes" or "summon" or "slam" or "halo" or "square" or "plus" => "slam", _ => "cast" };
             return "move";
         }
         return state switch
@@ -447,10 +447,10 @@ public sealed partial class GameApp
                 ref Enemy e = ref enemies[i];
                 Vector2 at = Vector2.Lerp(previous[i].Value, positions[i].Value, alpha);
                 EnemyDef def = _content.Enemies[e.Type];
-                bool boss = def.Behavior == "boss";
-                if (!Seen(at, boss ? 90 : 26)) continue;
+                bool boss = def.Behavior == "boss", captain = def.Behavior == "captain", big = boss || captain;
+                if (!Seen(at, big ? 90 : 26)) continue;
                 bool skeleton = e.Frame.Size > 0 || !e.Miniboss && _enemies[e.Type] == _bones.Body;
-                Model3D body = skeleton ? _bones.Body : e.Miniboss ? _bigTank : _enemies[e.Type];
+                Model3D body = skeleton ? _bones.Body : e.Miniboss && !captain ? _bigTank : _enemies[e.Type];
                 float age = e.Age + ahead, stride = (e.Stride + (e.Still ? 0 : ahead)) * g.EnemyRate, offset = chunk.Entity(i).Id * 0.37f;
                 // Each one changes pose at its own moment, so a crowd does not tick together.
                 float clock = sim.Time + ahead + offset, held = AnimationClock.Hold(clock, AnimationStep), then = ahead - (clock - held);
@@ -459,22 +459,22 @@ public sealed partial class GameApp
                 stride = e.PoseStride;
                 float mix = Ease(Math.Clamp((e.StateAge + then) / g.BlendSeconds, 0, 1));
                 // Bosses walk between attacks: the attack shows while its timer runs.
-                float calm = boss ? 0.25f : 0;
+                float calm = big ? 0.25f : 0;
                 string action = e.Calm > 0 ? "cast" : ActionOf(def, e.ShownState);
                 Span<Play> plays =
                 [
-                    new(body.Clip(ActionOf(def, e.FormerState)), stride + offset, (1 - mix) * (1 - calm)), new(body.Clip(action, "move"), e.State is 0 && !boss ? stride + offset : MathF.Max(0, e.StateAge + then), mix * (1 - calm)),
-                    new(boss ? body.Clip("move") : null, stride, calm), new(body.Clips.GetValueOrDefault("always"), held, 1, true),
+                    new(body.Clip(ActionOf(def, e.FormerState)), stride + offset, (1 - mix) * (1 - calm)), new(body.Clip(action, "move"), e.State is 0 && !big ? stride + offset : MathF.Max(0, e.StateAge + then), mix * (1 - calm)),
+                    new(big ? body.Clip("move") : null, stride, calm), new(body.Clips.GetValueOrDefault("always"), held, 1, true),
                 ];
 
-                float size = SizeOf(sim, boss || e.Miniboss, e.Elite) * Skeletons.Scale(_content.Skeletons, e.Frame), tall = skeleton ? _bones.Height(e.Frame) : body.Height, opacity = Math.Clamp(age / g.SpawnFade, 0, 1), lift = 0;
+                float size = (captain ? e.Scale > 0 ? e.Scale : 1 : SizeOf(sim, boss, e.Miniboss, e.Elite)) * Skeletons.Scale(_content.Skeletons, e.Frame), tall = skeleton ? _bones.Height(e.Frame) : body.Height, opacity = Math.Clamp(age / g.SpawnFade, 0, 1), lift = 0;
                 if (e.State == EnemySystem.Rising)
                 {
                     float up = Math.Clamp(age / sim.Combat.PopupWarning, 0, 1);
                     lift = (Ease(up) - 1) * tall * size;
                     opacity = 1;
                 }
-                if (!boss) lift += _afloat * (5 + 2.5f * MathF.Sin((sim.Time + ahead) * 1.7f + offset));
+                if (!big) lift += _afloat * (5 + 2.5f * MathF.Sin((sim.Time + ahead) * 1.7f + offset));
                 // A blow squashes the body, which springs back.
                 if (_falling) opacity *= FallOpacity(at, tall * size * 0.4f);
                 float blow = Math.Clamp((e.Flash - ahead) / 0.08f, 0, 1), squash = blow * g.HitSquash;
@@ -486,7 +486,7 @@ public sealed partial class GameApp
                 var look = new Look(tint, blow * 0.75f, 0, opacity);
                 if (skeleton) _bones.Draw(_stage, e.Frame, world, stride + offset, look);
                 else _stage.Add(body, world, plays, look);
-                if (frozen && !boss) _stage.Ball(At(at, tall * size * 0.4f), tall * 0.62f * size, Cold, 0.28f);
+                if (frozen && !big) _stage.Ball(At(at, tall * size * 0.4f), tall * 0.62f * size, Cold, 0.28f);
                 if (e.Elite) _stage.Add(_crown, At(at, tall * size + 4 + lift), 0, age, Look.Plain);
                 if (e.Guardian) _stage.Add(_guardian, At(at, tall + 12), 0, age, Look.Plain);
                 if (boss) _stage.Lamp(At(at, 30), 130, Danger, 0.6f);
@@ -505,8 +505,8 @@ public sealed partial class GameApp
         }
     }
 
-    /// <summary>Common enemies are small, the elite medium and the bosses as big as their models.</summary>
-    private static float SizeOf(Simulation sim, bool boss, bool elite) => boss ? 1 : elite ? sim.Balance.EliteSize : sim.Balance.CommonSize;
+    /// <summary>Common enemies are small, the elite medium and the bosses as big as their models. The minotaur of the nano bosses was drawn for a body of 1.5.</summary>
+    private static float SizeOf(Simulation sim, bool boss, bool nano, bool elite) => boss ? 1 : nano ? sim.Balance.MinibossSize / 1.5f : elite ? sim.Balance.EliteSize : sim.Balance.CommonSize;
 
     private static Color Mix(Color a, Color b, float t)
     {
@@ -754,10 +754,10 @@ public sealed partial class GameApp
             }
             case EffectKind.Death:
             {
-                bool boss = _content.Enemies[effect.Value].Behavior == "boss";
+                bool boss = _content.Enemies[effect.Value].Behavior == "boss", captain = _content.Enemies[effect.Value].Behavior == "captain";
                 bool skeleton = effect.Frame.Size > 0 || effect.Size < 2 && _enemies[effect.Value] == _bones.Body;
-                Model3D body = skeleton ? _bones.Body : effect.Size >= 2 ? _bigTank : _enemies[effect.Value];
-                float size = SizeOf(sim, boss || effect.Size >= 2, effect.Size == 1) * Skeletons.Scale(_content.Skeletons, effect.Frame), fall = Ease(age);
+                Model3D body = skeleton ? _bones.Body : effect.Size >= 2 && !captain ? _bigTank : _enemies[effect.Value];
+                float size = (captain ? effect.To.Y > 0 ? effect.To.Y : 1 : SizeOf(sim, boss, effect.Size >= 2, effect.Size == 1)) * Skeletons.Scale(_content.Skeletons, effect.Frame), fall = Ease(age);
                 Color color = boss ? Fire : Glitch;
                 if (fresh) _particles.Burst(At(effect.From, body.Height * size / 2), boss ? 90 : effect.Size >= 2 ? 40 : 9, boss ? 170 : 75, color, boss ? 3.6f : 2, boss ? 1.6f : 0.55f);
                 if (boss && _stepTime > 0) _particles.Burst(At(effect.From, _particles.Random(4, 44)), 2, 90, Spark, 3, 0.8f);
@@ -778,7 +778,9 @@ public sealed partial class GameApp
     private void DrawArea(Simulation sim, in Area area, float ahead)
     {
         float done = area.Struck ? 1 : Math.Clamp(1 - (area.Life - ahead) / area.Warning, 0, 1), left = area.Struck ? Math.Clamp((area.Life - ahead) / Game.Core.Systems.AreaSystem.ShownSeconds, 0, 1) : 1;
-        Color color = area.Struck ? Mix(Fire, Color.White, left * 0.6f) : Danger;
+        Color own = area.Element switch { Element.Fire => Fire, Element.Water => Cold, Element.Earth => Stone, Element.Air => Life, _ => Danger };
+        Color color = area.Struck ? Mix(area.Element == Element.None ? Fire : own, Color.White, left * 0.6f) : Danger;
+        if (area.Element != Element.None) Rise(area, own, left);
         float faint = area.Struck ? 0 : 0.28f, strong = area.Struck ? 0.85f * left : 0.6f, edge = area.Struck ? left : 1;
         Vector3 low = At(area.Position, 0.45f), high = At(area.Position, 0.6f), rim = At(area.Position, 0.9f);
         // A light line inside a thick one is seen on the floor of every map.
@@ -809,13 +811,42 @@ public sealed partial class GameApp
                 Round(area.Inner);
                 Round(area.Reach);
                 break;
-            case AreaKind.Lane:
+            case AreaKind.Square:
+            {
+                Vector3 way = Way(area.Yaw) * area.Reach, side = Way(area.Yaw + MathF.PI / 2) * area.Reach;
+                _stage.Cube(low, new Vector3(area.Reach * 2, 0.3f, area.Reach * 2), color, faint, area.Yaw);
+                _stage.Cube(high, new Vector3(area.Reach * 2 * done, 0.3f, area.Reach * 2 * done), color, strong, area.Yaw);
+                Line(rim + way + side, rim + way - side); Line(rim + way - side, rim - way - side);
+                Line(rim - way - side, rim - way + side); Line(rim - way + side, rim + way + side);
+                break;
+            }
+            case AreaKind.Plus:
+                for (int i = 0; i < 4; i++)
+                {
+                    float turn = area.Yaw + i * MathF.PI / 2, from = i % 2 == 0 ? 0 : area.Half, length = area.Reach - from;
+                    Vector3 way = Way(turn), side = Way(turn + MathF.PI / 2) * area.Half;
+                    _stage.Cube(low + way * (from + length / 2), new Vector3(area.Half * 2, 0.3f, length), color, faint, turn);
+                    _stage.Cube(high + way * (from + length * done / 2), new Vector3(area.Half * 2, 0.3f, length * done), color, strong, turn);
+                    Line(rim + side + way * area.Half, rim + side + way * area.Reach);
+                    Line(rim - side + way * area.Half, rim - side + way * area.Reach);
+                    Line(rim + side + way * area.Reach, rim - side + way * area.Reach);
+                }
+                break;
+            case AreaKind.Lane or AreaKind.Spear:
             {
                 Vector3 way = Way(area.Yaw), side = Way(area.Yaw + MathF.PI / 2) * area.Half;
                 _stage.Cube(low + way * area.Reach / 2, new Vector3(area.Half * 2, 0.3f, area.Reach), color, faint, area.Yaw);
                 _stage.Cube(high + way * area.Reach * done / 2, new Vector3(area.Half * 2, 0.3f, area.Reach * done), color, strong, area.Yaw);
                 Line(rim + side, rim + side + way * area.Reach);
                 Line(rim - side, rim - side + way * area.Reach);
+                if (area.Kind == AreaKind.Spear && area.Struck)
+                {
+                    // The javelin crosses the lane while the blow shows.
+                    Vector3 point = way * area.Reach * (1 - left * 0.8f) + new Vector3(0, 4 + 14 * left, 0) + At(area.Position);
+                    _stage.Rod(point - way * 46, point, 3, Stone);
+                    _stage.Rod(point - way * 4, point + way * 8, 5, Fire);
+                    _stage.Lamp(point, 60, Fire, 1);
+                }
                 break;
             }
             default:
@@ -823,6 +854,18 @@ public sealed partial class GameApp
                 _stage.Disc(high, area.Reach * done, color, strong);
                 Round(area.Reach);
                 break;
+        }
+    }
+
+    /// <summary>Bits of the element come up from the marked ground, and burst when it strikes.</summary>
+    private void Rise(in Area area, Color color, float left)
+    {
+        if (_stepTime <= 0) return;
+        for (int i = area.Struck ? 5 : 1; i > 0; i--)
+        {
+            float a = _particles.Random(0, MathF.Tau), far = area.Reach * MathF.Sqrt(_particles.Random(0, 1)) * 1.3f;
+            Vector2 at = area.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * far;
+            if (area.Covers(at)) _particles.Add(At(at, 1), new Vector3(0, area.Struck ? 70 : 24, 0), color, area.Struck ? 3 : 1.8f, area.Struck ? 0.5f : 0.7f, area.Struck ? 90 : 0);
         }
     }
 

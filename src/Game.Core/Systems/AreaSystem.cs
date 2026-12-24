@@ -19,6 +19,8 @@ public static class AreaSystem
             area.Life -= Simulation.StepSeconds;
             if (!area.Struck)
             {
+                // The swarm that runs from a coming boss forgets its blows.
+                if (EntranceSystem.Waiting(sim)) { sim.Areas.RemoveAt(i); continue; }
                 // The blow falls with whoever was preparing it.
                 if (!sim.World.IsAlive(area.Boss)) { sim.Areas.RemoveAt(i); continue; }
                 if (area.Life <= 0)

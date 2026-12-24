@@ -62,7 +62,7 @@ public static class Spawning
         float minutes = sim.TotalTime / 60;
         float over = MathF.Max(0, sim.Time - sim.FormatStart) / 60; // Formatação grows exponentially
         float corruption = 1 + sim.TeamStat("corruption");
-        bool boss = def.Behavior == "boss";
+        bool boss = def.Behavior == "boss", captain = def.Behavior == "captain";
         // Harder maps and difficulties start gentle, so the first level-ups can happen.
         float ramp = boss || b.ToughnessRampSeconds <= 0 ? 1 : MathF.Min(1, sim.TotalTime / b.ToughnessRampSeconds);
         float mapHp = boss ? sim.Area.EnemyHp : 1 + (sim.Area.EnemyHp * sim.Difficulty.EnemyHp - 1) * ramp;
@@ -72,7 +72,7 @@ public static class Spawning
         float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * corruption * MathF.Pow(b.FormationDamageGrowth, over) * mapDamage;
         (hp, damage) = (hp * SurvivalSystem.Hp(sim), damage * SurvivalSystem.Damage(sim));
         if (elite) { hp *= b.EliteHp; damage *= b.EliteDamage; }
-        if (miniboss) { hp *= b.MinibossHp; damage *= b.MinibossDamage; }
+        if (miniboss && !captain) { hp *= b.MinibossHp; damage *= b.MinibossDamage; }
         // Skeletons are not all alike: each gets a body of its own, or keeps the one it has when the files change.
         Frame frame = def.Behavior == Skeletons.Behavior && !miniboss ? body ?? Skeletons.Roll(sim) : default;
         SkeletonRules bones = sim.Content.Skeletons;
@@ -80,7 +80,7 @@ public static class Spawning
         return new Enemy
         {
             Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
-            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Difficulty.EnemySpeed * SurvivalSystem.Speed(sim) * Skeletons.Speed(bones, frame), Radius = def.Radius * (miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
+            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Difficulty.EnemySpeed * SurvivalSystem.Speed(sim) * Skeletons.Speed(bones, frame), Radius = def.Radius * (captain ? 1 : miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
             Elite = elite, Miniboss = miniboss, State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };
     }

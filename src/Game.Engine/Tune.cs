@@ -294,6 +294,10 @@ public sealed partial class GameApp
             "type" => Core.Content.MissionTypes,
             "miniboss" or "summon" or "boss1" or "boss2" when file != "difficulties.json" => _content.Enemies.Select(e => e.Id),
             _ when s.Key.StartsWith("enemies.", StringComparison.Ordinal) => _content.Enemies.Select(e => e.Id),
+            _ when file == "waves.json" && s.Key.StartsWith("horde.", StringComparison.Ordinal) => _content.Enemies.Where(e => !e.IsBig).Select(e => e.Id),
+            _ when s.Key.StartsWith("captains", StringComparison.Ordinal) && s.Key.Contains('.') || s.Key.StartsWith("weak.", StringComparison.Ordinal) => _content.Enemies.Where(e => e.Behavior == "captain").Select(e => e.Id),
+            "shape" => Core.Content.WaveShapes,
+            _ when s.Key.StartsWith("elements.", StringComparison.Ordinal) => Core.Content.ElementNames,
             _ when s.Key.StartsWith("attacks.", StringComparison.Ordinal) => Core.Content.BossAttacks,
             "objective" when file == "maps.json" => Core.Content.Objectives,
             "entrance" => Core.Content.Entrances,
@@ -431,6 +435,7 @@ public sealed partial class GameApp
         if (Tool(_content.Text("cheatUlt"))) { sim.CheatUlt(); Back(); }
         if (Tool(_content.Text("cheatGoal"))) { sim.CheatObjective(); Back(); }
         if (Tool(_content.Text("cheatEvent"))) { sim.CheatEvent(); Back(); }
+        if (Tool(_content.Text("cheatWave"))) { sim.CheatWave(); Back(); }
         if (Tool(_content.Text("cheatChest"))) { sim.CheatChest(); Back(); }
         if (Tool(_content.Text("resume"), true)) Back();
     }

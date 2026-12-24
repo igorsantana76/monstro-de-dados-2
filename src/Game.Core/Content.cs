@@ -11,7 +11,11 @@ public sealed record UploadDef(string Stat, float Value);
 public sealed record PowerDef(string Id, string Name, string Text, string Behavior, float Damage, float DamagePerLevel,
     float Cooldown, float Range, int Count, int CountEvery, float Seconds, float Speed);
 public sealed record EnemyDef(string Id, string Name, string Sprite, float Hp, float Speed, float Damage, int Xp,
-    float Radius, string Behavior, float From, int Weight);
+    float Radius, string Behavior, float From, int Weight)
+{
+    /// <summary>A boss of a map or a captain of one of its events: never stunned, frozen, slowed or pushed.</summary>
+    public bool IsBig => Behavior is "boss" or "captain";
+}
 public sealed record ProtocolDef(string Id, string Name, string Stat, float Value, string Text);
 public sealed record ModuleDef(string Id, string Name, int Rarity, string Stat, float Value, string Text,
     string? Stat2 = null, float Value2 = 0);
@@ -28,7 +32,12 @@ public sealed record MapDef(string Id, string Name, string Text, int CableRuns, 
     float ObjectiveSeconds, string ObjectiveName, float EnemyHp, float EnemyDamage, string Entrance, float EntranceSeconds);
 public sealed record DifficultyDef(string Id, string Name, string Text, float EnemyHp, float EnemyDamage, float EnemySpeed, float SpawnRate,
     float BossHp, float Chips, float HealDrops, int CanRevive, int Objective, int Boss1, int Boss2, int NextMap);
-public sealed record BossDef(string Id, float Hitbox, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo);
+public sealed record BossDef(string Id, float Hitbox, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo,
+    float Reach, float Warning, string[] Elements);
+/// <summary>One event on the clock of a map: a horde, the captains that come with it, or both.</summary>
+public sealed record WaveDef(string Id, string Map, string Name, float At, string Shape, string[] Horde, int Count, float Seconds, int Alive,
+    float HordeHp, float HordeDamage, float HordeSpeed, string[] Captains, string[] CaptainsHard, float CaptainHp, int Chests,
+    string[] Weak, float WeakHp, float WeakDamage, float WeakSize);
 /// <summary>What someone living on a map offers: an attribute, or heal, bits, module or level.</summary>
 public sealed record NpcOffer(string Title, string Text, string Gives, float Value, int Bits, float Hp);
 public sealed record NpcDef(string Id, string Map, string Model, string Name, string Hello, string Thanks, NpcOffer[] Offers);
@@ -77,6 +86,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(MapDef[]))]
 [JsonSerializable(typeof(DifficultyDef[]))]
 [JsonSerializable(typeof(BossDef[]))]
+[JsonSerializable(typeof(WaveDef[]))]
 [JsonSerializable(typeof(UltDef[]))]
 [JsonSerializable(typeof(NpcDef[]))]
 [JsonSerializable(typeof(EventDef[]))]
@@ -97,7 +107,10 @@ public sealed class Content
 {
     public static readonly string[] Behaviors =
         ["arc", "chain", "orbit", "homing", "zone", "beam", "boomerang", "saw", "nova", "trail", "rain", "vortex", "mines", "virus", "drone", "compress", "cleave"];
-    public static readonly string[] BossAttacks = ["ring", "charge", "strikes", "summon", "spiral", "cross", "cone", "slam", "halo", "petals"];
+    public static readonly string[] BossAttacks = ["ring", "charge", "strikes", "summon", "spiral", "cross", "cone", "slam", "halo", "petals", "square", "plus", "spears", "fan", "rain"];
+    /// <summary>How a horde arrives: packed together, from all around, or from two opposite sides.</summary>
+    public static readonly string[] WaveShapes = ["clump", "ring", "sides"];
+    public static readonly string[] ElementNames = ["none", "fire", "water", "earth", "air"];
     /// <summary>How the bosses of a map come in: from the sky, from under the ground, or in the dark.</summary>
     public static readonly string[] Entrances = ["fall", "dig", "dark"];
     public static readonly string[] UltKinds = ["meteor", "storm", "blizzard", "singularity", "swarm", "guillotine"];
@@ -105,7 +118,7 @@ public sealed class Content
     public static readonly string[] Gifts = ["heal", "coins", "module", "level"];
     public static readonly string[] EventLooks = ["storm", "stars", "judgement", "gods", "debris", "gravity"];
     public static readonly string[] MissionTypes = ["kills", "level", "win", "winMonster", "winMap"];
-    public static readonly string[] EnemyBehaviors = ["chase", "explode", "split", "shoot", "popup", "charger", "thief", "rage", "zombie", "skeleton", "boss"];
+    public static readonly string[] EnemyBehaviors = ["chase", "explode", "split", "shoot", "popup", "charger", "thief", "rage", "zombie", "skeleton", "boss", "captain"];
 
     public required Balance Balance { get; init; }
     public required Combat Combat { get; init; }
@@ -130,6 +143,7 @@ public sealed class Content
     public required BossDef[] Bosses { get; init; }
     public required UltDef[] Ults { get; init; }
     public required NpcDef[] Npcs { get; init; }
+    public required WaveDef[] Waves { get; init; }
     public required EventDef[] Events { get; init; }
     public required Coop Coop { get; init; }
     public required Network Network { get; init; }
@@ -161,7 +175,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "events.json", "survival.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json",
+        "npcs.json", "events.json", "waves.json", "survival.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -204,6 +218,7 @@ public sealed class Content
             Npcs = Read("npcs.json", ContentJson.Default.NpcDefArray),
             Events = Read("events.json", ContentJson.Default.EventDefArray),
             Survival = Read("survival.json", ContentJson.Default.Survival),
+            Waves = Read("waves.json", ContentJson.Default.WaveDefArray),
             Coop = Read("coop.json", ContentJson.Default.Coop),
             Network = Read("network.json", ContentJson.Default.Network),
             Controls = Read("controls.json", ContentJson.Default.Controls),
@@ -303,9 +318,13 @@ public sealed class Content
             Check(m.Rarity is >= 0 and <= 3, $"modules.json {m.Id}: rarity");
         }
         Check(Balance.ZipPrices.Length > 0, "balance.json: zipPrices");
+        Check(Balance.XpEarly >= 0 && Balance.XpEarlyLevels >= 1, "balance.json: xpEarly must be at least 0 and xpEarlyLevels at least 1");
         Check(Balance.XpBase >= 1 && Balance.XpStep >= 0, "balance.json: xpBase must be at least 1 and xpStep at least 0");
         Check(Balance.EvolutionLevels.Length == 2, "balance.json: evolutionLevels needs 2 entries");
-        Check(Balance.RunSeconds > 0, "balance.json: runSeconds");
+        Check(Balance.RunSeconds > 0 && Balance.BossGraceSeconds >= 0, "balance.json: runSeconds/bossGraceSeconds");
+        Check(Balance.CaptainDistance is >= 40 and <= 400 && Balance.ClumpGap is >= 1 and <= 30, "balance.json: captainDistance (40 to 400) and clumpGap (1 to 30)");
+        Check(Combat.CaptainFar > 0 && Combat.CaptainFarSpeed > 0 && Combat.SquareWarning > 0 && Combat.SquareReach > 0 && Combat.PlusWarning > 0 && Combat.PlusReach > 0 && Combat.PlusWidth > 0
+            && Combat.SpearWarning > 0 && Combat.SpearReach > 0 && Combat.SpearWidth > 0 && Combat.SpearVolleys >= 1 && Combat.SpearFanAngle is >= 0 and <= 90, "combat.json: attacks of the captains");
         Check(Balance.RollSeconds > 0 && Balance.RollDistance >= 0 && Balance.RollWallPixels is >= 0 and <= 64, "balance.json: roll values");
         Check(Balance.UltLevels.Length >= 1, "balance.json: ultLevels");
         Check(Balance.SpawnMaxDistance >= Balance.SpawnMinDistance, "balance.json: spawn distances");
@@ -372,6 +391,15 @@ public sealed class Content
         foreach (BossDef b in Bosses)
             Check(b.Attacks.Length > 0 && b.Attacks.All(BossAttacks.Contains) && b.Hitbox is >= 1 and <= 40 && b.Tempo > 0 && b.EnrageTempo > 0 && EnemyIndex(b.Summon) >= 0,
                 $"bosses.json {b.Id}: hitbox/attacks/tempo/summon");
+        foreach (BossDef b in Bosses)
+            Check(b.Reach is >= 0.2f and <= 3 && b.Warning is >= 0.5f and <= 4 && b.Elements.All(ElementNames.Contains), $"bosses.json {b.Id}: reach (0.2 to 3), warning (0.5 to 4) or elements");
+        bool Captains(string[] ids) => ids.All(id => EnemyIndex(id) >= 0 && Enemies[EnemyIndex(id)].Behavior == "captain");
+        foreach (EnemyDef e in Enemies) Check(!e.IsBig || BossOf(e) is not null, $"bosses.json: no attacks for {e.Id}");
+        foreach (WaveDef w in Waves)
+            Check(Maps.Any(m => m.Id == w.Map) && WaveShapes.Contains(w.Shape) && w.At >= 0 && w.Count is >= 0 and <= 2000 && w.Seconds > 0 && w.Alive >= 0
+                && (w.Count == 0 || w.Horde.Length > 0) && w.Horde.All(id => EnemyIndex(id) >= 0 && !Enemies[EnemyIndex(id)].IsBig) && w.HordeHp > 0 && w.HordeDamage >= 0 && w.HordeSpeed > 0
+                && Captains(w.Captains) && Captains(w.CaptainsHard) && Captains(w.Weak) && w.CaptainHp > 0 && w.Chests >= 0 && w.WeakHp > 0 && w.WeakDamage >= 0 && w.WeakSize is >= 0.2f and <= 3,
+                $"waves.json {w.Id}: map/shape/horde/captains/weak/values");
         foreach (DifficultyDef d in Difficulties)
             Check(d.Boss1 + d.Boss2 > 0, $"difficulties.json {d.Id}: at least one boss");
         foreach (MissionDef m in Missions) Check(MissionTypes.Contains(m.Type), $"missions.json {m.Id}: type");

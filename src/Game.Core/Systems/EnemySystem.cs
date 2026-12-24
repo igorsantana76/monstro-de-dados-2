@@ -15,6 +15,7 @@ public static class EnemySystem
         const float dt = Simulation.StepSeconds;
         Combat c = sim.Combat;
         Span<int> near = stackalloc int[8];
+        (sim.Waves.Longest, sim.Waves.Waiting) = (sim.Waves.Waiting, 0);
         foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
         {
             Span<Position> positions = chunk.GetSpan<Position>();
@@ -73,7 +74,7 @@ public static class EnemySystem
                     Vector2 away = position - sim.Entrance!.At;
                     away = away == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(away);
                     positions[i].Value = sim.Map.Move(position, away * c.BossEntranceFlee * dt, e.Radius * 0.7f);
-                    (e.State, e.Timer, e.Still) = (0, 0, false);
+                    (e.State, e.Timer, e.Still, e.Wind, e.Volley) = (0, 0, false, 0, 0);
                     e.Stride += dt * 1.6f;
                     e.Yaw = Angles.Turn(e.Yaw, MathF.Atan2(away.X, away.Y), c.EnemyTurnSpeed * dt);
                     continue;
@@ -86,8 +87,8 @@ public static class EnemySystem
                 Vector2 flow = distance > 40 ? sim.Player.Field.Direction(position) : Vector2.Zero;
                 Vector2 heading = flow == Vector2.Zero ? direct : flow;
                 if (e.Arena) heading = direct;
-                BossDef? boss = def.Behavior == "boss" ? sim.Content.BossOf(def) : null;
-                float speed = e.Speed * (e.Slow > 0 ? c.SlowFactor : 1) * (sim.Event?.EnemySpeed ?? 1);
+                BossDef? boss = def.IsBig ? sim.Content.BossOf(def) : null;
+                float speed = e.Speed * (def.Behavior == "captain" && distance > c.CaptainFar ? c.CaptainFarSpeed : 1) * (e.Slow > 0 ? c.SlowFactor : 1) * (sim.Event?.EnemySpeed ?? 1);
                 (int tx, int ty) = Map.TileOf(position);
                 if (sim.Map[tx, ty] == Tile.Sand) speed *= sim.World_.SandSpeed;
 
@@ -158,8 +159,17 @@ public static class EnemySystem
                     case "rage":
                         speed *= 1 + c.RageBoost * (1 - MathF.Max(0, e.Hp) / e.MaxHp);
                         break;
-                    case "boss":
-                        if (boss is not null) Boss(sim, chunk.Entity(i), ref e, boss, position, direct, ref heading, ref speed);
+                    case "boss" or "captain":
+                        if (boss is null) break;
+                        // A captain attacks only who is within reach, and leaves the floor to the boss of the map once it is there.
+                        if (def.Behavior == "captain" && e.Wind <= 0 && e.Volley == 0 && (sim.BossCalled || distance > Range(c, boss, e))) { e.Timer = MathF.Min(e.Timer + dt * boss.Tempo, c.BossRest); break; }
+                        // The floor holds one warning at a time: whoever has waited the longest goes first.
+                        if (def.Behavior == "captain" && e.Wind <= 0 && e.Volley == 0 && e.Timer >= c.BossRest && boss.Attacks[e.State % boss.Attacks.Length] is not ("ring" or "spiral" or "summon" or "cross"))
+                        {
+                            sim.Waves.Waiting = MathF.Max(sim.Waves.Waiting, e.Timer);
+                            if (e.Timer < sim.Waves.Longest - 0.01f) { e.Timer += dt * boss.Tempo; break; }
+                        }
+                        Boss(sim, chunk.Entity(i), ref e, boss, position, direct, ref heading, ref speed);
                         break;
                 }
 
@@ -183,7 +193,7 @@ public static class EnemySystem
                 if (look != Vector2.Zero) e.Yaw = Angles.Turn(e.Yaw, MathF.Atan2(look.X, look.Y), c.EnemyTurnSpeed * dt);
 
                 // Touching a boss hurts closer to its body than where it can be hit.
-                if (distance < (boss?.Hitbox ?? e.Radius) + sim.Balance.PlayerRadius - 1)
+                if (distance < (boss is null ? e.Radius : boss.Hitbox * ScaleOf(e)) + sim.Balance.PlayerRadius - 1)
                 {
                     DamageSystem.HurtPlayer(sim, e.Damage, boss is not null);
                     if (sim.Stats["thorns"] > 0 && e.OrbitCooldown <= 0)
@@ -209,8 +219,8 @@ public static class EnemySystem
         e.Timer += step;
         switch (boss.Attacks[e.State % boss.Attacks.Length])
         {
-            case "cone" or "slam" or "halo" or "petals":
-                if (!Marked(sim, self, ref e, boss.Attacks[e.State % boss.Attacks.Length], enraged, position, direct, ref heading)) return;
+            case "cone" or "slam" or "halo" or "petals" or "square" or "plus" or "spears" or "fan":
+                if (!Marked(sim, self, ref e, boss, enraged, position, direct, ref heading)) return;
                 break;
             case "ring":
                 if (e.Timer < c.BossRingCooldown) return;
@@ -227,7 +237,7 @@ public static class EnemySystem
                     {
                         if (e.Timer < c.BossRest || AreaSystem.Busy(sim)) return;
                         // It runs where the warning points, however the player moves meanwhile, and as wide as it hurts.
-                        Mark(sim, self, ref e, AreaKind.Lane, position, direct, c.BossChargeWarning, 0, c.BossChargeSpeed * c.BossChargeSeconds + Touch(sim, boss), 0, Touch(sim, boss));
+                        Mark(sim, self, ref e, AreaKind.Lane, position, direct, c.BossChargeWarning * boss.Warning, 0, c.BossChargeSpeed * c.BossChargeSeconds + Touch(sim, boss), 0, Touch(sim, boss));
                     }
                     else if (Winding(ref e)) { heading = Vector2.Zero; return; }
                     else { e.Volley = 1; e.Timer = 0; }
@@ -236,7 +246,7 @@ public static class EnemySystem
                 }
                 if (e.Timer < c.BossChargeSeconds * tempo) { heading = e.Charge; speed = c.BossChargeSpeed; return; }
                 break;
-            case "strikes":
+            case "strikes" or "rain":
                 if (e.Timer < c.BossStrikeCooldown || AreaSystem.Busy(sim)) return;
                 for (int k = 0; k < c.BossStrikes; k++)
                 {
@@ -244,7 +254,7 @@ public static class EnemySystem
                     if (k == 0) at = sim.Player.Position;
                     sim.Strikes.Add(new Zone { Position = at, Radius = c.BossStrikeRadius, Life = c.BossStrikeDelay, Damage = e.Damage });
                 }
-                for (int k = 0; k < c.BossHelpers; k++) Spawning.Around(sim, sim.Content.EnemyIndex("swarm"), position, 30);
+                if (boss.Attacks[e.State % boss.Attacks.Length] == "strikes") for (int k = 0; k < c.BossHelpers; k++) Spawning.Around(sim, sim.Content.EnemyIndex("swarm"), position, 30);
                 break;
             case "summon":
                 if (e.Timer < 1.6f) return;
@@ -279,37 +289,54 @@ public static class EnemySystem
     /// less, but the warning always lasts what the file says: it is the time to get out.
     /// </summary>
     /// <returns>Whether the attack is over.</returns>
-    private static bool Marked(Simulation sim, Entity self, ref Enemy e, string attack, bool enraged, Vector2 position, Vector2 direct, ref Vector2 heading)
+    private static bool Marked(Simulation sim, Entity self, ref Enemy e, BossDef boss, bool enraged, Vector2 position, Vector2 direct, ref Vector2 heading)
     {
         Combat c = sim.Combat;
+        int turn = e.State % boss.Attacks.Length;
+        string attack = boss.Attacks[turn];
         if (e.Wind > 0)
         {
             heading = Vector2.Zero;
             if (Winding(ref e)) return false;
-            int volleys = attack switch { "petals" => c.BossPetalVolleys, "cone" when enraged => c.BossEnragedCones, _ => 1 };
+            int volleys = attack switch { "petals" => c.BossPetalVolleys, "spears" => c.SpearVolleys, "cone" when enraged => c.BossEnragedCones, _ => 1 };
             if (++e.Volley >= volleys) return true;
         }
         // The first blow waits for the walk; the ones after it only for the floor to be free.
         if (e.Volley == 0 && e.Timer < c.BossRest || AreaSystem.Busy(sim)) return false;
         heading = Vector2.Zero;
         const float degree = MathF.PI / 180;
-        float damage = e.Damage * c.BossAreaDamage;
+        float damage = e.Damage * c.BossAreaDamage, size = boss.Reach * ScaleOf(e), late = boss.Warning;
+        Element element = boss.Elements.Length > turn ? Enum.Parse<Element>(boss.Elements[turn], ignoreCase: true) : Element.None;
         switch (attack)
         {
             case "cone":
-                Mark(sim, self, ref e, AreaKind.Cone, position, direct, c.BossConeWarning, damage, c.BossConeReach, 0, c.BossConeAngle / 2 * degree);
+                Mark(sim, self, ref e, AreaKind.Cone, position, direct, c.BossConeWarning * late, damage, c.BossConeReach * size, 0, c.BossConeAngle / 2 * degree, element);
                 break;
             case "slam":
-                Mark(sim, self, ref e, AreaKind.Circle, position, direct, c.BossSlamWarning, damage, c.BossSlamReach);
+                Mark(sim, self, ref e, AreaKind.Circle, position, direct, c.BossSlamWarning * late, damage, c.BossSlamReach * size, element: element);
                 break;
             case "halo":
-                Mark(sim, self, ref e, AreaKind.Halo, position, direct, c.BossHaloWarning, damage, c.BossHaloReach, c.BossHaloInner);
+                Mark(sim, self, ref e, AreaKind.Halo, position, direct, c.BossHaloWarning * late, damage, c.BossHaloReach * size, c.BossHaloInner * size, element: element);
                 break;
             case "petals":
                 // Each round falls where the one before left the floor free.
                 Vector2 first = e.Volley == 0 ? direct : Turned(e.Charge, MathF.PI / c.BossPetals);
                 for (int k = c.BossPetals - 1; k >= 0; k--)
-                    Mark(sim, self, ref e, AreaKind.Cone, position, Turned(first, k * MathF.Tau / c.BossPetals), c.BossPetalWarning, damage, c.BossPetalReach, 0, c.BossPetalAngle / 2 * degree);
+                    Mark(sim, self, ref e, AreaKind.Cone, position, Turned(first, k * MathF.Tau / c.BossPetals), c.BossPetalWarning * late, damage, c.BossPetalReach * size, 0, c.BossPetalAngle / 2 * degree, element);
+                break;
+            case "square":
+                Mark(sim, self, ref e, AreaKind.Square, position, direct, c.SquareWarning * late, damage, c.SquareReach * size, element: element);
+                break;
+            case "plus":
+                Mark(sim, self, ref e, AreaKind.Plus, position, direct, c.PlusWarning * late, damage, c.PlusReach * size, 0, c.PlusWidth / 2 * size, element);
+                break;
+            case "spears":
+                Mark(sim, self, ref e, AreaKind.Spear, position, direct, c.SpearWarning * late, damage, c.SpearReach * size, 0, c.SpearWidth / 2 * size, element);
+                break;
+            case "fan":
+                // The middle one last: it is where the thrower looks.
+                foreach (int k in (ReadOnlySpan<int>)[-1, 1, 0])
+                    Mark(sim, self, ref e, AreaKind.Spear, position, Turned(direct, k * c.SpearFanAngle * degree), c.SpearWarning * late, damage, c.SpearReach * size, 0, c.SpearWidth / 2 * size, element);
                 break;
         }
         return false;
@@ -321,14 +348,23 @@ public static class EnemySystem
         return new Vector2(way.X * cos - way.Y * sin, way.X * sin + way.Y * cos);
     }
 
+    private static float ScaleOf(in Enemy e) => e.Scale > 0 ? e.Scale : 1;
+
+    /// <summary>From how far a captain starts its next attack.</summary>
+    private static float Range(Combat c, BossDef boss, in Enemy e) => boss.Reach * ScaleOf(e) * boss.Attacks[e.State % boss.Attacks.Length] switch
+    {
+        "cone" => c.BossConeReach, "slam" => c.BossSlamReach, "halo" => c.BossHaloReach, "petals" => c.BossPetalReach, "square" => c.SquareReach,
+        "plus" => c.PlusReach, "spears" or "fan" => c.SpearReach, "charge" => c.BossChargeSpeed * c.BossChargeSeconds, _ => c.CaptainFar,
+    } * 0.9f;
+
     /// <summary>How close to the middle of a boss it hurts to be.</summary>
     private static float Touch(Simulation sim, BossDef boss) => boss.Hitbox + sim.Balance.PlayerRadius - 1;
 
-    private static void Mark(Simulation sim, Entity self, ref Enemy e, AreaKind kind, Vector2 at, Vector2 way, float warning, float damage, float reach, float inner = 0, float half = 0)
+    private static void Mark(Simulation sim, Entity self, ref Enemy e, AreaKind kind, Vector2 at, Vector2 way, float warning, float damage, float reach, float inner = 0, float half = 0, Element element = Element.None)
     {
         if (way == Vector2.Zero) way = Vector2.UnitY;
         (e.Wind, e.Charge) = (warning, way);
-        sim.Areas.Add(new Area { Kind = kind, Position = at, Yaw = MathF.Atan2(way.X, way.Y), Reach = reach, Inner = inner, Half = half, Life = warning, Warning = warning, Damage = damage, Boss = self });
+        sim.Areas.Add(new Area { Kind = kind, Element = element, Position = at, Yaw = MathF.Atan2(way.X, way.Y), Reach = reach, Inner = inner, Half = half, Life = warning, Warning = warning, Damage = damage, Boss = self });
     }
 
     /// <summary>One more step of a warning, with the body blinking; false when it ends.</summary>

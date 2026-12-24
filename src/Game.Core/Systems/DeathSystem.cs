@@ -35,7 +35,7 @@ public static class DeathSystem
             sim.Commands.Destroy(entity);
             sim.Player.Kills++;
             // The body the renderer lets fall apart: From is where, To.X the direction it faced, Value the kind of enemy.
-            sim.Effect(EffectKind.Death, at, new Vector2(e.Yaw, 0), e.Miniboss ? 2 : e.Elite ? 1 : 0, def.Behavior == "boss" ? 1.6f : 0.4f, e.Type, e.Frame);
+            sim.Effect(EffectKind.Death, at, new Vector2(e.Yaw, e.Scale), e.Miniboss ? 2 : e.Elite ? 1 : 0, def.Behavior == "boss" ? 1.6f : 0.4f, e.Type, e.Frame);
             if (e.Arena && --sim.ArenaLeft == 0) sim.ArenaReward = true;
             if (sim.Stats["killCooldown"] > 0)
                 foreach (PowerSlot power in sim.Player.Powers) power.Timer -= sim.Stats["killCooldown"];
@@ -67,9 +67,14 @@ public static class DeathSystem
             }
             Spawning.Pickup(sim, at, PickupKind.Xp, e.Elite || e.Miniboss ? def.Xp * drops.EliteXpMultiplier : def.Xp);
             if (sim.Rng.NextFloat() < drops.BitsChance || e.Elite) Spawning.Pickup(sim, at + new Vector2(5, 0), PickupKind.Bits, e.Elite ? drops.EliteBits : drops.BitsValue);
-            if (e.Miniboss)
+            if (e.Miniboss && !e.Poor)
             {
                 for (int i = 0; i < drops.MinibossBitsPiles; i++) Spawning.Pickup(sim, at + new Vector2(sim.Rng.Range(-18f, 18f), sim.Rng.Range(-18f, 18f)), PickupKind.Bits, drops.MinibossBitsValue);
+                Spawning.Chest(sim, at, 0);
+                sim.Messages.Add("chestMsg");
+            }
+            else if (e.Bearer)
+            {
                 Spawning.Chest(sim, at, 0);
                 sim.Messages.Add("chestMsg");
             }

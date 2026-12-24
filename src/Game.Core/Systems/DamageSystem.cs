@@ -44,11 +44,11 @@ public static class DamageSystem
         sim.RecomputeStats();
     }
 
-    /// <summary>Bosses are never stunned.</summary>
+    /// <summary>Bosses and captains are never stunned.</summary>
     public static void Stun(Simulation sim, Entity entity, float seconds)
     {
         ref Enemy e = ref sim.World.Get<Enemy>(entity);
-        if (sim.Content.Enemies[e.Type].Behavior != "boss") e.Stun = MathF.Max(e.Stun, seconds);
+        if (!sim.Content.Enemies[e.Type].IsBig) e.Stun = MathF.Max(e.Stun, seconds);
     }
 
     public static void Run(Simulation sim)
@@ -77,7 +77,7 @@ public static class DamageSystem
             if (hit.Source != "")
                 sim.DamageBy[hit.Source] = sim.DamageBy.GetValueOrDefault(hit.Source) + MathF.Min(damage, MathF.Max(0, e.Hp + damage));
                 e.Flash = 0.08f;
-                bool boss = sim.Content.Enemies[e.Type].Behavior == "boss";
+                bool boss = sim.Content.Enemies[e.Type].IsBig;
                 if (hit.Freeze && !boss) e.Freeze = sim.Combat.FreezeSeconds;
                 if (hit.Slow && !boss) e.Slow = sim.Combat.SlowSeconds;
                 ref Position body = ref sim.World.Get<Position>(hit.Target);

@@ -15,6 +15,8 @@
   "maxProtocolLevel": 99, // nível máximo de um protocolo
   "xpBase": 4, // fragmentos para sair do nível 1
   "xpStep": 6, // fragmentos a mais exigidos a cada nível
+  "xpEarly": 0.5, // XP a mais pedida no nível 1 (0.5 = +50%); diminui a cada nível até sumir
+  "xpEarlyLevels": 12, // nível em que essa XP a mais acaba
   "evolutionLevels": [10, 20], // níveis em que o monstro evolui (1ª e 2ª vez)
   "enemyCap": 300, // máximo de inimigos vivos ao mesmo tempo
   "pickupCap": 350, // com tantos itens no chão, XP e Bits novos se juntam aos próximos (poupa o celular)
@@ -34,16 +36,18 @@
   "eliteDamage": 1.5, // multiplicador de dano das elites
   "eliteSize": 1, // tamanho das elites (1 = médio); muda o corpo e o alcance dele, não o dano
   "commonSize": 0.65, // tamanho dos inimigos comuns, do mesmo jeito
-  "minibossTimes": [180, 480], // segundos em que surgem minichefes
-  "minibossHp": 8, // multiplicador de vida do minichefe (sobre o Javali Blindado)
-  "minibossDamage": 1.2, // multiplicador de dano do minichefe
-  "minibossSize": 1.5, // multiplicador de tamanho do minichefe
-  "hordeTimes": [240, 420], // segundos em que começam as hordas
+  "minibossHp": 5, // multiplicador de vida do nanochefe (sobre o Javali Blindado)
+  "minibossDamage": 1.2, // multiplicador de dano do nanochefe
+  "minibossSize": 1.05, // multiplicador de tamanho do nanochefe
+  "hordeTimes": [120, 180, 300], // segundos em que começam as hordas normais, além dos eventos de waves.json; cada uma traz um nanochefe com um baú
   "hordeSeconds": 25, // duração de uma horda
   "hordeMultiplier": 2.2, // multiplicador de surgimento durante a horda
+  "captainDistance": 140, // distância do jogador em que surgem os minichefes dos eventos, em pixels
+  "clumpGap": 6.5, // distância entre os inimigos de uma horda grudada, em pixels
   "zipPrices": [30, 72, 120, 180, 256, 320, 390, 450, 510, 569, 952], // preço do Arquivo Zip conforme quantos já foram abertos
   "toughnessRampSeconds": 180, // segundos até a vida e o dano extras do mapa e da dificuldade valerem por inteiro
-  "runSeconds": 600, // duração do relógio de uma partida, em segundos
+  "runSeconds": 450, // duração do relógio de uma partida, em segundos (450 = 7:30); quando acaba, o chefe vem sozinho
+  "bossGraceSeconds": 90, // segundos depois do fim do relógio até a Formatação começar, se o chefe ainda estiver vivo
   "rollDistance": 52, // distância do Rolar, em pixels
   "rollSeconds": 0.3, // duração do Rolar, em segundos
   "rollSafetySeconds": 0.34, // tempo sem levar dano ao rolar (invencibilidade)

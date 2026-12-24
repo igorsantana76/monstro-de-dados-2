@@ -27,13 +27,22 @@ public sealed partial class Simulation
 
     private string _lastEvent = "";
 
+    /// <summary>Starts the next event of the timeline of this map, one after the other.</summary>
+    public void CheatWave()
+    {
+        WaveDef[] here = [.. Content.Waves.Where(w => w.Map == Area.Id).OrderBy(w => w.At)];
+        if (here.Length == 0) return;
+        WaveSystem.Begin(this, here[(Array.FindIndex(here, w => w.Id == Waves.Now?.Id) + 1) % here.Length]);
+        Commands.Playback(World);
+    }
+
     public void CheatObjective() => ObjectiveDone = ObjectiveTotal;
 
     public void CheatBits(int amount) => Player.Bits += amount;
 
     public void CheatSkipTime(float seconds)
     {
-        Time = MathF.Min(Time + seconds, FormatStart);
+        Time = MathF.Min(Time + seconds, MathF.Max(Time, RunLength + WaitedForBoss));
         Player.UltCooldown = 0;
         TotalTime += seconds;
     }

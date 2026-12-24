@@ -3,7 +3,7 @@ using Arch.Core;
 
 namespace Game.Core.Systems;
 
-/// <summary>The wave timeline of a sector.</summary>
+/// <summary>The common enemies of a map, more by the minute. Its events are in <see cref="WaveSystem"/>.</summary>
 public static class SpawnSystem
 {
     public static void Run(Simulation sim)
@@ -12,19 +12,20 @@ public static class SpawnSystem
         // Nobody new appears while a boss is on its way, and nothing of the timeline is lost.
         if (EntranceSystem.Waiting(sim)) return;
         if (sim.Victorious) return; // what follows is up to SurvivalSystem
+        WaveSystem.Run(sim);
+        if (EntranceSystem.Waiting(sim)) return;
         float time = sim.Time - sim.WaitedForBoss, dt = Simulation.StepSeconds;
         float progress = MathF.Min(1, time / sim.RunLength);
 
-        foreach (float at in balance.MinibossTimes)
-            if (Crossed(time, at) && !sim.BossDefeated)
-            {
-                SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true);
-                sim.Messages.Add("miniboss");
-            }
         bool horde = false;
         foreach (float at in balance.HordeTimes)
         {
-            if (Crossed(time, at)) sim.Messages.Add("horde");
+            if (time >= at && time - dt < at && !sim.BossCalled)
+            {
+                // Each horde has a nano boss in it, and with it a chest.
+                SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true);
+                sim.Messages.Add("horde");
+            }
             horde |= time >= at && time < at + balance.HordeSeconds;
         }
 
@@ -52,8 +53,6 @@ public static class SpawnSystem
             return;
         }
     }
-
-    private static bool Crossed(float time, float at) => time >= at && time - Simulation.StepSeconds < at;
 
     /// <summary>Just outside the screen; pop-ups instead appear close by, after a warning.</summary>
     public static void SpawnNear(Simulation sim, int type, bool elite = false, bool miniboss = false)

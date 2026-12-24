@@ -88,6 +88,18 @@
   "bossEntranceRoar": 1.2, // entrada do chefe: segundos rugindo ao chegar, sem andar, atacar nem ferir
   "bossEntranceGap": 1.6, // entrada do chefe: segundos entre um chefe e o outro, quando vêm dois
   "bossEntranceFlee": 62, // entrada do chefe: velocidade com que os inimigos comuns fogem do portal
+  "squareWarning": 1.7, // square (quadrado em volta do minichefe): segundos de aviso
+  "squareReach": 40, // square: metade do lado, em pixels
+  "plusWarning": 1.4, // plus (cruz com quatro braços): segundos de aviso
+  "plusReach": 105, // plus: comprimento de cada braço, em pixels
+  "plusWidth": 26, // plus: largura de cada braço, em pixels
+  "spearWarning": 1.3, // spears e fan (lanças): segundos de aviso antes de a lança sair
+  "spearReach": 170, // lanças: alcance, em pixels
+  "spearWidth": 20, // lanças: largura da faixa que machuca, em pixels
+  "spearVolleys": 2, // spears: lanças seguidas, cada uma com o seu aviso
+  "spearFanAngle": 27, // fan (três lanças juntas): graus entre uma lança e a outra
+  "captainFar": 190, // minichefe mais longe do que isto anda mais rápido, para não ficar para trás, em pixels
+  "captainFarSpeed": 3, // quantas vezes mais rápido ele anda quando está longe
   "spreadSeconds": 0.5, // Vírus: segundos entre danos da infecção
   "rainRadius": 18, // Chuva de Pixels: raio de cada pixel que cai
   "mineTrigger": 10, // Minas de Bug: distância que arma a explosão
