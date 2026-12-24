@@ -86,6 +86,7 @@ function physicalSize() {
 const isQa = document.body.dataset.channel === 'qa';
 const mainKey = 'monstro-de-dados-2', saveKey = isQa ? `${mainKey}-qa` : mainKey;
 const changesKey = `${saveKey}-ajustes`;
+globalThis.gameChannel = { isQa: () => isQa }; // qa opens every map and offers Debug and Ajustes
 globalThis.gameSave = {
     // qa starts from a copy of the real progress.
     load: () => { try { return localStorage.getItem(saveKey) ?? localStorage.getItem(mainKey); } catch { return null; } },

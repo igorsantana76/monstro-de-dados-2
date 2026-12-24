@@ -1,7 +1,7 @@
 export const config = /*json-start*/{
   "mainAssemblyName": "Game.Web.dll",
   "resources": {
-    "hash": "sha256-6chWgcODwS3r4+HXoR2t/a/1TRNv0Cs9YP427O/nCTk=",
+    "hash": "sha256-NomejrtQQFMnz1p6Q/u6Dp9JGLa9gyzGAMagiWcrGR8=",
     "jsModuleNative": [
       {
         "name": "dotnet.native.js"
@@ -15,7 +15,7 @@ export const config = /*json-start*/{
     "wasmNative": [
       {
         "name": "dotnet.native.wasm",
-        "hash": "sha256-bLH8A5NXO6Jzdgc3glUDK7iy+oeropmZYktWkH+dpDg="
+        "hash": "sha256-Gwnyx8h6e+hKlAZZDE2TyTNCVzy+cg0fz+M3GvsWk5g="
       }
     ],
     "coreAssembly": [
@@ -42,17 +42,17 @@ export const config = /*json-start*/{
       {
         "virtualPath": "Game.Core.wasm",
         "name": "Game.Core.wasm",
-        "hash": "sha256-11JmVEKJgJXT7n5qvASYSSOdZm63ns7K9l+iWZyc4Xw="
+        "hash": "sha256-yu/3aUTt7CnPwjNereceg445LkVdys0rZ1t6F1gg7qc="
       },
       {
         "virtualPath": "Game.Engine.wasm",
         "name": "Game.Engine.wasm",
-        "hash": "sha256-r0h8I3nRet7wfsHZzRovN1XXWuK6NoKaZtzZ4Zm7XGc="
+        "hash": "sha256-Wtms3G4HcmQ4R+C9+KUtmvDC1rWt/PPQ7/icgwiulTg="
       },
       {
         "virtualPath": "Game.Web.wasm",
         "name": "Game.Web.wasm",
-        "hash": "sha256-mRMWEgdq8wjVQ9KJ2NcDuSVpDMOV/4zxI4VKJzGvsKU="
+        "hash": "sha256-hhGeBm0gw31lT48jHLxKPXbqNh/UDPVCCUz9LpPjMjI="
       },
       {
         "virtualPath": "Schedulers.wasm",
@@ -112,7 +112,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "System.Text.Json.wasm",
         "name": "System.Text.Json.wasm",
-        "hash": "sha256-HyaS20CHOHFaVS3eSvGmVEHCQcOGGccL/U4uJjRViPU="
+        "hash": "sha256-jtFGLoQL9I9eV2cEeL4GVsFU6Iini/6qhYyCFCXdFJo="
       },
       {
         "virtualPath": "System.Text.RegularExpressions.wasm",
@@ -535,7 +535,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "content/controls.json",
         "name": "supportFiles/81_controls.json",
-        "hash": "sha256-3HLgru8y/MtE8nqkrkY4Ja59ui7DBcy5oaajBvVeNrM="
+        "hash": "sha256-fmmHbthc+7LIBZyNd9JEC3KdEiuidO+P6foaYMr9dGQ="
       },
       {
         "virtualPath": "content/coop.json",
@@ -640,7 +640,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "content/strings.json",
         "name": "supportFiles/102_strings.json",
-        "hash": "sha256-wn/VhFL6vpf3SckPP61dmwUow6yk/UNeY1AXXaqE9lM="
+        "hash": "sha256-1YL08yQrtSmxmHZWWiRc5eJeD1P9NJ6oKMI81wrwHI8="
       },
       {
         "virtualPath": "content/themes.json",
