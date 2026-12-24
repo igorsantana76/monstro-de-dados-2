@@ -1,50 +1,111 @@
 # Tests, builds and publishes the game to GitHub Pages (branch gh-pages). Two addresses, one for each branch:
 # qa is where every change goes first, main is what everybody plays. See "Publishing" in CLAUDE.md.
+# The tests and the build run side by side, each on a machine of its own, and nothing is published unless all of them pass.
+# Started by hand on any other branch, it does everything except publishing.
 name: Publish to GitHub Pages
 on:
   push:
     branches: [main, qa]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 # Each branch has its own queue, so a push to qa never stops a release. In qa only the newest push matters.
 concurrency:
   group: pages-${{ github.ref_name }}
   cancel-in-progress: ${{ github.ref_name == 'qa' }}
 jobs:
-  publish:
-    if: github.ref_name == 'main' || github.ref_name == 'qa'
+  # A release puts in main the very files that were tested in qa, instead of building them again. Then nothing else runs.
+  release:
+    name: Release the build of qa, when it has the same source
+    if: github.ref_name == 'main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      done: ${{ steps.release.outputs.done }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           ref: gh-pages
           path: site
-      # A release puts in main the very files that were tested in qa, instead of building them again.
-      - name: Release the build of qa, when it has the same source
-        id: release
-        if: github.ref_name == 'main'
+      - id: release
         run: tools/publish-pages.sh site release
+
+  # Outside main the job above is skipped, which must not skip these.
+  rules:
+    name: Rules
+    needs: release
+    if: ${{ !cancelled() && needs.release.result != 'failure' && needs.release.outputs.done != 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        if: steps.release.outputs.done != 'yes'
         with:
           global-json-file: global.json
-      - name: Test
-        if: steps.release.outputs.done != 'yes'
-        run: dotnet test tests/Game.Core.Tests
-      - name: Test every screen, upright and on its side
-        if: steps.release.outputs.done != 'yes'
+      - run: tools/test.sh rules
+
+  screens:
+    name: Screens (${{ matrix.group }})
+    needs: release
+    if: ${{ !cancelled() && needs.release.result != 'failure' && needs.release.outputs.done != 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # so that one run shows every failure
+      matrix:
+        group: [menus, run, graphics, rest] # the same as in tools/test.sh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Install a virtual screen
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libgl1
-          xvfb-run -a dotnet test tests/Game.Screen.Tests
-      - name: Build
-        if: steps.release.outputs.done != 'yes'
-        run: |
+      - run: tools/test.sh ${{ matrix.group }}
+
+  build:
+    name: Build
+    needs: release
+    if: ${{ !cancelled() && needs.release.result != 'failure' && needs.release.outputs.done != 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: |
           dotnet workload install wasm-tools
           dotnet publish src/Game.Web -c Release
-      - name: Publish
-        if: steps.release.outputs.done != 'yes'
-        run: tools/publish-pages.sh site ${{ github.ref_name }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game
+          path: src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 3
+
+  publish:
+    name: Publish
+    needs: [rules, screens, build]
+    if: ${{ !cancelled() && needs.rules.result == 'success' && needs.screens.result == 'success' && needs.build.result == 'success' && (github.ref_name == 'main' || github.ref_name == 'qa') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: game
+          path: src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle
+      - run: tools/publish-pages.sh site ${{ github.ref_name }}

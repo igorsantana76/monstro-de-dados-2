@@ -17,6 +17,7 @@ public sealed class FirstFitTests(GameWindow window)
     }
 
     [Theory, InlineData(720, 1280, true), InlineData(1280, 720, true), InlineData(1920, 1080, false), InlineData(480, 320, true)]
+    [Trait("Group", "graphics")]
     public void TheFirstOpeningChoosesTheGraphicsOnce(int width, int height, bool touch)
     {
         string? saved = null;
@@ -46,6 +47,7 @@ public sealed class FirstFitTests(GameWindow window)
     }
 
     [Fact]
+    [Trait("Group", "graphics")]
     public void SkippingKeepsTheUsualGraphics() => window.Play(1920, 1080, p =>
     {
         p.Frames(5);
@@ -67,6 +69,7 @@ public sealed class FirstFitTests(GameWindow window)
     [InlineData("""{"version":1,"fitTries":100,"quality":4,"resolution":25,"fitReport":"1440x2760: low 25% 49 fps (nao) -> low 25%"}""", false)] // and then changed by hand
     [InlineData("""{"version":1,"fitTries":100}""", false)]  // skipped
     [InlineData("""{"version":1,"fitTries":101,"quality":1,"resolution":25,"fitReport":"1440x2760: low 25% 49 fps (nao) -> low 25%"}""", false)]
+    [Trait("Group", "graphics")]
     public void WhoChoseTheirGraphicsKeepsThem(string save, bool due) => window.Play(1920, 1080, p =>
     {
         p.Frames(2);

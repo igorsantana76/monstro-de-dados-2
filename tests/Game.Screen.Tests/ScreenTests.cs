@@ -9,8 +9,8 @@ namespace Game.Screen.Tests;
 public sealed class ScreenTests(GameWindow window)
 {
     // Physical pixels: what a phone or a browser window really has.
-    private static readonly (int Width, int Height)[] Tall = [(720, 1280), (1080, 2340), (1440, 3120), (1170, 2300), (1536, 2048)];
-    private static readonly (int Width, int Height)[] Wide = [(1334, 750), (2340, 1080), (1366, 650), (1920, 950), (1920, 1080), (2560, 1300), (3440, 1440)];
+    private static readonly (int Width, int Height)[] Tall = [(720, 1280), (1080, 2340), (1536, 2048)];
+    private static readonly (int Width, int Height)[] Wide = [(1334, 750), (2340, 1080), (3440, 1440)];
     private const string Friend = """{"version":1,"name":"Ana","chips":5000}""";
 
     public static TheoryData<int, int> Sizes() => Data(Tall.Concat(Wide));
@@ -27,6 +27,7 @@ public sealed class ScreenTests(GameWindow window)
     }
 
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "menus")]
     public void EveryMenuFits(int width, int height) => window.Play(width, height, p =>
     {
         p.Frames();
@@ -41,6 +42,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>See docs/START_SCREEN.md: a new monster or map must work here too.</summary>
     [Theory, MemberData(nameof(BothWays))]
+    [Trait("Group", "menus")]
     public void TheFirstScreenShowsEveryMonsterInEveryWorld(int width, int height)
     {
         Core.Content content = Core.Content.Load("content");
@@ -58,6 +60,7 @@ public sealed class ScreenTests(GameWindow window)
     }
 
     [Fact]
+    [Trait("Group", "menus")]
     public void TheFirstScreenShowsAnotherMonsterEachTime() => window.Play(360, 640, p =>
     {
         var seen = new List<int>();
@@ -74,6 +77,7 @@ public sealed class ScreenTests(GameWindow window)
     }, """{"version":1,"lastMonster":1,"nextStar":5}""");
 
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "run")]
     public void TheRunFits(int width, int height) => window.Play(width, height, p =>
     {
         StartRun(p);
@@ -116,6 +120,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>Marombyte has a coin beside the special.</summary>
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "run")]
     public void TheCoinFits(int width, int height) => window.Play(width, height, p =>
     {
         p.App.AutoStart(5, autopilot: false);
@@ -125,6 +130,7 @@ public sealed class ScreenTests(GameWindow window)
     });
 
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "menus")]
     public void TheRoomFits(int width, int height) => window.Play(width, height, p =>
     {
         p.App.Open("Online");
@@ -136,6 +142,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>The pause late in a run, with all that the hero carries, and the choice of a map with everything open.</summary>
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "menus")]
     public void IconsFit(int width, int height) => window.Play(width, height, p =>
     {
         p.App.AutoStart(0, autopilot: true);
@@ -160,6 +167,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>Asked for by Igor: the pause tells apart each kind of thing, and shows the slots still empty.</summary>
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "run")]
     public void ThePauseShowsEachKindAndTheSlots(int width, int height) => window.Play(width, height, p =>
     {
         p.App.AutoStart(0, autopilot: true);
@@ -193,6 +201,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>Asked for by Igor: the fourth slot of each kind is sold on its own, and only after the first map is beaten on Desafio.</summary>
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "menus")]
     public void TheShopSaysWhatOpensASlot(int width, int height) => window.Play(width, height, p =>
     {
         p.App.Open("Shop");
@@ -202,6 +211,7 @@ public sealed class ScreenTests(GameWindow window)
     }, Friend);
 
     [Theory, MemberData(nameof(OneOfEach))]
+    [Trait("Group", "run")]
     public void CardsFitAndCanBeChosen(int width, int height) => window.Play(width, height, p =>
     {
         p.App.AutoStart(0, autopilot: true);
@@ -225,6 +235,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>Before the cards comes a draw of one to two seconds, longer the rarer; a touch hurries it without skipping its end, and no card is taken by that touch.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
+    [Trait("Group", "run")]
     public void TheDrawComesBeforeTheCards(int width, int height) => window.Play(width, height, p =>
     {
         var heard = new List<string>();
@@ -267,6 +278,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>The fullest chest there can be, with the longest words.</summary>
     [Theory, MemberData(nameof(Sizes)), MemberData(nameof(BothWays))]
+    [Trait("Group", "run")]
     public void EveryChestFits(int width, int height) => window.Play(width, height, p =>
     {
         int most = Game.Core.Content.Load("content").Drops.ChestMaxItems + 1, seen = 0;
@@ -323,6 +335,7 @@ public sealed class ScreenTests(GameWindow window)
     });
 
     [Theory, MemberData(nameof(OneOfEach))]
+    [Trait("Group", "graphics")]
     public void TheSceneScaleCanBeChosen(int width, int height) => window.Play(width, height, p =>
     {
         foreach ((string page, string option, string[] values) in new[]
@@ -347,6 +360,7 @@ public sealed class ScreenTests(GameWindow window)
     });
 
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "menus")]
     public void TheFrameRateFitsInEveryCorner(int width, int height)
     {
         for (int corner = 1; corner <= 4; corner++)
@@ -367,6 +381,7 @@ public sealed class ScreenTests(GameWindow window)
     }
 
     [Theory, MemberData(nameof(OneOfEach))]
+    [Trait("Group", "graphics")]
     public void EveryQualityDraws(int width, int height) => window.Play(width, height, p =>
     {
         p.App.Probe = new ScreenProbe { FlatOnly = false };
@@ -428,6 +443,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>Asked for by Igor: what to do is said when choosing the map and at the start of the run.</summary>
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "menus")]
     public void TheObjectiveIsClear(int width, int height) => window.Play(width, height, p =>
     {
         string Words() => string.Join(' ', p.Seen.Text.Select(t => t.Text));
@@ -444,6 +460,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>Every option of the graphics changes the picture of the run, not only the menus.</summary>
     [Theory, MemberData(nameof(BothWaysAndViews))]
+    [Trait("Group", "graphics")]
     public void EveryGraphicsOptionReachesTheRun(int width, int height, bool above)
     {
         (Color[] Pixels, int Width) Picture(string options)
@@ -471,6 +488,7 @@ public sealed class ScreenTests(GameWindow window)
     }
 
     [Theory, MemberData(nameof(BothWays))]
+    [Trait("Group", "graphics")]
     public void GraphicsCanBeChangedDuringARun(int width, int height) => window.Play(width, height, p =>
     {
         p.App.Probe = new ScreenProbe { FlatOnly = false };
@@ -512,6 +530,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>One touch tries the graphics on a busy scene of its own and puts the best ones to use. Here the machine is a pretended one.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
+    [Trait("Group", "graphics")]
     public void SuggestedGraphicsAreTestedAndApplied(int width, int height) => window.Play(width, height, p =>
     {
         string Words() => string.Join(' ', p.Seen.Text.Select(t => t.Text));
@@ -565,6 +584,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>Tested in the middle of a run, which is given back as it was, also when the phone is turned half way.</summary>
     [Theory, MemberData(nameof(BothWays))]
+    [Trait("Group", "graphics")]
     public void TheRunWaitsWhileGraphicsAreTested(int width, int height) => window.Play(width, height, p =>
     {
         StartRun(p);
@@ -597,6 +617,7 @@ public sealed class ScreenTests(GameWindow window)
     });
 
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "menus")]
     public void TheSaveGoesOutAndComesBack(int width, int height)
     {
         string kept = "";
@@ -633,6 +654,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>The speed test measures one way up, waits for the phone to be turned and ends in a text to send.</summary>
     [Theory, MemberData(nameof(BothWays))]
+    [Trait("Group", "graphics")]
     public void TheSpeedTestMeasuresBothWaysUp(int width, int height) => window.Play(width, height, p =>
     {
         p.App.Open("Advanced");
@@ -657,6 +679,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>A computer's window is not turned: half of the test is enough. After a run, the text also tells how it went.</summary>
     [Fact]
+    [Trait("Group", "graphics")]
     public void TheSpeedTestEndsWithoutTurning() => window.Play(1920, 1080, p =>
     {
         p.App.StartAudio();
@@ -719,6 +742,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>The scene of the defeat: five seconds without controls, the hero in colour and all the rest grey, then the numbers. From both views.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
+    [Trait("Group", "run")]
     public void TheDefeatIsAScene(int width, int height) => window.Play(width, height, p =>
     {
         for (int view = 0; view < 2; view++)
@@ -872,6 +896,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>In Ajustes, one button puts everything back to the defaults and, inside a section, only that section.</summary>
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "menus")]
     public void ASectionGoesBackToTheDefaults(int width, int height) => window.Play(width, height, p =>
     {
         void Files()
@@ -906,6 +931,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>Ajustes is only in Opções > Outros; its search edits what it finds, and sets of changes come and go.</summary>
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "menus")]
     public void AjustesHasASearchAndSets(int width, int height) => window.Play(width, height, p =>
     {
         bool Has(string label) => p.Seen.Touch.Any(t => t.Label.StartsWith(label, StringComparison.Ordinal));
@@ -971,6 +997,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>The bar under the hero stands still while the hero walks, the camera turns and the screen shakes, in both views.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
+    [Trait("Group", "run")]
     public void TheBarUnderTheHeroStandsStill(int width, int height) => window.Play(width, height, p =>
     {
         for (int view = 0; view < 2; view++)
@@ -995,6 +1022,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>On the hardest difficulty two bosses come at once, and minibosses may join them: all have their life at the top.</summary>
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "run")]
     public void TheLifeOfTheBossesIsAtTheTop(int width, int height) => window.Play(width, height, p =>
     {
         p.App.AutoStart(0, autopilot: false, 0, 2);
@@ -1011,6 +1039,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>The name of the boss that is coming fits on every window, with both kinds of effects, and so does the option that softens them.</summary>
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "run")]
     public void TheEntranceOfTheBossesFits(int width, int height) => window.Play(width, height, p =>
     {
         p.App.Open("Options");
@@ -1106,6 +1135,7 @@ public sealed class ScreenTests(GameWindow window)
 
     /// <summary>The 3D scene really draws, at every scale and both ways up.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
+    [Trait("Group", "run")]
     public void TheSceneDraws(int width, int height) => window.Play(width, height, p =>
     {
         p.App.Probe = new ScreenProbe { FlatOnly = false };

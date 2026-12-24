@@ -504,3 +504,10 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
 - Until half of the clock of each map (`newPowerBoostUntil`), each card of a level is a new power 20% more often (`newPowerBoost`), not merely heavier in the draw.
 - With fewer walls the scene that tries the graphics shows fewer blows, so its hero has 6 powers instead of 5 (`trialPowers`).
 - Autopilot on Normal, 240 runs for each map, margin about 6, before and after: map 1 71/77% of wins, map 2 62/69%.
+
+**80. Faster tests (2026-12-24).** Approved by Igor. Before, publishing to qa took 24 to 27 minutes, 21 to 23 of them in the screen tests.
+- Tests run in Release, like the game that is published. It cuts the rules to about a third; the screens gain little, since most of their time is drawing without a graphics card.
+- The common list of window sizes went from 12 to 6: 720x1280, 1080x2340, 1536x2048, 1334x750, 2340x1080, 3440x1440. A cut that only shows at another size would be missed.
+- The screen tests are split into 4 groups by `[Trait("Group", ...)]`, balanced by measured time. `rest` is whatever has no group, so a new test always runs.
+- `pages.yml` gives each group a machine; a failure does not stop the other groups, but nothing is published. `tools/test.sh` runs them all at once on one machine (about 3 GB of memory at the peak).
+  One drawing thread for each group (`LP_NUM_THREADS=1`) was tried and was slower.

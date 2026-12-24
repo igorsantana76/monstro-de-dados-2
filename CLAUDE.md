@@ -13,8 +13,8 @@ development, mobile browser (WebAssembly) for release. Full plan: `docs/PLAN.md`
 ```bash
 dotnet workload install wasm-tools                 # once, needed only for the web build
 dotnet run --project src/Game.Desktop              # play on desktop
-dotnet test tests/Game.Core.Tests                  # unit tests
-dotnet test tests/Game.Screen.Tests                # every screen on 12 window sizes, both ways up; needs a screen (xvfb-run -a on a server)
+tools/test.sh                                      # every test, in Release, in 5 groups at the same time, about 7 minutes
+tools/test.sh rules                                # one group: rules (Game.Core.Tests), or menus, run, graphics, rest (every screen on 6 window sizes, both ways up)
 dotnet run --project tools/ModelGen                # regenerate 3D models, textures and animations
 dotnet run --project tools/IconGen                 # regenerate the icons, after ModelGen (portraits come from its bodies)
 dotnet run --project tools/SpriteGen               # regenerate the panel sprites and the name of the game
@@ -40,8 +40,9 @@ Asked for by Igor: nothing goes straight to `main`. Two branches, two addresses 
 To add a change to qa:
 
 1. Work and test in a branch of your own, started from the newest `origin/qa`.
-2. `git merge --no-ff` it into `qa`, one merge for each request, with a message that says in one line what Igor will see. Run the tests on the result: it holds the others' work too.
+2. `git merge --no-ff` it into `qa`, one merge for each request, with a message that says in one line what Igor will see. Run `tools/test.sh` on the result: it holds the others' work too.
 3. Push. If it is refused, someone else pushed first: fetch, merge theirs, test, push again. Never force. A push stops the run of the one before, which is fine: the newer one contains it.
+   The run tests the 5 groups and builds at the same time, and publishes only if all of them pass. To try the run without publishing, start it on your own branch: `gh api -X POST repos/{owner}/{repo}/actions/workflows/pages.yml/dispatches -f ref=<branch>`.
 4. Check that the run finished well and that the qa page shows a new version (`vX.Y.Z-qa`) at its bottom edge, then tell Igor what to try.
 
 Versions are semantic, `vX.Y.Z` (asked for by Igor). `VERSION` holds `X.Y`; the publisher counts `Z` by itself. Raise `Y` there when qa gets something new to play
@@ -117,7 +118,8 @@ src/
   Game.Web/        WebAssembly entry point, HTML shell, touch handling.
 tests/
   Game.Core.Tests/
-  Game.Screen.Tests/   Plays the real game in a hidden window: layout, touch, rotation, graphics
+  Game.Screen.Tests/   Plays the real game in a hidden window: layout, touch, rotation, graphics.
+                       A slow new test gets a [Trait("Group", ...)] of the lightest group; without one it runs in rest
 content/           JSON: monsters, enemies, weapons, upgrades, waves, strings
 assets/            Generated models, textures, panel sprites and audio
 tools/             ModelGen (models, textures, clips), IconGen (icons), SpriteGen (panel) and SoundGen (sounds, music)
