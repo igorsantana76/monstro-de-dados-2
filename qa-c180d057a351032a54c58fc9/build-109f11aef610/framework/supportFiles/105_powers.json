@@ -1,0 +1,242 @@
+// PODERES.
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+[
+  {
+    "id": "fire_arc", // identificador usado pelo código; não mude
+    "name": "Arco de Fogo", // nome mostrado no jogo
+    "text": "Corta à frente com fogo.", // descrição mostrada no jogo
+    "behavior": "arc", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 17.6, // dano no nível 1
+    "damagePerLevel": 4, // dano a mais por nível
+    "cooldown": 0.95, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 42, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 0, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "chain", // identificador usado pelo código; não mude
+    "name": "Raio em Cadeia", // nome mostrado no jogo
+    "text": "Salta entre inimigos.", // descrição mostrada no jogo
+    "behavior": "chain", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 17.6, // dano no nível 1
+    "damagePerLevel": 3, // dano a mais por nível
+    "cooldown": 0.95, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 95, // alcance ou raio, em pixels
+    "count": 3, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 3, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "ice_orbit", // identificador usado pelo código; não mude
+    "name": "Orbes de Gelo", // nome mostrado no jogo
+    "text": "Giram ao redor e atrasam.", // descrição mostrada no jogo
+    "behavior": "orbit", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 12.1, // dano no nível 1
+    "damagePerLevel": 2.2, // dano a mais por nível
+    "cooldown": 0.4, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 30, // alcance ou raio, em pixels
+    "count": 4, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 3, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "homing", // identificador usado pelo código; não mude
+    "name": "Pacote Teleguiado", // nome mostrado no jogo
+    "text": "Persegue o inimigo próximo.", // descrição mostrada no jogo
+    "behavior": "homing", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 13.2, // dano no nível 1
+    "damagePerLevel": 3.5, // dano a mais por nível
+    "cooldown": 1.2, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 140, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 3, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "glitch_zone", // identificador usado pelo código; não mude
+    "name": "Zona de Glitch", // nome mostrado no jogo
+    "text": "Área que fere quem pisa.", // descrição mostrada no jogo
+    "behavior": "zone", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 5.5, // dano no nível 1
+    "damagePerLevel": 1.6, // dano a mais por nível
+    "cooldown": 3.2, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 24, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 4, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "beam", // identificador usado pelo código; não mude
+    "name": "Feixe Perfurante", // nome mostrado no jogo
+    "text": "Atravessa uma linha inteira.", // descrição mostrada no jogo
+    "behavior": "beam", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 19.8, // dano no nível 1
+    "damagePerLevel": 5, // dano a mais por nível
+    "cooldown": 2.2, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 150, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 5, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "boomerang", // identificador usado pelo código; não mude
+    "name": "Bumerangue de Bits", // nome mostrado no jogo
+    "text": "Vai e volta cortando.", // descrição mostrada no jogo
+    "behavior": "boomerang", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 13.2, // dano no nível 1
+    "damagePerLevel": 3, // dano a mais por nível
+    "cooldown": 1.6, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 85, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 3, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 1.4, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 150 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "saw", // identificador usado pelo código; não mude
+    "name": "Serra de Dados", // nome mostrado no jogo
+    "text": "Serra lenta que ricocheteia.", // descrição mostrada no jogo
+    "behavior": "saw", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 9.9, // dano no nível 1
+    "damagePerLevel": 2.4, // dano a mais por nível
+    "cooldown": 2.6, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 6, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 4, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 3.5, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 70 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "firewall", // identificador usado pelo código; não mude
+    "name": "Pulso de Firewall", // nome mostrado no jogo
+    "text": "Onda que empurra ao redor.", // descrição mostrada no jogo
+    "behavior": "nova", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 15.4, // dano no nível 1
+    "damagePerLevel": 3.5, // dano a mais por nível
+    "cooldown": 2.8, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 48, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 0, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "trail", // identificador usado pelo código; não mude
+    "name": "Rastro Corrompido", // nome mostrado no jogo
+    "text": "Deixa dano por onde passa.", // descrição mostrada no jogo
+    "behavior": "trail", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 5.5, // dano no nível 1
+    "damagePerLevel": 1.5, // dano a mais por nível
+    "cooldown": 0.35, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 11, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 0, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 2, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "rain", // identificador usado pelo código; não mude
+    "name": "Chuva de Pixels", // nome mostrado no jogo
+    "text": "Pixels caem em volta.", // descrição mostrada no jogo
+    "behavior": "rain", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 19.8, // dano no nível 1
+    "damagePerLevel": 4, // dano a mais por nível
+    "cooldown": 1.8, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 80, // alcance ou raio, em pixels
+    "count": 3, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 2, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 0.5, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "cache_hole", // identificador usado pelo código; não mude
+    "name": "Buraco de Cache", // nome mostrado no jogo
+    "text": "Puxa e fere inimigos.", // descrição mostrada no jogo
+    "behavior": "vortex", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 6.6, // dano no nível 1
+    "damagePerLevel": 1.8, // dano a mais por nível
+    "cooldown": 3.6, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 30, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 5, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 2.2, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 28 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "mines", // identificador usado pelo código; não mude
+    "name": "Minas de Bug", // nome mostrado no jogo
+    "text": "Armadilhas que explodem.", // descrição mostrada no jogo
+    "behavior": "mines", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 33, // dano no nível 1
+    "damagePerLevel": 7, // dano a mais por nível
+    "cooldown": 1.7, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 26, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 3, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 9, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "virus", // identificador usado pelo código; não mude
+    "name": "Vírus Contagioso", // nome mostrado no jogo
+    "text": "Infecta e se espalha.", // descrição mostrada no jogo
+    "behavior": "virus", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 6.6, // dano no nível 1
+    "damagePerLevel": 1.6, // dano a mais por nível
+    "cooldown": 2.2, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 110, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 3, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 4, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 30 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "drone", // identificador usado pelo código; não mude
+    "name": "Drone Espelho", // nome mostrado no jogo
+    "text": "Drone que atira por você.", // descrição mostrada no jogo
+    "behavior": "drone", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 9.9, // dano no nível 1
+    "damagePerLevel": 2.4, // dano a mais por nível
+    "cooldown": 0.8, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 120, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 4, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 1.2, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 170 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "compress", // identificador usado pelo código; não mude
+    "name": "Compressão", // nome mostrado no jogo
+    "text": "Esmaga os mais fortes.", // descrição mostrada no jogo
+    "behavior": "compress", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 22, // dano no nível 1
+    "damagePerLevel": 6, // dano a mais por nível
+    "cooldown": 2.4, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 100, // alcance ou raio, em pixels
+    "count": 2, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 3, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0.08 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  },
+  {
+    "id": "axe", // identificador usado pelo código; não mude
+    "name": "Machado Binário", // nome mostrado no jogo
+    "text": "Gira o machado. A lâmina, na borda, faz sangrar.", // descrição mostrada no jogo
+    "behavior": "cleave", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
+    "damage": 11, // dano no nível 1
+    "damagePerLevel": 3, // dano a mais por nível
+    "cooldown": 1.7, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
+    "range": 42, // alcance ou raio, em pixels
+    "count": 1, // projéteis, saltos, orbes ou alvos no nível 1
+    "countEvery": 4, // ganha +1 a cada (2 x este número) níveis; 0 = nunca
+    "seconds": 4, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
+    "speed": 0.15 // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
+  }
+]

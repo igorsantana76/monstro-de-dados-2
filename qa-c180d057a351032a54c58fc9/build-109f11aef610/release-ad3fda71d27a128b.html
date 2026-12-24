@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Project Survivor: Data Leak</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<style>
+  html { height: 100%; }
+  html, body { margin: 0; overflow: hidden; background: #0c0e22; overscroll-behavior: none; }
+  /* No height here: with one, the camera cutout pushes the bottom of the game off the screen. --hidden is set by main.js. */
+  body { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) max(env(safe-area-inset-bottom), var(--hidden, 0px)) env(safe-area-inset-left); }
+  body, canvas { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  /* !important: raylib writes inline sizes, but the page decides how large the canvas is shown. */
+  canvas { display: block; width: 100% !important; height: 100% !important; outline: none; image-rendering: pixelated; }
+  #edge { position: fixed; inset: 0; z-index: -2; pointer-events: none; }
+  #awake { position: fixed; left: 0; top: 0; width: 16px; height: 16px; z-index: -1; pointer-events: none; }
+  #loading { position: fixed; left: 50%; top: 50%; width: 128px; height: 8px; margin: -8px 0 0 -68px; padding: 4px; border: 4px solid #3c7f8c; }
+  #loading div { width: 0; height: 100%; background: #a8ece0; }
+  #waiting { position: fixed; left: 24px; right: 24px; top: calc(50% + 24px); text-align: center; color: #a8ece0; white-space: pre-wrap; font: calc(16px * var(--grow, 1)) monospace; }
+  #error { position: fixed; inset: 0; margin: 0; padding: 24px; color: #ffb4a0; background: #0c0e22; white-space: pre-wrap; font: 14px monospace; overflow: auto; user-select: text; -webkit-user-select: text; }
+  #box { position: fixed; left: 12px; right: 12px; top: 12%; padding: 1em; background: #161a36; border: 0.2em solid #ffd850; color: #a8ece0; font: calc(16px * var(--grow, 1)) monospace; }
+  #box[hidden] { display: none; }
+  #box textarea { box-sizing: border-box; width: 100%; max-height: calc(88dvh - 8.4em); margin: 0.7em 0; padding: 0.4em; font: 1.125em monospace; user-select: text; -webkit-user-select: text; touch-action: auto; }
+  #box button { font: 1em monospace; padding: 0.75em 1.25em; margin-right: 0.5em; }
+  /* Set only on the qa page, by tools/publish-pages.sh. */
+  body[data-version]::after { content: attr(data-version); position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); padding: 0 4px; color: #fff; background: #0c0e22; opacity: 0.55; font: 9px monospace; pointer-events: none; }
+</style>
+</head>
+<body data-version="v0.1.1">
+<div id="edge"></div>
+<canvas id="canvas" tabindex="-1"></canvas>
+<div id="loading"><div></div></div>
+<div id="waiting" hidden></div>
+<pre id="error" hidden></pre>
+<div id="box" hidden><div id="boxTitle"></div><textarea id="boxText" spellcheck="false"></textarea><button id="boxOk">OK</button><button id="boxCancel">Fechar</button></div>
+<script type="module" src="./build-109f11aef610/main.js"></script>
+<script>
+// Browsers mostly ignore the tags above, so the page also asks the server, past every cache, which build is the current one.
+// Each published build has its own address (tools/publish-pages.sh); a page from an older one is replaced while it loads.
+(async () => {
+  const build = text => /src="\.\/(build-[0-9a-f]+)\/main\.js"/.exec(text)?.[1];
+  const mine = build(document.documentElement.outerHTML);
+  if (!mine) return;
+  try {
+    const address = location.href.split('#')[0];
+    const current = build(await (await fetch(address, { cache: 'reload' })).text());
+    if (!current || current === mine || document.getElementById('loading').hidden) return;
+    if (sessionStorage.getItem('build') === current) return; // tried already: never reload in circles
+    sessionStorage.setItem('build', current);
+    location.reload();
+  } catch { /* offline or no storage: play what is here */ }
+})();
+</script>
+</body>
+</html>

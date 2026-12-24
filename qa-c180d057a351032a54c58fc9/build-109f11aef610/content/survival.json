@@ -1,0 +1,22 @@
+// DEPOIS DO CHEFE: a sobrevivência e a viagem para o mapa seguinte.
+// No Normal, e no último mapa das outras dificuldades, o relógio zera e a sobrevivência começa. Nos outros casos o monstro viaja para o mapa seguinte com tudo o que tem.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "kinds": 3, // sobrevivência: quantos tipos de inimigo do mapa surgem, contando dos mais fortes
+  "hpStart": 1.3, // sobrevivência: vida dos inimigos no primeiro minuto (1 = como antes do chefe)
+  "hpGrowth": 1.35, // a cada minuto, a vida dos inimigos multiplica por isto
+  "damageStart": 1.1, // sobrevivência: dano dos inimigos no primeiro minuto (1 = como antes do chefe)
+  "damageGrowth": 1.18, // a cada minuto, o dano dos inimigos multiplica por isto
+  "speedPerMinute": 0.04, // velocidade a mais dos inimigos por minuto (0.04 = +4%)
+  "speedMax": 1.4, // maior velocidade a que os inimigos chegam (1.4 = +40%)
+  "spawnStart": 8, // inimigos por segundo no primeiro minuto
+  "spawnPerMinute": 1.5, // inimigos por segundo a mais a cada minuto
+  "spawnMax": 22, // máximo de inimigos por segundo
+  "eliteStart": 0.05, // chance de um inimigo ser elite no primeiro minuto (0.05 = 5%)
+  "elitePerMinute": 0.03, // chance de elite a mais a cada minuto
+  "eliteMax": 0.4, // maior chance de elite
+  "minibossMinutes": 3, // a cada minuto vem um minichefe; vem mais um junto a cada tantos minutos
+  "minibossMax": 4, // máximo de minichefes de uma vez
+  "travelSeconds": 8, // segundos entre abrir o baú do chefe e ir para o mapa seguinte (ninguém se machuca nesse tempo)
+  "arriveSafety": 3 // segundos sem levar dano ao chegar ao mapa seguinte
+}
