@@ -272,7 +272,7 @@ public sealed partial class GameApp
         bool Option(string label, Color? border = null)
         {
             int i = next++;
-            return _view.Wide ? _ui.Button(12 + i % 2 * (w + 4), 42 + i / 2 * 21, w, 20, label, border) : _ui.Button(12, 44 + i * 22 + (i == 10 ? 6 : 0), w, 20, label, border);
+            return _view.Wide ? _ui.Button(12 + i % 2 * (w + 4), 42 + i / 2 * 21, w, 20, label, border) : _ui.Button(12, 44 + i * 22 + (i == (_platform.DevTools ? 10 : 9) ? 6 : 0), w, 20, label, border);
         }
         string State(bool on) => _content.Text(on ? "on" : "off");
         if (Option($"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); PlaySwitch(true); }
@@ -290,7 +290,7 @@ public sealed partial class GameApp
             Persist();
         }
         if (Option(_content.Text("save"), Ui.Bright)) { Play("tap"); OpenSave(); return; }
-        if (Option(_content.Text("others"), Ui.Bright)) { Play("tap"); _scene = Scene.Others; return; }
+        if (_platform.DevTools && Option(_content.Text("others"), Ui.Bright)) { Play("tap"); _scene = Scene.Others; return; }
         if (Option(_content.Text(_confirmReset ? "resetConfirm" : "reset"), _confirmReset ? Color.Red : null))
         {
             if (!_confirmReset) _confirmReset = true;

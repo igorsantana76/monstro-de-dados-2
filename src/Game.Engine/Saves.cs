@@ -13,7 +13,8 @@ public sealed partial class GameApp
     /// <summary>Puts the profile to use: at the start and after an import.</summary>
     private void UseProfile()
     {
-        _debug = _profile.TestTools;
+        _profile.AllMapsOpen = _platform.AllMapsOpen;
+        _debug = _platform.DevTools && _profile.TestTools;
         _monster = Math.Clamp(_profile.LastMonster, 0, _content.Monsters.Length - 1);
         _map = Math.Clamp(_profile.LastMap, 0, _content.Maps.Length - 1);
         _difficulty = Math.Clamp(_profile.LastDifficulty, 0, _content.Difficulties.Length - 1);
@@ -93,7 +94,7 @@ public sealed partial class GameApp
     {
         string before = Everything();
         // On a PC with its own content folder, Ajustes writes to the files; those are not touched.
-        if (_platform.Changes is { } kept && backup.Changes != _files.Export())
+        if (_platform.DevTools && _platform.Changes is { } kept && backup.Changes != _files.Export())
         {
             if (_files.TryImport(backup.Changes) is not { } content) return false;
             kept.Save(_files.Export());
