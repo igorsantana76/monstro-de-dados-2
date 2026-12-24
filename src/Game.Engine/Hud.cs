@@ -94,14 +94,16 @@ public sealed partial class GameApp
         int edge = _view.Wide ? 12 : 0; // on its side, the thumbs come from the edges
         // The stick is on the left and the buttons on the right, always (asked for by Igor).
         bool laidDown = LaidDown(HeldWide);
+        float margin = _content.Controls.StickMargin;
+        var stick = new Vector2(34 + edge + margin, h - 38 - edge / 2 - margin);
         // With one hand the two powers hug the bottom right corner, one over the other (asked for by Igor).
         if (Bare)
         {
             float corner = _content.Controls.OneHandMargin + IconSize / 2;
             var low = new Vector2(w - corner, h - corner);
-            return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), low, low - new Vector2(0, 30), 17, false, laidDown);
+            return new GamepadLayout(stick, low, low - new Vector2(0, 30), 17, false, laidDown);
         }
-        return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), new(w - 22 - edge, h - 30), new(w - 48 - edge, h - 64), 17, FreeStick(HeldWide), laidDown);
+        return new GamepadLayout(stick, new(w - 22 - edge, h - 30), new(w - 48 - edge, h - 64), 17, FreeStick(HeldWide), laidDown);
     }
 
     private void DrawGamepad(Simulation sim)
@@ -167,7 +169,7 @@ public sealed partial class GameApp
         // With one hand the clock is the way to the pause; the full screen and the camera are there.
         bool pause = Bare ? _ui.Hit(w / 2 - 32, 2, 64, 28, "II") : _ui.Button(w - 26, 8, 22, 22, "II");
         if (pause || Raylib.IsKeyPressed(KeyboardKey.P)) _scene = Scene.Pause;
-        // The gear stops the run and opens the options at once (asked for by Igor). With one hand it is as faint as the powers.
+        // The gear stops the run and opens the options at once (asked for by Igor), a little see-through.
         if (Gear(Bare ? w - 24 : w - 50, Bare ? 6 : 8, 22, !Bare)) { Play("tap"); OpenOptions(overRun: true); }
         if (!Bare)
         {
@@ -264,9 +266,11 @@ public sealed partial class GameApp
     /// <summary>A gear to touch, for the options.</summary>
     private bool Gear(int x, int y, int size, bool boxed)
     {
-        if (boxed) Ui.Box(x, y, size, size, Ui.Panel, Ui.Border);
+        float opacity = Math.Clamp(_content.Graphics.GearOpacity, 0, 1);
+        Color Seen(Color c) => c with { A = (byte)(c.A * opacity) };
+        if (boxed) Ui.Box(x, y, size, size, Seen(Ui.Panel), Seen(Ui.Border));
         var middle = new Vector2(x + size / 2f, y + size / 2f);
-        Color color = Faint(Ui.Bright);
+        Color color = Seen(Ui.Bright);
         Raylib.DrawRing(middle, 2.2f, 5, 0, 360, 24, color);
         for (int i = 0; i < 8; i++) Raylib.DrawRing(middle, 5, 7.2f, i * 45 - 11, i * 45 + 11, 3, color);
         return _ui.Hit(x, y, size, size, "*");

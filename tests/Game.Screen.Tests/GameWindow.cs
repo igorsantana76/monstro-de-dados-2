@@ -82,6 +82,10 @@ public sealed class MemorySave(string? text) : ISaveStore
 /// <summary>Offers everything a browser offers, so every button is on the screen.</summary>
 public sealed class TestPlatform : Platform
 {
+    /// <summary>The game everybody plays, without what is only for testing.</summary>
+    public bool Release { get; set; }
+    public override bool DevTools => !Release;
+
     /// <summary>What was shown to be copied, and what the next file holds.</summary>
     public string Text { get; set; } = "";
     public override bool HasFullscreen => true;

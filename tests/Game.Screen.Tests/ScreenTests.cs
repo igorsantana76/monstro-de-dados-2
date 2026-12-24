@@ -87,6 +87,32 @@ public sealed class ScreenTests(GameWindow window)
         Fits(p);
     }, Friend);
 
+    /// <summary>Asked for by Igor: the game everybody plays offers no seed to choose, and the options of a run show the one in use.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    public void TheSeedIsOnlyChosenWhileTesting(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.Open("MapSelect");
+        p.Frames(2);
+        Assert.Contains(p.Seen.Touch, t => t.Label.StartsWith("Seed", StringComparison.Ordinal));
+        p.Platform.Release = true;
+        p.Frames(2);
+        Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Seed", StringComparison.Ordinal));
+        Fits(p);
+        var seeds = new List<ulong>();
+        for (int i = 0; i < 2; i++)
+        {
+            StartRun(p);
+            seeds.Add(p.App.Run!.Seed);
+            p.Tap("*");
+            Assert.Equal(Scene.Options, p.Seen.Scene);
+            Assert.Contains(p.Seen.Text, t => t.Text == $"Seed {seeds[i]}");
+            Assert.Contains(p.Seen.Touch, t => t.Label == "Jogabilidade");
+            Assert.Contains(p.Seen.Touch, t => t.Label == "Gráficos");
+            Fits(p);
+        }
+        Assert.NotEqual(seeds[0], seeds[1]);
+    });
+
     /// <summary>Marombyte has a coin beside the special.</summary>
     [Theory, MemberData(nameof(Sizes))]
     public void TheCoinFits(int width, int height) => window.Play(width, height, p =>

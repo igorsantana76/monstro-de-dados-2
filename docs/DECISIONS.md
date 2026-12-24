@@ -488,3 +488,9 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
 - Full screen at the start is off by default and comes with the first touch, because browsers refuse it before one.
 - The test of the first opening is unchanged, but pictures of the game hide it. They are drawn after the frame was timed, and the chip finishes them before the next one starts, so they weigh nothing in what is measured. No page with the result comes after it.
 - The objective is written when choosing the map, at the start of the run, when it changes, and in the pause. Whoever changes how a run ends changes `GoalBefore` and `Goal` in `Goal.cs`.
+
+**78. Seed only while testing, a fainter gear, the stick away from the corner (2026-12-24).** Asked for by Igor.
+- The game everybody plays no longer offers a seed to choose (`Platform.DevTools`, so qa and desktop keep it) and draws a new one for each run, or every run would be the same map until the page reloads.
+- The options of a run show its seed, very faint (`seedOpacity` in `graphics.json`).
+- The gear is `gearOpacity` (0.8) solid with any controls, box included.
+- The fixed stick sits `stickMargin` (`controls.json`) further from the corner; the buttons stay.
