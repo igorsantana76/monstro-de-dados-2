@@ -114,7 +114,7 @@
   "overclockMsg": "OVERCLOCK!", // texto "overclockMsg"
   "proxyMsg": "PROXY ATIVO", // texto "proxyMsg"
   "stonksMsg": "BITS EM ALTA", // texto "stonksMsg"
-  "st_count": "+{0} projétil", // texto "st_count"
+  "st_count": "+{0} de quantidade", // texto "st_count"
   "tune": "Ajustes", // texto "tune"
   "tools": "Ferramentas de teste", // texto "tools"
   "test": "Teste", // texto "test"

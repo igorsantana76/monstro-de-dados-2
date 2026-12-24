@@ -197,7 +197,12 @@ public sealed record Combat(
     float LeapRange,
     float LeapSplash,
     float LeapPerCut,
-    int LeapExtra);
+    int LeapExtra,
+    int QuantityMax,
+    float QuantityDamage,
+    int QuantityUlt,
+    float NovaEcho,
+    float CleaveSpinFastest);
 
 public sealed record Drops(
     int EliteXpMultiplier,

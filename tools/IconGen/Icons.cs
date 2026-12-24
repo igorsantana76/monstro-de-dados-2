@@ -168,6 +168,8 @@ internal static class Icons
         New_("module_kernel").Part(Green, Ball(12, 12, 10.4f), 3).Glow(Green, Ball(12, 12, 8), 9).Part(Gold, Gear(12, 12, 4.4f, 6, 1.5f), 2).Flat(Ink, Ball(12, 12, 1.8f)).Flat(Lit, Join(Box(12, 3.4f, 0.6f, 1.6f), Box(12, 20.6f, 0.6f, 1.6f), Box(3.4f, 12, 1.6f, 0.6f), Box(20.6f, 12, 1.6f, 0.6f)));
         New_("module_loop").Part(Purple, Arc(6.8f, 12, 4.4f, 1.7f), 2).Part(Teal, Arc(17.2f, 12, 4.4f, 1.7f), 2).Part(Purple, Line(10, 15, 14, 9, 1.6f), 2).Dots(White, 4, 7, 15, 7);
 
+        New_("module_paste").Part(Blue, Box(9, 9, 6, 7.4f, 1), 2).Part(Paper, Box(14.6f, 14.4f, 6, 7.4f, 1), 2).Flat(Ink, Join(Box(14.6f, 14.4f, 3.4f, 0.7f), Box(14.6f, 14.4f, 0.7f, 3.4f)));
+
         // Bonuses of the upload tower (upload.json).
         New_("stat_damage").Sword(Steel).Rise();
         New_("stat_attackSpeed").Sword(Gold, 45).Sword(Ice, -45).Rise();
@@ -178,6 +180,8 @@ internal static class Icons
         New_("stat_armor").Part(Steel, Shield(12, 12, 10.6f), 3).Part(Blue, Shield(12, 11.8f, 6.8f), 3).Rise();
         New_("stat_luck").Clover(11.4f, 9.6f, 8.6f, Teal).Rise();
         New_("stat_pickup").Part(Red, Join(Arc(12, 11, 6.8f, 2.6f, 180, 360), Box(5.2f, 13, 2.6f, 3), Box(18.8f, 13, 2.6f, 3)), 2.6f).Part(Bone, Join(Box(5.2f, 18, 2.6f, 2), Box(18.8f, 18, 2.6f, 2)), 2).Rise();
+
+        New_("stat_count").Part(Purple, Ball(7, 15.6f, 4.8f), 2).Part(Blue, Ball(12, 7.4f, 4.8f), 2).Part(Teal, Ball(17, 15.6f, 4.8f), 2).Rise();
 
         // Shop (shop.json).
         New_("shop_slot_power").Slot(Fire).Part(Gold, Bolt(11.4f, 11.6f, 6), 2).New();

@@ -8,7 +8,7 @@ public sealed class PowerSlot
     public required PowerDef Def;
     public int Level = 1;
     public float Timer = 0.3f;
-    /// <summary>Axe: spins still to come, whether the full one is past, and the time to the next.</summary>
+    /// <summary>Axe and firewall: spins or echoes still to come, whether the full one is past, and the time to the next.</summary>
     public int Spins;
     public bool Spun;
     public float Swing;
@@ -22,6 +22,8 @@ public sealed class PlayerState
     public required MonsterDef Monster;
     public required RunRules Rules { get; init; }
     public Stats Stats = new();
+    /// <summary>The quantity that cards, modules and towers gave, already within its ceiling. Evolutions come on top. Follows from the stats.</summary>
+    public int Quantity;
     /// <summary>What towers and cards added.</summary>
     public readonly Stats Bonus = new();
     /// <summary>The part of <see cref="Bonus"/> that came as plain attributes, from towers and people of the map. Only the pause reads it.</summary>

@@ -38,6 +38,8 @@ public sealed partial class Simulation : IDisposable
     public Stats Bonus => Player.Bonus;
     /// <summary>Slots of the player in use, with those bought in the shop.</summary>
     public int PowerSlots => Balance.PowerSlots + Rules.ExtraPowerSlots;
+    /// <summary>How much more quantity the player in use can still get from cards, modules and towers.</summary>
+    public int QuantityRoom => Combat.QuantityMax - Player.Quantity;
     public int ProtocolSlots => Balance.ProtocolSlots + Rules.ExtraProtocolSlots;
     public SpatialGrid Grid { get; } = new();
     public Autopilot Autopilot => Player.Autopilot;
@@ -237,6 +239,8 @@ public sealed partial class Simulation : IDisposable
             s.Add(m.Stat, m.Value);
             if (m.Stat2 is { } second) s.Add(second, m.Value2);
         }
+        Player.Quantity = Math.Clamp((int)MathF.Round(s["count"]), 0, Combat.QuantityMax);
+        s.Add("count", Player.Quantity - s["count"]);
         for (int stage = 0; stage < Player.Stage; stage++)
         {
             Branch b = Monster.Branches[stage == 0 ? Player.First : Player.Second];
