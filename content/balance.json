@@ -1,7 +1,7 @@
 // EQUILÍBRIO GERAL: jogador, nível, partida e ritmo das ondas.
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
-  "playerSpeed": 55.8, // velocidade base do monstro, em pixels virtuais por segundo
+  "playerSpeed": 50.2, // velocidade base do monstro, em pixels virtuais por segundo
   "playerRadius": 6, // raio do corpo do monstro para colisões, em pixels
   "baseRegen": 1.6, // vida recuperada por segundo sem nenhum bônus
   "baseCrit": 0.01, // chance de crítico inicial (0.01 = 1%)
@@ -52,7 +52,10 @@
   "rollSeconds": 0.3, // duração do Rolar, em segundos
   "rollSafetySeconds": 0.34, // tempo sem levar dano ao rolar (invencibilidade)
   "rollCooldown": 1.8, // recarga do Rolar, em segundos
-  "playerTurnSpeed": 16, // velocidade com que o monstro vira o corpo, em radianos por segundo (só visual)
+  "playerTurnSpeed": 13, // peso do giro: velocidade com que o monstro vira o corpo, em radianos por segundo (menor = mais pesado; 13 = meia-volta em 0,24 s)
+  "turnFreeAngle": 25, // peso do giro: até este ângulo entre o corpo e a direção pedida, em graus, ele anda sem perder velocidade (curvas suaves)
+  "turnStopAngle": 75, // peso do giro: deste ângulo em diante, em graus, ele quase para até o corpo virar (180 = quase sem atraso)
+  "turnPace": 0.1, // peso do giro: quanto da velocidade sobra enquanto vira (0 = gira parado, 1 = sem atraso nenhum)
   "rollWallPixels": 18, // espessura máxima de parede que o Rolar atravessa (um bloco tem 16)
   "unlockContent": 1, // 1 = monstros, Recarregar, Pular e Excluir já começam liberados
   "unlockMaps": 0, // 1 = todos os mapas e dificuldades liberados (para testar)

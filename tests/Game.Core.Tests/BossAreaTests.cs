@@ -60,7 +60,7 @@ public class BossAreaTests
     }
 
     /// <summary>
-    /// The real warnings of every boss, calm and angry: from wherever the player is, noticing 0.4 s late and walking on sand, there is a way out
+    /// The real warnings of every boss, calm and angry: from wherever the player is, noticing 0.4 s late, with the whole body to turn and walking on sand, there is a way out
     /// without a roll, so it also works with one hand.
     /// </summary>
     [Theory]
@@ -88,7 +88,7 @@ public class BossAreaTests
                 Area[] fresh = [.. sim.Areas.Where(a => !a.Struck)];
                 if (fresh.Length == 0 || fresh[0].Life < fresh[0].Warning - 1.5f * Simulation.StepSeconds) continue;
                 rounds++;
-                float walk = (fresh[0].Warning - Reaction) * speed, touch = Data.BossOf(Data.Enemies[Data.EnemyIndex(id)])!.Hitbox + Data.Balance.PlayerRadius;
+                float walk = (fresh[0].Warning - Reaction - TurnWeightTests.LongestDelay(Data)) * speed, touch = Data.BossOf(Data.Enemies[Data.EnemyIndex(id)])!.Hitbox + Data.Balance.PlayerRadius;
                 foreach (Area area in fresh) seen.Add(area.Kind);
                 for (float far = touch; far < 130; far += 3)
                     for (int k = 0; k < 72; k++)

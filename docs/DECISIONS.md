@@ -472,3 +472,10 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
   test checks that every blow can be walked out of 0.4 s late, on sand, without a roll. They attack only within reach and stop when the boss of the map arrives.
 - All designs are our own; nothing is copied from the series that inspired them.
 - Autopilot, 60 runs each, margin about 12, before and after, Normal: Brasito 32/55%, Nevi 73/83%, Zunzo 23/32%. Hardcore for Zunzo fell from 7 to about 4%: the XP of the first levels.
+
+**76. Weight in the turns (2026-12-24).** Asked for by Igor: a small but noticeable delay, as in Dota, when the hero turns or changes direction.
+- The body turns at `playerTurnSpeed` (half a turn in 0.24 s) and holds the walk back until it comes round: full speed up to `turnFreeAngle` off, `turnPace` of it from `turnStopAngle` on.
+  A sharp turn costs about 0.16 s of walking and a gentle curve nothing. It is the same in every way of controlling and in both cameras. `turnPace` 1 takes it away.
+- A roll never waits: it leaves at once to where the thumb points. Powers aim as before.
+- It is part of the run, not of the drawing (`PlayerSystem.Walk`), so it is in the checksum and co-op guests foresee it.
+- In the same request every hero walks 10% slower (`playerSpeed` 55.8 -> 50.2). The marked blows of the bosses warn 0.3 s longer (`boss*Warning`), so that each can still be walked out of, turn included, without a roll.

@@ -160,7 +160,7 @@ public class SimulationTests
     public void Diagonal_input_is_not_faster()
     {
         using Simulation sim = Start(idle: false);
-        sim.Step(new InputSnapshot(Vector2.One, false));
+        for (int i = 0; i < 30; i++) sim.Step(new InputSnapshot(Vector2.One, false)); // time for the body to turn
         float moved = Vector2.Distance(sim.Player.Position, sim.Player.Previous);
         Assert.Equal(Data.Balance.PlayerSpeed * Simulation.StepSeconds, moved, 0.01f);
     }

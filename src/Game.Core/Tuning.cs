@@ -55,6 +55,9 @@ public sealed record Balance(
     float RollCooldown,
     float RollWallPixels,
     float PlayerTurnSpeed,
+    float TurnFreeAngle,
+    float TurnStopAngle,
+    float TurnPace,
     int UnlockContent,
     int UnlockMaps,
     int[] UltLevels);

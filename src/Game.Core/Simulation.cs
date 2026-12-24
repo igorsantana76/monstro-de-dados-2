@@ -365,6 +365,7 @@ public sealed partial class Simulation : IDisposable
         {
             Mix(BitConverter.SingleToUInt32Bits(p.Position.X));
             Mix(BitConverter.SingleToUInt32Bits(p.Position.Y));
+            Mix(BitConverter.SingleToUInt32Bits(p.Yaw));
             Mix(BitConverter.SingleToUInt32Bits(p.Hp));
             Mix((uint)(p.Bits * 31 + p.Xp));
             Mix((uint)(p.Poses * 31 + (int)p.Coin * 7 + p.Leaps));

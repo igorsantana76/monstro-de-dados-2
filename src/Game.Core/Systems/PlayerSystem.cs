@@ -62,12 +62,15 @@ public static class PlayerSystem
             p.RollFrom = p.Position;
             p.RollTo = RollTarget(sim.Map, p.Position, p.Facing, balance);
             p.Invulnerable = MathF.Max(p.Invulnerable, balance.RollSafetySeconds);
+            // A roll throws the whole body at once: it never waits for the turn, nor leaves one to finish.
+            p.Yaw = MathF.Atan2(p.Facing.X, p.Facing.Y);
         }
 
         (int tx, int ty) = Map.TileOf(p.Position);
         Tile under = sim.Map[tx, ty];
         Vector2 velocity = move * balance.PlayerSpeed * p.Stats.MoveSpeed * (p.Turbo > 0 ? sim.Drops.TurboSpeed : 1) * (sim.Event?.PlayerSpeed ?? 1);
         if (under == Tile.Sand) velocity *= world.SandSpeed;
+        if (move != Vector2.Zero) velocity *= TurnPace(p, balance);
         if (p.LeapTime > 0)
         {
             // In the air: the place to land was checked at the start.
@@ -101,6 +104,18 @@ public static class PlayerSystem
             Vector2 out_ = p.Position - sim.ArenaCenter;
             if (out_.Length() > sim.World_.ArenaRadius) p.Position = sim.ArenaCenter + Vector2.Normalize(out_) * sim.World_.ArenaRadius;
         }
+    }
+
+    /// <summary>
+    /// The weight of the body: how much of the speed is there while it still turns to where the player wants to go.
+    /// All of it for a gentle curve, almost none for a sharp turn until the body comes round.
+    /// </summary>
+    private static float TurnPace(PlayerState p, Balance balance)
+    {
+        float off = MathF.Abs(Angles.Difference(p.Yaw, MathF.Atan2(p.Facing.X, p.Facing.Y))) * 180 / MathF.PI;
+        if (off <= balance.TurnFreeAngle) return 1;
+        float sharp = (off - balance.TurnFreeAngle) / MathF.Max(1, balance.TurnStopAngle - balance.TurnFreeAngle);
+        return 1 + (balance.TurnPace - 1) * MathF.Min(1, sharp);
     }
 
     /// <summary>
