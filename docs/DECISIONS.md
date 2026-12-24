@@ -446,3 +446,9 @@ change first; `main` follows only when Igor approves. How to do both is under "P
   them never means fewer attacks. The special gains one meteor, bolt, shot or leap for each point (`quantityUlt`); Nevasca and Singularidade have no number to raise.
 - Measured with the autopilot on Normal, average of the six monsters: 50% of wins before (900 runs), 55% after (540 runs). Always picking quantity won 62%, always picking damage 56% (240 runs each, so the gap is within the margin). `quantityDamage` lowers what
   each extra attack hits for, if it proves too strong. With 300 enemies and 4 powers at level 20, +5 costs less than 0.1 ms for each step on a PC.
+
+**QA only tools (2026-12-24).** Asked for by Igor. The page tells the build whether it is qa. There, every map and difficulty is open and Debug and Ajustes are offered.
+In main neither is: the progress opens the maps, Opções > Outros is gone and changes kept from Ajustes are not applied (they stay stored). Saves are not marked by either.
+
+**Version numbers (2026-12-24).** Asked for by Igor: semantic `vX.Y.Z`. `X.Y` is in `VERSION`; each new source in qa gets the next `Z`, shown there as `vX.Y.Z-qa`.
+A release shows the same number without `-qa` in main, so main may skip numbers.

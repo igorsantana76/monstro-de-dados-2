@@ -380,7 +380,7 @@ public sealed class ScreenTests(GameWindow window)
                 p.App.AutoStart(0, autopilot: true);
                 p.App.FastForward(60);
                 p.App.Probe = new ScreenProbe { FlatOnly = false };
-                p.Frames(8);
+                p.Frames(30); // long enough for something to throw particles
                 Assert.Equal(Scene.Play, p.Seen.Scene);
                 result = Pixels(p.Seen.World);
             }, $$"""{"version":1,"quality":4,"topView":{{(above ? "true" : "false")}}{{options}}}""");
