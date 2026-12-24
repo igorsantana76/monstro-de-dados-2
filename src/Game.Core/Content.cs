@@ -27,7 +27,7 @@ public sealed record ShopDef(string Id, string Name, string Text, string Needs, 
 }
 public sealed record MissionDef(string Id, string Name, string Type, int Target, int Reward);
 /// <summary>One world. The order in the file is the order they unlock.</summary>
-public sealed record MapDef(string Id, string Name, string Text, int CableRuns, int ShockPatches, int SandPatches, int IcePatches,
+public sealed record MapDef(string Id, string Name, string Text, int CableRuns, int WallMin, int WallMax, int ShockPatches, int ShockSize, int SandPatches, int SandSize, int IcePatches,
     int FanPatches, int ExtraZips, string[] Enemies, string Miniboss, string Boss1, string Boss2, string Objective, int ObjectiveCount,
     float ObjectiveSeconds, string ObjectiveName, float EnemyHp, float EnemyDamage, string Entrance, float EntranceSeconds);
 public sealed record DifficultyDef(string Id, string Name, string Text, float EnemyHp, float EnemyDamage, float EnemySpeed, float SpawnRate,
@@ -343,6 +343,15 @@ public sealed class Content
         Check(Autopilot.Fear.Length == 3 && Autopilot.UploadMinHealth.Length == 3 && Autopilot.PortalTime.Length == 3,
             "autopilot.json: fear, uploadMinHealth and portalTime need 3 entries");
         Check(Economy.KillsPerChip > 0, "economy.json: killsPerChip");
+        foreach (MapDef m in Maps)
+        {
+            Check(new[] { m.CableRuns, m.ShockPatches, m.SandPatches }.All(n => n is >= 0 and <= 1000), $"maps.json {m.Id}: cableRuns, shockPatches and sandPatches from 0 to 1000");
+            Check(m.WallMin >= 1 && m.WallMax >= m.WallMin && m.WallMax <= 30, $"maps.json {m.Id}: wallMin and wallMax from 1 to 30, the first no larger than the second");
+            Check(m.ShockSize is >= 1 and <= 20 && m.SandSize is >= 1 and <= 20, $"maps.json {m.Id}: shockSize and sandSize from 1 to 20");
+        }
+        Check(World.SandSpeed is > 0 and <= 1 && World.SandTick is >= 0 and <= 30 && World.SandSlowSeconds is >= 0 and <= 30 && World.ShockTick is >= 0 and <= 30 && Combat.ShockTileDamage >= 0,
+            "world.json: sandSpeed above 0, up to 1; sandTick, sandSlowSeconds and shockTick from 0 to 30");
+        Check(Cards.NewPowerBoost is >= 0 and <= 10 && Cards.NewPowerBoostUntil is >= 0 and <= 1, "cards.json: newPowerBoost from 0 to 10 and newPowerBoostUntil from 0 to 1");
         Check(World.ClearStartTiles is >= 1 and <= 20, "world.json: clearStartTiles must be 1 to 20");
         Check(new[] { World.UploadSeconds, World.MiningSeconds, World.SyncSeconds, World.DownloadSeconds, World.QuarantineSeconds, World.PirateSeconds }
             .All(s => s is >= 0 and <= 60), "world.json: a tower charges in 0 to 60 seconds");

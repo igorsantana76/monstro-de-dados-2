@@ -371,6 +371,8 @@ public sealed partial class Simulation : IDisposable
             Mix((uint)(p.Poses * 31 + (int)p.Coin * 7 + p.Leaps));
             Mix(BitConverter.SingleToUInt32Bits(p.PoseCooldown));
             Mix(BitConverter.SingleToUInt32Bits(p.LeapTime));
+            Mix(BitConverter.SingleToUInt32Bits(p.Mire.Wait) ^ BitConverter.SingleToUInt32Bits(p.Mire.Left) * 31);
+            Mix(BitConverter.SingleToUInt32Bits(p.ShockWait));
             Mix(BitConverter.SingleToUInt32Bits(p.Shove.X) ^ BitConverter.SingleToUInt32Bits(p.Shove.Y) * 31);
         }
         foreach (ref Chunk chunk in World.Query(in GridSystem.Enemies))

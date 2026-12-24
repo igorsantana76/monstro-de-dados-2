@@ -1,8 +1,6 @@
 // MAPA E TORRES: o que o gerador coloca em cada mundo e como cada estrutura funciona. Vale para a próxima partida.
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
-  "cableRuns": 130, // quantidade de fileiras de cabos (paredes)
-  "shockPatches": 40, // quantidade de poças de chão energizado
   "clearStartTiles": 5, // blocos livres em volta do ponto inicial
   "uploadCount": 7, // Torres de Upload por mapa
   "miningCount": 3, // Torres de Mineração por mapa
@@ -35,7 +33,10 @@
   "copierUses": 3, // usos de cada Copiadora
   "contactRarityPrice": 0.6, // Contato: preço extra por nível de raridade (0.6 = +60%)
   "contactSectorPrice": 0.25, // Contato: preço extra por mapa (segundo mapa = 1, terceiro = 2)
-  "sandSpeed": 0.6, // velocidade na areia (0.6 = 60%)
+  "sandSpeed": 0.8, // canteiros de hera: velocidade de quem está lento (0.8 = 80%, ou seja, 20% de lentidão)
+  "sandTick": 1, // canteiros de hera: segundos entre uma aplicação da lentidão e a seguinte, para quem está em cima
+  "sandSlowSeconds": 1, // canteiros de hera: segundos que cada aplicação da lentidão dura, mesmo depois de sair
+  "shockTick": 1, // poças com raios: segundos entre um choque e o seguinte, para quem está em cima (o dano é shockTileDamage, em combat.json)
   "iceGrip": 2.5, // aderência no gelo (menor = desliza mais)
   "fanPush": 42, // força do empurrão da ventoinha
   "guardsPerBackup": 3, // inimigos que defendem cada Backup

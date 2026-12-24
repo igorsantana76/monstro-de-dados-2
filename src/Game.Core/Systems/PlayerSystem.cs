@@ -31,7 +31,13 @@ public static class PlayerSystem
         Walk(sim, p, input);
 
         (int x, int y) = Map.TileOf(p.Position);
-        if (sim.Map[x, y] == Tile.Shock && p.RollTime <= 0) DamageSystem.HurtPlayer(sim, sim.Combat.ShockTileDamage);
+        p.ShockWait = MathF.Max(0, p.ShockWait - dt);
+        // A shock that would do nothing, right after another blow, waits instead of being lost.
+        if (sim.Map[x, y] == Tile.Shock && p.RollTime <= 0 && p.ShockWait <= 0 && p.Invulnerable <= 0)
+        {
+            p.ShockWait = sim.World_.ShockTick;
+            DamageSystem.HurtPlayer(sim, sim.Combat.ShockTileDamage);
+        }
     }
 
     /// <summary>
@@ -69,7 +75,8 @@ public static class PlayerSystem
         (int tx, int ty) = Map.TileOf(p.Position);
         Tile under = sim.Map[tx, ty];
         Vector2 velocity = move * balance.PlayerSpeed * p.Stats.MoveSpeed * (p.Turbo > 0 ? sim.Drops.TurboSpeed : 1) * (sim.Event?.PlayerSpeed ?? 1);
-        if (under == Tile.Sand) velocity *= world.SandSpeed;
+        // Whoever rolls or leaps passes over the ivy.
+        velocity *= p.Mire.Pace(under == Tile.Sand && p.RollTime <= 0 && p.LeapTime <= 0, world);
         if (move != Vector2.Zero) velocity *= TurnPace(p, balance);
         if (p.LeapTime > 0)
         {

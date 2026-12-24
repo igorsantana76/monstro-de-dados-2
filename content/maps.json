@@ -5,9 +5,13 @@
     "id": "cabos", // identificador usado pelo código; não mude
     "name": "Campos da Aurora", // nome mostrado no jogo
     "text": "Campos ao vento. As poças têm raios e dão choque.", // descrição mostrada no jogo
-    "cableRuns": 130, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
-    "shockPatches": 40, // poças com raios (dão choque)
-    "sandPatches": 0, // canteiros de hera (deixam lento)
+    "cableRuns": 65, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
+    "wallMin": 2, // tamanho da menor fileira de parede, em blocos
+    "wallMax": 7, // tamanho da maior fileira de parede, em blocos
+    "shockPatches": 20, // quantidade de poças com raios (dão choque)
+    "shockSize": 1, // lado de cada poça com raios, em blocos
+    "sandPatches": 0, // quantidade de canteiros de hera (deixam lento)
+    "sandSize": 2, // lado de cada canteiro de hera, em blocos
     "icePatches": 0, // placas sem gravidade (fazem deslizar)
     "fanPatches": 0, // respiros de ar que empurram
     "extraZips": 0, // Arquivos Zip a mais neste mapa
@@ -35,9 +39,13 @@
     "id": "deserto", // identificador usado pelo código; não mude
     "name": "Acrópole Neon", // nome mostrado no jogo
     "text": "A hera deixa lento. Há mais Zips nas ruínas.", // descrição mostrada no jogo
-    "cableRuns": 70, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
-    "shockPatches": 0, // poças com raios (dão choque)
-    "sandPatches": 90, // canteiros de hera (deixam lento)
+    "cableRuns": 35, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
+    "wallMin": 2, // tamanho da menor fileira de parede, em blocos
+    "wallMax": 7, // tamanho da maior fileira de parede, em blocos
+    "shockPatches": 0, // quantidade de poças com raios (dão choque)
+    "shockSize": 1, // lado de cada poça com raios, em blocos
+    "sandPatches": 45, // quantidade de canteiros de hera (deixam lento)
+    "sandSize": 2, // lado de cada canteiro de hera, em blocos
     "icePatches": 0, // placas sem gravidade (fazem deslizar)
     "fanPatches": 0, // respiros de ar que empurram
     "extraZips": 4, // Arquivos Zip a mais neste mapa
@@ -64,9 +72,13 @@
     "id": "nucleo", // identificador usado pelo código; não mude
     "name": "Órbita Partida", // nome mostrado no jogo
     "text": "Sem gravidade você desliza. Os respiros empurram.", // descrição mostrada no jogo
-    "cableRuns": 90, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
-    "shockPatches": 0, // poças com raios (dão choque)
-    "sandPatches": 0, // canteiros de hera (deixam lento)
+    "cableRuns": 45, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
+    "wallMin": 2, // tamanho da menor fileira de parede, em blocos
+    "wallMax": 7, // tamanho da maior fileira de parede, em blocos
+    "shockPatches": 0, // quantidade de poças com raios (dão choque)
+    "shockSize": 1, // lado de cada poça com raios, em blocos
+    "sandPatches": 0, // quantidade de canteiros de hera (deixam lento)
+    "sandSize": 2, // lado de cada canteiro de hera, em blocos
     "icePatches": 80, // placas sem gravidade (fazem deslizar)
     "fanPatches": 30, // respiros de ar que empurram
     "extraZips": 0, // Arquivos Zip a mais neste mapa

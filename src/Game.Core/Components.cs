@@ -29,6 +29,21 @@ public struct Frame
     public byte Level, Size;
 }
 
+/// <summary>The slowness of ivy: it takes hold every <c>sandTick</c> seconds of standing there, and each hold lasts <c>sandSlowSeconds</c>, even outside.</summary>
+public struct Mire
+{
+    public float Wait, Left;
+
+    /// <summary>One step. Returns what is left of the speed.</summary>
+    public float Pace(bool inside, WorldConfig world)
+    {
+        Wait = System.MathF.Max(0, Wait - Simulation.StepSeconds);
+        Left = System.MathF.Max(0, Left - Simulation.StepSeconds);
+        if (inside && Wait <= 0) (Wait, Left) = (world.SandTick, world.SandSlowSeconds);
+        return Left > 0 ? world.SandSpeed : 1;
+    }
+}
+
 public struct Enemy
 {
     public Frame Frame;
@@ -42,6 +57,7 @@ public struct Enemy
     /// <summary>Index of the player whose infection this is.</summary>
     public int PoisonOwner;
     public bool Revived, Guardian;
+    public Mire Mire;
     public Vector2 Charge;
     /// <summary>Seconds a boss that has just come in still spends roaring: it neither moves, hurts nor attacks.</summary>
     public float Calm;

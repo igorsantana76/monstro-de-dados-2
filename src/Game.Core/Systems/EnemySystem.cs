@@ -90,7 +90,7 @@ public static class EnemySystem
                 BossDef? boss = def.IsBig ? sim.Content.BossOf(def) : null;
                 float speed = e.Speed * (def.Behavior == "captain" && distance > c.CaptainFar ? c.CaptainFarSpeed : 1) * (e.Slow > 0 ? c.SlowFactor : 1) * (sim.Event?.EnemySpeed ?? 1);
                 (int tx, int ty) = Map.TileOf(position);
-                if (sim.Map[tx, ty] == Tile.Sand) speed *= sim.World_.SandSpeed;
+                speed *= e.Mire.Pace(sim.Map[tx, ty] == Tile.Sand, sim.World_);
 
                 switch (def.Behavior)
                 {
