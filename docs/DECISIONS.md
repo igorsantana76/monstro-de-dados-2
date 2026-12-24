@@ -448,3 +448,9 @@ change first; `main` follows only when Igor approves. How to do both is under "P
 - Day turns into night in `nightSeconds`; the colours are the `night*` of `themes.json`, light enough to read the marks on the ground. Map 3, always at night, thunders instead (`thunderEvery`): far from the hero, behind everything, without damage. "Escuro/clarões" off leaves only the bolt and its sound.
 - The night only changes colours, so it costs no frame rate; the bolt is a dozen sticks for less than half a second. The Formatação stays as it was before the boss.
 - Rules in `Game.Core/Journey.cs` and `SurvivalSystem.cs`, drawing in `Game.Engine/Journey.cs`. "Vencer mapa" in the Teste panel and `--win` bring it at once.
+
+**QA only tools (2026-12-24).** Asked for by Igor. The page tells the build whether it is qa. There, every map and difficulty is open and Debug and Ajustes are offered.
+In main neither is: the progress opens the maps, Opções > Outros is gone and changes kept from Ajustes are not applied (they stay stored). Saves are not marked by either.
+
+**Version numbers (2026-12-24).** Asked for by Igor: semantic `vX.Y.Z`. `X.Y` is in `VERSION`; each new source in qa gets the next `Z`, shown there as `vX.Y.Z-qa`.
+A release shows the same number without `-qa` in main, so main may skip numbers.

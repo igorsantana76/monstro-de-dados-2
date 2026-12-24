@@ -212,6 +212,11 @@ public class ProgressTests
         var profile = new Profile();
         Assert.True(profile.MapOpen(Data, 0));
         Assert.False(profile.MapOpen(Data, 1));
+        profile.AllMapsOpen = true; // the qa page
+        Assert.True(profile.DifficultyOpen(Data, 2, 2));
+        Assert.False(profile.MapReached(Data, 1));
+        Assert.DoesNotContain("allMapsOpen", profile.Serialize(), StringComparison.OrdinalIgnoreCase);
+        profile.AllMapsOpen = false;
         Assert.False(profile.DifficultyOpen(Data, 0, 1));
         profile.Cleared.Add("cabos:1");
         Assert.True(profile.DifficultyOpen(Data, 0, 1));

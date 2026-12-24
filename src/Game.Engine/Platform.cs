@@ -14,6 +14,12 @@ public class Platform
     /// <summary>A touch screen.</summary>
     public bool Touch { get; set; }
 
+    /// <summary>Whether this is a test build, where every map and difficulty is open.</summary>
+    public virtual bool AllMapsOpen => false;
+
+    /// <summary>Whether Debug and Ajustes are offered. Not in the game everybody plays, which also ignores changes kept from before.</summary>
+    public virtual bool DevTools => true;
+
     public virtual bool HasFullscreen => false;
 
     /// <summary>Whether the game covers the whole screen now. A browser may refuse, or leave it on its own.</summary>

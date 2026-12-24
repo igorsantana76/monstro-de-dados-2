@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Text.Json;
 
 namespace Game.Core;
@@ -163,12 +164,19 @@ public sealed class Profile
     public bool IsCleared(string map, int difficulty) => Cleared.Contains($"{map}:{difficulty + 1}");
 
     /// <summary>A map opens when the one before it is beaten on Desafio (objective included) or harder.</summary>
-    public bool MapOpen(Content content, int map) =>
+    public bool MapOpen(Content content, int map) => AllMapsOpen || MapReached(content, map);
+
+    /// <summary>Every map and difficulty can be played, without being saved: set by the host, on the qa page only.</summary>
+    [JsonIgnore]
+    public bool AllMapsOpen { get; set; }
+
+    /// <summary>Whether the progress itself got to this map.</summary>
+    public bool MapReached(Content content, int map) =>
         map == 0 || content.Balance.UnlockMaps != 0 || IsCleared(content.Maps[map - 1].Id, 1) || IsCleared(content.Maps[map - 1].Id, 2);
 
     public bool DifficultyOpen(Content content, int map, int difficulty) =>
         // A run that goes on from map to map can beat one on a difficulty whose turn had not come: that opens it, and those below.
-        MapOpen(content, map) && (difficulty == 0 || content.Balance.UnlockMaps != 0 || Enumerable.Range(difficulty - 1, content.Difficulties.Length - difficulty + 1).Any(d => IsCleared(content.Maps[map].Id, d)));
+        MapOpen(content, map) && (difficulty == 0 || AllMapsOpen || content.Balance.UnlockMaps != 0 || Enumerable.Range(difficulty - 1, content.Difficulties.Length - difficulty + 1).Any(d => IsCleared(content.Maps[map].Id, d)));
 
     public bool MonsterOpen(Content content, MonsterDef monster) =>
         content.Balance.UnlockContent != 0 || monster.Unlock == "" || Missions.Contains(monster.Unlock);

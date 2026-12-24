@@ -24,7 +24,7 @@ public sealed partial class GameApp
         string directory = ContentDirectory;
         _files = new ContentStore(file => File.ReadAllText(Path.Combine(directory, file)),
             _platform.ContentDirectory is null ? null : (file, text) => File.WriteAllText(Path.Combine(directory, file), text));
-        _files.Import(_platform.Changes?.Load());
+        if (_platform.DevTools) _files.Import(_platform.Changes?.Load());
         try { _content = _files.Load(); }
         catch (InvalidDataException error) when (_files.ChangeCount > 0)
         {
