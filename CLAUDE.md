@@ -13,7 +13,7 @@ development, mobile browser (WebAssembly) for release. Full plan: `docs/PLAN.md`
 ```bash
 dotnet workload install wasm-tools                 # once, needed only for the web build
 dotnet run --project src/Game.Desktop              # play on desktop
-tools/test.sh                                      # every test, in Release, in 5 groups at the same time, about 7 minutes
+tools/test.sh                                      # every test, in Release, in 5 groups at the same time, about 9 minutes
 tools/test.sh rules                                # one group: rules (Game.Core.Tests), or menus, run, graphics, rest (every screen on 6 window sizes, both ways up)
 dotnet run --project tools/ModelGen                # regenerate 3D models, textures and animations
 dotnet run --project tools/IconGen                 # regenerate the icons, after ModelGen (portraits come from its bodies)
