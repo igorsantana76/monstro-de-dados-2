@@ -14,7 +14,9 @@ public sealed partial class GameApp
     /// <summary>The view behind the menus, veiled where there is a lot to read.</summary>
     private void Backdrop(byte dark = 110, int? map = null)
     {
-        DrawVista(map ?? MenuMap);
+        // Options opened from a run keep it in sight.
+        if (MenuOverRun && _sim is { } sim) DrawWorld(sim, InCoop ? _coop!.Alpha : 1);
+        else DrawVista(map ?? MenuMap);
         Ui.Dress(_theme);
         if (dark > 0) Raylib.DrawRectangle(0, 0, _view.Width, _view.Height, Ui.Panel with { A = dark });
     }
@@ -49,7 +51,7 @@ public sealed partial class GameApp
     {
         Backdrop();
         Heading(_content.Text(title), _view.Width / 2, 14);
-        _font.Draw($"{_content.Text("chips")} {_profile.Chips}", 8, 28, Ui.Bright);
+        if (!MenuOverRun) _font.Draw($"{_content.Text("chips")} {_profile.Chips}", 8, 28, Ui.Bright);
     }
 
     private bool BackButton()
@@ -188,12 +190,15 @@ public sealed partial class GameApp
         y += 48;
         DifficultyDef chosen = _content.Difficulties[_difficulty];
         int shift = chosen.Objective != 0 ? SlotSize + 4 : 0;
-        var about = GameFont.Wrap(chosen.Text, w - 12 - shift);
-        if (chosen.Objective != 0) about.AddRange(GameFont.Wrap($"{_content.Text("objective")}: {_content.Maps[_map].ObjectiveName}", w - 12 - shift));
+        // What to do comes first, for who never played.
+        var about = GameFont.Wrap($"{_content.Text("objective")}: {GoalBefore(_map, _difficulty)}", w - 12 - shift);
+        int goalLines = about.Count;
+        about.AddRange(GameFont.Wrap(chosen.Text, w - 12 - shift));
+        if (chosen.Objective != 0) about.AddRange(GameFont.Wrap($"{_content.Text("alsoNeeds")}: {_content.Maps[_map].ObjectiveName}", w - 12 - shift));
         else if (_content.Maps.Length > _map + 1 && !_profile.MapOpen(_content, _map + 1)) about.AddRange(GameFont.Wrap(_content.Text("unlockDiff"), w - 12));
-        Raylib.DrawRectangle(from + 4, y - 3, w - 8, Math.Max(shift, Math.Min(4, about.Count) * 10 + 6), Ui.Panel with { A = 190 });
+        Raylib.DrawRectangle(from + 4, y - 3, w - 8, Math.Max(shift, Math.Min(5, about.Count) * 10 + 6), Ui.Panel with { A = 190 });
         if (shift > 0) IconSlot("objective_" + _content.Maps[_map].Objective, from + 6, y - 1, Ui.Gold);
-        foreach (string line in about.Take(4)) { _font.Draw(line, from + 6 + shift, y, Ui.Soft); y += 10; }
+        for (int i = 0; i < Math.Min(5, about.Count); i++, y += 10) _font.Draw(about[i], from + 6 + shift, y, i < goalLines ? Ui.Gold : Ui.Soft);
 
         y = _view.Height - 55;
         if (_ui.Button(from + 8, y, w - 16, 22, $"{_content.Text("seed")} {_seed}"))
@@ -264,6 +269,23 @@ public sealed partial class GameApp
         BackButton();
     }
 
+    private bool _optionsOverRun;
+
+    /// <summary>One of the option screens, opened from a run that waits behind it.</summary>
+    private bool MenuOverRun => _optionsOverRun && _scene is (Scene.Options or Scene.Controls or Scene.Graphics or Scene.Advanced);
+
+    private void OpenOptions(bool overRun) => (_scene, _optionsOverRun) = (Scene.Options, overRun);
+
+    private bool _filled;
+
+    /// <summary>The full screen that the person wants from the start. Browsers only give it in answer to a touch.</summary>
+    private void FillAtFirstTouch()
+    {
+        if (_filled || _input.Tap is null) return;
+        _filled = true;
+        if (_profile.FullByDefault && _platform.HasFullscreen && !_platform.Fullscreen) _platform.Fullscreen = true;
+    }
+
     private void DrawOptions()
     {
         Header("options");
@@ -272,9 +294,23 @@ public sealed partial class GameApp
         bool Option(string label, Color? border = null)
         {
             int i = next++;
-            return _view.Wide ? _ui.Button(12 + i % 2 * (w + 4), 42 + i / 2 * 21, w, 20, label, border) : _ui.Button(12, 44 + i * 22 + (i == 10 ? 6 : 0), w, 20, label, border);
+            return _view.Wide ? _ui.Button(12 + i % 2 * (w + 4), 42 + i / 2 * 21, w, 20, label, border) : _ui.Button(12, 44 + i * 22 + (i == 9 ? 6 : 0), w, 20, label, border);
         }
         string State(bool on) => _content.Text(on ? "on" : "off");
+        // During a run, what one may want to change in the middle of it comes first (asked for by Igor).
+        if (MenuOverRun)
+        {
+            if (Option($"{_content.Text("view")}: {_content.Text(ChaseView ? "viewChase" : "viewTop")}", Ui.Bright)) { Play("select"); SwitchView(); }
+            if (!LaidDown(HeldWide) && Option($"{_content.Text("controls")}: {_content.Text(OneHanded ? "oneHand" : "joystick")}", Ui.Bright))
+            {
+                Play("select");
+                HoldOf(HeldWide).Controls = OneHanded ? ControlsChoice.Stick : ControlsChoice.OneHand;
+                _input.Clear();
+                ResetChase();
+                ResetThumb();
+                Persist();
+            }
+        }
         if (Option($"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); PlaySwitch(true); }
         if (Option($"{_content.Text("music")}: {State(!_profile.NoMusic)}")) { _profile.NoMusic = !_profile.NoMusic; PlaySwitch(!_profile.NoMusic); Persist(); }
         if (Option($"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; PlaySwitch(!_profile.HideNumbers); Persist(); }
@@ -282,12 +318,11 @@ public sealed partial class GameApp
         if (Option($"{_content.Text("strongEntrance")}: {State(!_profile.SoftEntrance)}")) { _profile.SoftEntrance = !_profile.SoftEntrance; PlaySwitch(!_profile.SoftEntrance); Persist(); }
         if (Option(_content.Text("gameplay"), Ui.Bright)) { Play("tap"); OpenControls(); return; }
         if (Option(_content.Text("graphics"), Ui.Bright)) { OpenGraphics(); return; }
-        string full = !_platform.HasFullscreen ? _content.Text("missing") : State(_platform.Fullscreen);
-        if (Option($"{_content.Text("fullscreen")}: {full}") && _platform.HasFullscreen)
+        if (MenuOverRun)
         {
-            _platform.Fullscreen = !_platform.Fullscreen;
-            PlaySwitch(_platform.Fullscreen);
-            Persist();
+            if (_ui.Button(64, _view.Height - 28, _view.Width - 72, 24, _content.Text("resume"), Ui.Gold)) { Play("back"); _scene = Scene.Play; _clock.Reset(); return; }
+            if (BackButton()) _scene = Scene.Pause;
+            return;
         }
         if (Option(_content.Text("save"), Ui.Bright)) { Play("tap"); OpenSave(); return; }
         if (Option(_content.Text("others"), Ui.Bright)) { Play("tap"); _scene = Scene.Others; return; }
@@ -413,22 +448,27 @@ public sealed partial class GameApp
         if (_sim is not { } sim) { _scene = Scene.Title; return; }
         DrawWorld(sim, InCoop ? _coop!.Alpha : 1);
         bool wide = _view.Wide;
-        int mid = _view.Width / 2, y = wide ? 18 : 30;
+        int mid = _view.Width / 2, y = wide ? 18 : _view.Height < 360 ? 16 : 30; // a short phone needs the room
         Ui.Box(8, y - 8, _view.Width - 16, _view.Height - y - 8, Ui.Panel, Ui.Border);
         _font.Center(_content.Text(InCoop ? "pauseCoop" : "pause"), mid, y, Ui.Gold);
-        y += 16;
+        y += 14;
 
+        // What to do in this run, under the title; drawn below, once the rest has its place.
+        int goalY = y;
+        var goal = GameFont.Wrap($"{_content.Text("objective")}: {GoalText(sim)}", _view.Width - 24);
+        y += goal.Count * 10 + 1;
         // Tall: two small buttons over the way back to the game. Wide: a row of three.
         int bottom = _view.Height - (wide ? 48 : 76), third = (_view.Width - 40) / 3, small = (_view.Width - 36) * 36 / 100;
         DrawCarried(sim, 12, y, _view.Width - 24, bottom - (Bare ? 31 : 2));
+        foreach (string line in goal) { _font.Center(line, mid, goalY, Ui.Bright); goalY += 10; }
         if (Bare)
         {
             // With one hand, what the run hides to stay clear of buttons.
             FullscreenButton(_view.Width - 16, bottom - 29, 24, true);
         }
         (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : i == 1 ? (16, bottom + 29, _view.Width - 32) : i == 0 ? (16, bottom, small) : (20 + small, bottom, _view.Width - 36 - small);
-        (int X, int Y, int W) graphics = Place(0), resume = Place(wide ? 2 : 1), quit = Place(wide ? 1 : 2);
-        if (_ui.Button(graphics.X, graphics.Y, graphics.W, 24, _content.Text("graphics"))) OpenGraphics();
+        (int X, int Y, int W) options = Place(0), resume = Place(wide ? 2 : 1), quit = Place(wide ? 1 : 2);
+        if (_ui.Button(options.X, options.Y, options.W, 24, _content.Text("options"))) { Play("tap"); OpenOptions(overRun: true); }
         if (_ui.Button(resume.X, resume.Y, resume.W, wide ? 24 : 28, _content.Text("resume"), Ui.Gold)) { Play("back"); _scene = Scene.Play; _clock.Reset(); }
         if (_ui.Button(quit.X, quit.Y, quit.W, 24, _content.Text("quit")))
         {

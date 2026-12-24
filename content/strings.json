@@ -218,6 +218,12 @@
   "objective": "Objetivo", // texto "objective"
   "objectiveDone": "Objetivo cumprido!", // texto "objectiveDone"
   "objectiveMissing": "Falta o objetivo!", // texto "objectiveMissing"
+  "goal": "Fique forte e derrote o chefe", // objetivo da partida: antes de o chefe aparecer (também na escolha do mapa)
+  "goalBoss": "Derrote o chefe!", // objetivo da partida: com o chefe em jogo
+  "goalAlso": "Chefe derrotado! Falta: {0}", // objetivo da partida: chefe morto e objetivo do mapa por cumprir; {0} é o objetivo
+  "goalWon": "Mapa vencido! Sobreviva o quanto puder", // objetivo da partida: tudo cumprido e a partida segue
+  "goalHow": "O portal chama o chefe", // objetivo da partida: linha menor, embaixo do objetivo, no começo
+  "alsoNeeds": "E também", // escolha do mapa: o que mais é preciso cumprir, além do chefe
   "bossFell": "Chefe derrotado!", // texto "bossFell"
   "ultReady": "Ult liberada!", // texto "ultReady"
   "ultUp": "Ult subiu de grau!", // texto "ultUp"
@@ -274,8 +280,8 @@
   "file_sounds": "Sons", // texto "file_sounds"
   "file_themes": "Luz do mapa", // texto "file_themes"
   "file_starts": "Tela inicial", // texto "file_starts"
-  "graphics": "Gráficos", // texto "graphics"
-  "quality": "Qualidade", // texto "quality"
+  "graphics": "Vídeo", // texto "graphics"
+  "quality": "Qualidade geral", // texto "quality"
   "shadows": "Sombras", // texto "shadows"
   "lights": "Luzes", // texto "lights"
   "glow": "Brilho", // texto "glow"
@@ -303,20 +309,29 @@
   "cornerTopRight": "cima, direita", // texto "cornerTopRight"
   "cornerBottomLeft": "baixo, esquerda", // texto "cornerBottomLeft"
   "cornerBottomRight": "baixo, direita", // texto "cornerBottomRight"
-  "fps": "Limite de FPS", // texto "fps"
+  "fps": "FPS máximo", // texto "fps"
   "fpsFree": "ilimitado", // texto "fpsFree"
   "fpsAuto": "auto {0}", // texto "fpsAuto"; {0} é quantas vezes por segundo a tela atualiza
   "scale": "Resolução 3D", // texto "scale"
-  "suggest": "Aplicar gráficos sugeridos", // texto "suggest"
+  "suggest": "Usar o vídeo ideal", // texto "suggest"
   "suggestTest": "Testando gráficos", // texto "suggestTest"
   "suggestSure": "Conferindo {fps} FPS", // texto "suggestSure"; {fps} vira o número
   "suggestDone": "Aplicado:", // texto "suggestDone"
   "suggestHolds": "Segura {fps} FPS.", // texto "suggestHolds"; {fps} vira o número
   "suggestLess": "Só {fps} FPS na luta cheia.", // texto "suggestLess"; {fps} vira o número
-  "fitAbout": "Procurando os melhores gráficos para este aparelho. Leva uns 20 segundos.", // texto "fitAbout"
-  "fitDone": "Gráficos ajustados", // texto "fitDone"
-  "fitLater": "Dá para mudar depois em Opções > Gráficos.", // texto "fitLater"
-  "suggestHelp": "Testa uma luta cheia e garante ao menos {fps} FPS.", // texto "suggestHelp"; {fps} vira o número
+  "suggestHelp": "Vídeo ideal: testa uma luta cheia e escolhe o mais bonito que segura ao menos {fps} FPS.", // texto "suggestHelp"; {fps} vira o número
+  "fullDefault": "Tela cheia", // menu Vídeo: a tela cheia vem no primeiro toque de cada abertura
+  "fullAtStart": "ao abrir", // menu Vídeo: tela cheia sozinha
+  "fullByButton": "só no botão", // menu Vídeo: tela cheia só quando a pessoa pede
+  "advanced": "Avançado", // menu Vídeo: botão que abre os detalhes
+  "videoAdvanced": "Vídeo avançado", // título da página de detalhes do vídeo
+  "advancedHelp": "Borda dourada: mudado à mão. Trocar a qualidade geral volta tudo.", // ajuda da página de detalhes do vídeo
+  "loading": "Preparando o jogo para este aparelho", // primeira abertura: frase da tela de carregamento
+  "loading1": "Fique forte e derrote o chefe do mapa.", // primeira abertura: dica da imagem 1
+  "loading2": "Suba de nível e monte a sua combinação de poderes.", // primeira abertura: dica da imagem 2
+  "loading3": "Áreas vermelhas no chão avisam o golpe: saia delas.", // primeira abertura: dica da imagem 3
+  "loading4": "Cada monstro tem um poder e uma ult só dele.", // primeira abertura: dica da imagem 4
+  "loading5": "O portal do mapa chama o chefe quando você quiser.", // primeira abertura: dica da imagem 5
   "save": "Salvar e carregar", // texto "save"
   "saveHelp": "O jogo já salva sozinho neste aparelho. Aqui você leva opções, progresso e ajustes para outro.", // texto "saveHelp"
   "saveFile": "Baixar arquivo", // texto "saveFile"

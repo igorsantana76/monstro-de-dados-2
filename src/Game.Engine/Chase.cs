@@ -17,7 +17,10 @@ public sealed partial class GameApp
 
     private void SwitchView()
     {
-        HoldOf(HeldWide).Camera = ChaseView ? CameraChoice.Above : CameraChoice.Behind;
+        bool behind = !ChaseView;
+        // The third person needs the stick, so coming from one hand brings it too.
+        if (OneHanded) HoldOf(HeldWide).Controls = ControlsChoice.Stick;
+        HoldOf(HeldWide).Camera = behind ? CameraChoice.Behind : CameraChoice.Above;
         _input.Clear();
         ResetChase();
         ResetThumb();

@@ -102,6 +102,6 @@ public sealed partial class GameApp
         if (_ui.Button(x, y + 32, w, 22, _content.Text("online"), Ui.Bright)) { Play("tap"); _scene = Scene.Online; }
         if (_ui.Button(x, y + 58, half, 22, _content.Text("shop"))) { Play("tap"); _scene = Scene.Shop; }
         if (_ui.Button(x + 4 + half, y + 58, half, 22, _content.Text("missions"))) { Play("tap"); _page = 0; _scene = Scene.Missions; }
-        if (_ui.Button(x, y + 84, w, 22, _content.Text("options"))) { Play("tap"); _scene = Scene.Options; }
+        if (_ui.Button(x, y + 84, w, 22, _content.Text("options"))) { Play("tap"); OpenOptions(overRun: false); }
     }
 }

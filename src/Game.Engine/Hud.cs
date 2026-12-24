@@ -83,7 +83,7 @@ public sealed partial class GameApp
             var low = new Vector2(w - corner, h - corner);
             return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), low, low - new Vector2(0, 30), 17, false, laidDown);
         }
-        return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), new(w - 22 - edge, h - 30), new(w - 48 - edge, h - 64), 17, laidDown ? _profile.WideFloating : !_profile.FixedStick, laidDown);
+        return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), new(w - 22 - edge, h - 30), new(w - 48 - edge, h - 64), 17, FreeStick(HeldWide), laidDown);
     }
 
     private void DrawGamepad(Simulation sim)
@@ -145,6 +145,8 @@ public sealed partial class GameApp
         // With one hand the clock is the way to the pause; the full screen and the camera are there.
         bool pause = Bare ? _ui.Hit(w / 2 - 32, 2, 64, 28, "II") : _ui.Button(w - 26, 8, 22, 22, "II");
         if (pause || Raylib.IsKeyPressed(KeyboardKey.P)) _scene = Scene.Pause;
+        // The gear stops the run and opens the options at once (asked for by Igor). With one hand it is as faint as the powers.
+        if (Gear(Bare ? w - 24 : w - 50, Bare ? 6 : 8, 22, !Bare)) { Play("tap"); OpenOptions(overRun: true); }
         if (!Bare)
         {
             FullscreenButton(w - 4, 33, 18, false);
@@ -157,6 +159,7 @@ public sealed partial class GameApp
         if (sim.Coop) y = Math.Max(y, DrawGroup(sim) + 2);
         y = DrawBosses(sim, y);
         y = DrawEntranceName(sim, y);
+        y = DrawGoal(sim, y);
         // A message waits until the cards are gone: they need the room.
         if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
         else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
@@ -164,6 +167,7 @@ public sealed partial class GameApp
         {
             // Seen from behind on a wide window, the hero stands where the words would be.
             int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;
+            hints = Math.Max(hints, y + 3);
             Heading(_content.Text(OneHanded ? "hintSlide" : "hint"), w / 2, hints, Ui.Bright);
             Heading(_content.Text(OneHanded ? "hintTap" : "hint2"), w / 2, hints + 15, Ui.Soft);
             Heading(_content.Text(OneHanded ? "hintTwice" : ChaseView ? _platform.Touch ? "hintLook" : "hintMouse" : "hint3"), w / 2, hints + 30, Ui.Soft);
@@ -231,6 +235,17 @@ public sealed partial class GameApp
             Pixel(at, Color.Black, size + 3);
             Pixel(at, color, size == 7 && (int)(_now * 4) % 2 == 0 ? 5 : size);
         }
+    }
+
+    /// <summary>A gear to touch, for the options.</summary>
+    private bool Gear(int x, int y, int size, bool boxed)
+    {
+        if (boxed) Ui.Box(x, y, size, size, Ui.Panel, Ui.Border);
+        var middle = new Vector2(x + size / 2f, y + size / 2f);
+        Color color = Faint(Ui.Bright);
+        Raylib.DrawRing(middle, 2.2f, 5, 0, 360, 24, color);
+        for (int i = 0; i < 8; i++) Raylib.DrawRing(middle, 5, 7.2f, i * 45 - 11, i * 45 + 11, 3, color);
+        return _ui.Hit(x, y, size, size, "*");
     }
 
     private void DrawCentered(SpriteInfo sprite, int frame, Vector2 center) =>

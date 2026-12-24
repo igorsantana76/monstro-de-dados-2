@@ -4,6 +4,8 @@
   "tallOneHand": 1, // celular na vertical, controle de quem nunca escolheu: 1 = uma mão, 0 = joystick
   "tallAbove": 1, // celular na vertical, câmera de quem nunca escolheu: 1 = de cima, 0 = 3a pessoa
   "wideAbove": 0, // celular na horizontal, câmera de quem nunca escolheu: 1 = de cima, 0 = 3a pessoa
+  "wideFreeAbove": 1, // horizontal e computador, joystick de quem nunca escolheu, vendo de cima: 1 = invisível, 0 = fixo
+  "wideFreeBehind": 0, // horizontal e computador, joystick de quem nunca escolheu, em 3a pessoa: 1 = invisível, 0 = fixo
   "oneHandOpacity": 0.55, // uma mão: quanto aparecem os poderes no canto (0 = invisíveis, 1 = sólidos)
   "oneHandMargin": 3, // uma mão: folga dos ícones até o canto de baixo à direita, em pixels virtuais (menor = mais no canto)
   "slideStart": 6, // uma mão: pixels virtuais que o polegar desliza até valer como direção (maior = menos toques por engano)

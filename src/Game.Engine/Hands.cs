@@ -38,6 +38,14 @@ public sealed partial class GameApp
         _ => !_platform.Touch || (wide ? _content.Controls.WideAbove : _content.Controls.TallAbove) == 0,
     };
 
+    /// <summary>On its side the stick follows the camera until the person chooses: invisible from above (asked for by Igor), fixed from behind.</summary>
+    private bool FreeStick(bool wide) => !LaidDown(wide) ? !_profile.FixedStick : _profile.WideStick switch
+    {
+        StickChoice.Fixed => false,
+        StickChoice.Free => true,
+        _ => (UsesChase(wide) ? _content.Controls.WideFreeBehind : _content.Controls.WideFreeAbove) != 0,
+    };
+
     private void ResetThumb()
     {
         _thumb.Reset(_sim?.Player.Facing ?? Vector2.UnitX);
@@ -108,7 +116,7 @@ public sealed partial class GameApp
         // One thumb has no camera to choose.
         if (!UsesOneHand(wide) && Option("view", UsesChase(wide) ? "viewChase" : "viewTop")) { hold.Camera = UsesChase(wide) ? CameraChoice.Above : CameraChoice.Behind; ResetChase(); Changed(); }
         // On its side the stick is fixed or invisible, chosen apart from the upright one.
-        if (fixedWay && Option("stick", _profile.WideFloating ? "stickFree" : "stickFixed")) { _profile.WideFloating = !_profile.WideFloating; Changed(); }
+        if (fixedWay && Option("stick", FreeStick(wide) ? "stickFree" : "stickFixed")) { _profile.WideStick = FreeStick(wide) ? StickChoice.Fixed : StickChoice.Free; Changed(); }
         if (!fixedWay)
         {
             if (!UsesOneHand(wide))
@@ -122,7 +130,7 @@ public sealed partial class GameApp
                 if (Option("autoUlt", _profile.NoAutoUlt ? "off" : "on")) { _profile.NoAutoUlt = !_profile.NoAutoUlt; PlaySwitch(!_profile.NoAutoUlt); Persist(); }
             }
         }
-        if (_platform.Touch && Row(_content.Text("setupAgain"))) { Play("tap"); OpenSetup(Scene.Controls); return; }
+        if (_platform.Touch && !MenuOverRun && Row(_content.Text("setupAgain"))) { Play("tap"); OpenSetup(Scene.Controls); return; }
 
         y += _view.Wide ? (next + 1) / 2 * 23 + 4 : next * 24 + 6;
         if (fixedWay || UsesOneHand(wide))

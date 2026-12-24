@@ -15,18 +15,12 @@ public sealed partial class GameApp
     private QualityDef _quality = null!;
     private PixelViewport _pilotView;
     private readonly SpeedTest _speedTest = new();
-    private Scene _graphicsBack = Scene.Options;
-
-    /// <summary>The graphics screen opened over a run, which stays in sight behind it.</summary>
-    private bool GraphicsInRun => _scene == Scene.Graphics && _graphicsBack == Scene.Pause;
-
     /// <summary>How often the screen shows a new picture, per second.</summary>
     private int Refresh => OperatingSystem.IsBrowser() || Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor()) is not (> 0 and var rate) ? _meter.Rate : rate;
 
     private void OpenGraphics()
     {
         Play("tap");
-        _graphicsBack = _scene;
         _scene = Scene.Graphics;
         CancelTrial();
         _trialResult = "";
@@ -92,14 +86,14 @@ public sealed partial class GameApp
     {
         int percent = ChosenScale;
         // What is found is good for one window size.
-        if (_scene is not (Scene.Graphics or Scene.FirstFit) || _view != _pilotView)
+        if (_scene is not (Scene.Graphics or Scene.Advanced or Scene.FirstFit) || _view != _pilotView)
         {
             bool again = _pilot.Testing && _scene == Scene.FirstFit;
             CancelTrial();
             if (again) StartTrial(); else if (_scene != Scene.FirstFit) _trialResult = "";
         }
         _pilotView = _view;
-        if (_scene != Scene.Graphics) _speedTest.Cancel();
+        if (_scene != Scene.Advanced) _speedTest.Cancel();
         TurnTrial();
         ChooseQuality();
         if (_pilot.Testing) percent = _rungs[_pilot.Rung].Percent;
@@ -119,7 +113,7 @@ public sealed partial class GameApp
     {
         string own = string.Join(", ", _profile.Looks.Select(l => $"{l.Key} {l.Value}"));
         string text = $"{_platform.About}\nqualidade {_content.Quality[Math.Clamp(_profile.Quality, 1, _content.Quality.Length) - 1].Id} {ChosenScale}%{(own == "" ? "" : $" ({own})")}, limite {_profile.FrameLimit}, "
-            + $"{(GraphicsInRun ? $"mapa {_map + 1}" : "menu")}, camera {(ChaseView ? "atras" : "de cima")}, memoria do jogo {GC.GetTotalMemory(false) / 1_000_000} MB"
+            + $"{(MenuOverRun ? $"mapa {_map + 1}" : "menu")}, camera {(ChaseView ? "atras" : "de cima")}, memoria do jogo {GC.GetTotalMemory(false) / 1_000_000} MB"
             + $"\nsom: {_audio.About}, musica {(_profile.Muted || _profile.NoMusic ? "desligada" : "ligada")}, efeitos {(_profile.Muted ? "desligados" : "ligados")}";
         if (_profile.FitReport != "") text += $"\nultimo ajuste automatico, {_profile.FitReport}";
         if (_runLog.Frames > 0)
@@ -146,14 +140,34 @@ public sealed partial class GameApp
         (_runLostEnd, _runClockEnd) = (_audio.Lost, _audio.Clock);
     }
 
-    private void DrawGraphics()
+    // The rows of the two pages of the video options.
+    private int _videoRow, _videoStep;
+
+    private (int X, int Y, int W, int H) VideoPlace(int i)
     {
+        int w = _view.Wide ? (_view.Width - 28) / 2 : _view.Width - 24;
+        return _view.Wide ? (12 + i % 2 * (w + 4), 34 + i / 2 * _videoStep, w, _videoStep - 2) : (12, 34 + i * _videoStep, w, _videoStep - 2);
+    }
+
+    private bool VideoRow(string name, string value, bool own = false)
+    {
+        int i = _videoRow++;
+        (int x, int y, int w, int h) = VideoPlace(i);
+        bool hit = _ui.Button(x, y, w, h, $"{_content.Text(name)}: {value}", i == 0 ? Ui.Bright : own ? Ui.Gold : null);
+        if (hit) Play("select");
+        return hit;
+    }
+
+    /// <summary>What both pages share: the picture behind, a test in its place, and the title. False while a test has the screen.</summary>
+    private bool VideoPage(string title, int step)
+    {
+        (_videoRow, _videoStep) = (0, step);
         if (_trial is { } trial)
         {
             DrawTrial(trial);
-            if (!_speedTest.Running) return;
+            if (!_speedTest.Running) return false;
         }
-        else if (GraphicsInRun && _sim is { } sim) DrawWorld(sim, InCoop ? _coop!.Alpha : 1);
+        else if (MenuOverRun && _sim is { } sim) DrawWorld(sim, InCoop ? _coop!.Alpha : 1); // without a veil, to see each change
         else Backdrop();
         if (_speedTest.Running)
         {
@@ -161,82 +175,95 @@ public sealed partial class GameApp
             if (_ui.Button(8, _view.Height - 28, 60, 24, _content.Text("cancel"))) { Play("tap"); _speedTest.Cancel(); }
             // A computer's window has no other way up.
             if (_speedTest.Waiting && _ui.Button(74, _view.Height - 28, _view.Width - 82, 24, _content.Text("slowEnough"))) { Play("tap"); _platform.Show(_content.Text("slowDone"), _speedTest.Finish()); }
-            return;
+            return false;
         }
         // The frame rate beside the title looks as it will in the run.
-        string title = _content.Text("graphics"), rate = $"{_stats.Rate} FPS";
-        float times = FpsTimes[Math.Clamp(_profile.FpsSize, 0, 2)], start = (_view.Width - GameFont.Width(title) - 10 - GameFont.Width(rate) * times) / 2;
-        _font.Draw(title, start, 14, Ui.Gold);
-        DrawRate(rate, start + GameFont.Width(title) + 10, 23 - 9 * times, times);
-        int w = _view.Wide ? (_view.Width - 28) / 2 : _view.Width - 24, next = 0;
-        const int cells = 13;
-        // Closer together on the shortest screens; below come two lines of help and the way back.
-        int step = _view.Wide ? Math.Min(21, (_view.Height - 72) / ((cells + 1) / 2)) : Math.Min(20, (_view.Height - 80) / cells);
-        (int X, int Y, int W, int H) Place(int i) => _view.Wide ? (12 + i % 2 * (w + 4), 30 + i / 2 * step, w, step - 2) : (12, 28 + i * step, w, step - 2);
-        bool Row(string name, string value, bool own = false)
-        {
-            int i = next++;
-            string label = $"{_content.Text(name)}: {value}";
-            Color? border = i == 0 ? Ui.Bright : own ? Ui.Gold : null;
-            (int left, int top, int width, int height) = Place(i);
-            bool hit = _ui.Button(left, top, width, height, label, border);
-            if (hit) Play("select");
-            return hit;
-        }
-        // A part of the graphics: a tap goes to the next step, and a gold border marks one that no longer follows the quality.
-        void Part(string id, int[] steps, int value, string shown)
-        {
-            if (!Row(id, shown, _profile.Looks.ContainsKey(id))) return;
-            _profile.Looks[id] = steps[(Array.FindLastIndex(steps, s => s <= value) + 1) % steps.Length];
-            Persist();
-        }
-        string State(int on) => _content.Text(on != 0 ? "on" : "off");
+        string words = _content.Text(title), rate = $"{_stats.Rate} FPS";
+        float times = FpsTimes[Math.Clamp(_profile.FpsSize, 0, 2)], start = (_view.Width - GameFont.Width(words) - 10 - GameFont.Width(rate) * times) / 2;
+        Plate((int)start - 5, 11, GameFont.Width(words) + 10, 15);
+        _font.Draw(words, start, 14, Ui.Gold);
+        DrawRate(rate, start + GameFont.Width(words) + 10, 23 - 9 * times, times);
+        return true;
+    }
 
-        QualityDef[] levels = _content.Quality;
-        if (Row("quality", _quality.Name))
+    private void VideoHelp(string text, int y)
+    {
+        var lines = GameFont.Wrap(text, _view.Width - 28);
+        Plate(10, y - 3, _view.Width - 20, lines.Count * 10 + 5);
+        foreach (string line in lines) { _font.Draw(line, 14, y, Ui.Soft); y += 10; }
+    }
+
+    private bool VideoBack(Scene to)
+    {
+        if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return false;
+        Play("back");
+        _scene = to;
+        return true;
+    }
+
+    /// <summary>The simple page (asked for by Igor): what anyone may want to choose. Everything else is under "Avançado".</summary>
+    private void DrawGraphics()
+    {
+        if (!VideoPage("graphics", _view.Wide ? 25 : 27)) return;
+        if (VideoRow("quality", _quality.Name))
         {
             // A new quality takes every part with it.
-            _profile.Quality = _profile.Quality % levels.Length + 1;
+            _profile.Quality = _profile.Quality % _content.Quality.Length + 1;
             _profile.Looks.Clear();
             Persist();
         }
-        if (Row("fps", RateName)) { _profile.FrameLimit = FramePacer.After(_profile.FrameLimit); Persist(); }
+        if (VideoRow("fps", RateName)) { _profile.FrameLimit = FramePacer.After(_profile.FrameLimit); Persist(); }
+        int corner = Math.Clamp(_profile.FpsCorner, 0, Corners.Length - 1);
+        if (VideoRow("showFps", _content.Text(Corners[corner]))) { _profile.FpsCorner = (corner + 1) % Corners.Length; Persist(); }
+        if (VideoRow("fullDefault", _content.Text(!_platform.HasFullscreen ? "missing" : _profile.FullByDefault ? "fullAtStart" : "fullByButton")) && _platform.HasFullscreen)
+        {
+            // It also happens now, so that one sees what was chosen.
+            _platform.Fullscreen = _profile.FullByDefault = !_profile.FullByDefault;
+            Persist();
+        }
+        // On a wide window these two share a row, as the others do. A test would slow the friends' run down.
+        (int x, int y, int w, int h) = VideoPlace(_videoRow);
+        if (!InCoop)
+        {
+            if (_ui.Button(x, y, w, h, _content.Text("suggest"), Ui.Gold)) { Play("tap"); StartTrial(); }
+            (x, y, w, h) = VideoPlace(++_videoRow);
+        }
+        if (_ui.Button(x, y, w, h, _content.Text("advanced") + " >>", Ui.Bright)) { Play("tap"); _scene = Scene.Advanced; _trialResult = ""; }
+        if (!InCoop) VideoHelp(_trialResult != "" ? _trialResult : WithRate("suggestHelp", (int)_content.Quality[0].TrialFps), y + h + 8);
+        VideoBack(Scene.Options);
+    }
+
+    /// <summary>Each part of the picture alone, how the frame rate looks, and the speed test.</summary>
+    private void DrawAdvanced()
+    {
+        const int cells = 9;
+        if (!VideoPage("videoAdvanced", _view.Wide ? Math.Min(23, (_view.Height - 80) / ((cells + 1) / 2)) : Math.Min(24, (_view.Height - 90) / cells))) return;
+        // A tap goes to the next step, and a gold border marks a part that no longer follows the quality.
+        void Part(string id, int[] steps, int value, string shown)
+        {
+            if (!VideoRow(id, shown, _profile.Looks.ContainsKey(id))) return;
+            _profile.Looks[id] = steps[(Array.FindLastIndex(steps, s => s <= value) + 1) % steps.Length];
+            Persist();
+        }
         int chosen = ChosenScale;
-        if (Row("scale", $"{chosen}%")) { _profile.Resolution = SceneScale.After(chosen); Persist(); }
+        if (VideoRow("scale", $"{chosen}%")) { _profile.Resolution = SceneScale.After(chosen); Persist(); }
         Part("shadows", ShadowSteps, _quality.Shadows, _quality.Shadows == 0 ? _content.Text("off") : $"{_quality.Shadows}");
         Part("lights", LightSteps, _quality.Lights, $"{_quality.Lights}");
-        Part("glow", Switch, _quality.Glow, State(_quality.Glow));
+        Part("glow", Switch, _quality.Glow, _content.Text(_quality.Glow != 0 ? "on" : "off"));
         Part("outline", OutlineSteps, _quality.Outline, _content.Text(_quality.Outline switch { 0 => "off", 1 => "inkSimple", _ => "inkFull" }));
         Part("particles", ParticleSteps, _quality.Particles, $"{_quality.Particles}");
         Part("details", DetailSteps, _quality.Details, _content.Text(_quality.Details switch { 0 => "someNone", 1 => "someProps", _ => "someAll" }));
-
-        int corner = Math.Clamp(_profile.FpsCorner, 0, Corners.Length - 1);
-        if (Row("showFps", _content.Text(Corners[corner]))) { _profile.FpsCorner = (corner + 1) % Corners.Length; Persist(); }
         int size = Math.Clamp(_profile.FpsSize, 0, 2);
-        if (Row("fpsSize", _content.Text(FpsSizes[size]))) { _profile.FpsSize = (size + 1) % 3; Persist(); }
+        if (VideoRow("fpsSize", _content.Text(FpsSizes[size]))) { _profile.FpsSize = (size + 1) % 3; Persist(); }
         int opacity = Math.Max(0, Array.IndexOf(FpsOpacities, _profile.FpsOpacity));
-        if (Row("fpsOpacity", $"{FpsOpacities[opacity]}%")) { _profile.FpsOpacity = FpsOpacities[(opacity + 1) % FpsOpacities.Length]; Persist(); }
-
-        // A test would slow the friends' run down.
-        if (!InCoop)
-        {
-            (int left, int top, int width, int height) = Place(next);
-            // Its name is the longest: on a wide screen it has a row of its own, and an upright phone gives it the margins.
-            if (_view.Wide) (left, top, width, height) = Place(next + next % 2) with { W = 2 * w + 4 };
-            else (left, width) = (left - 6, width + 12);
-            if (_ui.Button(left, top, width, height, _content.Text("suggest"), Ui.Bright)) { Play("tap"); StartTrial(); }
-        }
-
-        int x = 12, y = _view.Wide ? _view.Height - 40 : Place(cells).Y + 2;
-        if (GraphicsInRun) Raylib.DrawRectangle(x - 3, y - 2, _view.Width - x - 6, _view.Wide ? 14 : 24, Ui.Panel);
-        foreach (string line in GameFont.Wrap(_trialResult != "" ? _trialResult : WithRate("suggestHelp", (int)_content.Quality[0].TrialFps), _view.Width - x - 12)) { _font.Draw(line, x, y, Ui.Soft); y += 10; }
+        if (VideoRow("fpsOpacity", $"{FpsOpacities[opacity]}%")) { _profile.FpsOpacity = FpsOpacities[(opacity + 1) % FpsOpacities.Length]; Persist(); }
+        (_, int y, _, int h) = VideoPlace(cells - 1);
+        VideoHelp(_content.Text("advancedHelp"), y + h + 6);
         if (_platform.HasText && !InCoop && _ui.Button(64, _view.Height - 28, _view.Width - 76, 24, _content.Text("slowStart")))
         {
             Play("tap");
             _speedTest.Start(_view, SpeedHeader());
         }
-        if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return;
-        Play("back");
-        _scene = _graphicsBack;
+        VideoBack(Scene.Graphics);
     }
 }

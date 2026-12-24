@@ -4,7 +4,7 @@
   {
     "id": "d1", // identificador usado pelo código; não mude
     "name": "Normal", // nome mostrado no jogo
-    "text": "Derrote o chefe.", // descrição mostrada no jogo
+    "text": "Bom para aprender o mapa.", // descrição mostrada no jogo
     "enemyHp": 1.25, // multiplicador de vida dos inimigos
     "enemyDamage": 1, // multiplicador de dano dos inimigos
     "enemySpeed": 1, // multiplicador de velocidade dos inimigos

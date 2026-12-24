@@ -15,6 +15,10 @@ Follow the list for your case, in the same commit.
 
 The other menus still take their colours from the newest map open (`content/themes.json`).
 
+The pictures of the first opening (`assets/loading`, `tall_N` and `wide_N`, decision 73) show monsters and maps too. When one of those changes, take them again with
+`--bare`, which leaves out words and buttons: `--size 1280x720 --open Title --frames 50 --bare --screenshot a.png` (720x1280 for `tall`), then reduce them to 128 colours. They must be ready pictures, not scenes drawn on the spot.
+Now: 1 Brasito, 2 Nevi, 3 the boss of map 2, 4 Marombyte, 5 the boss of map 3. Their words are `loading1` to `loading5` in `strings.json`.
+
 ## A monster
 
 **New**

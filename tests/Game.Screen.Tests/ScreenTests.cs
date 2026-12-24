@@ -31,7 +31,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Frames();
         Assert.Equal(Wide.Contains((width, height)), p.View.Wide);
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -298,16 +298,16 @@ public sealed class ScreenTests(GameWindow window)
     [Theory, MemberData(nameof(OneOfEach))]
     public void TheSceneScaleCanBeChosen(int width, int height) => window.Play(width, height, p =>
     {
-        p.App.Open("Graphics");
-        p.Frames(2);
-        foreach ((string option, string[] values) in new[]
+        foreach ((string page, string option, string[] values) in new[]
         {
-            ("Resolução 3D", new[] { "25%", "50%", "75%", "100%", "200%" }),
-            ("Limite de FPS", ["30", "60", "120", "144", "auto 60", "ilimitado"]),
-            ("Tamanho do FPS", ["pequeno", "médio", "grande"]),
-            ("Opacidade do FPS", ["25%", "50%", "75%", "100%"]),
+            ("Advanced", "Resolução 3D", new[] { "25%", "50%", "75%", "100%", "200%" }),
+            ("Graphics", "FPS máximo", ["30", "60", "120", "144", "auto 60", "ilimitado"]),
+            ("Advanced", "Tamanho do FPS", ["pequeno", "médio", "grande"]),
+            ("Advanced", "Opacidade do FPS", ["25%", "50%", "75%", "100%"]),
         })
         {
+            p.App.Open(page);
+            p.Frames(2);
             var seen = new HashSet<string>();
             for (int i = 0; i < values.Length; i++)
             {
@@ -345,7 +345,10 @@ public sealed class ScreenTests(GameWindow window)
         p.App.Probe = new ScreenProbe { FlatOnly = false };
         p.App.Open("Graphics");
         p.Frames(2);
+        ButtonsShow(p);
+        p.Tap("Avançado");
         for (int i = 0; i < 5; i++) { p.Tap("Resolução 3D"); ButtonsShow(p); }
+        p.Tap("Voltar");
         var seen = new List<string>();
         for (int i = 0; i < 6; i++)
         {
@@ -354,9 +357,10 @@ public sealed class ScreenTests(GameWindow window)
             seen.Add(p.Seen.Touch[0].Label);
             ButtonsShow(p);
         }
-        Assert.Equal(["Ultra", "Máxima", "Baixa", "Média", "Alta", "Ultra"], seen.Select(s => s["Qualidade: ".Length..]));
+        Assert.Equal(["Ultra", "Máxima", "Baixa", "Média", "Alta", "Ultra"], seen.Select(s => s["Qualidade geral: ".Length..]));
         // Each part can be changed alone, and choosing a quality brings them all back.
         p.Tap("Qualidade");
+        p.Tap("Avançado");
         foreach (string part in (string[])["Sombras", "Luzes", "Brilho", "Contorno", "Partículas", "Enfeites"])
         {
             string before = p.Seen.Touch.Single(t => t.Label.StartsWith(part, StringComparison.Ordinal)).Label;
@@ -365,8 +369,51 @@ public sealed class ScreenTests(GameWindow window)
             Assert.DoesNotContain(before, p.Seen.Touch.Select(t => t.Label));
         }
         p.Tap("Voltar");
+        Assert.Equal(Scene.Graphics, p.Seen.Scene);
+        p.Tap("Voltar");
         Assert.Equal(Scene.Options, p.Seen.Scene);
     });
+
+    /// <summary>Asked for by Igor: the full screen can come by itself, with the first touch.</summary>
+    [Fact]
+    public void TheFullScreenMayComeWithTheFirstTouch()
+    {
+        string? saved = null;
+        window.Play(1920, 1080, p =>
+        {
+            p.Frames(2);
+            p.Tap("Jogar");
+            Assert.False(p.Platform.Fullscreen);
+            p.App.Open("Graphics");
+            p.Frames(2);
+            p.Tap("Tela cheia: só no botão");
+            Assert.True(p.Platform.Fullscreen);
+            saved = p.Save.Text;
+        });
+        window.Play(1920, 1080, p =>
+        {
+            p.Frames(5);
+            Assert.False(p.Platform.Fullscreen);
+            p.Tap("Jogar");
+            Assert.True(p.Platform.Fullscreen);
+        }, saved);
+    }
+
+    /// <summary>Asked for by Igor: what to do is said when choosing the map and at the start of the run.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    public void TheObjectiveIsClear(int width, int height) => window.Play(width, height, p =>
+    {
+        string Words() => string.Join(' ', p.Seen.Text.Select(t => t.Text));
+        p.App.Open("MapSelect");
+        p.Frames(2);
+        Assert.Contains("Fique forte e derrote", Words());
+        p.Tap("Jogar");
+        p.Frames(30);
+        Fits(p);
+        Assert.Contains("Fique forte e derrote", Words());
+        p.Frames(60 * 9);
+        Assert.DoesNotContain("Fique forte e derrote", Words());
+    }, Friend);
 
     /// <summary>Every option of the graphics changes the picture of the run, not only the menus.</summary>
     [Theory, MemberData(nameof(BothWaysAndViews))]
@@ -405,7 +452,9 @@ public sealed class ScreenTests(GameWindow window)
         Vector2 hero = p.App.Hero!.Value;
         p.Tap("II");
         Fits(p);
-        p.Tap("Gráficos");
+        p.Tap("Opções");
+        p.Tap("Vídeo");
+        p.Tap("Avançado");
         Fits(p);
         Color[] before = Pixels(p.Seen.World).Pixels;
         p.Tap("Contorno");
@@ -413,6 +462,8 @@ public sealed class ScreenTests(GameWindow window)
         p.Tap("Resolução 3D");
         p.Tap("Resolução 3D");
         Assert.Contains("Resolução 3D: 25%", p.Seen.Touch.Select(t => t.Label));
+        p.Tap("Voltar");
+        p.Tap("Voltar");
         p.Tap("Voltar");
         Assert.Equal(Scene.Pause, p.Seen.Scene);
         p.Tap("Continuar");
@@ -440,16 +491,26 @@ public sealed class ScreenTests(GameWindow window)
         void Try(float light, float heavy)
         {
             p.App.PretendWork = (level, percent) => level > 2 || level == 2 && percent > 75 ? heavy : light;
-            p.Tap("Aplicar gráficos sugeridos");
+            p.Tap("Usar o vídeo ideal");
             Fits(p);
             Assert.Equal(["Cancelar"], p.Seen.Touch.Select(t => t.Label));
         }
-        string[] Chosen() => [.. p.Seen.Touch.Take(10).Select(t => t.Label)];
+        // The choices of both pages.
+        string[] Chosen()
+        {
+            string[] simple = [.. p.Seen.Touch.Take(4).Select(t => t.Label)];
+            p.Tap("Avançado");
+            string[] all = [.. simple, .. p.Seen.Touch.Take(9).Select(t => t.Label)];
+            p.Tap("Voltar");
+            return all;
+        }
         p.App.Open("Graphics");
         p.Frames(2);
-        p.Tap("Limite de FPS"); // from "auto": unlimited
-        p.Tap("Limite de FPS"); // 30
+        p.Tap("FPS máximo"); // from "auto": unlimited
+        p.Tap("FPS máximo"); // 30
+        p.Tap("Avançado");
         p.Tap("Sombras"); // a part changed by hand
+        p.Tap("Voltar");
         string[] mine = Chosen();
         Assert.Contains(mine, l => l.EndsWith(": 30", StringComparison.Ordinal));
 
@@ -462,17 +523,17 @@ public sealed class ScreenTests(GameWindow window)
         Try(0.004f, 0.04f);
         UntilTested(p);
         Fits(p);
-        Assert.Contains("Qualidade: Alta", Chosen());
+        Assert.Contains("Segura 30 FPS", Words());
+        Assert.Contains("Qualidade geral: Alta", Chosen());
         Assert.Contains("Resolução 3D: 75%", Chosen());
         Assert.Contains("Sombras: 1024", Chosen());
         Assert.Contains(Chosen(), l => l.EndsWith(": 30", StringComparison.Ordinal)); // the person's limit stays, and is all that is asked for
-        Assert.Contains("Segura 30 FPS", Words());
 
         Try(0.05f, 0.05f);
         UntilTested(p);
         Fits(p);
-        Assert.Contains("Qualidade: Baixa", Chosen());
         Assert.Contains("Só 20 FPS", Words());
+        Assert.Contains("Qualidade geral: Baixa", Chosen());
     });
 
     /// <summary>Tested in the middle of a run, which is given back as it was, also when the phone is turned half way.</summary>
@@ -482,23 +543,25 @@ public sealed class ScreenTests(GameWindow window)
         StartRun(p);
         p.App.FastForward(20, stopAtDecision: true);
         p.Tap("II");
-        p.Tap("Gráficos");
+        p.Tap("Opções");
+        p.Tap("Vídeo");
         Vector2 hero = p.App.Hero!.Value;
         uint run = p.App.Checksum;
         string music = p.App.MusicWanted;
         p.App.PretendWork = (_, _) => 0.004f;
-        p.Tap("Aplicar gráficos sugeridos");
+        p.Tap("Usar o vídeo ideal");
         p.Frames(100);
         Assert.NotEqual(run, p.App.Checksum); // another scene is playing
         Assert.Equal(music, p.App.MusicWanted);
         p.Turn(height, width);
-        Assert.Contains(p.Seen.Touch, t => t.Label == "Aplicar gráficos sugeridos");
+        Assert.Contains(p.Seen.Touch, t => t.Label == "Usar o vídeo ideal");
         Assert.Equal((run, hero), (p.App.Checksum, p.App.Hero!.Value));
         p.Turn(width, height);
-        p.Tap("Aplicar gráficos sugeridos");
+        p.Tap("Usar o vídeo ideal");
         UntilTested(p);
-        Assert.Contains("Qualidade: Máxima", p.Seen.Touch.Select(t => t.Label));
+        Assert.Contains("Qualidade geral: Máxima", p.Seen.Touch.Select(t => t.Label));
         Assert.Equal((run, hero), (p.App.Checksum, p.App.Hero!.Value));
+        p.Tap("Voltar");
         p.Tap("Voltar");
         Assert.Equal(Scene.Pause, p.Seen.Scene);
         p.Tap("Continuar");
@@ -545,7 +608,7 @@ public sealed class ScreenTests(GameWindow window)
     [Theory, MemberData(nameof(BothWays))]
     public void TheSpeedTestMeasuresBothWaysUp(int width, int height) => window.Play(width, height, p =>
     {
-        p.App.Open("Graphics");
+        p.App.Open("Advanced");
         p.Frames(2);
         p.Tap("Testar lentidão");
         p.Frames(100);
@@ -562,7 +625,7 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Contains("som: ", p.Platform.Text);
         Assert.DoesNotContain("ultima partida", p.Platform.Text);
         Assert.Contains(p.Seen.Touch, t => t.Label == "Voltar");
-        Assert.Equal(Scene.Graphics, p.Seen.Scene);
+        Assert.Equal(Scene.Advanced, p.Seen.Scene);
     });
 
     /// <summary>A computer's window is not turned: half of the test is enough. After a run, the text also tells how it went.</summary>
@@ -573,8 +636,10 @@ public sealed class ScreenTests(GameWindow window)
         StartRun(p);
         p.Frames(120);
         p.Tap("II");
-        p.Tap("Gráficos");
+        p.Tap("Opções");
+        p.Tap("Vídeo");
         uint run = p.App.Checksum;
+        p.Tap("Avançado");
         p.Tap("Testar lentidão");
         p.Frames(2400);
         p.Tap("Encerrar aqui");
