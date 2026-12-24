@@ -287,7 +287,7 @@ public sealed class ScreenTests(GameWindow window)
         StartRun(p);
         // Without a touch screen it is a computer: the stick is fixed on the left, whatever the shape of the window.
         int edge = p.View.Wide ? 12 : 0;
-        Vector2 from = p.App.Hero!.Value, at = new(34 + edge, p.View.Height - 38 - edge / 2);
+        Vector2 from = p.App.Hero!.Value, at = new(46 + edge, p.View.Height - 50 - edge / 2);
         p.Finger(0, at);
         p.Finger(1, at + new Vector2(18, 0));
         p.Frames(40);
@@ -687,7 +687,7 @@ public sealed class ScreenTests(GameWindow window)
         ControlsAreFree(p);
         Assert.True(p.App.ChaseShown);
         // On its side the stick is fixed; upright it appears under the thumb.
-        var left = p.View.Wide ? new Vector2(46, p.View.Height - 44) : new Vector2(p.View.Width * 0.25f, p.View.Height * 0.65f);
+        var left = p.View.Wide ? new Vector2(58, p.View.Height - 56) : new Vector2(p.View.Width * 0.25f, p.View.Height * 0.65f);
         var right = new Vector2(p.View.Width * 0.6f, p.View.Height * 0.4f);
         Vector2 Walk(Vector2 stick)
         {
