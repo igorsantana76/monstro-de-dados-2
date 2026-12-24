@@ -26,6 +26,26 @@ public static class Offers
         }
     }
 
+    /// <summary>How much likelier a new power is on each card: only in the first part of the run.</summary>
+    private static float NewPowerBoost(Simulation sim) =>
+        !sim.Surviving && sim.Time < sim.RunLength * sim.CardRules.NewPowerBoostUntil ? sim.CardRules.NewPowerBoost : 1;
+
+    /// <summary>Shuffles the first cards to the front; each is a new power as often as an even draw would make it, times the boost.</summary>
+    private static void Deal(Simulation sim, List<Card> pool, int take)
+    {
+        float boost = NewPowerBoost(sim);
+        if (boost == 1) { Shuffle(sim, pool, take); return; }
+        for (int i = 0; i < Math.Min(take, pool.Count); i++)
+        {
+            int left = pool.Count - i, powers = 0;
+            for (int j = i; j < pool.Count; j++) if (pool[j].Kind == CardKind.NewPower) powers++;
+            bool power = powers == left || powers > 0 && sim.Rng.NextFloat() < boost * powers / left;
+            int skip = sim.Rng.Range(0, power ? powers : left - powers), at = i;
+            while (pool[at].Kind == CardKind.NewPower != power || skip-- > 0) at++;
+            (pool[i], pool[at]) = (pool[at], pool[i]);
+        }
+    }
+
     public static Decision LevelUp(Simulation sim)
     {
         Content c = sim.Content;
@@ -45,7 +65,7 @@ public static class Offers
                 (owned ? level < sim.Balance.MaxProtocolLevel : p.Protocols.Count < sim.ProtocolSlots))
                 pool.Add(new Card(CardKind.Protocol, def.Name, def.Text, 0, def.Id));
         }
-        Shuffle(sim, pool, 3);
+        Deal(sim, pool, 3);
         var cards = pool.Take(3).ToList();
         for (int i = 0; i < cards.Count; i++)
         {

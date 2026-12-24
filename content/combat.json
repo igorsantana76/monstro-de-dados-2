@@ -13,7 +13,7 @@
   "thornsInterval": 0.4, // intervalo entre danos de espinhos no mesmo inimigo
   "shieldDelay": 15, // segundos sem levar dano para o escudo voltar
   "shieldRefill": 1, // fração do escudo recuperada por segundo (1 = volta inteiro em 1 segundo)
-  "shockTileDamage": 4, // dano do chão energizado
+  "shockTileDamage": 2, // poças com raios: dano de cada choque (o intervalo é shockTick, em world.json)
   "deathBlastRadius": 22, // raio da explosão do Lixo Eletrônico
   "deathBlastDamage": 10, // dano da explosão do Lixo Eletrônico
   "sparkRange": 34, // alcance do choque do Cabo Desencapado

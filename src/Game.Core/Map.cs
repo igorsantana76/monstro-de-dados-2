@@ -70,12 +70,12 @@ public sealed class Map
         for (int i = 0; i < Size; i++) Set(i, 0, Set(i, Size - 1, Set(0, i, Set(Size - 1, i, Tile.Cable))));
         for (int n = 0; n < def.CableRuns; n++) // cable runs
         {
-            int x = rng.Range(2, Size - 2), y = rng.Range(2, Size - 2), length = rng.Range(2, 8);
+            int x = rng.Range(2, Size - 2), y = rng.Range(2, Size - 2), length = rng.Range(def.WallMin, def.WallMax + 1);
             bool horizontal = rng.NextFloat() < 0.5f;
             for (int i = 0; i < length; i++) Set(horizontal ? x + i : x, horizontal ? y : y + i, Tile.Cable);
         }
-        Patches(rng, Tile.Shock, def.ShockPatches, 2);
-        Patches(rng, Tile.Sand, def.SandPatches, 4);
+        Patches(rng, Tile.Shock, def.ShockPatches, def.ShockSize);
+        Patches(rng, Tile.Sand, def.SandPatches, def.SandSize);
         Patches(rng, Tile.Ice, def.IcePatches, 4);
         Patches(rng, Tile.Fan, def.FanPatches, 2);
         const int mid = Size / 2;

@@ -285,8 +285,6 @@ public sealed record Drops(
     int CacheHeal);
 
 public sealed record WorldConfig(
-    int CableRuns,
-    int ShockPatches,
     int ClearStartTiles,
     int UploadCount,
     int MiningCount,
@@ -320,6 +318,9 @@ public sealed record WorldConfig(
     float ContactRarityPrice,
     float ContactSectorPrice,
     float SandSpeed,
+    float SandTick,
+    float SandSlowSeconds,
+    float ShockTick,
     float IceGrip,
     float FanPush,
     int GuardsPerBackup,
@@ -332,6 +333,8 @@ public sealed record Cards(
     float[] ModuleChances,
     int DoubleLevelRarity,
     int NewPowerRarity,
+    float NewPowerBoost,
+    float NewPowerBoostUntil,
     int EvolutionRarity,
     int HealCardValue,
     int BitsCardValue,

@@ -56,6 +56,7 @@ public sealed class PlayerState
         (Yaw, PreviousYaw, FacingLeft, Trapped) = (from.Yaw, from.PreviousYaw, from.FacingLeft, from.Trapped);
         (LeapFrom, LeapTo, LeapTime, LeapSeconds) = (from.LeapFrom, from.LeapTo, from.LeapTime, from.LeapSeconds);
         Shove = from.Shove;
+        Mire = from.Mire;
         Stats = from.Stats;
     }
 
@@ -64,10 +65,14 @@ public sealed class PlayerState
     {
         (RollTime, RollCooldown, UltTime, UltTick, WalkTime) = (0, 0, 0, 0, 0);
         (LeapTime, Leaps, LeapsWon, LeapPrey, LeapStruck) = (0, 0, 0, Entity.Null, false);
+        (Mire, ShockWait) = (default, 0);
         (Slide, Shove, Trapped, Invulnerable) = (Vector2.Zero, Vector2.Zero, false, safety);
         Autopilot.Forget();
     }
 
+    public Mire Mire;
+    /// <summary>Seconds until live floor can shock again.</summary>
+    public float ShockWait;
     /// <summary>What is left of a push that is not a blow, in pixels.</summary>
     public Vector2 Shove;
     public Vector2 Position, Previous, Facing = Vector2.UnitX, RollFrom, RollTo;

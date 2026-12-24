@@ -68,7 +68,7 @@
   "trialSeconds": 2.5, // aplicar gráficos sugeridos: segundos de teste de cada opção
   "trialConfirm": 5, // aplicar gráficos sugeridos: segundos do teste final, com a opção escolhida
   "trialEnemies": 110, // aplicar gráficos sugeridos: inimigos em volta do monstro na cena de teste, além dos chefes (uma partida tem uns 85 por perto e, nos piores momentos, até 200)
-  "trialPowers": 5, // aplicar gráficos sugeridos: poderes que o monstro usa na cena de teste
+  "trialPowers": 6, // aplicar gráficos sugeridos: poderes que o monstro usa na cena de teste
   "trialMap": 3, // aplicar gráficos sugeridos: mapa da cena de teste (1, 2 ou 3)
   "loadingSlide": 4, // primeira abertura: segundos de cada imagem que cobre o teste dos gráficos
   "loadingFade": 0.7, // primeira abertura: segundos da passagem de uma imagem para a outra (0 = troca seca)

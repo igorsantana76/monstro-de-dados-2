@@ -488,3 +488,13 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
 - Full screen at the start is off by default and comes with the first touch, because browsers refuse it before one.
 - The test of the first opening is unchanged, but pictures of the game hide it. They are drawn after the frame was timed, and the chip finishes them before the next one starts, so they weigh nothing in what is measured. No page with the result comes after it.
 - The objective is written when choosing the map, at the start of the run, when it changes, and in the pause. Whoever changes how a run ends changes `GoalBefore` and `Goal` in `Goal.cs`.
+
+**Less ground in the way, stronger weapons (2026-12-24).** Asked for by Igor: ivy, live floor and walls are all in the files, and then halved.
+- `maps.json` has, for each map, how many and how large: `cableRuns`, `wallMin`, `wallMax`, `shockPatches`, `shockSize`, `sandPatches`, `sandSize`. Ivy 90 of 4x4 -> 45 of 2x2, puddles 40 of 2x2 -> 20 of 1x1,
+  walls 130/70/90 -> 65/35/45. Walls keep their length: only their number was to change. The copies of two of these in `world.json`, which nothing read, are gone.
+- What the floor does comes in ticks (`world.json`). Ivy takes hold every `sandTick` (1 s) and each hold lasts `sandSlowSeconds` (1 s), even outside: the same for heroes and enemies (`Mire`). It takes 20% of the speed, half of before.
+  Live floor shocks every `shockTick` (1 s) for 2, half of before; a shock that would fall in the safety after another blow waits for it to end.
+- Every power hits 10% harder at level 1 (`damage`); what each level adds is the same.
+- Until half of the clock of each map (`newPowerBoostUntil`), each card of a level is a new power 20% more often (`newPowerBoost`), not merely heavier in the draw.
+- With fewer walls the scene that tries the graphics shows fewer blows, so its hero has 6 powers instead of 5 (`trialPowers`).
+- Autopilot on Normal, 240 runs for each map, margin about 6, before and after: map 1 71/77% of wins, map 2 62/69%.
