@@ -347,7 +347,9 @@ public sealed class Content
         Check(new[] { World.UploadSeconds, World.MiningSeconds, World.SyncSeconds, World.DownloadSeconds, World.QuarantineSeconds, World.PirateSeconds }
             .All(s => s is >= 0 and <= 60), "world.json: a tower charges in 0 to 60 seconds");
         Check(World.QuarantineEnemies > 0 && World.ArenaRadius > 20, "world.json: quarantine");
-        Check(Uploads.Length >= 3, "upload.json: at least 3 attributes");
+        Check(Uploads.Count(u => u.Stat != "count") >= 3, "upload.json: at least 3 attributes besides count");
+        Check(Combat.QuantityMax is >= 0 and <= 20 && Combat.QuantityDamage is >= 0 and <= 5 && Combat.QuantityUlt is >= 0 and <= 5, "combat.json: quantity");
+        Check(Combat.NovaEcho > 0 && Combat.CleaveSpinFastest > 0 && Combat.CleaveSpinFastest <= Combat.CleaveSpinSeconds, "combat.json: novaEcho/cleaveSpinFastest");
         foreach (UploadDef u in Uploads)
         {
             Stat(u.Stat, "upload.json");

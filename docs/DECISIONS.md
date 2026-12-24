@@ -449,6 +449,14 @@ change first; `main` follows only when Igor approves. How to do both is under "P
 - The night only changes colours, so it costs no frame rate; the bolt is a dozen sticks for less than half a second. The Formatação stays as it was before the boss.
 - Rules in `Game.Core/Journey.cs` and `SurvivalSystem.cs`, drawing in `Game.Engine/Journey.cs`. "Vencer mapa" in the Teste panel and `--win` bring it at once.
 
+**75. Quantity works on every power (2026-12-24).** Asked for by Igor: +1 turns one shot into two, and one straight attack into two, one each way. It is the `count` attribute that already existed, so there is still only one.
+- Multitarefa now gives a whole +1 for each level instead of 0.34; epic and legendary cards give +2. New: +1 in the upload tower and the epic module Copiar e Colar. It always comes whole, and the card says how much.
+- Cards, modules and towers stop at 5 (`quantityMax`) and are no longer offered there; what an evolution gives comes on top.
+- Straight and thrown attacks share the circle evenly (2 are front and back). The firewall sends echoes, and only the last pushes. Zones and cache holes open on different enemies. The axe spins more, faster when there are many spins, so that more of
+  them never means fewer attacks. The special gains one meteor, bolt, shot or leap for each point (`quantityUlt`); Nevasca and Singularidade have no number to raise.
+- Measured with the autopilot on Normal, average of the six monsters: 50% of wins before (900 runs), 55% after (540 runs). Always picking quantity won 62%, always picking damage 56% (240 runs each, so the gap is within the margin). `quantityDamage` lowers what
+  each extra attack hits for, if it proves too strong. With 300 enemies and 4 powers at level 20, +5 costs less than 0.1 ms for each step on a PC.
+
 **QA only tools (2026-12-24).** Asked for by Igor. The page tells the build whether it is qa. There, every map and difficulty is open and Debug and Ajustes are offered.
 In main neither is: the progress opens the maps, Opções > Outros is gone and changes kept from Ajustes are not applied (they stay stored). Saves are not marked by either.
 

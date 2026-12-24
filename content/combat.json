@@ -126,5 +126,10 @@
   "leapRange": 130, // Sentença Final: distância máxima de cada salto, em pixels
   "leapSplash": 0.5, // Sentença Final: fração do dano em quem está em volta da queda
   "leapPerCut": 0.2, // Sentença Final: dano a mais por corte aberto no alvo (0.2 = +20%)
-  "leapExtra": 3 // Sentença Final: máximo de saltos extras ganhos por abate em cada uso
+  "leapExtra": 3, // Sentença Final: máximo de saltos extras ganhos por abate em cada uso
+  "quantityMax": 5, // Quantidade: máximo que cartas, módulos e torres somam (as evoluções somam por cima); segura o FPS e o equilíbrio
+  "quantityDamage": 1, // Quantidade: fração do dano de cada ataque que ela acrescenta (1 = igual aos outros; 0.5 = metade)
+  "quantityUlt": 1, // Quantidade: quantos meteoros, raios, tiros ou saltos cada ponto soma na ULT (0 = não vale para a ULT)
+  "novaEcho": 0.3, // Pulso de Firewall: segundos entre uma onda e a seguinte, quando há mais de uma
+  "cleaveSpinFastest": 0.17 // Machado Binário: menor tempo de cada giro; com muitos giros eles aceleram até aqui
 }

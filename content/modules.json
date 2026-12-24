@@ -122,6 +122,16 @@
     "text": "+25% dano em elites" // descrição mostrada no jogo (atualize se mudar o valor)
   },
   {
+    "id": "paste", // identificador usado pelo código; não mude
+    "name": "Copiar e Colar", // nome mostrado no jogo
+    "rarity": 2, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "stat": "count", // atributo alterado: count = quantidade: tiros, golpes, orbes ou alvos a mais em todos os poderes
+    "value": 1, // quanto soma
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "+1 de quantidade" // descrição mostrada no jogo (atualize se mudar o valor)
+  },
+  {
     "id": "fatal", // identificador usado pelo código; não mude
     "name": "Erro Fatal", // nome mostrado no jogo
     "rarity": 3, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária

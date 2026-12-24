@@ -7,7 +7,7 @@ namespace Game.Core.Systems;
 public static class UltSystem
 {
     public static float Damage(Simulation sim) => (sim.Ult.Damage + sim.Ult.DamagePerRank * (sim.Player.UltRank - 1)) * sim.Stats.Damage;
-    public static int Count(Simulation sim) => sim.Ult.Count + sim.Ult.CountPerRank * (sim.Player.UltRank - 1);
+    public static int Count(Simulation sim) => sim.Ult.Count + sim.Ult.CountPerRank * (sim.Player.UltRank - 1) + sim.Player.Quantity * sim.Combat.QuantityUlt;
     public static bool Ready(Simulation sim) => sim.Player.UltRank > 0 && sim.Player.UltCooldown <= 0 && sim.Player.UltTime <= 0;
 
     public static void Cast(Simulation sim)

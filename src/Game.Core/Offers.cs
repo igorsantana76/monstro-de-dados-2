@@ -41,7 +41,7 @@ public static class Offers
         foreach (ProtocolDef def in c.Protocols)
         {
             bool owned = p.Protocols.TryGetValue(def, out int level);
-            if (!sim.Banned.Contains(def.Id) &&
+            if (!sim.Banned.Contains(def.Id) && Fits(sim, def.Stat) &&
                 (owned ? level < sim.Balance.MaxProtocolLevel : p.Protocols.Count < sim.ProtocolSlots))
                 pool.Add(new Card(CardKind.Protocol, def.Name, def.Text, 0, def.Id));
         }
@@ -62,14 +62,15 @@ public static class Offers
             {
                 ProtocolDef def = c.Protocols.First(d => d.Id == card.Id);
                 float levels = sim.CardRules.RarityScale[rarity];
-                float shown = def.Value * levels;
+                float shown = Amount(sim, def.Stat, def.Value * levels);
+                if (def.Stat == "count") levels = shown / def.Value;
                 if (def.Stat == "random")
                 {
                     // Número Aleatório: the attribute is drawn when the card is dealt.
-                    UploadDef[] pool_ = c.Uploads;
+                    UploadDef[] pool_ = [.. c.Uploads.Where(u => Fits(sim, u.Stat))];
                     string stat = pool_[sim.Rng.Range(0, pool_.Length)].Stat;
                     UploadDef picked = pool_.First(u => u.Stat == stat);
-                    float amount = picked.Value * (def.Value / 0.1f) * levels;
+                    float amount = Amount(sim, stat, picked.Value * (def.Value / 0.1f) * levels);
                     cards[i] = card with { Rarity = rarity, Value = amount, Id = def.Id + "|" + stat,
                         Text = c.Text("st_" + stat, Format(stat, amount)) };
                     continue;
@@ -82,6 +83,12 @@ public static class Offers
         return new Decision(c.Text("levelUp", p.Level), [.. cards], LevelUp: true);
     }
 
+    /// <summary>Quantity comes only whole, and nothing offers it past its ceiling.</summary>
+    private static float Amount(Simulation sim, string stat, float value) =>
+        stat == "count" ? Math.Clamp(MathF.Round(value), 1, Math.Max(1, sim.QuantityRoom)) : value;
+
+    private static bool Fits(Simulation sim, string stat) => stat != "count" || sim.QuantityRoom > 0;
+
     /// <summary>A plain attribute, which takes no slot and has no level.</summary>
     private static void Gain(Simulation sim, string stat, float value)
     {
@@ -90,7 +97,7 @@ public static class Offers
     }
 
     public static string Format(string stat, float value) =>
-        ((int)MathF.Round(stat is "maxHp" or "shield" or "thorns" ? value : value * 100)).ToString();
+        ((int)MathF.Round(stat is "maxHp" or "shield" or "thorns" or "count" ? value : value * 100)).ToString();
 
     /// <summary>Branches 0 and 1 are offered at level 10, branches 2 and 3 at level 20.</summary>
     public static Decision Evolution(Simulation sim)
@@ -103,13 +110,13 @@ public static class Offers
 
     public static Decision Upload(Simulation sim, Structure source)
     {
-        UploadDef[] uploads = sim.Content.Uploads;
+        UploadDef[] uploads = [.. sim.Content.Uploads.Where(u => Fits(sim, u.Stat))];
         var picks = Enumerable.Range(0, uploads.Length).ToList();
         Shuffle(sim, picks, 3);
         Card[] cards = picks.Take(3).Select(i =>
         {
             int rarity = Rarity(sim);
-            float value = uploads[i].Value * sim.CardRules.RarityScale[rarity];
+            float value = Amount(sim, uploads[i].Stat, uploads[i].Value * sim.CardRules.RarityScale[rarity]);
             return new Card(CardKind.Stat, sim.Content.Text("r" + rarity), sim.Content.Text("st_" + uploads[i].Stat, Format(uploads[i].Stat, value)),
                 rarity, uploads[i].Stat, value);
         }).ToArray();
@@ -126,7 +133,7 @@ public static class Offers
         var pool = new List<int>();
         ModuleDef[] modules = sim.Content.Modules;
         for (int i = 0; i < modules.Length; i++)
-            if (modules[i].Rarity == rarity && !taken.Contains(i) && (modules[i].Stat != "revive" || sim.Stats["revive"] == 0)) pool.Add(i);
+            if (modules[i].Rarity == rarity && !taken.Contains(i) && (modules[i].Stat != "revive" || sim.Stats["revive"] == 0) && Fits(sim, modules[i].Stat)) pool.Add(i);
         if (pool.Count == 0)
             for (int i = 0; i < modules.Length; i++)
                 if (modules[i].Rarity == 0 && !taken.Contains(i)) pool.Add(i);

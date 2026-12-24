@@ -213,7 +213,12 @@ public sealed record Combat(
     float LeapRange,
     float LeapSplash,
     float LeapPerCut,
-    int LeapExtra);
+    int LeapExtra,
+    int QuantityMax,
+    float QuantityDamage,
+    int QuantityUlt,
+    float NovaEcho,
+    float CleaveSpinFastest);
 
 /// <summary>What comes after the boss of a map: survival, or the way to the next map.</summary>
 public sealed record Survival(

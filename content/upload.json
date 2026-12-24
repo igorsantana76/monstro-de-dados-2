@@ -36,5 +36,9 @@
   {
     "stat": "pickup", // atributo alterado: pickup = alcance de coleta (1 = +100%)
     "value": 0.3 // quanto soma na raridade Comum
+  },
+  {
+    "stat": "count", // atributo alterado: count = quantidade: tiros, golpes, orbes ou alvos a mais em todos os poderes
+    "value": 1 // quanto soma na raridade Comum (sempre inteiro; Épica e Lendária dão 2)
   }
 ]

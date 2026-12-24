@@ -25,9 +25,9 @@
   {
     "id": "multitask", // identificador usado pelo código; não mude
     "name": "Multitarefa", // nome mostrado no jogo
-    "stat": "count", // atributo alterado: count = projéteis a mais
-    "value": 0.34, // quanto soma por nível (raridade Comum)
-    "text": "Mais um projétil a cada 3" // descrição; {0} vira o valor
+    "stat": "count", // atributo alterado: count = quantidade: tiros, golpes, orbes ou alvos a mais em todos os poderes
+    "value": 1, // quanto soma por nível (raridade Comum)
+    "text": "+{0} de quantidade" // descrição; {0} vira o valor
   },
   {
     "id": "resolution", // identificador usado pelo código; não mude

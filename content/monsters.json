@@ -20,7 +20,7 @@
       "xp": 0, // fragmentos ganhos
       "luck": 0, // sorte: melhora raridades
       "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // projéteis a mais
+      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
       "freeze": 0, // chance de congelar
       "deathBlast": 0, // chance de o inimigo explodir ao morrer
       "fatal": 0, // chance de Erro Fatal
@@ -49,7 +49,7 @@
       {
         "name": "Brasadon", // nome da forma evoluída
         "text": "Arco duplo: ataca para os dois lados.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = projéteis a mais
+        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
         "value": 1, // quanto soma no 1º atributo
         "stat2": "maxHp", // 2º atributo alterado: maxHp = vida máxima (pontos)
         "value2": 20 // quanto soma no 2º atributo
@@ -99,7 +99,7 @@
       "xp": 0, // fragmentos ganhos
       "luck": 0, // sorte: melhora raridades
       "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // projéteis a mais
+      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
       "freeze": 0, // chance de congelar
       "deathBlast": 0, // chance de o inimigo explodir ao morrer
       "fatal": 0, // chance de Erro Fatal
@@ -128,7 +128,7 @@
       {
         "name": "Teslon", // nome da forma evoluída
         "text": "A cadeia salta em mais inimigos.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = projéteis a mais
+        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
         "value": 2, // quanto soma no 1º atributo
         "stat2": "damage", // 2º atributo alterado: damage = dano (0.1 = +10%)
         "value2": 0.1 // quanto soma no 2º atributo
@@ -178,7 +178,7 @@
       "xp": 0, // fragmentos ganhos
       "luck": 0, // sorte: melhora raridades
       "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // projéteis a mais
+      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
       "freeze": 0, // chance de congelar
       "deathBlast": 0, // chance de o inimigo explodir ao morrer
       "fatal": 0, // chance de Erro Fatal
@@ -207,7 +207,7 @@
       {
         "name": "Glaciur", // nome da forma evoluída
         "text": "Mais um orbe e armadura.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = projéteis a mais
+        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
         "value": 2, // quanto soma no 1º atributo
         "stat2": "armor", // 2º atributo alterado: armor = armadura
         "value2": 0.2 // quanto soma no 2º atributo
@@ -257,7 +257,7 @@
       "xp": 0, // fragmentos ganhos
       "luck": 0, // sorte: melhora raridades
       "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // projéteis a mais
+      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
       "freeze": 0, // chance de congelar
       "deathBlast": 0, // chance de o inimigo explodir ao morrer
       "fatal": 0, // chance de Erro Fatal
@@ -310,7 +310,7 @@
       {
         "name": "Arquivora", // nome da forma evoluída
         "text": "Um buraco a mais.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = projéteis a mais
+        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
         "value": 1, // quanto soma no 1º atributo
         "stat2": "area", // 2º atributo alterado: area = tamanho das áreas de ataque
         "value2": 0.2 // quanto soma no 2º atributo
@@ -336,7 +336,7 @@
       "xp": 0, // fragmentos ganhos
       "luck": 0, // sorte: melhora raridades
       "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // projéteis a mais
+      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
       "freeze": 0, // chance de congelar
       "deathBlast": 0, // chance de o inimigo explodir ao morrer
       "fatal": 0, // chance de Erro Fatal
@@ -365,7 +365,7 @@
       {
         "name": "Zunzal", // nome da forma evoluída
         "text": "Um drone a mais.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = projéteis a mais
+        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
         "value": 1, // quanto soma no 1º atributo
         "stat2": "moveSpeed", // 2º atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
         "value2": 0.1 // quanto soma no 2º atributo
@@ -381,7 +381,7 @@
       {
         "name": "Celestrix", // nome da forma evoluída
         "text": "Dois drones a mais.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = projéteis a mais
+        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
         "value": 2, // quanto soma no 1º atributo
         "stat2": "damage", // 2º atributo alterado: damage = dano (0.1 = +10%)
         "value2": 0.2 // quanto soma no 2º atributo
@@ -415,7 +415,7 @@
       "xp": 0, // fragmentos ganhos
       "luck": 0, // sorte: melhora raridades
       "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // projéteis a mais
+      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
       "freeze": 0, // chance de congelar
       "deathBlast": 0, // chance de o inimigo explodir ao morrer
       "fatal": 0, // chance de Erro Fatal
