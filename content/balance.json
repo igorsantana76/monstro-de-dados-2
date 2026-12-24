@@ -15,7 +15,7 @@
   "maxProtocolLevel": 99, // nível máximo de um protocolo
   "xpBase": 4, // fragmentos para sair do nível 1
   "xpStep": 6, // fragmentos a mais exigidos a cada nível
-  "xpEarly": 0.8, // XP a mais pedida no nível 1 (0.8 = +80%); diminui a cada nível até sumir
+  "xpEarly": 0.5, // XP a mais pedida no nível 1 (0.5 = +50%); diminui a cada nível até sumir
   "xpEarlyLevels": 12, // nível em que essa XP a mais acaba
   "evolutionLevels": [10, 20], // níveis em que o monstro evolui (1ª e 2ª vez)
   "enemyCap": 300, // máximo de inimigos vivos ao mesmo tempo
@@ -30,7 +30,7 @@
   "damagePerMinute": 0.06, // dano extra dos inimigos por minuto de partida
   "formationHpGrowth": 4, // na Formatação, a vida dos inimigos multiplica por isto a cada minuto
   "formationDamageGrowth": 2, // na Formatação, o dano multiplica por isto a cada minuto
-  "eliteFromSeconds": 70, // a partir de quantos segundos surgem elites
+  "eliteFromSeconds": 90, // a partir de quantos segundos surgem elites
   "eliteChance": 0.018, // chance de um inimigo ser elite
   "eliteHp": 10, // multiplicador de vida das elites
   "eliteDamage": 1.5, // multiplicador de dano das elites
@@ -45,7 +45,7 @@
   "captainDistance": 140, // distância do jogador em que surgem os minichefes dos eventos, em pixels
   "clumpGap": 6.5, // distância entre os inimigos de uma horda grudada, em pixels
   "zipPrices": [30, 72, 120, 180, 256, 320, 390, 450, 510, 569, 952], // preço do Arquivo Zip conforme quantos já foram abertos
-  "toughnessRampSeconds": 135, // segundos até a vida e o dano extras do mapa e da dificuldade valerem por inteiro
+  "toughnessRampSeconds": 180, // segundos até a vida e o dano extras do mapa e da dificuldade valerem por inteiro
   "runSeconds": 450, // duração do relógio de uma partida, em segundos (450 = 7:30); quando acaba, o chefe vem sozinho
   "bossGraceSeconds": 90, // segundos depois do fim do relógio até a Formatação começar, se o chefe ainda estiver vivo
   "rollDistance": 52, // distância do Rolar, em pixels

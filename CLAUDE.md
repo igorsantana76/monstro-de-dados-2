@@ -24,7 +24,7 @@ npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serv
 ```
 
 Screenshot from desktop: `dotnet run --project src/Game.Desktop -- --size 360x800 --frames 120 --screenshot out.png`
-More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run played by the autopilot, 300 s in), `--open Shop` (a menu), `--at Npc` (next to a structure), `--event storm` (an event of the map), `--bosses 2` (the bosses and 2 minibosses), `--entrance 3` (the bosses on their way in, 3 s after the call), `--die 2.5` (the scene of the defeat, 2.5 s in), `--film 20 --screenshot folder/` (every frame, for a preview),
+More options for checks: `--run 0 --map 1 --difficulty 2 --ahead 300` (a run played by the autopilot, 300 s in), `--open Shop` (a menu), `--at Npc` (next to a structure), `--event storm` (an event of the map), `--wave cabos_order --wave-at 12` (an event of `waves.json`, 12 s in), `--bosses 2` (the bosses and 2 minibosses), `--entrance 3` (the bosses on their way in, 3 s after the call), `--die 2.5` (the scene of the defeat, 2.5 s in), `--film 20 --screenshot folder/` (every frame, for a preview),
 `--deal boss --deal-at 1.2` (the draw before the cards, held 1.2 s in; also `level`, `tower`, `module` and `chest`),
 `--show e_tank,boss_zero --action attack --yaw 0.5` (models side by side; `e_skeleton:Arms+Head:Vest+Boots:3` is a skeleton without arms and head, in a vest and boots of level 3).
 
@@ -61,6 +61,7 @@ The site is `index.html`, `main.js`, `clock.js`, `sound.js`, `net.js`, `relay.js
 
 - Every gameplay number lives in `content/*.json`, never in code, with a comment on its own line saying what it does
   (a test enforces it).
+- What happens each minute of a map (hordes, minibosses) is in `content/waves.json` (decision 73).
 - The in-game Ajustes screen lists whatever the files contain; a new value needs no screen code.
 - Ajustes is hidden in Opções > Outros (decision 54), with a search, named sets of changes and JSON in and out. Debug (the Teste button) and the FPS counter start off.
 - Desktop writes to and watches `content/`; the web build fetches `content/` next to the page and keeps in-game changes in `localStorage`.
