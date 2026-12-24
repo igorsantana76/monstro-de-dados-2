@@ -9,6 +9,9 @@ namespace Game.Screen.Tests;
 public sealed class SoundTests(GameWindow window)
 {
     [Fact]
+    public void FailsOnPurpose() => Assert.Fail("on purpose");
+
+    [Fact]
     public void EverySoundHasItsFile()
     {
         Content content = Content.Load(Path.Combine(AppContext.BaseDirectory, "content"));
