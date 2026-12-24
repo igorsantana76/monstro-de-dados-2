@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, FirstFit, Save, Graphics, Tune, Sets, Others, Tools, MapSelect, Online, Room }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, FirstFit, Save, Graphics, Advanced, Tune, Sets, Others, Tools, MapSelect, Online, Room }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -122,7 +122,7 @@ public sealed partial class GameApp : IDisposable
     private float Held => AnimationClock.Hold((float)_now, AnimationStep);
 
     /// <summary>For automated checks: opens a menu screen.</summary>
-    public void Open(string scene) => (_scene, _controlsWide) = (Enum.Parse<Scene>(scene, ignoreCase: true), HeldWide);
+    public void Open(string scene) => (_optionsOverRun, _scene, _controlsWide) = (false, Enum.Parse<Scene>(scene, ignoreCase: true), HeldWide);
 
     /// <summary>For automated checks: runs the simulation ahead, taking the first card each time.</summary>
     public void FastForward(float seconds, bool stopAtDecision = false)
@@ -229,6 +229,7 @@ public sealed partial class GameApp : IDisposable
         Array.Clear(_animals);
         ResetChase();
         ResetThumb();
+        ResetGoal();
         _looks = [.. sim.Players.Select(_ => new HeroLook())];
         _clock.Reset();
     }
@@ -278,6 +279,7 @@ public sealed partial class GameApp : IDisposable
         _stage.AnimationStep = AnimationStep;
         CalibrateGraphics();
         if (Probe is { } probe) { probe.Clear(); (probe.View, probe.Gamepad, probe.Scene, probe.Panel, probe.World) = (_view, _input.Gamepad, _scene, _target.Texture, _stage.Image); }
+        bool covered = _scene == Scene.FirstFit;
         // The flat layer is drawn first, over nothing; bodies are only collected and drawn afterwards.
         Raylib.BeginTextureMode(_target);
         Raylib.ClearBackground(Color.Blank);
@@ -303,6 +305,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.FirstFit: DrawFirstFit(); break;
             case Scene.Save: DrawSave(); break;
             case Scene.Graphics: DrawGraphics(); break;
+            case Scene.Advanced: DrawAdvanced(); break;
             case Scene.Tune: DrawTune(); break;
             case Scene.Sets: DrawSets(); break;
             case Scene.Others: DrawOthers(); break;
@@ -313,6 +316,7 @@ public sealed partial class GameApp : IDisposable
         }
         if (_scene == Scene.Play && !_falling) DrawFps();
         AnswerTap();
+        FillAtFirstTouch();
         PlayMusic();
         if (_debug && _scene == Scene.Play && !_falling)
         {
@@ -336,6 +340,8 @@ public sealed partial class GameApp : IDisposable
         }
         PutOnScreen();
         TimeTrial(started);
+        // Only now, when the frame was timed: what hides the test must not weigh on it.
+        if (covered) DrawLoading();
         double cpu = Stopwatch.GetElapsedTime(started).TotalSeconds, chip = 0;
         if (_speedTest.Wait)
         {
@@ -359,7 +365,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.BeginScissorMode(_view.OffsetX, _view.OffsetY, _view.Width * _view.Scale, _view.Height * _view.Scale);
         (int width, int height) = _stage.Size;
         _stage.Show(new Rectangle(_view.OffsetX, _view.OffsetY, width * 100f / _stage.Percent, height * 100f / _stage.Percent), _quality.Smooth != 0);
-        if (!_speedTest.Panel) { Raylib.EndScissorMode(); return; }
+        if (!_speedTest.Panel || PictureOnly) { Raylib.EndScissorMode(); return; }
         // Render textures are stored bottom-up, hence the negative source height.
         Raylib.BeginBlendMode(BlendMode.AlphaPremultiply);
         Raylib.DrawTexturePro(_target.Texture,
@@ -369,6 +375,9 @@ public sealed partial class GameApp : IDisposable
         Raylib.EndBlendMode();
         Raylib.EndScissorMode();
     }
+
+    /// <summary>Leaves words and buttons out, for the pictures of the first opening (assets/loading).</summary>
+    public bool PictureOnly { get; set; }
 
     /// <summary>Saves the 3D scene without the panel over it, for the pictures of the first questions (assets/setup).</summary>
     public void SaveScene(string path)
@@ -429,6 +438,7 @@ public sealed partial class GameApp : IDisposable
         _atlas.Dispose();
         _icons.Dispose();
         foreach (Texture2D view in _setupViews) if (view.Id != 0) Raylib.UnloadTexture(view);
+        DropSlides();
         Raylib.UnloadTexture(_logo);
         Raylib.UnloadShader(_logoShader);
         _font.Dispose();

@@ -21,6 +21,9 @@ public enum ControlsChoice { Automatic, OneHand, Stick }
 
 public enum CameraChoice { Automatic, Behind, Above }
 
+/// <summary>Automatic follows the camera, by content/controls.json.</summary>
+public enum StickChoice { Automatic, Fixed, Free }
+
 /// <summary>What the person chose for one way of holding the phone.</summary>
 public sealed class Hold
 {
@@ -59,8 +62,12 @@ public sealed class Profile
     public bool SoftEntrance { get; set; }
     /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
     public bool FixedStick { get; set; }
-    /// <summary>A phone on its side and a computer keep their own: fixed by default, or invisible until the thumb lands.</summary>
+    /// <summary>A phone on its side and a computer keep their own: fixed, or invisible until the thumb lands.</summary>
+    public StickChoice WideStick { get; set; }
+    /// <summary>From older saves only: the invisible stick was chosen for a phone on its side.</summary>
     public bool WideFloating { get; set; }
+    /// <summary>The full screen comes with the first touch, the earliest that a browser allows it.</summary>
+    public bool FullByDefault { get; set; }
     /// <summary>The choices for a phone held upright, and for one on its side. A computer uses the second.</summary>
     public Hold Upright { get; set; } = new();
     public Hold Sideways { get; set; } = new();
@@ -138,6 +145,8 @@ public sealed class Profile
         (Upright ??= new()).Mend(TopView);
         (Sideways ??= new()).Mend(TopView);
         TopView = false;
+        if (WideFloating || !Enum.IsDefined(WideStick)) WideStick = WideFloating ? StickChoice.Free : StickChoice.Automatic;
+        WideFloating = false;
         // The third slot used to be sold too, for 120 Chips. Everybody has it now, so who bought both gets that back.
         foreach (string slot in new[] { "slot_power", "slot_protocol" })
             if (Owned(slot) > 1) { Bought[slot] = 1; Chips += 120; }

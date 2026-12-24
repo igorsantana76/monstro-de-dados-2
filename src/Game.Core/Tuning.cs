@@ -391,6 +391,8 @@ public sealed record Controls(
     int TallOneHand,
     int TallAbove,
     int WideAbove,
+    int WideFreeAbove,
+    int WideFreeBehind,
     float OneHandOpacity,
     float OneHandMargin,
     float SlideStart,
@@ -495,7 +497,11 @@ public sealed record Graphics(
     float TrialConfirm,
     int TrialEnemies,
     int TrialPowers,
-    int TrialMap);
+    int TrialMap,
+    float LoadingSlide,
+    float LoadingFade,
+    float LoadingZoom,
+    float GoalSeconds);
 
 /// <summary>The first screen of one monster: the power behind it, its light and the metal of the game's name.</summary>
 public sealed record StartDef(string Id, string Power, float World, string Rays, string Light, string Lamp, float LightAngle, float LightHeight, string LogoTop, string LogoBottom, string LogoSide, string Panel, string Border)

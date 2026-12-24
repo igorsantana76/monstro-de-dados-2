@@ -72,7 +72,7 @@ public sealed partial class GameApp
         _trialResult = $"{_content.Text("suggestDone")} {_content.Quality[level].Name} {percent}%. "
             + (_pilot.Holds ? WithRate("suggestHolds", rate) : WithRate("suggestLess", Math.Min(_pilot.Rate, rate)));
         _pilot.Cancel();
-        Play("select");
+        if (_scene != Scene.FirstFit) Play("select");
     }
 
     private void OpenTrial()
@@ -111,9 +111,14 @@ public sealed partial class GameApp
         if (!_pilot.Testing) return;
         (int level, int percent) = _rungs[_pilot.Rung];
         int middle = _view.Width / 2;
+        // Behind the pictures of the first opening the same is drawn, so that both tests weigh the same; only the button answers.
+        bool covered = _scene == Scene.FirstFit;
+        ScreenProbe? probe = _font.Probe;
+        if (covered) _font.Probe = null;
         Heading(_pilot.Confirming ? WithRate("suggestSure", (int)_pilot.Goal) : _content.Text("suggestTest"), middle, 14, Ui.Gold);
         Heading($"{_content.Quality[level].Name} {percent}%", middle, 32);
-        if (_ui.Button(8, _view.Height - 28, 60, 24, _content.Text(_scene == Scene.FirstFit ? "skip" : "cancel"))) { Play("back"); _pilot.Cancel(); }
+        if (_ui.Button(8, _view.Height - 28, 60, 24, _content.Text(covered ? "skip" : "cancel"))) { Play("back"); _pilot.Cancel(); }
+        _font.Probe = probe;
     }
 
     /// <summary>

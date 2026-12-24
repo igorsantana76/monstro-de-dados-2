@@ -479,3 +479,12 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
 - A roll never waits: it leaves at once to where the thumb points. Powers aim as before.
 - It is part of the run, not of the drawing (`PlayerSystem.Walk`), so it is in the checksum and co-op guests foresee it.
 - In the same request every hero walks 10% slower (`playerSpeed` 55.8 -> 50.2). The marked blows of the bosses warn 0.3 s longer (`boss*Warning`), so that each can still be walked out of, turn included, without a roll.
+
+**77. Gear, simple video options, a covered first test and the objective in words (2026-12-24).** Asked for by Igor.
+- A gear in the run pauses and opens the options, which stay over the run (`MenuOverRun`). With one hand it is the only other thing on the glass, as faint as the powers. Progress, saves and the developers' page are not offered there.
+- The first rows there are the camera and, upright, the controls. One hand is still seen from above only, so choosing the third person brings the stick.
+- On its side and on a computer, the stick that nobody chose follows the camera: invisible from above, fixed from behind (`wideFree*` in `controls.json`, `WideStick` in the save).
+- Vídeo has only quality, most FPS, show FPS, full screen at the start and "Usar o vídeo ideal". Everything else is under "Avançado".
+- Full screen at the start is off by default and comes with the first touch, because browsers refuse it before one.
+- The test of the first opening is unchanged, but pictures of the game hide it. They are drawn after the frame was timed, and the chip finishes them before the next one starts, so they weigh nothing in what is measured. No page with the result comes after it.
+- The objective is written when choosing the map, at the start of the run, when it changes, and in the pause. Whoever changes how a run ends changes `GoalBefore` and `Goal` in `Goal.cs`.

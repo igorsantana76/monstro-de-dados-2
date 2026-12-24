@@ -44,6 +44,7 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
     if (args.Contains("--above")) app.LookFromAbove();
     if (args.Contains("--chase")) app.LookFromBehind(float.Parse(Option("--chase", "0"), CultureInfo.InvariantCulture), float.Parse(Option("--pitch", "20"), CultureInfo.InvariantCulture));
     if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
+    app.PictureOnly = args.Contains("--bare"); // no words and no buttons
     app.StartAudio();
     // --film 12 --frames 80 --screenshot out/ saves each frame of a film with this many per second; --die-at 20 brings the last scene in after that many.
     double film = double.Parse(Option("--film", "0"), CultureInfo.InvariantCulture);

@@ -19,24 +19,12 @@ public sealed partial class GameApp
         StartTrial();
     }
 
+    /// <summary>The test itself, which nobody sees: DrawLoading lays the pictures over it.</summary>
     private void DrawFirstFit()
     {
-        if (_trial is { } trial)
-        {
-            DrawTrial(trial);
-            int line = 52;
-            foreach (string about in GameFont.Wrap(_content.Text("fitAbout"), _view.Width - 28)) { Heading(about, _view.Width / 2, line, Ui.Soft); line += 14; }
-            if (_pilot.Testing) return;
-        }
-        // Skipped: the usual graphics stay.
-        if (_trialResult == "") { CloseFirstFit(); return; }
-        if (_trial is null) Backdrop();
-        int middle = _view.Width / 2, y = _view.Height / 2 - 44;
-        Heading(_content.Text("fitDone"), middle, y);
-        y += 20;
-        foreach (string line in GameFont.Wrap(_trialResult, _view.Width - 28).Concat(GameFont.Wrap(_content.Text("fitLater"), _view.Width - 28))) { Heading(line, middle, y, Ui.Bright); y += 14; }
-        int w = Math.Min(_view.Width - 24, 180);
-        if (_ui.Button(middle - w / 2, y + 8, w, 28, _content.Text("resume"), Ui.Gold)) { Play("start"); CloseFirstFit(); }
+        if (_trial is { } trial) DrawTrial(trial);
+        // Over, or skipped, and then the usual graphics stay.
+        if (!_pilot.Testing) CloseFirstFit();
     }
 
     private void CloseFirstFit()
@@ -44,6 +32,7 @@ public sealed partial class GameApp
         _profile.FitTries = Profile.Fitted;
         Persist();
         _trialResult = "";
+        _titleSince = -1; // the name falls into place again on the first screen
         _scene = _fitNext;
     }
 }

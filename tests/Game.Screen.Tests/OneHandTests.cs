@@ -213,7 +213,7 @@ public sealed class OneHandTests(GameWindow window)
     {
         (Rectangle clock, _) = p.Seen.Touch.First(t => t.Label == "II");
         Assert.InRange(Middle(clock).X, p.View.Width * 0.4f, p.View.Width * 0.6f);
-        Assert.Single(p.Seen.Touch);
+        Assert.Equal(["II", "*"], p.Seen.Touch.Select(t => t.Label)); // and the faint gear
         GamepadLayout pad = p.Seen.Gamepad!.Value;
         Assert.True(p.View.Width - pad.Roll.X < 20 && p.View.Height - pad.Roll.Y < 20, $"{pad.Roll}");
         Assert.Equal(pad.Roll.X, pad.Ult.X);
@@ -282,6 +282,45 @@ public sealed class OneHandTests(GameWindow window)
         Assert.True(p.App.ChaseShown);
     }, """{"version":1,"upright":{"controls":2,"camera":1}}""");
 
+    /// <summary>Asked for by Igor: seen from above, a phone on its side starts with the invisible stick; from behind it stays fixed.</summary>
+    [Theory, InlineData(1, "", false), InlineData(2, "", true), InlineData(2, ",\"wideStick\":1", false), InlineData(1, ",\"wideFloating\":true", true)]
+    public void OnItsSideTheStickFollowsTheCamera(int camera, string more, bool free) =>
+        Phone(2340, 1080, p => Assert.Equal(free, p.Seen.Gamepad!.Value.Floating), $$"""{"version":1,"sideways":{"camera":{{camera}}}{{more}}}""");
+
+    /// <summary>Asked for by Igor: the gear stops the run and opens the options, where the view changes; the third person brings the stick.</summary>
+    [Theory, InlineData(1080, 2340), InlineData(360, 640), InlineData(2340, 1080)]
+    public void TheGearPausesAndChangesTheView(int width, int height) => Phone(width, height, p =>
+    {
+        string Row(string name) => p.Seen.Touch.Single(t => t.Label.StartsWith(name)).Label;
+        bool wide = p.View.Wide;
+        p.Tap("*");
+        Assert.Equal(Scene.Options, p.Seen.Scene);
+        ScreenTests.Fits(p);
+        Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Apagar") || t.Label.StartsWith("Salvar") || t.Label.StartsWith("Outros"));
+        uint run = p.App.Checksum;
+        p.Frames(60);
+        Assert.Equal(run, p.App.Checksum);
+        Assert.Equal(wide ? "Câmera: 3a pessoa" : "Câmera: de cima", Row("Câmera"));
+        p.Tap("Câmera");
+        if (!wide) Assert.Equal(("Câmera: 3a pessoa", "Controles: Joystick"), (Row("Câmera"), Row("Controles")));
+        p.Tap("Jogabilidade");
+        ScreenTests.Fits(p);
+        p.Tap("Voltar");
+        foreach (string page in (string[])["Vídeo", "Avançado"]) { p.Tap(page); ScreenTests.Fits(p); }
+        p.Tap("Voltar");
+        p.Tap("Voltar");
+        Assert.Equal(Scene.Options, p.Seen.Scene);
+        p.Tap("Continuar");
+        p.Frames(2);
+        Assert.Equal((Scene.Play, !wide), (p.Seen.Scene, p.App.ChaseShown));
+        Assert.True(p.Seen.Gamepad!.Value.Floating);
+        p.Tap("*");
+        p.Tap("Voltar");
+        Assert.Equal(Scene.Pause, p.Seen.Scene);
+        ScreenTests.Fits(p);
+        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Objetivo"));
+    });
+
     /// <summary>The way through the options: every choice is kept, and on its side only the camera is offered.</summary>
     [Theory, InlineData(1080, 2340), InlineData(2340, 1080)]
     public void TheOptionsAreKept(int width, int height) => window.Play(width, height, p =>
@@ -296,7 +335,7 @@ public sealed class OneHandTests(GameWindow window)
         {
             Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Controles"));
             p.Tap("Direcional: Fixo");
-            Assert.True(Profile.Parse(p.Save.Text).WideFloating);
+            Assert.Equal(StickChoice.Free, Profile.Parse(p.Save.Text).WideStick);
             p.Tap("Câmera");
             Assert.Equal(CameraChoice.Above, Profile.Parse(p.Save.Text).Sideways.Camera);
             p.Tap("Vertical");
