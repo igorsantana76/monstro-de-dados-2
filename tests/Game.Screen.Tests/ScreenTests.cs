@@ -101,13 +101,14 @@ public sealed class ScreenTests(GameWindow window)
         var seeds = new List<ulong>();
         for (int i = 0; i < 2; i++)
         {
+            p.App.Open("Title");
             StartRun(p);
             seeds.Add(p.App.Run!.Seed);
             p.Tap("*");
             Assert.Equal(Scene.Options, p.Seen.Scene);
             Assert.Contains(p.Seen.Text, t => t.Text == $"Seed {seeds[i]}");
             Assert.Contains(p.Seen.Touch, t => t.Label == "Jogabilidade");
-            Assert.Contains(p.Seen.Touch, t => t.Label == "Gráficos");
+            Assert.Contains(p.Seen.Touch, t => t.Label == "Vídeo");
             Fits(p);
         }
         Assert.NotEqual(seeds[0], seeds[1]);
