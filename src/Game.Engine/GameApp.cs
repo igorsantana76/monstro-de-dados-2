@@ -165,6 +165,15 @@ public sealed partial class GameApp : IDisposable
         if (_sim is { } sim) sim.Player.Position = sim.Player.Previous = new System.Numerics.Vector2(at[0], at[1]);
     }
 
+    /// <summary>For automated checks: begins an event of the timeline (waves.json), some seconds ago.</summary>
+    public void StartWave(string id, float seconds)
+    {
+        if (_sim is not { } sim) return;
+        sim.Immortal = true;
+        Game.Core.Systems.WaveSystem.Begin(sim, _content.Waves.First(w => w.Id == id));
+        FastForward(seconds);
+    }
+
     /// <summary>For automated checks: begins an event of the map, well into its course.</summary>
     public void StartEvent(string id)
     {

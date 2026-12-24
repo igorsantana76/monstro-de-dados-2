@@ -32,12 +32,30 @@ public sealed partial class GameApp
     private int DrawBosses(Simulation sim, int y)
     {
         _bigOnes.Clear();
+        int captains = 0;
         foreach (Entity entity in sim.Bosses)
             if (sim.World.IsAlive(entity)) _bigOnes.Add((int.MinValue + _bigOnes.Count, sim.World.Get<Enemy>(entity)));
         foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
         {
             Span<Enemy> enemies = chunk.GetSpan<Enemy>();
-            for (int i = 0; i < chunk.Count; i++) if (enemies[i].Miniboss) _bigOnes.Add((chunk.Entity(i).Id, enemies[i]));
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                if (!enemies[i].Miniboss) continue;
+                _bigOnes.Add((chunk.Entity(i).Id, enemies[i]));
+                if (_content.Enemies[enemies[i].Type].Behavior == "captain") captains++;
+            }
+        }
+        // Many together share one bar: five of them would cover the fight.
+        string shared = "";
+        if (captains > 2)
+        {
+            float life = 0;
+            Enemy first = default;
+            for (int i = _bigOnes.Count - 1; i >= 0; i--)
+                if (_content.Enemies[_bigOnes[i].Body.Type].Behavior == "captain") { life += MathF.Max(0, _bigOnes[i].Body.Hp); first = _bigOnes[i].Body; _bigOnes.RemoveAt(i); }
+            (first.Hp, first.MaxHp) = (life, MathF.Max(life, sim.Waves.CaptainHp));
+            _bigOnes.Add((int.MinValue + 8, first));
+            shared = _content.Text("captains", captains);
         }
         _bigOnes.Sort(static (a, b) => a.Id.CompareTo(b.Id));
         // Below the level and the bits, and below the frame rate where it is at the top.
@@ -59,7 +77,7 @@ public sealed partial class GameApp
                 top = Math.Max(top, 73);
             }
             bottom = top + row;
-            string name = _content.Enemies[body.Type].Name;
+            string name = shared != "" && _content.Enemies[body.Type].Behavior == "captain" ? shared : _content.Enemies[body.Type].Name;
             int from = x + SlotSize + 2, length = width - SlotSize - 3;
             IconSlot("body_" + _content.Enemies[body.Type].Sprite, x, top, Danger);
             Heading(name, from + length / 2, top + 4, Danger);
@@ -137,7 +155,7 @@ public sealed partial class GameApp
         Plate(2, 6, Math.Max(GameFont.Width($"{_content.Text("level")}{p.Level}"), GameFont.Width($"${p.Bits}")) + 5, 25);
         _font.Draw($"{_content.Text("level")}{p.Level}", 4, 8, Ui.Bright);
         _font.Draw($"${p.Bits}", 4, 20, Ui.Gold);
-        float left = sim.FormatStart - sim.Time;
+        float left = (sim.Formatting ? sim.FormatStart : sim.RunLength + sim.WaitedForBoss) - sim.Time;
         Heading(Clock(MathF.Abs(left)), w / 2, 8, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);
         if (sim.ObjectiveRequired)
             Heading($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, 36, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
@@ -210,6 +228,7 @@ public sealed partial class GameApp
             Span<Enemy> enemies = chunk.GetSpan<Enemy>();
             for (int i = 0; i < chunk.Count; i++)
                 if (enemies[i].Guardian) Mark(positions[i].Value, Danger, 7, float.MaxValue);
+                else if (enemies[i].Bearer) Mark(positions[i].Value, Ui.Gold, 5, float.MaxValue);
         }
 
         if (_stage.Chasing) MarkThreats(sim, Mark);

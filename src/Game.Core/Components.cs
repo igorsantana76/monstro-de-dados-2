@@ -50,6 +50,12 @@ public struct Enemy
     public int Volley;
     public int State;
     public bool Elite, Miniboss, FacingLeft, Arena;
+    /// <summary>A miniboss that leaves neither chest nor Bits: only some of those that come together do.</summary>
+    public bool Poor;
+    /// <summary>Carries the chest of its horde.</summary>
+    public bool Bearer;
+    /// <summary>How big a weak copy of a miniboss is; 0 is the size of its kind.</summary>
+    public float Scale;
     /// <summary>For the renderer: which way the body faces (radians, 0 = down the screen), now and one step ago.</summary>
     public float Yaw, PreviousYaw;
     /// <summary>For the renderer: the state being shown, the one before it and for how long, so clips can blend.</summary>

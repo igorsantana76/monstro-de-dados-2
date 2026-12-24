@@ -3,7 +3,7 @@
 {
   "fear": [1.6, 1, 0.65], // peso do perigo em cada estilo; maior = foge mais
   "uploadMinHealth": [0.6, 0.4, 0.2], // vida mínima (fração) para ir a uma Torre de Upload
-  "portalTime": [0.85, 0.75, 0.65], // fração do relógio em que decide ir ao portal
+  "portalTime": [0.98, 0.96, 0.94], // fração do relógio em que decide ir ao portal
   "uploadValue": 10, // interesse na Torre de Upload (maior = vai mais)
   "downloadValue": 11, // interesse na Torre de Download
   "chestValue": 40, // interesse em um baú no chão

@@ -5,6 +5,14 @@ namespace ModelGen;
 /// <summary>Colour ramps, dark to light, shifting hue as they go.</summary>
 internal static class Ramps
 {
+    /// <summary>While set, these ramps take the place of others: the same body in other colours.</summary>
+    public static Dictionary<string, string>? Dye;
+
+    public static string Dyed(string ramp) => Dye?.GetValueOrDefault(ramp) ?? ramp;
+
+    /// <summary>A material ("pattern:ramp") in the colours of now.</summary>
+    public static string Cloth(string material) => material.Split(':') is [var pattern, var ramp] ? pattern + ":" + Dyed(ramp) : material;
+
     public static readonly Dictionary<string, uint[]> All = new()
     {
         ["plum"] = [0x3A1F5CFF, 0x56307CFF, 0x7646A0FF, 0x9A64BEFF, 0xC48EDCFF],
@@ -180,7 +188,7 @@ internal sealed class Sheet
     /// <summary>A canvas covered with a material, ready for eyes and details.</summary>
     public static Canvas On(string material, int w, int h)
     {
-        string[] parts = material.Split(':');
+        string[] parts = Ramps.Cloth(material).Split(':');
         Canvas tile = Pattern(parts[0], Ramps.All[parts[1]], Math.Max(w, Tile), Math.Max(h, Tile));
         var c = new Canvas(w, h);
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) c[x, y] = tile[x, y];

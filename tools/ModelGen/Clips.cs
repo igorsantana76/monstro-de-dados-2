@@ -153,6 +153,13 @@ internal static class Clips
             .Turn("hydraL", (0, 0, 0, 0), (0.4f, -30, 0, 0), (0.62f, 46, 0, 0), (1, 0, 0, 0)).Turn("hydraM", (0, 0, 0, 0), (0.4f, -30, 0, 0), (0.62f, 50, 0, 0), (1, 0, 0, 0)).Turn("hydraR", (0, 0, 0, 0), (0.4f, -30, 0, 0), (0.62f, 46, 0, 0), (1, 0, 0, 0))
             .Turn("wingL", (0, 0, 0, 0), (0.4f, 0, 0, 40), (0.62f, 0, 0, -40), (1, 0, 0, 0)).Turn("wingR", (0, 0, 0, 0), (0.4f, 0, 0, -40), (0.62f, 0, 0, 40), (1, 0, 0, 0))
             .Turn("trunk", (0, 0, 0, 0), (0.4f, -80, 0, 0), (0.62f, 20, 0, 0), (1, 0, 0, 0)).Size("body", (0, 1, 1, 1), (0.4f, 0.95f, 1.08f, 0.95f), (0.66f, 1.12f, 0.84f, 1.12f), (1, 1, 1, 1)).Spin("ring", 'y'),
+        // A javelin held back over the shoulder, trembling, before it flies.
+        ["hurl"] = new Clip(0.5f, true).Turn("armR", (0, -148, 0, 24), (0.5f, -156, 0, 28), (1, -148, 0, 24)).Turn("armL", (0, -78, 0, -10), (0.5f, -72, 0, -14), (1, -78, 0, -10))
+            .Turn("body", (0, -10, -26, 0), (0.5f, -13, -30, 0), (1, -10, -26, 0)).Turn("head", (0, 6, 22, 0), (0.5f, 9, 26, 0), (1, 6, 22, 0)).Turn("legL", (0, -20, 0, 0), (1, -20, 0, 0)).Turn("legR", (0, 22, 0, 0), (1, 22, 0, 0)),
+        // The hooded walkers never touch the floor.
+        ["glide"] = new Clip(1.8f, true).Bob("root", 1.2f, 1, 0, 2.6f).Swing("body", 'x', 3, 0, 7).Swing("body", 'z', 3, 0.25f).Swing("armL", 'x', 7, 0, 10).Swing("armR", 'x', 7, 0.5f, 10).Swing("head", 'y', 6, 0.3f),
+        ["chant"] = new Clip(0.8f, true).Bob("root", 0.9f, 2, 0, 5).Turn("armL", (0, -110, 0, -46), (0.5f, -124, 0, -58), (1, -110, 0, -46)).Turn("armR", (0, -110, 0, 46), (0.5f, -124, 0, 58), (1, -110, 0, 46))
+            .Swing("head", 'x', 4, 0, -12).Breathe("body", 0.05f, 2),
         // The ice around the behemoth.
         ["halo"] = new Clip(6, true).Spin("ring", 'y'),
         // The roc's turbine never stops.

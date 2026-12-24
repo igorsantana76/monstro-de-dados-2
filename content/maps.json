@@ -19,7 +19,7 @@
       "popup", // inimigo 5 (id em enemies.json)
       "tank" // inimigo 6 (id em enemies.json)
     ],
-    "miniboss": "tank", // inimigo que vira minichefe
+    "miniboss": "tank", // inimigo que vira nanochefe
     "boss1": "root", // chefe da dificuldade Normal
     "boss2": "thorn", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
     "objective": "charge", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
@@ -48,7 +48,7 @@
       "charger", // inimigo 4 (id em enemies.json)
       "thief" // inimigo 5 (id em enemies.json)
     ],
-    "miniboss": "charger", // inimigo que vira minichefe
+    "miniboss": "charger", // inimigo que vira nanochefe
     "boss1": "pharaoh", // chefe da dificuldade Normal
     "boss2": "worm", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
     "objective": "collect", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
@@ -77,7 +77,7 @@
       "rage", // inimigo 4 (id em enemies.json)
       "zombie" // inimigo 5 (id em enemies.json)
     ],
-    "miniboss": "tank", // inimigo que vira minichefe
+    "miniboss": "tank", // inimigo que vira nanochefe
     "boss1": "zero", // chefe da dificuldade Normal
     "boss2": "cooler", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
     "objective": "hunt", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)

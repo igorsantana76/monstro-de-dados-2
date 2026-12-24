@@ -1,0 +1,169 @@
+using System.Numerics;
+using Arch.Core;
+using Game.Core.Systems;
+
+namespace Game.Core.Tests;
+
+/// <summary>Asked for by Igor: something new every minute of a 7:30 run, added to the normal hordes, and a chest from every horde.</summary>
+public sealed class WaveTests
+{
+    private static readonly Content Data = Content.Load(SimulationTests.FindContent());
+
+    public static TheoryData<string> Everyone => [.. Data.Waves.Select(w => w.Id)];
+
+    private static Simulation Start(string map, ulong seed = 3, int difficulty = 0) =>
+        new(Data, Data.Monsters[0], seed, map: Array.FindIndex(Data.Maps, m => m.Id == map), difficulty: difficulty) { Immortal = true };
+
+    private static void Step(Simulation sim)
+    {
+        sim.Player.PendingLevels = sim.Player.Xp = 0;
+        sim.Decision = null;
+        sim.Player.Powers.Clear();
+        sim.Step(new InputSnapshot(default, false, false));
+    }
+
+    private static void Each(Simulation sim, Action<Entity, Enemy> act)
+    {
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+            for (int i = 0; i < chunk.Count; i++) act(chunk.Entity(i), chunk.GetSpan<Enemy>()[i]);
+    }
+
+    private static int Chests(Simulation sim)
+    {
+        int found = 0;
+        foreach (ref Chunk chunk in sim.World.Query(in PickupSystem.Pickups))
+            for (int i = 0; i < chunk.Count; i++) if (chunk.GetSpan<Pickup>()[i].Kind == PickupKind.Chest) found++;
+        return found;
+    }
+
+    [Fact]
+    public void Every_map_has_its_own_order_of_six_events()
+    {
+        var orders = new HashSet<string>();
+        foreach (MapDef map in Data.Maps)
+        {
+            WaveDef[] waves = [.. Data.Waves.Where(w => w.Map == map.Id).OrderBy(w => w.At)];
+            Assert.Equal([90f, 150, 210, 270, 330, 390], waves.Select(w => w.At));
+            orders.Add(string.Join(' ', waves.Select(w => w.Id[(map.Id.Length + 1)..])));
+        }
+        Assert.Equal(Data.Maps.Length, orders.Count);
+        Assert.Equal(450, Data.Balance.RunSeconds);
+        // The normal hordes stay, and never at the same time as an event.
+        Assert.NotEmpty(Data.Balance.HordeTimes);
+        Assert.All(Data.Balance.HordeTimes, at => Assert.DoesNotContain(Data.Waves, w => MathF.Abs(w.At - at) < 25));
+    }
+
+    /// <summary>Whatever comes is killed at once: what it leaves is exactly one chest.</summary>
+    [Theory]
+    [MemberData(nameof(Everyone))]
+    public void Every_event_leaves_a_chest(string id)
+    {
+        WaveDef wave = Data.Waves.First(w => w.Id == id);
+        using Simulation sim = Start(wave.Map);
+        WaveSystem.Begin(sim, wave);
+        for (int i = 0; i < (wave.Seconds + 2) * 60; i++)
+        {
+            Step(sim);
+            Each(sim, (entity, e) => sim.AddHit(entity, 1e9f, false, false));
+        }
+        Assert.Equal(0, sim.Waves.Left);
+        Assert.Equal((wave.Count > 0 ? 1 : 0) + Math.Min(wave.Chests, wave.Captains.Length), Chests(sim));
+    }
+
+    [Fact]
+    public void Every_normal_horde_brings_a_nano_boss_with_a_chest()
+    {
+        foreach (float at in Data.Balance.HordeTimes)
+        {
+            using Simulation sim = Start("cabos");
+            sim.CheatSkipTime(at - 0.5f);
+            for (int i = 0; i < 90; i++) Step(sim);
+            Entity? nano = null;
+            Each(sim, (entity, e) => { if (e.Miniboss) nano = entity; });
+            Assert.NotNull(nano);
+            sim.AddHit(nano.Value, 1e9f, false, false);
+            Step(sim);
+            Assert.Equal(1, Chests(sim));
+        }
+    }
+
+    [Fact]
+    public void The_super_horde_waits_outside_while_too_many_are_alive()
+    {
+        foreach (WaveDef wave in Data.Waves.Where(w => w.Count >= 200))
+        {
+            using Simulation sim = Start(wave.Map);
+            WaveSystem.Begin(sim, wave);
+            int most = 0;
+            for (int i = 0; i < (wave.Seconds + 5) * 60; i++)
+            {
+                Step(sim);
+                most = Math.Max(most, sim.World.CountEntities(in GridSystem.Enemies));
+            }
+            // The normal spawning may go on up to the limit of the game; whatever the event brings stops earlier.
+            Assert.True(wave.Alive < Data.Balance.EnemyCap);
+            Assert.InRange(most, 120, Data.Balance.EnemyCap);
+        }
+    }
+
+    [Fact]
+    public void The_five_mark_the_floor_one_at_a_time_and_all_get_their_turn()
+    {
+        foreach (WaveDef wave in Data.Waves.Where(w => w.Captains.Length >= 2))
+        {
+            using Simulation sim = Start(wave.Map);
+            WaveSystem.Begin(sim, wave);
+            var struck = new Dictionary<Entity, int>();
+            Entity last = default;
+            for (int i = 0; i < 60 * 60; i++)
+            {
+                Step(sim);
+                Entity[] marking = [.. sim.Areas.Where(a => !a.Struck).Select(a => a.Boss).Distinct()];
+                Assert.True(marking.Length <= 1);
+                if (marking.Length == 1 && marking[0] != last) struck[marking[0]] = struck.GetValueOrDefault(marking[0]) + 1;
+                last = marking.Length == 1 ? marking[0] : default;
+                Each(sim, (entity, e) => { if (e.Miniboss) sim.World.Get<Enemy>(entity).Hp = e.MaxHp; }); // nobody falls before its turn
+            }
+            // The rain falls around the player and has no owner.
+            int expected = wave.Captains.Count(id => Data.Bosses.First(b => b.Id == id).Attacks.Any(a => a != "rain"));
+            Assert.True(expected == struck.Count, $"{wave.Id}: {struck.Count} of {expected}");
+            Assert.True(struck.Values.Min() >= 2, $"{wave.Id}: {string.Join(' ', struck.Values)}"); // and nobody is left out
+        }
+    }
+
+    [Fact]
+    public void The_boss_comes_by_itself_when_the_clock_runs_out_and_stops_the_events()
+    {
+        using Simulation sim = Start("cabos");
+        sim.CheatSkipTime(Data.Balance.RunSeconds - 1);
+        for (int i = 0; i < 30; i++) Step(sim);
+        Assert.False(sim.BossCalled);
+        for (int i = 0; i < 60; i++) Step(sim);
+        Assert.True(sim.BossCalled);
+        Assert.Equal(0, sim.Waves.Left);
+    }
+
+    [Fact]
+    public void The_first_levels_ask_for_more_and_the_later_ones_do_not()
+    {
+        Balance b = Data.Balance;
+        int Plain(int level) => (int)MathF.Round(b.XpBase + b.XpStep * (level - 1));
+        Assert.True(LevelSystem.XpFor(b, 1) >= Plain(1) * 1.5f);
+        for (int level = 1; level < 60; level++) Assert.True(LevelSystem.XpFor(b, level) <= LevelSystem.XpFor(b, level + 1));
+        Assert.Equal(Plain(b.XpEarlyLevels + 1), LevelSystem.XpFor(b, b.XpEarlyLevels + 1));
+    }
+
+    [Fact]
+    public void The_same_seed_brings_the_same_events()
+    {
+        ulong Sum()
+        {
+            using Simulation sim = Start("deserto", 11);
+            sim.CheatSkipTime(209);
+            for (int i = 0; i < 60 * 20; i++) Step(sim);
+            Assert.NotNull(sim.Waves.Now);
+            return sim.Checksum();
+        }
+        Assert.Equal(Sum(), Sum());
+    }
+}

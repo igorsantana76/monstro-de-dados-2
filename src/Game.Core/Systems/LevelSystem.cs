@@ -2,7 +2,9 @@ namespace Game.Core.Systems;
 
 public static class LevelSystem
 {
-    public static int XpFor(Balance balance, int level) => balance.XpBase + balance.XpStep * (level - 1);
+    /// <summary>The first levels ask for more, less so at each one: there are many hordes and chests now.</summary>
+    public static int XpFor(Balance balance, int level) => (int)MathF.Round((balance.XpBase + balance.XpStep * (level - 1))
+        * (1 + balance.XpEarly * MathF.Max(0, 1 - (level - 1f) / balance.XpEarlyLevels)));
 
     public static int Gain(Simulation sim, int xp)
     {

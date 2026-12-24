@@ -1,0 +1,163 @@
+using System.Numerics;
+
+namespace Game.Core.Systems;
+
+/// <summary>What the timeline of the map is doing now. A new map starts with a new one.</summary>
+public sealed class WaveState
+{
+    /// <summary>The event that began last; null before the first.</summary>
+    public WaveDef? Now;
+    /// <summary>Seconds since it began, and enemies of its horde still to come.</summary>
+    public float Age;
+    public int Left;
+    /// <summary>Which side the horde comes from, and the life its captains had together.</summary>
+    public float Side, CaptainHp;
+    /// <summary>How long the captain that waits the longest for the floor has been ready, in the step before and in this one so far.</summary>
+    public float Longest, Waiting;
+}
+
+/// <summary>
+/// The events that <c>waves.json</c> puts on the clock of each map, up to the boss, which comes by itself when the clock runs out.
+/// </summary>
+public static class WaveSystem
+{
+    public static void Run(Simulation sim)
+    {
+        WaveState state = sim.Waves;
+        if (sim.BossCalled || sim.BossDefeated) { state.Left = 0; return; }
+        float time = sim.Time - sim.WaitedForBoss;
+        foreach (WaveDef wave in sim.Content.Waves)
+            if (wave.Map == sim.Area.Id && time >= wave.At && time - Simulation.StepSeconds < wave.At) Begin(sim, wave);
+        if (state.Now is { } now)
+        {
+            state.Age += Simulation.StepSeconds;
+            Pour(sim, now);
+        }
+        if (time >= sim.RunLength) BringBoss(sim);
+    }
+
+    /// <summary>Starts an event now, whatever the clock says. What was left of the horde before it does not come any more.</summary>
+    public static void Begin(Simulation sim, WaveDef wave)
+    {
+        WaveState state = sim.Waves;
+        (state.Now, state.Age, state.CaptainHp) = (wave, 0, 0);
+        state.Left = (int)MathF.Round(wave.Count * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer));
+        state.Side = sim.Rng.Range(0, MathF.Tau);
+        sim.Messages.Add("wave");
+        if (wave.Shape == "clump") Clump(sim, wave);
+
+        // The harder difficulties bring the second boss of the map, so whoever announces it is another one too.
+        string[] captains = sim.Difficulty.Boss2 != 0 && wave.CaptainsHard.Length > 0 ? wave.CaptainsHard : wave.Captains;
+        for (int i = 0; i < captains.Length; i++)
+        {
+            Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(captains[i]), miniboss: true);
+            e.Hp = e.MaxHp = e.MaxHp * wave.CaptainHp;
+            e.Poor = i >= wave.Chests;
+            state.CaptainHp += e.MaxHp;
+            Bring(sim, e, state.Side + i * MathF.Tau / captains.Length, sim.Balance.CaptainDistance);
+        }
+        // Weak copies are part of the crowd: no bar of life, no chest.
+        for (int i = 0; i < wave.Weak.Length; i++)
+        {
+            Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(wave.Weak[i]));
+            e.Hp = e.MaxHp = e.MaxHp * wave.WeakHp;
+            e.Damage *= wave.WeakDamage;
+            e.Scale = wave.WeakSize;
+            e.Radius *= wave.WeakSize;
+            Bring(sim, e, state.Side + i * MathF.Tau / wave.Weak.Length, sim.Balance.SpawnMinDistance);
+        }
+    }
+
+    /// <summary>One tight pack that walks together, all at the same pace.</summary>
+    private static void Clump(Simulation sim, WaveDef wave)
+    {
+        WaveState state = sim.Waves;
+        sim.UseAny();
+        Vector2 center = Place(sim, state.Side, sim.Balance.SpawnMinDistance);
+        int room = Room(sim, wave);
+        for (int i = 0; i < state.Left && i < room; i++)
+        {
+            // A sunflower: evenly packed from the middle out.
+            float a = i * 2.39996f, far = sim.Balance.ClumpGap * MathF.Sqrt(i);
+            Vector2 at = center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * far;
+            Enemy e = Soldier(sim, wave, i, bearer: i == 0);
+            e.Speed = sim.Content.Enemies[e.Type].Speed * wave.HordeSpeed * sim.Difficulty.EnemySpeed;
+            Spawning.At(sim, sim.Map.Blocked(at, e.Radius * 0.7f) ? center : at, e);
+        }
+        state.Left = 0;
+    }
+
+    /// <summary>The horde comes in little by little, and waits outside while too many are alive.</summary>
+    private static void Pour(Simulation sim, WaveDef wave)
+    {
+        WaveState state = sim.Waves;
+        if (state.Left <= 0) return;
+        float total = wave.Count * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
+        int due = Math.Min(state.Left - (int)(total * (1 - MathF.Min(1, state.Age / wave.Seconds))), Room(sim, wave));
+        for (; due > 0 && state.Left > 0; due--)
+        {
+            Enemy e = Soldier(sim, wave, state.Left, bearer: state.Left == (int)total / 2);
+            state.Left--;
+            float angle = wave.Shape switch
+            {
+                "sides" => state.Side + state.Left % 2 * MathF.PI + sim.Rng.Range(-0.5f, 0.5f),
+                _ => state.Side + state.Left * 2.39996f,
+            };
+            sim.UseAny();
+            // Whoever jumps out of the ground does it near the player, after its warning.
+            if (e.State == EnemySystem.Rising)
+            {
+                Vector2 at = Place(sim, angle, sim.Rng.Range(sim.Combat.PopupMinDistance, sim.Combat.PopupMaxDistance));
+                sim.Effect(EffectKind.Warning, at, at, 7, sim.Combat.PopupWarning);
+                Spawning.At(sim, at, e);
+            }
+            else Bring(sim, e, angle, sim.Rng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance));
+        }
+    }
+
+    private static int Room(Simulation sim, WaveDef wave) =>
+        (int)(Math.Min(wave.Alive, sim.Balance.EnemyCap) * sim.PerPlayer(sim.Content.Coop.EnemyCapPerPlayer)) - sim.World.CountEntities(in GridSystem.Enemies);
+
+    /// <param name="bearer">Every horde has one that carries its chest: an elite, so it shows.</param>
+    private static Enemy Soldier(Simulation sim, WaveDef wave, int i, bool bearer)
+    {
+        int type = sim.Content.EnemyIndex(wave.Horde[i % wave.Horde.Length]);
+        // A pack stays together only if everybody has two legs.
+        Enemy e = Spawning.Make(sim, type, elite: bearer, body: wave.Shape == "clump" && sim.Content.Enemies[type].Behavior == Skeletons.Behavior ? new Frame { Size = 2 } : null);
+        e.Hp = e.MaxHp = e.MaxHp * wave.HordeHp;
+        e.Damage *= wave.HordeDamage;
+        e.Speed *= wave.HordeSpeed;
+        e.Bearer = bearer;
+        return e;
+    }
+
+    private static void Bring(Simulation sim, Enemy e, float angle, float distance)
+    {
+        sim.UseAny();
+        Spawning.At(sim, Place(sim, angle, distance), e);
+    }
+
+    /// <summary>Where somebody can walk from, as close as possible to this direction and distance from the player in use.</summary>
+    private static Vector2 Place(Simulation sim, float angle, float distance)
+    {
+        for (int k = 0; k < 24; k++)
+        {
+            float a = angle + (k + 1) / 2 * (k % 2 == 0 ? -1 : 1) * MathF.Tau / 24;
+            for (float far = distance; far >= distance * 0.7f; far -= 12)
+            {
+                Vector2 at = sim.Player.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * far;
+                (int x, int y) = Map.TileOf(at);
+                if (sim.Map[x, y] != Tile.Cable && sim.Player.Field.Reaches(x, y)) return Map.Center(x, y); // a big body needs the middle, or it starts inside the wall
+            }
+        }
+        return sim.Player.Position + new Vector2(0, -30);
+    }
+
+    /// <summary>The clock ran out: the boss does not wait for the portal, and comes in close to the player.</summary>
+    private static void BringBoss(Simulation sim)
+    {
+        sim.UseAny();
+        sim.Messages.Add("bossTime");
+        SpawnSystem.CallBoss(sim, Place(sim, sim.Rng.Range(0, MathF.Tau), sim.Combat.BossEntranceSafe + 30));
+    }
+}

@@ -7,9 +7,9 @@
     "name": "Tempestade nos campos!", // aviso mostrado no jogo
     "look": "storm", // efeito visual: storm, stars, judgement, gods, debris ou gravity
     "times": [ // quando começa, em segundos de partida
-      95, // começo 1
-      300, // começo 2
-      500 // começo 3
+      60, // começo 1
+      240, // começo 2
+      420 // começo 3
     ],
     "seconds": 20, // duração, em segundos
     "every": 1.1, // segundos entre uma queda e a próxima
@@ -30,8 +30,8 @@
     "name": "Chuva de estrelas!", // aviso mostrado no jogo
     "look": "stars", // efeito visual: storm, stars, judgement, gods, debris ou gravity
     "times": [ // quando começa, em segundos de partida
-      210, // começo 1
-      390 // começo 2
+      118, // começo 1
+      304 // começo 2
     ],
     "seconds": 14, // duração, em segundos
     "every": 2.8, // segundos entre uma queda e a próxima
@@ -52,9 +52,9 @@
     "name": "Julgamento dos titãs!", // aviso mostrado no jogo
     "look": "judgement", // efeito visual: storm, stars, judgement, gods, debris ou gravity
     "times": [ // quando começa, em segundos de partida
-      95, // começo 1
-      300, // começo 2
-      500 // começo 3
+      60, // começo 1
+      240, // começo 2
+      420 // começo 3
     ],
     "seconds": 18, // duração, em segundos
     "every": 1.7, // segundos entre uma queda e a próxima
@@ -75,8 +75,8 @@
     "name": "Oferenda aos deuses!", // aviso mostrado no jogo
     "look": "gods", // efeito visual: storm, stars, judgement, gods, debris ou gravity
     "times": [ // quando começa, em segundos de partida
-      210, // começo 1
-      390 // começo 2
+      118, // começo 1
+      304 // começo 2
     ],
     "seconds": 14, // duração, em segundos
     "every": 2.8, // segundos entre uma queda e a próxima
@@ -97,9 +97,9 @@
     "name": "Chuva de destroços!", // aviso mostrado no jogo
     "look": "debris", // efeito visual: storm, stars, judgement, gods, debris ou gravity
     "times": [ // quando começa, em segundos de partida
-      95, // começo 1
-      300, // começo 2
-      500 // começo 3
+      60, // começo 1
+      240, // começo 2
+      420 // começo 3
     ],
     "seconds": 20, // duração, em segundos
     "every": 1.2, // segundos entre uma queda e a próxima
@@ -120,8 +120,8 @@
     "name": "Falha na gravidade!", // aviso mostrado no jogo
     "look": "gravity", // efeito visual: storm, stars, judgement, gods, debris ou gravity
     "times": [ // quando começa, em segundos de partida
-      210, // começo 1
-      390 // começo 2
+      118, // começo 1
+      304 // começo 2
     ],
     "seconds": 16, // duração, em segundos
     "every": 4, // segundos entre uma queda e a próxima

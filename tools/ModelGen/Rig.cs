@@ -38,6 +38,7 @@ internal sealed class Part(Sheet sheet)
     public Part Box(string tex, float w, float h, float d, float x = 0, float y = 0, float z = 0, float round = 0, float taper = 1,
         float rx = 0, float ry = 0, float rz = 0, string? front = null, string? top = null, int seg = 0, string? back = null)
     {
+        tex = Ramps.Cloth(tex);
         sheet.Material(tex);
         float big = MathF.Max(w, MathF.Max(h, d)) * Scale;
         Shapes.Add(new Shape

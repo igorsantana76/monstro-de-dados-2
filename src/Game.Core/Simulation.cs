@@ -94,6 +94,8 @@ public sealed partial class Simulation : IDisposable
     public Entrance? Entrance { get; set; }
     /// <summary>How long the clock of the run stood still for the bosses to come in.</summary>
     public float WaitedForBoss { get; set; }
+    /// <summary>The events of this map: the one under way and what is left of it.</summary>
+    public WaveState Waves { get; set; } = new();
     public List<Entity> Bosses { get; } = new(2);
     public int BossesLeft;
     public float FreezeAll;
@@ -141,7 +143,7 @@ public sealed partial class Simulation : IDisposable
             CacheCount = Scaled(World_.CacheCount),
         };
         Map = new Map(Seed, world, Area, ObjectiveRequired, Residents.Length);
-        FormatStart = RunLength;
+        FormatStart = RunLength + Balance.BossGraceSeconds;
         ObjectiveTotal = ObjectiveRequired ? Map.Structures.Count(s => s.Kind is StructureKind.Node or StructureKind.Backup or StructureKind.Guardian) : 0;
         foreach (PlayerState p in Players)
         {
@@ -352,6 +354,9 @@ public sealed partial class Simulation : IDisposable
         Mix((uint)(Rng.State >> 32));
         Mix(BitConverter.SingleToUInt32Bits(EventAge));
         Mix((uint)BossChests);
+        Mix((uint)Waves.Left);
+        Mix(BitConverter.SingleToUInt32Bits(Waves.Age));
+        Mix(BitConverter.SingleToUInt32Bits(Waves.Waiting));
         if (Entrance is { } entrance) Mix((uint)entrance.Landed * 31 + BitConverter.SingleToUInt32Bits(entrance.Age));
         Mix(BitConverter.SingleToUInt32Bits(ChestWait));
         foreach (Area area in Areas)
@@ -485,7 +490,8 @@ public sealed partial class Simulation : IDisposable
                 int type = content.EnemyIndex(old.Enemies[e.Type].Id);
                 e.Type = Math.Max(0, type);
                 Enemy fresh = Spawning.Make(this, e.Type, e.Elite, e.Miniboss, e.Frame.Size > 0 ? e.Frame : null);
-                (e.Speed, e.Radius, e.Damage, e.Frame) = (fresh.Speed, fresh.Radius, fresh.Damage, fresh.Frame);
+                float scale = e.Scale > 0 ? e.Scale : 1;
+                (e.Speed, e.Radius, e.Damage, e.Frame) = (fresh.Speed, fresh.Radius * scale, fresh.Damage, fresh.Frame);
             }
         }
         // Open cards were written from the old numbers: deal level-up cards again, close the rest.
@@ -494,6 +500,7 @@ public sealed partial class Simulation : IDisposable
             if (p.Decision is { LevelUp: true }) p.PendingLevels++;
             p.Decision = null;
         }
+        if (Waves.Now is { } wave) Waves.Now = content.Waves.FirstOrDefault(x => x.Id == wave.Id);
         if (Event is { } running) Event = content.Events.FirstOrDefault(x => x.Id == running.Id);
         _bossAsked = false;
         MapIndex = Math.Min(MapIndex, content.Maps.Length - 1);
