@@ -14,7 +14,7 @@ public sealed partial class GameApp
     private bool HeldWide => _view.Wide || !_platform.Touch;
     private Hold HoldOf(bool wide) => wide ? _profile.Sideways : _profile.Upright;
 
-    /// <summary>A phone on its side and a computer have one way to play (asked for by Igor): the stick, fixed on the left, with the buttons and the view on the right.</summary>
+    /// <summary>A phone on its side and a computer have one way to play (asked for by Igor): the stick, on the left, with the buttons and the view on the right.</summary>
     private static bool LaidDown(bool wide) => wide;
 
     /// <summary>One hand: nothing on the glass looks like a button, only the two powers, faint, in the corner.</summary>
@@ -107,6 +107,8 @@ public sealed partial class GameApp
         if (!fixedWay && Option("controls", UsesOneHand(wide) ? "oneHand" : "joystick")) { hold.Controls = UsesOneHand(wide) ? ControlsChoice.Stick : ControlsChoice.OneHand; Changed(); }
         // One thumb has no camera to choose.
         if (!UsesOneHand(wide) && Option("view", UsesChase(wide) ? "viewChase" : "viewTop")) { hold.Camera = UsesChase(wide) ? CameraChoice.Above : CameraChoice.Behind; ResetChase(); Changed(); }
+        // On its side the stick is fixed or invisible, chosen apart from the upright one.
+        if (fixedWay && Option("stick", _profile.WideFloating ? "stickFree" : "stickFixed")) { _profile.WideFloating = !_profile.WideFloating; Changed(); }
         if (!fixedWay)
         {
             if (!UsesOneHand(wide))

@@ -212,6 +212,9 @@ public sealed class OneHandTests(GameWindow window)
         (Rectangle clock, _) = p.Seen.Touch.First(t => t.Label == "II");
         Assert.InRange(Middle(clock).X, p.View.Width * 0.4f, p.View.Width * 0.6f);
         Assert.Single(p.Seen.Touch);
+        GamepadLayout pad = p.Seen.Gamepad!.Value;
+        Assert.True(p.View.Width - pad.Roll.X < 20 && p.View.Height - pad.Roll.Y < 20, $"{pad.Roll}");
+        Assert.Equal(pad.Roll.X, pad.Ult.X);
         p.Tap("II");
         Assert.Equal(Scene.Pause, p.Seen.Scene);
         ScreenTests.Fits(p);
@@ -254,6 +257,29 @@ public sealed class OneHandTests(GameWindow window)
         p.Finger(2, stick);
     }, """{"version":1,"stickSide":2,"sideways":{"controls":1,"camera":1,"stickSide":2}}""");
 
+    /// <summary>Asked for by Igor: on its side the stick may also be invisible, on the left half only.</summary>
+    [Fact]
+    public void OnItsSideTheStickMayBeInvisible() => Phone(2340, 1080, p =>
+    {
+        p.App.PutHero("512,530");
+        Vector2 left = new(p.View.Width * 0.3f, p.View.Height * 0.5f), right = new(p.View.Width * 0.7f, p.View.Height * 0.4f);
+        foreach ((Vector2 at, bool walks) in new[] { (right, false), (left, true) })
+        {
+            p.Finger(0, at);
+            p.Finger(1, at + new Vector2(0, -20));
+            Assert.Equal(walks, Walked(p).Length() > 5);
+            p.Finger(2, at);
+            p.Frames(2);
+        }
+    }, """{"version":1,"wideFloating":true,"sideways":{"camera":2}}""");
+
+    /// <summary>Asked for by Igor: upright, the stick goes with the view from behind too.</summary>
+    [Fact]
+    public void UprightTheStickHasTheThirdPerson() => Phone(1080, 2340, p =>
+    {
+        Assert.True(p.App.ChaseShown);
+    }, """{"version":1,"upright":{"controls":2,"camera":1}}""");
+
     /// <summary>The way through the options: every choice is kept, and on its side only the camera is offered.</summary>
     [Theory, InlineData(1080, 2340), InlineData(2340, 1080)]
     public void TheOptionsAreKept(int width, int height) => window.Play(width, height, p =>
@@ -266,7 +292,9 @@ public sealed class OneHandTests(GameWindow window)
         // It opens on the way the phone is held now, and the other is one touch away.
         if (p.View.Wide)
         {
-            Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Controles") || t.Label.StartsWith("Direcional"));
+            Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Controles"));
+            p.Tap("Direcional: Fixo");
+            Assert.True(Profile.Parse(p.Save.Text).WideFloating);
             p.Tap("Câmera");
             Assert.Equal(CameraChoice.Above, Profile.Parse(p.Save.Text).Sideways.Camera);
             p.Tap("Vertical");

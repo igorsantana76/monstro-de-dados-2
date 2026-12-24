@@ -259,7 +259,7 @@
   "hintTap": "Solte o dedo: para", // texto "hintTap"
   "hintTwice": "Dois toques: rola", // texto "hintTwice"
   "hintPause": "Toque no relógio: pausa", // texto "hintPause"
-  "sidewaysHint": "Joystick fixo à esquerda", // texto "sidewaysHint"
+  "sidewaysHint": "Joystick sempre à esquerda", // texto "sidewaysHint"
   "stickFixed": "Fixo", // texto "stickFixed"
   "stickFree": "Invisível", // texto "stickFree"
   "typeSeed": "Digitar seed", // texto "typeSeed"
