@@ -82,7 +82,7 @@ public sealed class OneHandTests(GameWindow window)
         Slide(p, new Vector2(0, -20));
         Assert.Equal(Vector2.Zero, Walked(p));
         Lift(p);
-        Vector2 stick = new(34, p.View.Height - 38);
+        Vector2 stick = new(46, p.View.Height - 50);
         p.Finger(0, stick);
         p.Finger(1, stick + new Vector2(0, -20));
         Assert.True(Walked(p) != Vector2.Zero);
@@ -229,7 +229,7 @@ public sealed class OneHandTests(GameWindow window)
     {
         p.App.PutHero("512,530");
         float w = p.View.Width, h = p.View.Height;
-        Vector2 stick = new(46, h - 44);
+        Vector2 stick = new(58, h - 56);
         // A thumb far from the stick, on either side, does not walk.
         foreach (Vector2 far in new[] { new Vector2(w * 0.4f, h * 0.4f), new Vector2(w * 0.7f, h * 0.4f) })
         {

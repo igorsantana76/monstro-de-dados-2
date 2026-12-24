@@ -201,12 +201,13 @@ public sealed partial class GameApp
         for (int i = 0; i < Math.Min(5, about.Count); i++, y += 10) _font.Draw(about[i], from + 6 + shift, y, i < goalLines ? Ui.Gold : Ui.Soft);
 
         y = _view.Height - 55;
-        if (_ui.Button(from + 8, y, w - 16, 22, $"{_content.Text("seed")} {_seed}"))
+        // Choosing the map's seed is for testing; the game everybody plays draws one for each run (asked for by Igor).
+        if (_platform.DevTools && _ui.Button(from + 8, y, w - 16, 22, $"{_content.Text("seed")} {_seed}"))
         {
             Play("tap");
             if (_platform.HasText)
                 _platform.Ask(_content.Text("typeSeed"), _seed.ToString(), typed => { if (ulong.TryParse(typed.Trim(), out ulong s)) _seed = s % 1_000_000; });
-            else _seed = (_seed * 7919 + (ulong)(_now * 1000) + 1) % 1_000_000;
+            else NewSeed();
         }
         if (_ui.Button(from + (wide ? 8 : 64), _view.Height - 28, w - (wide ? 16 : 72), 24, _content.Text("play"), Ui.Gold)) { Play("start"); StartRun(); }
         if (_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) { Play("back"); _scene = Scene.Select; }
@@ -289,6 +290,12 @@ public sealed partial class GameApp
     private void DrawOptions()
     {
         Header("options");
+        // The seed of the run being played, very faint in the top corner (asked for by Igor).
+        if (MenuOverRun && _sim is { } run)
+        {
+            string seed = $"{_content.Text("seed")} {run.Seed}";
+            _font.Draw(seed, _view.Width - GameFont.Width(seed) - 4, 2, Ui.Bright with { A = (byte)(255 * Math.Clamp(_content.Graphics.SeedOpacity, 0, 1)) });
+        }
         int w = _view.Wide ? (_view.Width - 28) / 2 : _view.Width - 24, next = 0;
         // One column, or two in a wide window.
         bool Option(string label, Color? border = null)

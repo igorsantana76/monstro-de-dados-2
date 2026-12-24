@@ -73,5 +73,7 @@
   "loadingSlide": 4, // primeira abertura: segundos de cada imagem que cobre o teste dos gráficos
   "loadingFade": 0.7, // primeira abertura: segundos da passagem de uma imagem para a outra (0 = troca seca)
   "loadingZoom": 0.06, // primeira abertura: quanto cada imagem se aproxima enquanto aparece (0 = parada)
-  "goalSeconds": 7 // partida: segundos que o objetivo fica escrito no começo e cada vez que muda (0 = só na pausa)
+  "goalSeconds": 7, // partida: segundos que o objetivo fica escrito no começo e cada vez que muda (0 = só na pausa)
+  "gearOpacity": 0.8, // partida: quanto a engrenagem aparece (0 = invisível, 1 = sólida)
+  "seedOpacity": 0.3 // opções na pausa: quanto a seed do mapa aparece no canto de cima (0 = invisível, 1 = sólida)
 }

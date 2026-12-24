@@ -251,7 +251,7 @@ public sealed partial class GameApp
             {
                 Play("start");
                 room.Start();
-                _seed = (_seed * 7919 + (ulong)(_now * 1000) + 1) % 1_000_000; // another map next time
+                NewSeed(); // another map next time
             }
         }
         else

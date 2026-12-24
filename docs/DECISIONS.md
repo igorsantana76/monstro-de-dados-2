@@ -489,7 +489,13 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
 - The test of the first opening is unchanged, but pictures of the game hide it. They are drawn after the frame was timed, and the chip finishes them before the next one starts, so they weigh nothing in what is measured. No page with the result comes after it.
 - The objective is written when choosing the map, at the start of the run, when it changes, and in the pause. Whoever changes how a run ends changes `GoalBefore` and `Goal` in `Goal.cs`.
 
-**Less ground in the way, stronger weapons (2026-12-24).** Asked for by Igor: ivy, live floor and walls are all in the files, and then halved.
+**78. Seed only while testing, a fainter gear, the stick away from the corner (2026-12-24).** Asked for by Igor.
+- The game everybody plays no longer offers a seed to choose (`Platform.DevTools`, so qa and desktop keep it) and draws a new one for each run, or every run would be the same map until the page reloads.
+- The options of a run show its seed, very faint (`seedOpacity` in `graphics.json`).
+- The gear is `gearOpacity` (0.8) solid with any controls, box included.
+- The fixed stick sits `stickMargin` (`controls.json`) further from the corner; the buttons stay.
+
+**79. Less ground in the way, stronger weapons (2026-12-24).** Asked for by Igor: ivy, live floor and walls are all in the files, and then halved.
 - `maps.json` has, for each map, how many and how large: `cableRuns`, `wallMin`, `wallMax`, `shockPatches`, `shockSize`, `sandPatches`, `sandSize`. Ivy 90 of 4x4 -> 45 of 2x2, puddles 40 of 2x2 -> 20 of 1x1,
   walls 130/70/90 -> 65/35/45. Walls keep their length: only their number was to change. The copies of two of these in `world.json`, which nothing read, are gone.
 - What the floor does comes in ticks (`world.json`). Ivy takes hold every `sandTick` (1 s) and each hold lasts `sandSlowSeconds` (1 s), even outside: the same for heroes and enemies (`Mire`). It takes 20% of the speed, half of before.

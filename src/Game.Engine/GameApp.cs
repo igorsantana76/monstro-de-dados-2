@@ -201,7 +201,10 @@ public sealed partial class GameApp : IDisposable
         (_profile.LastMonster, _profile.LastMap, _profile.LastDifficulty) = (_monster, _map, _difficulty);
         Persist();
         Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty) { Idle = autopilot });
+        if (!_platform.DevTools) NewSeed(); // with no seed to choose, the next run must not be the same map
     }
+
+    private void NewSeed() => _seed = (_seed * 7919 + (ulong)(_now * 1000) + 1) % 1_000_000;
 
     private void Persist() => _store.Save(_profile.Serialize());
 
