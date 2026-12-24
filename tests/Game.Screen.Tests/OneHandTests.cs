@@ -110,16 +110,18 @@ public sealed class OneHandTests(GameWindow window)
     public void FromAboveTheHeroGoesWhereTheThumbWent(int width, int height) => Phone(width, height, p =>
     {
         Assert.Equal(Vector2.Zero, Walked(p)); // waits for the first touch
+        // Half a turn takes some of the first steps: the body has weight.
         foreach (Vector2 way in new[] { Vector2.UnitX, -Vector2.UnitX, Vector2.UnitY, -Vector2.UnitY })
         {
             Vector2 went = SlideAndLift(p, way * 25);
-            Assert.True(Vector2.Dot(went, way) > 0.95f * went.Length() && went.Length() > 5, $"{way}: {went}");
+            Assert.True(Vector2.Dot(went, way) > 0.95f * went.Length() && went.Length() > 3, $"{way}: {went}");
         }
         // One slide may turn back without lifting.
         Vector2 at = Glass(p);
         p.Finger(0, at);
         for (int i = 0; i < 10; i++) { p.Finger(1, at + new Vector2(4 * i, 0)); p.Frames(); }
         for (int i = 9; i > 1; i--) { p.Finger(1, at + new Vector2(4 * i, 0)); p.Frames(); }
+        p.Frames(6); // time for the body to come round
         Assert.True(Walked(p).X < -5);
         p.Finger(2, at);
         p.Frames();
