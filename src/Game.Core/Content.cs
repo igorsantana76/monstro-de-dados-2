@@ -27,7 +27,7 @@ public sealed record MapDef(string Id, string Name, string Text, int CableRuns, 
     int FanPatches, int ExtraZips, string[] Enemies, string Miniboss, string Boss1, string Boss2, string Objective, int ObjectiveCount,
     float ObjectiveSeconds, string ObjectiveName, float EnemyHp, float EnemyDamage, string Entrance, float EntranceSeconds);
 public sealed record DifficultyDef(string Id, string Name, string Text, float EnemyHp, float EnemyDamage, float EnemySpeed, float SpawnRate,
-    float BossHp, float Chips, float HealDrops, int CanRevive, int Objective, int Boss1, int Boss2);
+    float BossHp, float Chips, float HealDrops, int CanRevive, int Objective, int Boss1, int Boss2, int NextMap);
 public sealed record BossDef(string Id, float Hitbox, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo);
 /// <summary>What someone living on a map offers: an attribute, or heal, bits, module or level.</summary>
 public sealed record NpcOffer(string Title, string Text, string Gives, float Value, int Bits, float Hp);
@@ -80,6 +80,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(UltDef[]))]
 [JsonSerializable(typeof(NpcDef[]))]
 [JsonSerializable(typeof(EventDef[]))]
+[JsonSerializable(typeof(Survival))]
 [JsonSerializable(typeof(Coop))]
 [JsonSerializable(typeof(Network))]
 [JsonSerializable(typeof(Controls))]
@@ -123,6 +124,7 @@ public sealed class Content
     public required Dictionary<string, string> Strings { get; init; }
     public required ShopDef[] Shop { get; init; }
     public required MissionDef[] Missions { get; init; }
+    public required Survival Survival { get; init; }
     public required MapDef[] Maps { get; init; }
     public required DifficultyDef[] Difficulties { get; init; }
     public required BossDef[] Bosses { get; init; }
@@ -159,7 +161,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "events.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json",
+        "npcs.json", "events.json", "survival.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -201,6 +203,7 @@ public sealed class Content
             Ults = Read("ults.json", ContentJson.Default.UltDefArray),
             Npcs = Read("npcs.json", ContentJson.Default.NpcDefArray),
             Events = Read("events.json", ContentJson.Default.EventDefArray),
+            Survival = Read("survival.json", ContentJson.Default.Survival),
             Coop = Read("coop.json", ContentJson.Default.Coop),
             Network = Read("network.json", ContentJson.Default.Network),
             Controls = Read("controls.json", ContentJson.Default.Controls),
@@ -243,7 +246,7 @@ public sealed class Content
             Check(q.TrialFrom is >= 25 and <= 200 && q.TrialTo >= q.TrialFrom && q.TrialTo <= 200 && q.TrialFps is >= 15 and <= 240 && q.Shadows is 0 or (>= 128 and <= 4096) && q.Lights is >= 0 and <= 6
                 && q.Particles is >= 0 and <= 4000 && q.Details is >= 0 and <= 2, $"quality.json: {q.Id}");
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
-        foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border]) ThemeDef.Color(colour);
+        foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border, t.NightSun, t.NightSky, t.NightGround, t.NightShade, t.NightFog, t.NightSkyTop]) ThemeDef.Color(colour);
         foreach (MonsterDef m in Monsters) Check(Starts.Any(s => s.Id == m.Id), $"starts.json: no first screen for {m.Id}");
         foreach (StartDef s in Starts) Check(StartDef.Powers.Contains(s.Power), $"starts.json {s.Id}: unknown power '{s.Power}'");
         foreach (StartDef s in Starts) foreach (string colour in (string[])[s.Rays, s.Light, s.Lamp, s.LogoTop, s.LogoBottom, s.LogoSide, s.Panel, s.Border]) ThemeDef.Color(colour);
@@ -362,6 +365,10 @@ public sealed class Content
         foreach (EventDef e in Events)
             Check(Maps.Any(m => m.Id == e.Map) && EventLooks.Contains(e.Look) && e.Seconds > 0 && e.Every >= 0.1f && e.Delay > 0 && e.Strikes is >= 0 and <= 12
                 && e.Gifts is >= 0 and <= 20 && e.EnemySpeed >= 0 && e.PlayerSpeed > 0 && e.Radius > 0, $"events.json {e.Id}: map/look/values");
+        Survival v = Survival;
+        Check(v.Kinds >= 1 && v.HpStart > 0 && v.HpGrowth >= 1 && v.DamageStart > 0 && v.DamageGrowth >= 1 && v.SpeedPerMinute >= 0 && v.SpeedMax is >= 1 and <= 3
+            && v.SpawnStart >= 0 && v.SpawnPerMinute >= 0 && v.SpawnMax is >= 0 and <= 60 && Share(v.EliteStart) && v.ElitePerMinute >= 0 && Share(v.EliteMax)
+            && v.MinibossMinutes >= 0 && v.MinibossMax is >= 0 and <= 12 && v.TravelSeconds is >= 0 and <= 60 && v.ArriveSafety is >= 0 and <= 30, "survival.json: values");
         foreach (BossDef b in Bosses)
             Check(b.Attacks.Length > 0 && b.Attacks.All(BossAttacks.Contains) && b.Hitbox is >= 1 and <= 40 && b.Tempo > 0 && b.EnrageTempo > 0 && EnemyIndex(b.Summon) >= 0,
                 $"bosses.json {b.Id}: hitbox/attacks/tempo/summon");

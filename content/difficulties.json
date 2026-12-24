@@ -15,7 +15,8 @@
     "canRevive": 1, // 1 = Ponto de Restauração funciona; 0 = não
     "objective": 0, // 1 = precisa cumprir o objetivo para vencer
     "boss1": 1, // 1 = o portal chama o chefe 1 do mapa
-    "boss2": 0 // 1 = o portal chama o chefe 2 do mapa
+    "boss2": 0, // 1 = o portal chama o chefe 2 do mapa
+    "nextMap": 0 // 1 = vencer o chefe leva ao mapa seguinte; 0 = começa a sobrevivência (no último mapa é sempre a sobrevivência)
   },
   {
     "id": "d2", // identificador usado pelo código; não mude
@@ -31,7 +32,8 @@
     "canRevive": 1, // 1 = Ponto de Restauração funciona; 0 = não
     "objective": 1, // 1 = precisa cumprir o objetivo para vencer
     "boss1": 0, // 1 = o portal chama o chefe 1 do mapa
-    "boss2": 1 // 1 = o portal chama o chefe 2 do mapa
+    "boss2": 1, // 1 = o portal chama o chefe 2 do mapa
+    "nextMap": 1 // 1 = vencer o chefe leva ao mapa seguinte; 0 = começa a sobrevivência (no último mapa é sempre a sobrevivência)
   },
   {
     "id": "d3", // identificador usado pelo código; não mude
@@ -47,6 +49,7 @@
     "canRevive": 0, // 1 = Ponto de Restauração funciona; 0 = não
     "objective": 1, // 1 = precisa cumprir o objetivo para vencer
     "boss1": 1, // 1 = o portal chama o chefe 1 do mapa
-    "boss2": 1 // 1 = o portal chama o chefe 2 do mapa
+    "boss2": 1, // 1 = o portal chama o chefe 2 do mapa
+    "nextMap": 1 // 1 = vencer o chefe leva ao mapa seguinte; 0 = começa a sobrevivência (no último mapa é sempre a sobrevivência)
   }
 ]

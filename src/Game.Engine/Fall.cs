@@ -44,7 +44,7 @@ public sealed partial class GameApp
     /// <summary>The run is over: straight to the numbers, or first the fall of the hero.</summary>
     private void FinishRun(Simulation sim)
     {
-        _earned = _profile.Finish(sim, _content);
+        _earned = _securedChips + _profile.Finish(sim, _content);
         Persist();
         bool fell = sim.Player.Hp <= 0 || sim.Player.Downed;
         if (!fell || _content.Graphics.FallSeconds <= 0 || _scene != Scene.Play) { ShowResult(sim); return; }

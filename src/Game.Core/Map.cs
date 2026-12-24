@@ -17,6 +17,8 @@ public sealed class Structure
     /// <summary>One bit per player: set after a refusal, cleared when that player walks away.</summary>
     public int DeclinedBy;
     public int Uses;
+    /// <summary>The group has been told that it is waiting for someone.</summary>
+    public bool Told;
     /// <summary>For someone living on the map: which one.</summary>
     public int Variant;
 

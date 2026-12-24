@@ -118,7 +118,10 @@ public sealed partial class GameApp
         string name = key switch
         {
             "bossComing" => "boss",
-            "format" or "horde" or "miniboss" or "guardian" => "warn",
+            "format" or "survivalUp" or "horde" or "miniboss" or "guardian" => "warn",
+            "survival" => "roar",
+            "travel" => "level",
+            "arrived" => "start",
             "bossFell" => "bossfell",
             "event" => sim.Event is { Strikes: > 0 } ? "warn" : "gift",
             "ultReady" or "ultUp" => "ultready",

@@ -4,6 +4,6 @@
   "killsPerChip": 60, // abates que valem 1 Chip
   "chipsPerMinute": 2, // Chips por minuto jogado
   "chipsPerLevel": 0.5, // Chips por nível alcançado
-  "chipsPerFormationMinute": 10, // Chips por minuto dentro da Formatação
-  "winChips": 60 // Chips por vencer, vezes a dificuldade
+  "chipsPerFormationMinute": 10, // Chips por minuto dentro da Formatação e da sobrevivência
+  "winChips": 60 // Chips por mapa vencido, vezes a dificuldade
 }

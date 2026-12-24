@@ -252,8 +252,7 @@ public class ProgressTests
         Assert.False(sim.Victorious);
         sim.CheatObjective();
         sim.Step(default);
-        Assert.Contains(sim.Decision!.Cards, c => c.Kind == CardKind.LeaveWin);
-        sim.Choose(0);
+        Assert.True(sim.TravelLeft > 0);
         var profile = new Profile();
         profile.Finish(sim, Data);
         Assert.True(profile.MapOpen(Data, 1));

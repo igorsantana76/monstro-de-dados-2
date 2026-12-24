@@ -439,6 +439,16 @@ change first; `main` follows only when Igor approves. How to do both is under "P
 - One hand is seen from above only, so neither the setup nor the options offer a camera with it, and the third person with one thumb is gone.
 - With one hand no button is on the glass: only the roll and the special, small and faint, in the corner (`oneHandOpacity`). A touch on the clock pauses; the full screen is in the pause.
 
+**73. After the boss: survival, or the next map (2026-12-24).** Asked for by Igor. Replaces the question "leave or stay in the Formatação" after a boss.
+- Normal, and the last map of the other difficulties: the clock goes back to zero and counts up. Only the strongest kinds of the map come (`kinds`), with more life, damage, speed, elites and minibosses each minute (`content/survival.json`). It has no end of its own.
+  The portal opens again and is the way out: a card asks whether to win and end the run. In co-op everybody still standing must be at it, and one refusal counts for all until they come back.
+- Desafio and Hardcore: with the bosses down, the objective met and the chest opened, the group leaves for the next map after `travelSeconds`, in which nobody is hurt. `nextMap` in `difficulties.json`.
+  The heroes take everything: level, powers, modules, Bits, life. `TotalTime` goes on, so the enemies of the next map start as strong as the run is long; the clock, the objective, the portal and the Formatação start over. The fallen get up.
+- A beaten map counts at once (`Simulation.Beaten`, `Profile.Secure`): closing the game or falling later does not take it back. The Chips are paid at the end of the run, for each map. A map beaten on the way, on a difficulty not open yet, opens it.
+- Day turns into night in `nightSeconds`; the colours are the `night*` of `themes.json`, light enough to read the marks on the ground. Map 3, always at night, thunders instead (`thunderEvery`): far from the hero, behind everything, without damage. "Escuro/clarões" off leaves only the bolt and its sound.
+- The night only changes colours, so it costs no frame rate; the bolt is a dozen sticks for less than half a second. The Formatação stays as it was before the boss.
+- Rules in `Game.Core/Journey.cs` and `SurvivalSystem.cs`, drawing in `Game.Engine/Journey.cs`. "Vencer mapa" in the Teste panel and `--win` bring it at once.
+
 **QA only tools (2026-12-24).** Asked for by Igor. The page tells the build whether it is qa. There, every map and difficulty is open and Debug and Ajustes are offered.
 In main neither is: the progress opens the maps, Opções > Outros is gone and changes kept from Ajustes are not applied (they stay stored). Saves are not marked by either.
 

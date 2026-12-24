@@ -102,11 +102,12 @@ public sealed partial class GameApp
         if (sim.Player.UltCooldown > _before.Ult + 1) _shake = 0.4f;
         ListenToRun(sim);
         ListenToEntrance(sim);
+        WatchJourney(sim);
         foreach (string key in sim.Messages)
         {
             _message = key == "event" ? sim.Event?.Name ?? "" : _content.Text(key);
             _messageUntil = _now + 2.2;
-            if (key is "bossComing" or "format" or "horde" or "miniboss" or "guardian" or "bossFell") _shake = 0.4f;
+            if (key is "bossComing" or "format" or "horde" or "miniboss" or "guardian" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
             PlayMessage(sim, key);
         }
         sim.Messages.Clear();
@@ -115,6 +116,7 @@ public sealed partial class GameApp
         DrawWorld(sim, paused ? 1 : InCoop ? _coop!.Alpha : _clock.Alpha);
         _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
         DrawEntrancePanel(sim);
+        DrawJourneyPanel(sim);
         DrawHud(sim);
         if (InCoop) DrawWaiting(sim);
         else if (sim.Outcome != Outcome.Running)
@@ -173,8 +175,9 @@ public sealed partial class GameApp
     private void DrawWorld(Simulation sim, float alpha)
     {
         Graphics g = _content.Graphics;
-        _theme = _content.Themes.First(t => t.Id == sim.Area.Id);
-        Ui.Dress(_theme);
+        ThemeDef day = _content.Themes.First(t => t.Id == sim.Area.Id);
+        Ui.Dress(day);
+        _theme = Dusk(day, sim);
         // Everything below is drawn at this in-between moment, not at the last simulated step.
         float ahead = alpha * Simulation.StepSeconds, time = sim.Time + ahead;
         foreach (PlayerState p in sim.Players) Place(sim, p, alpha);
@@ -192,6 +195,7 @@ public sealed partial class GameApp
         _stage.Time = time;
         DrawEvent(sim, focus, ahead, time);
         EntranceMood(sim, ahead);
+        SurvivalMood(sim, ahead);
         _particles.Limit(_quality.Particles);
         if ((_scene == Scene.Play || _trial is not null) && !sim.AnyDecision) _particles.Advance(_falling ? _delta * 0.4f : _delta);
 
@@ -215,6 +219,7 @@ public sealed partial class GameApp
         }
         if (sim.ArenaLeft > 0) DrawArena(sim, time);
         DrawStructures(sim, time);
+        DrawTravel(sim, time);
         DrawPickups(sim, alpha, time);
         DrawEnemies(sim, alpha, ahead);
         DrawEntrance(sim, ahead);

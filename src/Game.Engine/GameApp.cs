@@ -215,6 +215,7 @@ public sealed partial class GameApp : IDisposable
         _shownDecision = null;
         _shake = 0;
         _runLog.Clear();
+        ResetJourney(sim);
         _particles.Clear();
         Array.Clear(_animals);
         ResetChase();

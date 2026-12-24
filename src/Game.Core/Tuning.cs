@@ -199,6 +199,26 @@ public sealed record Combat(
     float LeapPerCut,
     int LeapExtra);
 
+/// <summary>What comes after the boss of a map: survival, or the way to the next map.</summary>
+public sealed record Survival(
+    int Kinds,
+    float HpStart,
+    float HpGrowth,
+    float DamageStart,
+    float DamageGrowth,
+    float SpeedPerMinute,
+    float SpeedMax,
+    float SpawnStart,
+    float SpawnPerMinute,
+    float SpawnMax,
+    float EliteStart,
+    float ElitePerMinute,
+    float EliteMax,
+    int MinibossMinutes,
+    int MinibossMax,
+    float TravelSeconds,
+    float ArriveSafety);
+
 public sealed record Drops(
     int EliteXpMultiplier,
     int ChestItems,
@@ -431,6 +451,8 @@ public sealed record Graphics(
     float StartDim,
     float StartRays,
     float StartSize,
+    float NightSeconds,
+    float NightTension,
     float FallSeconds,
     float FallGray,
     float FallZoom,
@@ -461,7 +483,9 @@ public sealed record StartDef(string Id, string Power, float World, string Rays,
 /// <summary>Light and colours of one map, as "#rrggbb".</summary>
 public sealed record ThemeDef(string Id, string Sun, float SunPower, string Sky, string Ground, float AmbientPower, string Shade, string Fog,
     float SunAngle, float SunHeight, string Motes, string Air, string SkyTop, string Patch, string Path, float PathWidth, float Clouds, float Lamps,
-    float Wind, float Tufts, string Panel, string Border)
+    float Wind, float Tufts, string Panel, string Border,
+    string NightSun, float NightSunPower, string NightSky, string NightGround, float NightAmbientPower, string NightShade, string NightFog, string NightSkyTop,
+    float NightLamps, float ThunderEvery)
 {
     public static readonly string[] Airs = ["day", "dusk", "space"];
 

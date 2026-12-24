@@ -138,8 +138,12 @@ public sealed partial class GameApp
         _font.Draw($"{_content.Text("level")}{p.Level}", 4, 8, Ui.Bright);
         _font.Draw($"${p.Bits}", 4, 20, Ui.Gold);
         float left = sim.FormatStart - sim.Time;
-        Heading(Clock(MathF.Abs(left)), w / 2, 8, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);
-        if (sim.ObjectiveRequired)
+        if (sim.Surviving) Heading(Clock(sim.Time), w / 2, 8, Danger);
+        else Heading(Clock(MathF.Abs(left)), w / 2, 8, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);
+        bool under = sim.Surviving || sim.TravelLeft > 0 || sim.ObjectiveRequired;
+        if (sim.Surviving) Heading($"{_content.Text("survivalLabel")} {SurvivalSystem.Minutes(sim) + 1}", w / 2, 36, Danger);
+        else if (sim.TravelLeft > 0) Heading($"{_content.Text("travelTo", _content.Maps[sim.MapIndex + 1].Name)} {MathF.Ceiling(sim.TravelLeft)}", w / 2, 36, Ui.Gold);
+        else if (sim.ObjectiveRequired)
             Heading($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, 36, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
 
         // With one hand the clock is the way to the pause; the full screen and the camera are there.
@@ -153,13 +157,14 @@ public sealed partial class GameApp
         if (_debug && !InCoop && _ui.Button(4, 33, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
 
         // Right under the clock, where nothing else has the place.
-        int y = _debug ? 54 : sim.ObjectiveRequired ? 51 : 25;
+        int y = _debug ? 54 : under ? 51 : 25;
         if (sim.Coop) y = Math.Max(y, DrawGroup(sim) + 2);
         y = DrawBosses(sim, y);
         y = DrawEntranceName(sim, y);
         // A message waits until the cards are gone: they need the room.
         if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
         else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
+        if (sim.Surviving && sim.Time < 12 && _now >= _messageUntil && !sim.AnyDecision) Heading(_content.Text("survivalHint"), w / 2, y + 2, Ui.Bright);
         if (!_moved && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
         {
             // Seen from behind on a wide window, the hero stands where the words would be.

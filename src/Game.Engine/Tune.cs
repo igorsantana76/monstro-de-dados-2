@@ -421,6 +421,7 @@ public sealed partial class GameApp
         if (Tool(_content.Text("cheatLevel"))) { sim.CheatLevelUp(); Back(); }
         if (Tool(_content.Text("cheatBits"))) { sim.CheatBits(100); Back(); }
         if (Tool(_content.Text("cheatBoss"))) { sim.CheatBoss(now: false); Back(); }
+        if (Tool(_content.Text("cheatWin"))) { sim.CheatWin(); Back(); }
         if (Tool(_content.Text("cheatTime"))) { sim.CheatSkipTime(60); Back(); }
         if (Tool(_content.Text("cheatKill"))) { sim.CheatKillAll(); Back(); }
         if (Tool(_content.Text("immortal"), sim.Immortal)) sim.Immortal = !sim.Immortal;

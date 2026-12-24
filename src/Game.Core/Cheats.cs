@@ -50,6 +50,16 @@ public sealed partial class Simulation
         if (!BossCalled) SpawnSystem.CallBoss(this, Player.Position + new System.Numerics.Vector2(0, -60), now);
     }
 
+    /// <summary>The bosses fall and the objective is met, so what comes after them begins.</summary>
+    public void CheatWin()
+    {
+        if (Victorious) return;
+        CheatObjective();
+        foreach (Arch.Core.Entity boss in Bosses) if (World.IsAlive(boss)) World.Destroy(boss);
+        Bosses.Clear();
+        (Entrance, BossCalled, BossDefeated, BossesLeft, BossChests) = (null, true, true, 0, 0);
+    }
+
     /// <summary>Drops a chest beside the hero: one of a boss after each one of a miniboss.</summary>
     public void CheatChest()
     {

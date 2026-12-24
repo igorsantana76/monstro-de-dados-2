@@ -62,20 +62,20 @@ public sealed partial class Simulation : IDisposable
     {
         get
         {
-            if (_residentsOf != Content) (_residents, _residentsOf) = ([.. Content.Npcs.Where(n => n.Map == Area.Id)], Content);
+            if (_residentsOf != (Content, MapIndex)) (_residents, _residentsOf) = ([.. Content.Npcs.Where(n => n.Map == Area.Id)], (Content, MapIndex));
             return _residents;
         }
     }
 
     private NpcDef[] _residents = [];
-    private Content? _residentsOf;
+    private (Content?, int) _residentsOf;
     public DifficultyDef Difficulty => Content.Difficulties[DifficultyIndex];
     public float RunLength => Balance.RunSeconds;
-    /// <summary>When the final swarm begins: at zero on the clock, or when the player stays after the boss.</summary>
+    /// <summary>When the final swarm begins: at zero on the clock.</summary>
     public float FormatStart { get; set; }
     public bool Formatting => Time >= FormatStart;
     public bool BossDefeated;
-    private bool _bossAsked, _toldMissing;
+    private bool _toldMissing;
     public bool ObjectiveRequired => Difficulty.Objective != 0;
     public int ObjectiveDone, ObjectiveTotal;
     public bool ObjectiveMet => !ObjectiveRequired || ObjectiveDone >= ObjectiveTotal;
@@ -134,14 +134,19 @@ public sealed partial class Simulation : IDisposable
     private void Build()
     {
         Rng = new Rng(Seed);
+        BuildMap();
+    }
+
+    private void BuildMap()
+    {
         int Scaled(int count) => (int)MathF.Round(count * PerPlayer(Content.Coop.TowersPerPlayer));
         WorldConfig world = !Coop ? World_ : World_ with
         {
             UploadCount = Scaled(World_.UploadCount), DownloadCount = Scaled(World_.DownloadCount), ZipCount = Scaled(World_.ZipCount),
             CacheCount = Scaled(World_.CacheCount),
         };
-        Map = new Map(Seed, world, Area, ObjectiveRequired, Residents.Length);
-        FormatStart = RunLength;
+        Map = new Map(Seed + (ulong)Beaten.Count * 0x9E3779B9UL, world, Area, ObjectiveRequired, Residents.Length);
+        StartClock();
         ObjectiveTotal = ObjectiveRequired ? Map.Structures.Count(s => s.Kind is StructureKind.Node or StructureKind.Backup or StructureKind.Guardian) : 0;
         foreach (PlayerState p in Players)
         {
@@ -300,32 +305,16 @@ public sealed partial class Simulation : IDisposable
         EventSystem.Run(this);
         EntranceSystem.Run(this);
         SpawnSystem.Run(this);
+        SurvivalSystem.Run(this);
         Commands.Playback(World);
         EffectSystem.Run(this);
         if (Coop) ReviveSystem.Run(this);
         bool fell = false;
         foreach (PlayerState p in Players)
             if (p.Hp <= 0 && !p.Downed) { Player = p; Die(); fell = true; }
-        if (BossDefeated && !AnyDecision) ChestWait = MathF.Max(0, ChestWait - StepSeconds);
-        if (!fell && BossDefeated && !_bossAsked && !AnyDecision && (BossChests == 0 || ChestWait <= 0))
-        {
-            if (ObjectiveMet)
-            {
-                _bossAsked = true;
-                Player = Leader;
-                Decision = Offers.BossDown(this);
-            }
-            else if (!_toldMissing)
-            {
-                _toldMissing = true;
-                Messages.Add("objectiveMissing");
-            }
-        }
         Use(Local);
+        GoOn(fell);
     }
-
-    /// <summary>Who answers for the whole group: the first player who is present, starting with the host.</summary>
-    public PlayerState Leader => Players.FirstOrDefault(p => !p.Away) ?? Players[0];
 
     /// <summary>Co-op waits for everyone's choice, but not forever.</summary>
     private void HurryDecisions()
@@ -336,7 +325,7 @@ public sealed partial class Simulation : IDisposable
             p.DecisionAge += StepSeconds;
             if (p.DecisionAge < (p.Away || p.Idle ? Content.Coop.IdleDecisionSeconds : Content.Coop.DecisionSeconds)) continue;
             Player = p;
-            int leave = Array.FindIndex(decision.Cards, c => c.Kind == CardKind.Leave);
+            int leave = Array.FindIndex(decision.Cards, c => c.Kind is CardKind.Leave or CardKind.Stay);
             Choose(Math.Max(0, leave));
         }
         Use(Local);
@@ -352,6 +341,9 @@ public sealed partial class Simulation : IDisposable
         Mix((uint)(Rng.State >> 32));
         Mix(BitConverter.SingleToUInt32Bits(EventAge));
         Mix((uint)BossChests);
+        Mix((uint)(MapIndex * 4 + (Surviving ? 1 : 0)));
+        Mix(BitConverter.SingleToUInt32Bits(Time));
+        Mix(BitConverter.SingleToUInt32Bits(TravelLeft));
         if (Entrance is { } entrance) Mix((uint)entrance.Landed * 31 + BitConverter.SingleToUInt32Bits(entrance.Age));
         Mix(BitConverter.SingleToUInt32Bits(ChestWait));
         foreach (Area area in Areas)
@@ -495,7 +487,6 @@ public sealed partial class Simulation : IDisposable
             p.Decision = null;
         }
         if (Event is { } running) Event = content.Events.FirstOrDefault(x => x.Id == running.Id);
-        _bossAsked = false;
         MapIndex = Math.Min(MapIndex, content.Maps.Length - 1);
         Everyone(sim => sim.RecomputeStats());
     }
