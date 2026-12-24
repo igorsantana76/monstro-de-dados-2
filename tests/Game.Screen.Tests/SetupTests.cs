@@ -28,6 +28,7 @@ public sealed class SetupTests(GameWindow window)
 
     /// <summary>Asked for by Igor: also who has progress from an older version is asked, once, and loses nothing.</summary>
     [Theory, InlineData(720, 1280), InlineData(2340, 1080)]
+    [Trait("Group", "menus")]
     public void APhoneIsAskedOnceAndOneTouchTakesWhatIsRecommended(int width, int height)
     {
         string? saved = null;
@@ -53,6 +54,7 @@ public sealed class SetupTests(GameWindow window)
     }
 
     [Fact]
+    [Trait("Group", "menus")]
     public void AComputerIsNotAsked() => window.Play(1920, 1080, p =>
     {
         p.Frames(2);
@@ -61,6 +63,7 @@ public sealed class SetupTests(GameWindow window)
 
     /// <summary>Every page fits on every phone, a touch on a picture answers, and each way of holding keeps its own answers.</summary>
     [Theory, MemberData(nameof(ScreenTests.Sizes), MemberType = typeof(ScreenTests))]
+    [Trait("Group", "menus")]
     public void TheQuestionsAreAnsweredByPictures(int width, int height) => window.Play(width, height, p =>
     {
         p.Frames(2);
@@ -85,6 +88,7 @@ public sealed class SetupTests(GameWindow window)
 
     /// <summary>Asked for by Igor: one thumb is only seen from above, so its camera is not asked.</summary>
     [Theory, InlineData(720, 1280), InlineData(2340, 1080)]
+    [Trait("Group", "menus")]
     public void OneHandHasNoCameraQuestion(int width, int height) => window.Play(width, height, p =>
     {
         p.Frames(2);
@@ -100,6 +104,7 @@ public sealed class SetupTests(GameWindow window)
     }, touch: true);
 
     [Theory, InlineData(720, 1280), InlineData(2340, 1080)]
+    [Trait("Group", "menus")]
     public void EachPageHasTheRecommendedAnswer(int width, int height) => window.Play(width, height, p =>
     {
         p.Frames(2);

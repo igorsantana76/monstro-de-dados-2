@@ -11,6 +11,7 @@ public sealed class JourneyTests(GameWindow window)
     public static TheoryData<int, int> Sizes => ScreenTests.Sizes();
 
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "run")]
     public void TheSurvivalFits(int width, int height) => window.Play(width, height, p =>
     {
         p.App.AutoStart(0, autopilot: true);
@@ -40,6 +41,7 @@ public sealed class JourneyTests(GameWindow window)
     });
 
     [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "run")]
     public void TheWayToTheNextMapFits(int width, int height) => window.Play(width, height, p =>
     {
         p.App.AutoStart(0, autopilot: true, difficulty: 1);
