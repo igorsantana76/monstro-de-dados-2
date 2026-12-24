@@ -348,6 +348,7 @@ public sealed record Controls(
     int TallAbove,
     int WideAbove,
     float OneHandOpacity,
+    float OneHandMargin,
     float SlideStart,
     float HoldSeconds,
     float SlideLeash,

@@ -76,7 +76,14 @@ public sealed partial class GameApp
         int edge = _view.Wide ? 12 : 0; // on its side, the thumbs come from the edges
         // The stick is on the left and the buttons on the right, always (asked for by Igor).
         bool laidDown = LaidDown(HeldWide);
-        return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), new(w - 22 - edge, h - 30), new(w - 48 - edge, h - 64), 17, !laidDown && !_profile.FixedStick, laidDown);
+        // With one hand the two powers hug the bottom right corner, one over the other (asked for by Igor).
+        if (Bare)
+        {
+            float corner = _content.Controls.OneHandMargin + IconSize / 2;
+            var low = new Vector2(w - corner, h - corner);
+            return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), low, low - new Vector2(0, 30), 17, false, laidDown);
+        }
+        return new GamepadLayout(new(34 + edge, h - 38 - edge / 2), new(w - 22 - edge, h - 30), new(w - 48 - edge, h - 64), 17, laidDown ? _profile.WideFloating : !_profile.FixedStick, laidDown);
     }
 
     private void DrawGamepad(Simulation sim)

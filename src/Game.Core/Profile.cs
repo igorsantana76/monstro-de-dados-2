@@ -58,6 +58,8 @@ public sealed class Profile
     public bool SoftEntrance { get; set; }
     /// <summary>Off by default: the stick appears where the thumb lands. Older saves had the opposite option, which is ignored.</summary>
     public bool FixedStick { get; set; }
+    /// <summary>A phone on its side and a computer keep their own: fixed by default, or invisible until the thumb lands.</summary>
+    public bool WideFloating { get; set; }
     /// <summary>The choices for a phone held upright, and for one on its side. A computer uses the second.</summary>
     public Hold Upright { get; set; } = new();
     public Hold Sideways { get; set; } = new();
