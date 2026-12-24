@@ -1,0 +1,135 @@
+// COMBATE: regras de dano, comportamento das armas, inimigos e chefe.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "armorConstant": 0.75, // armadura bloqueia A / (A + este valor); menor = armadura mais forte
+  "armorAgainstBoss": 0.6, // fração da armadura que vale contra chefes
+  "evasionConstant": 1, // esquiva evita E / (E + este valor)
+  "critMultipliers": [2, 4, 6.25], // dano do crítico de nível 1, 2 e 3 (cada 100% de chance sobe um nível)
+  "fatalMultiplier": 20, // multiplicador do módulo Erro Fatal
+  "freezeSeconds": 1.5, // duração do congelamento causado por módulos
+  "slowSeconds": 1, // duração da lentidão dos Orbes de Gelo
+  "slowFactor": 0.5, // velocidade do inimigo lento (0.5 = metade)
+  "knockbackDistance": 6, // pixels de empurrão a cada 100% de Repulsão
+  "thornsInterval": 0.4, // intervalo entre danos de espinhos no mesmo inimigo
+  "shieldDelay": 15, // segundos sem levar dano para o escudo voltar
+  "shieldRefill": 1, // fração do escudo recuperada por segundo (1 = volta inteiro em 1 segundo)
+  "shockTileDamage": 2, // poças com raios: dano de cada choque (o intervalo é shockTick, em world.json)
+  "deathBlastRadius": 22, // raio da explosão do Lixo Eletrônico
+  "deathBlastDamage": 10, // dano da explosão do Lixo Eletrônico
+  "sparkRange": 34, // alcance do choque do Cabo Desencapado
+  "sparkDamage": 0.6, // fração do dano que o choque repete
+  "doubleAttackDelay": 0.12, // segundos até o ataque repetido do Processador Duplo
+  "arcAimRange": 70, // distância em que o Arco de Fogo mira um inimigo
+  "arcWidth": 0.3, // abertura do arco: 1 = linha reta, 0 = meio círculo
+  "chainJumpRange": 50, // alcance de cada salto do Raio em Cadeia
+  "homingSpawnSpeed": 90, // velocidade inicial do Pacote Teleguiado
+  "homingSpeed": 130, // velocidade do pacote perseguindo
+  "homingTurn": 0.12, // quão rápido o pacote vira (0 a 1)
+  "homingLife": 2.5, // segundos de vida do pacote
+  "zoneSeconds": 3, // duração da Zona de Glitch
+  "zoneTick": 0.5, // intervalo entre danos da zona
+  "zoneAimRange": 110, // distância em que a zona é jogada sobre um inimigo
+  "orbitSpeed": 3.2, // velocidade de giro dos orbes (radianos por segundo)
+  "orbSize": 6, // raio de acerto de cada orbe
+  "shooterRange": 130, // distância máxima em que a Mantícora dispara
+  "shooterKeepDistance": 60, // a Mantícora recua se o jogador chegar mais perto que isto
+  "shooterStopDistance": 90, // a Mantícora para de avançar a esta distância
+  "shooterCooldown": 2.6, // segundos entre tiros da Mantícora
+  "enemyShotSpeed": 58, // velocidade dos tiros inimigos
+  "enemyShotSeconds": 3.5, // segundos de vida dos tiros inimigos
+  "exploderTrigger": 22, // distância que arma a Fênix Instável
+  "exploderFuse": 0.55, // segundos entre armar e explodir
+  "exploderRadius": 30, // raio da explosão da Fênix Instável
+  "popupWarning": 0.8, // segundos de aviso antes da Lebre Pop-up surgir
+  "popupMinDistance": 40, // distância mínima em que a Lebre Pop-up surge
+  "popupMaxDistance": 70, // distância máxima em que a Lebre Pop-up surge
+  "bossRingCooldown": 2.2, // chefe, padrão 1: segundos até o anel de tiros
+  "bossRingShots": 16, // chefe: quantidade de tiros no anel
+  "bossRingDamage": 0.6, // chefe: fração do dano em cada tiro do anel
+  "bossChargeWarning": 1.4, // chefe, padrão 2: segundos de aviso antes da investida (a direção é a do começo do aviso)
+  "bossChargeSeconds": 0.8, // chefe: duração da investida
+  "bossChargeSpeed": 130, // chefe: velocidade da investida
+  "bossStrikeCooldown": 2.4, // chefe, padrão 3: segundos até os golpes marcados
+  "bossStrikes": 6, // chefe: quantidade de golpes marcados
+  "bossStrikeSpread": 60, // chefe: espalhamento dos golpes em volta do jogador
+  "bossStrikeRadius": 16, // chefe: raio de cada golpe
+  "bossStrikeDelay": 1.1, // chefe: segundos entre a marca e o golpe
+  "bossHelpers": 4, // chefe: inimigos do tipo Morcego Voraz chamados junto com os golpes
+  "chargerTrigger": 95, // Cervo Espectral: distância em que prepara a investida
+  "chargerWindup": 0.7, // segundos de aviso antes da investida
+  "chargerSpeed": 140, // velocidade da investida
+  "chargerSeconds": 0.7, // duração da investida
+  "thiefSteal": 6, // Tanuki de Cache: Bits roubados ao encostar
+  "thiefFleeSeconds": 4, // segundos fugindo depois de roubar
+  "rageBoost": 1.4, // Ouriço de Lava: velocidade extra com a vida no fim (1.4 = +140%)
+  "zombieReviveHp": 0.5, // Crocodilo Zumbi: fração da vida ao levantar
+  "zombieReviveSeconds": 1.5, // segundos caído antes de levantar
+  "bossSpiralShots": 5, // tiros por volta do ataque em espiral
+  "bossSpiralSeconds": 2.2, // duração do ataque em espiral
+  "bossCrossShots": 6, // tiros em cada braço do ataque em cruz
+  "bossSummonCount": 5, // inimigos chamados no ataque de invocar
+  "bossRest": 1.1, // chefe: segundos andando antes de cada ataque marcado no chão (cone, slam, halo, petals e a investida); enfurecido anda menos
+  "bossAreaDamage": 1, // chefe: fração do dano nos ataques marcados no chão
+  "bossConeWarning": 1.6, // cone: segundos de aviso antes do golpe (não encurta com o chefe enfurecido)
+  "bossConeReach": 90, // cone: alcance, em pixels
+  "bossConeAngle": 56, // cone: abertura, em graus
+  "bossEnragedCones": 2, // cone: golpes seguidos quando o chefe está enfurecido, cada um com o aviso inteiro
+  "bossSlamWarning": 1.7, // slam (círculo em volta do chefe): segundos de aviso
+  "bossSlamReach": 50, // slam: raio do círculo, em pixels
+  "bossHaloWarning": 1.7, // halo (anel; perto do chefe é seguro): segundos de aviso
+  "bossHaloInner": 40, // halo: raio do meio seguro, em pixels
+  "bossHaloReach": 95, // halo: raio de fora, em pixels
+  "bossPetalWarning": 1.6, // petals (cones em volta do chefe): segundos de aviso de cada rodada
+  "bossPetalReach": 95, // petals: alcance, em pixels
+  "bossPetalAngle": 44, // petals: abertura de cada cone, em graus
+  "bossPetals": 4, // petals: cones em cada rodada
+  "bossPetalVolleys": 2, // petals: rodadas; cada uma cai onde a anterior deixou livre
+  "bossEntranceSafe": 70, // entrada do chefe: raio do círculo vermelho, em pixels; quem ficar dentro é empurrado para fora, sem dano
+  "bossEntranceRoar": 1.2, // entrada do chefe: segundos rugindo ao chegar, sem andar, atacar nem ferir
+  "bossEntranceGap": 1.6, // entrada do chefe: segundos entre um chefe e o outro, quando vêm dois
+  "bossEntranceFlee": 62, // entrada do chefe: velocidade com que os inimigos comuns fogem do portal
+  "squareWarning": 1.7, // square (quadrado em volta do minichefe): segundos de aviso
+  "squareReach": 40, // square: metade do lado, em pixels
+  "plusWarning": 1.4, // plus (cruz com quatro braços): segundos de aviso
+  "plusReach": 105, // plus: comprimento de cada braço, em pixels
+  "plusWidth": 26, // plus: largura de cada braço, em pixels
+  "spearWarning": 1.3, // spears e fan (lanças): segundos de aviso antes de a lança sair
+  "spearReach": 170, // lanças: alcance, em pixels
+  "spearWidth": 20, // lanças: largura da faixa que machuca, em pixels
+  "spearVolleys": 2, // spears: lanças seguidas, cada uma com o seu aviso
+  "spearFanAngle": 27, // fan (três lanças juntas): graus entre uma lança e a outra
+  "captainFar": 190, // minichefe mais longe do que isto anda mais rápido, para não ficar para trás, em pixels
+  "captainFarSpeed": 3, // quantas vezes mais rápido ele anda quando está longe
+  "spreadSeconds": 0.5, // Vírus: segundos entre danos da infecção
+  "rainRadius": 18, // Chuva de Pixels: raio de cada pixel que cai
+  "mineTrigger": 10, // Minas de Bug: distância que arma a explosão
+  "novaPush": 16, // Pulso de Firewall: quanto empurra, em pixels
+  "compressBossFactor": 0.15, // Compressão: fração do efeito percentual em chefes e minichefes
+  "enemyTurnSpeed": 9, // velocidade com que os inimigos viram o corpo, em radianos por segundo (só visual)
+  "cleaveWindup": 0.18, // Machado Binário: segundos preparando o giro antes de cortar
+  "cleaveSpinSeconds": 0.34, // Machado Binário: segundos entre um giro e o giro extra seguinte
+  "cleaveExtraSpin": 0.5, // Machado Binário: fração do dano nos giros extras
+  "cleaveHandle": 0.55, // Machado Binário: parte do alcance que é cabo e não corta (0.55 = 55%)
+  "cleaveHandleDamage": 0.5, // Machado Binário: fração do dano de quem é atingido pelo cabo
+  "cutMax": 5, // cortes que um inimigo pode acumular
+  "cutTick": 0.5, // segundos entre danos do sangramento
+  "posePerLevel": 0.2, // Pose: segundos a menos de recarga por nível
+  "poseMinSeconds": 12, // Pose: menor recarga possível, em segundos
+  "poseRadius": 55, // Pose: distância em que atordoa, em pixels
+  "poseStun": 1, // Pose: segundos de atordoamento (chefes não são atordoados)
+  "poseDamage": 0.02, // Pose: dano a mais por pose até o fim da partida (0.02 = +2%)
+  "poseDamageMax": 0.4, // Pose: teto do dano a mais somado pelas poses (0.4 = +40%)
+  "coinRegen": 1, // Cara (lado humano): vida a mais por segundo
+  "coinArmor": 0.15, // Cara (lado humano): armadura a mais
+  "coinDamage": 0.25, // Coroa (lado máquina): dano a mais (0.25 = +25%)
+  "coinArea": 0.1, // Coroa (lado máquina): área a mais (0.1 = +10%)
+  "leapRange": 130, // Sentença Final: distância máxima de cada salto, em pixels
+  "leapSplash": 0.5, // Sentença Final: fração do dano em quem está em volta da queda
+  "leapPerCut": 0.2, // Sentença Final: dano a mais por corte aberto no alvo (0.2 = +20%)
+  "leapExtra": 3, // Sentença Final: máximo de saltos extras ganhos por abate em cada uso
+  "quantityMax": 5, // Quantidade: máximo que cartas, módulos e torres somam (as evoluções somam por cima); segura o FPS e o equilíbrio
+  "quantityDamage": 1, // Quantidade: fração do dano de cada ataque que ela acrescenta (1 = igual aos outros; 0.5 = metade)
+  "quantityUlt": 1, // Quantidade: quantos meteoros, raios, tiros ou saltos cada ponto soma na ULT (0 = não vale para a ULT)
+  "novaEcho": 0.3, // Pulso de Firewall: segundos entre uma onda e a seguinte, quando há mais de uma
+  "cleaveSpinFastest": 0.17 // Machado Binário: menor tempo de cada giro; com muitos giros eles aceleram até aqui
+}

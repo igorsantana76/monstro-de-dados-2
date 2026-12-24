@@ -1,0 +1,27 @@
+// PILOTO AUTOMÁTICO: joga por quem perdeu a conexão no online e nos testes de equilíbrio. Estilos na ordem Cauteloso, Equilibrado, Ganancioso.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "fear": [1.6, 1, 0.65], // peso do perigo em cada estilo; maior = foge mais
+  "uploadMinHealth": [0.6, 0.4, 0.2], // vida mínima (fração) para ir a uma Torre de Upload
+  "portalTime": [0.98, 0.96, 0.94], // fração do relógio em que decide ir ao portal
+  "uploadValue": 10, // interesse na Torre de Upload (maior = vai mais)
+  "downloadValue": 11, // interesse na Torre de Download
+  "chestValue": 40, // interesse em um baú no chão
+  "zipValue": 14, // interesse em um Zip que os Bits pagam
+  "cacheValue": 2, // interesse nos Arquivos Temporários
+  "syncValue": 9, // interesse na Sincronização quando há muitos fragmentos no chão
+  "syncMinPickups": 25, // itens no chão para a Sincronização valer a pena
+  "portalValue": 40, // interesse no portal depois da hora de ir
+  "quarantineValue": 6, // interesse na Quarentena (só com vida alta, não no cauteloso)
+  "pirateValue": 5, // interesse na Torre Pirata (só ganancioso)
+  "miningValue": 6, // interesse na Mineração (ganancioso; o equilibrado usa metade)
+  "contactValue": 8, // interesse no Contato Anônimo quando sobra Bits
+  "npcValue": 7, // interesse nos personagens que moram no mapa
+  "huntHealth": 0.45, // acima desta fração de vida ele se aproxima dos inimigos
+  "huntDistance": 40, // distância que tenta manter ao caçar
+  "bossMinDistance": 55, // distância mínima que mantém do chefe
+  "bossMaxDistance": 90, // distância máxima que mantém do chefe
+  "smoothing": 0.2, // suavização do movimento (0 a 1; maior = reage mais rápido)
+  "dashDanger": 2.2, // perigo parado que faz usar o Impulso
+  "objectiveValue": 9 // vontade de ir até um alvo do objetivo
+}

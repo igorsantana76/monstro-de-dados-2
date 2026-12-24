@@ -28,16 +28,18 @@
   #box[hidden] { display: none; }
   #box textarea { box-sizing: border-box; width: 100%; max-height: calc(88dvh - 8.4em); margin: 0.7em 0; padding: 0.4em; font: 1.125em monospace; user-select: text; -webkit-user-select: text; touch-action: auto; }
   #box button { font: 1em monospace; padding: 0.75em 1.25em; margin-right: 0.5em; }
+  /* Set only on the qa page, by tools/publish-pages.sh. */
+  body[data-version]::after { content: attr(data-version); position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); padding: 0 4px; color: #fff; background: #0c0e22; opacity: 0.55; font: 9px monospace; pointer-events: none; }
 </style>
 </head>
-<body>
+<body data-version="v0.1.1">
 <div id="edge"></div>
 <canvas id="canvas" tabindex="-1"></canvas>
 <div id="loading"><div></div></div>
 <div id="waiting" hidden></div>
 <pre id="error" hidden></pre>
 <div id="box" hidden><div id="boxTitle"></div><textarea id="boxText" spellcheck="false"></textarea><button id="boxOk">OK</button><button id="boxCancel">Fechar</button></div>
-<script type="module" src="./build-260dad9be487/main.js"></script>
+<script type="module" src="./build-109f11aef610/main.js"></script>
 <script>
 // Browsers mostly ignore the tags above, so the page also asks the server, past every cache, which build is the current one.
 // Each published build has its own address (tools/publish-pages.sh); a page from an older one is replaced while it loads.

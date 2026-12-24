@@ -1,0 +1,522 @@
+// EVENTOS POR MINUTO de cada mapa: hordas e minichefes que se somam às hordas normais (hordeTimes, em balance.json). Param quando o chefe chega.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+[
+  {
+    "id": "cabos_pack", // identificador usado pelo código; não mude
+    "map": "cabos", // mapa onde acontece
+    "name": "Horda grudada!", // aviso mostrado no jogo
+    "at": 90, // segundo da partida em que começa (0 a 450)
+    "shape": "clump", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+      "chaser" // 1º inimigo
+    ],
+    "count": 46, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 220, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 0.75, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.15, // multiplicador de velocidade dos inimigos da horda
+    "captains": [], // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "cabos_titan", // identificador usado pelo código; não mude
+    "map": "cabos", // mapa onde acontece
+    "name": "Gorgo, o Gigante Torto!", // aviso mostrado no jogo
+    "at": 150, // segundo da partida em que começa (0 a 450)
+    "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+    "count": 0, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 200, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 1, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "titan_cabos" // 1º minichefe
+    ],
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "cabos_order", // identificador usado pelo código; não mude
+    "map": "cabos", // mapa onde acontece
+    "name": "Os Cinco do Eclipse!", // aviso mostrado no jogo
+    "at": 210, // segundo da partida em que começa (0 a 450)
+    "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+    "count": 0, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 200, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 1, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "order_cabos_1", // 1º minichefe
+      "order_cabos_2", // 2º minichefe
+      "order_cabos_3", // 3º minichefe
+      "order_cabos_4", // 4º minichefe
+      "order_cabos_5" // 5º minichefe
+    ],
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "cabos_cyclops", // identificador usado pelo código; não mude
+    "map": "cabos", // mapa onde acontece
+    "name": "Os irmãos ciclopes!", // aviso mostrado no jogo
+    "at": 270, // segundo da partida em que começa (0 a 450)
+    "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+      "chaser", // 1º inimigo
+      "swarm" // 2º inimigo
+    ],
+    "count": 70, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 14, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 190, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 0.7, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "cyclops_cabos_1", // 1º minichefe
+      "cyclops_cabos_2" // 2º minichefe
+    ],
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "cabos_mega", // identificador usado pelo código; não mude
+    "map": "cabos", // mapa onde acontece
+    "name": "SUPER MEGA HORDA!", // aviso mostrado no jogo
+    "at": 330, // segundo da partida em que começa (0 a 450)
+    "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+      "chaser", // 1º inimigo
+      "swarm", // 2º inimigo
+      "chaser", // 3º inimigo
+      "swarm", // 4º inimigo
+      "exploder", // 5º inimigo
+      "chaser", // 6º inimigo
+      "splitter", // 7º inimigo
+      "swarm", // 8º inimigo
+      "popup", // 9º inimigo
+      "chaser", // 10º inimigo
+      "tank" // 11º inimigo
+    ],
+    "count": 320, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 32, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 200, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 0.3, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 0.8, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [], // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [ // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+      "titan_cabos", // 1º cópia
+      "cyclops_cabos_1", // 2º cópia
+      "cyclops_cabos_2", // 3º cópia
+      "order_cabos_1", // 4º cópia
+      "order_cabos_2", // 5º cópia
+      "order_cabos_3", // 6º cópia
+      "order_cabos_4", // 7º cópia
+      "order_cabos_5" // 8º cópia
+    ],
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "cabos_young", // identificador usado pelo código; não mude
+    "map": "cabos", // mapa onde acontece
+    "name": "O filhote do chefe!", // aviso mostrado no jogo
+    "at": 390, // segundo da partida em que começa (0 a 450)
+    "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+    "count": 0, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 200, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 1, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "young_root" // 1º minichefe
+    ],
+    "captainsHard": [ // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+      "young_thorn" // 1º minichefe
+    ],
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "deserto_titan", // identificador usado pelo código; não mude
+    "map": "deserto", // mapa onde acontece
+    "name": "O Colosso Rachado!", // aviso mostrado no jogo
+    "at": 90, // segundo da partida em que começa (0 a 450)
+    "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+    "count": 0, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 200, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 1, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "titan_deserto" // 1º minichefe
+    ],
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 0.7, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "deserto_pack", // identificador usado pelo código; não mude
+    "map": "deserto", // mapa onde acontece
+    "name": "Matilha grudada!", // aviso mostrado no jogo
+    "at": 150, // segundo da partida em que começa (0 a 450)
+    "shape": "clump", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+      "chaser", // 1º inimigo
+      "swarm" // 2º inimigo
+    ],
+    "count": 54, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 220, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 0.75, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.2, // multiplicador de velocidade dos inimigos da horda
+    "captains": [], // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "deserto_cyclops", // identificador usado pelo código; não mude
+    "map": "deserto", // mapa onde acontece
+    "name": "Os irmãos ciclopes!", // aviso mostrado no jogo
+    "at": 210, // segundo da partida em que começa (0 a 450)
+    "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+      "chaser", // 1º inimigo
+      "shooter", // 2º inimigo
+      "swarm" // 3º inimigo
+    ],
+    "count": 60, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 14, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 190, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 0.7, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "cyclops_deserto_1", // 1º minichefe
+      "cyclops_deserto_2" // 2º minichefe
+    ],
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 0.8, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "deserto_mega", // identificador usado pelo código; não mude
+    "map": "deserto", // mapa onde acontece
+    "name": "SUPER MEGA HORDA!", // aviso mostrado no jogo
+    "at": 270, // segundo da partida em que começa (0 a 450)
+    "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+      "chaser", // 1º inimigo
+      "swarm", // 2º inimigo
+      "chaser", // 3º inimigo
+      "swarm", // 4º inimigo
+      "charger", // 5º inimigo
+      "chaser", // 6º inimigo
+      "swarm", // 7º inimigo
+      "shooter", // 8º inimigo
+      "chaser", // 9º inimigo
+      "thief" // 10º inimigo
+    ],
+    "count": 290, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 32, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 200, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 0.3, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 0.8, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [], // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [ // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+      "titan_deserto", // 1º cópia
+      "cyclops_deserto_1", // 2º cópia
+      "cyclops_deserto_2" // 3º cópia
+    ],
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "deserto_order", // identificador usado pelo código; não mude
+    "map": "deserto", // mapa onde acontece
+    "name": "O Coro dos Oráculos!", // aviso mostrado no jogo
+    "at": 330, // segundo da partida em que começa (0 a 450)
+    "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+    "count": 0, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 200, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 1, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "order_deserto_1", // 1º minichefe
+      "order_deserto_2", // 2º minichefe
+      "order_deserto_3", // 3º minichefe
+      "order_deserto_4", // 4º minichefe
+      "order_deserto_5" // 5º minichefe
+    ],
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1.25, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "deserto_young", // identificador usado pelo código; não mude
+    "map": "deserto", // mapa onde acontece
+    "name": "O aprendiz do chefe!", // aviso mostrado no jogo
+    "at": 390, // segundo da partida em que começa (0 a 450)
+    "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+    "count": 0, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 200, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 1, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "young_pharaoh" // 1º minichefe
+    ],
+    "captainsHard": [ // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+      "young_worm" // 1º minichefe
+    ],
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "nucleo_cyclops", // identificador usado pelo código; não mude
+    "map": "nucleo", // mapa onde acontece
+    "name": "Os irmãos ciclopes!", // aviso mostrado no jogo
+    "at": 90, // segundo da partida em que começa (0 a 450)
+    "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+      "chaser" // 1º inimigo
+    ],
+    "count": 30, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 14, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 190, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 0.7, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "cyclops_nucleo_1", // 1º minichefe
+      "cyclops_nucleo_2" // 2º minichefe
+    ],
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 0.5, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "nucleo_pack", // identificador usado pelo código; não mude
+    "map": "nucleo", // mapa onde acontece
+    "name": "Enxame grudado!", // aviso mostrado no jogo
+    "at": 150, // segundo da partida em que começa (0 a 450)
+    "shape": "clump", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+      "swarm", // 1º inimigo
+      "chaser" // 2º inimigo
+    ],
+    "count": 58, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 220, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 0.8, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [], // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "nucleo_order", // identificador usado pelo código; não mude
+    "map": "nucleo", // mapa onde acontece
+    "name": "Os Cinco Errantes!", // aviso mostrado no jogo
+    "at": 210, // segundo da partida em que começa (0 a 450)
+    "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+    "count": 0, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 200, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 1, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "order_nucleo_1", // 1º minichefe
+      "order_nucleo_2", // 2º minichefe
+      "order_nucleo_3", // 3º minichefe
+      "order_nucleo_4", // 4º minichefe
+      "order_nucleo_5" // 5º minichefe
+    ],
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "nucleo_titan", // identificador usado pelo código; não mude
+    "map": "nucleo", // mapa onde acontece
+    "name": "O Gigante de Sucata!", // aviso mostrado no jogo
+    "at": 270, // segundo da partida em que começa (0 a 450)
+    "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+      "chaser", // 1º inimigo
+      "swarm" // 2º inimigo
+    ],
+    "count": 50, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 14, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 190, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 0.7, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "titan_nucleo" // 1º minichefe
+    ],
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1.4, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "nucleo_mega", // identificador usado pelo código; não mude
+    "map": "nucleo", // mapa onde acontece
+    "name": "SUPER MEGA HORDA!", // aviso mostrado no jogo
+    "at": 330, // segundo da partida em que começa (0 a 450)
+    "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+      "chaser", // 1º inimigo
+      "swarm", // 2º inimigo
+      "chaser", // 3º inimigo
+      "swarm", // 4º inimigo
+      "rage", // 5º inimigo
+      "chaser", // 6º inimigo
+      "swarm", // 7º inimigo
+      "zombie", // 8º inimigo
+      "chaser", // 9º inimigo
+      "swarm", // 10º inimigo
+      "tank" // 11º inimigo
+    ],
+    "count": 320, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 32, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 200, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 0.3, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 0.8, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [], // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+    "captainsHard": [], // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [ // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+      "titan_nucleo", // 1º cópia
+      "cyclops_nucleo_1", // 2º cópia
+      "cyclops_nucleo_2", // 3º cópia
+      "order_nucleo_1", // 4º cópia
+      "order_nucleo_2", // 5º cópia
+      "order_nucleo_3", // 6º cópia
+      "order_nucleo_4", // 7º cópia
+      "order_nucleo_5" // 8º cópia
+    ],
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "nucleo_young", // identificador usado pelo código; não mude
+    "map": "nucleo", // mapa onde acontece
+    "name": "O filhote do chefe!", // aviso mostrado no jogo
+    "at": 390, // segundo da partida em que começa (0 a 450)
+    "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
+    "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
+    "count": 0, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 200, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto (muito alto pesa no celular)
+    "hordeHp": 1, // multiplicador de vida dos inimigos da horda
+    "hordeDamage": 1, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1, // multiplicador de velocidade dos inimigos da horda
+    "captains": [ // minichefes que vêm juntos (id em enemies.json); vazio = nenhum
+      "young_zero" // 1º minichefe
+    ],
+    "captainsHard": [ // minichefes no lugar desses no Desafio e no Hardcore; vazio = os mesmos
+      "young_cooler" // 1º minichefe
+    ],
+    "captainHp": 1, // multiplicador de vida dos minichefes
+    "chests": 1, // quantos dos minichefes deixam um baú
+    "weak": [], // cópias fracas de minichefes no meio da horda; vazio = nenhuma
+    "weakHp": 0.22, // multiplicador de vida das cópias fracas
+    "weakDamage": 0.7, // multiplicador de dano das cópias fracas
+    "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  }
+]

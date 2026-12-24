@@ -1,0 +1,104 @@
+// MAPAS. A ordem é a ordem de desbloqueio: cada um abre ao vencer o anterior na dificuldade 2.
+// Mudanças no terreno valem na próxima partida.
+[
+  {
+    "id": "cabos", // identificador usado pelo código; não mude
+    "name": "Campos da Aurora", // nome mostrado no jogo
+    "text": "Campos ao vento. As poças têm raios e dão choque.", // descrição mostrada no jogo
+    "cableRuns": 65, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
+    "wallMin": 2, // tamanho da menor fileira de parede, em blocos
+    "wallMax": 7, // tamanho da maior fileira de parede, em blocos
+    "shockPatches": 20, // quantidade de poças com raios (dão choque)
+    "shockSize": 1, // lado de cada poça com raios, em blocos
+    "sandPatches": 0, // quantidade de canteiros de hera (deixam lento)
+    "sandSize": 2, // lado de cada canteiro de hera, em blocos
+    "icePatches": 0, // placas sem gravidade (fazem deslizar)
+    "fanPatches": 0, // respiros de ar que empurram
+    "extraZips": 0, // Arquivos Zip a mais neste mapa
+    "enemies": [ // inimigos deste mapa (o tempo de entrada vem de enemies.json)
+      "chaser", // inimigo 1 (id em enemies.json)
+      "swarm", // inimigo 2 (id em enemies.json)
+      "exploder", // inimigo 3 (id em enemies.json)
+      "splitter", // inimigo 4 (id em enemies.json)
+      "popup", // inimigo 5 (id em enemies.json)
+      "tank" // inimigo 6 (id em enemies.json)
+    ],
+    "miniboss": "tank", // inimigo que vira nanochefe
+    "boss1": "root", // chefe da dificuldade Normal
+    "boss2": "thorn", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
+    "objective": "charge", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
+    "objectiveCount": 3, // quantos alvos o objetivo pede
+    "objectiveSeconds": 6, // segundos para carregar cada alvo (só charge)
+    "objectiveName": "Religar os Marcos", // nome do objetivo mostrado no jogo
+    "enemyHp": 1, // multiplicador de vida dos inimigos neste mapa
+    "enemyDamage": 1, // multiplicador de dano neste mapa
+    "entrance": "fall", // como o chefe surge: fall (cai do céu), dig (rompe o chão) ou dark (apagão)
+    "entranceSeconds": 5 // segundos entre chamar o chefe e ele chegar (2 a 20; 0 = surge na hora)
+  },
+  {
+    "id": "deserto", // identificador usado pelo código; não mude
+    "name": "Acrópole Neon", // nome mostrado no jogo
+    "text": "A hera deixa lento. Há mais Zips nas ruínas.", // descrição mostrada no jogo
+    "cableRuns": 35, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
+    "wallMin": 2, // tamanho da menor fileira de parede, em blocos
+    "wallMax": 7, // tamanho da maior fileira de parede, em blocos
+    "shockPatches": 0, // quantidade de poças com raios (dão choque)
+    "shockSize": 1, // lado de cada poça com raios, em blocos
+    "sandPatches": 45, // quantidade de canteiros de hera (deixam lento)
+    "sandSize": 2, // lado de cada canteiro de hera, em blocos
+    "icePatches": 0, // placas sem gravidade (fazem deslizar)
+    "fanPatches": 0, // respiros de ar que empurram
+    "extraZips": 4, // Arquivos Zip a mais neste mapa
+    "enemies": [ // inimigos deste mapa (o tempo de entrada vem de enemies.json)
+      "chaser", // inimigo 1 (id em enemies.json)
+      "swarm", // inimigo 2 (id em enemies.json)
+      "shooter", // inimigo 3 (id em enemies.json)
+      "charger", // inimigo 4 (id em enemies.json)
+      "thief" // inimigo 5 (id em enemies.json)
+    ],
+    "miniboss": "charger", // inimigo que vira nanochefe
+    "boss1": "pharaoh", // chefe da dificuldade Normal
+    "boss2": "worm", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
+    "objective": "collect", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
+    "objectiveCount": 4, // quantos alvos o objetivo pede
+    "objectiveSeconds": 0, // segundos para carregar cada alvo (só charge)
+    "objectiveName": "Recuperar Relíquias", // nome do objetivo mostrado no jogo
+    "enemyHp": 1.12, // multiplicador de vida dos inimigos neste mapa
+    "enemyDamage": 1.05, // multiplicador de dano neste mapa
+    "entrance": "dig", // como o chefe surge: fall (cai do céu), dig (rompe o chão) ou dark (apagão)
+    "entranceSeconds": 6 // segundos entre chamar o chefe e ele chegar (2 a 20; 0 = surge na hora)
+  },
+  {
+    "id": "nucleo", // identificador usado pelo código; não mude
+    "name": "Órbita Partida", // nome mostrado no jogo
+    "text": "Sem gravidade você desliza. Os respiros empurram.", // descrição mostrada no jogo
+    "cableRuns": 45, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
+    "wallMin": 2, // tamanho da menor fileira de parede, em blocos
+    "wallMax": 7, // tamanho da maior fileira de parede, em blocos
+    "shockPatches": 0, // quantidade de poças com raios (dão choque)
+    "shockSize": 1, // lado de cada poça com raios, em blocos
+    "sandPatches": 0, // quantidade de canteiros de hera (deixam lento)
+    "sandSize": 2, // lado de cada canteiro de hera, em blocos
+    "icePatches": 80, // placas sem gravidade (fazem deslizar)
+    "fanPatches": 30, // respiros de ar que empurram
+    "extraZips": 0, // Arquivos Zip a mais neste mapa
+    "enemies": [ // inimigos deste mapa (o tempo de entrada vem de enemies.json)
+      "chaser", // inimigo 1 (id em enemies.json)
+      "swarm", // inimigo 2 (id em enemies.json)
+      "tank", // inimigo 3 (id em enemies.json)
+      "rage", // inimigo 4 (id em enemies.json)
+      "zombie" // inimigo 5 (id em enemies.json)
+    ],
+    "miniboss": "tank", // inimigo que vira nanochefe
+    "boss1": "zero", // chefe da dificuldade Normal
+    "boss2": "cooler", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
+    "objective": "hunt", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
+    "objectiveCount": 3, // quantos alvos o objetivo pede
+    "objectiveSeconds": 0, // segundos para carregar cada alvo (só charge)
+    "objectiveName": "Caçar os Guardiões", // nome do objetivo mostrado no jogo
+    "enemyHp": 1.25, // multiplicador de vida dos inimigos neste mapa
+    "enemyDamage": 1.1, // multiplicador de dano neste mapa
+    "entrance": "dark", // como o chefe surge: fall (cai do céu), dig (rompe o chão) ou dark (apagão)
+    "entranceSeconds": 7 // segundos entre chamar o chefe e ele chegar (2 a 20; 0 = surge na hora)
+  }
+]
