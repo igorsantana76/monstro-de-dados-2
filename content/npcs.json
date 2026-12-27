@@ -1,6 +1,6 @@
 // PERSONAGENS DOS MAPAS: quem mora em cada mapa, o que diz e o que oferece. Cada um ajuda uma vez por partida.
-// Preços: "bits" cobra Bits e "hp" cobra uma fração da vida atual (0.2 = 20%). Vale para a próxima partida.
-// "gives" é um atributo (como em upload.json) ou: heal (cura uma fração da vida), coins (Bits), module (um módulo) ou level (sobe níveis).
+// Preços: "bits" cobra Fichas e "hp" cobra uma fração da vida atual (0.2 = 20%). Vale para a próxima partida.
+// "gives" é um atributo (como em upload.json) ou: heal (cura uma fração da vida), coins (Fichas), module (um módulo) ou level (sobe níveis).
 [
   {
     "id": "musgo", // identificador usado pelo código; não mude
@@ -14,19 +14,19 @@
         "text": "Recupera metade da vida", // explicação da carta 1
         "gives": "heal", // o que dá
         "value": 0.5, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0 }, // preço em vida
       { "title": "Botas de vento", // título da carta 2
         "text": "+10% de velocidade", // explicação da carta 2
         "gives": "moveSpeed", // o que dá
         "value": 0.1, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0 }, // preço em vida
       { "title": "Mapa dos achados", // título da carta 3
         "text": "+35% de coleta", // explicação da carta 3
         "gives": "pickup", // o que dá
         "value": 0.35, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0 } // preço em vida
     ]
   },
@@ -42,19 +42,19 @@
         "text": "+30 de vida máxima", // explicação da carta 1
         "gives": "maxHp", // o que dá
         "value": 30, // quanto dá
-        "bits": 20, // preço em Bits
+        "bits": 20, // preço em Fichas
         "hp": 0 }, // preço em vida
       { "title": "Espetinho picante", // título da carta 2
         "text": "+12% de dano", // explicação da carta 2
         "gives": "damage", // o que dá
         "value": 0.12, // quanto dá
-        "bits": 20, // preço em Bits
+        "bits": 20, // preço em Fichas
         "hp": 0 }, // preço em vida
       { "title": "Provar de graça", // título da carta 3
         "text": "Recupera 25% da vida", // explicação da carta 3
         "gives": "heal", // o que dá
         "value": 0.25, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0 } // preço em vida
     ]
   },
@@ -70,19 +70,19 @@
         "text": "+18% de dano. Custa 25% da vida atual", // explicação da carta 1
         "gives": "damage", // o que dá
         "value": 0.18, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0.25 }, // preço em vida
       { "title": "Profecia da fortuna", // título da carta 2
         "text": "+25% de sorte. Custa 25% da vida atual", // explicação da carta 2
         "gives": "luck", // o que dá
         "value": 0.25, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0.25 }, // preço em vida
       { "title": "Bênção do néon", // título da carta 3
         "text": "Recupera 30% da vida", // explicação da carta 3
         "gives": "heal", // o que dá
         "value": 0.3, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0 } // preço em vida
     ]
   },
@@ -98,19 +98,19 @@
         "text": "+12% de armadura", // explicação da carta 1
         "gives": "armor", // o que dá
         "value": 0.12, // quanto dá
-        "bits": 30, // preço em Bits
+        "bits": 30, // preço em Fichas
         "hp": 0 }, // preço em vida
       { "title": "Lança de fótons", // título da carta 2
         "text": "+10% de crítico", // explicação da carta 2
         "gives": "crit", // o que dá
         "value": 0.1, // quanto dá
-        "bits": 30, // preço em Bits
+        "bits": 30, // preço em Fichas
         "hp": 0 }, // preço em vida
       { "title": "Treino do cavaleiro", // título da carta 3
         "text": "Sobe um nível", // explicação da carta 3
         "gives": "level", // o que dá
         "value": 1, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0 } // preço em vida
     ]
   },
@@ -126,13 +126,13 @@
         "text": "Um módulo aleatório", // explicação da carta 1
         "gives": "module", // o que dá
         "value": 1, // quanto dá
-        "bits": 45, // preço em Bits
+        "bits": 45, // preço em Fichas
         "hp": 0 }, // preço em vida
       { "title": "Vender sucata", // título da carta 2
-        "text": "+40 Bits", // explicação da carta 2
+        "text": "+¢40", // explicação da carta 2
         "gives": "coins", // o que dá
         "value": 40, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0 } // preço em vida
     ]
   },
@@ -148,19 +148,19 @@
         "text": "Recupera 60% da vida", // explicação da carta 1
         "gives": "heal", // o que dá
         "value": 0.6, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0 }, // preço em vida
       { "title": "Propulsor do traje", // título da carta 2
         "text": "+12% de velocidade", // explicação da carta 2
         "gives": "moveSpeed", // o que dá
         "value": 0.12, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0 }, // preço em vida
       { "title": "Bateria reserva", // título da carta 3
         "text": "+10% vel. de ataque", // explicação da carta 3
         "gives": "attackSpeed", // o que dá
         "value": 0.1, // quanto dá
-        "bits": 0, // preço em Bits
+        "bits": 0, // preço em Fichas
         "hp": 0 } // preço em vida
     ]
   }

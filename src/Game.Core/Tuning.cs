@@ -367,11 +367,16 @@ public sealed record Pilot(float ObjectiveValue,
     float DashDanger);
 
 public sealed record Economy(
-    float KillsPerChip,
-    float ChipsPerMinute,
-    float ChipsPerLevel,
-    float ChipsPerFormationMinute,
-    float WinChips);
+    float LossMinutesPerGold,
+    float LossMaxGold,
+    float WinGold,
+    float BonusKills,
+    float KillsPerGold,
+    float BonusLevel,
+    float LevelsPerGold,
+    float ExtraMapGold,
+    float GoldPerSurvivalMinute,
+    float MaxRunGold);
 
 /// <summary>What changes when two to four people play together.</summary>
 public sealed record Coop(

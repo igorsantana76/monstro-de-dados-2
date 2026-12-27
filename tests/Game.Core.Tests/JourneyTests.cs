@@ -190,9 +190,9 @@ public class JourneyTests
         sim.CheatDie();
         Step(sim);
         Assert.Equal(Outcome.Lost, sim.Outcome);
-        int before = profile.Chips, earned = profile.Finish(sim, Data);
-        Assert.Equal(before + earned, profile.Chips);
-        Assert.True(earned >= Data.Economy.WinChips * 2);
+        int before = profile.Gold, earned = profile.Finish(sim, Data);
+        Assert.Equal(before + earned, profile.Gold);
+        Assert.InRange(earned, Data.Economy.WinGold, Data.Economy.MaxRunGold);
         Assert.False(profile.IsCleared("deserto", 1));
         Assert.Equal("cabos:2", Assert.Single(profile.Cleared));
         // Beaten on Hardcore along the way, a map is open there, and on the easier ones.

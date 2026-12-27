@@ -548,7 +548,7 @@ public sealed partial class GameApp
             if (_stage.Chasing && Vector2.Distance(s.Position, p.Position) > _content.Graphics.ChaseFogStart) continue; // in the fog
             Vector2 label = Screen(s.Position);
             if (s.Kind == StructureKind.Zip && !s.Used)
-                _font.Center(Offers.ZipPrice(sim).ToString(), label.X, label.Y + 5, p.Bits >= Offers.ZipPrice(sim) ? Ui.Gold : Ui.Soft);
+                _font.Center($"¢{Offers.ZipPrice(sim)}", label.X, label.Y + 5, p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Soft);
             if (s.Charge > 0 && !s.Used && need > 0) Bar(label.X - 12, label.Y + 14, 24, s.Charge / need, Ui.Bright);
         }
     }

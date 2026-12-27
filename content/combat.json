@@ -59,7 +59,7 @@
   "chargerWindup": 0.7, // segundos de aviso antes da investida
   "chargerSpeed": 140, // velocidade da investida
   "chargerSeconds": 0.7, // duração da investida
-  "thiefSteal": 6, // Tanuki de Cache: Bits roubados ao encostar
+  "thiefSteal": 6, // Tanuki de Cache: Fichas roubados ao encostar
   "thiefFleeSeconds": 4, // segundos fugindo depois de roubar
   "rageBoost": 1.4, // Ouriço de Lava: velocidade extra com a vida no fim (1.4 = +140%)
   "zombieReviveHp": 0.5, // Crocodilo Zumbi: fração da vida ao levantar

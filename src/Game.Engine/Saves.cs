@@ -48,7 +48,7 @@ public sealed partial class GameApp
         if (_incoming is { } found)
         {
             Profile p = found.Save!;
-            Lines($"{_content.Text("saveFound")} {_content.Text("chips")} {p.Chips}, {_content.Text("saveWins")} {p.Cleared.Count}, {_content.Text("missions")} {p.Missions.Count}.", Ui.Bright);
+            Lines($"{_content.Text("saveFound")} {_content.Text("gold")} ${p.Gold}, {_content.Text("saveWins")} {p.Cleared.Count}, {_content.Text("missions")} {p.Missions.Count}.", Ui.Bright);
             Lines(_content.Text("saveReplaces"), Ui.Soft);
             if (Choice(_content.Text("saveLoad"), Ui.Gold)) { _saveNote = _content.Text(Restore(found) ? "saveDone" : "saveBad"); _incoming = null; }
             else if (Choice(_content.Text("cancel"))) _incoming = null;

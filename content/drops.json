@@ -2,20 +2,20 @@
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
   "eliteXpMultiplier": 10, // elites e minichefes dão este múltiplo de fragmentos
-  "bitsChance": 0.14, // chance de um inimigo soltar Bits
-  "bitsValue": 3, // Bits soltos por um inimigo comum
-  "eliteBits": 25, // Bits soltos por uma elite
+  "bitsChance": 0.14, // chance de um inimigo soltar Fichas
+  "bitsValue": 3, // Fichas soltos por um inimigo comum
+  "eliteBits": 25, // Fichas soltos por uma elite
   "chestItems": 1, // baú de minichefe, nanochefe ou horda: módulos que vêm dentro
   "bossChestItems": 3, // baú de chefe: módulos que vêm dentro
   "chestMoreChance": 0.12, // baús: chance de vir mais um módulo, repetida até o máximo (a Sorte aumenta)
   "chestMaxItems": 4, // baús: máximo de módulos em um só (de 1 a 4)
   "bossChestRarity": 1, // baú de chefe: raridade mínima do primeiro módulo (0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária)
-  "chestBits": 0, // baú de minichefe, nanochefe ou horda: Bits dentro (os montes no chão já caem à parte)
-  "bossChestBits": 150, // baú de chefe: Bits dentro
+  "chestBits": 0, // baú de minichefe, nanochefe ou horda: Fichas dentro (os montes no chão já caem à parte)
+  "bossChestBits": 150, // baú de chefe: Fichas dentro
   "chestReach": 16, // distância para abrir um baú, em pixels
   "bossChestWait": 20, // segundos que o fim da partida espera alguém abrir o baú do chefe
-  "minibossBitsPiles": 8, // montes de Bits soltos por um minichefe ou nanochefe
-  "minibossBitsValue": 10, // Bits em cada monte do minichefe ou nanochefe
+  "minibossBitsPiles": 8, // montes de Fichas soltos por um minichefe ou nanochefe
+  "minibossBitsValue": 10, // Fichas em cada monte do minichefe ou nanochefe
   "healChance": 0.004, // chance de cair um reparo
   "healValue": 25, // vida recuperada pelo reparo
   "magnetChance": 0.002, // chance de cair o Ímã de Dados (puxa todos os fragmentos)
@@ -34,10 +34,10 @@
   "overclockDamage": 1.5, // multiplicador de dano do Overclock
   "proxySeconds": 10, // duração do Proxy (imune a dano)
   "stonksSeconds": 20, // duração do Bits em Alta
-  "stonksMultiplier": 2, // multiplicador de Bits durante Bits em Alta
-  "cacheBitsChance": 0.55, // Arquivos Temporários: chance de dar Bits
+  "stonksMultiplier": 2, // multiplicador de Fichas durante Bits em Alta
+  "cacheBitsChance": 0.55, // Arquivos Temporários: chance de dar Fichas
   "cacheXpChance": 0.3, // Arquivos Temporários: chance de dar fragmentos (o resto é reparo)
-  "cacheBits": 8, // Bits de um Arquivo Temporário
+  "cacheBits": 8, // Fichas de um Arquivo Temporário
   "cacheXp": 6, // fragmentos de um Arquivo Temporário
   "cacheHeal": 20 // reparo de um Arquivo Temporário
 }

@@ -46,6 +46,10 @@ public sealed class Profile
     public const int CurrentVersion = 1, DefaultQuality = 3;
 
     public int Version { get; set; } = CurrentVersion;
+    /// <summary>Ouro: the money kept between runs, spent in the shop. It is shown with "$".</summary>
+    public int Gold { get; set; }
+    /// <summary>From older saves only: the Chips, worth a tenth as much in Ouro.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Chips { get; set; }
     public int Kills { get; set; }
     /// <summary>Beaten challenges, as "map:difficulty" with the difficulty counted from 1.</summary>
@@ -135,7 +139,7 @@ public sealed class Profile
     /// <summary>Fills in what an older save lacks. False when it cannot be used.</summary>
     internal bool Usable()
     {
-        if (Version != CurrentVersion || Bought is null || Missions is null || Chips < 0 || Kills < 0) return false;
+        if (Version != CurrentVersion || Bought is null || Missions is null || Gold < 0 || Chips < 0 || Kills < 0) return false;
         Cleared ??= [];
         Looks ??= [];
         Name ??= "";
@@ -150,6 +154,12 @@ public sealed class Profile
         // The third slot used to be sold too, for 120 Chips. Everybody has it now, so who bought both gets that back.
         foreach (string slot in new[] { "slot_power", "slot_protocol" })
             if (Owned(slot) > 1) { Bought[slot] = 1; Chips += 120; }
+        // Everybody has Recarregar, Pular and Excluir: who paid for them gets the Chips back.
+        foreach ((string tool, int paid) in new[] { ("reroll", 80), ("skip", 50), ("ban", 100) })
+            if (Bought.Remove(tool)) Chips += paid;
+        // Ouro is ten times rarer than the Chips were, and prices are too. Rounded in favour of who saved.
+        Gold += (int)((Chips + 9L) / 10);
+        Chips = 0;
         return true;
     }
 
@@ -164,8 +174,8 @@ public sealed class Profile
     public bool Buy(ShopDef item)
     {
         int owned = Owned(item.Id);
-        if (!CanSell(item) || owned >= item.Costs.Length || Chips < item.Costs[owned]) return false;
-        Chips -= item.Costs[owned];
+        if (!CanSell(item) || owned >= item.Costs.Length || Gold < item.Costs[owned]) return false;
+        Gold -= item.Costs[owned];
         Bought[item.Id] = owned + 1;
         return true;
     }
@@ -195,26 +205,37 @@ public sealed class Profile
         var bonus = new Dictionary<string, float>();
         foreach (ShopDef item in content.Shop)
             if (item.Stat != "" && Owned(item.Id) > 0) bonus[item.Stat] = item.Value * Owned(item.Id);
-        bool all = content.Balance.UnlockContent != 0;
         // Slots are always bought, even with everything else open (decision 60).
         int Slots(string id) => Math.Min(Owned(id), content.Shop.FirstOrDefault(s => s.Id == id)?.Costs.Length ?? 0);
         return new RunRules(Slots("slot_power"), Slots("slot_protocol"),
-            all || Owned("reroll") > 0, all || Owned("skip") > 0, all || Owned("ban") > 0) { Bonus = bonus };
+            CanReroll: true, CanSkip: true, CanBan: true) { Bonus = bonus };
     }
 
-    /// <summary>Keeps the maps beaten so far, with their missions, while the run goes on: closing the game no longer loses them. Returns the chips of the missions.</summary>
+    /// <summary>The missions completed since the screen last took them, to tell the person.</summary>
+    [JsonIgnore]
+    public List<MissionDef> Fresh { get; } = [];
+
+    /// <summary>Keeps the maps beaten so far, with their missions, while the run goes on: closing the game no longer loses them. Returns the Ouro of the missions.</summary>
     public int Secure(Simulation sim, Content content)
     {
         foreach (int map in sim.Beaten)
             if (!IsCleared(content.Maps[map].Id, sim.DifficultyIndex)) Cleared.Add($"{content.Maps[map].Id}:{sim.DifficultyIndex + 1}");
-        int monster = Array.IndexOf(content.Monsters, sim.Monster), chips = 0;
+        return Achieve(sim, content);
+    }
+
+    /// <summary>Pays the missions met at this moment of the run, once each. Returns their Ouro.</summary>
+    public int Achieve(Simulation sim, Content content)
+    {
+        int monster = -1, gold = 0;
         bool won = sim.Beaten.Count > 0;
         foreach (MissionDef m in content.Missions)
         {
             if (Missions.Contains(m.Id)) continue;
+            if (monster < 0) monster = Array.IndexOf(content.Monsters, sim.Monster);
             bool met = m.Type switch
             {
-                "kills" => Kills >= m.Target,
+                // The kills of this run join the total when it ends.
+                "kills" => Kills + sim.Player.Kills >= m.Target,
                 "level" => sim.Player.Level >= m.Target,
                 "win" => won && sim.DifficultyIndex + 1 >= m.Target,
                 "winMonster" => won && monster == m.Target,
@@ -223,21 +244,35 @@ public sealed class Profile
             };
             if (!met) continue;
             Missions.Add(m.Id);
-            chips += m.Reward;
+            Fresh.Add(m);
+            gold += m.Reward;
         }
-        Chips += chips;
-        return chips;
+        Gold += gold;
+        return gold;
     }
 
-    /// <summary>Banks a finished run: chips, unlocks and missions. Returns the chips earned.</summary>
-    public int Finish(Simulation sim, Content content)
+    /// <summary>
+    /// The Ouro of the run itself, without missions: little for a defeat, and for a win more the better it was played,
+    /// never more than <see cref="Economy.MaxRunGold"/>.
+    /// </summary>
+    public static int RunGold(Simulation sim, Content content)
     {
         Economy e = content.Economy;
-        float earned = sim.Player.Kills / e.KillsPerChip + sim.TotalTime / 60 * e.ChipsPerMinute + sim.Player.Level * e.ChipsPerLevel +
-                       sim.Overtime / 60 * e.ChipsPerFormationMinute + sim.Beaten.Count * e.WinChips * (sim.DifficultyIndex + 1);
-        int chips = (int)(earned * sim.Difficulty.Chips * (1 + sim.Stats["chips"]));
+        bool won = sim.Beaten.Count > 0;
+        float gold = won
+            ? e.WinGold + Math.Max(0, sim.Player.Kills - e.BonusKills) / e.KillsPerGold + Math.Max(0, sim.Player.Level - e.BonusLevel) / e.LevelsPerGold +
+              (sim.Beaten.Count - 1) * e.ExtraMapGold + sim.Overtime / 60 * e.GoldPerSurvivalMinute
+            : Math.Min(e.LossMaxGold, (int)(sim.TotalTime / 60 / e.LossMinutesPerGold));
+        return (int)Math.Min(e.MaxRunGold, gold * sim.Difficulty.Chips * (1 + sim.Stats["chips"]));
+    }
+
+    /// <summary>Banks a finished run: its Ouro, unlocks and missions. Returns the Ouro earned.</summary>
+    public int Finish(Simulation sim, Content content)
+    {
+        // Before the kills join the total, or the missions would count them twice.
+        int missions = Secure(sim, content), run = RunGold(sim, content);
         Kills += sim.Player.Kills;
-        Chips += chips;
-        return chips + Secure(sim, content);
+        Gold += run;
+        return run + missions;
     }
 }

@@ -342,7 +342,7 @@ public sealed class Content
             && Drops.BossChestRarity is >= 0 and <= 3 && Drops.ChestReach >= 4 && Drops.BossChestWait >= 0, "drops.json: chest values");
         Check(Autopilot.Fear.Length == 3 && Autopilot.UploadMinHealth.Length == 3 && Autopilot.PortalTime.Length == 3,
             "autopilot.json: fear, uploadMinHealth and portalTime need 3 entries");
-        Check(Economy.KillsPerChip > 0, "economy.json: killsPerChip");
+        Check(Economy is { LossMinutesPerGold: > 0, KillsPerGold: > 0, LevelsPerGold: > 0, MaxRunGold: >= 0 }, "economy.json: gold values");
         foreach (MapDef m in Maps)
         {
             Check(new[] { m.CableRuns, m.ShockPatches, m.SandPatches }.All(n => n is >= 0 and <= 1000), $"maps.json {m.Id}: cableRuns, shockPatches and sandPatches from 0 to 1000");

@@ -9,7 +9,7 @@ namespace Game.Screen.Tests;
 [Collection("window")]
 public sealed class SetupTests(GameWindow window)
 {
-    private const string Progress = """{"version":1,"chips":77,"cleared":["cabos:1"],"stickSide":2}""";
+    private const string Progress = """{"version":1,"gold":77,"cleared":["cabos:1"],"stickSide":2}""";
 
     private static Hold Read(Player p, bool wide)
     {
@@ -42,7 +42,7 @@ public sealed class SetupTests(GameWindow window)
             Assert.Equal((ControlsChoice.OneHand, CameraChoice.Above), Of(Read(p, false)));
             Assert.Equal((ControlsChoice.Stick, CameraChoice.Behind), Of(Read(p, true)));
             Profile kept = Profile.Parse(p.Save.Text);
-            Assert.Equal(77, kept.Chips);
+            Assert.Equal(77, kept.Gold);
             Assert.Equal(["cabos:1"], kept.Cleared);
             saved = p.Save.Text;
         }, Progress, touch: true);

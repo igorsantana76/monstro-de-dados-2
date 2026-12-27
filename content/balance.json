@@ -5,7 +5,7 @@
   "playerRadius": 6, // raio do corpo do monstro para colisões, em pixels
   "baseRegen": 1.6, // vida recuperada por segundo sem nenhum bônus
   "baseCrit": 0.01, // chance de crítico inicial (0.01 = 1%)
-  "pickupRadius": 26, // distância em que fragmentos e Bits são puxados
+  "pickupRadius": 26, // distância em que fragmentos e Fichas são puxados
   "pickupPullSpeed": 180, // velocidade do item sendo puxado
   "hurtSafetySeconds": 0.7, // tempo sem levar dano depois de um golpe
   "dodgeSafetySeconds": 0.3, // tempo sem levar dano depois de uma esquiva
@@ -19,7 +19,7 @@
   "xpEarlyLevels": 12, // nível em que essa XP a mais acaba
   "evolutionLevels": [10, 20], // níveis em que o monstro evolui (1ª e 2ª vez)
   "enemyCap": 300, // máximo de inimigos vivos ao mesmo tempo
-  "pickupCap": 350, // com tantos itens no chão, XP e Bits novos se juntam aos próximos (poupa o celular)
+  "pickupCap": 350, // com tantos itens no chão, XP e Fichas novos se juntam aos próximos (poupa o celular)
   "spawnStart": 5, // inimigos por segundo no começo da partida
   "spawnEnd": 11, // inimigos por segundo no fim do relógio
   "formationSpawnMultiplier": 2, // multiplicador de surgimento durante a Formatação
@@ -57,7 +57,7 @@
   "turnStopAngle": 75, // peso do giro: deste ângulo em diante, em graus, ele quase para até o corpo virar (180 = quase sem atraso)
   "turnPace": 0.1, // peso do giro: quanto da velocidade sobra enquanto vira (0 = gira parado, 1 = sem atraso nenhum)
   "rollWallPixels": 18, // espessura máxima de parede que o Rolar atravessa (um bloco tem 16)
-  "unlockContent": 1, // 1 = monstros, Recarregar, Pular e Excluir já começam liberados
+  "unlockContent": 1, // 1 = monstros já começam liberados
   "unlockMaps": 0, // 1 = todos os mapas e dificuldades liberados (para testar)
   "ultLevels": [5, 15, 25, 35] // níveis da partida em que a ult libera e sobe de grau
 }

@@ -123,16 +123,16 @@
   {
     "id": "monetize", // identificador usado pelo código; não mude
     "name": "Monetização", // nome mostrado no jogo
-    "stat": "bits", // atributo alterado: bits = Bits ganhos
+    "stat": "bits", // atributo alterado: bits = Fichas ganhos
     "value": 0.12, // quanto soma por nível (raridade Comum)
-    "text": "+{0}% de Bits" // descrição; {0} vira o valor
+    "text": "+{0}% de Fichas" // descrição; {0} vira o valor
   },
   {
     "id": "dividends", // identificador usado pelo código; não mude
     "name": "Dividendos", // nome mostrado no jogo
-    "stat": "chips", // atributo alterado: chips = Chips ganhos
+    "stat": "chips", // atributo alterado: chips = Ouro ganhos
     "value": 0.12, // quanto soma por nível (raridade Comum)
-    "text": "+{0}% de Chips" // descrição; {0} vira o valor
+    "text": "+{0}% de Ouro" // descrição; {0} vira o valor
   },
   {
     "id": "latency", // identificador usado pelo código; não mude
