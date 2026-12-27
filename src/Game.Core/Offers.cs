@@ -17,6 +17,53 @@ public static class Offers
 
     private static int Rarity(Simulation sim) => Roll(sim, sim.CardRules.RarityChances);
 
+    // ---- Luck that piles up (asked for by Igor): the longer something good stays away, the surer it comes. ----
+
+    private const int Epic = 3, Legendary = 4;
+
+    /// <summary>The rarities of the cards of a level, helped along when the good ones have stayed away.</summary>
+    private static int[] Rarities(Simulation sim, List<Card> cards)
+    {
+        Cards rules = sim.CardRules;
+        PlayerState p = sim.Player;
+        float[] chances = rules.RarityChances;
+        if (rules.PityRareAfter > 0 && p.DryRare >= rules.PityRareAfter)
+        {
+            float more = 1 + rules.PityRareStep * (p.DryRare - rules.PityRareAfter + 1);
+            chances = [.. chances.Select((c, i) => i >= Epic - 1 ? c * more : c)];
+        }
+        int[] rarities = [.. cards.Select(card => card.Kind == CardKind.NewPower ? -1 : Roll(sim, chances))];
+        bool legend = rules.PityLegendAfter > 0 && p.DryLegend >= rules.PityLegendAfter;
+        bool epic = rules.PityRareGuarantee > 0 && p.DryRare >= rules.PityRareGuarantee - 1 && !rarities.Any(r => r >= Epic);
+        if (legend || epic)
+        {
+            int[] can = [.. Enumerable.Range(0, rarities.Length).Where(i => rarities[i] >= 0)];
+            if (can.Length > 0) rarities[can[sim.Rng.Range(0, can.Length)]] = legend ? Legendary : Epic;
+        }
+        return rarities;
+    }
+
+    /// <summary>A level that brought no weapon for a while brings one: a new one, or more of one already held.</summary>
+    private static void KeepWeaponsComing(Simulation sim, List<Card> cards, List<Card> pool)
+    {
+        int after = sim.CardRules.PityWeaponAfter;
+        static bool Weapon(Card c) => c.Kind is CardKind.NewPower or CardKind.PowerUp;
+        if (after <= 0 || sim.Player.DryWeapon < after || cards.Count == 0 || cards.Any(Weapon)) return;
+        Card[] weapons = [.. pool.Where(Weapon)];
+        if (weapons.Length > 0) cards[sim.Rng.Range(0, cards.Count)] = weapons[sim.Rng.Range(0, weapons.Length)];
+    }
+
+    /// <summary>A level is decided: what it showed counts for or against the next ones.</summary>
+    public static void Settle(Simulation sim, Decision decision)
+    {
+        if (!decision.LevelUp) return;
+        PlayerState p = sim.Player;
+        int best = decision.Cards.Max(c => c.Kind is CardKind.PowerUp or CardKind.Protocol ? c.Rarity : 0);
+        p.DryRare = best >= Epic ? 0 : p.DryRare + 1;
+        p.DryLegend = best >= Legendary ? 0 : p.DryLegend + 1;
+        p.DryWeapon = decision.Cards.Any(c => c.Kind is CardKind.NewPower or CardKind.PowerUp) ? 0 : p.DryWeapon + 1;
+    }
+
     private static void Shuffle<T>(Simulation sim, List<T> list, int take)
     {
         for (int i = 0; i < Math.Min(take, list.Count); i++)
@@ -67,11 +114,13 @@ public static class Offers
         }
         Deal(sim, pool, 3);
         var cards = pool.Take(3).ToList();
+        KeepWeaponsComing(sim, cards, pool);
+        int[] rarities = Rarities(sim, cards);
         for (int i = 0; i < cards.Count; i++)
         {
             Card card = cards[i];
             if (card.Kind == CardKind.NewPower) continue;
-            int rarity = Rarity(sim);
+            int rarity = rarities[i];
             if (card.Kind == CardKind.PowerUp)
             {
                 int level = p.Powers.First(s => s.Def.Id == card.Id).Level;
@@ -177,7 +226,10 @@ public static class Offers
         while (count < drops.ChestMaxItems && sim.Rng.NextFloat() < drops.ChestMoreChance * (1 + sim.Stats["luck"])) count++;
         var taken = new List<int>();
         var cards = new List<Card>();
-        for (int i = 0; i < count; i++) cards.Add(ModuleCard(sim, taken, boss && i == 0 ? drops.BossChestRarity : 0));
+        // Too many chests with nothing above rare: this one brings an epic module at least.
+        bool owed = sim.CardRules.PityChestAfter > 0 && sim.Player.DryChest >= sim.CardRules.PityChestAfter;
+        for (int i = 0; i < count; i++) cards.Add(ModuleCard(sim, taken, i > 0 ? 0 : Math.Max(owed ? 2 : 0, boss ? drops.BossChestRarity : 0)));
+        sim.Player.DryChest = cards.Any(c => c.Rarity >= Epic) ? 0 : sim.Player.DryChest + 1;
         int bits = boss ? drops.BossChestBits : drops.ChestBits;
         if (bits > 0) cards.Add(new Card(CardKind.Bits, sim.Content.Text("chestBits"), sim.Content.Text("chestBitsText", bits), -1, "", bits));
         sim.Decision = new Decision(sim.Content.Text(boss ? "bossChest" : "chest"), [.. cards], Chest: true);

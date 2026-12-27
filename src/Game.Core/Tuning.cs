@@ -362,6 +362,12 @@ public sealed record Cards(
     int EvolutionRarity,
     int HealCardValue,
     int BitsCardValue,
+    int PityRareAfter,
+    int PityRareGuarantee,
+    float PityRareStep,
+    int PityLegendAfter,
+    int PityWeaponAfter,
+    int PityChestAfter,
     int RerollBaseCost,
     int RerollStepCost,
     int SkipBits);
