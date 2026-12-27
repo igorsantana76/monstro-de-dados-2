@@ -26,6 +26,8 @@ public sealed partial class Simulation
     public DifficultyDef Foes => Travels > 0 ? Content.Difficulties[0] : Difficulty;
     /// <summary>The moment in the life of the boss, fixed when it is called.</summary>
     public float BossMoment;
+    /// <summary>Minibosses of the hordes so far, which gives each the next name.</summary>
+    public int NanoBosses;
     private bool _settled;
 
     /// <summary>Above Normal, a beaten map leads to the next one.</summary>

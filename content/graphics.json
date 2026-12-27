@@ -1,23 +1,23 @@
 // VISUAL 3D: câmera, luz e efeitos. Nada aqui muda as regras do jogo.
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
-  "cameraWidth": 158, // largura do mundo visível, em pixels virtuais (menor = mais perto)
-  "cameraWideHeight": 150, // na horizontal: altura do mundo visível, em pixels virtuais (menor = mais perto)
-  "cameraWideMax": 330, // na horizontal: largura máxima do mundo visível; telas muito largas aproximam a câmera
+  "cameraWidth": 198, // largura do mundo visível, em pixels virtuais (menor = mais perto)
+  "cameraWideHeight": 188, // na horizontal: altura do mundo visível, em pixels virtuais (menor = mais perto)
+  "cameraWideMax": 412, // na horizontal: largura máxima do mundo visível; telas muito largas aproximam a câmera
   "cameraPitch": 54, // inclinação da câmera em graus (90 = vista de cima)
   "cameraFov": 32, // abertura da lente em graus (menor = menos perspectiva)
   "outline": 1, // força do contorno de tinta (0 = sem contorno, 1 = escuro); liga e desliga em Opções > Gráficos
   "outlineDepth": 1.5, // diferença de profundidade que cria contorno (menor = mais linhas)
-  "outlineWidth": 1.6, // grossura do contorno, em pixels de uma tela com 720 de lado menor
-  "outlineFold": 0.75, // força das linhas finas nas dobras dos corpos (0 = só o contorno de fora, 1 = iguais)
+  "outlineWidth": 1, // grossura do contorno, em pixels de uma tela com 720 de lado menor
+  "outlineFold": 0.2, // força das linhas finas nas dobras dos corpos (0 = só o contorno de fora, 1 = iguais)
   "shadowDark": 1, // força do lado da sombra (0 = invisível, 1 = tom completo); a cor dele é "shade", na Luz do mapa
   "lightEdge": 0.12, // onde a luz vira sombra em cada corpo (menor = mais luz, maior = mais sombra)
   "rimLight": 1, // brilho duro na borda e no reflexo dos personagens (0 = nenhum)
   "glow": 0.4, // força do brilho em volta das partes luminosas (0 = desligado); liga e desliga em Opções > Gráficos
   "colorBoost": 1.14, // intensidade das cores (0 = cinza, 1 = normal, maior = mais vivas)
   "vignette": 0, // escurecimento dos cantos da tela
-  "fogStart": 130, // distância onde a neblina começa, em pixels virtuais além do monstro
-  "fogEnd": 330, // distância onde a neblina cobre tudo
+  "fogStart": 162, // distância onde a neblina começa, em pixels virtuais além do monstro
+  "fogEnd": 412, // distância onde a neblina cobre tudo
   "animationStep": 66, // milissegundos entre um quadro de animação e outro (66 = cerca de 15 por segundo; 0 = contínua). O movimento segue o FPS do jogo
   "blendSeconds": 0.16, // tempo de transição entre duas animações
   "walkRate": 1, // velocidade da animação de andar do monstro
@@ -43,7 +43,7 @@
   "chaseFollow": 55, // terceira pessoa: graus por segundo que a câmera gira sozinha quando o monstro anda de lado (0 = nunca)
   "chaseFollowDelay": 1.2, // terceira pessoa: segundos sem girar a câmera na mão até ela voltar a girar sozinha
   "chaseFogStart": 120, // terceira pessoa: distância do monstro onde a neblina começa
-  "chaseFogEnd": 215, // terceira pessoa: distância onde a neblina cobre tudo; inimigos surgem a partir de 175
+  "chaseFogEnd": 215, // terceira pessoa: distância onde a neblina cobre tudo; inimigos surgem a partir de spawnMinDistance (balance.json)
   "chaseWarn": 75, // terceira pessoa: distância em que um inimigo fora da vista ganha um aviso na borda da tela (0 = nenhum)
   "startBlur": 0.45, // tela inicial: desfoque do que está atrás do personagem (0 = nítido)
   "startDim": 0.3, // tela inicial: quanto o cenário escurece para o personagem saltar (0 = nada, 1 = preto)

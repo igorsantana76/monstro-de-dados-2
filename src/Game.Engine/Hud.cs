@@ -77,7 +77,8 @@ public sealed partial class GameApp
                 top = Math.Max(top, 73);
             }
             bottom = top + row;
-            string name = shared != "" && _content.Enemies[body.Type].Behavior == "captain" ? shared : _content.Enemies[body.Type].Name;
+            string name = _content.Enemies[body.Type].Behavior == "captain" ? shared != "" ? shared : _content.Enemies[body.Type].Name
+                : body.Miniboss && sim.Area.MinibossNames.Length > 0 ? sim.Area.MinibossNames[body.Nick % sim.Area.MinibossNames.Length] : _content.Enemies[body.Type].Name;
             int from = x + SlotSize + 2, length = width - SlotSize - 3;
             IconSlot("body_" + _content.Enemies[body.Type].Sprite, x, top, Danger);
             Heading(name, from + length / 2, top + 4, Danger);

@@ -105,7 +105,7 @@ public sealed partial class GameApp
         WatchJourney(sim);
         foreach (string key in sim.Messages)
         {
-            _message = key == "event" ? sim.Event?.Name ?? "" : key == "wave" ? sim.Waves.Now?.Name ?? "" : _content.Text(key);
+            _message = key == "event" ? sim.Event?.Name ?? "" : key == "wave" ? sim.Waves.Now is { } wave ? WaveSystem.NameOf(sim, wave) : "" : _content.Text(key);
             _messageUntil = _now + 2.2;
             if (key is "bossComing" or "format" or "horde" or "wave" or "siegeSoon" or "miniboss" or "guardian" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
             PlayMessage(sim, key);
@@ -447,6 +447,9 @@ public sealed partial class GameApp
         };
     }
 
+    /// <summary>Each map's pawn is the same skeleton in another colour.</summary>
+    private static Color PawnColor(MapDef map) => map.PawnColor is [var r, var g, var b] ? new Color(r, g, b, 255) : Color.White;
+
     private void DrawEnemies(Simulation sim, float alpha, float ahead)
     {
         Graphics g = _content.Graphics;
@@ -495,7 +498,7 @@ public sealed partial class GameApp
                     * Matrix4x4.CreateRotationY(Angles.Lerp(e.PreviousYaw, e.Yaw, alpha)) * Matrix4x4.CreateTranslation(At(at, lift));
                 bool frozen = e.Freeze > 0 || sim.FreezeAll > 0;
                 Color tint = e.State == EnemySystem.Down ? Ash : e.Poison > 0 ? new Color(160, 255, 120, 255) : frozen || e.Slow > 0 ? Cold
-                    : def.Behavior == "rage" ? Mix(Color.White, new Color(255, 120, 90, 255), 1 - e.Hp / e.MaxHp) : Color.White;
+                    : def.Behavior == "rage" ? Mix(Color.White, new Color(255, 120, 90, 255), 1 - e.Hp / e.MaxHp) : skeleton ? PawnColor(sim.Area) : Color.White;
                 var look = new Look(tint, blow * 0.75f, 0, opacity);
                 if (skeleton) _bones.Draw(_stage, e.Frame, world, stride + offset, look);
                 else _stage.Add(body, world, plays, look);

@@ -89,9 +89,10 @@ public static class Spawning
         Frame frame = def.Behavior == Skeletons.Behavior && !miniboss ? body ?? Skeletons.Roll(sim) : default;
         SkeletonRules bones = sim.Content.Skeletons;
         hp *= Skeletons.Hp(bones, frame);
+        int nick = miniboss && !captain ? sim.NanoBosses++ : 0;
         return new Enemy
         {
-            Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
+            Nick = nick, Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
             Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Foes.EnemySpeed * SurvivalSystem.Speed(sim) * Skeletons.Speed(bones, frame), Radius = def.Radius * (captain ? 1 : miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
             Elite = elite, Miniboss = miniboss, State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };

@@ -28,7 +28,7 @@
   {
     "id": "cabos_titan", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
-    "name": "Gorgo, o Gigante Torto!", // aviso mostrado no jogo
+    "name": "Gorgonzola chegou!", // aviso mostrado no jogo
     "at": 150, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -52,7 +52,7 @@
   {
     "id": "cabos_order", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
-    "name": "Os Cinco do Eclipse!", // aviso mostrado no jogo
+    "name": "A Feira do Eclipse!", // aviso mostrado no jogo
     "at": 210, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -80,7 +80,7 @@
   {
     "id": "cabos_cyclops", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
-    "name": "Os irmãos ciclopes!", // aviso mostrado no jogo
+    "name": "Caolho e Zarolho!", // aviso mostrado no jogo
     "at": 270, // segundo da partida em que começa (0 a 450)
     "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -151,7 +151,8 @@
   {
     "id": "cabos_young", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
-    "name": "O filhote do chefe!", // aviso mostrado no jogo
+    "name": "Krakeninho chegou!", // aviso mostrado no jogo
+    "nameHard": "Hidrinha chegou!", // aviso quando vêm os minichefes do Desafio e do Hardcore
     "at": 390, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -177,7 +178,7 @@
   {
     "id": "deserto_titan", // identificador usado pelo código; não mude
     "map": "deserto", // mapa onde acontece
-    "name": "O Colosso Rachado!", // aviso mostrado no jogo
+    "name": "Colossinho chegou!", // aviso mostrado no jogo
     "at": 90, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -226,7 +227,7 @@
   {
     "id": "deserto_cyclops", // identificador usado pelo código; não mude
     "map": "deserto", // mapa onde acontece
-    "name": "Os irmãos ciclopes!", // aviso mostrado no jogo
+    "name": "Pisca e Piscadela!", // aviso mostrado no jogo
     "at": 210, // segundo da partida em que começa (0 a 450)
     "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -292,7 +293,7 @@
   {
     "id": "deserto_order", // identificador usado pelo código; não mude
     "map": "deserto", // mapa onde acontece
-    "name": "O Coro dos Oráculos!", // aviso mostrado no jogo
+    "name": "O Coral Desafinado!", // aviso mostrado no jogo
     "at": 330, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -320,7 +321,8 @@
   {
     "id": "deserto_young", // identificador usado pelo código; não mude
     "map": "deserto", // mapa onde acontece
-    "name": "O aprendiz do chefe!", // aviso mostrado no jogo
+    "name": "Esfinginha chegou!", // aviso mostrado no jogo
+    "nameHard": "Minhoquinha chegou!", // aviso quando vêm os minichefes do Desafio e do Hardcore
     "at": 390, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -346,7 +348,7 @@
   {
     "id": "nucleo_cyclops", // identificador usado pelo código; não mude
     "map": "nucleo", // mapa onde acontece
-    "name": "Os irmãos ciclopes!", // aviso mostrado no jogo
+    "name": "Lente e Lentilha!", // aviso mostrado no jogo
     "at": 90, // segundo da partida em que começa (0 a 450)
     "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -398,7 +400,7 @@
   {
     "id": "nucleo_order", // identificador usado pelo código; não mude
     "map": "nucleo", // mapa onde acontece
-    "name": "Os Cinco Errantes!", // aviso mostrado no jogo
+    "name": "Os Cinco Perdidos!", // aviso mostrado no jogo
     "at": 210, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -426,7 +428,7 @@
   {
     "id": "nucleo_titan", // identificador usado pelo código; não mude
     "map": "nucleo", // mapa onde acontece
-    "name": "O Gigante de Sucata!", // aviso mostrado no jogo
+    "name": "Zé Sucata chegou!", // aviso mostrado no jogo
     "at": 270, // segundo da partida em que começa (0 a 450)
     "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -496,7 +498,8 @@
   {
     "id": "nucleo_young", // identificador usado pelo código; não mude
     "map": "nucleo", // mapa onde acontece
-    "name": "O filhote do chefe!", // aviso mostrado no jogo
+    "name": "Behebê chegou!", // aviso mostrado no jogo
+    "nameHard": "Roquinha chegou!", // aviso quando vêm os minichefes do Desafio e do Hardcore
     "at": 390, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda

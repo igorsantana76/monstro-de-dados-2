@@ -71,6 +71,9 @@ public static class WaveSystem
     public static string[] Captains(Simulation sim, WaveDef wave) =>
         sim.Foes.Boss2 != 0 && wave.CaptainsHard.Length > 0 ? wave.CaptainsHard : wave.Captains;
 
+    /// <summary>What announces an event: whoever comes at this difficulty.</summary>
+    public static string NameOf(Simulation sim, WaveDef wave) => wave.NameHard != "" && Captains(sim, wave) == wave.CaptainsHard ? wave.NameHard : wave.Name;
+
     /// <summary>One tight pack that walks together, all at the same pace.</summary>
     private static void Clump(Simulation sim, WaveDef wave)
     {
