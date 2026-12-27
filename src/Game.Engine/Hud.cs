@@ -164,10 +164,13 @@ public sealed partial class GameApp
         if (sim.Surviving) Heading(Clock(sim.Time), w / 2, 8, Danger);
         else Heading(Clock(MathF.Abs(left)), w / 2, 8, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);
         bool under = sim.Surviving || sim.TravelLeft > 0 || sim.ObjectiveRequired;
-        if (sim.Surviving) Heading($"{_content.Text("survivalLabel")} {SurvivalSystem.Minutes(sim) + 1}", w / 2, 36, Danger);
-        else if (sim.TravelLeft > 0) Heading($"{_content.Text("travelTo", _content.Maps[sim.MapIndex + 1].Name)} {MathF.Ceiling(sim.TravelLeft)}", w / 2, 36, Ui.Gold);
+        // On a narrow screen the words in the middle go below the plate of level and Fichas.
+        bool narrow = w < 260;
+        int top = narrow ? 45 : 36;
+        if (sim.Surviving) Heading($"{_content.Text("survivalLabel")} {SurvivalSystem.Minutes(sim) + 1}", w / 2, top, Danger);
+        else if (sim.TravelLeft > 0) Heading($"{_content.Text("travelTo", _content.Maps[sim.MapIndex + 1].Name)} {MathF.Ceiling(sim.TravelLeft)}", w / 2, top, Ui.Gold);
         else if (sim.ObjectiveRequired)
-            Heading($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, 36, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
+            Heading($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, top, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
 
         // With one hand the clock is the way to the pause; the full screen and the camera are there.
         bool pause = Bare ? _ui.Hit(w / 2 - 32, 2, 64, 28, "II") : _ui.Button(w - 26, 8, 22, 22, "II");
@@ -182,7 +185,7 @@ public sealed partial class GameApp
         if (_debug && !InCoop && _ui.Button(4, 44, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
 
         // Right under the clock, where nothing else has the place.
-        int y = _debug ? 65 : under ? 51 : 44; // below the plate of level and Fichas
+        int y = _debug ? 65 : under ? top + 15 : narrow ? 44 : 25;
         if (sim.Coop) y = Math.Max(y, DrawGroup(sim) + 2);
         y = DrawBosses(sim, y);
         y = DrawEntranceName(sim, y);

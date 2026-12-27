@@ -74,10 +74,10 @@ public sealed partial class GameApp
         Play("thunder", 0, _particles.Random(0.6f, 1));
     }
 
-    /// <summary>One achievement at a time, under the clock, with what it paid. It waits while cards are on screen.</summary>
+    /// <summary>One achievement at a time, under the clock, with what it paid. It waits for cards, messages and the name of a new map.</summary>
     private int DrawAchievement(Simulation sim, int y)
     {
-        if (sim.AnyDecision) return y;
+        if (sim.AnyDecision || _now < _messageUntil || _now - _arrivedAt <= TitleSeconds) return y;
         if (_achievedLeft <= 0)
         {
             if (_profile.Fresh.Count == 0) return y;
