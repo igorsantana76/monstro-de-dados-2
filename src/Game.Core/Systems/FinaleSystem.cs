@@ -36,8 +36,11 @@ public static class FinaleSystem
         if (!sim.BossCalled && warning > 0 && clock >= sim.RunLength - warning && clock - Simulation.StepSeconds < sim.RunLength - warning)
             sim.Messages.Add("siegeSoon");
         if (clock < sim.RunLength) return;
-        if (!sim.BossCalled) Siege(sim);
+        bool siege = !sim.BossCalled;
+        if (siege) Siege(sim);
         sim.Survive(keepBoss: true);
+        // Said last, so that it is the one read.
+        if (siege) sim.Messages.Add("siege");
     }
 
     private static void Siege(Simulation sim)
@@ -72,6 +75,5 @@ public static class FinaleSystem
         coming.Add(Spawning.Make(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true));
         for (int i = 0; i < coming.Count; i++)
             WaveSystem.Bring(sim, coming[i], side + (i + 0.5f) * MathF.Tau / coming.Count, rules.SiegeDistance);
-        sim.Messages.Add("siege");
     }
 }

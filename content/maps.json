@@ -70,7 +70,7 @@
       "Bambi do Mal" // nome do 3º
     ],
     "pawnName": "Esqueleto de Mármore", // nome do peão (o esqueleto) neste mapa
-    "pawnColor": [185, 225, 255], // cor que tinge os ossos do peão neste mapa (vermelho, verde, azul; 255, 255, 255 = sem tingir)
+    "pawnColor": [140, 235, 255], // cor que tinge os ossos do peão neste mapa (vermelho, verde, azul; 255, 255, 255 = sem tingir)
     "boss1": "pharaoh", // chefe da dificuldade Normal
     "boss2": "worm", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
     "objective": "collect", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
