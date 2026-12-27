@@ -31,7 +31,7 @@ public class SimulationTests
     [Fact]
     public void TheFourthSlotIsBoughtAfterTheFirstMapOnDesafio()
     {
-        var profile = new Profile { Chips = 5000 };
+        var profile = new Profile { Gold = 500 };
         (int, int) Slots()
         {
             using var sim = new Simulation(Data, Data.Monsters[0], 7, profile.Rules(Data));
@@ -42,7 +42,7 @@ public class SimulationTests
         profile.Cleared.Add("cabos:1");
         profile.Cleared.Add("deserto:2");
         Assert.False(profile.Buy(power));
-        Assert.Equal(5000, profile.Chips);
+        Assert.Equal(500, profile.Gold);
         profile.Cleared.Add("cabos:2");
         Assert.True(profile.Buy(power));
         Assert.Equal((4, 3), Slots());
@@ -55,10 +55,20 @@ public class SimulationTests
     public void WhoBoughtSlotsBeforeLosesNothing()
     {
         Profile old = Profile.Parse("""{"version":1,"chips":10,"bought":{"slot_power":2,"slot_protocol":1}}""");
-        Assert.Equal((130, 1, 1), (old.Chips, old.Owned("slot_power"), old.Owned("slot_protocol")));
+        Assert.Equal((13, 1, 1), (old.Gold, old.Owned("slot_power"), old.Owned("slot_protocol")));
         RunRules rules = old.Rules(Data);
         Assert.Equal((1, 1), (rules.ExtraPowerSlots, rules.ExtraProtocolSlots));
-        Assert.Equal(130, Profile.Parse(old.Serialize()).Chips);
+        Assert.Equal(13, Profile.Parse(old.Serialize()).Gold);
+    }
+
+    /// <summary>Ouro and Fichas: an older save keeps a tenth of its Chips, and gets back what the tools cost.</summary>
+    [Fact]
+    public void AnOlderSaveTurnsIntoOuro()
+    {
+        Profile old = Profile.Parse("""{"version":1,"chips":1001,"bought":{"reroll":1,"skip":1,"ban":1,"perm_hp":2}}""");
+        Assert.Equal((124, 0, 0, 2), (old.Gold, old.Chips, old.Owned("reroll"), old.Owned("perm_hp")));
+        Assert.DoesNotContain("chips", old.Serialize());
+        Assert.Equal(124, Profile.Parse(old.Serialize()).Gold);
     }
 
     [Fact]
@@ -182,15 +192,15 @@ public class ProgressTests
     [InlineData("{not json")]
     [InlineData("{\"version\":99,\"chips\":5}")]
     [InlineData("{\"version\":1,\"bought\":null}")]
-    public void A_missing_or_damaged_save_starts_fresh(string? json) => Assert.Equal(0, Profile.Parse(json).Chips);
+    public void A_missing_or_damaged_save_starts_fresh(string? json) => Assert.Equal(0, Profile.Parse(json).Gold);
 
     [Fact]
     public void The_stick_floats_by_default_even_for_saves_from_when_it_was_fixed()
     {
         Assert.False(new Profile().FixedStick);
-        Profile old = Profile.Parse("""{"version":1,"chips":7,"floatingStick":false}""");
+        Profile old = Profile.Parse("""{"version":1,"gold":7,"floatingStick":false}""");
         Assert.False(old.FixedStick);
-        Assert.Equal(7, old.Chips);
+        Assert.Equal(7, old.Gold);
         old.FixedStick = true;
         Assert.True(Profile.Parse(old.Serialize()).FixedStick);
     }
@@ -198,11 +208,11 @@ public class ProgressTests
     [Fact]
     public void A_profile_survives_a_round_trip()
     {
-        var profile = new Profile { Chips = 500 };
+        var profile = new Profile { Gold = 50 };
         profile.Cleared.Add("cabos:2");
         Assert.True(profile.Buy(Data.Shop.First(s => s.Id == "slot_power")));
         Profile again = Profile.Parse(profile.Serialize());
-        Assert.Equal(150, again.Chips);
+        Assert.Equal(15, again.Gold);
         Assert.True(again.IsCleared("cabos", 1));
     }
 

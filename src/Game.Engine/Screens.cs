@@ -51,7 +51,7 @@ public sealed partial class GameApp
     {
         Backdrop();
         Heading(_content.Text(title), _view.Width / 2, 14);
-        if (!MenuOverRun) _font.Draw($"{_content.Text("chips")} {_profile.Chips}", 8, 28, Ui.Bright);
+        if (!MenuOverRun) _font.Draw($"{_content.Text("gold")} ${_profile.Gold}", 8, 28, Ui.Gold);
     }
 
     private bool BackButton()
@@ -222,7 +222,7 @@ public sealed partial class GameApp
         {
             int owned = _profile.Owned(item.Id);
             bool full = owned >= item.Costs.Length, locked = !full && !_profile.CanSell(item);
-            bool affordable = !full && !locked && _profile.Chips >= item.Costs[owned];
+            bool affordable = !full && !locked && _profile.Gold >= item.Costs[owned];
             int x = ColumnX(i % columns), y = 40 + i / columns * row;
             i++;
             Ui.Box(x, y, each, row - 2, Ui.Panel, affordable ? Ui.Gold : Ui.Border);
@@ -240,7 +240,7 @@ public sealed partial class GameApp
                     at += 10;
                 }
             }
-            else _font.Draw($"{owned}/{item.Costs.Length}  {(full ? _content.Text("max") : $"{item.Costs[owned]} {_content.Text("chips")}")}", x + 31, y + 13, affordable ? Ui.Gold : Ui.Soft);
+            else _font.Draw($"{owned}/{item.Costs.Length}  {(full ? _content.Text("max") : $"${item.Costs[owned]}")}", x + 31, y + 13, affordable ? Ui.Gold : Ui.Soft);
             if (!locked && row >= 34 && GameFont.Width(item.Text) <= each - 34) _font.Draw(item.Text, x + 31, y + 23, Ui.Soft);
             if (!_ui.Hit(x, y, each, row - 2)) continue;
             bool bought = _profile.Buy(item);
@@ -265,7 +265,7 @@ public sealed partial class GameApp
             Icon("mission_" + mission.Id, x + 3, y + (height - IconSize) / 2, done ? null : new Color(190, 196, 215, 255));
             int line = y + 2;
             foreach (string text in lines) { _font.Draw(text, x + 31, line, Ui.Bright); line += 10; }
-            _font.Draw(done ? _content.Text("done") : $"+{mission.Reward} {_content.Text("chips")}", x + 31, line, done ? Ui.Gold : Ui.Soft);
+            _font.Draw(done ? _content.Text("done") : $"+${mission.Reward}", x + 31, line, done ? Ui.Gold : Ui.Soft);
         }
         BackButton();
     }
@@ -340,8 +340,8 @@ public sealed partial class GameApp
             {
                 _confirmReset = false;
                 var fresh = new Profile();
-                (_profile.Chips, _profile.Kills, _profile.Cleared, _profile.Bought, _profile.Missions) =
-                    (fresh.Chips, fresh.Kills, fresh.Cleared, fresh.Bought, fresh.Missions);
+                (_profile.Gold, _profile.Kills, _profile.Cleared, _profile.Bought, _profile.Missions) =
+                    (fresh.Gold, fresh.Kills, fresh.Cleared, fresh.Bought, fresh.Missions);
                 Persist();
             }
         }
@@ -445,7 +445,15 @@ public sealed partial class GameApp
         if (!tools) return;
         if (wide) y += tallest + 6;
         int third = (full - 4) / 3;
-        if (sim.Rules.CanReroll && _ui.Button(left, y, third + 12, 22, $"R ${sim.RerollCost}") && armed) Do(sim, CommandKind.Reroll);
+        if (sim.Rules.CanReroll)
+        {
+            bool tapped = _ui.Button(left, y, third + 12, 22, "");
+            string cost = $"¢{sim.RerollCost}";
+            int from = left + (third + 12 - 16 - GameFont.Width(cost)) / 2;
+            Icon("shop_reroll", from, y + 5, half: true);
+            _font.Draw(cost, from + 16, y + 6, sim.Player.Bits >= sim.RerollCost ? Ui.Token : Ui.Soft);
+            if (tapped && armed) Do(sim, CommandKind.Reroll);
+        }
         if (sim.Rules.CanSkip && _ui.Button(left + third + 14, y, third - 12, 22, _content.Text("skip")) && armed) Do(sim, CommandKind.Skip);
         if (sim.Rules.CanBan && _ui.Button(left + 2 * third + 4, y, third, 22, _content.Text("ban"), _banning ? Color.Red : null) && armed) _banning = !_banning;
     }
@@ -479,7 +487,8 @@ public sealed partial class GameApp
         if (_ui.Button(resume.X, resume.Y, resume.W, wide ? 24 : 28, _content.Text("resume"), Ui.Gold)) { Play("back"); _scene = Scene.Play; _clock.Reset(); }
         if (_ui.Button(quit.X, quit.Y, quit.W, 24, _content.Text("quit")))
         {
-            _earned = _securedChips + _profile.Finish(sim, _content);
+            int earlier = _missionGold, finished = _profile.Finish(sim, _content);
+        (_earned, _runGold) = (earlier + finished, Profile.RunGold(sim, _content));
             Persist();
             _scene = Scene.Result;
             _coopDone = true;
@@ -507,8 +516,10 @@ public sealed partial class GameApp
         Fact(2, 24, $"{_content.Text("levelLabel")} {sim.Player.Level}", Ui.Bright);
         Fact(4, 36, goal, sim.ObjectiveMet || sim.Beaten.Count > 0 ? Ui.Gold : Ui.Soft);
         Fact(3, 48, $"{_content.Text("seed")} {sim.Seed}", Ui.Soft);
-        Fact(5, 62, $"+{_earned} {_content.Text("chips")}", Ui.Gold);
-        int start = wide ? from + 8 : 16, line = y + (wide ? 44 : 78), last = wide ? h - 40 : h - 80;
+        Fact(5, 62, $"+${_earned} {_content.Text("gold")}", Ui.Gold);
+        // Where the Ouro came from, in a line of its own.
+        _font.Center(_content.Text("goldFrom", _runGold).Replace("{1}", (_earned - _runGold).ToString()), wide ? (from + w - 8) / 2 : mid, y + (wide ? 38 : 74), Ui.Soft);
+        int start = wide ? from + 8 : 16, line = y + (wide ? 54 : 90), last = wide ? h - 40 : h - 80;
 
         // One under the other, or in two columns.
         void Fact(int cell, int under, string text, Color color)

@@ -11,16 +11,21 @@ public sealed partial class GameApp
 {
     private const float FadeOut = 0.5f, FadeIn = 0.8f, TitleSeconds = 2.6f;
     private const int NightSteps = 60;
-    private int _mapShown, _secured, _securedChips, _lastBeat;
+    private int _mapShown, _secured, _missionGold, _lastBeat;
     private double _arrivedAt = -9;
     private float _thunderAt, _boltAge = 9;
+    private const float AchievementSeconds = 3;
+    private string _achieved = "";
+    private float _achievedLeft;
     private Vector2 _boltAt;
     private (ThemeDef? Day, int Step, ThemeDef? Shown) _night;
 
     private void ResetJourney(Simulation sim)
     {
-        (_mapShown, _secured, _securedChips, _lastBeat) = (sim.MapIndex, 0, 0, -1);
+        (_mapShown, _secured, _missionGold, _lastBeat) = (sim.MapIndex, 0, 0, -1);
         (_arrivedAt, _thunderAt, _boltAge) = (-9, 0, 9);
+        _achievedLeft = 0;
+        _profile.Fresh.Clear();
     }
 
     /// <summary>Call after the steps of a frame: what a beaten map and a new one change outside the run.</summary>
@@ -29,7 +34,13 @@ public sealed partial class GameApp
         if (sim.Beaten.Count > _secured)
         {
             _secured = sim.Beaten.Count;
-            _securedChips += _profile.Secure(sim, _content);
+            _missionGold += _profile.Secure(sim, _content);
+            Persist();
+        }
+        int achieved = _profile.Achieve(sim, _content);
+        if (achieved > 0)
+        {
+            _missionGold += achieved;
             Persist();
         }
         if (_mapShown != sim.MapIndex)
@@ -61,6 +72,23 @@ public sealed partial class GameApp
         _boltAt = sim.Player.Position + (ahead * MathF.Cos(turn) + side * MathF.Sin(turn)) * 185;
         _boltAge = 0;
         Play("thunder", 0, _particles.Random(0.6f, 1));
+    }
+
+    /// <summary>One achievement at a time, under the clock, with what it paid. It waits for cards, messages and the name of a new map.</summary>
+    private int DrawAchievement(Simulation sim, int y)
+    {
+        if (sim.AnyDecision || _now < _messageUntil || _now - _arrivedAt <= TitleSeconds) return y;
+        if (_achievedLeft <= 0)
+        {
+            if (_profile.Fresh.Count == 0) return y;
+            MissionDef m = _profile.Fresh[0];
+            _profile.Fresh.RemoveAt(0);
+            (_achieved, _achievedLeft) = ($"{_content.Text("achieved")} +${m.Reward}", AchievementSeconds);
+            Play("jackpot");
+        }
+        _achievedLeft -= _delta;
+        Heading(_achieved, _view.Width / 2, y + 2, Ui.Gold);
+        return y + 14;
     }
 
     private float NightOf(Simulation sim) => Ease(Math.Clamp(sim.Time / MathF.Max(0.1f, _content.Graphics.NightSeconds), 0, 1));

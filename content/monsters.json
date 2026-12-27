@@ -33,8 +33,8 @@
       "lifesteal": 0, // chance de recuperar vida ao acertar
       "evasion": 0, // esquiva
       "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Bits ganhos
-      "chips": 0, // Chips ganhos
+      "bits": 0, // Fichas ganhos
+      "chips": 0, // Ouro ganhos
       "shock": 0, // chance de choque em cadeia
       "freeZip": 0, // chance de Zip grátis
       "doubleAttack": 0, // chance de repetir o ataque
@@ -112,8 +112,8 @@
       "lifesteal": 0, // chance de recuperar vida ao acertar
       "evasion": 0, // esquiva
       "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Bits ganhos
-      "chips": 0, // Chips ganhos
+      "bits": 0, // Fichas ganhos
+      "chips": 0, // Ouro ganhos
       "shock": 0, // chance de choque em cadeia
       "freeZip": 0, // chance de Zip grátis
       "doubleAttack": 0, // chance de repetir o ataque
@@ -191,8 +191,8 @@
       "lifesteal": 0, // chance de recuperar vida ao acertar
       "evasion": 0, // esquiva
       "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Bits ganhos
-      "chips": 0, // Chips ganhos
+      "bits": 0, // Fichas ganhos
+      "chips": 0, // Ouro ganhos
       "shock": 0, // chance de choque em cadeia
       "freeZip": 0, // chance de Zip grátis
       "doubleAttack": 0, // chance de repetir o ataque
@@ -270,8 +270,8 @@
       "lifesteal": 0, // chance de recuperar vida ao acertar
       "evasion": 0, // esquiva
       "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Bits ganhos
-      "chips": 0, // Chips ganhos
+      "bits": 0, // Fichas ganhos
+      "chips": 0, // Ouro ganhos
       "shock": 0, // chance de choque em cadeia
       "freeZip": 0, // chance de Zip grátis
       "doubleAttack": 0, // chance de repetir o ataque
@@ -349,8 +349,8 @@
       "lifesteal": 0, // chance de recuperar vida ao acertar
       "evasion": 0, // esquiva
       "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Bits ganhos
-      "chips": 0, // Chips ganhos
+      "bits": 0, // Fichas ganhos
+      "chips": 0, // Ouro ganhos
       "shock": 0, // chance de choque em cadeia
       "freeZip": 0, // chance de Zip grátis
       "doubleAttack": 0, // chance de repetir o ataque
@@ -428,8 +428,8 @@
       "lifesteal": 0, // chance de recuperar vida ao acertar
       "evasion": 0, // esquiva
       "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Bits ganhos
-      "chips": 0, // Chips ganhos
+      "bits": 0, // Fichas ganhos
+      "chips": 0, // Ouro ganhos
       "shock": 0, // chance de choque em cadeia
       "freeZip": 0, // chance de Zip grátis
       "doubleAttack": 0, // chance de repetir o ataque

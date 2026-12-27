@@ -1,4 +1,4 @@
-// LOJA (compras permanentes com Chips).
+// LOJA (compras permanentes com Ouro).
 // Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 [
   {
@@ -6,7 +6,7 @@
     "name": "Slot de Poder", // nome mostrado no jogo
     "text": "+1 espaço de poder", // descrição mostrada no jogo
     "needs": "cabos:2", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [350], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "costs": [35], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "", // vazio = não altera atributo
     "value": 0 // quanto soma por nível comprado
   },
@@ -15,34 +15,7 @@
     "name": "Slot de Protocolo", // nome mostrado no jogo
     "text": "+1 espaço de protocolo", // descrição mostrada no jogo
     "needs": "cabos:2", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [350], // preço de cada nível; a quantidade de preços é o máximo de compras
-    "stat": "", // vazio = não altera atributo
-    "value": 0 // quanto soma por nível comprado
-  },
-  {
-    "id": "reroll", // identificador usado pelo código; não mude
-    "name": "Recarregar", // nome mostrado no jogo
-    "text": "Troca cartas por Bits", // descrição mostrada no jogo
-    "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [80], // preço de cada nível; a quantidade de preços é o máximo de compras
-    "stat": "", // vazio = não altera atributo
-    "value": 0 // quanto soma por nível comprado
-  },
-  {
-    "id": "skip", // identificador usado pelo código; não mude
-    "name": "Pular", // nome mostrado no jogo
-    "text": "Pula e ganha Bits", // descrição mostrada no jogo
-    "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [50], // preço de cada nível; a quantidade de preços é o máximo de compras
-    "stat": "", // vazio = não altera atributo
-    "value": 0 // quanto soma por nível comprado
-  },
-  {
-    "id": "ban", // identificador usado pelo código; não mude
-    "name": "Excluir", // nome mostrado no jogo
-    "text": "Tira uma carta do jogo", // descrição mostrada no jogo
-    "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [100], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "costs": [35], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "", // vazio = não altera atributo
     "value": 0 // quanto soma por nível comprado
   },
@@ -51,7 +24,7 @@
     "name": "Força", // nome mostrado no jogo
     "text": "+5% de dano", // descrição mostrada no jogo
     "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [40, 80, 140, 220, 320], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "costs": [4, 8, 14, 22, 32], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "damage", // atributo alterado: damage = dano (0.1 = +10%)
     "value": 0.05 // quanto soma por nível comprado
   },
@@ -60,7 +33,7 @@
     "name": "Vitalidade", // nome mostrado no jogo
     "text": "+10 de vida", // descrição mostrada no jogo
     "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [40, 80, 140, 220, 320], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "costs": [4, 8, 14, 22, 32], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "maxHp", // atributo alterado: maxHp = vida máxima (pontos)
     "value": 10 // quanto soma por nível comprado
   },
@@ -69,7 +42,7 @@
     "name": "Agilidade", // nome mostrado no jogo
     "text": "+3% de velocidade", // descrição mostrada no jogo
     "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [50, 100, 180], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "costs": [5, 10, 18], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "moveSpeed", // atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
     "value": 0.03 // quanto soma por nível comprado
   },
@@ -78,7 +51,7 @@
     "name": "Fortuna", // nome mostrado no jogo
     "text": "+6% de sorte", // descrição mostrada no jogo
     "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [50, 100, 180], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "costs": [5, 10, 18], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "luck", // atributo alterado: luck = sorte: melhora raridades
     "value": 0.06 // quanto soma por nível comprado
   }

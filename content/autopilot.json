@@ -7,7 +7,7 @@
   "uploadValue": 10, // interesse na Torre de Upload (maior = vai mais)
   "downloadValue": 11, // interesse na Torre de Download
   "chestValue": 40, // interesse em um baú no chão
-  "zipValue": 14, // interesse em um Zip que os Bits pagam
+  "zipValue": 14, // interesse em um Zip que os Fichas pagam
   "cacheValue": 2, // interesse nos Arquivos Temporários
   "syncValue": 9, // interesse na Sincronização quando há muitos fragmentos no chão
   "syncMinPickups": 25, // itens no chão para a Sincronização valer a pena
@@ -15,7 +15,7 @@
   "quarantineValue": 6, // interesse na Quarentena (só com vida alta, não no cauteloso)
   "pirateValue": 5, // interesse na Torre Pirata (só ganancioso)
   "miningValue": 6, // interesse na Mineração (ganancioso; o equilibrado usa metade)
-  "contactValue": 8, // interesse no Contato Anônimo quando sobra Bits
+  "contactValue": 8, // interesse no Contato Anônimo quando sobra Fichas
   "npcValue": 7, // interesse nos personagens que moram no mapa
   "huntHealth": 0.45, // acima desta fração de vida ele se aproxima dos inimigos
   "huntDistance": 40, // distância que tenta manter ao caçar

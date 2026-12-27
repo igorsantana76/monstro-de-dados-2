@@ -154,17 +154,23 @@ public sealed partial class GameApp
         Raylib.DrawRectangle(0, 0, w, 4, Color.Black);
         Raylib.DrawRectangle(0, 1, (int)(w * (float)p.Xp / sim.XpNeeded(p.Level)), 2, Ui.Bright);
         // Plates under the numbers: the worlds are light.
-        Plate(2, 6, Math.Max(GameFont.Width($"{_content.Text("level")}{p.Level}"), GameFont.Width($"${p.Bits}")) + 5, 25);
+        // The Fichas of the run, and under them what the next Zip asks.
+        string fichas = $"¢{p.Bits}", zip = $"Zip ¢{Offers.ZipPrice(sim)}";
+        Plate(2, 6, Math.Max(Math.Max(GameFont.Width($"{_content.Text("level")}{p.Level}"), GameFont.Width(fichas)), GameFont.Width(zip)) + 5, 36);
         _font.Draw($"{_content.Text("level")}{p.Level}", 4, 8, Ui.Bright);
-        _font.Draw($"${p.Bits}", 4, 20, Ui.Gold);
+        _font.Draw(fichas, 4, 20, Ui.Token);
+        _font.Draw(zip, 4, 31, p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Soft);
         float left = (sim.Formatting ? sim.FormatStart : sim.RunLength + sim.WaitedForBoss) - sim.Time;
         if (sim.Surviving) Heading(Clock(sim.Time), w / 2, 8, Danger);
         else Heading(Clock(MathF.Abs(left)), w / 2, 8, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);
         bool under = sim.Surviving || sim.TravelLeft > 0 || sim.ObjectiveRequired;
-        if (sim.Surviving) Heading($"{_content.Text("survivalLabel")} {SurvivalSystem.Minutes(sim) + 1}", w / 2, 36, Danger);
-        else if (sim.TravelLeft > 0) Heading($"{_content.Text("travelTo", _content.Maps[sim.MapIndex + 1].Name)} {MathF.Ceiling(sim.TravelLeft)}", w / 2, 36, Ui.Gold);
+        // On a narrow screen the words in the middle go below the plate of level and Fichas.
+        bool narrow = w < 260;
+        int top = narrow ? 45 : 36;
+        if (sim.Surviving) Heading($"{_content.Text("survivalLabel")} {SurvivalSystem.Minutes(sim) + 1}", w / 2, top, Danger);
+        else if (sim.TravelLeft > 0) Heading($"{_content.Text("travelTo", _content.Maps[sim.MapIndex + 1].Name)} {MathF.Ceiling(sim.TravelLeft)}", w / 2, top, Ui.Gold);
         else if (sim.ObjectiveRequired)
-            Heading($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, 36, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
+            Heading($"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}", w / 2, top, sim.ObjectiveMet ? Ui.Gold : Ui.Bright);
 
         // With one hand the clock is the way to the pause; the full screen and the camera are there.
         bool pause = Bare ? _ui.Hit(w / 2 - 32, 2, 64, 28, "II") : _ui.Button(w - 26, 8, 22, 22, "II");
@@ -176,14 +182,15 @@ public sealed partial class GameApp
             FullscreenButton(w - 4, 33, 18, false);
             if (!sim.AnyDecision && !OneHanded) ViewButton(w - 4, 53); // the cards need the room
         }
-        if (_debug && !InCoop && _ui.Button(4, 33, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
+        if (_debug && !InCoop && _ui.Button(4, 44, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
 
         // Right under the clock, where nothing else has the place.
-        int y = _debug ? 54 : under ? 51 : 25;
+        int y = _debug ? 65 : under ? top + 15 : narrow ? 44 : 25;
         if (sim.Coop) y = Math.Max(y, DrawGroup(sim) + 2);
         y = DrawBosses(sim, y);
         y = DrawEntranceName(sim, y);
         y = DrawGoal(sim, y);
+        y = DrawAchievement(sim, y);
         // A message waits until the cards are gone: they need the room.
         if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
         else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);

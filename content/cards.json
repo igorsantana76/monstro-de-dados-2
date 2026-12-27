@@ -10,8 +10,8 @@
   "newPowerBoostUntil": 0.5, // até que parte da partida vale o aumento acima (0.5 = metade do tempo de cada mapa)
   "evolutionRarity": 4, // cor da antecipação de uma evolução (0 = Comum a 4 = Lendária)
   "healCardValue": 40, // vida da carta Reparo, quando não há mais o que melhorar
-  "bitsCardValue": 25, // Bits da carta Trocado
-  "rerollBaseCost": 10, // preço do primeiro Recarregar, em Bits
+  "bitsCardValue": 25, // Fichas da carta Trocado
+  "rerollBaseCost": 10, // preço do primeiro Recarregar, em Fichas
   "rerollStepCost": 10, // quanto o Recarregar encarece a cada uso
-  "skipBits": 10 // Bits ganhos ao Pular
+  "skipBits": 10 // Fichas ganhos ao Pular
 }

@@ -11,7 +11,7 @@ public sealed class ScreenTests(GameWindow window)
     // Physical pixels: what a phone or a browser window really has.
     private static readonly (int Width, int Height)[] Tall = [(720, 1280), (1080, 2340), (1536, 2048)];
     private static readonly (int Width, int Height)[] Wide = [(1334, 750), (2340, 1080), (3440, 1440)];
-    private const string Friend = """{"version":1,"name":"Ana","chips":5000}""";
+    private const string Friend = """{"version":1,"name":"Ana","gold":5000}""";
 
     public static TheoryData<int, int> Sizes() => Data(Tall.Concat(Wide));
     public static TheoryData<int, int> OneOfEach() => Data([(720, 1280), (1080, 2340), (2340, 1080), (1920, 950)]);
@@ -627,7 +627,7 @@ public sealed class ScreenTests(GameWindow window)
             p.Frames(2);
             p.Tap("Copiar como texto");
             kept = p.Platform.Text;
-        }, """{"version":1,"chips":4321,"fpsCorner":2,"missions":["a"],"deviceId":5}""");
+        }, """{"version":1,"gold":4321,"fpsCorner":2,"missions":["a"],"deviceId":5}""");
         window.Play(width, height, p =>
         {
             void Paste(string text) { p.Platform.Text = text; p.Tap("Abrir arquivo"); Fits(p); }
@@ -636,20 +636,20 @@ public sealed class ScreenTests(GameWindow window)
             Fits(p);
             Paste(kept[..^9]);
             Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Não é um", StringComparison.Ordinal));
-            Assert.Contains("\"chips\":7", p.Save.Text);
+            Assert.Contains("\"gold\":7", p.Save.Text);
             Paste(kept);
             p.Tap("Cancelar");
-            Assert.Contains("\"chips\":7", p.Save.Text);
+            Assert.Contains("\"gold\":7", p.Save.Text);
             Paste(kept);
             p.Tap("Carregar");
             Fits(p);
-            Assert.Contains("\"chips\":4321", p.Save.Text);
+            Assert.Contains("\"gold\":4321", p.Save.Text);
             Assert.Contains("\"fpsCorner\":2", p.Save.Text);
             Assert.Contains("\"deviceId\":9", p.Save.Text); // still this device
             p.Tap("Desfazer");
             Fits(p);
-            Assert.Contains("\"chips\":7", p.Save.Text);
-        }, """{"version":1,"chips":7,"deviceId":9}""");
+            Assert.Contains("\"gold\":7", p.Save.Text);
+        }, """{"version":1,"gold":7,"deviceId":9}""");
     }
 
     /// <summary>The speed test measures one way up, waits for the phone to be turned and ends in a text to send.</summary>

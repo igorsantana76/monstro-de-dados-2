@@ -10,7 +10,7 @@
     "enemySpeed": 1, // multiplicador de velocidade dos inimigos
     "spawnRate": 1, // multiplicador de inimigos por segundo
     "bossHp": 1.8, // multiplicador de vida dos chefes
-    "chips": 1, // multiplicador de Chips ganhos
+    "chips": 1, // multiplicador do Ouro da partida
     "healDrops": 1, // multiplicador da chance de cair vida
     "canRevive": 1, // 1 = Ponto de Restauração funciona; 0 = não
     "objective": 0, // 1 = precisa cumprir o objetivo para vencer
@@ -27,7 +27,7 @@
     "enemySpeed": 1.05, // multiplicador de velocidade dos inimigos
     "spawnRate": 1.08, // multiplicador de inimigos por segundo
     "bossHp": 2.4, // multiplicador de vida dos chefes
-    "chips": 1.6, // multiplicador de Chips ganhos
+    "chips": 1.6, // multiplicador do Ouro da partida
     "healDrops": 0.8, // multiplicador da chance de cair vida
     "canRevive": 1, // 1 = Ponto de Restauração funciona; 0 = não
     "objective": 1, // 1 = precisa cumprir o objetivo para vencer
@@ -44,7 +44,7 @@
     "enemySpeed": 1.1, // multiplicador de velocidade dos inimigos
     "spawnRate": 1.18, // multiplicador de inimigos por segundo
     "bossHp": 2.6, // multiplicador de vida dos chefes
-    "chips": 2.5, // multiplicador de Chips ganhos
+    "chips": 2.5, // multiplicador do Ouro da partida
     "healDrops": 0.5, // multiplicador da chance de cair vida
     "canRevive": 0, // 1 = Ponto de Restauração funciona; 0 = não
     "objective": 1, // 1 = precisa cumprir o objetivo para vencer

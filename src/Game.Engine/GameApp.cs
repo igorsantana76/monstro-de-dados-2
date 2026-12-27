@@ -37,7 +37,7 @@ public sealed partial class GameApp : IDisposable
     private double _now, _decisionOpened, _messageUntil;
     private string _message = "";
     private Decision? _shownDecision;
-    private int _lastHurtSound, _earned;
+    private int _lastHurtSound, _earned, _runGold;
     private float _shake, _delta;
     private ThemeDef _theme = null!;
     private readonly ISaveStore _store;

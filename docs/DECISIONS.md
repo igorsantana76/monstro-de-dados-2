@@ -511,3 +511,10 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
 - The screen tests are split into 4 groups by `[Trait("Group", ...)]`, balanced by measured time. `rest` is whatever has no group, so a new test always runs.
 - `pages.yml` gives each group a machine; a failure does not stop the other groups, but nothing is published. `tools/test.sh` runs them all at once on one machine (about 3 GB of memory at the peak).
   One drawing thread for each group (`LP_NUM_THREADS=1`) was tried and was slower.
+
+**81. Two currencies: Ouro and Fichas (2026-12-27).** Asked for by Igor, to bring people back to play again.
+- Ouro ($) is kept between runs and spent in the shop: little, at most 20 for a run (`economy.json`), plus what achievements pay, at the moment they are completed. Fichas (¢) live and die with the run.
+- A defeat pays up to 3, a win on Normal about 8 to 12; Desafio and Hardcore multiply it (`difficulties.json`, `chips`), still under the cap.
+- Prices and mission rewards went down ten times, and so did a saved balance (rounded up). Recarregar, Pular and Excluir left the shop, and who had paid got it back.
+- Inside the code and the files the old names stay (`Bits`, `chips`): renaming them would lose kept changes of Ajustes.
+- Characters, weapons, tomes, skins and hats to buy with Ouro are left for 1.0.0.

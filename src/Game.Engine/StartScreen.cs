@@ -93,7 +93,7 @@ public sealed partial class GameApp
         DrawLogo(start, (left - name) / 2, top, name);
 
         FullscreenButton(_view.Width - (wide ? 12 : 8), 5, 20, true);
-        string chips = $"{_content.Text("chips")} {_profile.Chips}";
+        string chips = $"{_content.Text("gold")} ${_profile.Gold}";
         int plate = GameFont.Width(chips) + 10, chipsY = wide ? y - 20 : 5;
         Plate(wide ? x + (w - plate) / 2 : 8, chipsY, plate, wide ? 15 : 20);
         _font.Draw(chips, wide ? x + (w - plate) / 2 + 5 : 13, chipsY + (wide ? 2 : 5), Ui.Gold);

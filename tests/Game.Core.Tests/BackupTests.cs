@@ -7,9 +7,9 @@ public sealed class BackupTests
     [Fact]
     public void EverythingComesBack()
     {
-        var save = new Profile { Chips = 321, Kills = 9, Muted = true, Quality = 5, Resolution = 200, FrameLimit = 144, FpsCorner = 2, LastMap = 1, Name = "Zé \"o\" 1" };
+        var save = new Profile { Gold = 321, Kills = 9, Muted = true, Quality = 5, Resolution = 200, FrameLimit = 144, FpsCorner = 2, LastMap = 1, Name = "Zé \"o\" 1" };
         save.Cleared.Add("cabos:2");
-        save.Bought["reroll"] = 1;
+        save.Bought["perm_luck"] = 1;
         save.Missions.Add("m1");
         save.Looks["glow"] = 0;
         const string changes = "graphics.json\tglow\t0.5\nstrings.json\tplay\t\"Vai, \\\"já\\\"\"";
@@ -35,15 +35,15 @@ public sealed class BackupTests
     [Fact]
     public void ACutFileIsRefused()
     {
-        string whole = Backup.Write(new Profile { Chips = 5 }, "");
+        string whole = Backup.Write(new Profile { Gold = 5 }, "");
         for (int i = 0; i < whole.Length; i++) Assert.Null(Backup.Read(whole[..i]));
     }
 
     [Fact]
     public void AnOlderBackupGetsTheNewOptions()
     {
-        Profile p = Backup.Read("""{"game":"monstro-de-dados-2","save":{"version":1,"chips":7,"looks":null,"cleared":null}}""")!.Save!;
-        Assert.Equal((7, 100, Profile.DefaultQuality), (p.Chips, p.Resolution, p.Quality));
+        Profile p = Backup.Read("""{"game":"monstro-de-dados-2","save":{"version":1,"gold":7,"looks":null,"cleared":null}}""")!.Save!;
+        Assert.Equal((7, 100, Profile.DefaultQuality), (p.Gold, p.Resolution, p.Quality));
         Assert.Empty(p.Looks);
     }
 
@@ -51,8 +51,8 @@ public sealed class BackupTests
     [Fact]
     public void ASaveFromTheAutomaticStartsAtFullResolution()
     {
-        Profile p = Profile.Parse("""{"version":1,"chips":7,"quality":0,"autoQuality":1,"autoQualityFor":"1x1","sceneScale":0,"sceneTarget":60}""");
-        Assert.Equal((7, Profile.DefaultQuality, 100, Profile.DefaultFrameLimit), (p.Chips, p.Quality, p.Resolution, p.FrameLimit));
+        Profile p = Profile.Parse("""{"version":1,"gold":7,"quality":0,"autoQuality":1,"autoQualityFor":"1x1","sceneScale":0,"sceneTarget":60}""");
+        Assert.Equal((7, Profile.DefaultQuality, 100, Profile.DefaultFrameLimit), (p.Gold, p.Quality, p.Resolution, p.FrameLimit));
         Assert.Equal(1, Profile.Parse("""{"version":1,"quality":1}""").Quality);
     }
 
