@@ -182,7 +182,14 @@ public static class EnemySystem
                     if (away != Vector2.Zero) push += Vector2.Normalize(away);
                 }
 
-                Vector2 velocity = heading * speed + push * 9;
+                // After hitting somebody, the body all but stops and then picks its pace up again.
+                float pace = HitPace(c, e.HitSlow, e.Miniboss || def.IsBig);
+                e.HitSlow = MathF.Max(0, e.HitSlow - dt);
+                // Somebody being thrown back shoves the common ones out of the way.
+                if (sim.Player.KnockLeft > 0 && !e.Miniboss && !def.IsBig && distance < e.Radius + sim.Balance.PlayerRadius + 2)
+                    position = sim.Map.Move(position, -direct * c.KnockbackShove * dt, e.Radius * 0.7f);
+
+                Vector2 velocity = heading * speed * pace + push * 9;
                 positions[i].Value = sim.Map.Move(position, velocity * dt, e.Radius * 0.7f);
                 e.Still = false;
                 e.Stride += dt * Math.Clamp(speed / MathF.Max(1, def.Speed), 0.4f, 2);
@@ -195,7 +202,12 @@ public static class EnemySystem
                 // Touching a boss hurts closer to its body than where it can be hit.
                 if (distance < (boss is null ? e.Radius : boss.Hitbox * ScaleOf(e)) + sim.Balance.PlayerRadius - 1)
                 {
-                    DamageSystem.HurtPlayer(sim, e.Damage, boss is not null);
+                    if (DamageSystem.HurtPlayer(sim, e.Damage, boss is not null))
+                    {
+                        sim.Player.Knock = direct * c.KnockbackPixels;
+                        sim.Player.KnockLeft = c.KnockbackSeconds;
+                        e.HitSlow = c.HitSlowSeconds + c.HitRecoverSeconds;
+                    }
                     if (sim.Stats["thorns"] > 0 && e.OrbitCooldown <= 0)
                     {
                         e.OrbitCooldown = c.ThornsInterval;
@@ -374,5 +386,13 @@ public static class EnemySystem
         if (e.Wind <= 0) return false;
         e.Flash = e.Wind % 0.25f < 0.12f ? 0.05f : 0;
         return true;
+    }
+
+    /// <summary>The share of its speed an enemy has <paramref name="left"/> seconds before it is over the blow it gave.</summary>
+    public static float HitPace(Combat c, float left, bool big)
+    {
+        if (left <= 0) return 1;
+        float slow = c.HitSlow * (big ? c.HitSlowBig : 1);
+        return 1 - slow * (left > c.HitRecoverSeconds ? 1 : left / c.HitRecoverSeconds);
     }
 }

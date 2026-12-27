@@ -56,6 +56,7 @@ public sealed class PlayerState
         (Yaw, PreviousYaw, FacingLeft, Trapped) = (from.Yaw, from.PreviousYaw, from.FacingLeft, from.Trapped);
         (LeapFrom, LeapTo, LeapTime, LeapSeconds) = (from.LeapFrom, from.LeapTo, from.LeapTime, from.LeapSeconds);
         Shove = from.Shove;
+        (Knock, KnockLeft) = (from.Knock, from.KnockLeft);
         Mire = from.Mire;
         Stats = from.Stats;
     }
@@ -67,6 +68,7 @@ public sealed class PlayerState
         (LeapTime, Leaps, LeapsWon, LeapPrey, LeapStruck) = (0, 0, 0, Entity.Null, false);
         (Mire, ShockWait) = (default, 0);
         (Slide, Shove, Trapped, Invulnerable) = (Vector2.Zero, Vector2.Zero, false, safety);
+        (Knock, KnockLeft) = (Vector2.Zero, 0);
         Autopilot.Forget();
     }
 
@@ -75,6 +77,9 @@ public sealed class PlayerState
     public float ShockWait;
     /// <summary>What is left of a push that is not a blow, in pixels.</summary>
     public Vector2 Shove;
+    /// <summary>What is left of being thrown back by a blow: how far, and in how long.</summary>
+    public Vector2 Knock;
+    public float KnockLeft;
     public Vector2 Position, Previous, Facing = Vector2.UnitX, RollFrom, RollTo;
     public float Hp, WalkTime, RollTime, RollCooldown, UltCooldown, UltTime, UltTick, TrailStep, Invulnerable, Turbo, Flash;
     public bool FacingLeft;

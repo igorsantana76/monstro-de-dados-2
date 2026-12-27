@@ -221,7 +221,14 @@ public sealed record Combat(
     float QuantityDamage,
     int QuantityUlt,
     float NovaEcho,
-    float CleaveSpinFastest);
+    float CleaveSpinFastest,
+    float KnockbackPixels,
+    float KnockbackSeconds,
+    float KnockbackShove,
+    float HitSlow,
+    float HitSlowSeconds,
+    float HitRecoverSeconds,
+    float HitSlowBig);
 
 /// <summary>The life of the bosses, the end of the clock and the strength after a trip.</summary>
 public sealed record Finale(
