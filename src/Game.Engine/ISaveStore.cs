@@ -5,6 +5,8 @@ public interface ISaveStore
 {
     string? Load();
     void Save(string text);
+    /// <summary>Puts aside, on the device, a save whose progress is about to start over. The first one kept stays.</summary>
+    void Keep(string old) { }
 }
 
 public sealed class FileSaveStore(string path) : ISaveStore
@@ -13,6 +15,12 @@ public sealed class FileSaveStore(string path) : ISaveStore
     {
         try { return File.Exists(path) ? File.ReadAllText(path) : null; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    public void Keep(string old)
+    {
+        try { if (!File.Exists(path + ".before-0.2.0")) File.WriteAllText(path + ".before-0.2.0", old); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Console.Error.WriteLine($"old save not kept: {e.Message}"); }
     }
 
     public void Save(string text)

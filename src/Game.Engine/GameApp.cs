@@ -49,7 +49,9 @@ public sealed partial class GameApp : IDisposable
     {
         _platform = platform ?? new Platform();
         _store = store;
-        _profile = Profile.Parse(store.Load());
+        string? saved = store.Load();
+        if (Profile.StartsOver(saved)) store.Keep(saved!);
+        _profile = Profile.Parse(saved);
         _seed = seed % 1_000_000;
         OpenContent();
         UseProfile();

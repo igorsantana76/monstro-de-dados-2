@@ -59,16 +59,16 @@ public sealed class FirstFitTests(GameWindow window)
     }, fits: true);
 
     [Theory]
-    [InlineData("""{"version":1,"chips":5}""", true)]        // an older save whose graphics were never touched
-    [InlineData("""{"version":1,"quality":1}""", false)]     // chosen by the person
-    [InlineData("""{"version":1,"resolution":50}""", false)]
-    [InlineData("""{"version":1,"looks":{"shadows":0}}""", false)]
-    [InlineData("""{"version":1,"fitTries":1}""", true)]     // closed half way
-    [InlineData("""{"version":1,"fitTries":2}""", false)]    // twice: it may be the test that brings the page down
-    [InlineData("""{"version":1,"fitTries":100,"quality":1,"resolution":25,"fitReport":"1440x2760: low 25% 49 fps (nao) -> low 25%"}""", true)]  // chosen by the first, too severe test
-    [InlineData("""{"version":1,"fitTries":100,"quality":4,"resolution":25,"fitReport":"1440x2760: low 25% 49 fps (nao) -> low 25%"}""", false)] // and then changed by hand
-    [InlineData("""{"version":1,"fitTries":100}""", false)]  // skipped
-    [InlineData("""{"version":1,"fitTries":101,"quality":1,"resolution":25,"fitReport":"1440x2760: low 25% 49 fps (nao) -> low 25%"}""", false)]
+    [InlineData("""{"version":2,"chips":5}""", true)]        // an older save whose graphics were never touched
+    [InlineData("""{"version":2,"quality":1}""", false)]     // chosen by the person
+    [InlineData("""{"version":2,"resolution":50}""", false)]
+    [InlineData("""{"version":2,"looks":{"shadows":0}}""", false)]
+    [InlineData("""{"version":2,"fitTries":1}""", true)]     // closed half way
+    [InlineData("""{"version":2,"fitTries":2}""", false)]    // twice: it may be the test that brings the page down
+    [InlineData("""{"version":2,"fitTries":100,"quality":1,"resolution":25,"fitReport":"1440x2760: low 25% 49 fps (nao) -> low 25%"}""", true)]  // chosen by the first, too severe test
+    [InlineData("""{"version":2,"fitTries":100,"quality":4,"resolution":25,"fitReport":"1440x2760: low 25% 49 fps (nao) -> low 25%"}""", false)] // and then changed by hand
+    [InlineData("""{"version":2,"fitTries":100}""", false)]  // skipped
+    [InlineData("""{"version":2,"fitTries":101,"quality":1,"resolution":25,"fitReport":"1440x2760: low 25% 49 fps (nao) -> low 25%"}""", false)]
     [Trait("Group", "graphics")]
     public void WhoChoseTheirGraphicsKeepsThem(string save, bool due) => window.Play(1920, 1080, p =>
     {
