@@ -20,7 +20,7 @@ public sealed partial class GameApp
     /// <summary>One hand: nothing on the glass looks like a button, only the two powers, faint, in the corner.</summary>
     private bool Bare => OneHanded;
 
-    private bool OneHanded => UsesOneHand(HeldWide);
+    private bool OneHanded => ByTouch && UsesOneHand(HeldWide);
     private bool ChaseView => UsesChase(HeldWide);
 
     private bool UsesOneHand(bool wide) => !LaidDown(wide) && HoldOf(wide).Controls switch
@@ -130,6 +130,15 @@ public sealed partial class GameApp
                 if (Option("autoUlt", _profile.NoAutoUlt ? "off" : "on")) { _profile.NoAutoUlt = !_profile.NoAutoUlt; PlaySwitch(!_profile.NoAutoUlt); Persist(); }
             }
         }
+        if (_platform.PhoneVibrates && Option("phoneVibration", "vibration" + _profile.PhoneVibration)) { _profile.PhoneVibration = Softer(_profile.PhoneVibration); Vibrate("hit", -1, _profile.PhoneVibration); Changed(); }
+        if (Option("padVibration", "vibration" + _profile.PadVibration))
+        {
+            _profile.PadVibration = Softer(_profile.PadVibration);
+            if (_input.Pad is { } pad) Vibrate("hit", pad.State.Id, _profile.PadVibration);
+            Changed();
+        }
+        if (Option("buttonHelp", _profile.NoButtonHelp ? "off" : "on")) { _profile.NoButtonHelp = !_profile.NoButtonHelp; PlaySwitch(!_profile.NoButtonHelp); Persist(); }
+        if (Row(_content.Text("keys") + " >>")) { Play("tap"); OpenKeys(); return; }
         if (_platform.Touch && !MenuOverRun && Row(_content.Text("setupAgain"))) { Play("tap"); OpenSetup(Scene.Controls); return; }
 
         y += _view.Wide ? (next + 1) / 2 * 23 + 4 : next * 24 + 6;
@@ -143,6 +152,7 @@ public sealed partial class GameApp
                 }
         if (BackButton()) _scene = Scene.Options;
 
+        static VibrationLevel Softer(VibrationLevel level) => (VibrationLevel)(((int)level + 1) % Enum.GetValues<VibrationLevel>().Length);
         void Changed() { Play("tap"); _input.Clear(); ResetThumb(); Persist(); }
     }
 }

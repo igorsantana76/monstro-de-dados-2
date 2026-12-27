@@ -518,3 +518,14 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
 - Prices and mission rewards went down ten times, and so did a saved balance (rounded up). Recarregar, Pular and Excluir left the shop, and who had paid got it back.
 - Inside the code and the files the old names stay (`Bits`, `chips`): renaming them would lose kept changes of Ajustes.
 - Characters, weapons, tomes, skins and hats to buy with Ouro are left for 1.0.0.
+
+**Controllers, keys and vibration (2026-12-27).** Asked for by Igor.
+- Roll: Q, right click, a tap of Space / the two buttons below and on the right. Ult: R, left click, Space held for `holdForUlt` / the two on the left and above. C or the right stick pressed changes the camera, Esc, P or Start pauses.
+  Before, the left click rolled, E and Q cast, and the arrows turned the camera. The map is by place, and the names shown are those of the controller (Xbox, PlayStation, Nintendo; unknown ones use Xbox's).
+- The device used last rules. By touch nothing changed. With keys, the stick and the buttons show their keys until each is used in the run; with a controller the stick never shows. Then two small icons stay in the corner.
+  The pointer disappears with a controller and comes back with the mouse or a touch. A controller lost in the run pauses it, except in co-op.
+- Loose, a left click casts only in the view from above and outside the panel; from behind it is what starts holding the mouse.
+- The highlight of the menus lives in `Ui`: it walks through whatever the last frame offered to touch, so no screen has code of its own. B does not skip a level up, since it also rolls.
+- Five vibrations, four levels, phone and controller apart. Browsers choose only the time on a phone, so there a weaker pulse is a shorter one. iPhones do not vibrate.
+- SDL3 (`ppy.SDL3-CS`, approved by Igor) reads the controllers of the desktop build: raylib's own window library has no vibration and stops at 4. The page gets no new library: it uses the browser's Gamepad API, up to 8.
+- The adaptive triggers of the DualSense were left out for now.

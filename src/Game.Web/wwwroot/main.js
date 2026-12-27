@@ -138,6 +138,36 @@ globalThis.gameMouse = {
         if (!on && mouseHeld()) document.exitPointerLock();
         else if (on && mouseUsed) takeMouse();
     },
+    // With a controller in use the arrow is out of the way.
+    show: on => { canvas.style.cursor = on ? '' : 'none'; },
+};
+
+/** The controllers, in the order of the standard gamepad. Browsers show one only after a button of it is pressed. */
+const padNames = [];
+const padsNow = () => {
+    try { return [...navigator.getGamepads?.() ?? []]; } catch { return []; } // a page inside another one may be refused
+};
+globalThis.gamePads = {
+    read: into => {
+        const numbers = [];
+        for (const [index, pad] of padsNow().entries()) {
+            if (!pad?.connected || index > 7) { padNames[index] = undefined; continue; }
+            let buttons = 0;
+            pad.buttons.slice(0, 17).forEach((button, i) => { if (button.pressed || button.value > 0.5) buttons |= 1 << i; });
+            numbers.push(index, buttons, ...[0, 1, 2, 3].map(axis => pad.axes[axis] ?? 0), padNames[index] === pad.id ? 0 : 1);
+            padNames[index] = pad.id;
+        }
+        if (numbers.length) into.set(new Float64Array(numbers));
+        return numbers.length / 7;
+    },
+    name: index => padNames[index] ?? '',
+    rumble: (index, heavy, light, milliseconds) => {
+        const motor = padsNow()[index]?.vibrationActuator;
+        if (!milliseconds) motor?.reset?.();
+        else motor?.playEffect?.('dual-rumble', { duration: milliseconds, strongMagnitude: heavy, weakMagnitude: light })?.catch?.(() => {});
+    },
+    canVibrate: () => typeof navigator.vibrate === 'function',
+    vibrate: pattern => { try { navigator.vibrate?.(pattern); } catch { /* not without a touch first */ } },
 };
 
 let picked = () => {}; // set once the game runs
@@ -354,11 +384,11 @@ async function start() {
     const send = (phase, event) => {
         const bounds = canvas.getBoundingClientRect();
         const ratio = pixelRatio();
-        host.Pointer(phase, (event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio, event.timeStamp, event.pointerId);
+        host.Pointer(phase, (event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio, event.timeStamp, event.pointerId, event.pointerType === 'mouse');
     };
     canvas.addEventListener('pointerdown', event => {
         if (mouseHeld()) return;
-        if (event.button > 0) return;
+        if (event.button > 0) return; // the other buttons of the mouse come below
         fingers.add(event.pointerId);
         canvas.setPointerCapture(event.pointerId);
         send(0, event);
@@ -368,7 +398,10 @@ async function start() {
             if (host.TakesMouse((event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio)) takeMouse();
         }
     });
-    canvas.addEventListener('pointermove', event => { if (fingers.has(event.pointerId)) send(1, event); });
+    canvas.addEventListener('pointermove', event => {
+        if (fingers.has(event.pointerId)) send(1, event);
+        if (event.pointerType === 'mouse' && !mouseHeld()) host.MouseMoved(event.movementX, event.movementY);
+    });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
         canvas.addEventListener(type, event => {
             if (fingers.delete(event.pointerId)) send(2, event);
@@ -376,15 +409,24 @@ async function start() {
     }
     // While held, a mouse has no place: only movement and buttons.
     document.addEventListener('mousemove', event => { if (mouseHeld()) host.MouseTurn(event.movementX, event.movementY); });
-    document.addEventListener('mousedown', event => { if (mouseHeld() && event.button !== 1) host.MouseClick(event.button === 0); });
+    // Every button of the mouse, held or not. The browser counts left, middle, right; the game left, right, middle. A touch also sends these.
+    let touched = -Infinity;
+    for (const type of ['pointerdown', 'pointerup']) addEventListener(type, event => { if (event.pointerType !== 'mouse') touched = event.timeStamp; }, true);
+    const button = (event, down) => {
+        if (event.timeStamp - touched < 1000 || down && !mouseHeld() && event.target !== canvas) return;
+        const bounds = canvas.getBoundingClientRect(), ratio = pixelRatio();
+        host.MouseButton([0, 2, 1][event.button] ?? event.button, down, (event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio);
+    };
+    document.addEventListener('mousedown', event => button(event, true));
+    document.addEventListener('mouseup', event => button(event, false));
     document.addEventListener('pointerlockchange', () => {
-        for (const id of fingers) host.Pointer(2, 0, 0, performance.now(), id); // the click that started it is over
+        for (const id of fingers) host.Pointer(2, 0, 0, performance.now(), id, true); // the click that started it is over
         fingers.clear();
         if (mouseHeld()) mouseUsed = true;
         else if (mouseWanted) { mouseUsed = false; host.MouseLost(); } // Esc
     });
     // The game must know it uses these events before the first touch.
-    host.Pointer(2, 0, 0, 0, -1);
+    host.Pointer(2, 0, 0, 0, -1, true);
 
     addEventListener('contextmenu', event => event.preventDefault());
     addEventListener('blur', () => host.ClearInput());

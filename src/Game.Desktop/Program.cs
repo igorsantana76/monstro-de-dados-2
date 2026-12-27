@@ -12,12 +12,17 @@ string screenshot = Option("--screenshot", "");
 Raylib.SetConfigFlags(ConfigFlags.ResizableWindow);
 Raylib.InitWindow(int.Parse(size[0], CultureInfo.InvariantCulture), int.Parse(size[1], CultureInfo.InvariantCulture), "Project Survivor: Data Leak");
 
-using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirectory, "save.json")), new DesktopPlatform
+Raylib.SetExitKey(KeyboardKey.Null); // Esc pauses, and the start menu has a button to close
+
+using var pads = new Pads();
+var platform = new DesktopPlatform(pads)
 {
     Touch = args.Contains("--touch"), // controls and camera as on a phone; the mouse is the thumb
     // Edits go to the repository's own files, so they are picked up at once and kept by git.
     ContentDirectory = FindContent(startDirectory) ?? FindContent(AppContext.BaseDirectory),
-}))
+    PretendPad = Option("--pad", ""), // xbox, playstation, nintendo or other: draws as if one were in use
+};
+using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirectory, "save.json")), platform))
 {
     // Automated checks: --run N [--map N --difficulty N] starts a run played by the autopilot, --ahead N simulates N seconds first.
     if (Option("--run", "") is { Length: > 0 } monster)
@@ -50,7 +55,7 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
     double film = double.Parse(Option("--film", "0"), CultureInfo.InvariantCulture);
     int dieAt = int.Parse(Option("--die-at", "0"), CultureInfo.InvariantCulture), skip = int.Parse(Option("--skip", "0"), CultureInfo.InvariantCulture);
     bool focused = true;
-    for (int frame = 1; !Raylib.WindowShouldClose(); frame++)
+    for (int frame = 1; !Raylib.WindowShouldClose() && !platform.Quitting; frame++)
     {
         if (focused != Raylib.IsWindowFocused())
         {
@@ -89,8 +94,23 @@ static string? FindContent(string from)
     return null;
 }
 
-internal sealed class DesktopPlatform : Platform
+internal sealed class DesktopPlatform(Pads pads) : Platform
 {
+    public bool Quitting { get; private set; }
+    public override bool CanQuit => true;
+    public override void Quit() => Quitting = true;
+    public string PretendPad { get; init; } = "";
+    private bool _pretended;
+    public override void ReadPads(List<PadState> into)
+    {
+        if (PretendPad == "") { pads.Read(into); return; }
+        // A button without a use, pressed once, puts it in charge.
+        into.Add(new PadState(0, Enum.Parse<PadKind>(PretendPad, ignoreCase: true), _pretended ? 1u << 8 : 0, default, default));
+        _pretended = true;
+    }
+    public override void Rumble(int pad, float heavy, float light, float seconds) => pads.Rumble(pad, heavy, light, seconds);
+    protected override void OnHidePointer(bool on) => ShowPointer();
+
     public override bool FitsGraphics => Environment.GetCommandLineArgs().Length == 1; // not in automated checks
     private bool _full;
     private bool _held;
@@ -99,6 +119,12 @@ internal sealed class DesktopPlatform : Platform
     {
         _held = on;
         if (on) Raylib.DisableCursor(); else Raylib.EnableCursor();
+        ShowPointer();
+    }
+    private void ShowPointer()
+    {
+        if (_held) return; // held is hidden already
+        if (PointerHidden) Raylib.HideCursor(); else Raylib.ShowCursor();
     }
     public override bool HasFullscreen => true;
     public override bool Fullscreen

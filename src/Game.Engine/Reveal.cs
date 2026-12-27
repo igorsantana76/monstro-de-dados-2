@@ -36,6 +36,7 @@ public sealed partial class GameApp
         (_revealSeconds, _revealSpeed) = (seconds, 1);
         _revealUntil = _decisionOpened = _now + seconds;
         (_lit, _ticks, _told) = (-1, 0, false);
+        _ui.Relight();
         Play(decision.Chest ? "chest" : decision.LevelUp ? "level" : "cards");
         _reels.Clear();
         if (seconds <= 0 || decision.Chest) return;

@@ -205,8 +205,8 @@ public sealed partial class GameApp
         if (_platform.DevTools && _ui.Button(from + 8, y, w - 16, 22, $"{_content.Text("seed")} {_seed}"))
         {
             Play("tap");
-            if (_platform.HasText)
-                _platform.Ask(_content.Text("typeSeed"), _seed.ToString(), typed => { if (ulong.TryParse(typed.Trim(), out ulong s)) _seed = s % 1_000_000; });
+            if (_platform.HasText || _input.Device == Device.Pad)
+                AskText(_content.Text("typeSeed"), _seed.ToString(), typed => { if (ulong.TryParse(typed.Trim(), out ulong s)) _seed = s % 1_000_000; });
             else NewSeed();
         }
         if (_ui.Button(from + (wide ? 8 : 64), _view.Height - 28, w - (wide ? 16 : 72), 24, _content.Text("play"), Ui.Gold)) { Play("start"); StartRun(); }
@@ -273,7 +273,7 @@ public sealed partial class GameApp
     private bool _optionsOverRun;
 
     /// <summary>One of the option screens, opened from a run that waits behind it.</summary>
-    private bool MenuOverRun => _optionsOverRun && _scene is (Scene.Options or Scene.Controls or Scene.Graphics or Scene.Advanced);
+    private bool MenuOverRun => _optionsOverRun && _scene is (Scene.Options or Scene.Controls or Scene.Keys or Scene.Graphics or Scene.Advanced);
 
     private void OpenOptions(bool overRun) => (_scene, _optionsOverRun) = (Scene.Options, overRun);
 
@@ -308,7 +308,7 @@ public sealed partial class GameApp
         if (MenuOverRun)
         {
             if (Option($"{_content.Text("view")}: {_content.Text(ChaseView ? "viewChase" : "viewTop")}", Ui.Bright)) { Play("select"); SwitchView(); }
-            if (!LaidDown(HeldWide) && Option($"{_content.Text("controls")}: {_content.Text(OneHanded ? "oneHand" : "joystick")}", Ui.Bright))
+            if (ByTouch && !LaidDown(HeldWide) && Option($"{_content.Text("controls")}: {_content.Text(OneHanded ? "oneHand" : "joystick")}", Ui.Bright))
             {
                 Play("select");
                 HoldOf(HeldWide).Controls = OneHanded ? ControlsChoice.Stick : ControlsChoice.OneHand;

@@ -414,7 +414,18 @@ public sealed record Controls(
     int UltClose,
     float UltCloseRange,
     int UltCrowd,
-    float UltCrowdRange);
+    float UltCrowdRange,
+    float HoldForUlt,
+    float PadTurn,
+    float PadDeadZone,
+    float PadRepeatFirst,
+    float PadRepeat,
+    float UsedOpacity,
+    float VibrateNormal,
+    float VibrateLow,
+    float VibrateVeryLow,
+    float VibratePhoneMin,
+    float VibrateLowLife);
 
 public sealed record Network(
     string SignalUrl,

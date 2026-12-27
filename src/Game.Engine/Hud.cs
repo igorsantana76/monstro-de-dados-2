@@ -110,22 +110,37 @@ public sealed partial class GameApp
     {
         GamepadLayout pad = Layout();
         PlayerState p = sim.Player;
+        bool stick = StickShows, rolls = Helps(Rolled), casts = Helps(Cast);
+        // Once both buttons are gone, what is left of them goes to the corner, out of the way.
+        if (!rolls && !casts)
+        {
+            float corner = _content.Controls.OneHandMargin + IconSize / 2;
+            var low = new Vector2(_view.Width - corner, _view.Height - corner);
+            pad = pad with { Roll = low, Ult = low - new Vector2(0, 30) };
+        }
         if (_input.StickActive)
         {
             DrawCentered(_stickBase, 0, _input.StickOrigin);
             DrawCentered(_stickKnob, 0, _input.StickOrigin + _input.StickOffset);
         }
-        else if (!pad.Floating && !OneHanded)
+        else if (stick && (!pad.Floating || !ByTouch) && !OneHanded)
         {
             DrawCentered(_stickBase, 0, pad.Stick);
             DrawCentered(_stickKnob, 0, pad.Stick);
+            if (_input.Device == Device.Keys) DrawStickKeys(pad.Stick);
         }
 
-        Button(pad.Roll, "roll", "", p.RollCooldown <= 0, p.RollCooldown / sim.Balance.RollCooldown, Ui.Bright);
+        Button(pad.Roll, rolls, "roll", "", p.RollCooldown <= 0, p.RollCooldown / sim.Balance.RollCooldown, Ui.Bright);
         bool locked = p.UltRank == 0;
         string label = locked ? $"{_content.Text("level")}{(sim.Balance.UltLevels.Length > 0 ? sim.Balance.UltLevels[0] : 0)}" : "";
-        Button(pad.Ult, "ult_" + sim.Ult.Id, label, UltSystem.Ready(sim), locked ? 1 : p.UltCooldown / sim.Ult.Cooldown, Ui.Gold);
-        for (int i = 0; i < p.UltRank; i++) Pixel(pad.Ult + new Vector2((i - (p.UltRank - 1) / 2f) * 6, -21), Faint(Ui.Gold), 3);
+        Button(pad.Ult, casts, "ult_" + sim.Ult.Id, label, UltSystem.Ready(sim), locked ? 1 : p.UltCooldown / sim.Ult.Cooldown, Ui.Gold);
+        for (int i = 0; i < p.UltRank; i++) Pixel(pad.Ult + new Vector2((i - (p.UltRank - 1) / 2f) * 6, casts ? -21 : -15), Faint(Ui.Gold), 3);
+        // On a narrow window a message passes where the keys are.
+        if (!ByTouch && (_view.Wide || _now >= _messageUntil || _bigOnes.Count == 0))
+        {
+            if (rolls) DrawInputs(Act.Roll, pad.Roll + new Vector2(0, -23), 2);
+            if (casts) DrawInputs(Act.Ult, pad.Ult + new Vector2(0, -30), 2);
+        }
 
         if (p.Monster.CoinSeconds > 0)
         {
@@ -135,16 +150,17 @@ public sealed partial class GameApp
             Bar((int)at.X - 9, (int)at.Y + 14, 18, p.CoinTime / p.Monster.CoinSeconds, p.Coin == CoinSide.None ? Ui.Soft : p.Coin == CoinSide.Human ? Life : Hot);
         }
 
-        void Button(Vector2 at, string icon, string text, bool ready, float waiting, Color color)
+        void Button(Vector2 at, bool whole, string icon, string text, bool ready, float waiting, Color color)
         {
-            if (!Bare) DrawCentered(_button, ready && (int)(_now * 3) % 2 == 0 ? 1 : 0, at);
+            if (!Bare && whole) DrawCentered(_button, ready && (int)(_now * 3) % 2 == 0 ? 1 : 0, at);
             Icon(icon, (int)at.X - IconSize / 2, (int)at.Y - IconSize / 2, Faint(ready ? Color.White : Dim));
             if (text != "") _font.Center(text, (int)at.X, (int)at.Y - 5, Faint(Color.White));
             if (!ready) Bar((int)at.X - 10, (int)at.Y + 8, 20, 1 - waiting, color);
         }
     }
 
-    private Color Faint(Color color) => Bare ? color with { A = (byte)(color.A * Math.Clamp(_content.Controls.OneHandOpacity, 0, 1)) } : color;
+    private Color Faint(Color color) => Bare || !ByTouch && !Helps(Rolled) && !Helps(Cast)
+        ? color with { A = (byte)(color.A * Math.Clamp(Bare ? _content.Controls.OneHandOpacity : _content.Controls.UsedOpacity, 0, 1)) } : color;
 
     private void DrawHud(Simulation sim)
     {
@@ -174,13 +190,17 @@ public sealed partial class GameApp
 
         // With one hand the clock is the way to the pause; the full screen and the camera are there.
         bool pause = Bare ? _ui.Hit(w / 2 - 32, 2, 64, 28, "II") : _ui.Button(w - 26, 8, 22, 22, "II");
-        if (pause || Raylib.IsKeyPressed(KeyboardKey.P)) _scene = Scene.Pause;
+        if (pause || _pausePressed) _scene = Scene.Pause;
         // The gear stops the run and opens the options at once (asked for by Igor), a little see-through.
         if (Gear(Bare ? w - 24 : w - 50, Bare ? 6 : 8, 22, !Bare)) { Play("tap"); OpenOptions(overRun: true); }
         if (!Bare)
         {
             FullscreenButton(w - 4, 33, 18, false);
-            if (!sim.AnyDecision && !OneHanded) ViewButton(w - 4, 53); // the cards need the room
+            if (!sim.AnyDecision && !OneHanded)
+            {
+                ViewButton(w - 4, 53); // the cards need the room
+                if (_input.View) { Play("tap"); SwitchView(); }
+            }
         }
         if (_debug && !InCoop && _ui.Button(4, 44, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
 
@@ -198,11 +218,12 @@ public sealed partial class GameApp
         if (!_moved && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
         {
             // Seen from behind on a wide window, the hero stands where the words would be.
-            int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;
+            int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - (ByTouch ? 23 : 46); // the keys over the buttons need the room
             hints = Math.Max(hints, y + 3);
-            Heading(_content.Text(OneHanded ? "hintSlide" : "hint"), w / 2, hints, Ui.Bright);
-            Heading(_content.Text(OneHanded ? "hintTap" : "hint2"), w / 2, hints + 15, Ui.Soft);
-            Heading(_content.Text(OneHanded ? "hintTwice" : ChaseView ? _platform.Touch ? "hintLook" : "hintMouse" : "hint3"), w / 2, hints + 30, Ui.Soft);
+            (string first, string second, string third) = OpeningWords();
+            Heading(first, w / 2, hints, Ui.Bright);
+            Heading(second, w / 2, hints + 15, Ui.Soft);
+            if (third != "") Heading(third, w / 2, hints + 30, Ui.Soft);
         }
         if (Bare && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
             Heading(_content.Text("hintPause"), w / 2, _view.Height * 2 / 3 + 22, Ui.Soft);

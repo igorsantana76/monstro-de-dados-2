@@ -1,4 +1,5 @@
 using Game.Core.Net;
+using Raylib_cs;
 
 namespace Game.Engine;
 
@@ -40,6 +41,37 @@ public class Platform
     }
 
     protected virtual void OnHoldMouse(bool on) { }
+
+    /// <summary>Whether a key is down, by the numbers of raylib.</summary>
+    public virtual bool KeyDown(int key) => Raylib.IsKeyDown((KeyboardKey)key);
+
+    /// <summary>The controllers connected now, as many as the host allows.</summary>
+    public virtual void ReadPads(List<PadState> into) { }
+
+    /// <summary>Makes a controller vibrate at once, in place of what it was doing. Strengths go from 0 to 1.</summary>
+    public virtual void Rumble(int pad, float heavy, float light, float seconds) { }
+
+    /// <summary>Makes the phone vibrate: milliseconds and strength (0 to 255, 0 is a pause), in order. An empty list stops it.</summary>
+    public virtual void VibratePhone(IReadOnlyList<(int Milliseconds, int Strength)> pulses) { }
+    public virtual bool PhoneVibrates => false;
+    public virtual bool PhoneHasStrength => false;
+
+    private bool _pointerHidden;
+
+    /// <summary>With a controller in use the arrow of the mouse is out of the way. Called every frame.</summary>
+    public void HidePointer(bool on)
+    {
+        if (on == _pointerHidden) return;
+        _pointerHidden = on;
+        OnHidePointer(on);
+    }
+
+    protected virtual void OnHidePointer(bool on) { }
+    public bool PointerHidden => _pointerHidden;
+
+    /// <summary>A program of its own can close itself; a page cannot.</summary>
+    public virtual bool CanQuit => false;
+    public virtual void Quit() { }
 
     /// <summary>How to reach other players; null where the host does not allow it.</summary>
     public virtual ITransport? Transport => null;
