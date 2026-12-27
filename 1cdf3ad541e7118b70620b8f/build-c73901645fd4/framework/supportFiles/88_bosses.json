@@ -1,0 +1,582 @@
+// ATAQUES DOS CHEFES (vida, velocidade e dano ficam em enemies.json).
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+[
+  {
+    "id": "root", // identificador usado pelo código; não mude
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "cone", // 1º ataque do ciclo
+      "ring", // 2º ataque do ciclo
+      "slam", // 3º ataque do ciclo
+      "charge", // 4º ataque do ciclo
+      "strikes" // 5º ataque do ciclo
+    ],
+    "tempo": 1, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.5, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.35, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "thorn", // identificador usado pelo código; não mude
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "petals", // 1º ataque do ciclo
+      "spiral", // 2º ataque do ciclo
+      "cone", // 3º ataque do ciclo
+      "charge", // 4º ataque do ciclo
+      "summon", // 5º ataque do ciclo
+      "strikes" // 6º ataque do ciclo
+    ],
+    "tempo": 1.1, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "splitter", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.5, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.35, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "pharaoh", // identificador usado pelo código; não mude
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "halo", // 1º ataque do ciclo
+      "strikes", // 2º ataque do ciclo
+      "cone", // 3º ataque do ciclo
+      "ring", // 4º ataque do ciclo
+      "summon", // 5º ataque do ciclo
+      "slam" // 6º ataque do ciclo
+    ],
+    "tempo": 1, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "shooter", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.5, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.35, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "worm", // identificador usado pelo código; não mude
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "charge", // 1º ataque do ciclo
+      "slam", // 2º ataque do ciclo
+      "cone", // 3º ataque do ciclo
+      "charge", // 4º ataque do ciclo
+      "spiral", // 5º ataque do ciclo
+      "halo" // 6º ataque do ciclo
+    ],
+    "tempo": 1.15, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "charger", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.5, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.35, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "zero", // identificador usado pelo código; não mude
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "slam", // 1º ataque do ciclo
+      "cross", // 2º ataque do ciclo
+      "cone", // 3º ataque do ciclo
+      "strikes", // 4º ataque do ciclo
+      "petals" // 5º ataque do ciclo
+    ],
+    "tempo": 1, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "tank", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.5, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.35, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "cooler", // identificador usado pelo código; não mude
+    "hitbox": 15, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "cone", // 1º ataque do ciclo
+      "spiral", // 2º ataque do ciclo
+      "halo", // 3º ataque do ciclo
+      "summon", // 4º ataque do ciclo
+      "petals", // 5º ataque do ciclo
+      "charge" // 6º ataque do ciclo
+    ],
+    "tempo": 1.15, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "rage", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.5, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.35, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "titan_cabos", // identificador usado pelo código; não mude
+    "hitbox": 11, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "spears", // 1º ataque do ciclo
+      "spears", // 2º ataque do ciclo
+      "slam" // 3º ataque do ciclo
+    ],
+    "tempo": 0.6, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.15, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "titan_deserto", // identificador usado pelo código; não mude
+    "hitbox": 11, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "fan", // 1º ataque do ciclo
+      "slam", // 2º ataque do ciclo
+      "spears" // 3º ataque do ciclo
+    ],
+    "tempo": 0.6, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.15, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "titan_nucleo", // identificador usado pelo código; não mude
+    "hitbox": 11, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "rain", // 1º ataque do ciclo
+      "spears", // 2º ataque do ciclo
+      "square" // 3º ataque do ciclo
+    ],
+    "tempo": 0.6, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.15, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_cabos_1", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "cone" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_cabos_2", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "halo" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_cabos_3", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "slam" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_cabos_4", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "plus" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_cabos_5", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "spears" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_deserto_1", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "fan" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_deserto_2", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "petals" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_deserto_3", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "square" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_deserto_4", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "rain" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_deserto_5", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "halo" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_nucleo_1", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "plus" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_nucleo_2", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "rain" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_nucleo_3", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "petals" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_nucleo_4", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "charge" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "order_nucleo_5", // identificador usado pelo código; não mude
+    "hitbox": 7, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "square" // 1º ataque do ciclo
+    ],
+    "tempo": 0.55, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.85, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.25, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "cyclops_cabos_1", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "cone", // 1º ataque do ciclo
+      "halo" // 2º ataque do ciclo
+    ],
+    "tempo": 0.7, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.15, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [ // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+      "fire", // 1º elemento
+      "water" // 2º elemento
+    ]
+  },
+  {
+    "id": "cyclops_cabos_2", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "square", // 1º ataque do ciclo
+      "plus" // 2º ataque do ciclo
+    ],
+    "tempo": 0.7, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.15, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [ // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+      "earth", // 1º elemento
+      "air" // 2º elemento
+    ]
+  },
+  {
+    "id": "cyclops_deserto_1", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "plus", // 1º ataque do ciclo
+      "cone" // 2º ataque do ciclo
+    ],
+    "tempo": 0.7, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.15, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [ // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+      "air", // 1º elemento
+      "fire" // 2º elemento
+    ]
+  },
+  {
+    "id": "cyclops_deserto_2", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "halo", // 1º ataque do ciclo
+      "square" // 2º ataque do ciclo
+    ],
+    "tempo": 0.7, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.15, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [ // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+      "water", // 1º elemento
+      "earth" // 2º elemento
+    ]
+  },
+  {
+    "id": "cyclops_nucleo_1", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "cone", // 1º ataque do ciclo
+      "square" // 2º ataque do ciclo
+    ],
+    "tempo": 0.7, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.15, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [ // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+      "fire", // 1º elemento
+      "earth" // 2º elemento
+    ]
+  },
+  {
+    "id": "cyclops_nucleo_2", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "plus", // 1º ataque do ciclo
+      "halo" // 2º ataque do ciclo
+    ],
+    "tempo": 0.7, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 1, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.15, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [ // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+      "air", // 1º elemento
+      "water" // 2º elemento
+    ]
+  },
+  {
+    "id": "young_root", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "slam", // 1º ataque do ciclo
+      "cone", // 2º ataque do ciclo
+      "ring", // 3º ataque do ciclo
+      "charge" // 4º ataque do ciclo
+    ],
+    "tempo": 0.75, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.9, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.35, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "young_thorn", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "cone", // 1º ataque do ciclo
+      "petals", // 2º ataque do ciclo
+      "summon" // 3º ataque do ciclo
+    ],
+    "tempo": 0.75, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.9, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.35, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "young_pharaoh", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "halo", // 1º ataque do ciclo
+      "cone", // 2º ataque do ciclo
+      "slam", // 3º ataque do ciclo
+      "ring" // 4º ataque do ciclo
+    ],
+    "tempo": 0.75, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.9, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.35, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "young_worm", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "charge", // 1º ataque do ciclo
+      "slam", // 2º ataque do ciclo
+      "cone", // 3º ataque do ciclo
+      "halo" // 4º ataque do ciclo
+    ],
+    "tempo": 0.75, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.9, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.35, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "young_zero", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "slam", // 1º ataque do ciclo
+      "cone", // 2º ataque do ciclo
+      "petals" // 3º ataque do ciclo
+    ],
+    "tempo": 0.75, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.9, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.35, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  },
+  {
+    "id": "young_cooler", // identificador usado pelo código; não mude
+    "hitbox": 10, // raio em que encostar no chefe machuca (o corpo que os seus golpes acertam é "radius", em enemies.json)
+    "attacks": [ // ataques em ordem: ring, charge, strikes, summon, spiral, cross, cone, slam, halo, petals, square, plus, spears, fan ou rain
+      "cone", // 1º ataque do ciclo
+      "halo", // 2º ataque do ciclo
+      "spiral", // 3º ataque do ciclo
+      "petals" // 4º ataque do ciclo
+    ],
+    "tempo": 0.75, // velocidade dos ataques (maior = ataca mais rápido)
+    "summon": "swarm", // inimigo que o chefe chama (id em enemies.json)
+    "enrageAt": 0.3, // fração de vida em que o chefe se enfurece (0.5 = metade)
+    "enrageTempo": 1.15, // quanto os ataques aceleram enfurecido
+    "reach": 0.9, // alcance dos ataques marcados no chão (1 = o de combat.json)
+    "warning": 1.35, // tempo de aviso dos ataques (1 = o de combat.json; maior = mais fácil de desviar)
+    "elements": [] // elemento de cada ataque, na mesma ordem (só muda a cor): none, fire, water, earth ou air; vazio = nenhum
+  }
+]
