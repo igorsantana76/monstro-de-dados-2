@@ -14,7 +14,18 @@ public sealed class WaveState
     public float Side, CaptainHp;
     /// <summary>How long the captain that waits the longest for the floor has been ready, in the step before and in this one so far.</summary>
     public float Longest, Waiting;
+    /// <summary>The style the common enemies come in now, how long it has been on and how long it lasts.</summary>
+    public HordeStyle Style;
+    public float StyleAge, StyleSeconds;
+    /// <summary>Where the style of the sides comes from, whether the other side joins, and the kind of the style of the mix.</summary>
+    public float StyleSide;
+    public bool StyleBoth;
+    public int StyleKind;
+    /// <summary>Draws the styles: seeded by the run and the map, apart from everything the play changes.</summary>
+    public Rng? Styles;
 }
+
+public enum HordeStyle : byte { Plain, Mix, Sides, Rhythm }
 
 /// <summary>
 /// The events that <c>waves.json</c> puts on the clock of each map, up to the boss, which comes by itself when the clock runs out.

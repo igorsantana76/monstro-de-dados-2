@@ -354,6 +354,8 @@ public sealed partial class Simulation : IDisposable
         Mix(BitConverter.SingleToUInt32Bits(Time));
         Mix(BitConverter.SingleToUInt32Bits(TravelLeft));
         Mix((uint)Waves.Left);
+        Mix((uint)((int)Waves.Style + Waves.StyleKind * 8));
+        Mix(BitConverter.SingleToUInt32Bits(Waves.StyleAge) ^ BitConverter.SingleToUInt32Bits(Waves.StyleSide) * 31);
         Mix(BitConverter.SingleToUInt32Bits(Waves.Age));
         Mix(BitConverter.SingleToUInt32Bits(Waves.Waiting));
         if (Entrance is { } entrance) Mix((uint)entrance.Landed * 31 + BitConverter.SingleToUInt32Bits(entrance.Age));
