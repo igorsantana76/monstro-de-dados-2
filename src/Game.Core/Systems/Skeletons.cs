@@ -22,7 +22,7 @@ public static class Skeletons
 
         Worn worn = Worn.None;
         int level = 0;
-        if (sim.TotalTime >= r.ArmorFrom && rng.NextFloat() < r.ArmorChance)
+        if (sim.MapClock >= r.ArmorFrom && rng.NextFloat() < r.ArmorChance)
         {
             bool head = (lost & Lost.Head) == 0;
             if (rng.NextFloat() < r.HelmetChance && head) worn |= Worn.Helmet;
@@ -30,7 +30,7 @@ public static class Skeletons
             if (rng.NextFloat() < r.PantsChance && legs > 0) worn |= Worn.Pants;
             if (rng.NextFloat() < r.BootsChance && legs > 0) worn |= Worn.Boots;
             Span<int> weights = stackalloc int[3];
-            for (int i = 0; i < 3; i++) weights[i] = sim.TotalTime >= r.LevelFrom[i] ? r.LevelWeights[i] : 0;
+            for (int i = 0; i < 3; i++) weights[i] = sim.MapClock >= r.LevelFrom[i] ? r.LevelWeights[i] : 0;
             level = 1 + Pick(rng, weights);
         }
         return new Frame { Lost = lost, Worn = worn, Level = (byte)(worn == Worn.None ? 0 : level), Size = (byte)(1 + Pick(rng, r.SizeWeights)) };

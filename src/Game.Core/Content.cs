@@ -91,6 +91,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(NpcDef[]))]
 [JsonSerializable(typeof(EventDef[]))]
 [JsonSerializable(typeof(Survival))]
+[JsonSerializable(typeof(Finale))]
 [JsonSerializable(typeof(Coop))]
 [JsonSerializable(typeof(Network))]
 [JsonSerializable(typeof(Controls))]
@@ -138,6 +139,7 @@ public sealed class Content
     public required ShopDef[] Shop { get; init; }
     public required MissionDef[] Missions { get; init; }
     public required Survival Survival { get; init; }
+    public required Finale Finale { get; init; }
     public required MapDef[] Maps { get; init; }
     public required DifficultyDef[] Difficulties { get; init; }
     public required BossDef[] Bosses { get; init; }
@@ -175,7 +177,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "events.json", "waves.json", "survival.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json",
+        "npcs.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -218,6 +220,7 @@ public sealed class Content
             Npcs = Read("npcs.json", ContentJson.Default.NpcDefArray),
             Events = Read("events.json", ContentJson.Default.EventDefArray),
             Survival = Read("survival.json", ContentJson.Default.Survival),
+            Finale = Read("finale.json", ContentJson.Default.Finale),
             Waves = Read("waves.json", ContentJson.Default.WaveDefArray),
             Coop = Read("coop.json", ContentJson.Default.Coop),
             Network = Read("network.json", ContentJson.Default.Network),
@@ -396,7 +399,11 @@ public sealed class Content
             Check(Maps.Any(m => m.Id == e.Map) && EventLooks.Contains(e.Look) && e.Seconds > 0 && e.Every >= 0.1f && e.Delay > 0 && e.Strikes is >= 0 and <= 12
                 && e.Gifts is >= 0 and <= 20 && e.EnemySpeed >= 0 && e.PlayerSpeed > 0 && e.Radius > 0, $"events.json {e.Id}: map/look/values");
         Survival v = Survival;
-        Check(v.Kinds >= 1 && v.HpStart > 0 && v.HpGrowth >= 1 && v.DamageStart > 0 && v.DamageGrowth >= 1 && v.SpeedPerMinute >= 0 && v.SpeedMax is >= 1 and <= 3
+        Finale f = Finale;
+        Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.SiegeBossHp > 0 && f.SiegeWarningSeconds >= 0
+            && f.SiegeDistance is >= 20 and <= 500 && f.TravelFadeSeconds >= 0
+            && new[] { f.TravelHp, f.TravelHpEnd, f.TravelDamage, f.TravelDamageEnd, f.TravelBossHp }.All(l => l.Length >= 1 && l.All(x => x > 0)), "finale.json: values");
+        Check(v.Kinds >= 1 && v.StepSeconds >= 1 && v.HpStart > 0 && v.HpCurve > 0 && v.DamageStart > 0 && v.DamageCurve > 0 && v.SpeedStart > 0 && v.SpeedCurve > 0 && v.SpeedMax is >= 1 and <= 3
             && v.SpawnStart >= 0 && v.SpawnPerMinute >= 0 && v.SpawnMax is >= 0 and <= 60 && Share(v.EliteStart) && v.ElitePerMinute >= 0 && Share(v.EliteMax)
             && v.MinibossMinutes >= 0 && v.MinibossMax is >= 0 and <= 12 && v.TravelSeconds is >= 0 and <= 60 && v.ArriveSafety is >= 0 and <= 30, "survival.json: values");
         foreach (BossDef b in Bosses)

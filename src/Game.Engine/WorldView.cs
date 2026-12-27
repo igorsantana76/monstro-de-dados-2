@@ -107,8 +107,9 @@ public sealed partial class GameApp
         {
             _message = key == "event" ? sim.Event?.Name ?? "" : key == "wave" ? sim.Waves.Now?.Name ?? "" : _content.Text(key);
             _messageUntil = _now + 2.2;
-            if (key is "bossComing" or "format" or "horde" or "wave" or "bossTime" or "miniboss" or "guardian" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
+            if (key is "bossComing" or "format" or "horde" or "wave" or "siegeSoon" or "miniboss" or "guardian" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
             PlayMessage(sim, key);
+            if (key == "siege") BreakWalls(sim);
         }
         sim.Messages.Clear();
         if (_profile.NoShake) _shake = 0;
@@ -126,6 +127,18 @@ public sealed partial class GameApp
         }
         if (Choosing(sim)) DrawCards(sim, sim.Decision!);
         else if (!sim.Idle && !sim.AnyDecision && !sim.Player.Downed) DrawGamepad(sim);
+    }
+
+    /// <summary>The inner walls fall at the end of the clock: a tremor, and pieces flying where the near ones stood.</summary>
+    private void BreakWalls(Simulation sim)
+    {
+        _shake = 0.9f;
+        Vector2 eye = sim.Player.Position;
+        foreach (Vector2 wall in sim.Map.Rubble)
+        {
+            float far = Vector2.Distance(wall, eye);
+            if (far < 260) _particles.Burst(At(wall, 9), far < 130 ? 6 : 3, 80, Ash, 4, 1.1f);
+        }
     }
 
     private (float Hp, float Ult, long Step) _before;

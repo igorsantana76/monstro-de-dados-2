@@ -310,6 +310,7 @@ public sealed partial class Simulation : IDisposable
         LevelSystem.Run(this);
         EventSystem.Run(this);
         EntranceSystem.Run(this);
+        FinaleSystem.Run(this);
         SpawnSystem.Run(this);
         SurvivalSystem.Run(this);
         Commands.Playback(World);
@@ -348,6 +349,8 @@ public sealed partial class Simulation : IDisposable
         Mix(BitConverter.SingleToUInt32Bits(EventAge));
         Mix((uint)BossChests);
         Mix((uint)(MapIndex * 4 + (Surviving ? 1 : 0)));
+        Mix((uint)(Travels * 31 + Map.Rubble.Count));
+        Mix(BitConverter.SingleToUInt32Bits(BossMoment));
         Mix(BitConverter.SingleToUInt32Bits(Time));
         Mix(BitConverter.SingleToUInt32Bits(TravelLeft));
         Mix((uint)Waves.Left);

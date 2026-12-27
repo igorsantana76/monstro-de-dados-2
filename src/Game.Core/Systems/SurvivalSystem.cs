@@ -6,9 +6,13 @@ public static class SurvivalSystem
     /// <summary>Whole minutes survived.</summary>
     public static int Minutes(Simulation sim) => sim.Surviving ? (int)(sim.Time / 60) : 0;
 
-    public static float Hp(Simulation sim) => sim.Surviving ? sim.Content.Survival.HpStart * MathF.Pow(sim.Content.Survival.HpGrowth, Minutes(sim)) : 1;
-    public static float Damage(Simulation sim) => sim.Surviving ? sim.Content.Survival.DamageStart * MathF.Pow(sim.Content.Survival.DamageGrowth, Minutes(sim)) : 1;
-    public static float Speed(Simulation sim) => sim.Surviving ? MathF.Min(sim.Content.Survival.SpeedMax, 1 + sim.Content.Survival.SpeedPerMinute * Minutes(sim)) : 1;
+    /// <summary>Each step of survival makes them stronger, ever faster: start × (1 + steps / curve)³.</summary>
+    private static float Grown(Simulation sim, float start, float curve) =>
+        start * MathF.Pow(1 + (int)(sim.Time / sim.Content.Survival.StepSeconds) / curve, 3);
+
+    public static float Hp(Simulation sim) => sim.Surviving ? Grown(sim, sim.Content.Survival.HpStart, sim.Content.Survival.HpCurve) : 1;
+    public static float Damage(Simulation sim) => sim.Surviving ? Grown(sim, sim.Content.Survival.DamageStart, sim.Content.Survival.DamageCurve) : 1;
+    public static float Speed(Simulation sim) => sim.Surviving ? MathF.Min(sim.Content.Survival.SpeedMax, Grown(sim, sim.Content.Survival.SpeedStart, sim.Content.Survival.SpeedCurve)) : 1;
 
     public static void Run(Simulation sim)
     {
@@ -25,7 +29,7 @@ public static class SurvivalSystem
         }
 
         float rate = MathF.Min(rules.SpawnMax, rules.SpawnStart + rules.SpawnPerMinute * minutes)
-            * (1 + sim.TeamStat("corruption")) * sim.Difficulty.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
+            * (1 + sim.TeamStat("corruption")) * sim.Foes.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
         if (sim.Rng.NextFloat() >= rate * Simulation.StepSeconds
             || sim.World.CountEntities(in GridSystem.Enemies) >= sim.Balance.EnemyCap * sim.PerPlayer(sim.Content.Coop.EnemyCapPerPlayer)) return;
         int total = 0;

@@ -11,7 +11,7 @@ public static class SpawnSystem
         Balance balance = sim.Balance;
         // Nobody new appears while a boss is on its way, and nothing of the timeline is lost.
         if (EntranceSystem.Waiting(sim)) return;
-        if (sim.Victorious) return; // what follows is up to SurvivalSystem
+        if (sim.Victorious || sim.Surviving) return; // what follows is up to SurvivalSystem
         WaveSystem.Run(sim);
         if (EntranceSystem.Waiting(sim)) return;
         float time = sim.Time - sim.WaitedForBoss, dt = Simulation.StepSeconds;
@@ -30,7 +30,7 @@ public static class SpawnSystem
         }
 
         float rate = balance.SpawnStart + (balance.SpawnEnd - balance.SpawnStart) * progress;
-        rate *= (1 + sim.TeamStat("corruption")) * sim.Difficulty.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
+        rate *= (1 + sim.TeamStat("corruption")) * sim.Foes.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
         if (horde) rate *= balance.HordeMultiplier;
         if (sim.Formatting) rate *= balance.FormationSpawnMultiplier;
         if (sim.BossCalled) rate *= balance.BossSpawnMultiplier;
@@ -81,7 +81,8 @@ public static class SpawnSystem
     {
         sim.BossCalled = true;
         MapDef map = sim.Area;
-        DifficultyDef d = sim.Difficulty;
+        DifficultyDef d = sim.Foes;
+        sim.BossMoment = FinaleSystem.Moment(sim, sim.Time - sim.WaitedForBoss);
         now |= map.EntranceSeconds <= 0;
         if (now) sim.Messages.Add("bossComing");
         else sim.Entrance = new Entrance(map.Entrance, at, map.EntranceSeconds);

@@ -223,14 +223,31 @@ public sealed record Combat(
     float NovaEcho,
     float CleaveSpinFastest);
 
+/// <summary>The life of the bosses, the end of the clock and the strength after a trip.</summary>
+public sealed record Finale(
+    float BossMomentStart,
+    float BossMomentEnd,
+    float BossMomentStep,
+    float SiegeBossHp,
+    float SiegeWarningSeconds,
+    float SiegeDistance,
+    float[] TravelHp,
+    float[] TravelHpEnd,
+    float[] TravelDamage,
+    float[] TravelDamageEnd,
+    float[] TravelBossHp,
+    float TravelFadeSeconds);
+
 /// <summary>What comes after the boss of a map: survival, or the way to the next map.</summary>
 public sealed record Survival(
     int Kinds,
+    float StepSeconds,
     float HpStart,
-    float HpGrowth,
+    float HpCurve,
     float DamageStart,
-    float DamageGrowth,
-    float SpeedPerMinute,
+    float DamageCurve,
+    float SpeedStart,
+    float SpeedCurve,
     float SpeedMax,
     float SpawnStart,
     float SpawnPerMinute,

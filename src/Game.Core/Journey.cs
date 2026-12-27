@@ -17,6 +17,15 @@ public sealed partial class Simulation
     public float Overtime { get; private set; }
     /// <summary>The last whole minute of survival that brought its minibosses.</summary>
     public int SurvivedMinutes;
+    /// <summary>How many times this run has gone to another map.</summary>
+    public int Travels { get; private set; }
+    private float _arrived;
+    /// <summary>Seconds on this map: the strength of the enemies counts from here.</summary>
+    public float MapClock => TotalTime - _arrived;
+    /// <summary>The numbers of the enemies: of the difficulty chosen on the first map, and of the easiest after a trip.</summary>
+    public DifficultyDef Foes => Travels > 0 ? Content.Difficulties[0] : Difficulty;
+    /// <summary>The moment in the life of the boss, fixed when it is called.</summary>
+    public float BossMoment;
     private bool _settled;
 
     /// <summary>Above Normal, a beaten map leads to the next one.</summary>
@@ -47,19 +56,36 @@ public sealed partial class Simulation
         }
         _settled = true;
         PickupSystem.PullAll(this);
-        if (!HasNextMap) { Survive(); return; }
+        if (!HasNextMap)
+        {
+            // Beaten after the clock ran out: survival is already going, only the way out opens.
+            if (Surviving) { BossCalled = false; OpenPortals(); }
+            else Survive(keepBoss: false);
+            return;
+        }
         TravelLeft = MathF.Max(StepSeconds, Content.Survival.TravelSeconds);
         Messages.Add("travel");
     }
 
-    private void Survive()
+    /// <summary>The clock goes back to zero and counts up. With <paramref name="keepBoss"/> the boss stays where it is and can still be beaten.</summary>
+    public void Survive(bool keepBoss)
     {
         Surviving = true;
+        SurvivedMinutes = 0;
         StartClock();
         FormatStart = float.MaxValue;
-        BossCalled = false;
-        Entrance = null;
-        Bosses.Clear();
+        if (!keepBoss)
+        {
+            BossCalled = false;
+            Entrance = null;
+            Bosses.Clear();
+            OpenPortals();
+        }
+        Messages.Add("survival");
+    }
+
+    private void OpenPortals()
+    {
         foreach (Structure s in Map.Structures)
         {
             if (s.Kind != StructureKind.Portal) continue;
@@ -67,7 +93,13 @@ public sealed partial class Simulation
             (s.Used, s.Charge) = (false, 0);
             foreach (PlayerState p in Players) s.Decline(p);
         }
-        Messages.Add("survival");
+    }
+
+    /// <summary>The inner walls of the map fall, and the ways around them are found again.</summary>
+    public void Shatter()
+    {
+        Map.Shatter();
+        foreach (PlayerState p in Players) p.Field.Build(Map, p.Position);
     }
 
     /// <summary>The heroes take everything they have; nothing of the old map comes along.</summary>
@@ -77,6 +109,9 @@ public sealed partial class Simulation
         World.Destroy(World);
         World = World.Create();
         MapIndex++;
+        Travels++;
+        _arrived = TotalTime;
+        (Surviving, SurvivedMinutes, BossMoment) = (false, 0, 0);
         Hits.Clear();
         Effects.Clear();
         Zones.Clear();
