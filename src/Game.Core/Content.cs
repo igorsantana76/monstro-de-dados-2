@@ -43,7 +43,8 @@ public sealed record BossDef(string Id, float Hitbox, float[][] Boxes, string[] 
     float Reach, float Warning, string[] Elements)
 {
     public const int MostBoxes = 5;
-    [JsonIgnore] public Box[] Body => field ??= [.. Boxes.Select(row => new Box(row))];
+    private Box[]? _body;
+    [JsonIgnore] public Box[] Body => _body ??= [.. Boxes.Select(row => new Box(row))];
 }
 /// <summary>One event on the clock of a map: a horde, the captains that come with it, or both.</summary>
 public sealed record WaveDef(string Id, string Map, string Name, float At, string Shape, string[] Horde, int Count, float Seconds, int Alive,

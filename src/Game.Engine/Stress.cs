@@ -195,7 +195,7 @@ public sealed partial class GameApp
         if (_stress is null || _stressOptions is null || _stressDone) return;
         StressOptions options = _stressOptions;
         _stressDone = true;
-        _stress?.Sim.ProfileSteps = false;
+        _stress.Sim.ProfileSteps = false;
         long measureEnd = Stopwatch.GetTimestamp();
         double wall = (measureEnd - _stressMeasureStart) / (double)Stopwatch.Frequency;
         int frames = _stressFrames.Count;
