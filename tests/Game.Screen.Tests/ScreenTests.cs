@@ -196,7 +196,7 @@ public sealed class ScreenTests(GameWindow window)
         }
         Assert.All(sim.Content.Modules, m => Assert.Contains("module_" + m.Id, seen));
         Assert.All(sim.Content.Statues, u => Assert.Contains("stat_" + u.Stat, seen));
-        Assert.Contains("card_mine", seen);
+        Assert.Contains("stat_difficulty", seen);
     }, """{"version":2,"bought":{"slot_protocol":1}}""");
 
     /// <summary>Asked for by Igor: the fourth slot of each kind is sold on its own, and only after the first map is beaten on Desafio.</summary>
@@ -504,9 +504,8 @@ public sealed class ScreenTests(GameWindow window)
         Color[] before = Pixels(p.Seen.World).Pixels;
         p.Tap("Contorno");
         Assert.NotEqual(before, Pixels(p.Seen.World).Pixels); // seen at once, behind the options
-        p.Tap("Resolução 3D");
-        p.Tap("Resolução 3D");
-        Assert.Contains("Resolução 3D: 25%", p.Seen.Touch.Select(t => t.Label));
+        for (int i = 0; i < 3; i++) p.Tap("Resolução 3D");
+        Assert.Contains("Resolução 3D: 33%", p.Seen.Touch.Select(t => t.Label));
         p.Tap("Voltar");
         p.Tap("Voltar");
         p.Tap("Voltar");
@@ -514,7 +513,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Tap("Continuar");
         p.Frames(200);
         Assert.Equal(Scene.Play, p.Seen.Scene);
-        Assert.InRange(p.Seen.World.Width, width / 4, width / 4 + 1);
+        Assert.InRange(p.Seen.World.Width, width / 3 - 2, width / 3 + 2);
         Assert.Equal(hero, p.App.Hero);
     });
 
@@ -536,7 +535,7 @@ public sealed class ScreenTests(GameWindow window)
         string Words() => string.Join(' ', p.Seen.Text.Select(t => t.Text));
         void Try(float light, float heavy)
         {
-            p.App.PretendWork = (level, percent) => level > 2 || level == 2 && percent > 75 ? heavy : light;
+            p.App.PretendWork = (level, percent) => level > 2 || percent > 75 ? heavy : light;
             p.Tap("Usar o vídeo ideal");
             Fits(p);
             Assert.Equal(["Cancelar"], p.Seen.Touch.Select(t => t.Label));
@@ -552,7 +551,8 @@ public sealed class ScreenTests(GameWindow window)
         }
         p.App.Open("Graphics");
         p.Frames(2);
-        p.Tap("FPS máximo"); // from "auto": unlimited
+        p.Tap("FPS máximo"); // from 120: the most the screen shows
+        p.Tap("FPS máximo"); // unlimited
         p.Tap("FPS máximo"); // 30
         p.Tap("Avançado");
         p.Tap("Sombras"); // a part changed by hand
@@ -571,9 +571,9 @@ public sealed class ScreenTests(GameWindow window)
         Fits(p);
         Assert.Contains("Segura 30 FPS", Words());
         Assert.Contains("Qualidade geral: Alta", Chosen());
-        Assert.Contains("Resolução 3D: 75%", Chosen());
-        Assert.Contains("Sombras: 1024", Chosen());
-        Assert.Contains(Chosen(), l => l.EndsWith(": 30", StringComparison.Ordinal)); // the person's limit stays, and is all that is asked for
+        Assert.Contains("Resolução 3D: 67%", Chosen());
+        Assert.Contains($"Sombras: {p.App.Content.Quality[2].Shadows}", Chosen());
+        Assert.Contains("FPS máximo: 120", Chosen()); // the limit goes to what the device starts with
 
         Try(0.05f, 0.05f);
         UntilTested(p);
@@ -659,7 +659,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.App.Open("Advanced");
         p.Frames(2);
-        p.Tap("Teste completo");
+        p.Tap("Teste longo");
         p.Frames(100);
         Fits(p);
         for (int i = 0; i < 100 && !p.Seen.Text.Any(t => t.Text.Contains("vire", StringComparison.Ordinal)); i++) p.Frames(60);

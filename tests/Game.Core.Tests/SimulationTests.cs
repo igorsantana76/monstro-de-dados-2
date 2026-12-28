@@ -22,7 +22,7 @@ public class SimulationTests
     {
         for (int i = 0; i < steps && sim.Outcome == Outcome.Running; i++)
         {
-            if (sim.Decision is not null) sim.Choose(0);
+            sim.Answer();
             sim.Step(default);
         }
     }
@@ -305,10 +305,10 @@ public class ProgressTests
             for (int i = 0; i < 600; i++) sim.Step(default);
             Assert.False(UltSystem.Ready(sim));
             sim.CheatUlt();
-            while (sim.Decision is not null) sim.Choose(0); // a level gained on the way would hold the run
+            while (sim.Decision is not null) sim.Answer(); // a level gained on the way would hold the run
             sim.Step(new InputSnapshot(Vector2.Zero, false, Ult: true));
             Assert.True(sim.Player.UltCooldown > 0, monster.Id);
-            for (int i = 0; i < 600; i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); }
+            for (int i = 0; i < 600; i++) { sim.Answer(); sim.Step(default); }
             Assert.True(sim.DamageBy.GetValueOrDefault("ult") > 0, monster.Id);
         }
     }
@@ -340,7 +340,7 @@ public class ProgressTests
                     { Idle = true, Immortal = true };
                 for (int i = 0; i < 60 * 60 * 11 && sim.Outcome == Outcome.Running; i++)
                 {
-                    if (sim.Decision is not null) sim.Choose(0);
+                    sim.Answer();
                     sim.Step(default);
                 }
                 Assert.True(sim.World.Size < 2500, $"{map}/{difficulty}: {sim.World.Size}");
@@ -353,7 +353,7 @@ public class ProgressTests
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 3) { Idle = true };
         sim.Bonus.Add("shield", 40);
-        void Wait(float seconds) { for (int i = 0; i < (int)(seconds * 60); i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); } }
+        void Wait(float seconds) { for (int i = 0; i < (int)(seconds * 60); i++) { sim.Answer(); sim.Step(default); } }
         sim.RecomputeStats();
         Wait(0.5f);
         sim.Player.Invulnerable = 0;
@@ -386,5 +386,16 @@ public class ProgressTests
                 Assert.InRange(hits, 3, Data.Monsters[monster].MaxHp > 100 || Data.Monsters[monster].PoseSeconds > 0 ? 6 : 5);
                 if (enemy.Id == "chaser") Assert.True(hits >= 5, $"{Data.Monsters[monster].Id}: {hits}");
             }
+    }
+}
+
+internal static class Answers
+{
+    /// <summary>Answers what is asked with the first choice, or with the last, which refuses, when it cannot be paid.</summary>
+    public static void Answer(this Simulation sim)
+    {
+        if (sim.Decision is not { } asked) return;
+        sim.Choose(0);
+        if (sim.Decision == asked) sim.Choose(asked.Cards.Length - 1);
     }
 }

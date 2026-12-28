@@ -242,7 +242,7 @@ public sealed partial class GameApp
     private void DrawAdvanced()
     {
         const int cells = 9;
-        if (!VideoPage("videoAdvanced", _view.Wide ? Math.Min(23, (_view.Height - 80) / ((cells + 1) / 2)) : Math.Min(24, (_view.Height - 90) / cells))) return;
+        if (!VideoPage("videoAdvanced", _view.Wide ? Math.Min(23, (_view.Height - 80) / ((cells + 1) / 2)) : Math.Min(24, (_view.Height - 118) / cells))) return;
         // A tap goes to the next step, and a gold border marks a part that no longer follows the quality.
         void Part(string id, int[] steps, int value, string shown)
         {
@@ -266,10 +266,11 @@ public sealed partial class GameApp
         VideoHelp(_content.Text("advancedHelp"), y + h + 6);
         if (_platform.HasText && !InCoop)
         {
-            int half = (_view.Width - 80) / 2;
+            // Upright they have a row of their own, over the button that goes back.
+            int from = _view.Wide ? 64 : 8, half = (_view.Width - from - 12) / 2, low = _view.Height - (_view.Wide ? 28 : 56);
             for (int i = 0; i < 2; i++)
             {
-                if (!_ui.Button(64 + i * (half + 4), _view.Height - 28, half, 24, _content.Text(i == 0 ? "slowShort" : "slowStart"))) continue;
+                if (!_ui.Button(from + i * (half + 4), low, half, 24, _content.Text(i == 0 ? "slowShort" : "slowStart"))) continue;
                 Play("tap");
                 int top = _platform.Touch ? _content.Graphics.TrialTopTouch : _content.Graphics.TrialTopDesk;
                 _speedTest.Start(_view, SpeedHeader(), i == 0 ? [] : Rungs(_content.Quality, top), _content.Quality, FramePacer.Choices(Refresh), quick: i == 0);

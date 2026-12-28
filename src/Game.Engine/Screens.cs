@@ -456,8 +456,12 @@ public sealed partial class GameApp
         int y = wide ? Math.Max(38 + bar, (_view.Height - total) / 2 + 20) : Math.Max(34 + bar, _view.Height - total - 30);
         Ui.Box(left, y - 4 - bar, full, bar, Ui.Panel, Ui.Gold);
         if (speaker is not null) Icon(speaker, left + 4, y - 1 - bar);
-        _font.Center((_banning ? _content.Text("banPick") : decision.Title)
-            + (InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : ""), _view.Width / 2 + (speaker is null ? 0 : 13), y - 4 - bar / 2 - 6, Ui.Gold);
+        string head = (_banning ? _content.Text("banPick") : decision.Title)
+            + (InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : "");
+        // Beside whoever speaks there is less room, and a long name takes two lines.
+        List<string> heads = speaker is null ? [head] : GameFont.Wrap(head, full - SlotSize - 12);
+        for (int i = 0; i < heads.Count; i++)
+            _font.Center(heads[i], _view.Width / 2 + (speaker is null ? 0 : 13), y - 4 - bar / 2 - 1 - heads.Count * 5 + i * 10, Ui.Gold);
         // A short guard so a thumb already on the screen does not pick by accident.
         bool armed = _now - _decisionOpened > 0.35;
         for (int i = 0; i < cards.Count; i++)

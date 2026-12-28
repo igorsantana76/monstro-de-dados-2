@@ -21,7 +21,7 @@ public class JourneyTests
 
     private static void Step(Simulation sim)
     {
-        foreach (PlayerState p in sim.Players) while (p.Decision is not null) { sim.Use(p.Index); sim.Choose(0); }
+        foreach (PlayerState p in sim.Players) while (p.Decision is not null) { sim.Use(p.Index); sim.Answer(); }
         sim.Use(sim.Local);
         sim.StepAll(Still.AsSpan(0, sim.Players.Length));
     }
@@ -193,7 +193,7 @@ public class JourneyTests
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 5) { Immortal = true };
         Structure portal = Portal(sim);
-        Decision? Wait() { for (int i = 0; i < 240; i++) { sim.StepAll(Still.AsSpan(0, 1)); if (sim.Decision is { LevelUp: false } d && d.Cards.Any(c => c.Kind == CardKind.LeaveWin)) return d; if (sim.Decision is not null) sim.Choose(0); } return null; }
+        Decision? Wait() { for (int i = 0; i < 240; i++) { sim.StepAll(Still.AsSpan(0, 1)); if (sim.Decision is { LevelUp: false } d && d.Cards.Any(c => c.Kind == CardKind.LeaveWin)) return d; sim.Answer(); } return null; }
         // On it already when the survival begins: nothing is asked until the player comes back.
         Place(sim.Player, portal.Position);
         sim.CheatWin();

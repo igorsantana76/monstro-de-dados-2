@@ -460,7 +460,7 @@ public sealed class CoopTests
             foreach (PlayerState p in sim.Players) p.Idle = true;
             for (int i = 0; i < 60 * 60 * 8 && sim.Outcome == Outcome.Running; i++)
             {
-                foreach (PlayerState p in sim.Players) if (p.Decision is not null) { sim.Use(p.Index); sim.Choose(0); }
+                foreach (PlayerState p in sim.Players) if (p.Decision is not null) { sim.Use(p.Index); sim.Answer(); }
                 sim.Use(0);
                 sim.StepAll(still);
             }

@@ -219,8 +219,8 @@ public class WorldLifeTests
 
         static int Fought(Simulation sim)
         {
-            for (int i = 0; i < 60 * 20 && sim.Bosses.Count(b => sim.World.IsAlive(b)) == 0; i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); }
-            for (int i = 0; i < 30; i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); }
+            for (int i = 0; i < 60 * 20 && sim.Bosses.Count(b => sim.World.IsAlive(b)) == 0; i++) { sim.Answer(); sim.Step(default); }
+            for (int i = 0; i < 30; i++) { sim.Answer(); sim.Step(default); }
             return sim.Bosses.Count(b => sim.World.IsAlive(b));
         }
     }
@@ -240,7 +240,7 @@ public class WorldLifeTests
         foreach (EventDef e in Data.Events)
         {
             using var sim = new Simulation(Data, Data.Monsters[0], 9, map: Array.FindIndex(Data.Maps, m => m.Id == e.Map)) { Immortal = true };
-            void Step() { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); }
+            void Step() { sim.Answer(); sim.Step(default); }
             while (sim.Time < e.Times[0] - 0.1f) Step();
             Assert.Null(sim.Event);
             bool fell = false;

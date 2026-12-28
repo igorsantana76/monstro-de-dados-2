@@ -20,7 +20,7 @@ public class CrowdTests
             using var sim = new Simulation(content, content.Monsters[0], seed, map: map) { Immortal = true };
             for (int i = 0; i < 60 * 80; i++)
             {
-                if (sim.Decision is not null) sim.Choose(0);
+                sim.Answer();
                 // A slow walk around, as somebody playing does.
                 sim.Step(new InputSnapshot(new Vector2(MathF.Cos(sim.Time * 0.3f), MathF.Sin(sim.Time * 0.3f)), false, false));
                 if (i < 60 * 20 || i % 60 != 0) continue;
@@ -79,7 +79,7 @@ public class CrowdTests
             Spawning.At(sim, at, e);
             placed++;
         }
-        for (int i = 0; i < 60 * 25; i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); }
+        for (int i = 0; i < 60 * 25; i++) { sim.Answer(); sim.Step(default); }
         int far = 0;
         foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
             for (int i = 0; i < chunk.Count; i++)

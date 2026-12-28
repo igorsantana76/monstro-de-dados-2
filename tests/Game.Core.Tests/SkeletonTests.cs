@@ -15,7 +15,7 @@ public sealed class SkeletonTests
         while (sim.TotalTime < 340)
         {
             Assert.Equal(Outcome.Running, sim.Outcome); // a run already won stands still, and this would never end
-            if (sim.Decision is not null) sim.Choose(0);
+            sim.Answer();
             sim.Step(default);
         }
         all = [];
