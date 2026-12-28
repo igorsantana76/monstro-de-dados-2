@@ -59,18 +59,39 @@ public sealed partial class Simulation : IDisposable
     public int MapIndex { get; private set; }
     public int DifficultyIndex { get; }
     public MapDef Area => Content.Maps[MapIndex];
-    /// <summary>Who lives on this map, in the order of the file.</summary>
+    /// <summary>Who is on this map: those who live here, in the order of the file, and maybe a visitor.</summary>
     public NpcDef[] Residents
     {
         get
         {
-            if (_residentsOf != (Content, MapIndex)) (_residents, _residentsOf) = ([.. Content.Npcs.Where(n => n.Map == Area.Id)], (Content, MapIndex));
+            if (_residentsOf != Content) (_residents, _residentsOf) = ([.. _here.Select(id => Content.Npcs.First(n => n.Id == id))], Content);
             return _residents;
         }
     }
 
+    /// <summary>Who already made a deal in this run: nobody makes two.</summary>
+    public HashSet<string> Dealt { get; } = [];
+
+    private string[] _here = [];
     private NpcDef[] _residents = [];
-    private (Content?, int) _residentsOf;
+    private Content? _residentsOf;
+
+    /// <summary>The people of the map: its own and, with luck, some from the other maps on a visit.</summary>
+    private void Settle(ulong seed, float luck)
+    {
+        var rng = new Rng(seed ^ 0xA0761D6478BD642FUL);
+        List<string> own = [.. Content.Npcs.Where(n => n.Map == Area.Id).Select(n => n.Id)];
+        List<string> others = [.. Content.Npcs.Where(n => n.Map != Area.Id && !Dealt.Contains(n.Id)).Select(n => n.Id)];
+        int count = Map.Draw(rng, World_.NpcCount, World_, luck);
+        while (own.Count > count) own.RemoveAt(rng.Range(0, own.Count));
+        while (own.Count < count && others.Count > 0)
+        {
+            int pick = rng.Range(0, others.Count);
+            own.Add(others[pick]);
+            others.RemoveAt(pick);
+        }
+        (_here, _residentsOf) = ([.. own], null);
+    }
     public DifficultyDef Difficulty => Content.Difficulties[DifficultyIndex];
     public float RunLength => Balance.RunSeconds;
     /// <summary>When the final swarm begins: at zero on the clock.</summary>
@@ -85,6 +106,8 @@ public sealed partial class Simulation : IDisposable
     public int BossChests;
     public float ChestWait;
     public int Pirated;
+    /// <summary>Arenas won on this map: each brings more minibosses.</summary>
+    public int Quarantined;
     public Vector2 ArenaCenter;
     public int ArenaLeft;
     public bool ArenaReward;
@@ -122,7 +145,7 @@ public sealed partial class Simulation : IDisposable
         Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules })];
         Player = Players[0];
         Local = local;
-        Build();
+        Rng = new Rng(Seed);
         foreach (PlayerState p in Players)
         {
             Player = p;
@@ -133,23 +156,16 @@ public sealed partial class Simulation : IDisposable
             p.CoinTime = p.Monster.CoinSeconds;
         }
         Use(Local);
-    }
-
-    private void Build()
-    {
-        Rng = new Rng(Seed);
+        // Last: the luck of the heroes counts for what the map has.
         BuildMap();
     }
 
     private void BuildMap()
     {
-        int Scaled(int count) => (int)MathF.Round(count * PerPlayer(Content.Coop.TowersPerPlayer));
-        WorldConfig world = !Coop ? World_ : World_ with
-        {
-            UploadCount = Scaled(World_.UploadCount), DownloadCount = Scaled(World_.DownloadCount), ZipCount = Scaled(World_.ZipCount),
-            CacheCount = Scaled(World_.CacheCount),
-        };
-        Map = new Map(Seed + (ulong)Beaten.Count * 0x9E3779B9UL, world, Area, ObjectiveRequired, Residents.Length);
+        ulong seed = Seed + (ulong)Beaten.Count * 0x9E3779B9UL;
+        float luck = TeamStat("luck") / Players.Length;
+        Settle(seed, luck);
+        Map = new Map(seed, World_, Area, ObjectiveRequired, _here.Length, luck, gentle: MapIndex == 0 && DifficultyIndex == 0, PerPlayer(Content.Coop.TowersPerPlayer));
         StartClock();
         ObjectiveTotal = ObjectiveRequired ? Map.Structures.Count(s => s.Kind is StructureKind.Node or StructureKind.Backup or StructureKind.Guardian) : 0;
         foreach (PlayerState p in Players)
@@ -431,7 +447,7 @@ public sealed partial class Simulation : IDisposable
 
     public void Choose(int index)
     {
-        if (Decision is not { } decision || index < 0 || index >= decision.Cards.Length) return;
+        if (Decision is not { } decision || index < 0 || index >= decision.Cards.Length || decision.Cards[index].Price > Player.Bits) return;
         Decision = null;
         Offers.Settle(this, decision);
         if (decision.Chest) foreach (Card card in decision.Cards) Offers.Apply(this, decision, card);

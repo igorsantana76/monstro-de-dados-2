@@ -113,8 +113,10 @@ public static class Offers
                 (owned ? level < sim.Balance.MaxProtocolLevel : p.Protocols.Count < sim.ProtocolSlots))
                 pool.Add(new Card(CardKind.Protocol, def.Name, def.Text, 0, def.Id));
         }
-        Deal(sim, pool, 3);
-        var cards = pool.Take(3).ToList();
+        // The loaded die shows one more.
+        int show = 3 + (Deals.Of(sim, "loadedDie") is { } die ? Math.Clamp((int)die.Value, 0, 1) : 0);
+        Deal(sim, pool, show);
+        var cards = pool.Take(show).ToList();
         KeepWeaponsComing(sim, cards, pool);
         int[] rarities = Rarities(sim, cards);
         for (int i = 0; i < cards.Count; i++)
@@ -135,9 +137,9 @@ public static class Offers
                 if (def.Stat == "random")
                 {
                     // Número Aleatório: the attribute is drawn when the card is dealt.
-                    UploadDef[] pool_ = [.. c.Uploads.Where(u => Fits(sim, u.Stat))];
+                    StatueDef[] pool_ = [.. c.Statues.Where(u => Fits(sim, u.Stat))];
                     string stat = pool_[sim.Rng.Range(0, pool_.Length)].Stat;
-                    UploadDef picked = pool_.First(u => u.Stat == stat);
+                    StatueDef picked = pool_.First(u => u.Stat == stat);
                     float amount = Amount(sim, stat, picked.Value * (def.Value / 0.1f) * levels);
                     cards[i] = card with { Rarity = rarity, Value = amount, Id = def.Id + "|" + stat,
                         Text = c.Text("st_" + stat, Format(stat, amount)) };
@@ -252,9 +254,9 @@ public static class Offers
         return new Decision(sim.Content.Text("evolve"), cards);
     }
 
-    public static Decision Upload(Simulation sim, Structure source)
+    public static Decision Statue(Simulation sim, Structure source)
     {
-        UploadDef[] uploads = [.. sim.Content.Uploads.Where(u => Fits(sim, u.Stat))];
+        StatueDef[] uploads = [.. sim.Content.Statues.Where(u => Fits(sim, u.Stat))];
         var picks = Enumerable.Range(0, uploads.Length).ToList();
         Shuffle(sim, picks, 3);
         Card[] cards = picks.Take(3).Select(i =>
@@ -264,7 +266,7 @@ public static class Offers
             return new Card(CardKind.Stat, sim.Content.Text("r" + rarity), sim.Content.Text("st_" + uploads[i].Stat, Format(uploads[i].Stat, value)),
                 rarity, uploads[i].Stat, value);
         }).ToArray();
-        return new Decision(sim.Content.Text("upload"), cards, source);
+        return new Decision(sim.Content.Text("statue"), cards, source);
     }
 
     /// <summary>Modules have four rarities and cards five: modules have no Semi-raro.</summary>
@@ -286,10 +288,21 @@ public static class Offers
         return new Card(CardKind.Module, modules[pick].Name, modules[pick].Text, RarityOf(modules[pick]), modules[pick].Id);
     }
 
+    /// <summary>What a module of the download tower costs: more than a Zip, because it lets one choose.</summary>
+    public static int DownloadPrice(Simulation sim, int rarity) =>
+        (int)MathF.Round(ZipPrice(sim) * sim.World_.DownloadPrice * (1 + sim.World_.DownloadRarityPrice * rarity) * (1 + sim.World_.SectorPrice * sim.MapIndex));
+
     public static Decision Download(Simulation sim, Structure source)
     {
         var taken = new List<int>();
-        return new Decision(sim.Content.Text("download"), [ModuleCard(sim, taken), ModuleCard(sim, taken), ModuleCard(sim, taken)], source);
+        var cards = new List<Card>();
+        for (int i = 0; i < 3; i++)
+        {
+            Card module = ModuleCard(sim, taken);
+            cards.Add(module with { Kind = CardKind.Buy, Price = DownloadPrice(sim, sim.Content.Modules[taken[^1]].Rarity) });
+        }
+        cards.Add(Leave(sim));
+        return new Decision(sim.Content.Text("download"), [.. cards], source);
     }
 
     /// <summary>What is inside a chest. The one of a boss has more, and its first module is never common.</summary>
@@ -321,25 +334,33 @@ public static class Offers
     public static int ZipPrice(Simulation sim) =>
         sim.Balance.ZipPrices[Math.Min(sim.Player.ZipsOpened, sim.Balance.ZipPrices.Length - 1)];
 
-    public static Decision Mining(Simulation sim, Structure source) => new(sim.Content.Text("mining"),
-    [
-        new Card(CardKind.Mine, sim.Content.Text("mine"), sim.Content.Text("mineText", MiningBits(sim))),
-        new Card(CardKind.Leave, sim.Content.Text("leave"), ""),
-    ], source);
+    /// <summary>Fichas and an attribute drawn by chance, for a harder run. The card says all three.</summary>
+    public static Decision Mining(Simulation sim, Structure source)
+    {
+        Content c = sim.Content;
+        StatueDef[] all = [.. c.Statues.Where(u => u.Stat != "count")];
+        StatueDef gift = all[sim.Rng.Range(0, all.Length)];
+        float value = gift.Value * sim.CardRules.RarityScale[Rarity(sim)];
+        return new(c.Text("mining"),
+        [
+            new Card(CardKind.Mine, c.Text("mine"), $"{c.Text("mineText", MiningBits(sim))}\n{c.Text("st_" + gift.Stat, Format(gift.Stat, value))}")
+                { Gains = [(gift.Stat, value)], Cost = c.Text("mineCost", Format("difficulty", sim.World_.MiningDifficulty)) },
+            Leave(sim),
+        ], source);
+    }
 
     public static Decision? Zip(Simulation sim, Structure source)
     {
-        var cards = new List<Card>();
-        if (sim.Player.Bits >= ZipPrice(sim))
-            cards.Add(new Card(CardKind.OpenZip, sim.Content.Text("open", ZipPrice(sim)), sim.Content.Text("openText")));
-        else
+        bool free = sim.Player.FreeZips > 0;
+        int price = ZipPrice(sim);
+        if (!free && sim.Player.Bits < price)
         {
             source.Decline(sim.Player);
-            sim.Effect(EffectKind.Number, source.Position, source.Position, 0, 1f, ZipPrice(sim));
+            sim.Effect(EffectKind.Number, source.Position, source.Position, 0, 1f, price);
             return null;
         }
-        cards.Add(new Card(CardKind.Leave, sim.Content.Text("leave"), ""));
-        return new Decision(sim.Content.Text("zip"), [.. cards], source);
+        Card open = new(CardKind.OpenZip, sim.Content.Text("open", free ? sim.Content.Text("freeZip") : $"¢{price}"), sim.Content.Text("openText"));
+        return new Decision(sim.Content.Text("zip"), [open, Leave(sim)], source);
     }
 
     public static Decision Portal(Simulation sim, Structure source) => new(sim.Content.Text("portal"),
@@ -353,6 +374,7 @@ public static class Offers
         PlayerState p = sim.Player;
         Content c = sim.Content;
         Structure? source = decision.Source;
+        p.Bits -= card.Price;
         if (source is not null)
         {
             if (card.Kind == CardKind.Leave) source.Decline(sim.Player);
@@ -395,10 +417,16 @@ public static class Offers
             case CardKind.Mine:
                 p.Bits += MiningBits(sim);
                 Gain(sim, "difficulty", sim.World_.MiningDifficulty);
+                foreach ((string stat, float value) in card.Gains) Gain(sim, stat, value);
                 break;
             case CardKind.OpenZip:
-                p.Bits -= ZipPrice(sim);
-                p.ZipsOpened++;
+                // One from the master key costs nothing, and does not make the next ones dearer.
+                if (p.FreeZips > 0) p.FreeZips--;
+                else
+                {
+                    p.Bits -= ZipPrice(sim);
+                    p.ZipsOpened++;
+                }
                 sim.Decision = new Decision(c.Text("zipGot"), [ModuleCard(sim, [])]);
                 break;
             case CardKind.CallBoss: SpawnSystem.CallBoss(sim, source!.Position); break;
@@ -410,17 +438,20 @@ public static class Offers
                 break;
             case CardKind.Quarantine: StartArena(sim, source!.Position); break;
             case CardKind.Copy:
-                p.Bits -= ZipPrice(sim);
-                p.Modules.Remove(p.Modules.First(m => m.Id == card.Id.Split('|')[1]));
-                p.Modules.Add(c.Modules.First(m => m.Id == card.Id.Split('|')[0]));
+                (string copy, string lost) = (card.Id.Split('|')[0], card.Id.Split('|')[1]);
+                p.Modules.Remove(p.Modules.First(m => m.Id == lost));
+                p.Modules.Add(c.Modules.First(m => m.Id == copy));
+                p.Copied.Add(copy);
                 break;
             case CardKind.Npc:
-                GiveNpc(sim, c.Npcs.First(n => n.Id == card.Id).Offers[(int)card.Value]);
+                sim.Dealt.Add(card.Id);
+                foreach ((string stat, float value) in card.Gains) Gain(sim, stat, value);
                 break;
-            case CardKind.Buy:
-                p.Bits -= (int)card.Value;
-                p.Modules.Add(c.Modules.First(m => m.Id == card.Id));
+            case CardKind.Curse:
+                foreach ((string stat, float value) in card.Gains) Gain(sim, stat, value);
                 break;
+            case CardKind.Buy: p.Modules.Add(c.Modules.First(m => m.Id == card.Id)); break;
+            case CardKind.Deal: Deals.Buy(sim, card.Id); break;
         }
         sim.RecomputeStats();
     }
@@ -440,7 +471,11 @@ public static class Offers
         [new Card(CardKind.Pirate, sim.Content.Text("pirateDo"), sim.Content.Text("pirateText")), Leave(sim)], source);
 
     public static Decision Quarantine(Simulation sim, Structure source) => new(sim.Content.Text("quarantine"),
-        [new Card(CardKind.Quarantine, sim.Content.Text("quarantineDo"), sim.Content.Text("quarantineText")), Leave(sim)], source);
+        [
+            new Card(CardKind.Quarantine, sim.Content.Text("quarantineDo"), sim.Content.Text("quarantineText"))
+                { Cost = sim.Content.Text("quarantineCost", Format("", sim.World_.QuarantineMinibosses)) },
+            Leave(sim),
+        ], source);
 
     private static void StartArena(Simulation sim, System.Numerics.Vector2 center)
     {
@@ -460,71 +495,74 @@ public static class Offers
         sim.Commands.Playback(sim.World);
     }
 
-    /// <summary>Duplicates one module and eats another of the same rarity, for the price of a Zip.</summary>
+    /// <summary>
+    /// Duplicates one module and gives up another of the same rarity, for the price of a Zip. Neither what is copied nor what a copier made
+    /// more of before can be given up.
+    /// </summary>
     public static Decision? Copier(Simulation sim, Structure source)
     {
+        PlayerState p = sim.Player;
         var cards = new List<Card>();
-        if (sim.Player.Bits >= ZipPrice(sim))
-            foreach (var rarity in sim.Player.Modules.GroupBy(m => m.Rarity))
+        foreach (var rarity in p.Modules.GroupBy(m => m.Rarity))
+        {
+            List<ModuleDef> can = [.. rarity.Where(m => m.Stat != "revive" && Fits(sim, m.Stat)).Distinct()];
+            List<ModuleDef> spare = [.. rarity.Where(m => m.Stat != "revive" && !p.Copied.Contains(m.Id)).Distinct()];
+            Shuffle(sim, can, can.Count);
+            foreach (ModuleDef copy in can)
             {
-                ModuleDef[] owned = [.. rarity.Where(m => m.Stat != "revive").Distinct()];
-                if (owned.Length < 2 || cards.Count >= 2) continue;
-                int i = sim.Rng.Range(0, owned.Length);
-                ModuleDef copy = owned[i], lost = owned[(i + 1) % owned.Length];
-                cards.Add(new Card(CardKind.Copy, sim.Content.Text("copy", copy.Name), sim.Content.Text("copyText", lost.Name),
-                    RarityOf(copy), copy.Id + "|" + lost.Id));
+                ModuleDef[] lose = [.. spare.Where(m => m != copy)];
+                if (lose.Length == 0 || cards.Count >= 2) continue;
+                ModuleDef lost = lose[sim.Rng.Range(0, lose.Length)];
+                cards.Add(new Card(CardKind.Copy, copy.Name, copy.Text, RarityOf(copy), copy.Id + "|" + lost.Id) { Cost = lost.Name, Price = ZipPrice(sim) });
+                break;
             }
-        if (cards.Count == 0) { source.Decline(sim.Player); return null; }
+        }
+        if (cards.Count == 0) { source.Decline(p); return null; }
         cards.Add(Leave(sim));
-        return new Decision($"{sim.Content.Text("copier")} - {sim.Content.Text("price", ZipPrice(sim))}", [.. cards], source);
+        return new Decision(sim.Content.Text("copier"), [.. cards], source);
     }
 
-    /// <summary>What someone living on the map offers. Things the player cannot pay for are left out.</summary>
+    /// <summary>What someone living on the map offers: one attribute up, another down, and no money.</summary>
     public static Decision? Npc(Simulation sim, Structure source)
     {
         NpcDef[] here = sim.Residents;
         if (source.Variant >= here.Length) { source.Used = true; return null; }
         NpcDef npc = here[source.Variant];
-        var cards = new List<Card>();
-        for (int i = 0; i < npc.Offers.Length; i++)
-        {
-            NpcOffer o = npc.Offers[i];
-            if (sim.Player.Bits < o.Bits) continue;
-            cards.Add(new Card(CardKind.Npc, o.Title, o.Bits > 0 ? $"{o.Text} ({sim.Content.Text("price", o.Bits)})" : o.Text, -1, npc.Id, i));
-        }
-        if (cards.Count == 0) { source.Decline(sim.Player); return null; }
-        cards.Add(Leave(sim));
-        return new Decision(npc.Name, [.. cards], source);
+        // The maximum health counts in points: a share of what there is now.
+        float Worth(string stat, float share) => stat == "maxHp" ? MathF.Round(sim.MaxHp * share) : share;
+        string Told(string stat, float share, char sign) => sign + Named(sim.Content, stat).TrimStart('+').Replace("{0}%", "{0}").Replace("{0}", $"{MathF.Round(share * 100)}%");
+        return new Decision(npc.Name,
+        [
+            .. npc.Offers.Select((o, i) => new Card(CardKind.Npc, o.Title, Told(o.Gives, o.Value, '+'), -1, npc.Id, i)
+                { Cost = Told(o.Takes, o.Cost, '-'), Gains = [(o.Gives, Worth(o.Gives, o.Value)), (o.Takes, -Worth(o.Takes, o.Cost))] }),
+            Leave(sim),
+        ], source);
     }
 
-    private static void GiveNpc(Simulation sim, NpcOffer o)
+    /// <summary>The shady seller shows some of what he has, and sells one. Whoever has no money still sees the prices.</summary>
+    public static Decision? Seller(Simulation sim, Structure source)
     {
-        PlayerState p = sim.Player;
-        p.Bits = Math.Max(0, p.Bits - o.Bits);
-        p.Hp *= 1 - o.Hp;
-        switch (o.Gives)
-        {
-            case "heal": p.Hp = MathF.Min(sim.MaxHp, p.Hp + sim.MaxHp * o.Value); break;
-            case "coins": p.Bits += (int)o.Value; break;
-            case "level": p.Xp += (int)(sim.XpNeeded(p.Level) * o.Value); break;
-            case "module": sim.Decision = new Decision(sim.Content.Text("zipGot"), [ModuleCard(sim, [])]); break;
-            default: Gain(sim, o.Gives, o.Value); break;
-        }
+        List<DealDef> goods = [.. sim.Content.Deals.Where(d => !sim.Player.Deals.Contains(d.Id))];
+        if (goods.Count == 0) { source.Decline(sim.Player); return null; }
+        Shuffle(sim, goods, sim.World_.SellerGoods);
+        return new Decision(sim.Content.Text("seller"),
+        [
+            .. goods.Take(sim.World_.SellerGoods).Select(d => new Card(CardKind.Deal, d.Name, d.Text, -1, d.Id)
+                { Price = (int)MathF.Round(ZipPrice(sim) * d.Price * (1 + sim.World_.SectorPrice * sim.MapIndex)) }),
+            Leave(sim),
+        ], source);
     }
 
-    public static Decision? Contact(Simulation sim, Structure source)
+    /// <summary>The good side of the closed box.</summary>
+    public static Decision LegendaryBox(Simulation sim) => new(sim.Content.Text("zipGot"), [ModuleCard(sim, [], 3)]);
+
+    /// <summary>The bad side of the closed box: part of an attribute drawn by chance is gone.</summary>
+    public static Decision Curse(Simulation sim, float share)
     {
-        var taken = new List<int>();
-        var cards = new List<Card>();
-        for (int i = 0; i < 3; i++)
-        {
-            Card module = ModuleCard(sim, taken);
-            int price = (int)(ZipPrice(sim) * (1 + sim.World_.ContactRarityPrice * sim.Content.Modules[taken[^1]].Rarity) * (1 + sim.World_.ContactSectorPrice * sim.MapIndex));
-            if (sim.Player.Bits >= price)
-                cards.Add(module with { Kind = CardKind.Buy, Value = price, Text = $"{module.Text} ({sim.Content.Text("price", price)})" });
-        }
-        if (cards.Count == 0) { source.Decline(sim.Player); return null; }
-        cards.Add(Leave(sim));
-        return new Decision(sim.Content.Text("contact"), [.. cards], source);
+        StatueDef[] all = [.. sim.Content.Statues.Where(u => u.Stat != "count")];
+        string stat = all[sim.Rng.Range(0, all.Length)].Stat;
+        float loss = stat == "maxHp" ? MathF.Round(sim.MaxHp * share) : share;
+        return new Decision(sim.Content.Text("curse"), [new Card(CardKind.Curse, sim.Content.Text("curseTake"), "")
+            { Cost = "-" + sim.Content.Text("st_" + stat, Format(stat, loss)).TrimStart('+'), Gains = [(stat, -loss)] }]);
     }
 }

@@ -2,22 +2,26 @@
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
   "clearStartTiles": 5, // blocos livres em volta do ponto inicial
-  "uploadCount": 7, // Torres de Upload por mapa
-  "miningCount": 3, // Torres de Mineração por mapa
-  "downloadCount": 2, // Torres de Download por mapa
-  "syncCount": 2, // Torres de Sincronização por mapa
-  "pirateCount": 1, // Torres Piratas por mapa
-  "quarantineCount": 2, // Torres de Quarentena por mapa
-  "copierCount": 1, // Copiadoras por mapa
-  "contactCount": 1, // Contatos Anônimos por mapa
-  "zipCount": 12, // Arquivos Zip por mapa
+  // Contagens com dois números: o menor é garantido e cada unidade a mais, até o maior, é sorteada quando o mapa é criado. A Sorte do herói aumenta a chance.
+  "luckExtra": 0.35, // chance de cada unidade a mais sem nenhuma Sorte (com 100% de Sorte, dobra)
+  "statueCount": [4, 6], // Estátuas gregas por mapa
+  "miningCount": [2, 4], // Torres de Mineração por mapa
+  "downloadCount": [2, 4], // Torres de Download por mapa
+  "syncCount": [2, 4], // Torres de Sincronização por mapa
+  "pirateCount": [2, 3], // Torres Piratas por mapa
+  "quarantineCount": [3, 3], // Torres de Quarentena por mapa
+  "copierCount": 3, // Copiadoras por mapa
+  "sellerCount": [2, 4], // Vendedores suspeitos por mapa
+  "npcCount": [2, 3], // moradores por mapa; cada mapa tem dois, e o terceiro vem de visita de outro mapa
+  "pirateQuarantineFirst": [2, 2], // no primeiro mapa no Normal: quantas Torres Piratas e quantas de Quarentena, sem sorteio
+  "zipCount": 10, // Arquivos Zip por mapa
   "cacheCount": 40, // Arquivos Temporários por mapa
   "portalMinTiles": 20, // distância mínima do portal até o início, em blocos
   "towerReach": 22, // distância para usar uma estrutura
   "portalReach": 33, // distância para usar o portal (acompanha o tamanho dele, portalSize em graphics.json)
-  "uploadReach": 34, // raio da área em volta de cada torre onde ela carrega
+  "towerArea": 34, // raio da área em volta de cada torre onde ela carrega
   "cacheReach": 12, // distância para quebrar um Arquivo Temporário
-  "uploadSeconds": 3, // segundos na área para carregar a Torre de Upload (a mais comum)
+  "statueSeconds": 3, // segundos na área para carregar a estátua grega (a mais comum)
   "miningSeconds": 3.4, // segundos na área para carregar a Torre de Mineração
   "syncSeconds": 3.8, // segundos na área para carregar a Torre de Sincronização
   "downloadSeconds": 4.2, // segundos na área para carregar a Torre de Download
@@ -26,14 +30,16 @@
   "useSeconds": 0.5, // segundos parado para usar as outras estruturas
   "miningBaseBits": 20, // Fichas fixos da Mineração
   "miningZipFraction": 0.25, // Mineração também paga esta fração do preço do próximo Zip
-  "miningDifficulty": 0.05, // Dificuldade ganha em cada Mineração (0.05 = 5%)
-  "pirateBossHp": 0.16, // vida extra do chefe por Torre Pirata usada
+  "miningDifficulty": 0.03, // Dificuldade ganha em cada Mineração (0.03 = 3%)
+  "quarantineMinibosses": 0.5, // cada Quarentena vencida soma esta fração de minichefes nas hordas seguintes do mapa (0.5 = +50%; a parte quebrada vira chance)
   "quarantineEnemies": 8, // inimigos na arena de Quarentena
   "quarantineHp": 7, // multiplicador de vida dos inimigos da arena
   "arenaRadius": 92, // raio da arena de Quarentena
   "copierUses": 3, // usos de cada Copiadora
-  "contactRarityPrice": 0.6, // Contato: preço extra por nível de raridade (0.6 = +60%)
-  "contactSectorPrice": 0.25, // Contato: preço extra por mapa (segundo mapa = 1, terceiro = 2)
+  "downloadPrice": 1.3, // Download: preço de um módulo Comum, em Arquivos Zip (acima de 1, porque deixa escolher)
+  "downloadRarityPrice": 0.25, // Download: preço extra por nível de raridade (0.25 = +25%)
+  "sectorPrice": 0.25, // Download e vendedor suspeito: preço extra por mapa (segundo mapa = 1, terceiro = 2)
+  "sellerGoods": 3, // vendedor suspeito: quantos itens cada um mostra
   "sandSpeed": 0.8, // canteiros de hera: velocidade de quem está lento (0.8 = 80%, ou seja, 20% de lentidão)
   "sandTick": 1, // canteiros de hera: segundos entre uma aplicação da lentidão e a seguinte, para quem está em cima
   "sandSlowSeconds": 1, // canteiros de hera: segundos que cada aplicação da lentidão dura, mesmo depois de sair

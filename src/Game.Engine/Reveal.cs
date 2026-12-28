@@ -54,7 +54,7 @@ public sealed partial class GameApp
     /// <summary>Everything that could have come.</summary>
     private string[] PoolOf(Simulation sim, Decision decision) => decision.Cards[0].Kind switch
     {
-        CardKind.Stat => [.. _content.Uploads.Select(u => "stat_" + u.Stat)],
+        CardKind.Stat => [.. _content.Statues.Select(u => "stat_" + u.Stat)],
         CardKind.Module => [.. _content.Modules.Select(m => "module_" + m.Id)],
         CardKind.Evolve => [.. decision.Cards.Select(c => IconOf(sim, c))],
         _ => [.. _content.Powers.Select(p => "power_" + p.Id), .. _content.Protocols.Select(p => "protocol_" + p.Id)],
@@ -265,11 +265,23 @@ public sealed partial class GameApp
     {
         if (_sim is not { } sim) return;
         sim.Decision = null;
-        Structure tower = sim.Map.Structures.First(s => s.Kind == StructureKind.Upload);
+        // Offers that ask for something find it: Fichas, and modules to copy.
+        if (kind is "download" or "zip" or "copier") sim.Player.Bits = Offers.ZipPrice(sim) * 2;
+        if (kind == "copier") sim.Player.Modules.AddRange(_content.Modules.Where(m => m.Rarity < 2 && m.Stat is not ("revive" or "count")));
+        Structure tower = sim.Map.Structures.First(s => s.Kind == StructureKind.Statue);
         sim.Decision = kind switch
         {
             "level" => Offers.LevelUp(sim),
-            "tower" => Offers.Upload(sim, tower),
+            "tower" => Offers.Statue(sim, tower),
+            "seller" => Offers.Seller(sim, tower),
+            "npc" => Offers.Npc(sim, tower),
+            "mining" => Offers.Mining(sim, tower),
+            "download" => Offers.Download(sim, tower),
+            "quarantine" => Offers.Quarantine(sim, tower),
+            "pirate" => Offers.Pirate(sim, tower),
+            "zip" => Offers.Zip(sim, tower),
+            "copier" => Offers.Copier(sim, tower),
+            "curse" => Offers.Curse(sim, 0.15f),
             _ => null,
         };
         if (kind == "module") Offers.FreeModule(sim);

@@ -10,9 +10,10 @@ public static class UltSystem
     public static int Count(Simulation sim) => sim.Ult.Count + sim.Ult.CountPerRank * (sim.Player.UltRank - 1) + sim.Player.Quantity * sim.Combat.QuantityUlt;
     public static bool Ready(Simulation sim) => sim.Player.UltRank > 0 && sim.Player.UltCooldown <= 0 && sim.Player.UltTime <= 0;
 
-    public static void Cast(Simulation sim)
+    /// <param name="again">The second time, with the broken mirror.</param>
+    public static void Cast(Simulation sim, bool again = false)
     {
-        if (!Ready(sim)) return;
+        if (!again && !Ready(sim)) return;
         PlayerState p = sim.Player;
         UltDef ult = sim.Ult;
         if (ult.Kind == "guillotine")
@@ -20,11 +21,13 @@ public static class UltSystem
             (p.Leaps, p.LeapsWon, p.UltReached) = (Count(sim), 0, new Volley());
             if (!Leap(sim)) return; // nobody to jump on: it stays charged
             p.UltCooldown = ult.Cooldown;
+            p.UltAgain = !again && Deals.Of(sim, "brokenMirror") is not null;
             p.RollTime = 0;
             sim.Tell("ultCast");
             return;
         }
         p.UltCooldown = ult.Cooldown;
+        p.UltAgain = !again && Deals.Of(sim, "brokenMirror") is not null;
         p.UltTime = ult.Seconds * (1 + sim.Stats["duration"]);
         p.UltTick = 0;
         p.UltAge = 0;
@@ -162,7 +165,15 @@ public static class UltSystem
         PlayerState p = sim.Player;
         const float dt = Simulation.StepSeconds;
         p.UltCooldown = MathF.Max(0, p.UltCooldown - dt);
-        if (p.UltTime <= 0) return;
+        if (p.UltTime <= 0)
+        {
+            if (!p.UltAgain) return;
+            float left = p.UltCooldown;
+            p.UltAgain = false;
+            Cast(sim, again: true);
+            p.UltCooldown = left;
+            return;
+        }
         if (sim.Ult.Kind == "guillotine") { Execute(sim); return; }
         p.UltTime -= dt;
         p.UltTick -= dt;

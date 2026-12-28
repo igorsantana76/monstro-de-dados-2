@@ -310,8 +310,9 @@ public sealed partial class GameApp
     /// <summary>Someone who lives on the map: turns to whoever comes near, says hello, and thanks after the deal.</summary>
     private void DrawPerson(Simulation sim, Structure s, float time)
     {
-        NpcDef who = sim.Residents[s.Variant % sim.Residents.Length];
-        Model3D body = _people[who.Id];
+        bool shady = s.Kind == StructureKind.Seller;
+        NpcDef? who = shady ? null : sim.Residents[s.Variant % sim.Residents.Length];
+        Model3D body = who is null ? _seller : _people[who.Id];
         Vector2 off = _looks[sim.Local].Shown - s.Position;
         float near = off.Length(), turn = MathF.Atan2(off.X, off.Y);
         // Never the back to the camera above.
@@ -330,11 +331,11 @@ public sealed partial class GameApp
         }
         if (near > 64) return;
         Vector2 at = Screen(s.Position, body.Height + 15);
-        string words = s.Used ? who.Thanks : who.Hello;
-        int half = Math.Max(GameFont.Width(words), GameFont.Width(who.Name)) / 2 + 5, x = (int)Math.Clamp(at.X, half + 2, Math.Max(half + 2, _view.Width - half - 2)), y = (int)at.Y - 26;
+        string name = who?.Name ?? _content.Text("seller"), words = who is null ? _content.Text(s.Used ? "sellerThanks" : "sellerHello") : s.Used ? who.Thanks : who.Hello;
+        int half = Math.Max(GameFont.Width(words), GameFont.Width(name)) / 2 + 5, x = (int)Math.Clamp(at.X, half + 2, Math.Max(half + 2, _view.Width - half - 2)), y = (int)at.Y - 26;
         if (sim.AnyDecision || y < 40) return;
         Ui.Box(x - half, y, half * 2, 25, Ui.Panel, StructureColor(s.Kind));
-        _font.Center(who.Name, x, y + 2, Ui.Gold);
+        _font.Center(name, x, y + 2, Ui.Gold);
         _font.Center(words, x, y + 12, Ui.Bright);
     }
 

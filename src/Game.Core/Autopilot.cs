@@ -46,11 +46,11 @@ public sealed class Autopilot
             if (s.Used || s.Declined(sim.Player)) continue;
             float value = s.Kind switch
             {
-                StructureKind.Upload => health > pilot.UploadMinHealth[Style] ? pilot.UploadValue : 0,
-                StructureKind.Download => pilot.DownloadValue,
+                StructureKind.Statue => health > pilot.StatueMinHealth[Style] ? pilot.StatueValue : 0,
+                StructureKind.Download => sim.Player.Bits >= Offers.DownloadPrice(sim, 1) ? pilot.DownloadValue : 0,
                 StructureKind.Quarantine => Style > 0 && health > 0.8f ? pilot.QuarantineValue : 0,
                 StructureKind.Pirate => Style == 2 && health > 0.8f ? pilot.PirateValue : 0,
-                StructureKind.Contact => Style > 0 && sim.Player.Bits >= Offers.ZipPrice(sim) * 2 ? pilot.ContactValue : 0,
+                StructureKind.Seller => Style > 0 && sim.Player.Bits >= Offers.ZipPrice(sim) * 2 ? pilot.SellerValue : 0,
                 StructureKind.Zip => sim.Player.Bits >= Offers.ZipPrice(sim) ? pilot.ZipValue : 0,
                 StructureKind.Mining => Style == 2 ? pilot.MiningValue : Style == 1 && health > 0.8f ? pilot.MiningValue / 2 : 0,
                 StructureKind.Cache => pilot.CacheValue,

@@ -25,6 +25,7 @@ public static class SurvivalSystem
             sim.SurvivedMinutes = minutes;
             sim.Messages.Add("survivalUp");
             int count = rules.MinibossMinutes > 0 ? Math.Min(rules.MinibossMax, 1 + (minutes - 1) / rules.MinibossMinutes) : 0;
+            count += SpawnSystem.More(sim, count);
             for (int i = 0; i < count; i++) SpawnSystem.SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true);
         }
 

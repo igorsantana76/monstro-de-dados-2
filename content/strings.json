@@ -12,15 +12,16 @@
   "debug": "Debug", // texto "debug"
   "levelUp": "NÍVEL {0}!", // texto "levelUp"
   "evolve": "EVOLUÇÃO!", // texto "evolve"
-  "upload": "TORRE DE UPLOAD", // texto "upload"
+  "statue": "ESTÁTUA GREGA", // texto "statue"
   "mining": "TORRE DE MINERAÇÃO", // texto "mining"
   "download": "TORRE DE DOWNLOAD", // texto "download"
   "zip": "ARQUIVO ZIP", // texto "zip"
   "portal": "PORTAL", // texto "portal"
   "zipGot": "MÓDULO EXTRAÍDO", // texto "zipGot"
   "mine": "Minerar", // texto "mine"
-  "mineText": "¢+{0} e um status sorteado", // texto "mineText"
-  "open": "Extrair (¢{0})", // texto "open"
+  "mineText": "¢+{0}", // Mineração: o que dá; o status sorteado vem na linha de baixo
+  "mineCost": "+{0}% de Dificuldade: a partida fica mais difícil", // Mineração: aviso em vermelho antes de aceitar
+  "open": "Extrair ({0})", // Arquivo Zip: {0} é o preço
   "openText": "Um módulo aleatório", // texto "openText"
   "leave": "Agora não", // texto "leave"
   "call": "Chamar o chefe", // texto "call"
@@ -106,16 +107,27 @@
   "quarantine": "QUARENTENA", // texto "quarantine"
   "quarantineDo": "Entrar", // texto "quarantineDo"
   "quarantineText": "Vença a arena e ganhe um módulo", // texto "quarantineText"
+  "quarantineCost": "Depois, +{0}% de minichefes nas hordas", // Quarentena: aviso em vermelho
   "cleared": "Arena limpa!", // texto "cleared"
   "copier": "COPIADORA", // texto "copier"
-  "copyText": "Perde: {0}", // texto "copyText"
-  "copy": "Copiar {0}", // texto "copy"
-  "contact": "CONTATO ANÔNIMO", // texto "contact"
+  "copyText": "Mais um {0}", // texto "copyText"
+  "copyWin": "Você ganha", // Copiadora: lado do ganho
+  "copyLose": "Você sacrifica", // Copiadora: lado do sacrifício
+  "seller": "VENDEDOR SUSPEITO", // vendedor suspeito: título das cartas e nome
+  "sellerHello": "Psiu... ninguém viu, hein?", // vendedor suspeito: o que ele diz quando você chega perto
+  "sellerThanks": "Eu nunca estive aqui.", // vendedor suspeito: depois da compra
+  "file_deals": "Vendedor", // texto "file_deals"
+  "curse": "MALDIÇÃO!", // Caixa Fechada: título quando vem a maldição
+  "curseTake": "Era uma cilada", // Caixa Fechada: título da carta da maldição
   "price": "¢{0}", // texto "price"
+  "freeZip": "Grátis", // Arquivo Zip pago pela Chave Mestra
   "noBits": "Faltam Fichas", // texto "noBits"
   "overclockMsg": "OVERCLOCK!", // texto "overclockMsg"
   "proxyMsg": "PROXY ATIVO", // texto "proxyMsg"
   "stonksMsg": "BITS EM ALTA", // texto "stonksMsg"
+  "st_xp": "+{0}% de XP", // texto "st_xp"
+  "st_bits": "+{0}% de Fichas", // texto "st_bits"
+  "st_duration": "+{0}% de duração", // texto "st_duration"
   "st_count": "+{0} de quantidade", // texto "st_count"
   "tune": "Ajustes", // texto "tune"
   "tools": "Ferramentas de teste", // texto "tools"
@@ -200,7 +212,7 @@
   "file_cards": "Cartas", // texto "file_cards"
   "file_autopilot": "Autopiloto", // texto "file_autopilot"
   "file_economy": "Ouro", // texto "file_economy"
-  "file_upload": "Upload", // texto "file_upload"
+  "file_statue": "Estátua", // texto "file_statue"
   "file_monsters": "Monstros", // texto "file_monsters"
   "file_powers": "Poderes", // texto "file_powers"
   "file_enemies": "Inimigos", // texto "file_enemies"

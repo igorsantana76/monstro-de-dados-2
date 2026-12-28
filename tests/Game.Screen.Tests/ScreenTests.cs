@@ -181,7 +181,7 @@ public sealed class ScreenTests(GameWindow window)
         // With everything there is, what does not fit is on further pages, and all of it can be reached.
         Core.Simulation sim = p.App.Run!;
         sim.Player.Modules.AddRange(sim.Content.Modules);
-        foreach (string stat in sim.Content.Uploads.Select(u => u.Stat).Append("difficulty")) sim.Player.Gained.Add(stat, 0.5f);
+        foreach (string stat in sim.Content.Statues.Select(u => u.Stat).Append("difficulty")) sim.Player.Gained.Add(stat, 0.5f);
         var seen = new HashSet<string>();
         for (int turn = 0; turn < 20; turn++)
         {
@@ -195,7 +195,7 @@ public sealed class ScreenTests(GameWindow window)
                     p.Tap(next.At + new Vector2(2, 4));
         }
         Assert.All(sim.Content.Modules, m => Assert.Contains("module_" + m.Id, seen));
-        Assert.All(sim.Content.Uploads, u => Assert.Contains("stat_" + u.Stat, seen));
+        Assert.All(sim.Content.Statues, u => Assert.Contains("stat_" + u.Stat, seen));
         Assert.Contains("card_mine", seen);
     }, """{"version":2,"bought":{"slot_protocol":1}}""");
 

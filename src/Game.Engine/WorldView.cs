@@ -22,10 +22,10 @@ public sealed partial class GameApp
     private static readonly Color[] Auras = [new(255, 140, 60, 255), new(255, 220, 90, 255), new(130, 200, 255, 255), new(130, 230, 110, 255), new(255, 120, 160, 255), new(255, 84, 60, 255)];
 
     private Model3D[][] _monsters = null!;
-    private Model3D[] _enemies = null!, _towers = null!, _pickups = null!;
+    private Model3D[] _enemies = null!, _towers = null!, _statues = null!, _pickups = null!;
     private WorldModels[] _worlds = null!;
     private Model3D _shock = null!, _sand = null!, _ice = null!, _fan = null!, _fanBlades = null!, _portal = null!, _zip = null!, _cache = null!,
-        _orb = null!, _shot = null!, _shotEnemy = null!, _crown = null!, _bigTank = null!, _copier = null!, _contact = null!, _boomerang = null!,
+        _orb = null!, _shot = null!, _shotEnemy = null!, _crown = null!, _bigTank = null!, _copier = null!, _seller = null!, _boomerang = null!,
         _saw = null!, _bolt = null!, _drone = null!, _mine = null!, _node = null!, _backup = null!, _guardian = null!, _coin = null!, _chest = null!, _bossChest = null!, _meteor = null!, _shard = null!;
     private Particles _particles = new();
     /// <summary>What the drawing remembers about each hero from one frame to the next.</summary>
@@ -51,7 +51,7 @@ public sealed partial class GameApp
         _stickKnob = _atlas.Get("stick_knob");
         _button = _atlas.Get("button");
         (_shock, _sand, _ice, _fan, _fanBlades) = (m.Get("tile_shock"), m.Get("tile_sand"), m.Get("tile_ice"), m.Get("tile_fan"), m.Get("fan_blades"));
-        (_portal, _zip, _cache, _copier, _contact) = (m.Get("portal"), m.Get("zip"), m.Get("cache"), m.Get("copier"), m.Get("contact"));
+        (_portal, _zip, _cache, _copier, _seller) = (m.Get("portal"), m.Get("zip"), m.Get("cache"), m.Get("copier"), m.Get("seller"));
         (_node, _backup, _guardian, _crown, _bigTank) = (m.Get("goal_node"), m.Get("goal_backup"), m.Get("goal_guardian"), m.Get("crown"), m.Get("e_bigtank"));
         (_coin, _chest, _bossChest) = (m.Get("coin"), m.Get("p_chest"), m.Get("chest_boss"));
         _bones = new Bones(m);
@@ -59,7 +59,8 @@ public sealed partial class GameApp
         (_orb, _drone, _mine, _meteor, _shard) = (m.Get("orb"), m.Get("drone"), m.Get("mine"), m.Get("meteor"), m.Get("shard"));
         _monsters = [.. _content.Monsters.Select(x => Enumerable.Range(0, 5).Select(i => m.Get($"{x.Id}_{i}")).ToArray())];
         _enemies = [.. _content.Enemies.Select(e => m.Get(e.Sprite))];
-        _towers = [.. new[] { "upload", "mining", "download", "sync", "pirate", "quarantine" }.Select(t => m.Get("tower_" + t))];
+        _statues = [.. _content.Maps.Select(map => m.Get("statue_" + map.Id))];
+        _towers = [.. new[] { "mining", "download", "sync", "pirate", "quarantine" }.Select(t => m.Get("tower_" + t))];
         _pickups = [.. Enum.GetNames<PickupKind>().Select(n => m.Get("p_" + n.ToLowerInvariant()))];
         _worlds = [.. _content.Maps.Select(w => new WorldModels(Set("floor", w.Id, 6), Set("wall", w.Id, 7), Set("prop", w.Id, 4), Set("tuft", w.Id, 2), Set("far", w.Id, 3),
             m.Get("base_" + w.Id), m.Get("edge_" + w.Id), m.Get("critter_" + w.Id), m.Get("flyer_" + w.Id), m.Get("scrap_" + w.Id)))];
@@ -549,41 +550,41 @@ public sealed partial class GameApp
             if (!Seen(s.Position, 60)) continue;
             // The boss breaks the portal it comes out of.
             if (s.Kind == StructureKind.Portal && sim.Entrance is { Landed: > 0 } entrance && Vector2.Distance(s.Position, entrance.At) < 40) continue;
-            if (s.Kind == StructureKind.Npc) { DrawPerson(sim, s, time); continue; }
+            if (s.Kind is StructureKind.Npc or StructureKind.Seller) { DrawPerson(sim, s, time); continue; }
             if (s.Used && s.Kind is StructureKind.Cache or StructureKind.Backup or StructureKind.Guardian && s.Used) continue;
             Model3D body = s.Kind switch
             {
                 StructureKind.Zip => _zip, StructureKind.Portal => _portal, StructureKind.Cache => _cache, StructureKind.Copier => _copier,
-                StructureKind.Contact => _contact, StructureKind.Node => _node, StructureKind.Backup => _backup, StructureKind.Guardian => _guardian,
-                StructureKind.Pirate => _towers[4], StructureKind.Quarantine => _towers[5], _ => _towers[(int)s.Kind],
+                StructureKind.Statue => _statues[sim.MapIndex], StructureKind.Node => _node, StructureKind.Backup => _backup, StructureKind.Guardian => _guardian,
+                StructureKind.Mining => _towers[0], StructureKind.Download => _towers[1], StructureKind.Sync => _towers[2], StructureKind.Pirate => _towers[3], _ => _towers[4],
             };
             Color color = StructureColor(s.Kind);
             bool node = s.Kind == StructureKind.Node;
             Color tint = !s.Used ? s.Kind == StructureKind.Portal ? new Color(255, 116, 128, 255) : Color.White : node ? new Color(120, 255, 160, 255) : Ash;
             float offset = s.Position.X * 0.13f, lift = s.Kind == StructureKind.Guardian ? 12 + MathF.Sin(time * 2) * 1.5f : 0;
-            if (s.Kind is not (StructureKind.Cache or StructureKind.Zip or StructureKind.Backup or StructureKind.Guardian or StructureKind.Contact))
+            if (s.Kind is not (StructureKind.Cache or StructureKind.Zip or StructureKind.Backup or StructureKind.Guardian))
                 Flat(_worlds[sim.MapIndex].Base, s.Position, 0, new Look(Color.White, 0, 0, 1, Surface.Plain));
             if (s.Kind == StructureKind.Portal) DrawPortalGround(s, time);
             _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint, 0, 0, Staged ? FallOpacity(s.Position, 12) : 1), s.Kind == StructureKind.Portal ? _content.Graphics.PortalSize : 1);
             float need = node ? sim.Area.ObjectiveSeconds : StructureSystem.ChargeSeconds(sim.World_, s.Kind);
             if (StructureSystem.IsTower(s.Kind) && !s.Used)
             {
-                _stage.Ring(At(s.Position, 0.8f), sim.World_.UploadReach, color, 1.4f, time * 0.4f);
-                if (s.Charge > 0) _stage.Disc(At(s.Position, 0.5f), sim.World_.UploadReach * MathF.Min(1, s.Charge / need), color, 0.3f);
+                _stage.Ring(At(s.Position, 0.8f), sim.World_.TowerArea, color, 1.4f, time * 0.4f);
+                if (s.Charge > 0) _stage.Disc(At(s.Position, 0.5f), sim.World_.TowerArea * MathF.Min(1, s.Charge / need), color, 0.3f);
             }
             if (!s.Used && s.Kind != StructureKind.Cache) _stage.Lamp(At(s.Position, 22), 60, color, 0.55f + 0.1f * MathF.Sin(time * 3 + offset));
             if (_stage.Chasing && Vector2.Distance(s.Position, p.Position) > _content.Graphics.ChaseFogStart) continue; // in the fog
             Vector2 label = Screen(s.Position);
             if (s.Kind == StructureKind.Zip && !s.Used)
-                _font.Center($"¢{Offers.ZipPrice(sim)}", label.X, label.Y + 5, p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Short);
+                _font.Center(p.FreeZips > 0 ? _content.Text("freeZip") : $"¢{Offers.ZipPrice(sim)}", label.X, label.Y + 5, p.FreeZips > 0 || p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Short);
             if (s.Charge > 0 && !s.Used && need > 0) Bar(label.X - 12, label.Y + 14, 24, s.Charge / need, Ui.Bright);
         }
     }
 
     private static Color StructureColor(StructureKind kind) => kind switch
     {
-        StructureKind.Upload => new Color(64, 210, 200, 255),
-        StructureKind.Mining or StructureKind.Zip => Ui.Gold,
+        StructureKind.Statue => Ui.Gold,
+        StructureKind.Mining or StructureKind.Zip => Ui.Token,
         StructureKind.Download or StructureKind.Backup or StructureKind.Copier => Cold,
         StructureKind.Sync => new Color(128, 216, 104, 255),
         StructureKind.Pirate or StructureKind.Node or StructureKind.Guardian => Danger,

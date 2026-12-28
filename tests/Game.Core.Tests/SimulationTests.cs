@@ -84,12 +84,12 @@ public class SimulationTests
     public void RarerTowersTakeLonger()
     {
         WorldConfig world = Content.Load(FindContent()).World;
-        StructureKind[] kinds = [StructureKind.Upload, StructureKind.Mining, StructureKind.Sync, StructureKind.Download, StructureKind.Quarantine, StructureKind.Pirate];
+        StructureKind[] kinds = [StructureKind.Statue, StructureKind.Mining, StructureKind.Sync, StructureKind.Download, StructureKind.Quarantine, StructureKind.Pirate];
         float[] times = [.. kinds.Select(k => StructureSystem.ChargeSeconds(world, k))];
         Assert.Equal(3, times[0]);
         Assert.Equal(5, times[^1]);
         Assert.Equal(times.Order(), times);
-        Assert.All(kinds, k => Assert.Equal(world.UploadReach, StructureSystem.ReachOf(world, k)));
+        Assert.All(kinds, k => Assert.Equal(world.TowerArea, StructureSystem.ReachOf(world, k)));
         Assert.True(StructureSystem.ChargeSeconds(world, StructureKind.Zip) < 1);
     }
 
@@ -126,7 +126,7 @@ public class SimulationTests
             var field = new FlowField();
             field.Build(map, map.Start);
             Assert.Single(map.Structures, s => s.Kind == StructureKind.Portal);
-            Assert.True(map.Structures.Count(s => s.Kind == StructureKind.Upload) >= 5, $"seed {seed}");
+            Assert.True(map.Structures.Count(s => s.Kind == StructureKind.Statue) >= Data.World.StatueCount[0], $"seed {seed}");
             Assert.All(map.Structures, s =>
             {
                 (int x, int y) = Map.TileOf(s.Position);

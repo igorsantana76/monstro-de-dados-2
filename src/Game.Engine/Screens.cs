@@ -423,14 +423,27 @@ public sealed partial class GameApp
         int beside = wide ? 0 : SlotSize + 2, above = wide ? SlotSize + 2 : 0;
         string? speaker = SpeakerOf(sim, decision);
         int bar = speaker is null ? 18 : SlotSize + 2;
-        var cards = new List<(Card Card, List<string> Title, List<string> Text, int Height)>();
+        if (decision != _litDecision) { _litDecision = decision; _ui.Relight(); }
+        // A controller starts on the offer in the middle, and on the first of the two when they are even.
+        int center = (Math.Max(1, decision.Cards.Count(c => c.Kind != CardKind.Leave)) - 1) / 2;
+        var cards = new List<(Card Card, List<string> Title, List<string> Text, List<string> Cost, int Height)>();
         foreach (Card card in decision.Cards)
         {
+            if (card.Kind == CardKind.Copy)
+            {
+                // What is won and what is given up, side by side, each with its icon.
+                int half = width / 2 - 10;
+                var won = GameFont.Wrap(card.Title, half);
+                var gone = GameFont.Wrap(card.Cost, half);
+                cards.Add((card, won, [], gone, 8 + 2 + SwapHead(half) * 10 + SlotSize + 3 + Math.Max(won.Count, gone.Count) * 10 + 12));
+                continue;
+            }
             // Tall: the icon beside the words. Wide cards are narrow, so it goes above them.
             var title = GameFont.Wrap(card.Title, width - 12 - beside);
             var text = card.Text.Length == 0 ? [] : GameFont.Wrap(card.Text, width - 12 - beside);
-            int extra = card.Rarity >= 0 || card.Kind is CardKind.NewPower ? 1 : 0;
-            cards.Add((card, title, text, Math.Max(SlotSize + 8, 8 + above + (title.Count + text.Count + extra) * 10)));
+            var cost = card.Cost.Length == 0 ? [] : GameFont.Wrap(card.Cost, width - 12 - beside);
+            int extra = (card.Rarity >= 0 || card.Kind is CardKind.NewPower ? 1 : 0) + (card.Price > 0 ? 1 : 0);
+            cards.Add((card, title, text, cost, Math.Max(SlotSize + 8, 8 + above + (title.Count + text.Count + cost.Count + extra) * 10)));
         }
         bool tools = decision.LevelUp && (sim.Rules.CanReroll || sim.Rules.CanSkip || sim.Rules.CanBan);
         int tallest = cards.Count == 0 ? 0 : cards.Max(c => c.Height);
@@ -445,19 +458,28 @@ public sealed partial class GameApp
         bool armed = _now - _decisionOpened > 0.35;
         for (int i = 0; i < cards.Count; i++)
         {
-            (Card card, List<string> title, List<string> text, int height) = cards[i];
+            (Card card, List<string> title, List<string> text, List<string> cost, int height) = cards[i];
             Color color = card.Rarity >= 0 ? RarityColors[card.Rarity] : card.Kind == CardKind.NewPower ? Ui.Gold : Ui.Border;
             int x = wide ? left + i * (width + 6) : left;
             if (wide) height = tallest;
             Ui.Box(x, y, width, height, Ui.Panel, color);
-            IconSlot(IconOf(sim, card), wide ? x + (width - SlotSize) / 2 : x + 4, wide ? y + 4 : y + (height - SlotSize) / 2, color);
-            int line = y + 4 + above, words = x + 6 + beside;
-            foreach (string t in title) { _font.Draw(t, words, line, Ui.Bright); line += 10; }
-            foreach (string t in text) { _font.Draw(t, words, line, Ui.Soft); line += 10; }
-            if (card.Kind is CardKind.NewPower) _font.Draw(_content.Text("new"), words, line, Ui.Gold);
-            else if (card.Rarity >= 0) _font.Draw(_content.Text("r" + card.Rarity) + LevelOf(sim, card), words, line, color);
-            if (armed && _ui.Hit(x, y, width, height))
+            bool pays = sim.Player.Bits >= card.Price;
+            if (card.Kind == CardKind.Copy) DrawSwap(card, title, cost, x, y, width, height, color, pays);
+            else
             {
+                IconSlot(IconOf(sim, card), wide ? x + (width - SlotSize) / 2 : x + 4, wide ? y + 4 : y + (height - SlotSize) / 2, color);
+                int line = y + 4 + above, words = x + 6 + beside;
+                foreach (string t in title) { _font.Draw(t, words, line, Ui.Bright); line += 10; }
+                foreach (string t in text) { _font.Draw(t, words, line, card.Kind == CardKind.Npc ? Won : Ui.Soft); line += 10; }
+                foreach (string t in cost) { _font.Draw(t, words, line, Lost); line += 10; }
+                if (card.Kind is CardKind.NewPower) { _font.Draw(_content.Text("new"), words, line, Ui.Gold); line += 10; }
+                else if (card.Rarity >= 0) { _font.Draw(_content.Text("r" + card.Rarity) + LevelOf(sim, card), words, line, color); line += 10; }
+                if (card.Price > 0) DrawPrice(card, words, line, pays);
+            }
+            // The guard holds the choice back, but the light of a controller is already in its place.
+            if (_ui.Hit(x, y, width, height, main: i == center) && armed)
+            {
+                if (!pays && !_banning) { Play("deny"); return; }
                 Play(_banning ? "tap" : "pick");
                 if (_banning) { _banning = false; Do(sim, CommandKind.Ban, i); }
                 else
@@ -482,6 +504,36 @@ public sealed partial class GameApp
         }
         if (sim.Rules.CanSkip && _ui.Button(left + third + 14, y, third - 12, 22, _content.Text("skip")) && armed) Do(sim, CommandKind.Skip);
         if (sim.Rules.CanBan && _ui.Button(left + 2 * third + 4, y, third, 22, _content.Text("ban"), _banning ? Color.Red : null) && armed) _banning = !_banning;
+    }
+
+    private static readonly Color Won = new(150, 240, 150, 255), Lost = new(255, 110, 120, 255);
+    private Decision? _litDecision;
+
+    /// <summary>What it costs, grey when there is no money for it.</summary>
+    private void DrawPrice(Card card, int x, int y, bool pays)
+    {
+        string buy = _content.Text("buy") + " ";
+        _font.Draw(buy, x, y, pays ? Ui.Bright : Ui.Short);
+        _font.Draw($"¢{card.Price}", x + GameFont.Width(buy), y, pays ? Ui.Token : Ui.Short);
+    }
+
+    /// <summary>Lines that the two titles of a copier take.</summary>
+    private int SwapHead(int width) => Math.Max(GameFont.Wrap(_content.Text("copyWin"), width).Count, GameFont.Wrap(_content.Text("copyLose"), width).Count);
+
+    /// <summary>The offer of a copier: what is won on the left, what is given up on the right.</summary>
+    private void DrawSwap(Card card, List<string> won, List<string> gone, int x, int y, int width, int height, Color color, bool pays)
+    {
+        string[] ids = card.Id.Split('|');
+        for (int side = 0; side < 2; side++)
+        {
+            int middle = x + width / 4 + side * width / 2, line = y + 5;
+            int row = line;
+            foreach (string t in GameFont.Wrap(_content.Text(side == 0 ? "copyWin" : "copyLose"), width / 2 - 10)) { _font.Center(t, middle, row, side == 0 ? Won : Lost); row += 10; }
+            IconSlot("module_" + ids[side], middle - SlotSize / 2, line += SwapHead(width / 2 - 10) * 10 + 2, side == 0 ? color : Lost);
+            line += SlotSize + 3;
+            foreach (string t in side == 0 ? won : gone) { _font.Center(t, middle, line, Ui.Bright); line += 10; }
+        }
+        DrawPrice(card, x + (width - GameFont.Width($"{_content.Text("buy")} ¢{card.Price}")) / 2, y + height - 14, pays);
     }
 
     /// <summary>How far the weapon or tome of a card has come, in a word.</summary>

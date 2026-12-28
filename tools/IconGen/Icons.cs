@@ -16,6 +16,9 @@ internal static class Icons
         .Part(Wood, Turned(12, 12, turn, Box(12, 20, 1.2f, 2.6f)), 1.5f).Part(Gold, Turned(12, 12, turn, Ball(12, 22.6f, 1.4f)), 1.5f);
     private static Art Coin(this Art a, float x, float y, float r, uint[] ramp) => a
         .Part(ramp, Ball(x, y, r), 1.6f).Glow(ramp, Cut(Ball(x, y, r - 1.6f), Box(x, y, 0.8f, r - 2.6f)), 9).Flat(ramp[1], Box(x, y, 0.7f, r - 2.6f));
+    private static Art Crystal(this Art a, float x, float y, float r) => a
+        .Part(Purple, Poly(x, y - r, x + r * 0.72f, y - r * 0.2f, x + r * 0.3f, y + r, x - r * 0.3f, y + r, x - r * 0.72f, y - r * 0.2f), 2)
+        .Flat(Purple[5], Poly(x - r * 0.1f, y - r * 0.7f, x - r * 0.45f, y - r * 0.1f, x - r * 0.15f, y + r * 0.5f));
     private static Art Boot(this Art a, uint[] ramp, uint[] trim) => a
         .Part(ramp, Join(Box(9.6f, 10, 4.2f, 7, 1), Oval(14.4f, 17, 6.4f, 4.4f), Box(12, 18.4f, 6.6f, 2, 0.6f)), 3)
         .Part(trim, Box(9.6f, 4, 5.4f, 1.8f, 0.9f), 1.5f).Part(Steel, Box(12.8f, 20.6f, 7.4f, 1, 0.5f), 1.2f).Dots(ramp[5], 12, 10, 13, 12, 14, 14);
@@ -132,7 +135,7 @@ internal static class Icons
         New_("protocol_learning").Part(Blue, Box(12, 13, 10.6f, 8, 1), 2).Part(Paper, Join(Poly(2.6f, 5, 9, 4, 12, 6, 12, 19.4f, 9, 17.6f, 2.6f, 18.4f), Poly(21.4f, 5, 15, 4, 12, 6, 12, 19.4f, 15, 17.6f, 21.4f, 18.4f)), 2)
             .Flat(Paper[1], Join(Box(12, 12.6f, 0.5f, 6.6f), Box(7, 8.4f, 2.6f, 0.5f), Box(7, 11.4f, 2.6f, 0.5f), Box(7, 14.4f, 2.6f, 0.5f), Box(17, 8.4f, 2.6f, 0.5f), Box(17, 11.4f, 2.6f, 0.5f), Box(17, 14.4f, 2.6f, 0.5f)));
         New_("protocol_algorithm").Clover(12, 10.6f, 9.6f, Green);
-        New_("protocol_monetize").Coin(7.6f, 16, 6.4f, Gold).Coin(15.4f, 8.6f, 7.4f, Gold);
+        New_("protocol_monetize").Crystal(7.4f, 14.6f, 7.4f).Crystal(16, 10.6f, 9);
         New_("protocol_dividends").Part(Green, Join(Box(5, 18.6f, 2, 3), Box(10.6f, 16.4f, 2, 5.2f), Box(16.2f, 13.8f, 2, 7.8f)), 1.8f).Part(Gold, Path(1.1f, 2.6f, 12, 8, 8, 12, 9.6f, 19, 3.6f), 1.4f)
             .Part(Gold, Poly(15.4f, 1.4f, 22, 1.4f, 21.4f, 8), 2);
         New_("protocol_latency").Boot(Red, Gold).Part(Bone, Join(Oval(5, 7, 4.4f, 1.7f), Oval(5.4f, 10, 3.6f, 1.6f), Oval(6, 13, 2.6f, 1.4f)), 1.6f);
@@ -170,7 +173,7 @@ internal static class Icons
 
         New_("module_paste").Part(Blue, Box(9, 9, 6, 7.4f, 1), 2).Part(Paper, Box(14.6f, 14.4f, 6, 7.4f, 1), 2).Flat(Ink, Join(Box(14.6f, 14.4f, 3.4f, 0.7f), Box(14.6f, 14.4f, 0.7f, 3.4f)));
 
-        // Bonuses of the upload tower (upload.json).
+        // Bonuses of the upload tower (statue.json).
         New_("stat_damage").Sword(Steel).Rise();
         New_("stat_attackSpeed").Sword(Gold, 45).Sword(Ice, -45).Rise();
         New_("stat_area").Part(Fire, Arc(12, 12, 9.6f, 1.1f), 1.4f).Part(Fire, Arc(12, 12, 5.4f, 1.1f), 1.4f).Part(Gold, Ball(12, 12, 1.9f), 2).Rise();
@@ -181,6 +184,10 @@ internal static class Icons
         New_("stat_luck").Clover(11.4f, 9.6f, 8.6f, Teal).Rise();
         New_("stat_pickup").Part(Red, Join(Arc(12, 11, 6.8f, 2.6f, 180, 360), Box(5.2f, 13, 2.6f, 3), Box(18.8f, 13, 2.6f, 3)), 2.6f).Part(Bone, Join(Box(5.2f, 18, 2.6f, 2), Box(18.8f, 18, 2.6f, 2)), 2).Rise();
 
+        New_("stat_xp").Part(Teal, Poly(12, 1.6f, 19.6f, 12, 12, 22.4f, 4.4f, 12), 5).Flat(White, Poly(11, 6, 8, 12, 10, 12)).Rise();
+        New_("stat_bits").Crystal(11.4f, 11.4f, 10).Rise();
+        New_("stat_duration").Part(Wood, Join(Box(12, 3, 7, 1.5f, 0.5f), Box(12, 21, 7, 1.5f, 0.5f)), 1.6f).Part(Ice, Join(Poly(6.4f, 4.6f, 17.6f, 4.6f, 12, 12), Poly(6.4f, 19.4f, 17.6f, 19.4f, 12, 12)), 2).Flat(Gold[4], Join(Poly(8.8f, 8, 15.2f, 8, 12, 12), Poly(8, 19, 16, 19, 12, 15))).Rise();
+        New_("stat_difficulty").Skull(Red, Gold[4], 11, 10.6f, 0.95f).Part(Red, Arrow(18.6f, 18.4f, 4.6f), 2);
         New_("stat_count").Part(Purple, Ball(7, 15.6f, 4.8f), 2).Part(Blue, Ball(12, 7.4f, 4.8f), 2).Part(Teal, Ball(17, 15.6f, 4.8f), 2).Rise();
 
         // Shop (shop.json).
@@ -211,31 +218,40 @@ internal static class Icons
         New_("roll").Part(Teal, Arc(12, 12, 8, 1.7f, -30, 250), 2).Part(Teal, Poly(13.8f, 9.4f, 22.6f, 9.8f, 19.4f, 1.6f), 2).Part(Ice, Ball(11.6f, 12.4f, 3.4f), 3);
 
         // What the people of each map offer (npcs.json): the person's id and the place of the offer in the list.
-        New_("offer_musgo_0").Part(Wood, Box(12, 18, 1.8f, 4.6f), 2).Part(Green, Join(Ball(7, 11, 4.8f), Ball(17, 11, 4.8f), Ball(12, 7, 5.8f)), 5).Dots(Green[5], 8, 5, 9, 4, 5, 8);
-        New_("offer_musgo_1").Boot(Green, Wood).Glow(Ice, Join(Line(1, 9, 4.6f, 9, 0.6f), Line(0.6f, 13, 4, 13, 0.6f), Line(1.4f, 17, 4, 17, 0.6f)), 1);
-        New_("offer_musgo_2").Part(Paper, Poly(2, 5, 8.6f, 3, 15.4f, 5, 22, 3, 22, 19, 15.4f, 21, 8.6f, 19, 2, 21), 2).Flat(Paper[2], Join(Box(8.8f, 11, 0.5f, 8), Box(15.2f, 13, 0.5f, 8)))
+        New_("offer_musgo_0").Boot(Green, Wood).Glow(Ice, Join(Line(1, 9, 4.6f, 9, 0.6f), Line(0.6f, 13, 4, 13, 0.6f), Line(1.4f, 17, 4, 17, 0.6f)), 1);
+        New_("offer_musgo_1").Part(Paper, Poly(2, 5, 8.6f, 3, 15.4f, 5, 22, 3, 22, 19, 15.4f, 21, 8.6f, 19, 2, 21), 2).Flat(Paper[2], Join(Box(8.8f, 11, 0.5f, 8), Box(15.2f, 13, 0.5f, 8)))
             .Dots(Wood[2], 4, 16, 6, 15, 8, 13, 10, 12, 12, 12).Flat(Red[3], Turned(17.6f, 9.6f, 45, Plus(17.6f, 9.6f, 3, 0.8f)));
+        New_("offer_musgo_2").Part(Bronze, Arc(12, 7, 5.4f, 0.8f, 150, 390), 1.2f).Part(Green, Join(Oval(12, 14.6f, 5.6f, 7), Poly(7, 12, 12, 4, 17, 12)), 4).Flat(Green[1], Join(Line(12, 7, 12, 22, 0.5f), Line(12, 13, 8.4f, 10.6f, 0.4f), Line(12, 13, 15.6f, 10.6f, 0.4f), Line(12, 17, 8.6f, 14.6f, 0.4f), Line(12, 17, 15.4f, 14.6f, 0.4f))).Part(Gold, Ball(12, 6, 1.7f), 1.4f);
         New_("offer_brasa_0").Glow(Steel, Join(Path(0.7f, 8.6f, 5.4f, 9.8f, 3.6f, 8.6f, 1.6f), Path(0.7f, 14.6f, 5.4f, 15.8f, 3.6f, 14.6f, 1.6f)), 1).Part(Dark, Join(Box(12, 13.6f, 8.6f, 6, 3.4f), Box(12, 9, 9.8f, 1.6f, 0.8f)), 4)
             .Glow(Fire, Oval(12, 8.8f, 8, 1.2f), 2).Part(Fire, Join(Flame(7, 21, 2.6f), Flame(12, 21, 2.8f), Flame(17, 21, 2.6f)), 2).Dots(Green[4], 9, 8, 14, 8).Dots(Gold[5], 11, 8);
         New_("offer_brasa_1").Part(Wood, Line(2.4f, 21.6f, 21.6f, 2.4f, 0.8f), 1).Part(Red, Box(7.4f, 16.6f, 2.9f, 2.9f, 0.8f, 45), 2).Part(Green, Box(11.4f, 12.6f, 1.5f, 3.2f, 0.6f, 45), 2).Part(Bronze, Box(14.6f, 9.4f, 2.6f, 2.9f, 0.8f, 45), 2)
             .Part(Red, Ball(18.4f, 5.6f, 2.6f), 2).Dots(White, 17, 4).Glow(Fire, Flame(5, 7, 3.6f), 3);
-        New_("offer_brasa_2").Part(Fire, Oval(12, 11.4f, 9.4f, 2.6f), 2).Part(Teal, Cut(Oval(12, 12, 10.4f, 9.4f), Box(12, 6.4f, 12, 5.6f)), 4).Part(Wood, Join(Line(13, 11, 20, 2.6f, 1), Ball(20, 3, 1.8f)), 1.6f).Dots(Green[4], 7, 11, 10, 12);
+        New_("offer_brasa_2").Glow(Steel, Join(Path(0.7f, 9, 6, 10, 4, 8.8f, 1.6f), Path(0.7f, 14, 6, 15, 4, 13.8f, 1.6f)), 1).Part(Bone, Arc(18.4f, 13.6f, 3.6f, 1.1f, -90, 90), 1.4f).Part(Bone, Poly(4, 8, 19, 8, 17.4f, 21.6f, 5.6f, 21.6f), 4).Flat(Wood[0], Oval(11.5f, 8.8f, 6.8f, 1.5f)).Part(Fire, Flame(11.5f, 15.4f, 3.4f), 2);
         New_("offer_pitia_0").Sword(Pink, 0).Part(Bone, Oval(12, 16.4f, 6.4f, 3.4f), 2).Part(Purple, Ball(12, 16.4f, 2.3f), 2).Flat(Ink, Ball(12, 16.4f, 1)).Dots(White, 11, 15);
         New_("offer_pitia_1").Part(Gold, Poly(5, 22, 7, 17.6f, 17, 17.6f, 19, 22), 2).Part(Purple, Ball(12, 10.6f, 8.8f), 5).Flat(Lit, Star(12.4f, 11, 4.4f, 1.6f, 4)).Dots(White, 7, 6, 8, 5, 7, 7);
-        New_("offer_pitia_2").Part(Pink, Star(12, 12, 11.6f, 7.4f, 10), 2).Part(Teal, Ball(12, 12, 6.4f), 3).Part(Red, Heart(12, 12.4f, 3.8f), 2);
+        New_("offer_pitia_2").Part(Purple, Arc(12, 12, 10, 1.1f), 1.4f).Part(Pink, Arc(12, 12, 6.6f, 1.1f), 1.4f).Part(Teal, Ball(12, 12, 3.4f), 3).Dots(White, 11, 11);
         New_("offer_ajax_0").Part(Bronze, Ball(12, 12, 10.6f), 2.4f).Glow(Bronze, Ball(12, 12, 7.6f), 5).Part(Red, Star(12, 12, 6.6f, 2.8f, 8), 2).Part(Gold, Ball(12, 12, 2.2f), 2);
         New_("offer_ajax_1").Part(Bronze, Line(2, 22, 13, 11, 1.1f), 1.4f).Part(Blue, Turned(16, 8, 45, Poly(16, -1.4f, 19.4f, 7, 17.4f, 14, 14.6f, 14, 12.6f, 7)), 2.6f).Flat(White, Line(13, 11, 21, 3, 0.6f)).Part(Gold, Box(12, 12, 3, 0.9f, 0.4f, 45), 1.2f);
-        New_("offer_ajax_2").Part(Red, Cut(Arc(12.6f, 10, 8.2f, 2.4f, 190, 350), Box(12, 14, 12, 3)), 2.4f).Part(Bronze, Join(Ball(12, 12, 7.4f), Box(12, 17, 7.4f, 4.6f, 1.4f)), 4).Flat(Ink, Join(Box(12, 12.4f, 5.4f, 1.5f), Box(12, 17, 1.2f, 5.6f))).Dots(Gold[4], 8, 12, 15, 12);
-        New_("offer_k7_0").Part(Steel, Gear(12, 12, 8, 8, 2.2f), 3).Part(Fire, Ball(12, 12, 4), 2).Flat(Ink, Ball(12, 12, 2.2f));
-        New_("offer_k7_1").Part(Bronze, Gear(8, 14.6f, 5, 6, 1.7f), 2).Flat(Ink, Ball(8, 14.6f, 1.8f)).Coin(16.6f, 8, 5.6f, Gold).Part(Steel, Box(17.6f, 18.6f, 3.6f, 1.6f, 0.4f, -25), 1.6f);
-        New_("offer_nara_0").Part(Dark, Arc(12, 7, 3.6f, 1.1f, 180, 360), 1.4f).Part(Bone, Box(12, 14, 10.2f, 7.4f, 1.6f), 3).Flat(Red[3], Plus(12, 14, 4.8f, 1.7f));
-        New_("offer_nara_1").Part(Fire, Mirror(Flame(6.8f, 20, 3.4f)), 2.4f).Part(Bone, Mirror(Box(6.8f, 10, 3.8f, 7, 3)), 3).Part(Steel, Box(12, 9, 2, 3.4f, 0.4f), 2).Flat(Red[3], Mirror(Box(6.8f, 12, 3.4f, 0.9f)));
-        New_("offer_nara_2").Part(Dark, Box(12, 13, 10, 7, 1.4f), 2).Part(Steel, Join(Box(6, 4.6f, 2, 1.6f, 0.3f), Box(18, 4.6f, 2, 1.6f, 0.3f)), 1.4f)
-            .Part(Teal, Join(Box(6, 13, 1.7f, 4), Box(10, 13, 1.7f, 4), Box(14, 13, 1.7f, 4)), 1.6f).Flat(Dark[3], Box(18, 13, 1.4f, 4));
+        New_("offer_ajax_2").Dumbbell(Bronze).Part(Red, Heart(12, 12.4f, 4.8f), 3).Dots(White, 10, 10);
+        New_("offer_k7_0").Part(Steel, Gear(8, 9, 5.4f, 7, 1.8f), 3).Flat(Ink, Ball(8, 9, 2)).Part(Bronze, Line(2.6f, 21.6f, 11, 15, 1.2f), 1.6f).Crystal(17, 14.6f, 7.4f);
+        New_("offer_k7_1").Part(Dark, Box(12, 13, 7, 9, 1.2f), 2.4f).Part(Steel, Box(12, 3, 3, 1.4f, 0.4f), 1.4f).Flat(Green[3], Box(12, 15.4f, 4.6f, 5)).Part(Gold, Bolt(12, 13, 6.4f), 2).Part(Green, Join(Oval(19.6f, 21.6f, 4, 1.6f), Ball(19.6f, 17.4f, 1.4f)), 1.6f);
+        New_("offer_k7_2").Part(Steel, Gear(12, 12, 8.6f, 8, 2.4f), 3).Part(Fire, Ball(12, 12, 4.4f), 2).Flat(Ink, Ball(12, 12, 2.4f)).Flat(Gold[4], Join(Line(17, 2, 15, 7, 0.6f), Line(22, 6, 18, 8.6f, 0.6f), Line(3, 20, 6.4f, 17, 0.6f)));
+        New_("offer_nara_0").Part(Fire, Mirror(Flame(6.8f, 20, 3.4f)), 2.4f).Part(Bone, Mirror(Box(6.8f, 10, 3.8f, 7, 3)), 3).Part(Steel, Box(12, 9, 2, 3.4f, 0.4f), 2).Flat(Red[3], Mirror(Box(6.8f, 12, 3.4f, 0.9f)));
+        New_("offer_nara_1").Part(Ice, Box(12, 14, 5.6f, 8.6f, 3), 4).Part(Steel, Join(Box(12, 4, 2.2f, 1.8f, 0.4f), Box(15.6f, 3, 2.6f, 0.9f, 0.4f)), 1.6f).Flat(White, Join(Ball(10, 13, 1.7f), Ball(14, 13, 1.7f), Ball(12, 18, 1))).Flat(Ice[1], Join(Ball(10, 13, 0.8f), Ball(14, 13, 0.8f)));
+        New_("offer_nara_2").Part(Bone, Ball(12, 12, 10.4f), 4).Part(Blue, Oval(12, 12, 7.6f, 6.4f), 4).Flat(White, Join(Line(12, 6, 10.6f, 11, 0.5f), Line(10.6f, 11, 14, 13, 0.5f), Line(14, 13, 12.4f, 18, 0.5f), Line(10.6f, 11, 5.4f, 12.6f, 0.5f), Line(14, 13, 19, 10.6f, 0.5f))).Part(Red, Box(20.4f, 5, 1.6f, 1.6f, 0.4f), 1.2f);
 
+        // What only the shady seller has (deals.json).
+        New_("deal_masterKey").Part(Gold, Join(Arc(7.6f, 7.6f, 4.4f, 1.8f), Line(11, 11, 21, 21, 1.5f), Line(17, 17, 20, 14, 1.3f), Line(20, 20, 23, 17, 1.3f)), 2.4f).Dots(White, 5, 4, 4, 5);
+        New_("deal_loadedDie").Part(Red, Box(12, 12, 8.6f, 8.6f, 2.2f, 14), 4).Flat(White, Turned(12, 12, 14, Join(Ball(8, 8, 1.7f), Ball(16, 8, 1.7f), Ball(8, 16, 1.7f), Ball(16, 16, 1.7f)))).Glow(Gold, Ball(12, 12, 2.2f), 2);
+        New_("deal_brokenMirror").Part(Gold, Join(Oval(12, 9.4f, 8, 9), Box(12, 20, 1.5f, 3.4f, 0.6f)), 3).Part(Ice, Oval(12, 9.4f, 5.8f, 6.8f), 4).Flat(Ink, Join(Line(9, 3, 12, 9, 0.5f), Line(12, 9, 8, 15, 0.5f), Line(12, 9, 17.6f, 11, 0.5f))).Dots(White, 14, 5, 15, 6);
+        New_("deal_ghostSteps").Glow(Fire, Star(8, 16, 7.6f, 3.6f, 9), 4).Part(Ice, Join(Oval(16, 9, 3, 4.4f), Ball(16, 15.6f, 2)), 2.4f).Part(Ice, Join(Oval(8, 6, 2.6f, 3.8f), Ball(8, 12, 1.8f)), 2.4f).Dots(White, 15, 6, 7, 4);
+        New_("deal_forbiddenMagnet").Part(Purple, Join(Arc(12, 11, 6.8f, 2.8f, 180, 360), Box(5.2f, 13, 2.8f, 3), Box(18.8f, 13, 2.8f, 3)), 2.6f).Part(Bone, Join(Box(5.2f, 18, 2.8f, 2), Box(18.8f, 18, 2.8f, 2)), 2).Flat(Red[4], Join(Ball(12, 14, 1.6f), Ball(9, 20.4f, 1), Ball(15, 20.4f, 1)));
+        New_("deal_bloodPact").Page(Paper).Flat(Paper[1], Join(Box(11, 9, 5, 0.6f), Box(11, 12, 5, 0.6f), Box(9.4f, 15, 3.4f, 0.6f))).Part(Red, Join(Ball(17, 17.6f, 3.8f), Poly(13.8f, 15.8f, 17, 9.8f, 20.2f, 15.8f)), 3).Dots(White, 16, 16);
+        New_("deal_closedBox").Part(Wood, Box(12, 15, 9.4f, 6.6f, 0.8f), 3).Part(Wood, Box(12, 7, 10.4f, 2.8f, 0.8f), 2).Part(Purple, Box(12, 13, 1.6f, 8.6f), 1.4f).Flat(Gold[4], Join(Arc(12, 13, 2.6f, 0.9f, 180, 420), Ball(12, 19, 1.1f), Box(12, 15.8f, 0.8f, 1)));
         // Cards that belong to a tower or to the run.
+        New_("card_curse").Glow(Purple, Ball(12, 12, 11), 6).Skull(Bone, Purple[4], 12, 11.4f, 1);
         New_("card_heal").Part(Paper, Box(12, 12, 11, 4.4f, 4, -45), 2.6f).Glow(Bronze, Box(12, 12, 3.4f, 4.2f, 0.4f, -45), 3).Dots(Bronze[0], 11, 10, 13, 12, 11, 13, 9, 12, 12, 8).Dots(Red[3], 4, 4, 3, 5, 5, 5, 4, 6, 4, 5);
-        New_("card_bits").Coin(7, 17, 4.6f, Gold).Coin(17, 17, 4.6f, Gold).Coin(12, 8.6f, 5.2f, Gold);
+        New_("card_bits").Crystal(6.4f, 16, 6).Crystal(17.6f, 16, 6).Crystal(12, 9.6f, 8);
         New_("card_mine").Part(Wood, Line(4, 21, 17, 7, 1.4f), 1.6f).Part(Steel, Arc(9.6f, 14.6f, 11, 1.7f, 272, 358), 2).Part(Gold, Poly(15, 21.6f, 17, 16.6f, 20.4f, 16, 22.6f, 19, 21.6f, 21.6f), 2);
         New_("card_zip").Folder(Gold).Flat(Ink, Box(12, 13, 1.6f, 9)).Dots(Steel[4], 11, 5, 12, 6, 11, 7, 12, 8, 11, 9, 12, 10, 11, 11, 12, 12).Part(Steel, Box(12, 15.4f, 1.9f, 2.7f, 0.8f), 1.6f).Flat(Ink, Box(12, 16.4f, 0.7f, 0.9f));
         New_("card_boss").Part(Bone, Mirror(Poly(5.4f, 9, 0.8f, 6, 1.4f, 0.8f, 5, 4, 9, 5)), 2).Skull(Red, Gold[4], 12, 11.6f, 0.95f);

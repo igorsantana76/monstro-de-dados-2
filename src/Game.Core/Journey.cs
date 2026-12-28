@@ -163,7 +163,7 @@ public sealed partial class Simulation
         (Entrance, Event, EventAge) = (null, null, 0);
         Waves = new WaveState();
         (BossCalled, BossDefeated, _settled, _toldMissing) = (false, false, false, false);
-        (BossesLeft, BossChests, ChestWait, Pirated) = (0, 0, 0, 0);
+        (BossesLeft, BossChests, ChestWait, Pirated, Quarantined) = (0, 0, 0, 0, 0);
         (ArenaLeft, ArenaReward, ObjectiveDone, FreezeAll, TravelLeft) = (0, false, 0, 0, 0);
         BuildMap();
         foreach (PlayerState p in Players)

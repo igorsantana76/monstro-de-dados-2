@@ -55,7 +55,7 @@
     "sandSize": 2, // lado de cada canteiro de hera, em blocos
     "icePatches": 0, // placas sem gravidade (fazem deslizar)
     "fanPatches": 0, // respiros de ar que empurram
-    "extraZips": 4, // Arquivos Zip a mais neste mapa
+    "extraZips": 0, // Arquivos Zip a mais neste mapa
     "enemies": [ // inimigos deste mapa (o tempo de entrada vem de enemies.json)
       "chaser", // inimigo 1 (id em enemies.json)
       "swarm", // inimigo 2 (id em enemies.json)
@@ -74,7 +74,7 @@
     "boss1": "pharaoh", // chefe da dificuldade Normal
     "boss2": "worm", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
     "objective": "collect", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
-    "objectiveCount": 4, // quantos alvos o objetivo pede
+    "objectiveCount": 3, // quantos alvos o objetivo pede
     "objectiveSeconds": 0, // segundos para carregar cada alvo (só charge)
     "objectiveName": "Recuperar Relíquias", // nome do objetivo mostrado no jogo
     "enemyHp": 1.12, // multiplicador de vida dos inimigos neste mapa

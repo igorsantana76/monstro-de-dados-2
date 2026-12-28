@@ -119,8 +119,8 @@ public sealed class QuantityTests
         for (int i = 0; i < 300; i++)
         {
             Assert.DoesNotContain(Offers.LevelUp(sim).Cards, c => c.Id == tome.Id || c.Id.EndsWith("|count"));
-            Assert.DoesNotContain(Offers.Upload(sim, sim.Map.Structures[0]).Cards, c => c.Id == "count");
-            Assert.DoesNotContain(Offers.Download(sim, sim.Map.Structures[0]).Cards, c => Data.Modules.First(m => m.Id == c.Id).Stat == "count");
+            Assert.DoesNotContain(Offers.Statue(sim, sim.Map.Structures[0]).Cards, c => c.Id == "count");
+            Assert.DoesNotContain(Offers.Download(sim, sim.Map.Structures[0]).Cards.Where(c => c.Kind == CardKind.Buy), c => Data.Modules.First(m => m.Id == c.Id).Stat == "count");
         }
         sim.Bonus.Add("count", 9);
         sim.RecomputeStats();

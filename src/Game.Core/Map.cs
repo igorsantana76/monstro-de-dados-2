@@ -5,7 +5,7 @@ namespace Game.Core;
 
 public enum Tile : byte { Floor, Cable, Shock, Sand, Ice, Fan }
 
-public enum StructureKind : byte { Upload, Mining, Download, Sync, Zip, Portal, Cache, Pirate, Quarantine, Copier, Contact, Node, Backup, Guardian, Npc }
+public enum StructureKind : byte { Statue, Mining, Download, Sync, Zip, Portal, Cache, Pirate, Quarantine, Copier, Seller, Node, Backup, Guardian, Npc }
 
 public sealed class Structure
 {
@@ -75,7 +75,19 @@ public sealed class Map
         0 => Vector2.UnitX, 1 => Vector2.UnitY, 2 => -Vector2.UnitX, _ => -Vector2.UnitY,
     };
 
-    public Map(ulong seed, WorldConfig world, MapDef def, bool withObjective = false, int npcs = 0)
+    /// <summary>How many of something the map has: the least is certain, and luck helps each of the others to come.</summary>
+    public static int Draw(Rng rng, int[] range, WorldConfig world, float luck)
+    {
+        int count = range[0];
+        for (int i = range[0]; i < range[1]; i++) if (rng.NextFloat() < world.LuckExtra * (1 + luck)) count++;
+        return count;
+    }
+
+    /// <param name="npcs">How many people live here; the simulation knows who.</param>
+    /// <param name="luck">Of the heroes who arrive.</param>
+    /// <param name="gentle">The first map on the easiest difficulty, with fewer of the towers that make a run harder.</param>
+    /// <param name="scale">More of what is shared, for a group.</param>
+    public Map(ulong seed, WorldConfig world, MapDef def, bool withObjective = false, int npcs = 0, float luck = 0, bool gentle = false, float scale = 1)
     {
         var rng = new Rng(seed ^ 0x9E3779B97F4A7C15UL);
         for (int i = 0; i < Size; i++) Set(i, 0, Set(i, Size - 1, Set(0, i, Set(Size - 1, i, Tile.Cable))));
@@ -101,17 +113,25 @@ public sealed class Map
             for (int x = 0; x < Size; x++)
                 if (this[x, y] != Tile.Cable && !field.Reaches(x, y)) Set(x, y, Tile.Cable);
 
+        // Drawn apart, so that luck moves nothing that was already there.
+        var extras = new Rng(seed ^ 0xD1B54A32D192ED03UL);
+        int Some(int[] range) => Draw(extras, range, world, luck);
+        int Shared(int count) => (int)MathF.Round(count * scale);
+        int statues = Shared(Some(world.StatueCount)), pirates = Some(world.PirateCount), quarantines = Some(world.QuarantineCount), sellers = Some(world.SellerCount);
+        int mines = Some(world.MiningCount), downloads = Shared(Some(world.DownloadCount)), syncs = Some(world.SyncCount);
+        if (gentle) (pirates, quarantines) = (world.PirateQuarantineFirst[0], world.PirateQuarantineFirst[1]);
+
         Place(rng, StructureKind.Portal, 1, world.PortalMinTiles);
-        Place(rng, StructureKind.Upload, world.UploadCount, 6);
-        Place(rng, StructureKind.Pirate, world.PirateCount, 12);
-        Place(rng, StructureKind.Quarantine, world.QuarantineCount, 10);
+        Place(rng, StructureKind.Statue, statues, 6);
+        Place(rng, StructureKind.Pirate, pirates, 12);
+        Place(rng, StructureKind.Quarantine, quarantines, 10);
         Place(rng, StructureKind.Copier, world.CopierCount, 10);
-        Place(rng, StructureKind.Contact, world.ContactCount, 8);
-        Place(rng, StructureKind.Mining, world.MiningCount, 8);
-        Place(rng, StructureKind.Download, world.DownloadCount, 10);
-        Place(rng, StructureKind.Sync, world.SyncCount, 10);
-        Place(rng, StructureKind.Zip, world.ZipCount + def.ExtraZips, 5);
-        Place(rng, StructureKind.Cache, world.CacheCount, 4);
+        Place(rng, StructureKind.Seller, sellers, 8);
+        Place(rng, StructureKind.Mining, mines, 8);
+        Place(rng, StructureKind.Download, downloads, 10);
+        Place(rng, StructureKind.Sync, syncs, 10);
+        Place(rng, StructureKind.Zip, Shared(world.ZipCount + def.ExtraZips), 5);
+        Place(rng, StructureKind.Cache, Shared(world.CacheCount), 4);
         if (withObjective) PlaceGoals(rng, def);
         // Last, so that people never move anything else on a known seed.
         int first = Structures.Count;

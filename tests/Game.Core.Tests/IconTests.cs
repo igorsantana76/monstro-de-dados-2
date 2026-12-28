@@ -16,8 +16,9 @@ public sealed class IconTests
         IEnumerable<string> wanted =
         [
             .. c.Powers.Select(x => "power_" + x.Id), .. c.Protocols.Select(x => "protocol_" + x.Id), .. c.Modules.Select(x => "module_" + x.Id),
-            .. c.Uploads.Select(x => "stat_" + x.Stat), .. c.Shop.Select(x => "shop_" + x.Id), .. c.Missions.Select(x => "mission_" + x.Id),
-            .. c.Ults.Select(x => "ult_" + x.Id), .. c.Difficulties.Select(x => "difficulty_" + x.Id),
+            .. c.Statues.Select(x => "stat_" + x.Stat), .. c.Shop.Select(x => "shop_" + x.Id), .. c.Missions.Select(x => "mission_" + x.Id),
+            .. c.Deals.Select(x => "deal_" + x.Id), .. c.Npcs.SelectMany(x => x.Offers).SelectMany(o => new[] { "stat_" + o.Gives, "stat_" + o.Takes }),
+            "stat_difficulty", "card_curse", "body_seller", .. c.Ults.Select(x => "ult_" + x.Id), .. c.Difficulties.Select(x => "difficulty_" + x.Id),
             .. c.Maps.SelectMany(x => new[] { "map_" + x.Id, "objective_" + x.Objective }),
             .. c.Monsters.SelectMany(x => Enumerable.Range(0, 5).Select(form => $"body_{x.Id}_{form}")),
             .. c.Npcs.SelectMany(x => x.Offers.Select((_, i) => $"offer_{x.Id}_{i}").Append("body_" + x.Model)),

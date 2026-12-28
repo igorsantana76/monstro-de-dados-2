@@ -111,6 +111,14 @@ public sealed class PlayerState
     public readonly List<PowerSlot> Powers = [];
     public readonly Dictionary<ProtocolDef, int> Protocols = [];
     public readonly List<ModuleDef> Modules = [];
+    /// <summary>What the shady seller sold, the Zips still free, and the wait of the magnet.</summary>
+    public readonly HashSet<string> Deals = [];
+    public int FreeZips;
+    public float MagnetWait;
+    /// <summary>The special still has to happen again, for nothing.</summary>
+    public bool UltAgain;
+    /// <summary>Modules that a copier made more of: they can no longer be given up.</summary>
+    public readonly HashSet<string> Copied = [];
     public float Shield, ShieldDelay, Overclock, Proxy, Stonks;
     /// <summary>Pose: seconds until it can block again, how many were struck in this run and seconds since the last one.</summary>
     public float PoseCooldown, PoseAge = 9;
@@ -206,12 +214,16 @@ public struct Area
 public readonly record struct Hit(Entity Target, float Damage, bool Freeze, bool Slow, string Source = "", int Owner = 0);
 
 public enum CardKind : byte { NewPower, PowerUp, Protocol, Heal, Bits, Evolve, Stat, Module, Mine, OpenZip, CallBoss, Leave,
-    LeaveWin, Stay, Pirate, Quarantine, Copy, Buy, Npc }
+    LeaveWin, Stay, Pirate, Quarantine, Copy, Buy, Npc, Deal, Curse }
 
 public sealed record Card(CardKind Kind, string Title, string Text, int Rarity = -1, string Id = "", float Value = 0)
 {
     /// <summary>What it improves, each attribute with how much. Empty when the kind of card says it all.</summary>
     public (string Stat, float Value)[] Gains { get; init; } = [];
+    /// <summary>What is lost or gets worse with it, told apart in red.</summary>
+    public string Cost { get; init; } = "";
+    /// <summary>In Fichas. Without enough of them the card can be read, not taken.</summary>
+    public int Price { get; init; }
 }
 
 /// <summary>While one is open the whole run is paused; there is no timeout.</summary>

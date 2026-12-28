@@ -6,13 +6,13 @@ namespace Game.Core.Systems;
 public static class StructureSystem
 {
     /// <summary>Towers have an area around them and take their time, more so the rarer they are.</summary>
-    public static bool IsTower(StructureKind kind) => kind is StructureKind.Upload or StructureKind.Mining or StructureKind.Sync
+    public static bool IsTower(StructureKind kind) => kind is StructureKind.Statue or StructureKind.Mining or StructureKind.Sync
         or StructureKind.Download or StructureKind.Quarantine or StructureKind.Pirate;
 
     public static float ReachOf(WorldConfig world, StructureKind kind) =>
         kind switch
         {
-            _ when IsTower(kind) => world.UploadReach,
+            _ when IsTower(kind) => world.TowerArea,
             StructureKind.Cache or StructureKind.Backup => world.CacheReach,
             StructureKind.Guardian => world.GuardianRange,
             StructureKind.Portal => world.PortalReach,
@@ -21,7 +21,7 @@ public static class StructureSystem
 
     public static float ChargeSeconds(WorldConfig world, StructureKind kind) => kind switch
     {
-        StructureKind.Upload => world.UploadSeconds,
+        StructureKind.Statue => world.StatueSeconds,
         StructureKind.Mining => world.MiningSeconds,
         StructureKind.Sync => world.SyncSeconds,
         StructureKind.Download => world.DownloadSeconds,
@@ -108,7 +108,7 @@ public static class StructureSystem
                 PickupSystem.PullAll(sim);
                 sim.Messages.Add("syncDone");
                 break;
-            case StructureKind.Upload: sim.Decision = Offers.Upload(sim, s); break;
+            case StructureKind.Statue: sim.Decision = Offers.Statue(sim, s); break;
             case StructureKind.Download: sim.Decision = Offers.Download(sim, s); break;
             case StructureKind.Mining: sim.Decision = Offers.Mining(sim, s); break;
             case StructureKind.Zip: sim.Decision = Offers.Zip(sim, s); break;
@@ -118,7 +118,7 @@ public static class StructureSystem
                 break;
             case StructureKind.Copier: sim.Decision = Offers.Copier(sim, s); break;
             case StructureKind.Npc: sim.Decision = Offers.Npc(sim, s); break;
-            case StructureKind.Contact: sim.Decision = Offers.Contact(sim, s); break;
+            case StructureKind.Seller: sim.Decision = Offers.Seller(sim, s); break;
             case StructureKind.Portal:
                 if (!sim.BossCalled) sim.Decision = sim.Surviving ? Offers.WayOut(sim, s) : Offers.Portal(sim, s);
                 break;

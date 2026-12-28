@@ -238,13 +238,13 @@ public sealed partial class GameApp
         var center = new Vector2(_view.Width / 2f, _view.Height / 2f);
         foreach (Structure s in sim.Map.Structures)
         {
-            if (s.Used || s.Kind is StructureKind.Cache or StructureKind.Zip or StructureKind.Contact or StructureKind.Copier) continue;
+            if (s.Used || s.Kind is StructureKind.Cache or StructureKind.Zip or StructureKind.Seller or StructureKind.Copier) continue;
             bool goal = s.Kind is StructureKind.Node or StructureKind.Backup or StructureKind.Guardian;
             if (s.Kind == StructureKind.Portal && (sim.BossCalled || HasTrail)) continue; // the light on the ground leads there
             Color color = s.Kind switch
             {
-                StructureKind.Upload => new Color(64, 192, 184, 255),
-                StructureKind.Mining => Ui.Gold,
+                StructureKind.Statue => Ui.Gold,
+                StructureKind.Mining => Ui.Token,
                 StructureKind.Download => Cold,
                 StructureKind.Sync => new Color(128, 196, 104, 255),
                 StructureKind.Node or StructureKind.Backup or StructureKind.Guardian => Danger,

@@ -58,13 +58,14 @@ public static class WaveSystem
 
         // The harder difficulties bring the second boss of the map, so other captains come before him.
         string[] captains = Captains(sim, wave);
-        for (int i = 0; i < captains.Length; i++)
+        int all = captains.Length + SpawnSystem.More(sim, captains.Length);
+        for (int i = 0; i < all; i++)
         {
-            Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(captains[i]), miniboss: true);
+            Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(captains[i % captains.Length]), miniboss: true);
             e.Hp = e.MaxHp = e.MaxHp * wave.CaptainHp;
             e.Poor = i >= wave.Chests;
             state.CaptainHp += e.MaxHp;
-            Bring(sim, e, state.Side + i * MathF.Tau / captains.Length, sim.Balance.CaptainDistance);
+            Bring(sim, e, state.Side + i * MathF.Tau / all, sim.Balance.CaptainDistance);
         }
         // Weak copies are part of the crowd: no bar of life, no chest.
         for (int i = 0; i < wave.Weak.Length; i++)

@@ -1,6 +1,5 @@
-// PERSONAGENS DOS MAPAS: quem mora em cada mapa, o que diz e o que oferece. Cada um ajuda uma vez por partida.
-// Preços: "bits" cobra Fichas e "hp" cobra uma fração da vida atual (0.2 = 20%). Vale para a próxima partida.
-// "gives" é um atributo (como em upload.json) ou: heal (cura uma fração da vida), coins (Fichas), module (um módulo) ou level (sobe níveis).
+// MORADORES DOS MAPAS: quem mora em cada mapa, o que diz e o que troca. Cada um ajuda uma vez por partida e sempre dá para recusar.
+// Toda oferta sobe um status e derruba outro, em porcentagem. Vale para a próxima partida.
 [
   {
     "id": "musgo", // identificador usado pelo código; não mude
@@ -9,25 +8,22 @@
     "name": "Musgo, o andarilho", // nome mostrado no jogo
     "hello": "Psiu! Descansa aqui.", // o que diz quando você chega perto
     "thanks": "Bons ventos, amigo!", // o que diz depois de ajudar
-    "offers": [ // até três ofertas
-      { "title": "Descansar na sombra", // título da carta 1
-        "text": "Recupera metade da vida", // explicação da carta 1
-        "gives": "heal", // o que dá
-        "value": 0.5, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0 }, // preço em vida
-      { "title": "Botas de vento", // título da carta 2
-        "text": "+10% de velocidade", // explicação da carta 2
-        "gives": "moveSpeed", // o que dá
-        "value": 0.1, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0 }, // preço em vida
-      { "title": "Mapa dos achados", // título da carta 3
-        "text": "+35% de coleta", // explicação da carta 3
-        "gives": "pickup", // o que dá
-        "value": 0.35, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0 } // preço em vida
+    "offers": [ // as três ofertas; todas são trocas
+      { "title": "Botas de vento", // título da carta 1
+        "gives": "moveSpeed", // o status que sobe
+        "value": 0.2, // quanto sobe (0.1 = +10%)
+        "takes": "damage", // o status que cai
+        "cost": 0.1 }, // quanto cai (0.1 = -10%)
+      { "title": "Mapa dos achados", // título da carta 2
+        "gives": "pickup", // o status que sobe
+        "value": 0.8, // quanto sobe (0.1 = +10%)
+        "takes": "xp", // o status que cai
+        "cost": 0.1 }, // quanto cai (0.1 = -10%)
+      { "title": "Amuleto de folha", // título da carta 3
+        "gives": "luck", // o status que sobe
+        "value": 0.3, // quanto sobe (0.1 = +10%)
+        "takes": "maxHp", // o status que cai
+        "cost": 0.1 } // quanto cai (0.1 = -10%)
     ]
   },
   {
@@ -37,25 +33,22 @@
     "name": "Dona Brasa, cozinheira", // nome mostrado no jogo
     "hello": "O caldeirão está quente!", // o que diz quando você chega perto
     "thanks": "Volte sempre com fome!", // o que diz depois de ajudar
-    "offers": [ // até três ofertas
-      { "title": "Ensopado de raízes", // título da carta 1
-        "text": "+30 de vida máxima", // explicação da carta 1
-        "gives": "maxHp", // o que dá
-        "value": 30, // quanto dá
-        "bits": 20, // preço em Fichas
-        "hp": 0 }, // preço em vida
+    "offers": [ // as três ofertas; todas são trocas
+      { "title": "Ensopado pesado", // título da carta 1
+        "gives": "maxHp", // o status que sobe
+        "value": 0.3, // quanto sobe (0.1 = +10%)
+        "takes": "moveSpeed", // o status que cai
+        "cost": 0.1 }, // quanto cai (0.1 = -10%)
       { "title": "Espetinho picante", // título da carta 2
-        "text": "+12% de dano", // explicação da carta 2
-        "gives": "damage", // o que dá
-        "value": 0.12, // quanto dá
-        "bits": 20, // preço em Fichas
-        "hp": 0 }, // preço em vida
-      { "title": "Provar de graça", // título da carta 3
-        "text": "Recupera 25% da vida", // explicação da carta 3
-        "gives": "heal", // o que dá
-        "value": 0.25, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0 } // preço em vida
+        "gives": "damage", // o status que sobe
+        "value": 0.25, // quanto sobe (0.1 = +10%)
+        "takes": "maxHp", // o status que cai
+        "cost": 0.15 }, // quanto cai (0.1 = -10%)
+      { "title": "Café queimado", // título da carta 3
+        "gives": "attackSpeed", // o status que sobe
+        "value": 0.2, // quanto sobe (0.1 = +10%)
+        "takes": "area", // o status que cai
+        "cost": 0.15 } // quanto cai (0.1 = -10%)
     ]
   },
   {
@@ -65,25 +58,22 @@
     "name": "Pítia-9, o oráculo", // nome mostrado no jogo
     "hello": "Eu calculei sua vinda.", // o que diz quando você chega perto
     "thanks": "O destino foi compilado.", // o que diz depois de ajudar
-    "offers": [ // até três ofertas
+    "offers": [ // as três ofertas; todas são trocas
       { "title": "Profecia da lâmina", // título da carta 1
-        "text": "+18% de dano. Custa 25% da vida atual", // explicação da carta 1
-        "gives": "damage", // o que dá
-        "value": 0.18, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0.25 }, // preço em vida
+        "gives": "damage", // o status que sobe
+        "value": 0.4, // quanto sobe (0.1 = +10%)
+        "takes": "maxHp", // o status que cai
+        "cost": 0.3 }, // quanto cai (0.1 = -10%)
       { "title": "Profecia da fortuna", // título da carta 2
-        "text": "+25% de sorte. Custa 25% da vida atual", // explicação da carta 2
-        "gives": "luck", // o que dá
-        "value": 0.25, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0.25 }, // preço em vida
-      { "title": "Bênção do néon", // título da carta 3
-        "text": "Recupera 30% da vida", // explicação da carta 3
-        "gives": "heal", // o que dá
-        "value": 0.3, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0 } // preço em vida
+        "gives": "luck", // o status que sobe
+        "value": 0.5, // quanto sobe (0.1 = +10%)
+        "takes": "damage", // o status que cai
+        "cost": 0.15 }, // quanto cai (0.1 = -10%)
+      { "title": "Profecia do eco", // título da carta 3
+        "gives": "area", // o status que sobe
+        "value": 0.3, // quanto sobe (0.1 = +10%)
+        "takes": "attackSpeed", // o status que cai
+        "cost": 0.15 } // quanto cai (0.1 = -10%)
     ]
   },
   {
@@ -93,25 +83,22 @@
     "name": "Sir Ajax, cavaleiro", // nome mostrado no jogo
     "hello": "Alto! Mostre seu valor.", // o que diz quando você chega perto
     "thanks": "Pela Acrópole!", // o que diz depois de ajudar
-    "offers": [ // até três ofertas
+    "offers": [ // as três ofertas; todas são trocas
       { "title": "Escudo de bronze", // título da carta 1
-        "text": "+12% de armadura", // explicação da carta 1
-        "gives": "armor", // o que dá
-        "value": 0.12, // quanto dá
-        "bits": 30, // preço em Fichas
-        "hp": 0 }, // preço em vida
+        "gives": "armor", // o status que sobe
+        "value": 0.25, // quanto sobe (0.1 = +10%)
+        "takes": "attackSpeed", // o status que cai
+        "cost": 0.12 }, // quanto cai (0.1 = -10%)
       { "title": "Lança de fótons", // título da carta 2
-        "text": "+10% de crítico", // explicação da carta 2
-        "gives": "crit", // o que dá
-        "value": 0.1, // quanto dá
-        "bits": 30, // preço em Fichas
-        "hp": 0 }, // preço em vida
-      { "title": "Treino do cavaleiro", // título da carta 3
-        "text": "Sobe um nível", // explicação da carta 3
-        "gives": "level", // o que dá
-        "value": 1, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0 } // preço em vida
+        "gives": "crit", // o status que sobe
+        "value": 0.2, // quanto sobe (0.1 = +10%)
+        "takes": "area", // o status que cai
+        "cost": 0.15 }, // quanto cai (0.1 = -10%)
+      { "title": "Treino pesado", // título da carta 3
+        "gives": "maxHp", // o status que sobe
+        "value": 0.25, // quanto sobe (0.1 = +10%)
+        "takes": "pickup", // o status que cai
+        "cost": 0.15 } // quanto cai (0.1 = -10%)
     ]
   },
   {
@@ -121,19 +108,22 @@
     "name": "K-7, robô sucateiro", // nome mostrado no jogo
     "hello": "Bip. Compro e vendo sucata.", // o que diz quando você chega perto
     "thanks": "Bip bip! Negócio fechado.", // o que diz depois de ajudar
-    "offers": [ // até três ofertas
-      { "title": "Peça recuperada", // título da carta 1
-        "text": "Um módulo aleatório", // explicação da carta 1
-        "gives": "module", // o que dá
-        "value": 1, // quanto dá
-        "bits": 45, // preço em Fichas
-        "hp": 0 }, // preço em vida
-      { "title": "Vender sucata", // título da carta 2
-        "text": "¢+40", // explicação da carta 2
-        "gives": "coins", // o que dá
-        "value": 40, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0 } // preço em vida
+    "offers": [ // as três ofertas; todas são trocas
+      { "title": "Desmanche", // título da carta 1
+        "gives": "bits", // o status que sobe
+        "value": 0.5, // quanto sobe (0.1 = +10%)
+        "takes": "damage", // o status que cai
+        "cost": 0.1 }, // quanto cai (0.1 = -10%)
+      { "title": "Bateria vazada", // título da carta 2
+        "gives": "attackSpeed", // o status que sobe
+        "value": 0.25, // quanto sobe (0.1 = +10%)
+        "takes": "maxHp", // o status que cai
+        "cost": 0.15 }, // quanto cai (0.1 = -10%)
+      { "title": "Peça instável", // título da carta 3
+        "gives": "duration", // o status que sobe
+        "value": 0.35, // quanto sobe (0.1 = +10%)
+        "takes": "moveSpeed", // o status que cai
+        "cost": 0.1 } // quanto cai (0.1 = -10%)
     ]
   },
   {
@@ -143,25 +133,22 @@
     "name": "Nara, última astronauta", // nome mostrado no jogo
     "hello": "Alguém vivo? Aqui!", // o que diz quando você chega perto
     "thanks": "Câmbio e obrigada.", // o que diz depois de ajudar
-    "offers": [ // até três ofertas
-      { "title": "Kit de emergência", // título da carta 1
-        "text": "Recupera 60% da vida", // explicação da carta 1
-        "gives": "heal", // o que dá
-        "value": 0.6, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0 }, // preço em vida
-      { "title": "Propulsor do traje", // título da carta 2
-        "text": "+12% de velocidade", // explicação da carta 2
-        "gives": "moveSpeed", // o que dá
-        "value": 0.12, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0 }, // preço em vida
-      { "title": "Bateria reserva", // título da carta 3
-        "text": "+10% vel. de ataque", // explicação da carta 3
-        "gives": "attackSpeed", // o que dá
-        "value": 0.1, // quanto dá
-        "bits": 0, // preço em Fichas
-        "hp": 0 } // preço em vida
+    "offers": [ // as três ofertas; todas são trocas
+      { "title": "Propulsor do traje", // título da carta 1
+        "gives": "moveSpeed", // o status que sobe
+        "value": 0.2, // quanto sobe (0.1 = +10%)
+        "takes": "armor", // o status que cai
+        "cost": 0.15 }, // quanto cai (0.1 = -10%)
+      { "title": "Oxigênio puro", // título da carta 2
+        "gives": "xp", // o status que sobe
+        "value": 0.25, // quanto sobe (0.1 = +10%)
+        "takes": "maxHp", // o status que cai
+        "cost": 0.15 }, // quanto cai (0.1 = -10%)
+      { "title": "Visor quebrado", // título da carta 3
+        "gives": "crit", // o status que sobe
+        "value": 0.2, // quanto sobe (0.1 = +10%)
+        "takes": "pickup", // o status que cai
+        "cost": 0.25 } // quanto cai (0.1 = -10%)
     ]
   }
 ]
