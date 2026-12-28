@@ -452,9 +452,13 @@ public sealed class Content
         Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.SiegeBossHp > 0 && f.SiegeWarningSeconds >= 0
             && f.SiegeDistance is >= 20 and <= 500 && f.TravelFadeSeconds >= 0
             && new[] { f.TravelHp, f.TravelHpEnd, f.TravelDamage, f.TravelDamageEnd, f.TravelBossHp }.All(l => l.Length >= 1 && l.All(x => x > 0)), "finale.json: values");
-        Check(v.Kinds >= 1 && v.StepSeconds >= 1 && v.HpStart > 0 && v.HpCurve > 0 && v.DamageStart > 0 && v.DamageCurve > 0 && v.SpeedStart > 0 && v.SpeedCurve > 0 && v.SpeedMax is >= 1 and <= 3
+        Check(v.Kinds >= 1 && v.StepSeconds >= 1 && v.HpStart > 0 && v.HpCurve > 0 && v.DamageStart > 0 && v.DamageCurve > 0
+            && v.SpeedSecondsStart > 0 && v.SpeedSecondsEnd > 0 && v.SpeedSecondsEnd <= v.SpeedSecondsStart
+            && v.SpeedStepSeconds >= 1 && v.SpeedRampSeconds >= v.SpeedStepSeconds && v.SpeedRampSeconds <= 3600
             && v.SpawnStart >= 0 && v.SpawnPerMinute >= 0 && v.SpawnMax is >= 0 and <= 60 && Share(v.EliteStart) && v.ElitePerMinute >= 0 && Share(v.EliteMax)
-            && v.MinibossMinutes >= 0 && v.MinibossMax is >= 0 and <= 12 && v.TravelSeconds is >= 0 and <= 60 && v.ArriveSafety is >= 0 and <= 30 && v.CheerSlow is >= 0.05f and <= 2 && v.CheerSafety is >= 0 and <= 30 && Coop.CheerSeconds is >= 1 and <= 120, "survival.json: values");
+            && v.MinibossMinutes >= 0 && v.MinibossMax is >= 0 and <= 12 && v.MinibossRiseSeconds is >= 0 and <= 5 && v.MinibossRiseDistance is >= 20 and <= 150
+            && v.MinibossRiseAngle is >= -180 and <= 180 && v.MinibossRiseSpread is >= 0 and <= 120
+            && v.TravelSeconds is >= 0 and <= 60 && v.ArriveSafety is >= 0 and <= 30 && v.CheerSlow is >= 0.05f and <= 2 && v.CheerSafety is >= 0 and <= 30 && Coop.CheerSeconds is >= 1 and <= 120, "survival.json: values");
         foreach (BossDef b in Bosses)
             Check(b.Attacks.Length > 0 && b.Attacks.All(BossAttacks.Contains) && (b.Boxes.Length > 0 || b.Hitbox is >= 1 and <= 40) && b.Tempo > 0 && b.EnrageTempo > 0 && EnemyIndex(b.Summon) >= 0,
                 $"bosses.json {b.Id}: hitbox/attacks/tempo/summon");

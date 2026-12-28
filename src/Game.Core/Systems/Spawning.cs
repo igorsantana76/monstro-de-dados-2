@@ -93,7 +93,7 @@ public static class Spawning
         return new Enemy
         {
             Nick = nick, Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
-            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Foes.EnemySpeed * (1 + (difficulty - 1) * b.DifficultySpeed) * SurvivalSystem.Speed(sim) * Skeletons.Speed(bones, frame), Radius = def.Radius * (captain ? 1 : miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
+            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Foes.EnemySpeed * (1 + (difficulty - 1) * b.DifficultySpeed) * Skeletons.Speed(bones, frame), Radius = def.Radius * (captain ? 1 : miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
             Elite = elite, Miniboss = miniboss, Lane = boss ? 0 : sim.Rng.Range(-1f, 1f), State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };
     }

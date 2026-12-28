@@ -16,7 +16,7 @@ public sealed partial class GameApp
     private static readonly Color Danger = new(232, 70, 100, 255), Pale = new(255, 240, 226, 255);
     private static readonly Color Glitch = new(200, 100, 240, 255);
     private static readonly Color Toxic = new(128, 220, 104, 255);
-    private static readonly Color Ash = new(90, 90, 110, 255);
+    private static readonly Color Ash = new(90, 90, 110, 255), Dust = new(214, 196, 160, 255);
     private static readonly Color Blood = new(232, 40, 44, 255), Hot = new(255, 110, 70, 255), Life = new(120, 230, 120, 255);
     // Fire, thunder, ice, leaf, rose and ember: the light each monster carries.
     private static readonly Color[] Auras = [new(255, 140, 60, 255), new(255, 220, 90, 255), new(130, 200, 255, 255), new(130, 230, 110, 255), new(255, 120, 160, 255), new(255, 84, 60, 255)];
@@ -41,6 +41,8 @@ public sealed partial class GameApp
     private HeroLook[] _looks = [];
     private Vector3 _shaken;       // how far the camera shook in this frame
     private float _stepTime;       // simulated seconds since the last frame
+    /// <summary>Minibosses already heard starting to rise, so the tremor and the roar play once for each.</summary>
+    private readonly HashSet<int> _riseSeen = [], _roseSeen = [];
 
     private Bones _bones = null!;
 
@@ -86,6 +88,7 @@ public sealed partial class GameApp
         _vibrator.Behind(null, 0, 0, 0, 0);
         if (_falling) { DrawFall(sim); return; }
         if (_leaving) { DrawFeast(sim); return; }
+        if (AutoChoose) while (sim.Decision is not null) sim.Choose(0);
         bool paused = sim.AnyDecision;
         _moved |= input.Move != Vector2.Zero;
 
@@ -93,8 +96,16 @@ public sealed partial class GameApp
         {
             NoteBefore();
             bool pressed = input.Roll || input.Ult;
-            for (int i = 0; i < steps; i++) sim.Step(i == 0 ? input : input with { Roll = false, Ult = false });
-            if (pressed && steps == 0 && !paused) sim.Step(input);
+            for (int i = 0; i < steps; i++)
+            {
+                sim.Step(i == 0 ? input : input with { Roll = false, Ult = false });
+                if (AutoChoose) while (sim.Decision is not null) sim.Choose(0);
+            }
+            if (pressed && steps == 0 && !paused)
+            {
+                sim.Step(input);
+                if (AutoChoose) while (sim.Decision is not null) sim.Choose(0);
+            }
         }
         _stepTime = (sim.StepCount - _before.Step) * Simulation.StepSeconds;
         if (sim.Player.Hp < _before.Hp - 1 && sim.StepCount - _lastHurtSound is > 20 or < 0)
@@ -111,6 +122,7 @@ public sealed partial class GameApp
         WatchJourney(sim);
         foreach (string key in sim.Messages)
         {
+            if (key == "survival") { _riseSeen.Clear(); _roseSeen.Clear(); }
             _message = key == "event" ? sim.Event?.Name ?? "" : _content.Text(key);
             _messageUntil = _now + 2.2;
             if (key is "bossComing" or "format" or "challenge" or "siegeSoon" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
@@ -529,9 +541,32 @@ public sealed partial class GameApp
                 float size = (captain ? e.Scale > 0 ? e.Scale : 1 : SizeOf(sim, boss, e.Miniboss, e.Elite)) * Skeletons.Scale(_content.Skeletons, e.Frame), tall = skeleton ? _bones.Height(e.Frame) : body.Height, opacity = Math.Clamp(age / g.SpawnFade, 0, 1), lift = 0;
                 if (e.State == EnemySystem.Rising)
                 {
-                    float up = Math.Clamp(age / sim.Combat.PopupWarning, 0, 1);
+                    float rise = e.Miniboss ? sim.Content.Survival.MinibossRiseSeconds : sim.Combat.PopupWarning;
+                    float up = Math.Clamp(age / MathF.Max(0.01f, rise), 0, 1);
                     lift = (Ease(up) - 1) * tall * size;
                     opacity = 1;
+                    if (e.Miniboss)
+                    {
+                        // A miniboss of the survival: dust at its feet, a burst and a tremor when it starts.
+                        int id = chunk.Entity(i).Id;
+                        if (_riseSeen.Add(id))
+                        {
+                            _shake = MathF.Max(_shake, 0.6f);
+                            Play("roar");
+                            _particles.Burst(At(at, 2), 32, 100, Dust, 4f, 0.9f);
+                        }
+                        if (_stepTime > 0 && up < 1)
+                        {
+                            float a = _particles.Random(0, MathF.Tau), around = e.Radius * _particles.Random(0.3f, 1);
+                            _particles.Add(At(at + new Vector2(MathF.Cos(a), MathF.Sin(a)) * around, 1),
+                                new Vector3(_particles.Random(-24, 24), _particles.Random(26, 68), _particles.Random(-24, 24)), Dust, _particles.Random(1.6f, 3.2f), 0.6f, 140);
+                        }
+                    }
+                }
+                if (e.State == 0 && e.FormerState == EnemySystem.Rising && e.Miniboss && _roseSeen.Add(chunk.Entity(i).Id))
+                {
+                    _shake = MathF.Max(_shake, 0.65f);
+                    _particles.Burst(At(at, 2), 30, 110, Dust, 4.2f, 0.8f);
                 }
                 if (!big) lift += _afloat * (5 + 2.5f * MathF.Sin((sim.Time + ahead) * 1.7f + offset));
                 // A blow squashes the body, which springs back.

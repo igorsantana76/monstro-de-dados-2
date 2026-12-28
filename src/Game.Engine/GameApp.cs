@@ -432,6 +432,9 @@ public sealed partial class GameApp : IDisposable
     /// <summary>Leaves words and buttons out, for the pictures of the first opening (assets/loading).</summary>
     public bool PictureOnly { get; set; }
 
+    /// <summary>For previews: always takes the first card when a decision opens, so the run does not stop on it.</summary>
+    public bool AutoChoose { get; set; }
+
     /// <summary>Saves the 3D scene without the panel over it, for the pictures of the first questions (assets/setup).</summary>
     public void SaveScene(string path)
     {

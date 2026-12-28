@@ -1,4 +1,5 @@
 using System.Numerics;
+using Arch.Core;
 using Game.Core;
 using Game.Core.Systems;
 using Raylib_cs;
@@ -185,5 +186,62 @@ public sealed partial class GameApp
         sim.CheatWin();
         FastForward(0.1f);
         FastForward(seconds);
+    }
+
+    /// <summary>For the previews: a clean survival at this minute, with the map's enemies all around the hero at the spawn ring.</summary>
+    public void SpeedDemo(int minute)
+    {
+        if (_sim is not { } sim) return;
+        sim.Immortal = true;
+        sim.CheatWin();
+        FastForward(0.1f);
+        if (!sim.Surviving) return;
+        sim.CheatSkipTime(minute * 60);
+        sim.SurvivedMinutes = (int)(sim.Time / 60);
+        ClearEnemies(sim);
+        List<string> kinds = [];
+        foreach (string id in sim.Area.Enemies)
+        {
+            EnemyDef def = _content.Enemies[_content.EnemyIndex(id)];
+            if (def.Weight > 0 && def.Behavior != "popup") kinds.Add(id);
+        }
+        if (kinds.Count == 0) return;
+        float ring = (sim.Balance.SpawnMinDistance + sim.Balance.SpawnMaxDistance) / 2;
+        for (int i = 0; i < 6; i++)
+        {
+            Vector2 at = WaveSystem.Place(sim, i * MathF.Tau / 6, ring);
+            Spawning.At(sim, at, Spawning.Make(sim, _content.EnemyIndex(kinds[i % kinds.Count])));
+        }
+        sim.Commands.Playback(sim.World);
+        sim.Messages.Clear();
+    }
+
+    /// <summary>For the previews: clears the field and raises the map's survival miniboss in front of the hero.</summary>
+    public void EmergePreview()
+    {
+        if (_sim is not { } sim) return;
+        sim.Immortal = true;
+        if (!sim.Surviving)
+        {
+            sim.CheatWin();
+            FastForward(0.1f);
+        }
+        if (!sim.Surviving) return;
+        sim.SurvivedMinutes = (int)(sim.Time / 60);
+        ClearEnemies(sim);
+        sim.Player.Facing = new Vector2(0, -1);
+        sim.Player.Yaw = MathF.Atan2(sim.Player.Facing.X, sim.Player.Facing.Y);
+        SpawnSystem.SpawnEmerging(sim, _content.EnemyIndex(sim.Area.Miniboss), 0, 1);
+        sim.Commands.Playback(sim.World);
+        sim.Messages.Clear();
+    }
+
+    /// <summary>Removes every enemy from the field in one go, for the previews.</summary>
+    private static void ClearEnemies(Simulation sim)
+    {
+        List<Entity> gone = [];
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+            foreach (int i in chunk) gone.Add(chunk.Entity(i));
+        foreach (Entity e in gone) sim.World.Destroy(e);
     }
 }

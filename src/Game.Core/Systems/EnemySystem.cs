@@ -60,7 +60,8 @@ public static class EnemySystem
                 }
                 if (e.State == Rising)
                 {
-                    if (e.Age >= c.PopupWarning) e.State = 0;
+                    float wait = e.Miniboss ? sim.Content.Survival.MinibossRiseSeconds : c.PopupWarning;
+                    if (e.Age >= wait) e.State = 0;
                     continue;
                 }
                 if (sim.FreezeAll > 0 || e.Freeze > 0 || e.Stun > 0) { (e.Freeze, e.Stun) = (MathF.Max(0, e.Freeze - dt), MathF.Max(0, e.Stun - dt)); continue; }
@@ -104,7 +105,9 @@ public static class EnemySystem
                         heading = e.Way;
                     }
                 }
-                float speed = e.Speed * (def.Behavior == "captain" && distance > c.CaptainFar ? c.CaptainFarSpeed : 1) * (e.Slow > 0 ? c.SlowFactor : 1) * (sim.Event?.EnemySpeed ?? 1);
+                // In survival every kind walks at the pace of the clock, in pixels per second, and the difficulty still multiplies it.
+                float baseSpeed = sim.Surviving ? SurvivalSystem.Speed(sim) * sim.Foes.EnemySpeed : e.Speed;
+                float speed = baseSpeed * (def.Behavior == "captain" && distance > c.CaptainFar ? c.CaptainFarSpeed : 1) * (e.Slow > 0 ? c.SlowFactor : 1) * (sim.Event?.EnemySpeed ?? 1);
                 (int tx, int ty) = Map.TileOf(position);
                 speed *= e.Mire.Pace(sim.Map[tx, ty] == Tile.Sand, sim.World_);
 
@@ -207,7 +210,9 @@ public static class EnemySystem
                     position = sim.Map.Move(position, -direct * c.KnockbackShove * dt, e.Radius * 0.7f);
 
                 Vector2 velocity = heading * speed * pace + push * (loose ? MathF.Max(9, speed * c.EnemySeparation) : 9);
-                positions[i].Value = sim.Map.Move(position, velocity * dt, e.Radius * 0.7f);
+                float reach = (boss is null ? e.Radius : boss.Hitbox * ScaleOf(e)) + sim.Balance.PlayerRadius - 1;
+                bool touched;
+                positions[i].Value = MoveInSteps(sim.Map, position, velocity * dt, e.Radius * 0.7f, sim.Player.Position, reach, out touched);
                 e.Still = false;
                 e.Stride += dt * Math.Clamp(speed / MathF.Max(1, def.Speed), 0.4f, 2);
                 if (MathF.Abs(velocity.X) > 2) e.FacingLeft = velocity.X < 0;
@@ -230,7 +235,7 @@ public static class EnemySystem
                     }
                     sim.Use(hunted.Index);
                 }
-                else if (distance < (boss is null ? e.Radius : boss.Hitbox * ScaleOf(e)) + sim.Balance.PlayerRadius - 1) Touched(chunk.Entity(i), ref e, direct, boss is not null);
+                else if (touched) Touched(chunk.Entity(i), ref e, direct, boss is not null);
             }
         }
 
@@ -445,6 +450,36 @@ public static class EnemySystem
         if (e.Wind <= 0) return false;
         e.Flash = e.Wind % 0.25f < 0.12f ? 0.05f : 0;
         return true;
+    }
+
+    /// <summary>No step crosses more than a quarter of a floor tile, so a fast body cannot jump over a wall or past the hero.</summary>
+    private const float MoveStep = Map.TileSize / 4f;
+
+    /// <summary>
+    /// Walks along <paramref name="delta"/> in small steps and says whether the way came within <paramref name="reach"/>
+    /// of the target, so a body that crosses the hero in a single fast step still touches.
+    /// </summary>
+    private static Vector2 MoveInSteps(Map map, Vector2 from, Vector2 delta, float radius, Vector2 target, float reach, out bool touched)
+    {
+        touched = false;
+        float length = delta.Length();
+        if (length <= 0)
+        {
+            touched = Vector2.DistanceSquared(from, target) < reach * reach;
+            return from;
+        }
+        int parts = Math.Max(1, (int)MathF.Ceiling(length / MoveStep));
+        Vector2 part = delta / parts;
+        for (int k = 0; k < parts; k++)
+        {
+            Vector2 next = map.Move(from, part, radius);
+            Vector2 line = next - from;
+            float len2 = line.LengthSquared();
+            float along = len2 > 0 ? Math.Clamp(Vector2.Dot(target - from, line) / len2, 0, 1) : 0;
+            if (Vector2.DistanceSquared(from + line * along, target) < reach * reach) touched = true;
+            from = next;
+        }
+        return from;
     }
 
     /// <summary>The share of its speed an enemy has <paramref name="left"/> seconds before it is over the blow it gave.</summary>

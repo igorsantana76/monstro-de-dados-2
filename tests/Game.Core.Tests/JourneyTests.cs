@@ -106,16 +106,77 @@ public class JourneyTests
     }
 
     [Fact]
-    public void Survival_grows_with_the_cube_of_its_steps_and_speed_stops_at_its_top()
+    public void Survival_grows_with_the_cube_of_its_steps_and_rises_in_speed_every_15_seconds_to_its_floor()
     {
         using Simulation sim = Beaten(0, 0);
         Survival v = Data.Survival;
+        Assert.Equal(v.SpeedSecondsStart, SurvivalSystem.ArrivalSeconds(sim), 4);
         sim.CheatSkipTime(5 * 60);
         float n = (int)(sim.Time / v.StepSeconds);
         Assert.Equal(v.HpStart * MathF.Pow(1 + n / v.HpCurve, 3), SurvivalSystem.Hp(sim), 2);
         Assert.Equal(v.DamageStart * MathF.Pow(1 + n / v.DamageCurve, 3), SurvivalSystem.Damage(sim), 2);
+        Assert.Equal(v.SpeedSecondsEnd, SurvivalSystem.ArrivalSeconds(sim), 4);
+        float ring = (Data.Balance.SpawnMinDistance + Data.Balance.SpawnMaxDistance) / 2;
+        Assert.Equal(ring / v.SpeedSecondsEnd, SurvivalSystem.Speed(sim), 2);
         sim.CheatSkipTime(30 * 60);
-        Assert.Equal(v.SpeedMax, SurvivalSystem.Speed(sim));
+        Assert.Equal(v.SpeedSecondsEnd, SurvivalSystem.ArrivalSeconds(sim), 4);
+    }
+
+    [Theory]
+    [InlineData(15, 1)]
+    [InlineData(60, 4)]
+    [InlineData(135, 9)]
+    [InlineData(285, 19)]
+    public void Each_15_seconds_of_survival_is_one_step_faster(int seconds, int step)
+    {
+        using Simulation sim = Beaten(0, 0);
+        Survival v = Data.Survival;
+        sim.CheatSkipTime(seconds);
+        int steps = (int)MathF.Round(v.SpeedRampSeconds / v.SpeedStepSeconds);
+        Assert.Equal(v.SpeedSecondsStart * MathF.Pow(v.SpeedSecondsEnd / v.SpeedSecondsStart, (float)step / steps), SurvivalSystem.ArrivalSeconds(sim), 4);
+    }
+
+    [Fact]
+    public void Survival_minibosses_rise_in_sight_of_the_hero_before_walking()
+    {
+        using Simulation sim = Beaten(0, 0);
+        Vector2 hero = sim.Player.Position;
+        sim.CheatSkipTime(60);
+        Step(sim);
+        Assert.Contains("survivalUp", sim.Messages);
+        List<Entity> bosses = [];
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+            foreach (int i in chunk) if (chunk.GetSpan<Enemy>()[i].Miniboss) bosses.Add(chunk.Entity(i));
+        Assert.Single(bosses);
+        Entity boss = bosses[0];
+        Vector2 at = sim.World.Get<Position>(boss).Value;
+        Assert.Equal(EnemySystem.Rising, sim.World.Get<Enemy>(boss).State);
+        Assert.InRange(Vector2.Distance(at, hero), Data.Survival.MinibossRiseDistance * 0.5f, Data.Survival.MinibossRiseDistance + 8);
+        Run(sim, Data.Survival.MinibossRiseSeconds - 0.1f);
+        Assert.Equal(EnemySystem.Rising, sim.World.Get<Enemy>(boss).State);
+        Assert.Equal(at, sim.World.Get<Position>(boss).Value);
+        Run(sim, 0.2f);
+        Assert.Equal(0, sim.World.Get<Enemy>(boss).State);
+    }
+
+    [Fact]
+    public void A_fast_enemy_that_crosses_the_hero_in_one_step_still_touches()
+    {
+        using Simulation sim = Beaten(0, 0);
+        List<Entity> old = [];
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+            foreach (int i in chunk) old.Add(chunk.Entity(i));
+        foreach (Entity e in old) sim.World.Destroy(e);
+        sim.CheatSkipTime(5 * 60);
+        sim.Immortal = false;
+        (sim.Player.Hp, sim.Player.Invulnerable) = (100, 0);
+        float before = sim.Player.Hp;
+        Vector2 at = sim.Player.Position + new Vector2(20, 0);
+        Enemy enemy = Spawning.Make(sim, Data.EnemyIndex("chaser"));
+        Spawning.At(sim, at, enemy);
+        sim.Commands.Playback(sim.World);
+        Step(sim);
+        Assert.True(sim.Player.Hp < before, "the fast body should have touched the hero on its way through");
     }
 
     [Fact]
