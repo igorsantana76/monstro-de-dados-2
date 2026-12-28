@@ -34,6 +34,10 @@ public sealed class JourneyTests(GameWindow window)
         Assert.True(p.App.CardsShown);
         ScreenTests.Fits(p);
         sim.Choose(Array.FindIndex(sim.Decision!.Cards, c => c.Kind == CardKind.LeaveWin));
+        p.Frames(200);
+        Assert.NotNull(p.App.Feasting); // the short scene
+        ScreenTests.Fits(p);
+        p.Tap("Continuar");
         p.Frames(3);
         Assert.Equal(Scene.Result, p.Seen.Scene);
         ScreenTests.Fits(p);

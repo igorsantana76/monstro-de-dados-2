@@ -54,7 +54,7 @@ public sealed partial class GameApp
         {
             Notify(_content.Text("padLost"));
             // Friends do not stop because this one lost the controller.
-            if (_scene == Scene.Play && !InCoop && !_falling && _sim is { Idle: false }) _scene = Scene.Pause;
+            if (_scene == Scene.Play && !InCoop && !Staged && _sim is { Idle: false }) _scene = Scene.Pause;
         }
         // The browser may tell of the same Esc twice, as the end of the hold on the mouse and as a key.
         if (_pausePressed && _scene == Scene.Pause && _now - _sceneSince > 0.3)
@@ -63,7 +63,7 @@ public sealed partial class GameApp
             (_scene, _pausePressed) = (Scene.Play, false);
             _clock.Reset();
         }
-        bool choosing = _writing is not null || _scene != Scene.Play || _sim is { } sim && !_falling && Choosing(sim);
+        bool choosing = _writing is not null || _scene != Scene.Play || Staged || _sim is { } sim && Choosing(sim);
         _ui.BackWords = [_content.Text("back"), _content.Text("cancel"), _content.Text("resume")];
         _ui.Begin(_input.Tap, _writing is null ? (int)_scene : -2, _input.Device == Device.Pad && choosing && !_input.Listening, _input.Menu);
     }

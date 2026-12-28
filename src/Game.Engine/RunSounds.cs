@@ -30,7 +30,7 @@ public sealed partial class GameApp
             "level" or "chest" or "evolve" or "jackpot" => "prize", _ => name.StartsWith("ult_", StringComparison.Ordinal) ? "blast" : "",
         };
         if (felt != "") Vibrate(felt);
-        if (!_profile.Muted) _audio.Play(_content, name, _now, step, strength);
+        if (_profile.SoundVolume > 0) _audio.Play(_content, name, _now, step, strength);
     }
 
     /// <summary>Choices side by side sound one step of the scale apart, so going through them makes a little tune.</summary>
@@ -53,7 +53,8 @@ public sealed partial class GameApp
     {
         Simulation? own = OwnRun;
         bool inRun = own is not null && (_scene is Scene.Play or Scene.Pause or Scene.Tools || MenuOverRun);
-        string wanted = MusicWanted = _profile.Muted || _profile.NoMusic || _falling ? "" : "music_" + (inRun ? own!.Area.Id : MenuMap == 0 ? "menu" : _content.Maps[MenuMap].Id);
+        string wanted = MusicWanted = _profile.MusicVolume <= 0 || Staged ? "" : "music_" + (inRun ? own!.Area.Id : MenuMap == 0 ? "menu" : _content.Maps[MenuMap].Id);
+        (_audio.SoundLevel, _audio.MusicLevel) = (_profile.SoundVolume / 100f, _profile.MusicVolume / 100f);
         _audio.Update(_content, wanted, inRun && (_scene != Scene.Play || own!.Decision is not null || own.Entrance is { Waiting: true }), _delta);
     }
 

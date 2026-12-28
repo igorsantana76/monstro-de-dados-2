@@ -52,6 +52,7 @@ public sealed partial class GameApp : IDisposable
         string? saved = store.Load();
         if (Profile.StartsOver(saved)) store.Keep(saved!);
         _profile = Profile.Parse(saved);
+        if (_profile.MaxFps == Profile.NoFps) _profile.MaxFps = FramePacer.Default(_platform.Touch);
         _seed = seed % 1_000_000;
         OpenContent();
         UseProfile();
@@ -136,6 +137,7 @@ public sealed partial class GameApp : IDisposable
         for (int i = 0; i < seconds * 60 && _sim.Outcome == Outcome.Running; i++)
         {
             if (_sim.Decision is not null) { if (stopAtDecision) return; _sim.Choose(0); }
+            _sim.GoOnPlaying();
             _sim.Step(default);
         }
     }
@@ -196,7 +198,7 @@ public sealed partial class GameApp : IDisposable
         _input.Clear();
         _clock.Reset();
         // Friends do not stop because this phone looked away.
-        if (_scene == Scene.Play && !InCoop && !_falling) _scene = Scene.Pause;
+        if (_scene == Scene.Play && !InCoop && !Staged) _scene = Scene.Pause;
     }
 
     private void StartRun(bool autopilot = false)
@@ -205,7 +207,7 @@ public sealed partial class GameApp : IDisposable
         _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
         (_profile.LastMonster, _profile.LastMap, _profile.LastDifficulty) = (_monster, _map, _difficulty);
         Persist();
-        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty) { Idle = autopilot });
+        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty) { Idle = autopilot, Cheers = true });
         if (!_platform.DevTools) NewSeed(); // with no seed to choose, the next run must not be the same map
     }
 
@@ -227,7 +229,7 @@ public sealed partial class GameApp : IDisposable
         _sim = sim;
         _banning = false;
         _scene = Scene.Play;
-        _moved = _falling = false;
+        _moved = _falling = _feasting = _leaving = false;
         ResetHelp();
         _message = "";
         _shownDecision = null;
@@ -247,10 +249,30 @@ public sealed partial class GameApp : IDisposable
     private int _limit = -1;
 
     /// <summary>The chosen frame rate; the speed test and the trial of graphics run without one.</summary>
-    private int Rate => _speedTest.Running || _pilot.Testing ? FramePacer.Unlimited : _profile.FrameLimit;
+    private int Rate => _speedTest.Running ? _speedTest.Fps ?? FramePacer.Unlimited : _pilot.Testing ? FramePacer.Unlimited : _profile.MaxFps;
+    private readonly ClockGuard _guard = new();
+
+    /// <summary>Someone chose a frame rate, or a test did.</summary>
+    private void SetFps(int choice)
+    {
+        (_profile.MaxFps, _profile.FpsFell) = (choice, false);
+        _guard.Reset();
+        Persist();
+    }
+
+    /// <summary>A clock that does worse than the usual one gives way to it (decision 84).</summary>
+    private void WatchClock(float seconds)
+    {
+        if (_scene != Scene.Play || Staged || _speedTest.Running || _pilot.Testing || !_guard.Trying && Pace == ClockKind.Page) return;
+        int choice = _profile.MaxFps;
+        if (!_guard.Update(seconds, FramePacer.Limit(choice, Refresh) is var most && most < 60 ? most : 60)) return;
+        _profile.MaxFps = 60;
+        _profile.FpsFell = true;
+        Persist();
+    }
 
     /// <summary>What the page should draw by, for the chosen frame rate.</summary>
-    public ClockKind Pace => FramePacer.Clock(Rate, Refresh);
+    public ClockKind Pace => _guard.Trying ? ClockKind.Page : FramePacer.Clock(Rate, _platform.HoldsClock && _platform.ScreenClock);
 
     /// <summary>The most pixels for the short side of the picture, 0 for all that the screen has. A phone's screen has more than an eye can tell apart, and an upright one pays for them in every frame.</summary>
     public int MostPixels => _platform.Touch ? _content.Graphics.TouchPixels : 0;
@@ -264,9 +286,9 @@ public sealed partial class GameApp : IDisposable
         int limit = FramePacer.Limit(Rate, Refresh);
         if (OperatingSystem.IsBrowser())
         {
-            // A new size clears the canvas, so that frame is always drawn. With "auto" every call is a refresh of the screen.
+            // A new size clears the canvas, so that frame is always drawn. With the most of the screen every call is a refresh of the screen.
             bool resized = Fit() != _view;
-            if (!_pacer.Due(nowSeconds, Rate == FramePacer.Auto ? int.MaxValue : limit) && !resized) return false;
+            if (!_pacer.Due(nowSeconds, Rate == FramePacer.Screen ? int.MaxValue : limit) && !resized) return false;
         }
         else if (limit != _limit) Raylib.SetTargetFPS((_limit = limit) == int.MaxValue ? 0 : limit);
         long started = Stopwatch.GetTimestamp();
@@ -276,7 +298,7 @@ public sealed partial class GameApp : IDisposable
         _stepTime = 0;
         UpdateViewport();
         WatchFiles();
-        _input.Gamepad = _scene == Scene.Play && !_falling && _sim is { AnyDecision: false, Idle: false, Player.Downed: false } ? Layout() : null;
+        _input.Gamepad = _scene == Scene.Play && !Staged && _sim is { AnyDecision: false, Idle: false, Player.Downed: false } ? Layout() : null;
         _input.Expect(_platform.Touch);
         PrepareLook();
         InputSnapshot input = Steer(_input.Read(_view, nowSeconds, _platform, _profile, _content.Controls));
@@ -326,12 +348,12 @@ public sealed partial class GameApp : IDisposable
             case Scene.Online: DrawOnline(); break;
             case Scene.Room: DrawRoom(); break;
         }
-        if (_scene == Scene.Play && !_falling) DrawFps();
+        if (_scene == Scene.Play && !Staged) DrawFps();
         AnswerTap();
         EndDevices();
         FillAtFirstTouch();
         PlayMusic();
-        if (_debug && _scene == Scene.Play && !_falling)
+        if (_debug && _scene == Scene.Play && !Staged)
         {
             _font.Draw(_stats.Line1, 4, _view.Height - (_view.Wide ? 24 : 90), Ui.Soft);
             _font.Draw(_stats.Line2, 4, _view.Height - (_view.Wide ? 13 : 79), Ui.Soft);
@@ -364,9 +386,10 @@ public sealed partial class GameApp : IDisposable
         }
         Raylib.EndDrawing();
         if (_speedTest.Update(_view, _stage.Size, _stage.Triangles, took, new FrameCost(played, cpu - played, chip), _trial is null == !_speedTest.Fight && (_trial is null || _warm <= 0),
-            (_audio.Lost, _audio.Clock), () => $"{_platform.ScreenState}, atualiza {Refresh} Hz") is { } report)
+            (_audio.Lost, _audio.Clock), () => $"{_platform.ScreenState}, atualiza {Refresh} Hz", nowSeconds) is { } report)
             _platform.Show(_content.Text("slowDone"), report);
         LogRun(took);
+        WatchClock(took);
         _stats.Frame(nowSeconds, cpu, _sim?.World.Size ?? 0, _view, _stage.Triangles, _stage.Size);
         return true;
     }

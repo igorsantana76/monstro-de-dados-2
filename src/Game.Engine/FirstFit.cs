@@ -6,8 +6,9 @@ namespace Game.Engine;
 public sealed partial class GameApp
 {
     private Scene _fitNext = Scene.Title;
+    private double _fitBegan;
 
-    private bool FitDue => _profile.FitDue || _profile.FitTries == Profile.FittedSeverely && _profile.Looks.Count == 0
+    private bool FitDue => _profile.FitDue || _profile.FitTries is >= Profile.FittedBefore and < Profile.Fitted && _profile.Looks.Count == 0
         && _profile.FitReport.EndsWith($"-> {_content.Quality[Math.Clamp(_profile.Quality, 1, _content.Quality.Length) - 1].Id} {_profile.Resolution}%", StringComparison.Ordinal);
 
     private void OpenFirstFit(Scene next)
@@ -16,6 +17,7 @@ public sealed partial class GameApp
         // Written down before it starts: should the test bring the page down, it must not do so for ever.
         _profile.FitTries++;
         Persist();
+        _fitBegan = _now;
         StartTrial();
     }
 
@@ -23,7 +25,8 @@ public sealed partial class GameApp
     private void DrawFirstFit()
     {
         if (_trial is { } trial) DrawTrial(trial);
-        // Over, or skipped, and then the usual graphics stay.
+        // The person cannot leave (asked for by Igor), so the wait has an end of its own.
+        if (_pilot.Testing && _now - _fitBegan > _content.Graphics.TrialMost) { _pilot.GiveUp(); return; } // what it found is put to use before the next frame
         if (!_pilot.Testing) CloseFirstFit();
     }
 

@@ -68,7 +68,6 @@
   "time": "Tempo", // texto "time"
   "kills": "Abates", // texto "kills"
   "levelLabel": "Nível", // texto "levelLabel"
-  "again": "Jogar de novo", // texto "again"
   "menu": "Menu", // texto "menu"
   "hint": "Direcional para mover", // texto "hint"
   "hint2": "Rolar: esquiva e atravessa", // texto "hint2"
@@ -79,12 +78,15 @@
   "monsters": "Monstros", // texto "monsters"
   "continue": "Continuar partida", // texto "continue"
   "gold": "Ouro", // texto "gold"
+  "opened": "Liberou: {0}", // cena do mapa vencido: o que a vitória abriu
+  "waitCheer": "Esperando o grupo:", // cena do mapa vencido, no co-op: para quem já tocou em Continuar
+  "nextStep": "Vença no {0} para abrir {1}", // cartão dourado do resultado e do menu, para quem só venceu o mapa na primeira dificuldade
   "achieved": "Conquista", // aviso no alto da tela quando uma conquista é concluída
   "goldFrom": "Partida ${0} · Conquistas ${1}", // tela final: de onde veio o Ouro
   "buy": "Comprar", // texto "buy"
   "max": "MÁXIMO", // texto "max"
   "done": "FEITA", // texto "done"
-  "sound": "Som", // texto "sound"
+  "sound": "Efeitos", // opções: volume dos efeitos
   "on": "ligado", // texto "on"
   "off": "desligado", // texto "off"
   "numbers": "Números de dano", // texto "numbers"
@@ -235,7 +237,7 @@
   "backup": "Relíquia recuperada", // texto "backup"
   "node": "Marco religado", // texto "node"
   "stolen": "Fichas roubadas!", // texto "stolen"
-  "music": "Música", // texto "music"
+  "music": "Música", // opções: volume da música
   "shake": "Tremor de tela", // texto "shake"
   "strongEntrance": "Escuro/clarões", // texto "strongEntrance"
   "moveAway": "AFASTE-SE!", // texto "moveAway"
@@ -299,7 +301,8 @@
   "someProps": "só objetos", // texto "someProps"
   "someAll": "todos", // texto "someAll"
   "showFps": "Ver FPS", // texto "showFps"
-  "slowStart": "Testar lentidão", // texto "slowStart"
+  "slowStart": "Teste completo", // vídeo avançado: teste de lentidão de uns 3 minutos
+  "slowShort": "Teste curto", // vídeo avançado: teste de lentidão de uns 20 segundos
   "slowTest": "Medindo", // texto "slowTest"
   "slowTurn": "Agora vire o celular", // texto "slowTurn"
   "slowEnough": "Encerrar aqui", // texto "slowEnough"
@@ -314,8 +317,10 @@
   "cornerBottomLeft": "baixo, esquerda", // texto "cornerBottomLeft"
   "cornerBottomRight": "baixo, direita", // texto "cornerBottomRight"
   "fps": "FPS máximo", // texto "fps"
+  "fpsReopen": "Neste navegador, 40 ou mais de 60 FPS só vale depois de fechar e abrir o jogo de novo.", // vídeo: ajuda quando a escolha espera a próxima abertura
+  "fpsFell": "O limite que você escolheu estava mais lento que o normal, então o jogo voltou para 60 FPS.", // vídeo: aviso de que o jogo desistiu da escolha sozinho
   "fpsFree": "ilimitado", // texto "fpsFree"
-  "fpsAuto": "auto {0}", // texto "fpsAuto"; {0} é quantas vezes por segundo a tela atualiza
+  "fpsAuto": "tela ({0})", // texto "fpsAuto", o máximo da tela; {0} é quantas vezes por segundo a tela atualiza
   "scale": "Resolução 3D", // texto "scale"
   "suggest": "Usar o vídeo ideal", // texto "suggest"
   "suggestTest": "Testando gráficos", // texto "suggestTest"

@@ -40,7 +40,11 @@ public sealed partial class Simulation
     private void GoOn(bool fell)
     {
         if (Formatting || Surviving) Overtime += StepSeconds;
-        if (Victorious && !Beaten.Contains(MapIndex)) Beaten.Add(MapIndex);
+        if (Victorious && !Beaten.Contains(MapIndex))
+        {
+            Beaten.Add(MapIndex);
+            if (Cheers && !fell) StartCheer();
+        }
         if (BossDefeated && !AnyDecision) ChestWait = MathF.Max(0, ChestWait - StepSeconds);
         if (fell || Outcome != Outcome.Running || !BossDefeated || AnyDecision) return;
         if (TravelLeft > 0)
@@ -67,6 +71,42 @@ public sealed partial class Simulation
         }
         TravelLeft = MathF.Max(StepSeconds, Content.Survival.TravelSeconds);
         Messages.Add("travel");
+    }
+
+    // ---- The scene of a beaten map (decision 85): the run stands still until everybody has seen it ---------------------
+
+    /// <summary>Somebody is watching, so a beaten map stops the run for its scene.</summary>
+    public bool Cheers { get; init; }
+    public bool Cheering { get; private set; }
+    /// <summary>Seconds of the scene so far.</summary>
+    public float CheerAge { get; private set; }
+    /// <summary>Where the last boss fell, and when.</summary>
+    public (Vector2 At, float When)? BossFell { get; set; }
+    /// <summary>The boss whose fall won the map, for the scene to show it; null when something else did.</summary>
+    public Vector2? CheerBoss => BossFell is { } fell && TotalTime - fell.When < 0.5f ? fell.At : null;
+
+    private void StartCheer()
+    {
+        (Cheering, CheerAge) = (true, 0);
+        foreach (PlayerState p in Players) p.Cheered = false;
+    }
+
+    /// <summary>The player in use wants the run to go on.</summary>
+    public void GoOnPlaying()
+    {
+        if (Cheering) Player.Cheered = true;
+    }
+
+    /// <summary>Only what is falling apart still moves, slowly.</summary>
+    private void Cheer()
+    {
+        CheerAge += StepSeconds;
+        EffectSystem.Run(this, Content.Survival.CheerSlow);
+        bool late = Coop && CheerAge >= Content.Coop.CheerSeconds;
+        if (!late && !Players.All(p => p.Cheered || p.Idle || p.Away)) return;
+        (Cheering, CheerAge) = (false, 0);
+        // Nobody has looked at the enemies for a while.
+        foreach (PlayerState p in Players) p.Invulnerable = MathF.Max(p.Invulnerable, Content.Survival.CheerSafety);
     }
 
     /// <summary>The clock goes back to zero and counts up. With <paramref name="keepBoss"/> the boss stays where it is and can still be beaten.</summary>

@@ -22,29 +22,23 @@ public sealed partial class GameApp
     /// <summary>The run on the screen, also while the trial has its place.</summary>
     private Simulation? OwnRun => _trial is null ? _sim : _aside.Sim;
 
-    /// <summary>Every choice from the lightest to the heaviest: each level at its sizes, never going back to a smaller one.</summary>
-    public static (int Level, int Percent)[] Rungs(QualityDef[] levels) =>
-        [.. levels.SelectMany((q, i) => SceneScale.Steps.Where(s => s >= q.TrialFrom && s <= q.TrialTo).Select(s => (i, s)))];
-
     /// <summary>
-    /// Frames per second that each choice must hold. Weak devices get the best picture that never falls under 30, and stronger ones must be
-    /// fluid too before the heavy levels are theirs. More than the person's own limit is never asked for.
+    /// Every choice, from the best: the size weighs more than the level, so sizes go from the largest, and each takes the levels from the heaviest
+    /// (asked for by Igor, decision 84).
     /// </summary>
-    public static float[] Rates(QualityDef[] levels, (int Level, int Percent)[] rungs, int limit)
-    {
-        float most = 0;
-        float[] byLevel = [.. levels.Select(q => most = Math.Max(most, q.TrialFps))];
-        return [.. rungs.Select(r => limit > 0 ? Math.Min(limit, byLevel[r.Level]) : byLevel[r.Level])];
-    }
+    /// <param name="most">The largest size that may be chosen by itself.</param>
+    public static (int Level, int Percent)[] Rungs(QualityDef[] levels, int most) =>
+        [.. SceneScale.Steps.Where(s => s <= most).DefaultIfEmpty(SceneScale.Steps[0]).OrderDescending()
+            .SelectMany(s => Enumerable.Range(1, levels.Length).Select(i => (levels.Length - i, s)))];
 
     private string WithRate(string text, int rate) => _content.Text(text).Replace("{fps}", rate.ToString());
 
     private void StartTrial()
     {
         Graphics g = _content.Graphics;
-        _rungs = Rungs(_content.Quality);
+        _rungs = Rungs(_content.Quality, _platform.Touch ? g.TrialTopTouch : g.TrialTopDesk);
         _trialResult = "";
-        _pilot.Start(Rates(_content.Quality, _rungs, _profile.FrameLimit), g.TrialRoom, g.TrialLate, g.TrialSeconds, g.TrialConfirm);
+        _pilot.Start([.. _rungs.Select(r => r.Percent)], g.TrialFps, g.TrialRoom, g.TrialLate, g.TrialSeconds, g.TrialConfirm);
     }
 
     private void CancelTrial()
@@ -64,6 +58,7 @@ public sealed partial class GameApp
         _profile.Looks.Clear();
         _profile.Resolution = percent;
         _profile.FitTries = Profile.Fitted;
+        SetFps(FramePacer.Default(_platform.Touch));
         int rate = (int)_pilot.Goal;
         _profile.FitReport = $"{_view.Width * _view.Scale}x{_view.Height * _view.Scale}: "
             + string.Join(", ", _pilot.Tests.Select(t => $"{_content.Quality[_rungs[t.Rung].Level].Id} {_rungs[t.Rung].Percent}% {t.Rate} fps{(t.Passed ? "" : " (nao)")}"))
@@ -100,10 +95,11 @@ public sealed partial class GameApp
     private void DrawTrial(LoadScene trial)
     {
         // The first seconds only bring the crowd and its effects to full strength.
-        float due = _pilot.Testing ? 60 / _pilot.Goal : Math.Clamp(_delta * 60, 1, MaxCatchUpSteps);
+        float due = _pilot.Testing ? 60 / _pilot.Goal : _speedTest.Fps is not null ? Math.Min(_delta * 60, MaxCatchUpSteps) : Math.Clamp(_delta * 60, 1, MaxCatchUpSteps);
         int steps = _warm > 0 ? WarmPerFrame : (int)(_owed += due);
         if (_warm <= 0) _owed -= steps;
         for (int i = 0; i < steps; i++) trial.Step();
+        if (_warm <= 0) _speedTest.Played(steps);
         _warm -= steps;
         _stepTime = steps * Simulation.StepSeconds;
         _delta = _stepTime;
@@ -111,13 +107,13 @@ public sealed partial class GameApp
         if (!_pilot.Testing) return;
         (int level, int percent) = _rungs[_pilot.Rung];
         int middle = _view.Width / 2;
-        // Behind the pictures of the first opening the same is drawn, so that both tests weigh the same; only the button answers.
+        // Behind the pictures of the first opening the same is drawn, so that both tests weigh the same. The first cannot be left (asked for by Igor).
         bool covered = _scene == Scene.FirstFit;
         ScreenProbe? probe = _font.Probe;
         if (covered) _font.Probe = null;
         Heading(_pilot.Confirming ? WithRate("suggestSure", (int)_pilot.Goal) : _content.Text("suggestTest"), middle, 14, Ui.Gold);
         Heading($"{_content.Quality[level].Name} {percent}%", middle, 32);
-        if (_ui.Button(8, _view.Height - 28, 60, 24, _content.Text(covered ? "skip" : "cancel"))) { Play("back"); _pilot.Cancel(); }
+        if (!covered && _ui.Button(8, _view.Height - 28, 60, 24, _content.Text("cancel"))) { Play("back"); _pilot.Cancel(); }
         _font.Probe = probe;
     }
 

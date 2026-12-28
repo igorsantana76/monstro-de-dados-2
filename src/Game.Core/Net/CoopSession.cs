@@ -194,7 +194,7 @@ public sealed class CoopSession
         Sim?.Dispose();
         Entrant[] entrants = [.. Members.Select(m => new Entrant(
             content.Monsters.FirstOrDefault(d => d.Id == m.Guest.Monster) ?? content.Monsters[0], m.Guest.Rules, m.Guest.Name))];
-        Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot);
+        Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot) { Cheers = true };
         Runs++;
         _frames.Clear();
         _checks.Clear();

@@ -255,17 +255,17 @@ public sealed class Content
         Check(g.ChaseDistance is >= 30 and <= 300 && g.ChaseDistanceTall is >= 30 and <= 300 && g.ChaseHeight is >= 0 and <= 80 && g.ChasePitchMin is >= 2 and <= 85 && g.ChasePitchMax is >= 2 and <= 85
             && g.ChasePitch >= g.ChasePitchMin && g.ChasePitch <= g.ChasePitchMax && g.ChaseFov is >= 20 and <= 110 && g.ChaseFovTall is >= 20 and <= 110
             && g.ChaseFogStart >= 0 && g.ChaseFogEnd > g.ChaseFogStart && g.ChaseFogEnd <= 500 && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
-        Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0, "graphics.json: fall values");
+        Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0 && g.FeastBoss is >= 0 and <= 10 && g.FeastZoom is >= 0.2f and <= 2 && g.FeastRays is >= 0 and <= 1 && g.FeastConfetti is >= 0 and <= 400, "graphics.json: fall values");
         Check(g.RevealMin is >= 0 and <= 10 && g.RevealMax >= g.RevealMin && g.RevealMax <= 10 && g.RevealHold is >= 0.05f and <= 0.9f && g.RevealTap >= 0 && g.RevealSpeed is >= 1 and <= 100 && g.RevealRays is >= 0 and <= 1 && g.RevealDim is >= 0 and <= 1, "graphics.json: reveal values");
         Check(g.TouchPixels is 0 or (>= 360 and <= 4320), "graphics.json: touchPixels must be 0 or from 360 to 4320");
         Check(g.TrialRoom is >= 0.2f and <= 1 && g.TrialLate is >= 0 and <= 0.5f && g.TrialSeconds is >= 0.3f and <= 10 && g.TrialConfirm is >= 0.3f and <= 30
-            && g.TrialEnemies is >= 0 and <= 1000 && g.TrialPowers is >= 1 and <= 20 && g.TrialMap >= 1 && g.TrialMap <= Maps.Length, "graphics.json: trial values");
+            && g.TrialFps is >= 15 and <= 240 && g.TrialTopTouch is >= 33 and <= 200 && g.TrialTopDesk is >= 33 and <= 200 && g.TrialMost is >= 5 and <= 300 && g.TrialEnemies is >= 0 and <= 1000 && g.TrialPowers is >= 1 and <= 20 && g.TrialMap >= 1 && g.TrialMap <= Maps.Length, "graphics.json: trial values");
         Check(g.LightEdge is >= -1 and <= 1 && g.OutlineWidth is >= 0 and <= 6 && g.OutlineDepth > 0 && g.FogEnd > g.FogStart
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
         Check(g.AirAmount is >= 0 and <= 1 && g.AirOpacity is >= 0 and <= 1 && g.AirSize is >= 0.1f and <= 3, "graphics.json: air values");
         Check(Quality.Length > 0, "quality.json: no levels");
         foreach (QualityDef q in Quality)
-            Check(q.TrialFrom is >= 25 and <= 200 && q.TrialTo >= q.TrialFrom && q.TrialTo <= 200 && q.TrialFps is >= 15 and <= 240 && q.Shadows is 0 or (>= 128 and <= 4096) && q.Lights is >= 0 and <= 6
+            Check(q.Shadows is >= 64 and <= 4096 && q.Lights is >= 0 and <= 6
                 && q.Particles is >= 0 and <= 4000 && q.Details is >= 0 and <= 2, $"quality.json: {q.Id}");
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
         foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border, t.NightSun, t.NightSky, t.NightGround, t.NightShade, t.NightFog, t.NightSkyTop]) ThemeDef.Color(colour);
@@ -416,7 +416,7 @@ public sealed class Content
             && new[] { f.TravelHp, f.TravelHpEnd, f.TravelDamage, f.TravelDamageEnd, f.TravelBossHp }.All(l => l.Length >= 1 && l.All(x => x > 0)), "finale.json: values");
         Check(v.Kinds >= 1 && v.StepSeconds >= 1 && v.HpStart > 0 && v.HpCurve > 0 && v.DamageStart > 0 && v.DamageCurve > 0 && v.SpeedStart > 0 && v.SpeedCurve > 0 && v.SpeedMax is >= 1 and <= 3
             && v.SpawnStart >= 0 && v.SpawnPerMinute >= 0 && v.SpawnMax is >= 0 and <= 60 && Share(v.EliteStart) && v.ElitePerMinute >= 0 && Share(v.EliteMax)
-            && v.MinibossMinutes >= 0 && v.MinibossMax is >= 0 and <= 12 && v.TravelSeconds is >= 0 and <= 60 && v.ArriveSafety is >= 0 and <= 30, "survival.json: values");
+            && v.MinibossMinutes >= 0 && v.MinibossMax is >= 0 and <= 12 && v.TravelSeconds is >= 0 and <= 60 && v.ArriveSafety is >= 0 and <= 30 && v.CheerSlow is >= 0.05f and <= 2 && v.CheerSafety is >= 0 and <= 30 && Coop.CheerSeconds is >= 1 and <= 120, "survival.json: values");
         foreach (BossDef b in Bosses)
             Check(b.Attacks.Length > 0 && b.Attacks.All(BossAttacks.Contains) && b.Hitbox is >= 1 and <= 40 && b.Tempo > 0 && b.EnrageTempo > 0 && EnemyIndex(b.Summon) >= 0,
                 $"bosses.json {b.Id}: hitbox/attacks/tempo/summon");

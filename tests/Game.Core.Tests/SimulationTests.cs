@@ -59,7 +59,7 @@ public class SimulationTests
         Assert.True(Profile.StartsOver(before));
         Profile now = Profile.Parse(before);
         Assert.Equal((0, 0, 0, 0, 0, 0), (now.Gold, now.Kills, now.Cleared.Count, now.Bought.Count, now.Missions.Count, now.LastMap));
-        Assert.Equal((true, 5UL, Profile.CurrentVersion), (now.Muted, now.DeviceId, now.Version));
+        Assert.Equal(((0, 0), 5UL, Profile.CurrentVersion), ((now.SoundVolume, now.MusicVolume), now.DeviceId, now.Version));
         Assert.False(Profile.StartsOver(now.Serialize()));
         now.Gold = 3;
         Assert.Equal(3, Profile.Parse(now.Serialize()).Gold);

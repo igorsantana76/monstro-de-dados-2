@@ -207,10 +207,12 @@ public sealed partial class Simulation : IDisposable
 
     public int XpNeeded(int level) => (int)(Systems.LevelSystem.XpFor(Balance, level) * PerPlayer(Content.Coop.XpPerPlayer));
 
+    /// <summary>The run stands still: somebody has cards to answer, or a beaten map is being celebrated.</summary>
     public bool AnyDecision
     {
         get
         {
+            if (Cheering) return true;
             foreach (PlayerState p in Players) if (p.Decision is not null) return true;
             return false;
         }
@@ -270,6 +272,7 @@ public sealed partial class Simulation : IDisposable
     public void StepAll(ReadOnlySpan<InputSnapshot> inputs)
     {
         if (Outcome != Outcome.Running) return;
+        if (Cheering) { Cheer(); return; }
         if (AnyDecision)
         {
             if (Coop) HurryDecisions();
@@ -360,6 +363,7 @@ public sealed partial class Simulation : IDisposable
         Mix(BitConverter.SingleToUInt32Bits(Waves.Waiting));
         if (Entrance is { } entrance) Mix((uint)entrance.Landed * 31 + BitConverter.SingleToUInt32Bits(entrance.Age));
         Mix(BitConverter.SingleToUInt32Bits(ChestWait));
+        Mix(BitConverter.SingleToUInt32Bits(CheerAge));
         foreach (Area area in Areas)
         {
             Mix((uint)area.Kind);

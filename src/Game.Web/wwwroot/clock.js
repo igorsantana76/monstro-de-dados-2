@@ -1,16 +1,22 @@
 /**
  * The clocks that say when to draw. Since version 145, Chrome on Android holds requestAnimationFrame, and whatever a page draws in it, to 60 a
  * second on a screen of 120 Hz, except while a finger moves. A worker's clock follows the screen, and a canvas whose pixels were handed over
- * (OffscreenCanvas) reaches the screen without waiting for the page. Decision 63.
+ * (OffscreenCanvas) reaches the screen without waiting for the page. Decision 63. Since decision 84 that is only for whoever chose more than 60, or 40,
+ * there; everybody else has the page's clock alone.
  */
 
 const Silent = 500; // milliseconds without a tick until the page's own clock takes over
 
-/** Hands the pixels of the canvas over where the page is held back. The element stays the one to read, resize and touch. */
+/**
+ * Whether the browser is one that holds the page's clock back: Chrome and its relatives (only they have userAgentData) on a touch screen. With
+ * "desktop site" on, a phone says it is a computer with Linux.
+ */
+export const holdsClock = () => Boolean(navigator.userAgentData) && matchMedia('(pointer: coarse)').matches
+    && !['Windows', 'macOS', 'Chrome OS', 'Chromium OS'].includes(navigator.userAgentData.platform);
+
+/** Hands the pixels of the canvas over. The element stays the one to read, resize and touch. */
 export function handOver(canvas) {
-    // Only Chrome and its relatives have userAgentData. Computers count too: the same limit is in their Chrome, only switched off,
-    // and with "desktop site" on a phone says it is one.
-    if (!navigator.userAgentData || !canvas.transferControlToOffscreen) return false;
+    if (!canvas.transferControlToOffscreen) return false;
     // It cannot be taken back, so a trial says first whether 3D works this way.
     const trial = new OffscreenCanvas(1, 1).getContext('webgl');
     if (!trial) return false;
@@ -27,13 +33,15 @@ export function handOver(canvas) {
 /**
  * Draws by the clock that the chosen frame rate needs (ClockKind in Pacing.cs): the page's own, the screen's, or none at all, one frame after
  * the other. A page cannot show more pictures than the screen does; the others are drawn and replaced.
+ * @param fast the canvas was handed over, so the clock of the screen can be used
+ * @param held the page's clock may be slower than the screen, whose rate a worker then finds out in the first second or two
  * @param clock says which one, asked again at every step
  * @param refreshed told the time of each refresh of the screen, so the game knows its rate
  * @param draw draws one frame; true when it did, false when it was too soon, null when the game has stopped
  */
-export function startClock(canvas, fast, { clock, refreshed, draw }) {
+export function startClock(canvas, fast, held, { clock, refreshed, draw }) {
     const Page = 0, Free = 2;
-    let ticked = -Infinity, last = 0, paging = false, spinning = false, stopped = false, awake = false, worker = null;
+    let ticked = -Infinity, last = 0, paging = false, spinning = false, stopped = false, awake = false, worker = null, probing = held && !fast ? 100 : 0;
     // The clocks may cross when one takes over; time never goes back.
     const step = time => {
         last = Math.max(last, time);
@@ -67,12 +75,12 @@ export function startClock(canvas, fast, { clock, refreshed, draw }) {
         if (wanted && !awake) { awake = true; worker.postMessage(true); }
         paging = !stopped && !(wanted && performance.now() - ticked < Silent);
         if (!paging) return;
-        refreshed(time);
+        if (!probing) refreshed(time);
         tick(time);
         requestAnimationFrame(page);
     };
 
-    if (fast) {
+    if (fast || held) {
         // One tick at a time: those that come while the page is busy become a single one, right after it. All their
         // times are sent, so that a slow game still learns the rate of the screen. False puts it to sleep.
         const source = `let on = false, busy = false, times = [];
@@ -85,7 +93,18 @@ export function startClock(canvas, fast, { clock, refreshed, draw }) {
                 else if (times.length) send();
             };`;
         try { worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))); } catch { /* the page's clock is used */ }
-        if (worker) worker.onmessage = ({ data }) => {
+        if (!worker) probing = 0;
+        else if (!fast) {
+            const meter = worker;
+            meter.onmessage = ({ data }) => {
+                data.forEach(time => refreshed(time - performance.timeOrigin));
+                probing = Math.max(0, probing - data.length);
+                if (probing) meter.postMessage(true); else meter.terminate();
+            };
+            meter.postMessage(true);
+            worker = null; // never the clock of the drawing
+            setTimeout(() => { probing = 0; meter.terminate(); }, 5000); // a browser whose workers have no such clock
+        } else worker.onmessage = ({ data }) => {
             const wanted = !stopped && clock() !== Page;
             if (wanted) {
                 ticked = performance.now();
@@ -98,7 +117,7 @@ export function startClock(canvas, fast, { clock, refreshed, draw }) {
             if (!awake && !paging) requestAnimationFrame(page);
         };
         // Should the worker fall silent, the page's clock takes over.
-        setInterval(() => { if (!paging && !document.hidden) requestAnimationFrame(page); }, Silent);
+        if (fast) setInterval(() => { if (!paging && !document.hidden) requestAnimationFrame(page); }, Silent);
     }
     requestAnimationFrame(page);
 }

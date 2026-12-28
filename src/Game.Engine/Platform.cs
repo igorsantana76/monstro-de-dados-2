@@ -21,6 +21,11 @@ public class Platform
     /// <summary>Whether Debug and Ajustes are offered. Not in the game everybody plays, which also ignores changes kept from before.</summary>
     public virtual bool DevTools => true;
 
+    /// <summary>The browser holds the page's own clock to 60 frames a second, whatever the screen does.</summary>
+    public virtual bool HoldsClock => false;
+    /// <summary>The pixels were handed over when the game opened, so the clock of the screen can be used.</summary>
+    public virtual bool ScreenClock => false;
+
     public virtual bool HasFullscreen => false;
 
     /// <summary>Whether the game covers the whole screen now. A browser may refuse, or leave it on its own.</summary>

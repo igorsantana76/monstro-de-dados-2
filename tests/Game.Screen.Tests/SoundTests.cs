@@ -95,4 +95,31 @@ public sealed class SoundTests(GameWindow window)
         Assert.Equal("", p.App.Audio.Tune);
         Assert.Equal(0, heard);
     }, new Profile { Muted = true }.Serialize());
+
+    /// <summary>Asked for by Igor: effects and music apart, from 0 to 100% in steps of 20, each touch on the effects with a sample.</summary>
+    [Theory, InlineData(720, 1280), InlineData(1280, 720)]
+    public void TheVolumesAreChosenApart(int width, int height) => window.Play(width, height, p =>
+    {
+        int heard = 0;
+        p.App.Audio.Asked = _ => heard++;
+        p.App.Open("Options");
+        p.Frames(2);
+        void Touch(string label, int which)
+        {
+            Rectangle at = p.Seen.Touch.Where(t => t.Label == label).ElementAt(which).Area;
+            p.Tap(new Vector2(at.X + at.Width / 2, at.Y + at.Height / 2));
+        }
+        ScreenTests.Fits(p);
+        Touch("-", 0);
+        Assert.Equal((1, 80, 100), (heard, p.App.Saved.SoundVolume, p.App.Saved.MusicVolume));
+        for (int i = 0; i < 6; i++) { Touch("-", 0); Touch("-", 1); }
+        Assert.Equal((0, 0), (p.App.Saved.SoundVolume, p.App.Saved.MusicVolume));
+        heard = 0;
+        p.Frames(5);
+        Touch("+", 1);
+        Assert.Equal(0, heard); // the effects are silent
+        Touch("+", 0);
+        Assert.Equal((1, 20, 20), (heard, p.App.Saved.SoundVolume, p.App.Saved.MusicVolume));
+        Assert.Contains("\"soundVolume\":20", p.Save.Text);
+    }, new Profile { SetupSeen = Profile.SetupVersion }.Serialize());
 }

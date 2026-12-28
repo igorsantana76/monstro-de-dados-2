@@ -12,5 +12,6 @@
   "reviveRadius": 24, // distância para levantar um amigo caído, em pixels
   "reviveSeconds": 3, // segundos ao lado do amigo para levantá-lo (dois ajudando = metade do tempo)
   "reviveHealth": 0.5, // vida com que o amigo volta (0.5 = metade)
-  "reviveSafetySeconds": 2.5 // segundos sem levar dano depois de voltar
+  "reviveSafetySeconds": 2.5, // segundos sem levar dano depois de voltar
+  "cheerSeconds": 15 // cena do mapa vencido: segundos que o grupo espera por quem ainda não tocou em Continuar
 }

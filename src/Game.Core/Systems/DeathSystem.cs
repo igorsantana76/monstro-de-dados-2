@@ -43,6 +43,7 @@ public static class DeathSystem
             if (def.Behavior == "boss")
             {
                 sim.BossChests++;
+                sim.BossFell = (at, sim.TotalTime);
                 sim.ChestWait = drops.BossChestWait;
                 Spawning.Chest(sim, at, 1);
                 if (--sim.BossesLeft <= 0) sim.BossDefeated = true;

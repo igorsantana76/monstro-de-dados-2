@@ -20,5 +20,7 @@
   "minibossMinutes": 3, // a cada minuto vem um minichefe; vem mais um junto a cada tantos minutos
   "minibossMax": 4, // máximo de minichefes de uma vez
   "travelSeconds": 8, // segundos entre abrir o baú do chefe e ir para o mapa seguinte (ninguém se machuca nesse tempo)
-  "arriveSafety": 3 // segundos sem levar dano ao chegar ao mapa seguinte
+  "arriveSafety": 3, // segundos sem levar dano ao chegar ao mapa seguinte
+  "cheerSlow": 0.75, // cena do mapa vencido: velocidade com que o chefe se desfaz (1 = normal, 0.5 = metade)
+  "cheerSafety": 2 // segundos sem levar dano quando a partida continua depois da cena do mapa vencido
 }

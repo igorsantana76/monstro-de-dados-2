@@ -81,6 +81,16 @@ public static partial class Host
     internal static partial bool IsFull();
 
 
+    [JSImport("globalThis.gameScreen.holdsClock")]
+    private static partial bool PageIsHeld();
+
+    [JSImport("globalThis.gameScreen.screenClock")]
+    private static partial bool WasHandedOver();
+
+    /// <summary>Whether the frame rate kept in the save needs the clock of the screen, asked before the game opens. Only for touch screens, so nothing chosen is 60.</summary>
+    [JSExport]
+    internal static bool WantsScreenClock() => Game.Core.Profile.Parse(LoadSave()).MaxFps is var fps and not Game.Core.Profile.NoFps && FramePacer.NeedsScreen(fps);
+
     [JSImport("globalThis.gameScreen.about")]
     internal static partial string AboutDevice();
 
@@ -215,6 +225,8 @@ public static partial class Host
         public override void VibratePhone(IReadOnlyList<(int Milliseconds, int Strength)> pulses) => VibratePage([.. pulses.Select(p => p.Milliseconds)]);
         protected override void OnHidePointer(bool on) => ShowPointer(!on);
         public override bool HasText => true;
+        public override bool HoldsClock => PageIsHeld();
+        public override bool ScreenClock => WasHandedOver();
         public override bool AllMapsOpen => IsQaPage();
         public override bool DevTools => IsQaPage();
         public override bool HasFullscreen => CanFill();

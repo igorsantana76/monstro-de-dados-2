@@ -340,8 +340,8 @@ public sealed class ScreenTests(GameWindow window)
     {
         foreach ((string page, string option, string[] values) in new[]
         {
-            ("Advanced", "Resolução 3D", new[] { "25%", "50%", "75%", "100%", "200%" }),
-            ("Graphics", "FPS máximo", ["30", "60", "120", "144", "auto 60", "ilimitado"]),
+            ("Advanced", "Resolução 3D", new[] { "33%", "50%", "67%", "80%", "100%", "150%", "200%" }),
+            ("Graphics", "FPS máximo", ["30", "60", "120", "tela (60)", "ilimitado"]),
             ("Advanced", "Tamanho do FPS", ["pequeno", "médio", "grande"]),
             ("Advanced", "Opacidade do FPS", ["25%", "50%", "75%", "100%"]),
         })
@@ -481,7 +481,7 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(width, side);
         Assert.Equal(usual, Picture("").Pixels); // the same run gives the same picture
         foreach (int percent in SceneScale.Steps) Assert.InRange(Picture($",\"resolution\":{percent}").Width, width * percent / 100, width * percent / 100 + 1);
-        foreach (string change in (string[])["shadows\":0", "lights\":0", "glow\":0", "outline\":0", "particles\":0", "details\":0"])
+        foreach (string change in (string[])["shadows\":64", "lights\":0", "glow\":0", "outline\":0", "particles\":0", "details\":0"])
             Assert.True(!usual.SequenceEqual(Picture($",\"looks\":{{\"{change}}}").Pixels), $"{change} changes nothing in the run");
         for (int quality = 1; quality <= 5; quality++)
             if (quality != 4) Assert.True(!usual.SequenceEqual(Picture($",\"quality\":{quality}").Pixels), $"quality {quality} changes nothing in the run");
@@ -653,31 +653,36 @@ public sealed class ScreenTests(GameWindow window)
     }
 
     /// <summary>The speed test measures one way up, waits for the phone to be turned and ends in a text to send.</summary>
-    [Theory, MemberData(nameof(BothWays))]
+    [Fact]
     [Trait("Group", "graphics")]
-    public void TheSpeedTestMeasuresBothWaysUp(int width, int height) => window.Play(width, height, p =>
+    public void TheSpeedTestMeasuresBothWaysUp() => window.Play(720, 1280, p =>
     {
         p.App.Open("Advanced");
         p.Frames(2);
-        p.Tap("Testar lentidão");
+        p.Tap("Teste completo");
         p.Frames(100);
         Fits(p);
-        p.Frames(2300);
+        for (int i = 0; i < 100 && !p.Seen.Text.Any(t => t.Text.Contains("vire", StringComparison.Ordinal)); i++) p.Frames(60);
         Assert.Equal("", p.Platform.Text);
         Fits(p);
-        p.Turn(height, width);
-        p.Frames(2400);
+        p.Turn(1280, 720);
+        for (int i = 0; i < 100 && p.Platform.Text == ""; i++) p.Frames(60);
+        Assert.Equal(2, p.Platform.Text.Split("luta, max 67%:").Length - 1);
+        Assert.Equal(2, p.Platform.Text.Split("luta, low 33%:").Length - 1);
+        Assert.Equal(2, p.Platform.Text.Split("limite 60:").Length - 1);
+        Assert.Contains("tempo do jogo 1.0", p.Platform.Text);
         Assert.Contains("[vertical]", p.Platform.Text);
         Assert.Contains("[horizontal]", p.Platform.Text);
         Assert.Equal(2, p.Platform.Text.Split("sem contorno:").Length - 1);
         Assert.Equal(2, p.Platform.Text.Split("luta, sem cena 3D:").Length - 1);
         Assert.Contains("som: ", p.Platform.Text);
         Assert.DoesNotContain("ultima partida", p.Platform.Text);
+        p.Frames(2);
         Assert.Contains(p.Seen.Touch, t => t.Label == "Voltar");
         Assert.Equal(Scene.Advanced, p.Seen.Scene);
-    });
+    }, touch: true);
 
-    /// <summary>A computer's window is not turned: half of the test is enough. After a run, the text also tells how it went.</summary>
+    /// <summary>The short one never asks to turn the window. After a run, the text also tells how it went.</summary>
     [Fact]
     [Trait("Group", "graphics")]
     public void TheSpeedTestEndsWithoutTurning() => window.Play(1920, 1080, p =>
@@ -690,9 +695,8 @@ public sealed class ScreenTests(GameWindow window)
         p.Tap("Vídeo");
         uint run = p.App.Checksum;
         p.Tap("Avançado");
-        p.Tap("Testar lentidão");
-        p.Frames(2400);
-        p.Tap("Encerrar aqui");
+        p.Tap("Teste curto");
+        p.Frames(1800);
         Assert.Contains("ultima partida: 2 s, 60", p.Platform.Text);
         Assert.Contains("som falhou 0 ms", p.Platform.Text);
         Assert.Contains("[horizontal]", p.Platform.Text);
@@ -740,49 +744,95 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(Scene.Play, p.Seen.Scene);
     }, """{"version":2,"upright":{"controls":2,"camera":1},"sideways":{"controls":2,"camera":1}}""");
 
-    /// <summary>The scene of the defeat: five seconds without controls, the hero in colour and all the rest grey, then the numbers. From both views.</summary>
+    /// <summary>The scene of the defeat: no controls, the hero in colour and all the rest grey, until "Continuar" is touched (asked for by Igor). From both views.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
     [Trait("Group", "run")]
     public void TheDefeatIsAScene(int width, int height) => window.Play(width, height, p =>
     {
         for (int view = 0; view < 2; view++)
         {
-            if (view == 0) StartRun(p); else { p.Tap("Jogar de novo"); p.App.LookFromAbove(); p.Frames(5); }
-            p.App.Kill(2.8f);
-            p.Frames(4);
-            Assert.NotNull(p.App.Falling);
+            if (view == 0) StartRun(p); else { p.Tap("Menu"); StartRun(p); p.App.LookFromAbove(); p.Frames(5); }
+            p.App.Kill();
+            p.Frames(10);
             Assert.Empty(p.Seen.Touch);
+            p.Tap(new Vector2(p.View.Width / 2f, p.View.Height - 25));
+            p.Frames(170);
+            Assert.NotNull(p.App.Falling);
+            Assert.Equal("Continuar", Assert.Single(p.Seen.Touch).Label);
             Assert.Null(p.Seen.Gamepad);
             p.App.ClearInput(); // looking at another tab does not stop it
             p.Frames(20);
             Assert.Equal(Scene.Play, p.Seen.Scene);
             (string phrase, string joke) = p.App.LastWords;
             Assert.Contains(p.Seen.Text, t => t.Text == phrase && t.At.X >= 0);
-            var lines = p.Seen.Text.Where(t => t.Text != phrase).ToList();
+            var lines = p.Seen.Text.Where(t => t.Text != phrase && t.Text != "Continuar").ToList();
             Assert.Equal(joke, string.Join(' ', lines.Select(l => l.Text)));
-            Assert.All(lines, l => Assert.True(l.At.X >= 0 && l.At.X + GameFont.Width(l.Text) * 0.85f < p.View.Width && l.At.Y + 9 < p.View.Height && l.At.Y > p.View.Height * 0.86f, $"{l}"));
+            Assert.All(lines, l => Assert.True(l.At.X >= 0 && l.At.X + GameFont.Width(l.Text) * 0.85f < p.View.Width && l.At.Y > p.View.Height * 0.1f && l.At.Y < p.View.Height * 0.25f, $"{l}"));
             (int grey, int coloured) = Colours(p);
             Assert.True(coloured > 200 && grey > 6 * coloured, $"{grey} grey and {coloured} coloured pixels");
-            p.Frames(100);
+            // It never ends by itself, and a touch that is not on the button does nothing.
+            p.Frames(300);
+            p.Tap(new Vector2(p.View.Width / 2f, p.View.Height / 2f));
             Assert.NotNull(p.App.Falling);
-            p.Frames(10);
+            p.Tap("Continuar");
             Assert.Null(p.App.Falling);
             Assert.Equal(Scene.Result, p.Seen.Scene);
             p.Frames(1);
             Fits(p);
+            Assert.DoesNotContain(p.Seen.Text, t => t.Text == "DADOS PERDIDOS");
+            Assert.Contains(phrase, string.Join(' ', p.Seen.Text.Select(t => t.Text)));
+            Assert.DoesNotContain(p.Seen.Touch, t => t.Label == "Jogar de novo");
         }
-        // Colours come back, and a touch leaves the scene after its first second.
-        p.Tap("Jogar de novo");
+        // Colours come back.
+        p.Tap("Menu");
+        StartRun(p);
         p.Frames(5);
         (int left, int bright) = Colours(p);
         Assert.True(bright > left / 2);
-        p.App.Kill();
-        p.Frames(10);
+    });
+
+    /// <summary>A beaten map is a scene: the boss, the hero, what it opened, and the run goes on from the button only (asked for by Igor).</summary>
+    [Theory, MemberData(nameof(OneOfEach))]
+    [Trait("Group", "run")]
+    public void TheVictoryIsAScene(int width, int height) => window.Play(width, height, p =>
+    {
+        StartRun(p);
+        p.App.BeatBosses();
+        Core.Simulation sim = p.App.Run!;
+        Assert.True(sim.Cheering);
+        p.Frames(30);
+        Assert.NotNull(p.App.Feasting);
+        Assert.Empty(p.Seen.Touch);
+        p.Frames(400);
+        Assert.True(sim.Cheering);
+        Fits(p);
+        Assert.Contains(p.Seen.Text, t => t.Text == "MAPA VENCIDO!" || t.Text.StartsWith("Tempo", StringComparison.Ordinal));
+        Assert.Contains("Liberou:", string.Join(' ', p.Seen.Text.Select(t => t.Text)));
         p.Tap(new Vector2(p.View.Width / 2f, p.View.Height / 2f));
-        Assert.NotNull(p.App.Falling);
-        p.Frames(60);
-        p.Tap(new Vector2(p.View.Width / 2f, p.View.Height / 2f));
+        p.Frames(5);
+        Assert.True(sim.Cheering);
+        p.Tap("Continuar");
+        p.Frames(3);
+        Assert.False(sim.Cheering);
+        Assert.Null(p.App.Feasting);
+        Assert.Equal((Scene.Play, Core.Outcome.Running), (p.Seen.Scene, sim.Outcome));
+        // After the run, the way to the next map is on a card, and on the first screen too.
+        sim.Outcome = Core.Outcome.Won;
+        p.Frames(200);
+        p.Tap("Continuar");
+        p.Frames(2);
         Assert.Equal(Scene.Result, p.Seen.Scene);
+        Fits(p);
+        Assert.Contains("para abrir", string.Join(' ', p.Seen.Text.Select(t => t.Text)));
+        p.Tap("Menu");
+        p.Frames(2);
+        Fits(p);
+        Rectangle card = p.Seen.Touch.Where(t => t.Label == "").MaxBy(t => t.Area.Width).Area;
+        p.Tap(new Vector2(card.X + card.Width / 2, card.Y + card.Height / 2));
+        p.Frames(2);
+        Assert.Equal(Scene.MapSelect, p.Seen.Scene);
+        p.Tap("Jogar");
+        Assert.Equal((0, 1), (p.App.Run!.MapIndex, p.App.Run.DifficultyIndex));
     });
 
     /// <summary>In a group, one who falls waits for help as before; the scene is for the end of the run, on every phone, and then the group goes back to the room.</summary>
@@ -816,8 +866,9 @@ public sealed class ScreenTests(GameWindow window)
             Assert.True(alone, "nobody was seen down with a friend standing");
             Both(20);
             Assert.NotNull(guest.App.Falling);
-            Assert.Empty(guest.Seen.Touch);
             Both(330);
+            host.Tap("Continuar");
+            guest.Tap("Continuar");
             Assert.Equal((Scene.Result, Scene.Result), (host.Seen.Scene, guest.Seen.Scene));
             Fits(host);
             Assert.Equal(host.App.Checksum, guest.App.Checksum);
@@ -1178,7 +1229,7 @@ public sealed class ScreenTests(GameWindow window)
         var wrong = new List<string>();
         var screen = new Rectangle(0, 0, p.View.Width, p.View.Height);
         var touch = p.Seen.Touch;
-        Assert.NotEmpty(touch);
+        if (p.Seen.Scene != Scene.FirstFit) Assert.NotEmpty(touch);
         for (int i = 0; i < touch.Count; i++)
         {
             (Rectangle a, string label) = touch[i];

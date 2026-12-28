@@ -298,10 +298,15 @@ public sealed partial class GameApp
         }
         int w = _view.Wide ? (_view.Width - 28) / 2 : _view.Width - 24, next = 0;
         // One column, or two in a wide window.
-        bool Option(string label, Color? border = null)
+        (int X, int Y) Next()
         {
             int i = next++;
-            return _view.Wide ? _ui.Button(12 + i % 2 * (w + 4), 42 + i / 2 * 21, w, 20, label, border) : _ui.Button(12, 44 + i * 22 + (i == (_platform.DevTools ? 9 : 8) ? 6 : 0), w, 20, label, border);
+            return _view.Wide ? (12 + i % 2 * (w + 4), 42 + i / 2 * 21) : (12, 44 + i * 22 + (i == (_platform.DevTools ? 9 : 8) ? 6 : 0));
+        }
+        bool Option(string label, Color? border = null)
+        {
+            (int x, int y) = Next();
+            return _ui.Button(x, y, w, 20, label, border);
         }
         string State(bool on) => _content.Text(on ? "on" : "off");
         // During a run, what one may want to change in the middle of it comes first (asked for by Igor).
@@ -318,8 +323,29 @@ public sealed partial class GameApp
                 Persist();
             }
         }
-        if (Option($"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); PlaySwitch(true); }
-        if (Option($"{_content.Text("music")}: {State(!_profile.NoMusic)}")) { _profile.NoMusic = !_profile.NoMusic; PlaySwitch(!_profile.NoMusic); Persist(); }
+        // Less and more, with the value between them. The effects answer with one of theirs, at the new volume.
+        int? Volume(string label, int percent)
+        {
+            (int x, int y) = Next();
+            const int step = 34;
+            bool less = _ui.Button(x, y, step, 20, "-", percent > 0 ? Ui.Bright : null), more = _ui.Button(x + w - step, y, step, 20, "+", percent < 100 ? Ui.Bright : null);
+            Ui.Box(x + step + 2, y, w - 2 * step - 4, 20, Ui.Panel, Ui.Border);
+            Raylib.DrawRectangle(x + step + 3, y + 1, (w - 2 * step - 6) * percent / 100, 18, Ui.Border with { A = 110 });
+            _font.Center($"{label}: {percent}%", x + w / 2, y + 6, percent > 0 ? Ui.Bright : Ui.Soft);
+            return less || more ? Math.Clamp(percent + (more ? 1 : -1) * Profile.VolumeStep, 0, 100) : null;
+        }
+        if (Volume(_content.Text("sound"), _profile.SoundVolume) is { } sounds)
+        {
+            (_profile.SoundVolume, _audio.SoundLevel) = (sounds, sounds / 100f);
+            Persist();
+            Play("coin");
+            _tapHeard = true;
+        }
+        if (Volume(_content.Text("music"), _profile.MusicVolume) is { } music)
+        {
+            (_profile.MusicVolume, _audio.MusicLevel) = (music, music / 100f);
+            Persist();
+        }
         if (Option($"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; PlaySwitch(!_profile.HideNumbers); Persist(); }
         if (Option($"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; PlaySwitch(!_profile.NoShake); Persist(); }
         if (Option($"{_content.Text("strongEntrance")}: {State(!_profile.SoftEntrance)}")) { _profile.SoftEntrance = !_profile.SoftEntrance; PlaySwitch(!_profile.SoftEntrance); Persist(); }
@@ -488,9 +514,9 @@ public sealed partial class GameApp
         if (_ui.Button(quit.X, quit.Y, quit.W, 24, _content.Text("quit")))
         {
             int earlier = _missionGold, finished = _profile.Finish(sim, _content);
-        (_earned, _runGold) = (earlier + finished, Profile.RunGold(sim, _content));
+            (_earned, _runGold) = (earlier + finished, Profile.RunGold(sim, _content));
             Persist();
-            _scene = Scene.Result;
+            (_scene, _ending) = (Scene.Result, "");
             _coopDone = true;
             if (InCoop) _coop!.Leave();
         }
@@ -506,7 +532,11 @@ public sealed partial class GameApp
         int panel = wide ? 12 : 87, y = panel + 3;
         Ui.Box(from, panel, w - from - 8, wide ? h - 48 : h - 157, Ui.Panel, won ? Ui.Gold : Ui.Border);
         if (wide) Plate(4, 10, from - 8, 48); else Plate(20, 10, w - 40, 32);
-        _font.Center(_content.Text(won ? "win" : "lose"), mid, top, won ? Ui.Gold : Ui.Bright);
+        // A defeat says again what its scene said.
+        var ending = !won && _ending != "" ? GameFont.Wrap(_ending, wide ? from - 14 : w - 44) : [_content.Text(won ? "win" : "lose")];
+        if (ending.Count > 1) top -= 4;
+        foreach (string line_ in ending) { _font.Center(line_, mid, top, won ? Ui.Gold : _ending != "" ? Danger : Ui.Bright); top += 10; }
+        top -= 10;
         foreach (string part in wide ? new[] { sim.Area.Name, sim.Difficulty.Name } : [$"{sim.Area.Name} - {sim.Difficulty.Name}"]) _font.Center(part, mid, top += 12, Ui.Soft);
         Show(_monsters[KindOf(sim)][FormOf(sim)], new(mid, wide ? h - 50 : 85), wide ? 1.9f : 1.15f, won ? "win" : "lose", MathF.Sin((float)_now) * 0.4f);
         string goal = sim.ObjectiveRequired ? $"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}" : "";
@@ -556,8 +586,28 @@ public sealed partial class GameApp
                 return;
             }
         }
-        else if (_ui.Button(next.X, next.Y, next.W, next.H, _content.Text("again"), Ui.Gold)) StartRun();
-        if (_ui.Button(menu.X, menu.Y, menu.W, 24, _content.Text("menu"))) { LeaveRoom(); _scene = Scene.Title; }
+        else if (NextStep(sim.MapIndex) is { } step) NextStepCard(step, wide ? next.X : 14, wide ? next.Y - 4 : next.Y - 4, wide ? next.W : w - 28);
+        else menu = wide ? (w / 4, h - 30, w / 2) : menu;
+        if (_ui.Button(menu.X, menu.Y, menu.W, 24, _content.Text("menu"), InCoop ? null : Ui.Gold)) { LeaveRoom(); _scene = Scene.Title; }
+    }
+
+    /// <summary>A map beaten only on the easiest difficulty, whose next one opens the next map (asked for by Igor); null when there is none.</summary>
+    private int? NextStep(int map) =>
+        map + 1 < _content.Maps.Length && _profile.IsCleared(_content.Maps[map].Id, 0) && !_profile.IsCleared(_content.Maps[map].Id, 1) && !_profile.IsCleared(_content.Maps[map].Id, 2) ? map : null;
+
+    /// <summary>Says how the next map opens, and goes there with the difficulty already marked.</summary>
+    private void NextStepCard(int map, int x, int y, int width)
+    {
+        var lines = GameFont.Wrap(_content.Text("nextStep", _content.Difficulties[1].Name).Replace("{1}", _content.Maps[map + 1].Name), width - 12);
+        int height = Math.Max(28, lines.Count * 10 + 8);
+        float beat = 0.5f + 0.5f * MathF.Sin((float)_now * 3);
+        Ui.Box(x, y, width, height, Mix(Ui.Panel, Ui.Gold, 0.16f + 0.12f * beat) with { A = 240 }, Ui.Gold);
+        Raylib.DrawRectangleLinesEx(new Rectangle(x - 1, y - 1, width + 2, height + 2), 1, Ui.Gold with { A = (byte)(90 + 110 * beat) });
+        for (int i = 0; i < lines.Count; i++) _font.Center(lines[i], x + width / 2, y + (height - lines.Count * 10) / 2 + 1 + i * 10, Ui.Gold);
+        if (!_ui.Hit(x, y, width, height)) return;
+        Play("tap");
+        LeaveRoom();
+        (_map, _difficulty, _scene) = (map, 1, Scene.MapSelect);
     }
 
     private static string Clock(float seconds) => $"{(int)seconds / 60:00}:{(int)seconds % 60:00}";

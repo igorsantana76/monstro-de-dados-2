@@ -4,7 +4,10 @@ namespace Game.Engine;
 public static class SceneScale
 {
     /// <summary>The sizes offered in the options.</summary>
-    public static readonly int[] Steps = [25, 50, 75, 100, 200];
+    public static readonly int[] Steps = [33, 50, 67, 80, 100, 150, 200];
+
+    /// <summary>The nearest size on offer: older saves have others.</summary>
+    public static int Nearest(int percent) => Steps.MinBy(s => Math.Abs(s - percent));
 
     public static int After(int current) => Steps[(Array.IndexOf(Steps, current) + 1) % Steps.Length];
 }

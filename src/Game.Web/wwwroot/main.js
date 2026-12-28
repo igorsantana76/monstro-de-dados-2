@@ -1,6 +1,6 @@
 import { dotnet } from './framework/dotnet.js';
 import { startNet } from './net.js';
-import { handOver, startClock } from './clock.js';
+import { handOver, holdsClock, startClock } from './clock.js';
 import { startSound } from './sound.js';
 
 const root = document.documentElement;
@@ -8,6 +8,12 @@ const canvas = document.getElementById('canvas');
 const loading = document.getElementById('loading');
 const waiting = document.getElementById('waiting');
 const errorBox = document.getElementById('error');
+
+// For the speed test and the screen of an error: what went wrong on this page.
+const trouble = { video: 0, errors: 0, last: '' };
+canvas.addEventListener('webglcontextlost', () => { trouble.video++; });
+addEventListener('error', event => { trouble.errors++; trouble.last = event.message ?? ''; });
+addEventListener('unhandledrejection', event => { trouble.errors++; trouble.last = String(event.reason?.message ?? event.reason); });
 
 /** Shows the failure on the page: a phone has no console to look at. */
 function fail(error) {
@@ -20,7 +26,23 @@ function fail(error) {
     const clear = document.createElement('button');
     clear.textContent = 'Apagar meus ajustes e recarregar';
     clear.onclick = () => { try { localStorage.removeItem(changesKey); } catch { /* nothing kept */ } location.reload(); };
-    errorBox.append(document.createElement('br'), clear);
+    // Everything about the device in one text, for when the game does not even open.
+    const copy = document.createElement('button');
+    copy.textContent = 'Copiar dados do erro';
+    copy.onclick = () => {
+        const about = ['build', 'about', 'machine', 'state'].map(part => { try { return globalThis.gameScreen[part](); } catch (problem) { return `${part}: ${problem.message}`; } });
+        const text = [error?.stack ?? String(error), navigator.userAgent, ...about].join('\n');
+        const done = () => { copy.textContent = 'Copiado'; };
+        const byHand = () => {
+            const area = document.createElement('textarea');
+            area.value = text;
+            errorBox.append(area);
+            area.select();
+            if (document.execCommand('copy')) done();
+        };
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, byHand); else byHand();
+    };
+    errorBox.append(document.createElement('br'), copy, ' ', clear);
     console.error(error);
 }
 
@@ -204,7 +226,7 @@ globalThis.gameFile = {
  * The second has its own API, but a page inside another page may be refused it; a playing video stream does the same.
  */
 let lock = null, asking = false, video = null;
-let handed = false, battery = null;
+let handed = false, held = false, battery = null;
 navigator.getBattery?.().then(found => { battery = found; }, () => {});
 const isFull = () => Boolean(document.fullscreenElement ?? document.webkitFullscreenElement);
 async function fill(on) {
@@ -245,6 +267,8 @@ async function playStill() {
 globalThis.gameScreen = {
     can: () => Boolean(document.fullscreenEnabled ?? document.webkitFullscreenEnabled),
     isFull,
+    holdsClock: () => held,
+    screenClock: () => handed,
     fill: on => { fill(on); },
     // For the speed test, whose text the person sees and decides whether to send.
     build: () => /build-[0-9a-f]+/.exec(import.meta.url)?.[0] ?? 'local',
@@ -263,7 +287,8 @@ globalThis.gameScreen = {
     state: () => {
         const at = canvas.getBoundingClientRect();
         return `canvas ${canvas.width}x${canvas.height}, css ${at.width.toFixed(2)}x${at.height.toFixed(2)} em ${at.left.toFixed(2)},${at.top.toFixed(2)}, dpr ${devicePixelRatio}, reducao ${shrink().toFixed(3)}, ${(pixelRatio() / devicePixelRatio / shrink()).toFixed(2)} dos pontos da tela por lado`
-            + `, monitor ${screen.width}x${screen.height} ${screen.orientation?.type ?? ''}, ${isFull() ? 'tela cheia' : 'janela'}, manter ligada: ${lock && !lock.released ? 'trava' : video ? 'video' : 'nao'}`;
+            + `, monitor ${screen.width}x${screen.height} ${screen.orientation?.type ?? ''}, ${isFull() ? 'tela cheia' : 'janela'}, manter ligada: ${lock && !lock.released ? 'trava' : video ? 'video' : 'nao'}`
+            + `, falhas de video ${trouble.video}, erros ${trouble.errors}${trouble.last && ` (${trouble.last})`}`;
     },
 };
 document.addEventListener('visibilitychange', stayAwake);
@@ -359,7 +384,9 @@ async function start() {
     startNet((kind, peer, data, text) => host.Deliver(kind, peer, data ?? new Uint8Array(0), text));
     await graphicsReady();
     // Before anything asks the canvas for its context.
-    const fast = handed = handOver(canvas);
+    held = holdsClock();
+    // It cannot be undone, so only for whoever chose a frame rate that needs it. A change counts from the next opening on.
+    const fast = handed = held && host.WantsScreenClock() && handOver(canvas);
     // A PC with two graphics chips should use the strong one.
     const openContext = canvas.getContext.bind(canvas);
     canvas.getContext = (kind, options) => openContext(kind, { ...options, powerPreference: 'high-performance' });
@@ -438,7 +465,7 @@ async function start() {
         document.addEventListener(type, event => { if (!box.contains(event.target)) event.preventDefault(); }, { passive: false });
     }
 
-    startClock(canvas, fast, { clock: host.Clock, refreshed: host.Refreshed, draw: time => {
+    startClock(canvas, fast, held, { clock: host.Clock, refreshed: host.Refreshed, draw: time => {
         try {
             // Compare with the canvas itself: Emscripten's GLFW resets it to CSS pixels when the
             // window opens and whenever the device pixel ratio changes.

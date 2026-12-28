@@ -81,6 +81,7 @@ public sealed partial class GameApp
     {
         Simulation sim = _sim!;
         if (_falling) { DrawFall(sim); return; }
+        if (_leaving) { DrawFeast(sim); return; }
         bool paused = sim.AnyDecision;
         _moved |= input.Move != Vector2.Zero;
 
@@ -114,6 +115,8 @@ public sealed partial class GameApp
         }
         sim.Messages.Clear();
         if (_profile.NoShake) _shake = 0;
+        if (sim.Cheering) { DrawFeast(sim); return; }
+        _feasting = false;
 
         DrawWorld(sim, paused ? 1 : InCoop ? _coop!.Alpha : _clock.Alpha);
         _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
@@ -206,6 +209,7 @@ public sealed partial class GameApp
         }
         _shaken = ChaseView ? shake * 0.5f : shake;
         if (_falling) FallCamera(g, sim, focus);
+        else if (_feasting) FeastCamera(g, sim, focus);
         else if (ChaseView) ChaseCamera(g, focus, shake);
         else _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
         _stage.Time = time;
@@ -213,7 +217,7 @@ public sealed partial class GameApp
         EntranceMood(sim, ahead);
         SurvivalMood(sim, ahead);
         _particles.Limit(_quality.Particles);
-        if ((_scene == Scene.Play || _trial is not null) && !sim.AnyDecision) _particles.Advance(_falling ? _delta * 0.4f : _delta);
+        if ((_scene == Scene.Play || _trial is not null) && (!sim.AnyDecision || Staged)) _particles.Advance(_falling ? _delta * 0.4f : _delta);
 
         foreach (PlayerState p in sim.Players)
         {
@@ -222,7 +226,8 @@ public sealed partial class GameApp
             DrawPlayer(sim, _looks[p.Index].Shown, alpha, ahead);
         }
         sim.Use(sim.Local);
-        if (!_falling) foreach (Effect effect in sim.Effects) DrawEffect(sim, effect, ahead);
+        // The feast shows only what goes with the boss.
+        if (!_falling && (!_feasting || _feastAge < BossPart * 0.9f)) foreach (Effect effect in sim.Effects) DrawEffect(sim, effect, ahead);
         foreach (Zone zone in sim.Zones) DrawZone(zone, ahead, time);
         foreach (Area area in sim.Areas) DrawArea(sim, area, sim.FreezeAll > 0 ? 0 : ahead);
         foreach (Zone strike in sim.Strikes)
@@ -269,6 +274,7 @@ public sealed partial class GameApp
             _particles.Burst(At(focus, 10), 46, 130, aura, 2.6f, 1);
         }
         if (local && _falling) { DrawFalling(p, body, focus, aura); return; }
+        if (_feasting && !p.Downed) { DrawFeasting(p, body, focus, aura); return; }
         if (sim.Coop)
         {
             Vector2 tag = Screen(focus, body.Height + 5);
@@ -495,7 +501,7 @@ public sealed partial class GameApp
                 }
                 if (!big) lift += _afloat * (5 + 2.5f * MathF.Sin((sim.Time + ahead) * 1.7f + offset));
                 // A blow squashes the body, which springs back.
-                if (_falling) opacity *= FallOpacity(at, tall * size * 0.4f);
+                if (Staged) opacity *= FallOpacity(at, tall * size * 0.4f);
                 float blow = Math.Clamp((e.Flash - ahead) / 0.08f, 0, 1), squash = blow * g.HitSquash;
                 Matrix4x4 world = Matrix4x4.CreateScale(size * (1 + squash * 0.7f), size * (1 - squash), size * (1 + squash * 0.7f))
                     * Matrix4x4.CreateRotationY(Angles.Lerp(e.PreviousYaw, e.Yaw, alpha)) * Matrix4x4.CreateTranslation(At(at, lift));
@@ -556,7 +562,7 @@ public sealed partial class GameApp
             float offset = s.Position.X * 0.13f, lift = s.Kind == StructureKind.Guardian ? 12 + MathF.Sin(time * 2) * 1.5f : 0;
             if (s.Kind is not (StructureKind.Cache or StructureKind.Zip or StructureKind.Backup or StructureKind.Guardian or StructureKind.Contact))
                 Flat(_worlds[sim.MapIndex].Base, s.Position, 0, new Look(Color.White, 0, 0, 1, Surface.Plain));
-            _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint, 0, 0, _falling ? FallOpacity(s.Position, 12) : 1));
+            _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint, 0, 0, Staged ? FallOpacity(s.Position, 12) : 1));
             float need = node ? sim.Area.ObjectiveSeconds : StructureSystem.ChargeSeconds(sim.World_, s.Kind);
             if (StructureSystem.IsTower(s.Kind) && !s.Used)
             {
@@ -938,7 +944,7 @@ public sealed partial class GameApp
                 _stage.Disc(At(place, 0.5f), radius * 0.6f * Math.Clamp(1 - left, 0, 1), Danger, 0.4f);
                 if (left < 1.4f)
                 {
-                    _stage.Add(_meteor, Matrix4x4.CreateScale(1.3f) * Matrix4x4.CreateFromYawPitchRoll(0, -0.2f, -0.42f) * Matrix4x4.CreateTranslation(at), [], Look.Plain with { Opacity = _falling ? FallOpacity(new Vector2(at.X, at.Z), 14) : 1 });
+                    _stage.Add(_meteor, Matrix4x4.CreateScale(1.3f) * Matrix4x4.CreateFromYawPitchRoll(0, -0.2f, -0.42f) * Matrix4x4.CreateTranslation(at), [], Look.Plain with { Opacity = Staged ? FallOpacity(new Vector2(at.X, at.Z), 14) : 1 });
                     if (_stepTime > 0) _particles.Add(at + new Vector3(0, 6, 0), new Vector3(_particles.Random(-14, 14), 30, _particles.Random(-14, 14)), Fire, 3.4f, 0.5f, 0);
                     _stage.Lamp(at, 90, Fire, 1);
                 }

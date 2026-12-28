@@ -295,4 +295,26 @@ public class JourneyTests
         Run(sim, Data.Survival.TravelSeconds + 1);
         Assert.Equal((1, Outcome.Running), (sim.MapIndex, sim.Outcome));
     }
+
+    [Fact]
+    public void A_beaten_map_stops_the_run_until_everybody_has_seen_it()
+    {
+        Content content = Content.Load(Path.Combine(AppContext.BaseDirectory, "content"));
+        Entrant hero = new(content.Monsters[0], new RunRules());
+        using var sim = new Simulation(content, [hero, hero], 5) { Cheers = true };
+        void Step(int steps) { for (int i = 0; i < steps; i++) sim.StepAll([default, default]); }
+        sim.CheatWin();
+        Step(1);
+        Assert.True(sim.Cheering);
+        float time = sim.Time;
+        sim.Use(0);
+        sim.GoOnPlaying();
+        Step(300);
+        Assert.True(sim.Cheering); // the other one is still looking
+        Assert.Equal(time, sim.Time);
+        Step((int)(content.Coop.CheerSeconds * 60) - 290);
+        Assert.False(sim.Cheering); // but not for ever
+        Step(1);
+        Assert.True(sim.Time > 0 && sim.Players.All(p => p.Invulnerable > 1));
+    }
 }

@@ -273,7 +273,9 @@ public sealed record Survival(
     int MinibossMinutes,
     int MinibossMax,
     float TravelSeconds,
-    float ArriveSafety);
+    float ArriveSafety,
+    float CheerSlow,
+    float CheerSafety);
 
 public sealed record Drops(
     int EliteXpMultiplier,
@@ -429,7 +431,8 @@ public sealed record Coop(
     float ReviveRadius,
     float ReviveSeconds,
     float ReviveHealth,
-    float ReviveSafetySeconds);
+    float ReviveSafetySeconds,
+    float CheerSeconds);
 
 /// <summary>How the phones find and follow each other. The rules of the game never read it.</summary>
 /// <summary>The one-hand mode, and what a phone starts with each way up. It belongs to the person, not to the run.</summary>
@@ -483,7 +486,7 @@ public sealed record Network(
 public sealed record IceServer(string Urls, string Username, string Credential);
 
 /// <summary>One level of graphics quality: how much work the 3D scene may be. The simulation never reads it.</summary>
-public sealed record QualityDef(string Id, string Name, int TrialFrom, int TrialTo, float TrialFps, int Shadows, int Lights, int Glow, int Outline, int Smooth, int Particles, int Details);
+public sealed record QualityDef(string Id, string Name, int Shadows, int Lights, int Glow, int Outline, int Smooth, int Particles, int Details);
 
 /// <summary>How the 3D scene looks. The simulation never reads it.</summary>
 public sealed record Graphics(
@@ -541,6 +544,10 @@ public sealed record Graphics(
     float FallGray,
     float FallZoom,
     float FallSkip,
+    float FeastBoss,
+    float FeastZoom,
+    float FeastRays,
+    int FeastConfetti,
     float RevealMin,
     float RevealMax,
     float RevealHold,
@@ -553,6 +560,10 @@ public sealed record Graphics(
     float TrialLate,
     float TrialSeconds,
     float TrialConfirm,
+    float TrialFps,
+    int TrialTopTouch,
+    int TrialTopDesk,
+    float TrialMost,
     int TrialEnemies,
     int TrialPowers,
     int TrialMap,

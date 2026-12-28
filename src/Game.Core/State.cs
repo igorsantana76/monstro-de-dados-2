@@ -45,6 +45,8 @@ public sealed class PlayerState
     public float Rescue;
     /// <summary>Co-op: the person's connection dropped, so the autopilot plays.</summary>
     public bool Away;
+    /// <summary>Has seen enough of the scene of the beaten map.</summary>
+    public bool Cheered;
     /// <summary>Inside the quarantine arena, unable to leave.</summary>
     public bool Trapped;
 

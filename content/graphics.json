@@ -51,10 +51,14 @@
   "startSize": 1, // tela inicial: tamanho do personagem (1 = da base do nome até a borda de baixo)
   "nightSeconds": 14, // sobrevivência: segundos para o dia virar noite
   "nightTension": 0.5, // sobrevivência: quanto a luz avermelha com o passar dos minutos (0 = nada, 1 = muito)
-  "fallSeconds": 5, // cena da morte: duração em segundos (0 = sem cena, vai direto ao resultado)
+  "fallSeconds": 5, // cena da morte: segundos do movimento da câmera, que depois fica no personagem (0 = sem cena, vai direto ao resultado)
   "fallGray": 2, // cena da morte: segundos até tudo ficar em preto e branco, menos o personagem
   "fallZoom": 0.36, // cena da morte: distância final da câmera, em partes da distância da terceira pessoa (menor = mais perto)
-  "fallSkip": 1, // cena da morte: segundos até um toque poder pular a cena
+  "fallSkip": 1.5, // cenas da morte e da vitória: segundos até o botão Continuar aparecer (a cena nunca termina sozinha)
+  "feastBoss": 2.2, // cena da vitória: segundos mostrando o chefe explodir, antes de a câmera ir para o personagem (0 = vai direto)
+  "feastZoom": 0.55, // cena da vitória: distância da câmera ao personagem, em partes da distância da terceira pessoa (menor = mais perto)
+  "feastRays": 0.3, // cena da vitória: força dos raios de luz atrás do personagem (0 = sem raios)
+  "feastConfetti": 70, // cena da vitória: quantos papéis coloridos caem (0 = nenhum)
   "revealMin": 1, // momento cassino: segundos de antecipação quando o melhor que vem é Comum
   "revealMax": 2, // momento cassino: segundos de antecipação quando vem algo Lendário (0 nos dois = sem antecipação)
   "revealHold": 0.35, // momento cassino: parte final do tempo em que a cor da raridade máxima fica acesa (0.35 = 35%)
@@ -67,6 +71,10 @@
   "trialLate": 0.1, // aplicar gráficos sugeridos: parte dos quadros que pode atrasar sem reprovar os gráficos (0.1 = 10%; maior = mais otimista)
   "trialSeconds": 2.5, // aplicar gráficos sugeridos: segundos de teste de cada opção
   "trialConfirm": 5, // aplicar gráficos sugeridos: segundos do teste final, com a opção escolhida
+  "trialFps": 30, // aplicar gráficos sugeridos: FPS que a luta cheia precisa segurar para os gráficos serem escolhidos (15 a 240)
+  "trialTopTouch": 67, // aplicar gráficos sugeridos: maior resolução 3D que o automático escolhe em celular e tablet, em % (na mão dá para passar disso)
+  "trialTopDesk": 200, // aplicar gráficos sugeridos: maior resolução 3D que o automático escolhe no computador, em %
+  "trialMost": 40, // primeira abertura: segundos até o teste parar e ficar com o melhor que já passou
   "trialEnemies": 110, // aplicar gráficos sugeridos: inimigos em volta do monstro na cena de teste, além dos chefes (uma partida tem uns 85 por perto e, nos piores momentos, até 200)
   "trialPowers": 6, // aplicar gráficos sugeridos: poderes que o monstro usa na cena de teste
   "trialMap": 3, // aplicar gráficos sugeridos: mapa da cena de teste (1, 2 ou 3)
