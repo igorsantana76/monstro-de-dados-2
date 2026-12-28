@@ -7,7 +7,7 @@ namespace Game.Engine;
 public sealed partial class GameApp
 {
     // The steps each part of the graphics can be set to.
-    private static readonly int[] ShadowSteps = [64, 256, 512, 1024, 2048], LightSteps = [0, 2, 4, 6], Switch = [0, 1], OutlineSteps = [0, 1, 2],
+    private static readonly int[] ShadowSteps = [512, 1024, 2048, 4096], LightSteps = [0, 2, 4, 6], Switch = [0, 1], OutlineSteps = [0, 1, 2],
         ParticleSteps = [0, 120, 240, 420, 700, 1200], DetailSteps = [0, 1, 2];
 
     private readonly RefreshMeter _meter = new();
@@ -35,7 +35,7 @@ public sealed partial class GameApp
         int level = Math.Clamp(_profile.Quality, 1, _content.Quality.Length) - 1;
         if (_pilot.Testing && _trial is not null) { _quality = _content.Quality[_rungs[_pilot.Rung].Level]; return; }
         QualityDef q = _content.Quality[level];
-        // Shadows are never off (asked for by Igor): older saves have 0, and 4096.
+        // Shadows are never off (asked for by Igor): older saves below 512 start at the minimum, and anything above 4096 at the maximum.
         if (_profile.Looks.TryGetValue("shadows", out int shadows)) _profile.Looks["shadows"] = Math.Clamp(shadows, ShadowSteps[0], ShadowSteps[^1]);
         int Part(string id, int[] steps, int own) => _profile.Looks.TryGetValue(id, out int set) && Array.IndexOf(steps, set) >= 0 ? set : own;
         _quality = q with
