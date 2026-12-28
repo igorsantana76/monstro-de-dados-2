@@ -1,0 +1,67 @@
+// VENDEDOR SUSPEITO: o que só ele vende. Cada um mostra 3 e vende 1; cada item só pode ser comprado uma vez por partida.
+// "price" é quantas vezes o preço do próximo Arquivo Zip. "value", "value2" e "seconds" mudam de sentido em cada item: veja o comentário.
+[
+  {
+    "id": "masterKey", // identificador usado pelo código; não mude
+    "name": "Chave Mestra", // nome mostrado no jogo
+    "text": "Os próximos 3 Arquivos Zip são grátis", // explicação da carta
+    "price": 2.2, // preço, em Arquivos Zip
+    "value": 3, // quantos Zips saem de graça
+    "value2": 0, // não usa
+    "seconds": 0 // não usa
+  },
+  {
+    "id": "loadedDie", // identificador usado pelo código; não mude
+    "name": "Dado Viciado", // nome mostrado no jogo
+    "text": "Cada nível mostra 4 cartas em vez de 3", // explicação da carta
+    "price": 2, // preço, em Arquivos Zip
+    "value": 1, // quantas cartas a mais por nível (no máximo 1)
+    "value2": 0, // não usa
+    "seconds": 0 // não usa
+  },
+  {
+    "id": "brokenMirror", // identificador usado pelo código; não mude
+    "name": "Espelho Quebrado", // nome mostrado no jogo
+    "text": "O especial acontece duas vezes", // explicação da carta
+    "price": 3, // preço, em Arquivos Zip
+    "value": 0, // não usa
+    "value2": 0, // não usa
+    "seconds": 0 // não usa
+  },
+  {
+    "id": "ghostSteps", // identificador usado pelo código; não mude
+    "name": "Passos Fantasma", // nome mostrado no jogo
+    "text": "O rolamento solta uma explosão onde começou", // explicação da carta
+    "price": 1.5, // preço, em Arquivos Zip
+    "value": 45, // dano da explosão no nível 1 (sobe 10% por nível da partida, e com o dano do herói)
+    "value2": 46, // raio da explosão, em pixels
+    "seconds": 0 // não usa
+  },
+  {
+    "id": "forbiddenMagnet", // identificador usado pelo código; não mude
+    "name": "Ímã Proibido", // nome mostrado no jogo
+    "text": "A cada 30 s, puxa todos os fragmentos do mapa", // explicação da carta (atualize se mudar seconds)
+    "price": 2.5, // preço, em Arquivos Zip
+    "value": 0, // não usa
+    "value2": 0, // não usa
+    "seconds": 30 // de quantos em quantos segundos ele puxa
+  },
+  {
+    "id": "bloodPact", // identificador usado pelo código; não mude
+    "name": "Contrato de Sangue", // nome mostrado no jogo
+    "text": "Cada elite derrotada recupera 10% da vida", // explicação da carta (atualize se mudar value)
+    "price": 2, // preço, em Arquivos Zip
+    "value": 0.1, // fração da vida máxima recuperada
+    "value2": 0, // não usa
+    "seconds": 0 // não usa
+  },
+  {
+    "id": "closedBox", // identificador usado pelo código; não mude
+    "name": "Caixa Fechada", // nome mostrado no jogo
+    "text": "3 em 4 trazem um módulo Lendário. 1 em 4 traz uma maldição", // explicação da carta (atualize se mudar value)
+    "price": 1, // preço, em Arquivos Zip (metade do dos outros)
+    "value": 0.75, // chance de vir um módulo Lendário
+    "value2": 0.15, // tamanho da maldição: quanto perde de um status sorteado (0.15 = 15%)
+    "seconds": 0 // não usa
+  }
+]
