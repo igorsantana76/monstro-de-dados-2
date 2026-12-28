@@ -40,7 +40,7 @@ public static class EntranceSystem
     public static Enemy Make(Simulation sim, int type)
     {
         Enemy boss = Spawning.Make(sim, type);
-        boss.Hp = boss.MaxHp = boss.MaxHp * sim.Difficulty.BossHp * (1 + sim.World_.PirateBossHp * sim.Pirated);
+        boss.Hp = boss.MaxHp = boss.MaxHp * (1 + sim.World_.PirateBossHp * sim.Pirated);
         return boss;
     }
 }

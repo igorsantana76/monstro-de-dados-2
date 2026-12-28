@@ -59,28 +59,41 @@ public static class Spawning
     {
         EnemyDef def = sim.Content.Enemies[type];
         Balance b = sim.Balance;
-        float minutes = sim.TotalTime / 60;
+        float minutes = sim.MapClock / 60; // a new map starts its own clock of strength
         float over = MathF.Max(0, sim.Time - sim.FormatStart) / 60; // Formatação grows exponentially
         float corruption = 1 + sim.TeamStat("corruption");
         bool boss = def.Behavior == "boss", captain = def.Behavior == "captain";
         // Harder maps and difficulties start gentle, so the first level-ups can happen.
-        float ramp = boss || b.ToughnessRampSeconds <= 0 ? 1 : MathF.Min(1, sim.TotalTime / b.ToughnessRampSeconds);
-        float mapHp = boss ? sim.Area.EnemyHp : 1 + (sim.Area.EnemyHp * sim.Difficulty.EnemyHp - 1) * ramp;
-        float mapDamage = 1 + (sim.Area.EnemyDamage * sim.Difficulty.EnemyDamage - 1) * ramp;
-        float hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * corruption * MathF.Pow(b.FormationHpGrowth, over) * mapHp
-            * sim.PerPlayer(boss ? sim.Content.Coop.BossHpPerPlayer : sim.Content.Coop.EnemyHpPerPlayer);
+        float ramp = b.ToughnessRampSeconds <= 0 ? 1 : MathF.Min(1, sim.MapClock / b.ToughnessRampSeconds);
+        float mapHp = 1 + (sim.Area.EnemyHp * sim.Foes.EnemyHp - 1) * ramp;
+        float mapDamage = 1 + (sim.Area.EnemyDamage * sim.Foes.EnemyDamage - 1) * ramp;
         float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * corruption * MathF.Pow(b.FormationDamageGrowth, over) * mapDamage;
-        (hp, damage) = (hp * SurvivalSystem.Hp(sim), damage * SurvivalSystem.Damage(sim));
+        float hp;
+        if (boss)
+        {
+            // The life of a boss follows its own formula (finale.json): nothing of the map or of the minute.
+            float moment = sim.BossMoment > 0 ? sim.BossMoment : FinaleSystem.Moment(sim, sim.Time - sim.WaitedForBoss);
+            hp = def.Hp * moment * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, sim.Content.Finale.TravelBossHp) : 1)
+                * corruption * sim.PerPlayer(sim.Content.Coop.BossHpPerPlayer);
+        }
+        else
+        {
+            hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * corruption * MathF.Pow(b.FormationHpGrowth, over) * mapHp
+                * sim.PerPlayer(sim.Content.Coop.EnemyHpPerPlayer) * SurvivalSystem.Hp(sim) * FinaleSystem.Fade(sim, sim.Content.Finale.TravelHp, sim.Content.Finale.TravelHpEnd);
+            damage *= FinaleSystem.Fade(sim, sim.Content.Finale.TravelDamage, sim.Content.Finale.TravelDamageEnd);
+        }
+        damage *= SurvivalSystem.Damage(sim);
         if (elite) { hp *= b.EliteHp; damage *= b.EliteDamage; }
         if (miniboss && !captain) { hp *= b.MinibossHp; damage *= b.MinibossDamage; }
         // Skeletons are not all alike: each gets a body of its own, or keeps the one it has when the files change.
         Frame frame = def.Behavior == Skeletons.Behavior && !miniboss ? body ?? Skeletons.Roll(sim) : default;
         SkeletonRules bones = sim.Content.Skeletons;
         hp *= Skeletons.Hp(bones, frame);
+        int nick = miniboss && !captain ? sim.NanoBosses++ : 0;
         return new Enemy
         {
-            Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
-            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Difficulty.EnemySpeed * SurvivalSystem.Speed(sim) * Skeletons.Speed(bones, frame), Radius = def.Radius * (captain ? 1 : miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
+            Nick = nick, Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
+            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Foes.EnemySpeed * SurvivalSystem.Speed(sim) * Skeletons.Speed(bones, frame), Radius = def.Radius * (captain ? 1 : miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
             Elite = elite, Miniboss = miniboss, State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };
     }

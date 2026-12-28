@@ -11,7 +11,7 @@ public static class SpawnSystem
         Balance balance = sim.Balance;
         // Nobody new appears while a boss is on its way, and nothing of the timeline is lost.
         if (EntranceSystem.Waiting(sim)) return;
-        if (sim.Victorious) return; // what follows is up to SurvivalSystem
+        if (sim.Victorious || sim.Surviving) return; // what follows is up to SurvivalSystem
         WaveSystem.Run(sim);
         if (EntranceSystem.Waiting(sim)) return;
         float time = sim.Time - sim.WaitedForBoss, dt = Simulation.StepSeconds;
@@ -30,38 +30,66 @@ public static class SpawnSystem
         }
 
         float rate = balance.SpawnStart + (balance.SpawnEnd - balance.SpawnStart) * progress;
-        rate *= (1 + sim.TeamStat("corruption")) * sim.Difficulty.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
+        rate *= (1 + sim.TeamStat("corruption")) * sim.Foes.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
         if (horde) rate *= balance.HordeMultiplier;
         if (sim.Formatting) rate *= balance.FormationSpawnMultiplier;
         if (sim.BossCalled) rate *= balance.BossSpawnMultiplier;
+        WaveState state = sim.Waves;
+        Style(sim, time);
+        // A burst and then a breather of the same length: as many in all.
+        if (state.Style == HordeStyle.Rhythm) rate *= 1 + ((int)(state.StyleAge / balance.RhythmSeconds) % 2 == 0 ? balance.RhythmSwing : -balance.RhythmSwing);
 
         if (sim.Rng.NextFloat() >= rate * dt || sim.World.CountEntities(in GridSystem.Enemies) >= balance.EnemyCap * sim.PerPlayer(sim.Content.Coop.EnemyCapPerPlayer)) return;
-        int total = 0;
-        foreach (string id in sim.Area.Enemies)
+        int Weight(int i)
         {
-            EnemyDef def = sim.Content.Enemies[sim.Content.EnemyIndex(id)];
-            if (time >= def.From) total += def.Weight;
+            EnemyDef def = sim.Content.Enemies[i];
+            if (time < def.From) return 0;
+            return state.Style == HordeStyle.Mix && i == state.StyleKind ? (int)(def.Weight * balance.MixWeight) : def.Weight;
         }
+        int total = 0;
+        foreach (string id in sim.Area.Enemies) total += Weight(sim.Content.EnemyIndex(id));
         if (total <= 0) return;
         int roll = sim.Rng.Range(0, total);
         foreach (string id in sim.Area.Enemies)
         {
             int i = sim.Content.EnemyIndex(id);
-            EnemyDef def = sim.Content.Enemies[i];
-            if (time < def.From || (roll -= def.Weight) >= 0) continue;
-            SpawnNear(sim, i, elite: time > balance.EliteFromSeconds && sim.Rng.NextFloat() < balance.EliteChance);
+            if ((roll -= Weight(i)) >= 0) continue;
+            float? from = null;
+            if (state.Style == HordeStyle.Sides && sim.Rng.NextFloat() < balance.SideShare)
+                from = state.StyleSide + (state.StyleBoth && sim.Rng.NextFloat() < 0.5f ? MathF.PI : 0) + sim.Rng.Range(-balance.SideArc, balance.SideArc) * MathF.PI / 180;
+            SpawnNear(sim, i, elite: time > balance.EliteFromSeconds && sim.Rng.NextFloat() < balance.EliteChance, from: from);
             return;
         }
     }
 
+    /// <summary>From some minutes on, the way the enemies come changes every so often, never twice the same in a row (asked for by Igor).</summary>
+    private static void Style(Simulation sim, float time)
+    {
+        Balance balance = sim.Balance;
+        WaveState state = sim.Waves;
+        if (balance.StyleFrom <= 0 || time < balance.StyleFrom || sim.BossCalled) { state.Style = HordeStyle.Plain; return; }
+        state.StyleAge += Simulation.StepSeconds;
+        if (state.Styles is not null && state.StyleAge < state.StyleSeconds) return;
+        Rng rng = state.Styles ?? new Rng(sim.Seed * 0x9E3779B97F4A7C15UL + (ulong)sim.MapIndex + 1);
+        int next = rng.Range(0, state.Styles is null ? 4 : 3);
+        if (state.Styles is not null && next >= (int)state.Style) next++;
+        state.Style = (HordeStyle)next;
+        (state.StyleAge, state.StyleSeconds) = (0, rng.Range(balance.StyleMinSeconds, balance.StyleMaxSeconds));
+        state.StyleSide = rng.Range(0, MathF.Tau);
+        state.StyleBoth = rng.NextFloat() < 0.5f;
+        int[] kinds = [.. sim.Area.Enemies.Select(sim.Content.EnemyIndex).Where(i => sim.Content.Enemies[i].Weight > 0 && time >= sim.Content.Enemies[i].From)];
+        state.StyleKind = kinds.Length > 0 ? kinds[rng.Range(0, kinds.Length)] : -1;
+        state.Styles = rng;
+    }
+
     /// <summary>Just outside the screen; pop-ups instead appear close by, after a warning.</summary>
-    public static void SpawnNear(Simulation sim, int type, bool elite = false, bool miniboss = false)
+    public static void SpawnNear(Simulation sim, int type, bool elite = false, bool miniboss = false, float? from = null)
     {
         sim.UseAny();
         bool popup = sim.Content.Enemies[type].Behavior == "popup";
         for (int attempt = 0; attempt < 12; attempt++)
         {
-            float angle = sim.Rng.Range(0, MathF.Tau);
+            float angle = from is { } side && attempt < 8 ? side + sim.Rng.Range(-0.2f, 0.2f) : sim.Rng.Range(0, MathF.Tau);
             float distance = popup ? sim.Rng.Range(sim.Combat.PopupMinDistance, sim.Combat.PopupMaxDistance)
                 : sim.Rng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance);
             Vector2 at = sim.Player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
@@ -81,7 +109,8 @@ public static class SpawnSystem
     {
         sim.BossCalled = true;
         MapDef map = sim.Area;
-        DifficultyDef d = sim.Difficulty;
+        DifficultyDef d = sim.Foes;
+        sim.BossMoment = FinaleSystem.Moment(sim, sim.Time - sim.WaitedForBoss);
         now |= map.EntranceSeconds <= 0;
         if (now) sim.Messages.Add("bossComing");
         else sim.Entrance = new Entrance(map.Entrance, at, map.EntranceSeconds);

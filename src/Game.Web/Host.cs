@@ -21,10 +21,14 @@ public static partial class Host
     [JSImport("globalThis.gameSave.store")]
     internal static partial void StoreSave(string text);
 
+    [JSImport("globalThis.gameSave.keep")]
+    internal static partial void KeepSave(string text);
+
     private sealed class BrowserSaveStore : ISaveStore
     {
         public string? Load() => LoadSave();
         public void Save(string text) => StoreSave(text);
+        public void Keep(string old) => KeepSave(old);
     }
 
     [JSImport("globalThis.gameSave.loadChanges")]

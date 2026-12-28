@@ -77,7 +77,8 @@ public sealed partial class GameApp
                 top = Math.Max(top, 73);
             }
             bottom = top + row;
-            string name = shared != "" && _content.Enemies[body.Type].Behavior == "captain" ? shared : _content.Enemies[body.Type].Name;
+            string name = _content.Enemies[body.Type].Behavior == "captain" ? shared != "" ? shared : _content.Enemies[body.Type].Name
+                : body.Miniboss && sim.Area.MinibossNames.Length > 0 ? sim.Area.MinibossNames[body.Nick % sim.Area.MinibossNames.Length] : _content.Enemies[body.Type].Name;
             int from = x + SlotSize + 2, length = width - SlotSize - 3;
             IconSlot("body_" + _content.Enemies[body.Type].Sprite, x, top, Danger);
             Heading(name, from + length / 2, top + 4, Danger);
@@ -194,7 +195,7 @@ public sealed partial class GameApp
         // A message waits until the cards are gone: they need the room.
         if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
         else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
-        if (sim.Surviving && sim.Time < 12 && _now >= _messageUntil && !sim.AnyDecision) Heading(_content.Text("survivalHint"), w / 2, y + 2, Ui.Bright);
+        if (sim.Surviving && !sim.BossCalled && sim.Time < 12 && _now >= _messageUntil && !sim.AnyDecision) Heading(_content.Text("survivalHint"), w / 2, y + 2, Ui.Bright);
         if (!_moved && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
         {
             // Seen from behind on a wide window, the hero stands where the words would be.

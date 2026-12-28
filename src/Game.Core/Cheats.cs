@@ -42,7 +42,7 @@ public sealed partial class Simulation
 
     public void CheatSkipTime(float seconds)
     {
-        Time = MathF.Min(Time + seconds, MathF.Max(Time, RunLength + WaitedForBoss));
+        Time = Surviving ? Time + seconds : MathF.Min(Time + seconds, MathF.Max(Time, RunLength + WaitedForBoss));
         Player.UltCooldown = 0;
         TotalTime += seconds;
     }

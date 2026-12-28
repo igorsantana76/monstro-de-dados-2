@@ -29,7 +29,7 @@ public sealed record MissionDef(string Id, string Name, string Type, int Target,
 /// <summary>One world. The order in the file is the order they unlock.</summary>
 public sealed record MapDef(string Id, string Name, string Text, int CableRuns, int WallMin, int WallMax, int ShockPatches, int ShockSize, int SandPatches, int SandSize, int IcePatches,
     int FanPatches, int ExtraZips, string[] Enemies, string Miniboss, string Boss1, string Boss2, string Objective, int ObjectiveCount,
-    float ObjectiveSeconds, string ObjectiveName, float EnemyHp, float EnemyDamage, string Entrance, float EntranceSeconds);
+    float ObjectiveSeconds, string ObjectiveName, float EnemyHp, float EnemyDamage, string Entrance, float EntranceSeconds, string[] MinibossNames, string PawnName, int[] PawnColor);
 public sealed record DifficultyDef(string Id, string Name, string Text, float EnemyHp, float EnemyDamage, float EnemySpeed, float SpawnRate,
     float BossHp, float Chips, float HealDrops, int CanRevive, int Objective, int Boss1, int Boss2, int NextMap);
 public sealed record BossDef(string Id, float Hitbox, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo,
@@ -37,7 +37,7 @@ public sealed record BossDef(string Id, float Hitbox, string[] Attacks, float Te
 /// <summary>One event on the clock of a map: a horde, the captains that come with it, or both.</summary>
 public sealed record WaveDef(string Id, string Map, string Name, float At, string Shape, string[] Horde, int Count, float Seconds, int Alive,
     float HordeHp, float HordeDamage, float HordeSpeed, string[] Captains, string[] CaptainsHard, float CaptainHp, int Chests,
-    string[] Weak, float WeakHp, float WeakDamage, float WeakSize);
+    string[] Weak, float WeakHp, float WeakDamage, float WeakSize, string NameHard = "");
 /// <summary>What someone living on a map offers: an attribute, or heal, bits, module or level.</summary>
 public sealed record NpcOffer(string Title, string Text, string Gives, float Value, int Bits, float Hp);
 public sealed record NpcDef(string Id, string Map, string Model, string Name, string Hello, string Thanks, NpcOffer[] Offers);
@@ -91,6 +91,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(NpcDef[]))]
 [JsonSerializable(typeof(EventDef[]))]
 [JsonSerializable(typeof(Survival))]
+[JsonSerializable(typeof(Finale))]
 [JsonSerializable(typeof(Coop))]
 [JsonSerializable(typeof(Network))]
 [JsonSerializable(typeof(Controls))]
@@ -138,6 +139,7 @@ public sealed class Content
     public required ShopDef[] Shop { get; init; }
     public required MissionDef[] Missions { get; init; }
     public required Survival Survival { get; init; }
+    public required Finale Finale { get; init; }
     public required MapDef[] Maps { get; init; }
     public required DifficultyDef[] Difficulties { get; init; }
     public required BossDef[] Bosses { get; init; }
@@ -175,7 +177,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "upload.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "events.json", "waves.json", "survival.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json",
+        "npcs.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -218,6 +220,7 @@ public sealed class Content
             Npcs = Read("npcs.json", ContentJson.Default.NpcDefArray),
             Events = Read("events.json", ContentJson.Default.EventDefArray),
             Survival = Read("survival.json", ContentJson.Default.Survival),
+            Finale = Read("finale.json", ContentJson.Default.Finale),
             Waves = Read("waves.json", ContentJson.Default.WaveDefArray),
             Coop = Read("coop.json", ContentJson.Default.Coop),
             Network = Read("network.json", ContentJson.Default.Network),
@@ -359,6 +362,8 @@ public sealed class Content
         Check(Uploads.Count(u => u.Stat != "count") >= 3, "upload.json: at least 3 attributes besides count");
         Check(Combat.QuantityMax is >= 0 and <= 20 && Combat.QuantityDamage is >= 0 and <= 5 && Combat.QuantityUlt is >= 0 and <= 5, "combat.json: quantity");
         Check(Combat.NovaEcho > 0 && Combat.CleaveSpinFastest > 0 && Combat.CleaveSpinFastest <= Combat.CleaveSpinSeconds, "combat.json: novaEcho/cleaveSpinFastest");
+        Check(Combat.KnockbackPixels is >= 0 and <= 120 && Combat.KnockbackSeconds > 0 && Combat.KnockbackShove >= 0 && Share(Combat.HitSlow) && Combat.HitSlowSeconds >= 0
+            && Combat.HitRecoverSeconds > 0 && Share(Combat.HitSlowBig), "combat.json: knockback/hitSlow");
         foreach (UploadDef u in Uploads)
         {
             Stat(u.Stat, "upload.json");
@@ -396,7 +401,11 @@ public sealed class Content
             Check(Maps.Any(m => m.Id == e.Map) && EventLooks.Contains(e.Look) && e.Seconds > 0 && e.Every >= 0.1f && e.Delay > 0 && e.Strikes is >= 0 and <= 12
                 && e.Gifts is >= 0 and <= 20 && e.EnemySpeed >= 0 && e.PlayerSpeed > 0 && e.Radius > 0, $"events.json {e.Id}: map/look/values");
         Survival v = Survival;
-        Check(v.Kinds >= 1 && v.HpStart > 0 && v.HpGrowth >= 1 && v.DamageStart > 0 && v.DamageGrowth >= 1 && v.SpeedPerMinute >= 0 && v.SpeedMax is >= 1 and <= 3
+        Finale f = Finale;
+        Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.SiegeBossHp > 0 && f.SiegeWarningSeconds >= 0
+            && f.SiegeDistance is >= 20 and <= 500 && f.TravelFadeSeconds >= 0
+            && new[] { f.TravelHp, f.TravelHpEnd, f.TravelDamage, f.TravelDamageEnd, f.TravelBossHp }.All(l => l.Length >= 1 && l.All(x => x > 0)), "finale.json: values");
+        Check(v.Kinds >= 1 && v.StepSeconds >= 1 && v.HpStart > 0 && v.HpCurve > 0 && v.DamageStart > 0 && v.DamageCurve > 0 && v.SpeedStart > 0 && v.SpeedCurve > 0 && v.SpeedMax is >= 1 and <= 3
             && v.SpawnStart >= 0 && v.SpawnPerMinute >= 0 && v.SpawnMax is >= 0 and <= 60 && Share(v.EliteStart) && v.ElitePerMinute >= 0 && Share(v.EliteMax)
             && v.MinibossMinutes >= 0 && v.MinibossMax is >= 0 and <= 12 && v.TravelSeconds is >= 0 and <= 60 && v.ArriveSafety is >= 0 and <= 30, "survival.json: values");
         foreach (BossDef b in Bosses)
@@ -404,6 +413,8 @@ public sealed class Content
                 $"bosses.json {b.Id}: hitbox/attacks/tempo/summon");
         foreach (BossDef b in Bosses)
             Check(b.Reach is >= 0.2f and <= 3 && b.Warning is >= 0.5f and <= 4 && b.Elements.All(ElementNames.Contains), $"bosses.json {b.Id}: reach (0.2 to 3), warning (0.5 to 4) or elements");
+        foreach (MapDef m in Maps)
+            Check(m.MinibossNames is { Length: > 0 } && m.PawnName is { Length: > 0 } && m.PawnColor is [>= 0 and <= 255, >= 0 and <= 255, >= 0 and <= 255], $"maps.json {m.Id}: minibossNames/pawnName/pawnColor");
         bool Captains(string[] ids) => ids.All(id => EnemyIndex(id) >= 0 && Enemies[EnemyIndex(id)].Behavior == "captain");
         foreach (EnemyDef e in Enemies) Check(!e.IsBig || BossOf(e) is not null, $"bosses.json: no attacks for {e.Id}");
         foreach (WaveDef w in Waves)

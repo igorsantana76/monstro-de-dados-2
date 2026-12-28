@@ -91,6 +91,8 @@ globalThis.gameSave = {
     // qa starts from a copy of the real progress.
     load: () => { try { return localStorage.getItem(saveKey) ?? localStorage.getItem(mainKey); } catch { return null; } },
     store: text => { try { localStorage.setItem(saveKey, text); } catch { /* not saved */ } },
+    // The save from before 0.2.0, whose progress starts over: kept in case it has to come back.
+    keep: text => { try { const key = `${saveKey}-antes-020`; if (localStorage.getItem(key) === null) localStorage.setItem(key, text); } catch { /* not saved */ } },
     loadChanges: () => { try { return localStorage.getItem(changesKey); } catch { return null; } },
     storeChanges: text => { try { localStorage.setItem(changesKey, text); } catch { /* not saved */ } },
 };

@@ -6,14 +6,14 @@ namespace Game.Core.Systems;
 public static class DamageSystem
 {
     /// <summary>One hit, then a short moment of safety so a crowd does not delete the player at once.</summary>
-    public static void HurtPlayer(Simulation sim, float damage, bool boss = false)
+    public static bool HurtPlayer(Simulation sim, float damage, bool boss = false)
     {
         PlayerState p = sim.Player;
-        if (sim.Immortal || sim.TravelLeft > 0 || p.Downed || p.Invulnerable > 0 || p.Proxy > 0) return;
+        if (sim.Immortal || sim.TravelLeft > 0 || p.Downed || p.Invulnerable > 0 || p.Proxy > 0) return false;
         float evasion = sim.Stats["evasion"];
         Combat rules = sim.Combat;
-        if (evasion > 0 && sim.Rng.NextFloat() < evasion / (evasion + rules.EvasionConstant)) { p.Invulnerable = sim.Balance.DodgeSafetySeconds; return; }
-        if (p.Monster.PoseSeconds > 0 && p.PoseCooldown <= 0) { Pose(sim); return; }
+        if (evasion > 0 && sim.Rng.NextFloat() < evasion / (evasion + rules.EvasionConstant)) { p.Invulnerable = sim.Balance.DodgeSafetySeconds; return false; }
+        if (p.Monster.PoseSeconds > 0 && p.PoseCooldown <= 0) { Pose(sim); return false; }
         float armor = sim.Stats["armor"] * (boss || sim.BossCalled ? rules.ArmorAgainstBoss : 1); // armour counts for less against bosses
         damage *= 1 - armor / (armor + rules.ArmorConstant);
         p.ShieldDelay = rules.ShieldDelay;
@@ -22,6 +22,7 @@ public static class DamageSystem
         p.Hp -= damage - absorbed;
         p.Invulnerable = sim.Balance.HurtSafetySeconds;
         p.Flash = 0.15f;
+        return true;
     }
 
     /// <summary>The blow is shrugged off with a show of muscle that leaves whoever is near stunned, and the damage grows for the rest of the run.</summary>

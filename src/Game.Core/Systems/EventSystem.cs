@@ -34,7 +34,7 @@ public static class EventSystem
         if (sim.Event is not { } e || (int)(sim.EventAge / e.Every) == (int)((sim.EventAge - Simulation.StepSeconds) / e.Every)) return;
         // The last ones land before the event is over.
         if (sim.EventAge > e.Seconds - e.Delay) return;
-        float minutes = sim.TotalTime / 60;
+        float minutes = sim.MapClock / 60;
         for (int i = 0; i < e.Strikes; i++) Drop(0);
         if (e.Gifts > 0) Drop(e.Gifts);
 
@@ -50,7 +50,7 @@ public static class EventSystem
                 sim.Strikes.Add(new Zone
                 {
                     Position = at, Radius = e.Radius, Life = e.Delay, Weather = true, Gifts = gifts,
-                    Damage = gifts > 0 ? 0 : e.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * sim.Difficulty.EnemyDamage,
+                    Damage = gifts > 0 ? 0 : e.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * sim.Foes.EnemyDamage,
                     EnemyDamage = e.EnemyDamage * (1 + sim.Balance.HpPerMinute * minutes),
                 });
                 return;

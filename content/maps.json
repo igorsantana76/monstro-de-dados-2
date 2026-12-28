@@ -24,6 +24,13 @@
       "tank" // inimigo 6 (id em enemies.json)
     ],
     "miniboss": "tank", // inimigo que vira nanochefe
+    "minibossNames": [ // nomes dos nanochefes das hordas, um para cada que chega
+      "Javalino Ferrado", // nome do 1º
+      "Porco Parafuso", // nome do 2º
+      "Seu Presuntão" // nome do 3º
+    ],
+    "pawnName": "Esqueleto Andarilho", // nome do peão (o esqueleto) neste mapa
+    "pawnColor": [255, 255, 255], // cor que tinge os ossos do peão neste mapa (vermelho, verde, azul; 255, 255, 255 = sem tingir)
     "boss1": "root", // chefe da dificuldade Normal
     "boss2": "thorn", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
     "objective": "charge", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
@@ -57,6 +64,13 @@
       "thief" // inimigo 5 (id em enemies.json)
     ],
     "miniboss": "charger", // inimigo que vira nanochefe
+    "minibossNames": [ // nomes dos nanochefes das hordas, um para cada que chega
+      "Cervo do Boleto", // nome do 1º
+      "Chifrudo Neon", // nome do 2º
+      "Bambi do Mal" // nome do 3º
+    ],
+    "pawnName": "Esqueleto de Mármore", // nome do peão (o esqueleto) neste mapa
+    "pawnColor": [140, 235, 255], // cor que tinge os ossos do peão neste mapa (vermelho, verde, azul; 255, 255, 255 = sem tingir)
     "boss1": "pharaoh", // chefe da dificuldade Normal
     "boss2": "worm", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
     "objective": "collect", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
@@ -90,6 +104,13 @@
       "zombie" // inimigo 5 (id em enemies.json)
     ],
     "miniboss": "tank", // inimigo que vira nanochefe
+    "minibossNames": [ // nomes dos nanochefes das hordas, um para cada que chega
+      "Leitão Orbital", // nome do 1º
+      "Capitão Bacon", // nome do 2º
+      "Javali 404" // nome do 3º
+    ],
+    "pawnName": "Esqueleto Orbital", // nome do peão (o esqueleto) neste mapa
+    "pawnColor": [255, 160, 80], // cor que tinge os ossos do peão neste mapa (vermelho, verde, azul; 255, 255, 255 = sem tingir)
     "boss1": "zero", // chefe da dificuldade Normal
     "boss2": "cooler", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
     "objective": "hunt", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)

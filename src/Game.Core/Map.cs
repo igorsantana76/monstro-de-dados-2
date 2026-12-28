@@ -38,6 +38,17 @@ public sealed class Map
     public List<Structure> Structures { get; } = [];
     public Vector2 Start { get; } = new(Pixels / 2, Pixels / 2);
 
+    /// <summary>Where walls stood until the end of the clock broke them.</summary>
+    public List<Vector2> Rubble { get; } = [];
+
+    /// <summary>Breaks every wall but the border.</summary>
+    public void Shatter()
+    {
+        for (int y = 1; y < Size - 1; y++)
+            for (int x = 1; x < Size - 1; x++)
+                if (this[x, y] == Tile.Cable) { Set(x, y, Tile.Floor); Rubble.Add(Center(x, y)); }
+    }
+
     public Tile this[int x, int y] => x < 0 || y < 0 || x >= Size || y >= Size ? Tile.Cable : _tiles[y * Size + x];
 
     public static (int X, int Y) TileOf(Vector2 p) => ((int)MathF.Floor(p.X / TileSize), (int)MathF.Floor(p.Y / TileSize));

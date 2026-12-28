@@ -9,7 +9,7 @@ namespace Game.Screen.Tests;
 [Collection("window")]
 public sealed class SetupTests(GameWindow window)
 {
-    private const string Progress = """{"version":1,"gold":77,"cleared":["cabos:1"],"stickSide":2}""";
+    private const string Progress = """{"version":2,"gold":77,"cleared":["cabos:1"],"stickSide":2}""";
 
     private static Hold Read(Player p, bool wide)
     {

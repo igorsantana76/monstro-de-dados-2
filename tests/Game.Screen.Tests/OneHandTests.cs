@@ -89,7 +89,7 @@ public sealed class OneHandTests(GameWindow window)
         p.Finger(2, stick);
         p.Frames(2);
         Assert.Equal(Vector2.Zero, Walked(p));
-    }, """{"version":1,"upright":{"controls":1},"sideways":{"controls":1}}""");
+    }, """{"version":2,"upright":{"controls":1},"sideways":{"controls":1}}""");
 
     /// <summary>One hand and the camera behind, saved for both ways up: upright they survive a turn of the phone.</summary>
     [Fact]
@@ -104,7 +104,7 @@ public sealed class OneHandTests(GameWindow window)
             float went = SlideAndLift(p, new Vector2(10, 0)).Length();
             Assert.True(w < h ? went > 5 : went == 0, $"{w}x{h}: {went}");
         }
-    }, """{"version":1,"upright":{"controls":1,"camera":1},"sideways":{"controls":1,"camera":1}}""");
+    }, """{"version":2,"upright":{"controls":1,"camera":1},"sideways":{"controls":1,"camera":1}}""");
 
     [Theory, InlineData(360, 640), InlineData(1080, 2340)]
     public void FromAboveTheHeroGoesWhereTheThumbWent(int width, int height) => Phone(width, height, p =>
@@ -125,7 +125,7 @@ public sealed class OneHandTests(GameWindow window)
         Assert.True(Walked(p).X < -5);
         p.Finger(2, at);
         p.Frames();
-    }, """{"version":1,"upright":{"controls":1,"camera":2},"sideways":{"controls":1,"camera":2}}""");
+    }, """{"version":2,"upright":{"controls":1,"camera":2},"sideways":{"controls":1,"camera":2}}""");
 
     /// <summary>Asked for by Igor: the hero walks only while the finger is on the screen.</summary>
     [Theory, InlineData(1080, 2340, 1), InlineData(1080, 2340, 2), InlineData(360, 640, 1)]
@@ -257,7 +257,7 @@ public sealed class OneHandTests(GameWindow window)
         Vector2 turned = Walked(p);
         Assert.True(Vector2.Dot(Vector2.Normalize(ahead), Vector2.Normalize(turned)) < 0.9f, $"{ahead} {turned}");
         p.Finger(2, stick);
-    }, """{"version":1,"stickSide":2,"sideways":{"controls":1,"camera":1,"stickSide":2}}""");
+    }, """{"version":2,"stickSide":2,"sideways":{"controls":1,"camera":1,"stickSide":2}}""");
 
     /// <summary>Asked for by Igor: on its side the stick may also be invisible, on the left half only.</summary>
     [Fact]
@@ -273,19 +273,19 @@ public sealed class OneHandTests(GameWindow window)
             p.Finger(2, at);
             p.Frames(2);
         }
-    }, """{"version":1,"wideFloating":true,"sideways":{"camera":2}}""");
+    }, """{"version":2,"wideFloating":true,"sideways":{"camera":2}}""");
 
     /// <summary>Asked for by Igor: upright, the stick goes with the view from behind too.</summary>
     [Fact]
     public void UprightTheStickHasTheThirdPerson() => Phone(1080, 2340, p =>
     {
         Assert.True(p.App.ChaseShown);
-    }, """{"version":1,"upright":{"controls":2,"camera":1}}""");
+    }, """{"version":2,"upright":{"controls":2,"camera":1}}""");
 
     /// <summary>Asked for by Igor: seen from above, a phone on its side starts with the invisible stick; from behind it stays fixed.</summary>
     [Theory, InlineData(1, "", false), InlineData(2, "", true), InlineData(2, ",\"wideStick\":1", false), InlineData(1, ",\"wideFloating\":true", true)]
     public void OnItsSideTheStickFollowsTheCamera(int camera, string more, bool free) =>
-        Phone(2340, 1080, p => Assert.Equal(free, p.Seen.Gamepad!.Value.Floating), $$"""{"version":1,"sideways":{"camera":{{camera}}}{{more}}}""");
+        Phone(2340, 1080, p => Assert.Equal(free, p.Seen.Gamepad!.Value.Floating), $$"""{"version":2,"sideways":{"camera":{{camera}}}{{more}}}""");
 
     /// <summary>Asked for by Igor: the gear stops the run and opens the options, where the view changes; the third person brings the stick.</summary>
     [Theory, InlineData(1080, 2340), InlineData(360, 640), InlineData(2340, 1080)]
