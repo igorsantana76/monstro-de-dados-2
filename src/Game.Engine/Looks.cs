@@ -16,7 +16,9 @@ public sealed partial class GameApp
     private PixelViewport _pilotView;
     private readonly SpeedTest _speedTest = new();
     /// <summary>How often the screen shows a new picture, per second.</summary>
-    private int Refresh => OperatingSystem.IsBrowser() || Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor()) is not (> 0 and var rate) ? _meter.Rate : rate;
+    private int Refresh => OperatingSystem.IsBrowser() ? _meter.Rate
+        : _platform.RefreshRate > 0 ? _platform.RefreshRate
+        : Raylib.GetMonitorRefreshRate(Raylib.GetCurrentMonitor()) is (> 0 and var rate) ? rate : _meter.Rate;
 
     private void OpenGraphics()
     {
@@ -61,26 +63,28 @@ public sealed partial class GameApp
     /// <summary>The frame rate, beside whatever the run already shows in that corner.</summary>
     private void DrawFps()
     {
-        if (_profile.FpsCorner is not (> 0 and < 5)) return;
+        bool own = _profile.FpsCorner is > 0 and < 5;
+        if (!own && !_platform.ShowsFps) return;
+        int corner = own ? _profile.FpsCorner : 4;
         string text = $"{_stats.Rate} FPS";
         float times = FpsTimes[Math.Clamp(_profile.FpsSize, 0, 2)];
         // The largest still goes under the roll button, whose lowest point is 13 from the edge.
         float right = _view.Width - GameFont.Width(text) * times, bottom = _view.Height - 9.4f - 3 * times;
-        (float x, float y) = _profile.FpsCorner switch
+        (float x, float y) = corner switch
         {
             1 => (42, 20),
             2 => (right - 30, 45),
             3 => (4, _debug && _view.Wide ? bottom - 35 : bottom),
             _ => (right - 4, bottom),
         };
-        DrawRate(text, x, y, times);
+        DrawRate(text, x, y, times, own ? _profile.FpsOpacity : 100);
     }
 
-    private void DrawRate(string text, float x, float y, float times)
+    private void DrawRate(string text, float x, float y, float times, int opacity)
     {
         _fpsFont.Fit(_view.Scale, times);
         Color color = _stats.Rate < 30 ? Danger : _stats.Rate < 50 ? Ui.Gold : Ui.Bright;
-        _fpsFont.Draw(text, x, y, color with { A = (byte)(Math.Clamp(_profile.FpsOpacity, FpsOpacities[0], 100) * 255 / 100) });
+        _fpsFont.Draw(text, x, y, color with { A = (byte)(Math.Clamp(opacity, FpsOpacities[0], 100) * 255 / 100) });
     }
 
     /// <summary>Settles the quality and the size of the scene for the frame about to be drawn.</summary>
@@ -187,7 +191,7 @@ public sealed partial class GameApp
         float times = FpsTimes[Math.Clamp(_profile.FpsSize, 0, 2)], start = (_view.Width - GameFont.Width(words) - 10 - GameFont.Width(rate) * times) / 2;
         Plate((int)start - 5, 11, GameFont.Width(words) + 10, 15);
         _font.Draw(words, start, 14, Ui.Gold);
-        DrawRate(rate, start + GameFont.Width(words) + 10, 23 - 9 * times, times);
+        DrawRate(rate, start + GameFont.Width(words) + 10, 23 - 9 * times, times, _profile.FpsOpacity);
         return true;
     }
 

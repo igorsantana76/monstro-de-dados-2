@@ -1,6 +1,9 @@
 <Project>
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <!-- Only the Nintendo Switch build uses .NET 9; PC and web keep .NET 10. -->
+    <TargetFramework Condition="'$(SwitchBuild)' == 'true'">net9.0</TargetFramework>
+    <TargetFramework Condition="'$(SwitchBuild)' != 'true'">net10.0</TargetFramework>
+    <DefineConstants Condition="'$(SwitchBuild)' == 'true'">$(DefineConstants);SWITCH</DefineConstants>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

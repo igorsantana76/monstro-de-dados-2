@@ -26,6 +26,15 @@ public class Platform
     /// <summary>The pixels were handed over when the game opened, so the clock of the screen can be used.</summary>
     public virtual bool ScreenClock => false;
 
+    /// <summary>Whether the person can copy and paste text.</summary>
+    public virtual bool HasClipboard => true;
+
+    /// <summary>Whether the frame rate is always shown, even when the person did not turn it on.</summary>
+    public virtual bool ShowsFps => false;
+
+    /// <summary>The screen's refresh rate when the platform knows it; 0 to ask the graphics library.</summary>
+    public virtual int RefreshRate => 0;
+
     public virtual bool HasFullscreen => false;
 
     /// <summary>Whether the game covers the whole screen now. A browser may refuse, or leave it on its own.</summary>

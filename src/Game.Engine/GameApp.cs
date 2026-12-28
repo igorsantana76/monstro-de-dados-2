@@ -84,6 +84,9 @@ public sealed partial class GameApp : IDisposable
         else _input.Up(id, nowSeconds);
     }
 
+    /// <summary>Lets the host send every touch and mouse event itself, instead of raylib's mouse.</summary>
+    public void UseExternalPointer() => _input.External = true;
+
     /// <summary>Starts a run at once, for automated checks.</summary>
     public void AutoStart(int monster, bool autopilot, int map = 0, int difficulty = 0)
     {
@@ -360,7 +363,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.Online: DrawOnline(); break;
             case Scene.Room: DrawRoom(); break;
         }
-        if (_scene == Scene.Play && !Staged) DrawFps();
+        if (_scene == Scene.Play && !Staged || _platform.ShowsFps) DrawFps();
         AnswerTap();
         EndDevices();
         FillAtFirstTouch();

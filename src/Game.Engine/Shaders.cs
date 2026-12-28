@@ -3,11 +3,14 @@ using Raylib_cs;
 namespace Game.Engine;
 
 /// <summary>Shader sources, written once for WebGL and adapted to desktop OpenGL.</summary>
-internal static class Shaders
+public static class Shaders
 {
+    /// <summary>Set by a host whose OpenGL is OpenGL ES 2, like the browser and the Switch.</summary>
+    public static bool UseEs2 { get; set; }
+
     public static Shader Load(string? vertex, string fragment)
     {
-        bool web = OperatingSystem.IsBrowser();
+        bool web = UseEs2 || OperatingSystem.IsBrowser();
         string? vs = vertex is null ? null : web ? "#version 100\nprecision highp float;\n" + vertex
             : "#version 330\n#define attribute in\n#define varying out\n" + vertex;
         string fs = web ? "#version 100\nprecision highp float;\nprecision highp sampler2D; // the default is low, too coarse for depth\n" + fragment
