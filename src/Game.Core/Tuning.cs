@@ -205,7 +205,7 @@ public sealed record Combat(
     float MineTrigger,
     float NovaPush,
     float CompressBossFactor,
-    float EnemyTurnSpeed,
+    float EnemyTurnSpeed, float EnemyLane, float EnemySeparation, float EnemySpace, int EnemyLookSteps, float EnemySight,
     float CleaveWindup,
     float CleaveSpinSeconds,
     float CleaveExtraSpin,

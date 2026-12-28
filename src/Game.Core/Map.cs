@@ -59,6 +59,19 @@ public sealed class Map
     public bool Blocked(Vector2 p, float r) =>
         Solid(p + new Vector2(-r, -r)) || Solid(p + new Vector2(r, -r)) || Solid(p + new Vector2(-r, r)) || Solid(p + new Vector2(r, r));
 
+    /// <summary>Whether a body of this size can walk straight from one place to the other.</summary>
+    public bool Clear(Vector2 from, Vector2 to, float radius)
+    {
+        Vector2 way = to - from;
+        float length = way.Length();
+        if (length < 0.01f) return true;
+        way /= length;
+        var side = new Vector2(-way.Y, way.X) * radius;
+        for (float at = 0; at < length; at += TileSize / 3f)
+            if (Solid(from + way * at + side) || Solid(from + way * at - side)) return false;
+        return !Solid(to + side) && !Solid(to - side);
+    }
+
     /// <summary>Moves one axis at a time so bodies slide along walls.</summary>
     public Vector2 Move(Vector2 from, Vector2 delta, float radius)
     {
@@ -210,6 +223,32 @@ public sealed class FlowField
             _distance[y * Size + x] = _distance[from] + 1;
             _queue[tail++] = y * Size + x;
         }
+    }
+
+    /// <summary>The farthest point of the way that can be walked to in a straight line, looking up to so many tiles ahead.</summary>
+    public Vector2 Farthest(Map map, Vector2 from, float radius, int tiles)
+    {
+        (int x, int y) = Map.TileOf(from);
+        Vector2 seen = from;
+        for (int i = 0; i < tiles; i++)
+        {
+            if (x < 1 || y < 1 || x >= Size - 1 || y >= Size - 1) break;
+            int here = _distance[y * Size + x], bx = x, by = y, best = here;
+            Try(x + 1, y); Try(x - 1, y); Try(x, y + 1); Try(x, y - 1);
+            if (bx == x && by == y) break;
+            (x, y) = (bx, by);
+            Vector2 center = Map.Center(x, y);
+            // The next tile always counts: whoever is against a wall has to leave it.
+            if (i > 0 && !map.Clear(from, center, radius)) break;
+            seen = center;
+
+            void Try(int nx, int ny)
+            {
+                int d = _distance[ny * Size + nx];
+                if (d >= 0 && (best < 0 || d < best)) (best, bx, by) = (d, nx, ny);
+            }
+        }
+        return seen;
     }
 
     /// <summary>Unit vector towards the next tile on the way, or zero when there is none.</summary>

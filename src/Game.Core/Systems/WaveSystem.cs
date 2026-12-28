@@ -143,6 +143,7 @@ public static class WaveSystem
         e.Damage *= wave.HordeDamage;
         e.Speed *= wave.HordeSpeed;
         e.Bearer = bearer;
+        e.Tight = wave.Shape == "clump";
         return e;
     }
 

@@ -62,6 +62,13 @@ public struct Enemy
     public int Nick;
     /// <summary>Seconds still slowed by the blow it gave.</summary>
     public float HitSlow;
+    /// <summary>To which side of the way it walks, from -1 to 1, so that the swarm does not form a line.</summary>
+    public float Lane;
+    /// <summary>Where it is walking, and in how many steps it looks again.</summary>
+    public Vector2 Way;
+    public int Look;
+    /// <summary>Came in a tight block and stays so.</summary>
+    public bool Tight;
     public Vector2 Charge;
     /// <summary>Seconds a boss that has just come in still spends roaring: it neither moves, hurts nor attacks.</summary>
     public float Calm;

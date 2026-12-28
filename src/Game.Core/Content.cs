@@ -344,6 +344,8 @@ public sealed class Content
         Check(Balance.XpBase >= 1 && Balance.XpStep >= 0, "balance.json: xpBase must be at least 1 and xpStep at least 0");
         Check(Balance.EvolutionLevels.Length == 2, "balance.json: evolutionLevels needs 2 entries");
         Check(Balance.RunSeconds > 0 && Balance.BossGraceSeconds >= 0, "balance.json: runSeconds/bossGraceSeconds");
+        Check(Combat.EnemyLane is >= 0 and <= 40 && Combat.EnemySeparation is >= 0 and <= 2 && Combat.EnemySpace is >= 0 and <= 3 && Combat.EnemyLookSteps is >= 1 and <= 60 && Combat.EnemySight is >= 0 and <= 600,
+            "combat.json: enemyLane (0 to 40), enemySeparation (0 to 2), enemySpace (0 to 3), enemyLookSteps (1 to 60), enemySight (0 to 600)");
         Check(Balance.CaptainDistance is >= 40 and <= 400 && Balance.ClumpGap is >= 1 and <= 30, "balance.json: captainDistance (40 to 400) and clumpGap (1 to 30)");
         Check(Combat.CaptainFar > 0 && Combat.CaptainFarSpeed > 0 && Combat.SquareWarning > 0 && Combat.SquareReach > 0 && Combat.PlusWarning > 0 && Combat.PlusReach > 0 && Combat.PlusWidth > 0
             && Combat.SpearWarning > 0 && Combat.SpearReach > 0 && Combat.SpearWidth > 0 && Combat.SpearVolleys >= 1 && Combat.SpearFanAngle is >= 0 and <= 90, "combat.json: attacks of the captains");
