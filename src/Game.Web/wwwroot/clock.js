@@ -6,13 +6,18 @@
  */
 
 const Silent = 500; // milliseconds without a tick until the page's own clock takes over
+const DesktopPlatforms = ['Windows', 'macOS', 'Chrome OS', 'Chromium OS'];
 
 /**
- * Whether the browser is one that holds the page's clock back: Chrome and its relatives (only they have userAgentData) on a touch screen. With
- * "desktop site" on, a phone says it is a computer with Linux.
+ * Whether the browser is one that holds the page's clock back: Chrome and its relatives on a touch screen. userAgentData exists only on
+ * secure pages, so a page opened over HTTP uses the user agent instead. With "desktop site" on, a phone says it is a computer with Linux.
  */
-export const holdsClock = () => Boolean(navigator.userAgentData) && matchMedia('(pointer: coarse)').matches
-    && !['Windows', 'macOS', 'Chrome OS', 'Chromium OS'].includes(navigator.userAgentData.platform);
+export const holdsClock = () => {
+    if (!matchMedia('(pointer: coarse)').matches) return false;
+    if (navigator.userAgentData) return !DesktopPlatforms.includes(navigator.userAgentData.platform);
+    const ua = navigator.userAgent;
+    return /Chrome\/|Chromium\//.test(ua) && !/Windows NT|Macintosh|CrOS/.test(ua);
+};
 
 /** Hands the pixels of the canvas over. The element stays the one to read, resize and touch. */
 export function handOver(canvas) {
