@@ -62,6 +62,13 @@ public struct Enemy
     public int Nick;
     /// <summary>Seconds still slowed by the blow it gave.</summary>
     public float HitSlow;
+    /// <summary>To which side of the way it walks, from -1 to 1, so that the swarm does not form a line.</summary>
+    public float Lane;
+    /// <summary>Where it is walking, and in how many steps it looks again.</summary>
+    public Vector2 Way;
+    public int Look;
+    /// <summary>Came in a tight block and stays so.</summary>
+    public bool Tight;
     public Vector2 Charge;
     /// <summary>Seconds a boss that has just come in still spends roaring: it neither moves, hurts nor attacks.</summary>
     public float Calm;
@@ -99,6 +106,11 @@ public struct Projectile
     public int Owner;
     /// <summary>The power that fired it, for the damage report.</summary>
     public PowerDef? Source;
+    /// <summary>The attack it is part of, and which part; whom it goes for; how fast it flies, how long it goes out and its size, already improved.</summary>
+    public Volley? Volley;
+    public int Shot;
+    public Entity Target;
+    public float Speed, Out, Size;
 }
 
 public enum PickupKind : byte { Xp, Bits, Heal, Magnet, Bomb, Freeze, Turbo, Overclock, Proxy, Stonks, Chest }

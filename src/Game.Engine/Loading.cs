@@ -52,24 +52,20 @@ public sealed partial class GameApp
         float name = wide ? MathF.Min(w * 0.4f, h * 0.36f * LogoShape) : w - 24;
         DrawLogo(_content.Starts[0], wide ? 8 : 12, wide ? 6 : 14, name);
 
-        // The words over the button that skips, which DrawTrial hears; beside it on a wide window, where they would cover the monster.
-        int from = wide ? 72 : 0, center = (from + w) / 2;
+        int from = 0, center = (from + w) / 2;
         List<string> tip = GameFont.Wrap(_content.Text($"loading{now + 1}"), w - from - 28), about = GameFont.Wrap(_content.Text("loading"), w - from - 28);
-        int rows = Math.Max(2, tip.Count + about.Count), bar = h - (wide ? 15 + rows * 11 : 40), y = wide ? h - 5 - rows * 11 : bar - 8 - about.Count * 11 - 4 - tip.Count * 11, top = wide ? bar - 5 : y - 7;
+        int rows = Math.Max(2, tip.Count + about.Count), bar = h - (wide ? 15 + rows * 11 : 18), y = wide ? h - 5 - rows * 11 : bar - 8 - about.Count * 11 - 4 - tip.Count * 11, top = wide ? bar - 5 : y - 7;
         Raylib.DrawRectangle(0, top, w, h - top, new Color(10, 12, 28, 205));
         foreach (string line in tip) { _font.Center(line, center, y, Ui.Gold); y += 11; }
         if (!wide) y += 4;
         foreach (string line in about) { _font.Center(line, center, y, Ui.Bright); y += 11; }
 
         // How many choices there still are to try is a guess, so the bar slows down instead of going back.
-        float steps = MathF.Ceiling(MathF.Log2(Math.Max(2, _rungs.Length))) + 2;
-        float goal = over ? 1 : MathF.Min(0.97f, (_pilot.Tests.Count + (_warm > 0 ? 0.2f : 0.8f)) / steps);
+        float goal = over ? 1 : MathF.Min(0.97f, _pilot.Progress + (_warm > 0 ? 0.03f : 0.1f));
         _loaded = MathF.Max(_loaded, _loaded + (goal - _loaded) * MathF.Min(1, _delta * 0.6f));
         Raylib.DrawRectangle(13, bar - 1, w - 26, 6, Color.Black);
         Raylib.DrawRectangle(14, bar, w - 28, 4, Ui.Panel);
         Raylib.DrawRectangleRec(new Rectangle(14, bar, (w - 28) * _loaded, 4), Ui.Gold);
-        Ui.Box(8, h - 28, 60, 24, Ui.Panel, Ui.Border);
-        _font.Center(_content.Text("skip"), 38, h - 28 + (24 - GameFont.LineHeight) / 2, Ui.Soft);
         Raylib.EndMode2D();
         // The chip is done with the pictures before the next frame is timed.
         Rlgl.DrawRenderBatchActive();

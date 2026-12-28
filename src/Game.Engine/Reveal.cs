@@ -54,7 +54,7 @@ public sealed partial class GameApp
     /// <summary>Everything that could have come.</summary>
     private string[] PoolOf(Simulation sim, Decision decision) => decision.Cards[0].Kind switch
     {
-        CardKind.Stat => [.. _content.Uploads.Select(u => "stat_" + u.Stat)],
+        CardKind.Stat => [.. _content.Statues.Select(u => "stat_" + u.Stat)],
         CardKind.Module => [.. _content.Modules.Select(m => "module_" + m.Id)],
         CardKind.Evolve => [.. decision.Cards.Select(c => IconOf(sim, c))],
         _ => [.. _content.Powers.Select(p => "power_" + p.Id), .. _content.Protocols.Select(p => "protocol_" + p.Id)],
@@ -237,6 +237,7 @@ public sealed partial class GameApp
         string clock = InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : "";
         _font.Center(decision.Title + clock, _view.Width / 2, y + 3, Ui.Gold);
         y += 22;
+        if (decision != _litDecision) { _litDecision = decision; _ui.Relight(); }
         bool armed = _now - _decisionOpened > 0.35, taken = false;
         for (int i = 0; i < decision.Cards.Length; i++)
         {
@@ -248,7 +249,7 @@ public sealed partial class GameApp
             foreach (string t in titles[i]) { _font.Draw(t, x + 8 + SlotSize, line, Ui.Bright); line += 10; }
             foreach (string t in lines[i]) { _font.Draw(t, x + 8 + SlotSize, line, Ui.Soft); line += 10; }
             if (card.Rarity >= 0) _font.Draw(_content.Text("r" + card.Rarity), x + 8 + SlotSize, line, color);
-            taken |= armed && _ui.Hit(x, top, width, height);
+            taken |= _ui.Hit(x, top, width, height, main: i == (decision.Cards.Length - 1) / 2) && armed;
         }
         y += heights.Sum(h => h + 5);
         taken |= _ui.Button(beside ? left + width + 6 : left, beside ? y - heights[^1] - 5 : y, beside ? width : full, beside ? heights[^1] : 24, _content.Text("chestTake"), Ui.Gold) && armed;
@@ -265,11 +266,23 @@ public sealed partial class GameApp
     {
         if (_sim is not { } sim) return;
         sim.Decision = null;
-        Structure tower = sim.Map.Structures.First(s => s.Kind == StructureKind.Upload);
+        // Offers that ask for something find it: Fichas, and modules to copy.
+        if (kind is "download" or "zip" or "copier") sim.Player.Bits = Offers.ZipPrice(sim) * 2;
+        if (kind == "copier") sim.Player.Modules.AddRange(_content.Modules.Where(m => m.Rarity < 2 && m.Stat is not ("revive" or "count")));
+        Structure tower = sim.Map.Structures.First(s => s.Kind == StructureKind.Statue);
         sim.Decision = kind switch
         {
             "level" => Offers.LevelUp(sim),
-            "tower" => Offers.Upload(sim, tower),
+            "tower" => Offers.Statue(sim, tower),
+            "seller" => Offers.Seller(sim, tower),
+            "npc" => Offers.Npc(sim, tower),
+            "mining" => Offers.Mining(sim, tower),
+            "download" => Offers.Download(sim, tower),
+            "quarantine" => Offers.Quarantine(sim, tower),
+            "pirate" => Offers.Pirate(sim, tower),
+            "zip" => Offers.Zip(sim, tower),
+            "copier" => Offers.Copier(sim, tower),
+            "curse" => Offers.Curse(sim, 0.15f),
             _ => null,
         };
         if (kind == "module") Offers.FreeModule(sim);

@@ -15,7 +15,7 @@ public sealed partial class GameApp
     private float _fallAge;
     private (float Distance, float Height, float Pitch, float Yaw, float Fov) _fallFrom;
 
-    /// <summary>For automated checks: from 0 to 1, how far the last scene has gone; null when it is not on.</summary>
+    /// <summary>For automated checks: from 0 to 1, how far the last scene has gone, and past 1 while it waits; null when it is not on.</summary>
     public float? Falling => _falling ? _fallAge / _content.Graphics.FallSeconds : null;
     /// <summary>For automated checks: how many of the group are down.</summary>
     public int Fallen => _sim?.Players.Count(p => p.Downed) ?? 0;
@@ -48,23 +48,45 @@ public sealed partial class GameApp
         (_earned, _runGold) = (earlier + finished, Profile.RunGold(sim, _content));
         Persist();
         bool fell = sim.Player.Hp <= 0 || sim.Player.Downed;
-        if (!fell || _content.Graphics.FallSeconds <= 0 || _scene != Scene.Play) { ShowResult(sim); return; }
-        Graphics g = _content.Graphics;
+        (_ending, _feasting) = ("", false);
+        if (_content.Graphics.FallSeconds <= 0 || _scene != Scene.Play || !fell && sim.Outcome != Outcome.Won) { ShowResult(sim); return; }
+        if (!fell) { BeginFeast(leaving: true); return; }
         (_falling, _fallAge, _fallStart) = (true, _fallStart, 0);
-        float width = SeenWidth(g);
-        _fallFrom = ChaseView
-            ? (_view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, g.ChaseHeight, _chasePitch, _chaseYaw, _view.Wide ? g.ChaseFov : g.ChaseFovTall)
-            : (width * _view.Height / _view.Width / 2 / MathF.Tan(g.CameraFov * MathF.PI / 360), 6, g.CameraPitch, 0, g.CameraFov);
+        _fallFrom = CameraNow();
         _input.Clear();
         (_phrase, _joke) = (AnotherText("fallPhrase", _phrase), AnotherText("fallJoke", _joke));
+        if (sim.Outcome == Outcome.Lost) _ending = LastWords.Phrase;
         Play("lose");
+    }
+
+    /// <summary>What the result says of a run lost with its scene: the same phrase. Empty for any other end.</summary>
+    private string _ending = "";
+
+    /// <summary>One of the two scenes is on, the fall or the feast: nothing is played, and only its button answers.</summary>
+    private bool Staged => _falling || _feasting;
+
+    /// <summary>Where the camera in use stands, for a scene to set out from there.</summary>
+    private (float Distance, float Height, float Pitch, float Yaw, float Fov) CameraNow()
+    {
+        Graphics g = _content.Graphics;
+        return ChaseView
+            ? (_view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, g.ChaseHeight, _chasePitch, _chaseYaw, _view.Wide ? g.ChaseFov : g.ChaseFovTall)
+            : (SeenWidth(g) * _view.Height / _view.Width / 2 / MathF.Tan(g.CameraFov * MathF.PI / 360), 6, g.CameraPitch, 0, g.CameraFov);
+    }
+
+    /// <summary>The way on from a scene, which never ends by itself: a touch anywhere else does nothing, for whoever was still playing.</summary>
+    private bool GoesOn(float since)
+    {
+        if (since < _content.Graphics.FallSkip) return false;
+        int w = Math.Min(_view.Width - 40, 180), height = _view.Wide ? 24 : 30;
+        return _ui.Button((_view.Width - w) / 2, _view.Height - height - (_view.Wide ? 6 : 14), w, height, _content.Text("resume"), Ui.Gold) || Raylib.IsKeyPressed(KeyboardKey.Enter);
     }
 
     private void ShowResult(Simulation sim)
     {
-        // Lost with the scene, its sound has already been heard.
-        if (!_falling || sim.Outcome == Outcome.Won) Play(sim.Outcome == Outcome.Won ? "win" : "lose");
-        _falling = false;
+        // With a scene, its sound has already been heard.
+        if (!Staged) Play(sim.Outcome == Outcome.Won ? "win" : "lose");
+        _falling = _feasting = _leaving = false;
         _scene = Scene.Result;
     }
 
@@ -80,7 +102,7 @@ public sealed partial class GameApp
         float face = sim.Player.Yaw * 180 / MathF.PI + 32, turn = MathF.IEEERemainder(face - _fallFrom.Yaw, 360);
         float far = _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, wide = _view.Wide ? g.ChaseFov : g.ChaseFovTall;
         // The film itself...
-        float distance = Mix(far * 0.85f, far * g.FallZoom, near), pitch = Mix(30, 17, near), height = Mix(g.ChaseHeight, _view.Wide ? 9 : 12, near), side = MathF.CopySign(60, turn) * (near - 1) + t * 14;
+        float distance = Mix(far * 0.85f, far * g.FallZoom, near), pitch = Mix(30, 17, near), height = Mix(g.ChaseHeight, _view.Wide ? 9 : 12, near), side = MathF.CopySign(60, turn) * (near - 1) + t * 7;
         // ...and the way into it.
         _stage.Chase(At(focus, Mix(_fallFrom.Height, height, into)), Mix(_fallFrom.Distance, distance, into), Mix(_fallFrom.Pitch, pitch, into),
             _fallFrom.Yaw + (turn + side) * into, Mix(_fallFrom.Fov, wide, into), g.ChaseFogEnd);
@@ -109,29 +131,25 @@ public sealed partial class GameApp
         Raylib.DrawRectangleRec(new Rectangle(0, 0, w, bar), Color.Black);
         Raylib.DrawRectangleRec(new Rectangle(0, h - bar, w, bar + 1), Color.Black);
 
-        float dark = Part(t, 0.9f, 1);
-        if (dark > 0) Raylib.DrawRectangle(0, 0, w, h, Color.Black with { A = (byte)(255 * dark) });
-        // The words outlast the picture.
         float shown = Part(t, 0.45f, 0.58f);
         if (shown > 0 && sim.Outcome == Outcome.Lost)
         {
             (string text, string joke) = LastWords;
             float times = MathF.Min(_view.Wide ? 2.6f : 2, (w - 14f) / GameFont.Width(text)), wide = GameFont.Width(text) * times;
-            float middle = h * (_view.Wide ? 0.74f : 0.73f), grown = w * 0.5f * Part(t, 0.45f, 0.7f);
+            float middle = h * (_view.Wide ? 0.66f : 0.73f), grown = w * 0.5f * Part(t, 0.45f, 0.7f);
             _titleFont.Fit(_view.Scale, times);
             Raylib.DrawRectangleGradientH((int)(w / 2f - grown), (int)middle - 4, (int)grown, (int)(10 * times) + 8, Color.Blank, Color.Black with { A = 190 });
             Raylib.DrawRectangleGradientH(w / 2, (int)middle - 4, (int)grown, (int)(10 * times) + 8, Color.Black with { A = 190 }, Color.Blank);
             _titleFont.Draw(text, (w - wide) / 2, middle, Danger with { A = (byte)(255 * shown) });
-            // Small, in the corner of the black band below: for whoever looks.
+            // Under the black band above and clear of the camera of the phone.
             const float small = 0.85f;
             var lines = GameFont.Wrap(joke, (int)((w - 16) / small));
             _jokeFont.Fit(_view.Scale, small);
-            float line = h - 6 - lines.Count * 10 * small;
-            foreach (string words in lines) { _jokeFont.Draw(words, 8, line, new Color((byte)205, (byte)210, (byte)228, (byte)(255 * Part(t, 0.5f, 0.6f)))); line += 10 * small; }
+            float line = bar + (_view.Wide ? 5 : 8);
+            foreach (string words in lines) { _jokeFont.Draw(words, (w - GameFont.Width(words) * small) / 2, line, new Color((byte)205, (byte)210, (byte)228, (byte)(255 * Part(t, 0.5f, 0.6f)))); line += 10 * small; }
         }
 
-        bool skip = _input.Tap is not null || _input.Pause || _input.Menu.Confirm || Raylib.IsKeyPressed(KeyboardKey.Space) || Raylib.IsKeyPressed(KeyboardKey.Enter);
-        if (_fallAge >= g.FallSeconds || skip && _fallAge > g.FallSkip) ShowResult(sim);
+        if (GoesOn(_fallAge)) { Play("tap"); ShowResult(sim); }
     }
 
     /// <summary>The hero staggers, drops to the floor and comes apart in data, the only thing left with colour.</summary>
@@ -170,6 +188,6 @@ public sealed partial class GameApp
         float along = Math.Clamp(Vector2.Dot(at - eye, way) / MathF.Max(1, way.LengthSquared()), 0, 1), near = Vector2.Distance(at, eye + way * along) - radius;
         float hidden = 1 - Math.Clamp((near - 2) / 10, 0, 1);
         if (along >= 1) hidden *= 0.5f; // behind the hero, it is only in the way when it stands on the same spot
-        return 1 - hidden * Part(_fallAge / _content.Graphics.FallSeconds, 0.02f, 0.3f);
+        return 1 - hidden * (_feasting ? FeastNear : Part(_fallAge / _content.Graphics.FallSeconds, 0.02f, 0.3f));
     }
 }

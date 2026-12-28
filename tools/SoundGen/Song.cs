@@ -97,7 +97,39 @@ public sealed class Song(string name, double bpm, int bars, int seed)
     }
 
     /// <summary>Kick drum: also the moments at which the others make way.</summary>
-    public void Kicks(IEnumerable<double> at, double level, double deep = 47, double seconds = 0.3, double drive = 2)
+    public void Kicks((int Bar, int Count, string Pattern)[] parts, double level, double deep = 47, double seconds = 0.3, double drive = 2)
+    {
+        Beats.AddRange(parts);
+        Kicks(parts.SelectMany(p => Hits(p.Bar, p.Count, p.Pattern)).Select(h => h.Time), level, deep, seconds, drive);
+    }
+
+    /// <summary>The bars of the kick drum, which the game also feels: see <see cref="Score"/>.</summary>
+    public List<(int Bar, int Count, string Pattern)> Beats { get; } = [];
+
+    /// <summary>The kick drum as a content file, for the vibration of the boss fight.</summary>
+    public string Score(string map)
+    {
+        var text = new System.Text.StringBuilder($$"""
+            // BATIDAS da música do mapa "{{map}}", para vibrar no ritmo dela na luta contra o chefe. Escrito por tools/SoundGen, da mesma partitura da música.
+            {
+              "bpm": {{bpm}}, // batidas por minuto da música; só mude junto com ela
+              "bars": {{bars}}, // compassos da música inteira, que se repete
+              "parts": [ // trechos em que o tambor grave toca
+
+            """);
+        for (int i = 0; i < Beats.Count; i++)
+            text.Append($$"""
+                    {
+                      "bar": {{Beats[i].Bar}}, // compasso em que o trecho começa, a partir de 0
+                      "bars": {{Beats[i].Count}}, // quantos compassos dura
+                      "pattern": "{{Beats[i].Pattern}}" // 16 letras por compasso: x ou X onde bate, ponto onde não bate
+                    }{{(i < Beats.Count - 1 ? "," : "")}}
+
+                """);
+        return text.Append("  ]\n}\n").ToString();
+    }
+
+    private void Kicks(IEnumerable<double> at, double level, double deep = 47, double seconds = 0.3, double drive = 2)
     {
         double[] when = [.. at];
         _kicks.AddRange(when);

@@ -1,5 +1,5 @@
 // TEXTOS do jogo em português. A chave (esquerda) é usada pelo código; mude só o texto (direita).
-// {0} é trocado por um número ou nome.
+// {0} é trocado por um número ou nome. $ vira o desenho da moeda de Ouro e ¢ o do cristal de Fichas.
 {
   "play": "Jogar", // texto "play"
   "choose": "Escolha seu monstro", // texto "choose"
@@ -12,15 +12,16 @@
   "debug": "Debug", // texto "debug"
   "levelUp": "NÍVEL {0}!", // texto "levelUp"
   "evolve": "EVOLUÇÃO!", // texto "evolve"
-  "upload": "TORRE DE UPLOAD", // texto "upload"
+  "statue": "ESTÁTUA GREGA", // texto "statue"
   "mining": "TORRE DE MINERAÇÃO", // texto "mining"
   "download": "TORRE DE DOWNLOAD", // texto "download"
   "zip": "ARQUIVO ZIP", // texto "zip"
   "portal": "PORTAL", // texto "portal"
   "zipGot": "MÓDULO EXTRAÍDO", // texto "zipGot"
   "mine": "Minerar", // texto "mine"
-  "mineText": "+¢{0}, +5% Corrupção", // texto "mineText"
-  "open": "Extrair (¢{0})", // texto "open"
+  "mineText": "¢+{0}", // Mineração: o que dá; o status sorteado vem na linha de baixo
+  "mineCost": "+{0}% de Dificuldade: a partida fica mais difícil", // Mineração: aviso em vermelho antes de aceitar
+  "open": "Extrair ({0})", // Arquivo Zip: {0} é o preço
   "openText": "Um módulo aleatório", // texto "openText"
   "leave": "Agora não", // texto "leave"
   "call": "Chamar o chefe", // texto "call"
@@ -31,19 +32,19 @@
   "chest": "BAÚ ABERTO", // texto "chest"
   "bossChest": "BAÚ DO CHEFE", // texto "bossChest"
   "chestBits": "Bolsa de Fichas", // texto "chestBits"
-  "chestBitsText": "+¢{0}", // texto "chestBitsText"
+  "chestBitsText": "¢+{0}", // texto "chestBitsText"
   "chestTake": "Pegar tudo", // texto "chestTake"
   "chestMsg": "Baú no chão!", // texto "chestMsg"
   "cheatChest": "Baú", // texto "cheatChest"
   "heal": "Reparo", // texto "heal"
   "healText": "Recupera 40 de vida", // texto "healText"
   "bitsCard": "Trocado", // texto "bitsCard"
-  "bitsText": "+¢25", // texto "bitsText"
+  "bitsText": "¢+25", // texto "bitsText"
   "r0": "Comum", // texto "r0"
-  "r1": "Incomum", // texto "r1"
-  "r2": "Rara", // texto "r2"
-  "r3": "Épica", // texto "r3"
-  "r4": "Lendária", // texto "r4"
+  "r1": "Semi-raro", // texto "r1"
+  "r2": "Raro", // texto "r2"
+  "r3": "Épico", // texto "r3"
+  "r4": "Lendário", // texto "r4"
   "st_damage": "+{0}% de dano", // texto "st_damage"
   "st_attackSpeed": "+{0}% vel. de ataque", // texto "st_attackSpeed"
   "st_area": "+{0}% de área", // texto "st_area"
@@ -55,8 +56,7 @@
   "st_pickup": "+{0}% de coleta", // texto "st_pickup"
   "format": "FORMATAÇÃO!", // texto "format"
   "bossComing": "O CHEFE ACORDOU", // texto "bossComing"
-  "horde": "HORDA!", // texto "horde"
-  "miniboss": "NANOCHEFE!", // texto "miniboss"
+  "challenge": "Um desafio está surgindo!", // aviso de toda horda, nanochefe, minichefe e guardião; só o chefe do mapa tem o seu
   "syncDone": "SINCRONIZADO", // texto "syncDone"
   "revived": "RESTAURADO", // texto "revived"
   "frozenMsg": "TELA CONGELADA", // texto "frozenMsg"
@@ -68,7 +68,6 @@
   "time": "Tempo", // texto "time"
   "kills": "Abates", // texto "kills"
   "levelLabel": "Nível", // texto "levelLabel"
-  "again": "Jogar de novo", // texto "again"
   "menu": "Menu", // texto "menu"
   "hint": "Direcional para mover", // texto "hint"
   "hint2": "Rolar: esquiva e atravessa", // texto "hint2"
@@ -79,12 +78,15 @@
   "monsters": "Monstros", // texto "monsters"
   "continue": "Continuar partida", // texto "continue"
   "gold": "Ouro", // texto "gold"
+  "opened": "Liberou: {0}", // cena do mapa vencido: o que a vitória abriu
+  "waitCheer": "Esperando o grupo:", // cena do mapa vencido, no co-op: para quem já tocou em Continuar
+  "nextStep": "Vença no {0} para abrir {1}", // cartão dourado do resultado e do menu, para quem só venceu o mapa na primeira dificuldade
   "achieved": "Conquista", // aviso no alto da tela quando uma conquista é concluída
   "goldFrom": "Partida ${0} · Conquistas ${1}", // tela final: de onde veio o Ouro
   "buy": "Comprar", // texto "buy"
   "max": "MÁXIMO", // texto "max"
   "done": "FEITA", // texto "done"
-  "sound": "Som", // texto "sound"
+  "sound": "Efeitos", // opções: volume dos efeitos
   "on": "ligado", // texto "on"
   "off": "desligado", // texto "off"
   "numbers": "Números de dano", // texto "numbers"
@@ -101,26 +103,37 @@
   "stayText": "Mais Ouro, mais perigo", // texto "stayText"
   "pirate": "TORRE PIRATA", // texto "pirate"
   "pirateDo": "Piratear", // texto "pirateDo"
-  "pirateText": "Nanochefe agora, chefe +16% de vida", // texto "pirateText"
+  "pirateText": "Um desafio agora, mais 1 chefe no final", // texto "pirateText"
   "quarantine": "QUARENTENA", // texto "quarantine"
   "quarantineDo": "Entrar", // texto "quarantineDo"
   "quarantineText": "Vença a arena e ganhe um módulo", // texto "quarantineText"
+  "quarantineCost": "Depois, +{0}% de minichefes nas hordas", // Quarentena: aviso em vermelho
   "cleared": "Arena limpa!", // texto "cleared"
   "copier": "COPIADORA", // texto "copier"
-  "copyText": "Perde: {0}", // texto "copyText"
-  "copy": "Copiar {0}", // texto "copy"
-  "contact": "CONTATO ANÔNIMO", // texto "contact"
+  "copyText": "Mais um {0}", // texto "copyText"
+  "copyWin": "Você ganha", // Copiadora: lado do ganho
+  "copyLose": "Você sacrifica", // Copiadora: lado do sacrifício
+  "seller": "VENDEDOR SUSPEITO", // vendedor suspeito: título das cartas e nome
+  "sellerHello": "Psiu... ninguém viu, hein?", // vendedor suspeito: o que ele diz quando você chega perto
+  "sellerThanks": "Eu nunca estive aqui.", // vendedor suspeito: depois da compra
+  "file_deals": "Vendedor", // texto "file_deals"
+  "curse": "MALDIÇÃO!", // Caixa Fechada: título quando vem a maldição
+  "curseTake": "Era uma cilada", // Caixa Fechada: título da carta da maldição
   "price": "¢{0}", // texto "price"
+  "freeZip": "Grátis", // Arquivo Zip pago pela Chave Mestra
   "noBits": "Faltam Fichas", // texto "noBits"
   "overclockMsg": "OVERCLOCK!", // texto "overclockMsg"
   "proxyMsg": "PROXY ATIVO", // texto "proxyMsg"
   "stonksMsg": "BITS EM ALTA", // texto "stonksMsg"
+  "st_xp": "+{0}% de XP", // texto "st_xp"
+  "st_bits": "+{0}% de Fichas", // texto "st_bits"
+  "st_duration": "+{0}% de duração", // texto "st_duration"
   "st_count": "+{0} de quantidade", // texto "st_count"
   "tune": "Ajustes", // texto "tune"
   "tools": "Ferramentas de teste", // texto "tools"
   "test": "Teste", // texto "test"
   "cheatLevel": "Subir nível", // texto "cheatLevel"
-  "cheatBits": "+¢100", // texto "cheatBits"
+  "cheatBits": "¢+100", // texto "cheatBits"
   "cheatBoss": "Chefe", // texto "cheatBoss"
   "cheatTime": "+1 minuto", // texto "cheatTime"
   "cheatKill": "Matar tudo", // texto "cheatKill"
@@ -199,7 +212,7 @@
   "file_cards": "Cartas", // texto "file_cards"
   "file_autopilot": "Autopiloto", // texto "file_autopilot"
   "file_economy": "Ouro", // texto "file_economy"
-  "file_upload": "Upload", // texto "file_upload"
+  "file_statue": "Estátua", // texto "file_statue"
   "file_monsters": "Monstros", // texto "file_monsters"
   "file_powers": "Poderes", // texto "file_powers"
   "file_enemies": "Inimigos", // texto "file_enemies"
@@ -231,18 +244,16 @@
   "bossFell": "Chefe derrotado!", // texto "bossFell"
   "ultReady": "Ult liberada!", // texto "ultReady"
   "ultUp": "Ult subiu de grau!", // texto "ultUp"
-  "guardian": "Guardião à vista!", // texto "guardian"
   "backup": "Relíquia recuperada", // texto "backup"
   "node": "Marco religado", // texto "node"
   "stolen": "Fichas roubadas!", // texto "stolen"
-  "music": "Música", // texto "music"
+  "music": "Música", // opções: volume da música
   "shake": "Tremor de tela", // texto "shake"
   "strongEntrance": "Escuro/clarões", // texto "strongEntrance"
   "moveAway": "AFASTE-SE!", // texto "moveAway"
   "view": "Câmera", // texto "view"
   "viewTop": "de cima", // texto "viewTop"
   "viewChase": "3a pessoa", // texto "viewChase"
-  "hintMouse": "Clique e use o mouse", // texto "hintMouse"
   "hintLook": "Arraste à direita para olhar", // texto "hintLook"
   "stick": "Direcional", // texto "stick"
   "controls": "Controles", // texto "controls"
@@ -299,7 +310,8 @@
   "someProps": "só objetos", // texto "someProps"
   "someAll": "todos", // texto "someAll"
   "showFps": "Ver FPS", // texto "showFps"
-  "slowStart": "Testar lentidão", // texto "slowStart"
+  "slowStart": "Teste longo", // vídeo avançado: teste de lentidão de uns 3 minutos
+  "slowShort": "Teste curto", // vídeo avançado: teste de lentidão de uns 20 segundos
   "slowTest": "Medindo", // texto "slowTest"
   "slowTurn": "Agora vire o celular", // texto "slowTurn"
   "slowEnough": "Encerrar aqui", // texto "slowEnough"
@@ -314,8 +326,10 @@
   "cornerBottomLeft": "baixo, esquerda", // texto "cornerBottomLeft"
   "cornerBottomRight": "baixo, direita", // texto "cornerBottomRight"
   "fps": "FPS máximo", // texto "fps"
+  "fpsReopen": "Neste navegador, 40 ou mais de 60 FPS só vale depois de fechar e abrir o jogo de novo.", // vídeo: ajuda quando a escolha espera a próxima abertura
+  "fpsFell": "O limite que você escolheu estava mais lento que o normal, então o jogo voltou para 60 FPS.", // vídeo: aviso de que o jogo desistiu da escolha sozinho
   "fpsFree": "ilimitado", // texto "fpsFree"
-  "fpsAuto": "auto {0}", // texto "fpsAuto"; {0} é quantas vezes por segundo a tela atualiza
+  "fpsAuto": "tela ({0})", // texto "fpsAuto", o máximo da tela; {0} é quantas vezes por segundo a tela atualiza
   "scale": "Resolução 3D", // texto "scale"
   "suggest": "Usar o vídeo ideal", // texto "suggest"
   "suggestTest": "Testando gráficos", // texto "suggestTest"
@@ -357,8 +371,11 @@
   "fullscreen": "Tela cheia", // texto "fullscreen"
   "fullscreenLeave": "Sair da tela cheia", // texto "fullscreenLeave"
   "missing": "indisponível", // texto "missing"
+  "up_damage": "Dano", // carta de arma: nome do atributo
+  "up_attackSpeed": "Velocidade de ataque", // carta de arma: nome do atributo
+  "up_count": "Quantidade", // carta de arma: nome do atributo
   "perLevel": "por nível", // texto "perLevel"
-  "st_corruption": "+{0}% de Corrupção", // texto "st_corruption"
+  "st_difficulty": "+{0}% de Dificuldade", // texto "st_difficulty"
   "shopNeeds": "Vença a fase {0} no {1}", // compra ainda fechada na loja
   "shopNeedsShort": "Fase {0} no {1}", // o mesmo, onde há pouco espaço
   "groupStatus": "Status", // título do grupo de atributos na pausa
@@ -369,7 +386,7 @@
   "cheatGoal": "Objetivo", // texto "cheatGoal"
   "cheatEvent": "Evento", // texto "cheatEvent"
   "file_npcs": "Personagens", // texto "file_npcs"
-  "captains": "{0} minichefes", // texto "captains"; {0} = quantos
+  "captains": "{0} desafiantes", // texto "captains"; {0} = quantos
   "file_waves": "Hordas", // texto "file_waves"
   "wave": "EVENTO!", // texto "wave"
   "siegeSoon": "O TEMPO ESTÁ ACABANDO!", // texto "siegeSoon"
@@ -448,9 +465,6 @@
   "keySpace": "Espaço", // texto do controle e das teclas "keySpace"
   "keySpaceShort": "Esp.", // texto do controle e das teclas "keySpaceShort" (cabe em uma tecla pequena)
   "keyBackspace": "Apagar", // texto do controle e das teclas "keyBackspace"
-  "hintPadMove": "Direcional esquerdo: andar", // texto do controle e das teclas "hintPadMove"
-  "hintPadLook": "Direcional direito: câmera", // texto do controle e das teclas "hintPadLook"
-  "hintBoth": "{0}: rola. Segure: ult", // texto do controle e das teclas "hintBoth"
   "typed": "Pronto", // texto do controle e das teclas "typed"
   "keys": "Teclas e botões", // texto do controle e das teclas "keys"
   "keysKeyboard": "Teclado/mouse", // texto do controle e das teclas "keysKeyboard"
@@ -482,11 +496,15 @@
   "keysPressHelp": "O mesmo de novo esvazia. Esc ou Start cancela.", // texto do controle e das teclas "keysPressHelp"
   "phoneVibration": "Vibrar celular", // texto do controle e das teclas "phoneVibration"
   "padVibration": "Vibrar controle", // texto do controle e das teclas "padVibration"
+  "bossRhythmShort": "Ritmo do chefe", // o mesmo com o celular em pé, onde há menos espaço
+  "bossRhythm": "Vibrar no ritmo do chefe", // Jogabilidade: vibração a cada batida da música na luta contra o chefe
   "vibrationNormal": "normal", // texto do controle e das teclas "vibrationNormal"
   "vibrationLow": "baixa", // texto do controle e das teclas "vibrationLow"
   "vibrationVeryLow": "muito baixa", // texto do controle e das teclas "vibrationVeryLow"
   "vibrationOff": "desligada", // texto do controle e das teclas "vibrationOff"
-  "buttonHelp": "Ajuda dos botões", // texto do controle e das teclas "buttonHelp"
   "quitGame": "Fechar", // texto do controle e das teclas "quitGame"
+  "file_beats_cabos": "Batidas 1", // Ajustes: batidas da música do mapa 1
+  "file_beats_deserto": "Batidas 2", // Ajustes: batidas da música do mapa 2
+  "file_beats_nucleo": "Batidas 3", // Ajustes: batidas da música do mapa 3
   "file_vibration": "Vibração" // texto do controle e das teclas "file_vibration"
 }

@@ -31,7 +31,7 @@ public sealed partial class GameApp
     {
         entrance = sim.Entrance!;
         t = entrance is null ? 0 : entrance.Age + (sim.AnyDecision ? 0 : ahead);
-        return entrance is not null && !_falling && t < entrance.Last + ClearSeconds;
+        return entrance is not null && !Staged && t < entrance.Last + ClearSeconds;
     }
 
     /// <summary>What is heard, and what happens once: call after the steps of a frame.</summary>
@@ -70,6 +70,7 @@ public sealed partial class GameApp
         for (; _landedSeen < entrance.Landed; _landedSeen++)
         {
             Vector2 at = entrance.Bosses[_landedSeen].At;
+            Vibrate("fall");
             Play("boss");
             Play("roar");
             if (!_profile.NoShake) _shake = 0.7f;

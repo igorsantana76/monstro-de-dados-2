@@ -213,8 +213,12 @@ public sealed partial class GameApp
         if (_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) { Play("back"); _scene = Scene.Select; }
     }
 
+    private bool _shopOpened;
+
     private void DrawShop()
     {
+        // Each visit starts from the middle of the list.
+        if (_shopOpened) { _shopOpened = false; _ui.Relight(); }
         Header("shop");
         int columns = Columns, each = ColumnWidth, rows = (_content.Shop.Length + columns - 1) / columns, i = 0;
         int row = Math.Clamp((_view.Height - 72) / rows, 26, 36);
@@ -240,9 +244,9 @@ public sealed partial class GameApp
                     at += 10;
                 }
             }
-            else _font.Draw($"{owned}/{item.Costs.Length}  {(full ? _content.Text("max") : $"${item.Costs[owned]}")}", x + 31, y + 13, affordable ? Ui.Gold : Ui.Soft);
+            else _font.Draw($"{owned}/{item.Costs.Length}  {(full ? _content.Text("max") : $"${item.Costs[owned]}")}", x + 31, y + 13, affordable || full ? Ui.Gold : Ui.Short);
             if (!locked && row >= 34 && GameFont.Width(item.Text) <= each - 34) _font.Draw(item.Text, x + 31, y + 23, Ui.Soft);
-            if (!_ui.Hit(x, y, each, row - 2)) continue;
+            if (!_ui.Hit(x, y, each, row - 2, main: i - 1 == (_content.Shop.Length - 1) / 2)) continue;
             bool bought = _profile.Buy(item);
             Play(bought ? "buy" : "deny");
             if (bought) Persist();
@@ -265,7 +269,7 @@ public sealed partial class GameApp
             Icon("mission_" + mission.Id, x + 3, y + (height - IconSize) / 2, done ? null : new Color(190, 196, 215, 255));
             int line = y + 2;
             foreach (string text in lines) { _font.Draw(text, x + 31, line, Ui.Bright); line += 10; }
-            _font.Draw(done ? _content.Text("done") : $"+${mission.Reward}", x + 31, line, done ? Ui.Gold : Ui.Soft);
+            _font.Draw(done ? _content.Text("done") : $"$+{mission.Reward}", x + 31, line, Ui.Gold);
         }
         BackButton();
     }
@@ -298,10 +302,15 @@ public sealed partial class GameApp
         }
         int w = _view.Wide ? (_view.Width - 28) / 2 : _view.Width - 24, next = 0;
         // One column, or two in a wide window.
-        bool Option(string label, Color? border = null)
+        (int X, int Y) Next()
         {
             int i = next++;
-            return _view.Wide ? _ui.Button(12 + i % 2 * (w + 4), 42 + i / 2 * 21, w, 20, label, border) : _ui.Button(12, 44 + i * 22 + (i == (_platform.DevTools ? 9 : 8) ? 6 : 0), w, 20, label, border);
+            return _view.Wide ? (12 + i % 2 * (w + 4), 42 + i / 2 * 21) : (12, 44 + i * 22 + (i == (_platform.DevTools ? 9 : 8) ? 6 : 0));
+        }
+        bool Option(string label, Color? border = null)
+        {
+            (int x, int y) = Next();
+            return _ui.Button(x, y, w, 20, label, border);
         }
         string State(bool on) => _content.Text(on ? "on" : "off");
         // During a run, what one may want to change in the middle of it comes first (asked for by Igor).
@@ -318,8 +327,29 @@ public sealed partial class GameApp
                 Persist();
             }
         }
-        if (Option($"{_content.Text("sound")}: {State(!_profile.Muted)}")) { _profile.Muted = !_profile.Muted; Persist(); PlaySwitch(true); }
-        if (Option($"{_content.Text("music")}: {State(!_profile.NoMusic)}")) { _profile.NoMusic = !_profile.NoMusic; PlaySwitch(!_profile.NoMusic); Persist(); }
+        // Less and more, with the value between them. The effects answer with one of theirs, at the new volume.
+        int? Volume(string label, int percent)
+        {
+            (int x, int y) = Next();
+            const int step = 34;
+            bool less = _ui.Button(x, y, step, 20, "-", percent > 0 ? Ui.Bright : null), more = _ui.Button(x + w - step, y, step, 20, "+", percent < 100 ? Ui.Bright : null);
+            Ui.Box(x + step + 2, y, w - 2 * step - 4, 20, Ui.Panel, Ui.Border);
+            Raylib.DrawRectangle(x + step + 3, y + 1, (w - 2 * step - 6) * percent / 100, 18, Ui.Border with { A = 110 });
+            _font.Center($"{label}: {percent}%", x + w / 2, y + 6, percent > 0 ? Ui.Bright : Ui.Soft);
+            return less || more ? Math.Clamp(percent + (more ? 1 : -1) * Profile.VolumeStep, 0, 100) : null;
+        }
+        if (Volume(_content.Text("sound"), _profile.SoundVolume) is { } sounds)
+        {
+            (_profile.SoundVolume, _audio.SoundLevel) = (sounds, sounds / 100f);
+            Persist();
+            Play("coin");
+            _tapHeard = true;
+        }
+        if (Volume(_content.Text("music"), _profile.MusicVolume) is { } music)
+        {
+            (_profile.MusicVolume, _audio.MusicLevel) = (music, music / 100f);
+            Persist();
+        }
         if (Option($"{_content.Text("numbers")}: {State(!_profile.HideNumbers)}")) { _profile.HideNumbers = !_profile.HideNumbers; PlaySwitch(!_profile.HideNumbers); Persist(); }
         if (Option($"{_content.Text("shake")}: {State(!_profile.NoShake)}")) { _profile.NoShake = !_profile.NoShake; PlaySwitch(!_profile.NoShake); Persist(); }
         if (Option($"{_content.Text("strongEntrance")}: {State(!_profile.SoftEntrance)}")) { _profile.SoftEntrance = !_profile.SoftEntrance; PlaySwitch(!_profile.SoftEntrance); Persist(); }
@@ -397,14 +427,27 @@ public sealed partial class GameApp
         int beside = wide ? 0 : SlotSize + 2, above = wide ? SlotSize + 2 : 0;
         string? speaker = SpeakerOf(sim, decision);
         int bar = speaker is null ? 18 : SlotSize + 2;
-        var cards = new List<(Card Card, List<string> Title, List<string> Text, int Height)>();
+        if (decision != _litDecision) { _litDecision = decision; _ui.Relight(); }
+        // A controller starts on the offer in the middle, and on the first of the two when they are even.
+        int center = (Math.Max(1, decision.Cards.Count(c => c.Kind != CardKind.Leave)) - 1) / 2;
+        var cards = new List<(Card Card, List<string> Title, List<string> Text, List<string> Cost, int Height)>();
         foreach (Card card in decision.Cards)
         {
+            if (card.Kind == CardKind.Copy)
+            {
+                // What is won and what is given up, side by side, each with its icon.
+                int half = width / 2 - 10;
+                var won = GameFont.Wrap(card.Title, half);
+                var gone = GameFont.Wrap(card.Cost, half);
+                cards.Add((card, won, [], gone, 8 + 2 + SwapHead(half) * 10 + SlotSize + 3 + Math.Max(won.Count, gone.Count) * 10 + 12));
+                continue;
+            }
             // Tall: the icon beside the words. Wide cards are narrow, so it goes above them.
             var title = GameFont.Wrap(card.Title, width - 12 - beside);
             var text = card.Text.Length == 0 ? [] : GameFont.Wrap(card.Text, width - 12 - beside);
-            int extra = card.Rarity >= 0 || card.Kind is CardKind.NewPower ? 1 : 0;
-            cards.Add((card, title, text, Math.Max(SlotSize + 8, 8 + above + (title.Count + text.Count + extra) * 10)));
+            var cost = card.Cost.Length == 0 ? [] : GameFont.Wrap(card.Cost, width - 12 - beside);
+            int extra = (card.Rarity >= 0 || card.Kind is CardKind.NewPower ? 1 : 0) + (card.Price > 0 ? 1 : 0);
+            cards.Add((card, title, text, cost, Math.Max(SlotSize + 8, 8 + above + (title.Count + text.Count + cost.Count + extra) * 10)));
         }
         bool tools = decision.LevelUp && (sim.Rules.CanReroll || sim.Rules.CanSkip || sim.Rules.CanBan);
         int tallest = cards.Count == 0 ? 0 : cards.Max(c => c.Height);
@@ -413,25 +456,38 @@ public sealed partial class GameApp
         int y = wide ? Math.Max(38 + bar, (_view.Height - total) / 2 + 20) : Math.Max(34 + bar, _view.Height - total - 30);
         Ui.Box(left, y - 4 - bar, full, bar, Ui.Panel, Ui.Gold);
         if (speaker is not null) Icon(speaker, left + 4, y - 1 - bar);
-        _font.Center((_banning ? _content.Text("banPick") : decision.Title)
-            + (InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : ""), _view.Width / 2 + (speaker is null ? 0 : 13), y - 4 - bar / 2 - 6, Ui.Gold);
+        string head = (_banning ? _content.Text("banPick") : decision.Title)
+            + (InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : "");
+        // Beside whoever speaks there is less room, and a long name takes two lines.
+        List<string> heads = speaker is null ? [head] : GameFont.Wrap(head, full - SlotSize - 12);
+        for (int i = 0; i < heads.Count; i++)
+            _font.Center(heads[i], _view.Width / 2 + (speaker is null ? 0 : 13), y - 4 - bar / 2 - 1 - heads.Count * 5 + i * 10, Ui.Gold);
         // A short guard so a thumb already on the screen does not pick by accident.
         bool armed = _now - _decisionOpened > 0.35;
         for (int i = 0; i < cards.Count; i++)
         {
-            (Card card, List<string> title, List<string> text, int height) = cards[i];
+            (Card card, List<string> title, List<string> text, List<string> cost, int height) = cards[i];
             Color color = card.Rarity >= 0 ? RarityColors[card.Rarity] : card.Kind == CardKind.NewPower ? Ui.Gold : Ui.Border;
             int x = wide ? left + i * (width + 6) : left;
             if (wide) height = tallest;
             Ui.Box(x, y, width, height, Ui.Panel, color);
-            IconSlot(IconOf(sim, card), wide ? x + (width - SlotSize) / 2 : x + 4, wide ? y + 4 : y + (height - SlotSize) / 2, color);
-            int line = y + 4 + above, words = x + 6 + beside;
-            foreach (string t in title) { _font.Draw(t, words, line, Ui.Bright); line += 10; }
-            foreach (string t in text) { _font.Draw(t, words, line, Ui.Soft); line += 10; }
-            if (card.Kind is CardKind.NewPower) _font.Draw(_content.Text("new"), words, line, Ui.Gold);
-            else if (card.Rarity >= 0) _font.Draw(_content.Text("r" + card.Rarity), words, line, color);
-            if (armed && _ui.Hit(x, y, width, height))
+            bool pays = sim.Player.Bits >= card.Price;
+            if (card.Kind == CardKind.Copy) DrawSwap(card, title, cost, x, y, width, height, color, pays);
+            else
             {
+                IconSlot(IconOf(sim, card), wide ? x + (width - SlotSize) / 2 : x + 4, wide ? y + 4 : y + (height - SlotSize) / 2, color);
+                int line = y + 4 + above, words = x + 6 + beside;
+                foreach (string t in title) { _font.Draw(t, words, line, Ui.Bright); line += 10; }
+                foreach (string t in text) { _font.Draw(t, words, line, card.Kind == CardKind.Npc ? Won : Ui.Soft); line += 10; }
+                foreach (string t in cost) { _font.Draw(t, words, line, Lost); line += 10; }
+                if (card.Kind is CardKind.NewPower) { _font.Draw(_content.Text("new"), words, line, Ui.Gold); line += 10; }
+                else if (card.Rarity >= 0) { _font.Draw(_content.Text("r" + card.Rarity) + LevelOf(sim, card), words, line, color); line += 10; }
+                if (card.Price > 0) DrawPrice(card, words, line, pays);
+            }
+            // The guard holds the choice back, but the light of a controller is already in its place.
+            if (_ui.Hit(x, y, width, height, main: i == center) && armed)
+            {
+                if (!pays && !_banning) { Play("deny"); return; }
                 Play(_banning ? "tap" : "pick");
                 if (_banning) { _banning = false; Do(sim, CommandKind.Ban, i); }
                 else
@@ -451,11 +507,53 @@ public sealed partial class GameApp
             string cost = $"¢{sim.RerollCost}";
             int from = left + (third + 12 - 16 - GameFont.Width(cost)) / 2;
             Icon("shop_reroll", from, y + 5, half: true);
-            _font.Draw(cost, from + 16, y + 6, sim.Player.Bits >= sim.RerollCost ? Ui.Token : Ui.Soft);
+            _font.Draw(cost, from + 16, y + 6, sim.Player.Bits >= sim.RerollCost ? Ui.Token : Ui.Short);
             if (tapped && armed) Do(sim, CommandKind.Reroll);
         }
         if (sim.Rules.CanSkip && _ui.Button(left + third + 14, y, third - 12, 22, _content.Text("skip")) && armed) Do(sim, CommandKind.Skip);
         if (sim.Rules.CanBan && _ui.Button(left + 2 * third + 4, y, third, 22, _content.Text("ban"), _banning ? Color.Red : null) && armed) _banning = !_banning;
+    }
+
+    private static readonly Color Won = new(150, 240, 150, 255), Lost = new(255, 110, 120, 255);
+    private Decision? _litDecision;
+
+    /// <summary>What it costs, grey when there is no money for it.</summary>
+    private void DrawPrice(Card card, int x, int y, bool pays)
+    {
+        string buy = _content.Text("buy") + " ";
+        _font.Draw(buy, x, y, pays ? Ui.Bright : Ui.Short);
+        _font.Draw($"¢{card.Price}", x + GameFont.Width(buy), y, pays ? Ui.Token : Ui.Short);
+    }
+
+    /// <summary>Lines that the two titles of a copier take.</summary>
+    private int SwapHead(int width) => Math.Max(GameFont.Wrap(_content.Text("copyWin"), width).Count, GameFont.Wrap(_content.Text("copyLose"), width).Count);
+
+    /// <summary>The offer of a copier: what is won on the left, what is given up on the right.</summary>
+    private void DrawSwap(Card card, List<string> won, List<string> gone, int x, int y, int width, int height, Color color, bool pays)
+    {
+        string[] ids = card.Id.Split('|');
+        for (int side = 0; side < 2; side++)
+        {
+            int middle = x + width / 4 + side * width / 2, line = y + 5;
+            int row = line;
+            foreach (string t in GameFont.Wrap(_content.Text(side == 0 ? "copyWin" : "copyLose"), width / 2 - 10)) { _font.Center(t, middle, row, side == 0 ? Won : Lost); row += 10; }
+            IconSlot("module_" + ids[side], middle - SlotSize / 2, line += SwapHead(width / 2 - 10) * 10 + 2, side == 0 ? color : Lost);
+            line += SlotSize + 3;
+            foreach (string t in side == 0 ? won : gone) { _font.Center(t, middle, line, Ui.Bright); line += 10; }
+        }
+        DrawPrice(card, x + (width - GameFont.Width($"{_content.Text("buy")} ¢{card.Price}")) / 2, y + height - 14, pays);
+    }
+
+    /// <summary>How far the weapon or tome of a card has come, in a word.</summary>
+    private string LevelOf(Simulation sim, Card card)
+    {
+        int level = card.Kind switch
+        {
+            CardKind.PowerUp => sim.Player.Powers.FirstOrDefault(s => s.Def.Id == card.Id)?.Level ?? 0,
+            CardKind.Protocol => sim.Player.Protocols.FirstOrDefault(o => o.Key.Id == card.Id.Split('|')[0]).Value,
+            _ => 0,
+        };
+        return level > 0 ? $" · {_content.Text("level")} {level + 1}" : "";
     }
 
     private void DrawPause()
@@ -488,9 +586,9 @@ public sealed partial class GameApp
         if (_ui.Button(quit.X, quit.Y, quit.W, 24, _content.Text("quit")))
         {
             int earlier = _missionGold, finished = _profile.Finish(sim, _content);
-        (_earned, _runGold) = (earlier + finished, Profile.RunGold(sim, _content));
+            (_earned, _runGold) = (earlier + finished, Profile.RunGold(sim, _content));
             Persist();
-            _scene = Scene.Result;
+            (_scene, _ending) = (Scene.Result, "");
             _coopDone = true;
             if (InCoop) _coop!.Leave();
         }
@@ -506,7 +604,11 @@ public sealed partial class GameApp
         int panel = wide ? 12 : 87, y = panel + 3;
         Ui.Box(from, panel, w - from - 8, wide ? h - 48 : h - 157, Ui.Panel, won ? Ui.Gold : Ui.Border);
         if (wide) Plate(4, 10, from - 8, 48); else Plate(20, 10, w - 40, 32);
-        _font.Center(_content.Text(won ? "win" : "lose"), mid, top, won ? Ui.Gold : Ui.Bright);
+        // A defeat says again what its scene said.
+        var ending = !won && _ending != "" ? GameFont.Wrap(_ending, wide ? from - 14 : w - 44) : [_content.Text(won ? "win" : "lose")];
+        if (ending.Count > 1) top -= 4;
+        foreach (string line_ in ending) { _font.Center(line_, mid, top, won ? Ui.Gold : _ending != "" ? Danger : Ui.Bright); top += 10; }
+        top -= 10;
         foreach (string part in wide ? new[] { sim.Area.Name, sim.Difficulty.Name } : [$"{sim.Area.Name} - {sim.Difficulty.Name}"]) _font.Center(part, mid, top += 12, Ui.Soft);
         Show(_monsters[KindOf(sim)][FormOf(sim)], new(mid, wide ? h - 50 : 85), wide ? 1.9f : 1.15f, won ? "win" : "lose", MathF.Sin((float)_now) * 0.4f);
         string goal = sim.ObjectiveRequired ? $"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}" : "";
@@ -516,7 +618,7 @@ public sealed partial class GameApp
         Fact(2, 24, $"{_content.Text("levelLabel")} {sim.Player.Level}", Ui.Bright);
         Fact(4, 36, goal, sim.ObjectiveMet || sim.Beaten.Count > 0 ? Ui.Gold : Ui.Soft);
         Fact(3, 48, $"{_content.Text("seed")} {sim.Seed}", Ui.Soft);
-        Fact(5, 62, $"+${_earned} {_content.Text("gold")}", Ui.Gold);
+        Fact(5, 62, $"$+{_earned} {_content.Text("gold")}", Ui.Gold);
         // Where the Ouro came from, in a line of its own.
         _font.Center(_content.Text("goldFrom", _runGold).Replace("{1}", (_earned - _runGold).ToString()), wide ? (from + w - 8) / 2 : mid, y + (wide ? 38 : 74), Ui.Soft);
         int start = wide ? from + 8 : 16, line = y + (wide ? 54 : 90), last = wide ? h - 40 : h - 80;
@@ -556,8 +658,28 @@ public sealed partial class GameApp
                 return;
             }
         }
-        else if (_ui.Button(next.X, next.Y, next.W, next.H, _content.Text("again"), Ui.Gold)) StartRun();
-        if (_ui.Button(menu.X, menu.Y, menu.W, 24, _content.Text("menu"))) { LeaveRoom(); _scene = Scene.Title; }
+        else if (NextStep(sim.MapIndex) is { } step) NextStepCard(step, wide ? next.X : 14, wide ? next.Y - 4 : next.Y - 4, wide ? next.W : w - 28);
+        else menu = wide ? (w / 4, h - 30, w / 2) : menu;
+        if (_ui.Button(menu.X, menu.Y, menu.W, 24, _content.Text("menu"), InCoop ? null : Ui.Gold)) { LeaveRoom(); _scene = Scene.Title; }
+    }
+
+    /// <summary>A map beaten only on the easiest difficulty, whose next one opens the next map (asked for by Igor); null when there is none.</summary>
+    private int? NextStep(int map) =>
+        map + 1 < _content.Maps.Length && _profile.IsCleared(_content.Maps[map].Id, 0) && !_profile.IsCleared(_content.Maps[map].Id, 1) && !_profile.IsCleared(_content.Maps[map].Id, 2) ? map : null;
+
+    /// <summary>Says how the next map opens, and goes there with the difficulty already marked.</summary>
+    private void NextStepCard(int map, int x, int y, int width)
+    {
+        var lines = GameFont.Wrap(_content.Text("nextStep", _content.Difficulties[1].Name).Replace("{1}", _content.Maps[map + 1].Name), width - 12);
+        int height = Math.Max(28, lines.Count * 10 + 8);
+        float beat = 0.5f + 0.5f * MathF.Sin((float)_now * 3);
+        Ui.Box(x, y, width, height, Mix(Ui.Panel, Ui.Gold, 0.16f + 0.12f * beat) with { A = 240 }, Ui.Gold);
+        Raylib.DrawRectangleLinesEx(new Rectangle(x - 1, y - 1, width + 2, height + 2), 1, Ui.Gold with { A = (byte)(90 + 110 * beat) });
+        for (int i = 0; i < lines.Count; i++) _font.Center(lines[i], x + width / 2, y + (height - lines.Count * 10) / 2 + 1 + i * 10, Ui.Gold);
+        if (!_ui.Hit(x, y, width, height)) return;
+        Play("tap");
+        LeaveRoom();
+        (_map, _difficulty, _scene) = (map, 1, Scene.MapSelect);
     }
 
     private static string Clock(float seconds) => $"{(int)seconds / 60:00}:{(int)seconds % 60:00}";

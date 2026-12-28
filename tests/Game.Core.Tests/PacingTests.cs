@@ -20,6 +20,7 @@ public sealed class PacingTests
     [InlineData(1000, 0, 1000)]
     [InlineData(1000, 144, 144)]
     [InlineData(120, 144, 120)]
+    [InlineData(120, 40, 40)]
     [InlineData(144, -1, 144)]
     public void DrawsAtTheChosenRateOnAnyScreen(int screen, int choice, int expected)
     {
@@ -48,24 +49,47 @@ public sealed class PacingTests
         Assert.Equal(1.234f, AnimationClock.Hold(1.234f, 0));
     }
 
-    [Fact]
-    public void TheOptionGoesThroughEveryRate()
+    [Theory]
+    [InlineData(60, new[] { 30, 60, 120, FramePacer.Screen, FramePacer.Unlimited })]
+    [InlineData(120, new[] { 30, 40, 60, 120, FramePacer.Screen, FramePacer.Unlimited })]
+    [InlineData(144, new[] { 30, 40, 60, 120, FramePacer.Screen, FramePacer.Unlimited })]
+    public void TheOptionGoesThroughEveryRate(int refresh, int[] expected)
     {
-        int choice = 0;
-        var seen = new List<int>();
-        for (int i = 0; i < 6; i++) seen.Add(choice = FramePacer.After(choice));
-        Assert.Equal([30, 60, 120, 144, FramePacer.Auto, FramePacer.Unlimited], seen);
+        int choice = FramePacer.Unlimited;
+        Assert.Equal(expected, expected.Select(_ => choice = FramePacer.After(choice, refresh)));
+        Assert.Equal(30, FramePacer.After(999, refresh)); // not offered here
     }
 
-    /// <summary>Chrome on Android holds the page's own clock to 60, and only a clock that waits for nothing goes past the screen.</summary>
+    /// <summary>The page's own clock is for everybody; the screen's only for a held browser whose canvas was handed over.</summary>
     [Theory]
-    [InlineData(30, 120, ClockKind.Page)]
-    [InlineData(60, 120, ClockKind.Page)]
-    [InlineData(120, 120, ClockKind.Screen)]
-    [InlineData(120, 144, ClockKind.Screen)]
-    [InlineData(144, 120, ClockKind.Free)]
-    [InlineData(120, 60, ClockKind.Free)]
-    [InlineData(FramePacer.Auto, 60, ClockKind.Screen)]
-    [InlineData(FramePacer.Unlimited, 240, ClockKind.Free)]
-    public void EachChoiceHasAClockThatReachesIt(int choice, int refresh, ClockKind clock) => Assert.Equal(clock, FramePacer.Clock(choice, refresh));
+    [InlineData(30, true, ClockKind.Page)]
+    [InlineData(40, true, ClockKind.Screen)]
+    [InlineData(40, false, ClockKind.Page)]
+    [InlineData(60, true, ClockKind.Page)]
+    [InlineData(120, true, ClockKind.Screen)]
+    [InlineData(120, false, ClockKind.Page)]
+    [InlineData(FramePacer.Screen, true, ClockKind.Screen)]
+    [InlineData(FramePacer.Screen, false, ClockKind.Page)]
+    [InlineData(FramePacer.Unlimited, false, ClockKind.Free)]
+    public void EachChoiceHasItsClock(int choice, bool ready, ClockKind clock) => Assert.Equal(clock, FramePacer.Clock(choice, ready));
+
+    /// <summary>Asked for by Igor: more frames per second must never end in fewer.</summary>
+    [Theory]
+    [InlineData(110, 60, false)] // well over 60: nothing to try
+    [InlineData(35, 60, true)]   // worse than the usual clock
+    [InlineData(35, 34, false)]  // a slow device is slow with both
+    public void AClockThatDoesWorseGivesWay(int with, int usual, bool gives)
+    {
+        var guard = new ClockGuard();
+        bool gave = false, tried = false;
+        for (float t = 0; t < 30 && !gave;)
+        {
+            float frame = 1f / (guard.Trying ? usual : with);
+            t += frame;
+            gave = guard.Update(frame, 60);
+            tried |= guard.Trying;
+        }
+        Assert.Equal((gives, with < 60), (gave, tried));
+        Assert.False(guard.Trying && gave);
+    }
 }

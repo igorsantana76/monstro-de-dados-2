@@ -19,7 +19,7 @@ public static class EntranceSystem
         while (entrance.Waiting && entrance.Age >= entrance.Bosses[entrance.Landed].Land)
         {
             Coming next = entrance.Bosses[entrance.Landed++];
-            Enemy boss = Make(sim, next.Type);
+            Enemy boss = Spawning.Make(sim, next.Type);
             boss.Calm = sim.Combat.BossEntranceRoar;
             // Its body has been on show, so it does not fade in.
             boss.Age = 9;
@@ -35,12 +35,5 @@ public static class EntranceSystem
                 if (!p.Downed && far < safe) p.Shove = (far > 0.1f ? away / far : Vector2.UnitY) * (safe - far);
             }
         }
-    }
-
-    public static Enemy Make(Simulation sim, int type)
-    {
-        Enemy boss = Spawning.Make(sim, type);
-        boss.Hp = boss.MaxHp = boss.MaxHp * (1 + sim.World_.PirateBossHp * sim.Pirated);
-        return boss;
     }
 }

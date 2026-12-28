@@ -28,6 +28,8 @@ public sealed partial class GameApp
         CardKind.Heal => "card_heal",
         CardKind.Bits => "card_bits",
         CardKind.Mine => "card_mine",
+        CardKind.Deal => "deal_" + card.Id,
+        CardKind.Curse => "card_curse",
         CardKind.OpenZip => "card_zip",
         CardKind.CallBoss => "card_boss",
         CardKind.LeaveWin => "card_win",
@@ -39,13 +41,18 @@ public sealed partial class GameApp
 
     /// <summary>Who is making the offer, if it is a person of the map.</summary>
     private static string? SpeakerOf(Simulation sim, Decision decision) =>
-        decision.Source is { Kind: StructureKind.Npc } who && who.Variant < sim.Residents.Length ? "body_" + sim.Residents[who.Variant].Model : null;
+        decision.Source switch
+        {
+            { Kind: StructureKind.Npc } who when who.Variant < sim.Residents.Length => "body_" + sim.Residents[who.Variant].Model,
+            { Kind: StructureKind.Seller } => "body_seller",
+            _ => null,
+        };
 
     /// <summary>One icon. Content added without an icon shows a question mark.</summary>
-    private void Icon(string name, int x, int y, Color? tint = null, bool half = false)
+    private void Icon(string name, int x, int y, Color? tint = null, bool half = false, int size = 0)
     {
         SpriteInfo icon = _icons.Find(name) ?? _icons.Get(NoIcon);
-        int size = half ? IconSize / 2 : IconSize;
+        if (size == 0) size = half ? IconSize / 2 : IconSize;
         _ui.Probe?.Icons.Add((new Rectangle(x, y, size, size), name));
         _icons.DrawSized(icon, x, y, size, tint ?? Color.White);
     }
@@ -84,7 +91,8 @@ public sealed partial class GameApp
             new(_content.Text("file_protocols"), Ui.Bright,
                 [.. p.Protocols.Select(o => new Carried("protocol_" + o.Key.Id, $"{o.Value}", $"{o.Key.Name} {level}{o.Value}", PerLevel(o.Key), Ui.Bright))], sim.ProtocolSlots),
             new(_content.Text("file_modules"), Ui.Bright,
-                [.. p.Modules.GroupBy(m => m.Id).Select(g => new Carried("module_" + g.Key, g.Count() > 1 ? $"x{g.Count()}" : "", g.First().Name, g.First().Text, RarityColors[Offers.RarityOf(g.First())]))]),
+                [.. p.Modules.GroupBy(m => m.Id).Select(g => new Carried("module_" + g.Key, g.Count() > 1 ? $"x{g.Count()}" : "", g.First().Name, g.First().Text, RarityColors[Offers.RarityOf(g.First())])),
+                    .. _content.Deals.Where(d => p.Deals.Contains(d.Id)).Select(d => new Carried("deal_" + d.Id, "", d.Name, d.Text, Ui.Token))]),
             new(_content.Text("groupStatus"), Ui.Bright, [.. Gained(p)]),
         ];
 
@@ -94,8 +102,10 @@ public sealed partial class GameApp
             {
                 if (of.Gained[stat] == 0) continue;
                 string amount = Offers.Format(stat, of.Gained[stat]);
-                // The corruption of the mines is the only one that no tower offers.
-                yield return new(stat == "corruption" ? "card_mine" : "stat_" + stat, "+" + amount, _content.Text("groupStatus"), _content.Text("st_" + stat, amount), Ui.Border);
+                // People also take some of an attribute away.
+                bool less = of.Gained[stat] < 0;
+                string told = _content.Text("st_" + stat, amount);
+                yield return new("stat_" + stat, less ? amount : "+" + amount, _content.Text("groupStatus"), less ? told.TrimStart('+') : told, less ? Lost : Ui.Border);
             }
         }
     }

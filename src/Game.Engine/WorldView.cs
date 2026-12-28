@@ -22,10 +22,10 @@ public sealed partial class GameApp
     private static readonly Color[] Auras = [new(255, 140, 60, 255), new(255, 220, 90, 255), new(130, 200, 255, 255), new(130, 230, 110, 255), new(255, 120, 160, 255), new(255, 84, 60, 255)];
 
     private Model3D[][] _monsters = null!;
-    private Model3D[] _enemies = null!, _towers = null!, _pickups = null!;
+    private Model3D[] _enemies = null!, _towers = null!, _statues = null!, _pickups = null!;
     private WorldModels[] _worlds = null!;
     private Model3D _shock = null!, _sand = null!, _ice = null!, _fan = null!, _fanBlades = null!, _portal = null!, _zip = null!, _cache = null!,
-        _orb = null!, _shot = null!, _shotEnemy = null!, _crown = null!, _bigTank = null!, _copier = null!, _contact = null!, _boomerang = null!,
+        _orb = null!, _shot = null!, _shotEnemy = null!, _crown = null!, _bigTank = null!, _copier = null!, _seller = null!, _boomerang = null!,
         _saw = null!, _bolt = null!, _drone = null!, _mine = null!, _node = null!, _backup = null!, _guardian = null!, _coin = null!, _chest = null!, _bossChest = null!, _meteor = null!, _shard = null!;
     private Particles _particles = new();
     /// <summary>What the drawing remembers about each hero from one frame to the next.</summary>
@@ -51,7 +51,7 @@ public sealed partial class GameApp
         _stickKnob = _atlas.Get("stick_knob");
         _button = _atlas.Get("button");
         (_shock, _sand, _ice, _fan, _fanBlades) = (m.Get("tile_shock"), m.Get("tile_sand"), m.Get("tile_ice"), m.Get("tile_fan"), m.Get("fan_blades"));
-        (_portal, _zip, _cache, _copier, _contact) = (m.Get("portal"), m.Get("zip"), m.Get("cache"), m.Get("copier"), m.Get("contact"));
+        (_portal, _zip, _cache, _copier, _seller) = (m.Get("portal"), m.Get("zip"), m.Get("cache"), m.Get("copier"), m.Get("seller"));
         (_node, _backup, _guardian, _crown, _bigTank) = (m.Get("goal_node"), m.Get("goal_backup"), m.Get("goal_guardian"), m.Get("crown"), m.Get("e_bigtank"));
         (_coin, _chest, _bossChest) = (m.Get("coin"), m.Get("p_chest"), m.Get("chest_boss"));
         _bones = new Bones(m);
@@ -59,7 +59,8 @@ public sealed partial class GameApp
         (_orb, _drone, _mine, _meteor, _shard) = (m.Get("orb"), m.Get("drone"), m.Get("mine"), m.Get("meteor"), m.Get("shard"));
         _monsters = [.. _content.Monsters.Select(x => Enumerable.Range(0, 5).Select(i => m.Get($"{x.Id}_{i}")).ToArray())];
         _enemies = [.. _content.Enemies.Select(e => m.Get(e.Sprite))];
-        _towers = [.. new[] { "upload", "mining", "download", "sync", "pirate", "quarantine" }.Select(t => m.Get("tower_" + t))];
+        _statues = [.. _content.Maps.Select(map => m.Get("statue_" + map.Id))];
+        _towers = [.. new[] { "mining", "download", "sync", "pirate", "quarantine" }.Select(t => m.Get("tower_" + t))];
         _pickups = [.. Enum.GetNames<PickupKind>().Select(n => m.Get("p_" + n.ToLowerInvariant()))];
         _worlds = [.. _content.Maps.Select(w => new WorldModels(Set("floor", w.Id, 6), Set("wall", w.Id, 7), Set("prop", w.Id, 4), Set("tuft", w.Id, 2), Set("far", w.Id, 3),
             m.Get("base_" + w.Id), m.Get("edge_" + w.Id), m.Get("critter_" + w.Id), m.Get("flyer_" + w.Id), m.Get("scrap_" + w.Id)))];
@@ -80,7 +81,10 @@ public sealed partial class GameApp
     private void PlayFrame(InputSnapshot input, int steps)
     {
         Simulation sim = _sim!;
+        // Only a frame that is played feels what goes on.
+        _vibrator.Behind(null, 0, 0, 0, 0);
         if (_falling) { DrawFall(sim); return; }
+        if (_leaving) { DrawFeast(sim); return; }
         bool paused = sim.AnyDecision;
         _moved |= input.Move != Vector2.Zero;
 
@@ -91,7 +95,6 @@ public sealed partial class GameApp
             for (int i = 0; i < steps; i++) sim.Step(i == 0 ? input : input with { Roll = false, Ult = false });
             if (pressed && steps == 0 && !paused) sim.Step(input);
         }
-        NoteHelp(sim, input);
         _stepTime = (sim.StepCount - _before.Step) * Simulation.StepSeconds;
         if (sim.Player.Hp < _before.Hp - 1 && sim.StepCount - _lastHurtSound is > 20 or < 0)
         {
@@ -103,17 +106,20 @@ public sealed partial class GameApp
         if (sim.Player.UltCooldown > _before.Ult + 1) _shake = 0.4f;
         ListenToRun(sim);
         ListenToEntrance(sim);
+        FeelRun(sim);
         WatchJourney(sim);
         foreach (string key in sim.Messages)
         {
-            _message = key == "event" ? sim.Event?.Name ?? "" : key == "wave" ? sim.Waves.Now is { } wave ? WaveSystem.NameOf(sim, wave) : "" : _content.Text(key);
+            _message = key == "event" ? sim.Event?.Name ?? "" : _content.Text(key);
             _messageUntil = _now + 2.2;
-            if (key is "bossComing" or "format" or "horde" or "wave" or "siegeSoon" or "miniboss" or "guardian" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
+            if (key is "bossComing" or "format" or "challenge" or "siegeSoon" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
             PlayMessage(sim, key);
             if (key == "siege") BreakWalls(sim);
         }
         sim.Messages.Clear();
         if (_profile.NoShake) _shake = 0;
+        if (sim.Cheering) { DrawFeast(sim); return; }
+        _feasting = false;
 
         DrawWorld(sim, paused ? 1 : InCoop ? _coop!.Alpha : _clock.Alpha);
         _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
@@ -206,6 +212,7 @@ public sealed partial class GameApp
         }
         _shaken = ChaseView ? shake * 0.5f : shake;
         if (_falling) FallCamera(g, sim, focus);
+        else if (_feasting) FeastCamera(g, sim, focus);
         else if (ChaseView) ChaseCamera(g, focus, shake);
         else _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
         _stage.Time = time;
@@ -213,7 +220,7 @@ public sealed partial class GameApp
         EntranceMood(sim, ahead);
         SurvivalMood(sim, ahead);
         _particles.Limit(_quality.Particles);
-        if ((_scene == Scene.Play || _trial is not null) && !sim.AnyDecision) _particles.Advance(_falling ? _delta * 0.4f : _delta);
+        if ((_scene == Scene.Play || _trial is not null) && (!sim.AnyDecision || Staged)) _particles.Advance(_falling ? _delta * 0.4f : _delta);
 
         foreach (PlayerState p in sim.Players)
         {
@@ -222,7 +229,8 @@ public sealed partial class GameApp
             DrawPlayer(sim, _looks[p.Index].Shown, alpha, ahead);
         }
         sim.Use(sim.Local);
-        if (!_falling) foreach (Effect effect in sim.Effects) DrawEffect(sim, effect, ahead);
+        // The feast shows only what goes with the boss.
+        if (!_falling && (!_feasting || _feastAge < BossPart * 0.9f)) foreach (Effect effect in sim.Effects) DrawEffect(sim, effect, ahead);
         foreach (Zone zone in sim.Zones) DrawZone(zone, ahead, time);
         foreach (Area area in sim.Areas) DrawArea(sim, area, sim.FreezeAll > 0 ? 0 : ahead);
         foreach (Zone strike in sim.Strikes)
@@ -235,6 +243,7 @@ public sealed partial class GameApp
         }
         if (sim.ArenaLeft > 0) DrawArena(sim, time);
         DrawStructures(sim, time);
+        DrawTrail(sim, time);
         DrawTravel(sim, time);
         DrawPickups(sim, alpha, time);
         DrawEnemies(sim, alpha, ahead);
@@ -269,6 +278,7 @@ public sealed partial class GameApp
             _particles.Burst(At(focus, 10), 46, 130, aura, 2.6f, 1);
         }
         if (local && _falling) { DrawFalling(p, body, focus, aura); return; }
+        if (_feasting && !p.Downed) { DrawFeasting(p, body, focus, aura); return; }
         if (sim.Coop)
         {
             Vector2 tag = Screen(focus, body.Height + 5);
@@ -381,7 +391,7 @@ public sealed partial class GameApp
             if (local && slot.Def.Behavior == "cleave")
             {
                 // Where the blade cuts and where only the handle hits.
-                float reach = slot.Def.Range * sim.Stats.Area;
+                float reach = slot.Range * sim.Stats.Area;
                 _stage.Ring(At(focus, 0.7f), reach, Blood, 1, t * 0.2f, 0.4f);
                 _stage.Ring(At(focus, 0.7f), reach * sim.Combat.CleaveHandle, Ash, 0.8f, -t * 0.2f, 0.3f);
             }
@@ -396,7 +406,7 @@ public sealed partial class GameApp
                 else
                 {
                     float a = t * sim.Combat.OrbitSpeed + k * MathF.Tau / count;
-                    _stage.Add(_orb, At(focus, 8) + new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * WeaponSystem.OrbitRadius(sim, slot.Def), a, t + k * 0.1f, Look.Plain);
+                    _stage.Add(_orb, At(focus, 8) + new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * WeaponSystem.OrbitRadius(sim, slot), a, t + k * 0.1f, Look.Plain);
                 }
         }
     }
@@ -495,7 +505,7 @@ public sealed partial class GameApp
                 }
                 if (!big) lift += _afloat * (5 + 2.5f * MathF.Sin((sim.Time + ahead) * 1.7f + offset));
                 // A blow squashes the body, which springs back.
-                if (_falling) opacity *= FallOpacity(at, tall * size * 0.4f);
+                if (Staged) opacity *= FallOpacity(at, tall * size * 0.4f);
                 float blow = Math.Clamp((e.Flash - ahead) / 0.08f, 0, 1), squash = blow * g.HitSquash;
                 Matrix4x4 world = Matrix4x4.CreateScale(size * (1 + squash * 0.7f), size * (1 - squash), size * (1 + squash * 0.7f))
                     * Matrix4x4.CreateRotationY(Angles.Lerp(e.PreviousYaw, e.Yaw, alpha)) * Matrix4x4.CreateTranslation(At(at, lift));
@@ -542,44 +552,46 @@ public sealed partial class GameApp
             if (!Seen(s.Position, 60)) continue;
             // The boss breaks the portal it comes out of.
             if (s.Kind == StructureKind.Portal && sim.Entrance is { Landed: > 0 } entrance && Vector2.Distance(s.Position, entrance.At) < 40) continue;
-            if (s.Kind == StructureKind.Npc) { DrawPerson(sim, s, time); continue; }
+            if (s.Kind is StructureKind.Npc or StructureKind.Seller) { DrawPerson(sim, s, time); continue; }
             if (s.Used && s.Kind is StructureKind.Cache or StructureKind.Backup or StructureKind.Guardian && s.Used) continue;
             Model3D body = s.Kind switch
             {
                 StructureKind.Zip => _zip, StructureKind.Portal => _portal, StructureKind.Cache => _cache, StructureKind.Copier => _copier,
-                StructureKind.Contact => _contact, StructureKind.Node => _node, StructureKind.Backup => _backup, StructureKind.Guardian => _guardian,
-                StructureKind.Pirate => _towers[4], StructureKind.Quarantine => _towers[5], _ => _towers[(int)s.Kind],
+                StructureKind.Statue => _statues[sim.MapIndex], StructureKind.Node => _node, StructureKind.Backup => _backup, StructureKind.Guardian => _guardian,
+                StructureKind.Mining => _towers[0], StructureKind.Download => _towers[1], StructureKind.Sync => _towers[2], StructureKind.Pirate => _towers[3], _ => _towers[4],
             };
             Color color = StructureColor(s.Kind);
             bool node = s.Kind == StructureKind.Node;
-            Color tint = !s.Used ? Color.White : node ? new Color(120, 255, 160, 255) : Ash;
+            Color tint = !s.Used ? s.Kind == StructureKind.Portal ? new Color(255, 116, 128, 255) : Color.White : node ? new Color(120, 255, 160, 255) : Ash;
             float offset = s.Position.X * 0.13f, lift = s.Kind == StructureKind.Guardian ? 12 + MathF.Sin(time * 2) * 1.5f : 0;
-            if (s.Kind is not (StructureKind.Cache or StructureKind.Zip or StructureKind.Backup or StructureKind.Guardian or StructureKind.Contact))
+            if (s.Kind is not (StructureKind.Cache or StructureKind.Zip or StructureKind.Backup or StructureKind.Guardian))
                 Flat(_worlds[sim.MapIndex].Base, s.Position, 0, new Look(Color.White, 0, 0, 1, Surface.Plain));
-            _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint, 0, 0, _falling ? FallOpacity(s.Position, 12) : 1));
+            if (s.Kind == StructureKind.Portal) DrawPortalGround(s, time);
+            _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint, 0, 0, Staged ? FallOpacity(s.Position, 12) : 1), s.Kind == StructureKind.Portal ? _content.Graphics.PortalSize : 1);
             float need = node ? sim.Area.ObjectiveSeconds : StructureSystem.ChargeSeconds(sim.World_, s.Kind);
             if (StructureSystem.IsTower(s.Kind) && !s.Used)
             {
-                _stage.Ring(At(s.Position, 0.8f), sim.World_.UploadReach, color, 1.4f, time * 0.4f);
-                if (s.Charge > 0) _stage.Disc(At(s.Position, 0.5f), sim.World_.UploadReach * MathF.Min(1, s.Charge / need), color, 0.3f);
+                _stage.Ring(At(s.Position, 0.8f), sim.World_.TowerArea, color, 1.4f, time * 0.4f);
+                if (s.Charge > 0) _stage.Disc(At(s.Position, 0.5f), sim.World_.TowerArea * MathF.Min(1, s.Charge / need), color, 0.3f);
             }
             if (!s.Used && s.Kind != StructureKind.Cache) _stage.Lamp(At(s.Position, 22), 60, color, 0.55f + 0.1f * MathF.Sin(time * 3 + offset));
             if (_stage.Chasing && Vector2.Distance(s.Position, p.Position) > _content.Graphics.ChaseFogStart) continue; // in the fog
             Vector2 label = Screen(s.Position);
             if (s.Kind == StructureKind.Zip && !s.Used)
-                _font.Center($"¢{Offers.ZipPrice(sim)}", label.X, label.Y + 5, p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Soft);
+                _font.Center(p.FreeZips > 0 ? _content.Text("freeZip") : $"¢{Offers.ZipPrice(sim)}", label.X, label.Y + 5, p.FreeZips > 0 || p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Short);
             if (s.Charge > 0 && !s.Used && need > 0) Bar(label.X - 12, label.Y + 14, 24, s.Charge / need, Ui.Bright);
         }
     }
 
     private static Color StructureColor(StructureKind kind) => kind switch
     {
-        StructureKind.Upload => new Color(64, 210, 200, 255),
-        StructureKind.Mining or StructureKind.Zip => Ui.Gold,
+        StructureKind.Statue => Ui.Gold,
+        StructureKind.Mining or StructureKind.Zip => Ui.Token,
         StructureKind.Download or StructureKind.Backup or StructureKind.Copier => Cold,
         StructureKind.Sync => new Color(128, 216, 104, 255),
         StructureKind.Pirate or StructureKind.Node or StructureKind.Guardian => Danger,
         StructureKind.Quarantine => Fire,
+        StructureKind.Portal => TrailRed,
         StructureKind.Npc => new Color(150, 240, 150, 255),
         _ => Glitch,
     };
@@ -627,8 +639,8 @@ public sealed partial class GameApp
                 if (!Seen(at, 10)) continue;
                 (Model3D body, Color color, float size) = shots[i].Kind switch
                 {
-                    ProjectileKind.EnemyShot => (_shotEnemy, Danger, 1f), ProjectileKind.Boomerang => (_boomerang, Ui.Gold, 1.15f),
-                    ProjectileKind.Saw => (_saw, Fire, MathF.Max(1, (shots[i].Source?.Range ?? 6) / 6)), ProjectileKind.Bolt => (_bolt, Cold, 1f), _ => (_shot, Ui.Gold, 1f),
+                    ProjectileKind.EnemyShot => (_shotEnemy, Danger, 1f), ProjectileKind.Boomerang => (_boomerang, Ui.Gold, 0.19f * shots[i].Size),
+                    ProjectileKind.Saw => (_saw, Fire, MathF.Max(1, shots[i].Size / 8)), ProjectileKind.Bolt => (_bolt, Cold, 1f), _ => (_shot, Ui.Gold, 1f),
                 };
                 float height = shots[i].Kind == ProjectileKind.Saw ? 4 : 8;
                 _stage.Add(body, At(at, height), MathF.Atan2(way.X, way.Y), time + i * 0.03f, Look.Plain, size);
@@ -938,7 +950,7 @@ public sealed partial class GameApp
                 _stage.Disc(At(place, 0.5f), radius * 0.6f * Math.Clamp(1 - left, 0, 1), Danger, 0.4f);
                 if (left < 1.4f)
                 {
-                    _stage.Add(_meteor, Matrix4x4.CreateScale(1.3f) * Matrix4x4.CreateFromYawPitchRoll(0, -0.2f, -0.42f) * Matrix4x4.CreateTranslation(at), [], Look.Plain with { Opacity = _falling ? FallOpacity(new Vector2(at.X, at.Z), 14) : 1 });
+                    _stage.Add(_meteor, Matrix4x4.CreateScale(1.3f) * Matrix4x4.CreateFromYawPitchRoll(0, -0.2f, -0.42f) * Matrix4x4.CreateTranslation(at), [], Look.Plain with { Opacity = Staged ? FallOpacity(new Vector2(at.X, at.Z), 14) : 1 });
                     if (_stepTime > 0) _particles.Add(at + new Vector3(0, 6, 0), new Vector3(_particles.Random(-14, 14), 30, _particles.Random(-14, 14)), Fire, 3.4f, 0.5f, 0);
                     _stage.Lamp(at, 90, Fire, 1);
                 }

@@ -81,6 +81,16 @@ public static partial class Host
     internal static partial bool IsFull();
 
 
+    [JSImport("globalThis.gameScreen.holdsClock")]
+    private static partial bool PageIsHeld();
+
+    [JSImport("globalThis.gameScreen.screenClock")]
+    private static partial bool WasHandedOver();
+
+    /// <summary>Whether the frame rate kept in the save needs the clock of the screen, asked before the game opens. Only for touch screens, so nothing chosen is 60.</summary>
+    [JSExport]
+    internal static bool WantsScreenClock() => Game.Core.Profile.Parse(LoadSave()).MaxFps is var fps and not Game.Core.Profile.NoFps && FramePacer.NeedsScreen(fps);
+
     [JSImport("globalThis.gameScreen.about")]
     internal static partial string AboutDevice();
 
@@ -108,6 +118,9 @@ public static partial class Host
     [JSImport("globalThis.gameSound.drop")]
     internal static partial void DropTune(string id);
 
+    [JSImport("globalThis.gameSound.position")]
+    internal static partial double PositionOfTune(string id);
+
     [JSImport("globalThis.gameSound.lost")]
     internal static partial double SoundLost();
 
@@ -125,6 +138,7 @@ public static partial class Host
         public void Load(string id, byte[] ogg) => LoadSound(id, ogg);
         public void Play(string id, float volume, float rate) => PlaySound(id, volume, rate);
         public void Tune(string id, float volume) => PlayTune(id, volume);
+        public double PositionOf(string id) => PositionOfTune(id);
         public void Drop(string id) => DropTune(id);
         public double Lost => SoundLost();
         public double Clock => SoundClock();
@@ -215,6 +229,8 @@ public static partial class Host
         public override void VibratePhone(IReadOnlyList<(int Milliseconds, int Strength)> pulses) => VibratePage([.. pulses.Select(p => p.Milliseconds)]);
         protected override void OnHidePointer(bool on) => ShowPointer(!on);
         public override bool HasText => true;
+        public override bool HoldsClock => PageIsHeld();
+        public override bool ScreenClock => WasHandedOver();
         public override bool AllMapsOpen => IsQaPage();
         public override bool DevTools => IsQaPage();
         public override bool HasFullscreen => CanFill();

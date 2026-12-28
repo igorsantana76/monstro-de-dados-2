@@ -12,49 +12,37 @@ public sealed partial class GameApp
     /// <summary>For automated checks.</summary>
     public Vibrator Vibrator => _vibrator;
     /// <summary>For automated checks: the place that the controller is on.</summary>
+    public Content Content => _content;
     public Rectangle? LitPlace => _ui.Lit;
     public Device Using => _input.Device;
 
-    // The help of this run: for each device, whether walking, rolling and the ult were already done with it.
-    private readonly bool[,] _done = new bool[3, 3];
-    private const int Walked = 0, Rolled = 1, Cast = 2;
     private bool _pausePressed;
     private Scene _sceneWas;
     private double _sceneSince, _noticeUntil;
     private string _notice = "";
 
     private bool ByTouch => _input.Device == Device.Touch;
-    private bool Helps(int thing) => ByTouch || !_profile.NoButtonHelp && !_done[(int)_input.Device, thing];
-    /// <summary>With a controller the stick is in the hands, so it is never drawn.</summary>
-    private bool StickShows => _input.Device != Device.Pad && Helps(Walked);
-
-    private void ResetHelp() => Array.Clear(_done);
-
-    /// <summary>What was done once needs no more help in this run.</summary>
-    private void NoteHelp(Simulation sim, InputSnapshot input)
-    {
-        int device = (int)_input.Device;
-        if (input.Move != Vector2.Zero) _done[device, Walked] = true;
-        if (input.Roll && sim.Player.RollTime > 0) _done[device, Rolled] = true;
-        if (sim.Player.UltCooldown > _before.Ult + 1) _done[device, Cast] = true;
-    }
-
     /// <summary>Something to know, over any screen, for a moment.</summary>
     private void Notify(string text) => (_notice, _noticeUntil) = (text, _now + 3.5);
 
     /// <summary>After the input is read and before anything is drawn.</summary>
     private void BeginDevices()
     {
-        if (_scene != _sceneWas) (_sceneWas, _sceneSince) = (_scene, _now);
+        if (_scene != _sceneWas)
+        {
+            (_sceneWas, _sceneSince) = (_scene, _now);
+            if (_scene != Scene.Play) _vibrator.Behind(null, 0, 0, 0, 0);
+            if (_scene == Scene.Pause) _vibrator.Stop(_platform);
+        }
         _platform.HidePointer(_input.Device == Device.Pad);
         _vibrator.Update(_now, _platform);
-        (_input.StickShown, _input.ButtonsShown) = (StickShows, Helps(Rolled) && Helps(Cast));
+        (_input.StickShown, _input.ButtonsShown) = (ByTouch, ByTouch);
         _pausePressed = _input.Pause;
         if (_input.PadLost)
         {
             Notify(_content.Text("padLost"));
             // Friends do not stop because this one lost the controller.
-            if (_scene == Scene.Play && !InCoop && !_falling && _sim is { Idle: false }) _scene = Scene.Pause;
+            if (_scene == Scene.Play && !InCoop && !Staged && _sim is { Idle: false }) _scene = Scene.Pause;
         }
         // The browser may tell of the same Esc twice, as the end of the hold on the mouse and as a key.
         if (_pausePressed && _scene == Scene.Pause && _now - _sceneSince > 0.3)
@@ -63,7 +51,7 @@ public sealed partial class GameApp
             (_scene, _pausePressed) = (Scene.Play, false);
             _clock.Reset();
         }
-        bool choosing = _writing is not null || _scene != Scene.Play || _sim is { } sim && !_falling && Choosing(sim);
+        bool choosing = _writing is not null || _scene != Scene.Play || Staged || _sim is { } sim && Choosing(sim);
         _ui.BackWords = [_content.Text("back"), _content.Text("cancel"), _content.Text("resume")];
         _ui.Begin(_input.Tap, _writing is null ? (int)_scene : -2, _input.Device == Device.Pad && choosing && !_input.Listening, _input.Menu);
     }
@@ -105,10 +93,45 @@ public sealed partial class GameApp
     };
 
     /// <summary>Whatever is in the hands vibrates: the controller, or the phone when it is played by touch.</summary>
-    private void Vibrate(string id)
+    private void Vibrate(string id) { if (InHands is { } it) Vibrate(id, it.Pad, it.Level); }
+
+    /// <summary>The controller, or -1 for the phone, and the strength chosen for it.</summary>
+    private (int Pad, VibrationLevel Level)? InHands =>
+        _input.Device == Device.Pad && _input.Pad is { } pad ? (pad.State.Id, _profile.PadVibration) : ByTouch && _platform.PhoneVibrates ? (-1, _profile.PhoneVibration) : null;
+
+    private Structure? _charging;
+    private float _charged;
+    private double _tuneAt = -1;
+
+    /// <summary>What goes on and is felt: a tower being charged, a boss being called and the beat of the music in its fight. After the steps of a frame.</summary>
+    private void FeelRun(Simulation sim)
     {
-        if (_input.Device == Device.Pad && _input.Pad is { } pad) Vibrate(id, pad.State.Id, _profile.PadVibration);
-        else if (ByTouch && _platform.PhoneVibrates) Vibrate(id, -1, _profile.PhoneVibration);
+        (VibrationDef? def, float part) = (null, 0);
+
+        // A tower grows while it is charged, stops for an instant and answers. What takes a moment only answers.
+        Structure? now = Core.Systems.StructureSystem.ChargedBy(sim, sim.Player);
+        if (_charging is { } was && now != was && was.Charge <= 0 && _charged + _stepTime + 0.02f >= Core.Systems.StructureSystem.Needs(sim, was.Kind)) Vibrate("done");
+        (_charging, _charged) = (now, now?.Charge ?? 0);
+        if (now is not null && Core.Systems.StructureSystem.Needs(sim, now.Kind) is >= 1 and var need) (def, part) = (_content.Vibration("tower"), now.Charge / need);
+
+        bool coming = sim.Entrance is { Waiting: true };
+        if (coming)
+        {
+            Entrance e = sim.Entrance!;
+            // It grows with the beats of the heart: stronger at each, and a little less until the next.
+            float beat = Beat(MathF.Min(e.Age, e.Last), e.Seconds, out _);
+            (def, part) = (_content.Vibration("summon"), Math.Clamp(e.Age / e.Seconds, 0, 1) * (0.7f + 0.3f * beat));
+        }
+        if (Choosing(sim) || sim.Outcome != Outcome.Running) def = null;
+        _vibrator.Behind(def, part, InHands is { } it ? StrengthOf(it.Level) : 0, InHands?.Pad ?? -1, _content.Controls.VibratePhoneMin);
+
+        // The place in the tune comes from the sound itself, so a slow frame never puts them apart.
+        double at = _audio.Tune == "music_" + sim.Area.Id ? _audio.Position : -1, before = _tuneAt;
+        _tuneAt = at;
+        if (_profile.NoBossRhythm || coming || Choosing(sim) || at < 0 || before < 0 || !sim.Bosses.Any(b => sim.World.IsAlive(b))) return;
+        Beats beats = _content.Beats[sim.MapIndex];
+        double passed = (at - before + beats.Length) % beats.Length;
+        if (passed < 0.3 && beats.Fell(before, at)) Vibrate("beat");
     }
 
     private void Vibrate(string id, int pad, VibrationLevel level) =>
@@ -227,37 +250,13 @@ public sealed partial class GameApp
         }
     }
 
-    /// <summary>The first inputs of an action, side by side.</summary>
-    private void DrawInputs(Act act, Vector2 middle, int most)
-    {
-        bool pad = _input.Device == Device.Pad;
-        int[] inputs = [.. MapInUse.Of(act, pad).Take(most)];
-        float x = middle.X - (inputs.Sum(i => GlyphWidth(i, _input.Kind) + 2) - 2) / 2f;
-        foreach (int input in inputs)
-        {
-            int w = GlyphWidth(input, _input.Kind);
-            DrawGlyph(input, _input.Kind, x + w / 2f, middle.Y);
-            x += w + 2;
-        }
-    }
-
     private InputMap MapInUse => _profile.Map(_input.Device == Device.Pad ? _input.Kind.ToString() : InputReader.KeysMap);
 
-    /// <summary>The keys around the stick, each on its side.</summary>
-    private void DrawStickKeys(Vector2 stick)
-    {
-        for (int way = 0; way < 4; way++)
-            if (MapInUse.Of((Act)way, false) is [int first, ..]) DrawGlyph(first, _input.Kind, stick.X + Way(way).X * 17, stick.Y + Way(way).Y * 17);
-    }
-
-    /// <summary>The first words of a run, for the device in use.</summary>
+    /// <summary>The first words of a run, for a finger; the keys and buttons are in Teclas e botões.</summary>
     private (string First, string Second, string Third) OpeningWords()
     {
         if (OneHanded) return (_content.Text("hintSlide"), _content.Text("hintTap"), _content.Text("hintTwice"));
-        if (ByTouch) return (_content.Text("hint"), _content.Text("hint2"), _content.Text(ChaseView ? "hintLook" : "hint3"));
-        if (_input.Device == Device.Pad) return (_content.Text("hintPadMove"), ChaseView ? _content.Text("hintPadLook") : _content.Text("hint2"), _content.Text("hint3"));
-        string both = MapInUse.Of(Act.Both, false) is [int key, ..] ? _content.Text("hintBoth", key == (int)KeyboardKey.Space ? _content.Text("keySpace") : NameOf(key, PadKind.Other)) : _content.Text("hint2");
-        return (both, _content.Text("hint3"), ChaseView && !_platform.MouseHeld ? _content.Text("hintMouse") : "");
+        return (_content.Text("hint"), _content.Text("hint2"), _content.Text(ChaseView ? "hintLook" : "hint3"));
     }
 
     // ---- Typing with a controller --------------------------------------------------------------------------------

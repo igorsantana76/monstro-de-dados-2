@@ -34,6 +34,7 @@ public sealed partial class GameApp
         if (sim.Beaten.Count > _secured)
         {
             _secured = sim.Beaten.Count;
+            _opened = Opens(sim);
             _missionGold += _profile.Secure(sim, _content);
             Persist();
         }
@@ -50,6 +51,7 @@ public sealed partial class GameApp
             Array.Clear(_animals);
             foreach (HeroLook look in _looks) (look.Placed, look.Drift) = (false, Vector2.Zero);
             ResetChase();
+            ResetTrail();
         }
         if (!sim.Surviving || sim.AnyDecision || _stepTime <= 0) return;
 
@@ -83,7 +85,7 @@ public sealed partial class GameApp
             if (_profile.Fresh.Count == 0) return y;
             MissionDef m = _profile.Fresh[0];
             _profile.Fresh.RemoveAt(0);
-            (_achieved, _achievedLeft) = ($"{_content.Text("achieved")} +${m.Reward}", AchievementSeconds);
+            (_achieved, _achievedLeft) = ($"{_content.Text("achieved")} $+{m.Reward}", AchievementSeconds);
             Play("jackpot");
         }
         _achievedLeft -= _delta;
@@ -122,7 +124,7 @@ public sealed partial class GameApp
     {
         if (!sim.Surviving) return;
         _stage.Night = NightOf(sim);
-        if (_falling) return;
+        if (Staged) return;
         float time = sim.Time + ahead, tense = _content.Graphics.NightTension * MathF.Min(1, time / 360), left = 60 - time % 60;
         if (left < 5 && !_profile.SoftEntrance) tense += 0.35f * MathF.Exp(-4 * (1 - left % 1));
         _stage.Mood *= Vector3.Lerp(Vector3.One, new Vector3(1.12f, 0.74f, 0.76f), Math.Clamp(tense, 0, 1));

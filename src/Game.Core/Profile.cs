@@ -47,17 +47,23 @@ public sealed class Profile
     public const int CurrentVersion = 2, DefaultQuality = 3;
 
     public int Version { get; set; } = CurrentVersion;
-    /// <summary>Ouro: the money kept between runs, spent in the shop. It is shown with "$".</summary>
+    /// <summary>Ouro: the money kept between runs, spent in the shop. A "$" in a text is drawn as its coin.</summary>
     public int Gold { get; set; }
     public int Kills { get; set; }
     /// <summary>Beaten challenges, as "map:difficulty" with the difficulty counted from 1.</summary>
     public List<string> Cleared { get; set; } = [];
     public Dictionary<string, int> Bought { get; set; } = [];
     public List<string> Missions { get; set; } = [];
+    /// <summary>From older saves only: everything was off.</summary>
     public bool Muted { get; set; }
+    /// <summary>Volume of the effects and of the music in percent, on top of content/audio.json; 0 is silence.</summary>
+    public int SoundVolume { get; set; } = 100;
+    public int MusicVolume { get; set; } = 100;
+    public const int VolumeStep = 20;
     public bool HideNumbers { get; set; }
     /// <summary>The test button and the frame figures in a run. A new name in the save: opening Ajustes used to turn "debug" on by itself, and that is forgotten.</summary>
     public bool TestTools { get; set; }
+    /// <summary>From older saves only: the music was off.</summary>
     public bool NoMusic { get; set; }
     public bool NoShake { get; set; }
     /// <summary>The bosses come in without the dark, the flashes and the beating edges.</summary>
@@ -85,13 +91,16 @@ public sealed class Profile
     public InputMap Map(string device) => Maps.TryGetValue(device, out InputMap? map) ? map : Maps[device] = new();
     public VibrationLevel PhoneVibration { get; set; }
     public VibrationLevel PadVibration { get; set; }
-    /// <summary>The stick and the buttons with their keys, at the start of each run with a keyboard or a controller.</summary>
-    public bool NoButtonHelp { get; set; }
+    /// <summary>The beat of the music during a boss fight, on by default.</summary>
+    public bool NoBossRhythm { get; set; }
     /// <summary>From older saves only: the camera above was chosen.</summary>
     public bool TopView { get; set; }
-    public const int DefaultFrameLimit = -1;
-    /// <summary>Frames per second; 0 is as many as the device can draw, and -1 as many as the screen shows.</summary>
-    public int FrameLimit { get; set; } = DefaultFrameLimit;
+    /// <summary>Nothing chosen yet: the game puts here what the device starts with.</summary>
+    public const int NoFps = -2;
+    /// <summary>Frames per second; 0 is as many as the device can draw, and -1 as many as the screen shows. A new name in the save, so that everybody starts from the new defaults once.</summary>
+    public int MaxFps { get; set; } = NoFps;
+    /// <summary>The game went back to 60 by itself, because more was slower; said in the menu until something is chosen.</summary>
+    public bool FpsFell { get; set; }
     /// <summary>Graphics quality: a level of quality.json counted from 1. Older saves have 0, "automatic", and get the default.</summary>
     public int Quality { get; set; } = DefaultQuality;
     /// <summary>Parts of the graphics chosen one by one; a part that is missing follows the quality.</summary>
@@ -100,9 +109,9 @@ public sealed class Profile
     public int Resolution { get; set; } = 100;
     /// <summary>How often the first fitting of the graphics to this device was begun, or <see cref="Fitted"/> once it is over.</summary>
     public int FitTries { get; set; }
-    public const int Fitted = 101, MostFitTries = 2;
-    /// <summary>The first fitting was too severe and left strong phones with the lightest graphics. What it chose is chosen again; what a person chose is not.</summary>
-    public const int FittedSeverely = 100;
+    public const int Fitted = 102, MostFitTries = 2;
+    /// <summary>From here to <see cref="Fitted"/>, fitted by older rules. What they chose is chosen again; what a person chose is not.</summary>
+    public const int FittedBefore = 100;
     /// <summary>What the last fitting measured, for the text of the speed test.</summary>
     public string FitReport { get; set; } = "";
     /// <summary>Whether to fit the graphics when the game opens. Whoever chose their own keeps them, and a device that stops half way twice is left alone.</summary>
@@ -168,6 +177,11 @@ public sealed class Profile
         FitReport ??= "";
         TuneSets = [.. (TuneSets ?? []).Where(s => s is { Name: not null, Changes: not null })];
         if (Quality <= 0) Quality = DefaultQuality;
+        // What was off starts at silence (asked for by Igor).
+        if (Muted) SoundVolume = 0;
+        if (Muted || NoMusic) MusicVolume = 0;
+        (Muted, NoMusic) = (false, false);
+        (SoundVolume, MusicVolume) = (Math.Clamp(SoundVolume, 0, 100), Math.Clamp(MusicVolume, 0, 100));
         (Upright ??= new()).Mend(TopView);
         (Sideways ??= new()).Mend(TopView);
         TopView = false;

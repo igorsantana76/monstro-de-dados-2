@@ -39,6 +39,7 @@ public static class LevelSystem
         if (sim.ArenaReward)
         {
             sim.ArenaReward = false;
+            sim.Quarantined++;
             sim.Messages.Add("cleared");
             sim.Everyone(Offers.FreeModule);
             return;

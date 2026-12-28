@@ -29,7 +29,7 @@ export function startSound() {
         gain.gain.value = volume;
         node.connect(gain).connect(output);
         node.start();
-        return { node, gain };
+        return { node, gain, since: context.currentTime };
     };
 
     globalThis.gameSound = {
@@ -76,6 +76,13 @@ export function startSound() {
                 if (clip) tunes.set(id, tune = source(clip, 0, 1, true));
             }
             tune?.gain.gain.setTargetAtTime(volume, context.currentTime, Smooth);
+        },
+        /** Seconds into a tune, as it is heard now, or -1. */
+        position: id => {
+            const tune = tunes.get(id);
+            if (!tune || context.state !== 'running') return -1;
+            const at = context.currentTime - tune.since - (context.outputLatency || context.baseLatency || 0);
+            return at < 0 ? -1 : at % tune.node.buffer.duration;
         },
         /** Stops a tune and lets go of it: decoded, one takes some 40 MB. */
         drop: id => {

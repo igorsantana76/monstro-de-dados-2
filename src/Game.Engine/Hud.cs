@@ -109,40 +109,25 @@ public sealed partial class GameApp
 
     private void DrawGamepad(Simulation sim)
     {
+        if (!ByTouch) { DrawCorner(sim); return; }
         GamepadLayout pad = Layout();
         PlayerState p = sim.Player;
-        bool stick = StickShows, rolls = Helps(Rolled), casts = Helps(Cast);
-        // Once both buttons are gone, what is left of them goes to the corner, out of the way.
-        if (!rolls && !casts)
-        {
-            float corner = _content.Controls.OneHandMargin + IconSize / 2;
-            var low = new Vector2(_view.Width - corner, _view.Height - corner);
-            pad = pad with { Roll = low, Ult = low - new Vector2(0, 30) };
-        }
         if (_input.StickActive)
         {
             DrawCentered(_stickBase, 0, _input.StickOrigin);
             DrawCentered(_stickKnob, 0, _input.StickOrigin + _input.StickOffset);
         }
-        else if (stick && (!pad.Floating || !ByTouch) && !OneHanded)
+        else if (!pad.Floating && !OneHanded)
         {
             DrawCentered(_stickBase, 0, pad.Stick);
             DrawCentered(_stickKnob, 0, pad.Stick);
-            if (_input.Device == Device.Keys) DrawStickKeys(pad.Stick);
         }
 
-        Button(pad.Roll, rolls, "roll", "", p.RollCooldown <= 0, p.RollCooldown / sim.Balance.RollCooldown, Ui.Bright);
+        Button(pad.Roll, "roll", "", p.RollCooldown <= 0, p.RollCooldown / sim.Balance.RollCooldown, Ui.Bright);
         bool locked = p.UltRank == 0;
         string label = locked ? $"{_content.Text("level")}{(sim.Balance.UltLevels.Length > 0 ? sim.Balance.UltLevels[0] : 0)}" : "";
-        Button(pad.Ult, casts, "ult_" + sim.Ult.Id, label, UltSystem.Ready(sim), locked ? 1 : p.UltCooldown / sim.Ult.Cooldown, Ui.Gold);
-        for (int i = 0; i < p.UltRank; i++) Pixel(pad.Ult + new Vector2((i - (p.UltRank - 1) / 2f) * 6, casts ? -21 : -15), Faint(Ui.Gold), 3);
-        // On a narrow window a message passes where the keys are.
-        if (!ByTouch && (_view.Wide || _now >= _messageUntil || _bigOnes.Count == 0))
-        {
-            if (rolls) DrawInputs(Act.Roll, pad.Roll + new Vector2(0, -23), 2);
-            if (casts) DrawInputs(Act.Ult, pad.Ult + new Vector2(0, -30), 2);
-        }
-
+        Button(pad.Ult, "ult_" + sim.Ult.Id, label, UltSystem.Ready(sim), locked ? 1 : p.UltCooldown / sim.Ult.Cooldown, Ui.Gold);
+        for (int i = 0; i < p.UltRank; i++) Pixel(pad.Ult + new Vector2((i - (p.UltRank - 1) / 2f) * 6, -21), Faint(Ui.Gold), 3);
         if (p.Monster.CoinSeconds > 0)
         {
             // The coin, beside the special: the side in charge and the time to the next toss.
@@ -151,17 +136,38 @@ public sealed partial class GameApp
             Bar((int)at.X - 9, (int)at.Y + 14, 18, p.CoinTime / p.Monster.CoinSeconds, p.Coin == CoinSide.None ? Ui.Soft : p.Coin == CoinSide.Human ? Life : Hot);
         }
 
-        void Button(Vector2 at, bool whole, string icon, string text, bool ready, float waiting, Color color)
+        void Button(Vector2 at, string icon, string text, bool ready, float waiting, Color color)
         {
-            if (!Bare && whole) DrawCentered(_button, ready && (int)(_now * 3) % 2 == 0 ? 1 : 0, at);
+            if (!Bare) DrawCentered(_button, ready && (int)(_now * 3) % 2 == 0 ? 1 : 0, at);
             Icon(icon, (int)at.X - IconSize / 2, (int)at.Y - IconSize / 2, Faint(ready ? Color.White : Dim));
             if (text != "") _font.Center(text, (int)at.X, (int)at.Y - 5, Faint(Color.White));
             if (!ready) Bar((int)at.X - 10, (int)at.Y + 8, 20, 1 - waiting, color);
         }
     }
 
-    private Color Faint(Color color) => Bare || !ByTouch && !Helps(Rolled) && !Helps(Cast)
-        ? color with { A = (byte)(color.A * Math.Clamp(Bare ? _content.Controls.OneHandOpacity : _content.Controls.UsedOpacity, 0, 1)) } : color;
+    /// <summary>With a controller, or keys and a mouse: only a small icon of each power in the corner, with its recharge under it, and dark while it cannot be used.</summary>
+    private void DrawCorner(Simulation sim)
+    {
+        Controls c = _content.Controls;
+        PlayerState p = sim.Player;
+        int size = c.CornerIconSize, x = _view.Width - 5 - size, y = _view.Height - 9 - size;
+        Power("roll", p.RollCooldown <= 0, 1 - p.RollCooldown / sim.Balance.RollCooldown, Ui.Bright);
+        Power("ult_" + sim.Ult.Id, UltSystem.Ready(sim), p.UltRank == 0 ? 0 : 1 - p.UltCooldown / sim.Ult.Cooldown, Ui.Gold);
+        if (p.Monster.CoinSeconds > 0)
+            Power(p.Coin == CoinSide.Machine ? "coin_machine" : "coin_human", p.Coin != CoinSide.None, p.CoinTime / p.Monster.CoinSeconds, p.Coin == CoinSide.None ? Ui.Soft : p.Coin == CoinSide.Human ? Life : Hot);
+
+        void Power(string icon, bool ready, float full, Color color)
+        {
+            byte Seen(byte alpha) => (byte)(alpha * Math.Clamp(c.CornerIconOpacity, 0, 1));
+            Color tint = ready ? Color.White : Dim;
+            Icon(icon, x, y, tint with { A = Seen(tint.A) }, size: size);
+            Raylib.DrawRectangle(x, y + size + 3, size, 3, Color.Black with { A = Seen(200) });
+            Raylib.DrawRectangle(x, y + size + 3, (int)MathF.Round(size * Math.Clamp(full, 0, 1)), 3, color with { A = Seen(255) });
+            x -= size + c.CornerIconGap;
+        }
+    }
+
+    private Color Faint(Color color) => Bare ? color with { A = (byte)(color.A * Math.Clamp(_content.Controls.OneHandOpacity, 0, 1)) } : color;
 
     private void DrawHud(Simulation sim)
     {
@@ -176,7 +182,7 @@ public sealed partial class GameApp
         Plate(2, 6, Math.Max(Math.Max(GameFont.Width($"{_content.Text("level")}{p.Level}"), GameFont.Width(fichas)), GameFont.Width(zip)) + 5, 36);
         _font.Draw($"{_content.Text("level")}{p.Level}", 4, 8, Ui.Bright);
         _font.Draw(fichas, 4, 20, Ui.Token);
-        _font.Draw(zip, 4, 31, p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Soft);
+        _font.Draw(zip, 4, 31, p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Short);
         float left = (sim.Formatting ? sim.FormatStart : sim.RunLength + sim.WaitedForBoss) - sim.Time;
         if (sim.Surviving) Heading(Clock(sim.Time), w / 2, 8, Danger);
         else Heading(Clock(MathF.Abs(left)), w / 2, 8, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);
@@ -216,10 +222,10 @@ public sealed partial class GameApp
         if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
         else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
         if (sim.Surviving && !sim.BossCalled && sim.Time < 12 && _now >= _messageUntil && !sim.AnyDecision) Heading(_content.Text("survivalHint"), w / 2, y + 2, Ui.Bright);
-        if (!_moved && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
+        if (ByTouch && !_moved && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
         {
             // Seen from behind on a wide window, the hero stands where the words would be.
-            int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - (ByTouch ? 23 : 46); // the keys over the buttons need the room
+            int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;
             hints = Math.Max(hints, y + 3);
             (string first, string second, string third) = OpeningWords();
             Heading(first, w / 2, hints, Ui.Bright);
@@ -238,21 +244,22 @@ public sealed partial class GameApp
         var center = new Vector2(_view.Width / 2f, _view.Height / 2f);
         foreach (Structure s in sim.Map.Structures)
         {
-            if (s.Used || s.Kind is StructureKind.Cache or StructureKind.Zip or StructureKind.Contact or StructureKind.Copier) continue;
+            if (s.Used || s.Kind is StructureKind.Cache or StructureKind.Zip or StructureKind.Seller or StructureKind.Copier) continue;
             bool goal = s.Kind is StructureKind.Node or StructureKind.Backup or StructureKind.Guardian;
-            if (s.Kind == StructureKind.Portal && sim.BossCalled) continue;
+            if (s.Kind == StructureKind.Portal && (sim.BossCalled || HasTrail)) continue; // the light on the ground leads there
             Color color = s.Kind switch
             {
-                StructureKind.Upload => new Color(64, 192, 184, 255),
-                StructureKind.Mining => Ui.Gold,
+                StructureKind.Statue => Ui.Gold,
+                StructureKind.Mining => Ui.Token,
                 StructureKind.Download => Cold,
                 StructureKind.Sync => new Color(128, 196, 104, 255),
                 StructureKind.Node or StructureKind.Backup or StructureKind.Guardian => Danger,
+                StructureKind.Portal => TrailRed,
                 _ => Glitch,
             };
             Mark(s.Position, color, goal ? 7 : s.Kind == StructureKind.Portal ? 5 : 3, goal || s.Kind == StructureKind.Portal ? float.MaxValue : 320);
         }
-        if (sim.Entrance is { Waiting: true } entrance) Mark(entrance.At, Danger, 7, float.MaxValue);
+        if (!HasTrail && sim.Entrance is { Waiting: true } entrance) Mark(entrance.At, Danger, 7, float.MaxValue);
         foreach (ref Chunk chunk in sim.World.Query(in PickupSystem.Pickups))
         {
             Span<Position> positions = chunk.GetSpan<Position>();

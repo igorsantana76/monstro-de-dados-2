@@ -25,7 +25,9 @@
   "padDeadZone": 0.2, // controle: quanto o direcional precisa sair do centro para valer (0.2 = 20%); o jogador muda nas opções
   "padRepeatFirst": 0.35, // controle nos menus: segundos segurando o direcional até o destaque andar de novo
   "padRepeat": 0.12, // controle nos menus: segundos entre um passo e outro do destaque depois disso
-  "usedOpacity": 0.8, // teclado e controle: quanto aparecem os dois poderes no canto depois que os botões somem (0 = invisíveis, 1 = sólidos)
+  "cornerIconSize": 12, // teclado e controle: tamanho dos ícones da ult e da rolagem no canto, em pixels virtuais (24 = tamanho dos outros ícones)
+  "cornerIconGap": 5, // teclado e controle: espaço entre um ícone e outro, em pixels virtuais
+  "cornerIconOpacity": 0.8, // teclado e controle: quanto os ícones do canto aparecem (0 = invisíveis, 1 = sólidos)
   "vibrateNormal": 1, // vibração "normal": parte da força do vibration.json (de 0 a 1)
   "vibrateLow": 0.6, // vibração "baixa"
   "vibrateVeryLow": 0.3, // vibração "muito baixa"

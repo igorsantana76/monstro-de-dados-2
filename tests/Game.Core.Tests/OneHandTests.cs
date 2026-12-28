@@ -25,7 +25,7 @@ public class OneHandTests
             float still = 0;
             for (int i = 0; i < 60 * 60; i++)
             {
-                if (sim.Decision is not null) sim.Choose(0);
+                sim.Answer();
                 sim.Player.Hp = sim.MaxHp;
                 bool roll = false;
                 if (help.Unstick(sim, sim.Player, way, Simulation.StepSeconds) is { } off) (way, roll) = (off, true);

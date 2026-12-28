@@ -80,7 +80,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
   The panel is laid out on top at 180 or more virtual pixels of width, or 320x200 or more when `_view.Wide` (a PC, a phone on its side). Every screen must work in both; its text is drawn from a TTF at the real pixel size (`GameFont`). Scale is computed in **physical** pixels.
 - Textures are flat colour with a few bold marks, painted small (1.5 texels per unit) and rounded by `Sheet.Smooth`. No noise, no gradients: the light bands do the rest. Hue-shifted ramps of 5 tones per material.
 - Shade is another hue (`shade` in `content/themes.json`), never the same colour darker. Edges in shaders are cut with `edge` or `cut`, one soft pixel wide; no `fwidth`, which WebGL lacks here. Only opacity uses the 4x4 dither pattern. No system fonts.
-- **Three separate rates.** Logic runs at 60 Hz. Drawing runs at the chosen frame rate (30, 60, 120, 144, auto for the screen's own, or unlimited, with no hidden cap: decision 63).
+- **Three separate rates.** Logic runs at 60 Hz. Drawing runs at the chosen frame rate (30, 40, 60, 120, the most the screen shows, or unlimited, with no hidden cap: decisions 63 and 84).
   Poses change every `animationStep` (66 ms, asked for by Igor): each one is sampled from smooth curves with clips blended, then held.
   Places, turns, camera and particles are interpolated at every drawn frame and never held.
 - Scenery that only decorates (birds, petals, dust, rain, small animals) is drawn as `Surface.Air`, so it never covers the hero or an enemy (asked for by Igor, decision 66).
@@ -99,10 +99,10 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 - A joystick, or one thumb without a stick (`Hands.cs`, `Thumb.cs`, `OneHand.cs`, decision 56). What each device starts with is in `content/controls.json`; each way of holding
   the phone has its own choices in Opções > Jogabilidade. Check a change to the run with both (`--touch` on desktop plays as a phone).
 - Keyboard, mouse and controllers (decision 83): what each input does is an `InputMap` in the save (`Act`, defaults in `InputMap.cs`), read by a `MapReader` for each person. Never ask raylib
-  for a key in the middle of a screen. `InputReader.Device` is what was used last; the help on the screen, the mouse pointer and the vibration follow it (`Devices.cs`).
+  for a key in the middle of a screen. `InputReader.Device` is what was used last; what is on the screen, the mouse pointer and the vibration follow it (`Devices.cs`).
 - Every button and place to touch goes through `Ui.Hit` or `Ui.Button`: that alone makes it reachable with a controller. A button that goes back uses a word of `Ui.BackWords`; pages use `<<` and `>>`.
   Ask for a text with `AskText`, never straight from the platform, or a controller cannot answer. `--pad xbox` (or playstation, nintendo, other) on desktop draws as if a controller were in use.
-- Vibration has five kinds (`content/vibration.json`), tied to sounds in `RunSounds.Play`. SDL3 is only in `Game.Desktop`, only for controllers (`Pads.cs`).
+- Vibrations are in `content/vibration.json` (decision 89): most are tied to sounds in `RunSounds.Play`, those that go on are in `FeelRun` (`Devices.cs`). The beats of a tune (`content/beats_*.json`) come from `tools/SoundGen`: run it with `-- beats` after changing a bass drum. SDL3 is only in `Game.Desktop`, only for controllers (`Pads.cs`).
 
 ## Sound
 

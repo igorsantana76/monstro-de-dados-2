@@ -91,7 +91,7 @@ public static class Songs
         song.Record(33, bass, -5, 0.05, duck: 0.35);
         song.Electronic(s => { foreach (var n in low) s.Sub(n.At, n.Length, n.Note, 0.2, 0.03, 0.12); }, -5, 0, duck: 0.55);
         // Drums: soft and modern below, skins and wood above.
-        song.Kicks([.. song.Hits(8, 4, "X.........x.....").Select(h => h.Time), .. song.Hits(12, 12, "X.....x...X.....").Select(h => h.Time), .. song.Hits(28, 16, "X.....x...X..x..").Select(h => h.Time)], -1, 50, 0.24, 1.4);
+        song.Kicks([(8, 4, "X.........x....."), (12, 12, "X.....x...X....."), (28, 16, "X.....x...X..x..")], -1, 50, 0.24, 1.4);
         song.Electronic(s =>
         {
             foreach ((double t, double p) in song.Hits(12, 12, "....X.......X...").Concat(song.Hits(28, 16, "....X.......X..o"))) { s.Clap(t, 0.16 * p); s.Snare(t, 0.2 * p, 0.16, 180, 2200); }
@@ -161,7 +161,7 @@ public static class Songs
             foreach (Note n in song.Line(20, lead, 0.7).Concat(song.Line(40, lead, 0.8))) s.Saws(n.At, n.Length * 0.92, n.Pitch, 0.24, 5, 0.09, 0.012, 0.12, 2300, 2200, 0.25, 0.9, n.Pitch - 1, 0.16);
         }, -2, 0.28, 0.25, duck: 0.4, lowCut: 160);
 
-        song.Kicks([.. song.Hits(4, 24, "X...X...X...X...").Select(h => h.Time), .. song.Hits(32, 16, "X...X...X...X...").Select(h => h.Time)], -3, 48, 0.26, 2.2);
+        song.Kicks([(4, 24, "X...X...X...X..."), (32, 16, "X...X...X...X...")], -3, 48, 0.26, 2.2);
         song.Electronic(s =>
         {
             foreach ((double t, double p) in song.Hits(12, 16, "....X.......X...").Concat(song.Hits(32, 16, "....X.......X...")))
@@ -227,7 +227,7 @@ public static class Songs
             foreach (int bar in (int[])[0, 20, 32]) for (int i = 0; i < 4; i++) s.Sub(song.At(bar + i), song.Bar * 0.98, drift[i].Bass < 31 ? drift[i].Bass + 12 : drift[i].Bass, 0.2, 0.3, 0.2, 1.2);
         }, -4, 0.06, duck: 0.6);
         // The beat staggers, half as slow as the pulse.
-        song.Kicks([.. song.Hits(4, 8, "X.........x.....").Select(h => h.Time), .. song.Hits(12, 8, "X..x......x.....X.....x...x..x..").Select(h => h.Time), .. song.Hits(24, 8, "X..x......x.....X.....x...x..x..").Select(h => h.Time)], -1, 43, 0.36, 2.6);
+        song.Kicks([(4, 8, "X.........x....."), (12, 8, "X..x......x.....X.....x...x..x.."), (24, 8, "X..x......x.....X.....x...x..x..")], -1, 43, 0.36, 2.6);
         song.Electronic(s =>
         {
             foreach ((double t, double p) in song.Hits(4, 16, "........X.......").Concat(song.Hits(24, 8, "........X......o"))) { s.Snare(t, 0.5 * p, 0.28, 160, 1900); s.Metal(t, 0.12 * p, 62, 0.5); }

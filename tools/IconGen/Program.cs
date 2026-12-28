@@ -18,6 +18,7 @@ string[] monsters = ["brasito", "voltik", "nevi", "glub", "zunzo", "marombyte"];
 foreach (string body in bodies.Names)
     if (monsters.Any(m => body.StartsWith(m + "_", StringComparison.Ordinal)) || body is "boss" || body.StartsWith("boss_", StringComparison.Ordinal)) pictures["body_" + body] = bodies.Portrait(body);
     else if (body.StartsWith("npc_", StringComparison.Ordinal)) pictures["body_" + body] = bodies.Portrait(body, 14, bust: body != "npc_musgo");
+    else if (body is "seller") pictures["body_" + body] = bodies.Portrait(body, 14);
     else if (body.StartsWith("e_", StringComparison.Ordinal)) pictures["body_" + body] = bodies.Portrait(body, bust: false);
 
 const int columns = 16;

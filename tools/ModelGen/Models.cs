@@ -125,7 +125,7 @@ internal static partial class Models
                 float dx = (x + 0.5f - w / 2f) / (w * 0.36f), dy = (y + 0.5f - h * 0.58f) / (h * 0.36f);
                 if (dx * dx + dy * dy < 1) c[x, y] = Ink;
             }
-        foreach (int side in new[] { -1, 1 }) { int x = w / 2 + side * 2 - (side < 0 ? 1 : 0); c.Fill(x, h / 2, 2, 2, Sheet.Glow(R("gold")[4])); c[x + (side < 0 ? 1 : 0), h / 2] = Ink; }
+        foreach (int side in new[] { -1, 1 }) { int big = Math.Max(2, w / 6), x = w / 2 + (side < 0 ? -big - w / 12 : w / 12); c.Fill(x, h / 2, big, Math.Max(2, big * 2 / 3), Sheet.Glow(R("gold")[4])); }
         return c;
     }
 
@@ -168,7 +168,7 @@ internal static partial class Models
 
     public static Rig Tower(Sheet s, int kind)
     {
-        string ramp = kind switch { 0 => "teal", 1 => "gold", 2 => "ice", 3 => "moss", 4 => "rose", _ => "fire" };
+        string ramp = kind switch { 0 => "gold", 1 => "ice", 2 => "moss", 3 => "rose", _ => "fire" };
         string glow = "glow:" + ramp;
         var rig = new Rig(s);
         Part mast = rig.Bone("root", null, 0, 0, 0).Box("plate:steel", 17, 3, 17, 0, 1.5f, 0, 0.1f, 0.86f).Box("skin:" + ramp, 11, 1.6f, 11, 0, 3.6f, 0, 0.1f, 0.9f);
@@ -181,15 +181,12 @@ internal static partial class Models
         Part ring = rig.Bone("ring", "root", 0, 31, 0);
         switch (kind)
         {
-            case 0 or 2: // arrows: up to the cloud, down from it
-            {
-                float up = kind == 0 ? 1 : -1;
-                orb.Box(glow, 3, 7, 3, 0, -up * 2.6f, 0).Box(glow, 9, 6, 3.4f, 0, up * 3, 0, 0, 0.1f, rx: up > 0 ? 0 : 180);
+            case 1: // an arrow down from the cloud
+                orb.Box(glow, 3, 7, 3, 0, 2.6f, 0).Box(glow, 9, 6, 3.4f, 0, -3, 0, 0, 0.1f, rx: 180);
                 break;
-            }
-            case 1: orb.Box("skin:gold", 9, 9, 2.4f, 0, 0, 0, 0.8f).Box(glow, 4, 5, 3.4f, 0, 0, 0, 0.2f).Box("plate:steel", 4, 1.8f, 4, 0, -6, 0); break;
-            case 3: orb.Ball(glow, 7).Box("skin:moss", 1.6f, 11, 1.6f, 0, 0, 0, 0.4f); break;
-            case 4: // skull and a black flag
+            case 0: orb.Box("skin:gold", 9, 9, 2.4f, 0, 0, 0, 0.8f).Box(glow, 4, 5, 3.4f, 0, 0, 0, 0.2f).Box("plate:steel", 4, 1.8f, 4, 0, -6, 0); break;
+            case 2: orb.Ball(glow, 7).Box("skin:moss", 1.6f, 11, 1.6f, 0, 0, 0, 0.4f); break;
+            case 3: // skull and a black flag
                 orb.Box("skin:snow", 8, 7, 7, 0, 1, 0, 0.7f, front: Picture(s, "skull", 8, 7, Skull)).Box("skin:snow", 5, 3, 4.6f, 0, -3, 0.6f, 0.2f);
                 rig.Bone("flag", "root", 0, 24, 0).Box("cloth:night", 9, 6, 0.6f, 6, 0, 0).Box(glow, 3, 2, 0.9f, 6, 0, 0);
                 break;
@@ -211,6 +208,58 @@ internal static partial class Models
     {
         Canvas c = Sheet.On("skin:snow", w, h);
         c.Fill(2, 4, 3, 4, Ink); c.Fill(w - 5, 4, 3, 4, Ink); c[3, 5] = Sheet.Glow(R("rose")[3]); c[w - 4, 5] = Sheet.Glow(R("rose")[3]); c.Fill(w / 2 - 1, 8, 2, 1, Ink);
+        return c;
+    }
+
+    /// <summary>A Greek statue that holds out a light: mossy in the meadow, lit by neon in the ruins, and broken and afloat in space.</summary>
+    public static Rig Statue(Sheet s, string world)
+    {
+        const string stone = "marble:marble";
+        bool broken = world == "nucleo", neon = world == "deserto";
+        var rig = new Rig(s);
+        Part root = rig.Bone("root", null, 0, 0, 0)
+            .Box("stone:" + (broken ? "hull" : "marble"), 17, 3, 17, 0, 1.5f, 0, 0.06f).Box(stone, 14, 5, 14, 0, 5, 0, 0.06f, 0.94f).Box("stone:" + (broken ? "hull" : "marble"), 15.4f, 1.8f, 15.4f, 0, 8.2f, 0, 0.06f)
+            .Box("skin:gold", 7, 2.4f, 0.8f, 0, 5, 7);
+        // In space the pieces came apart and hang where they were.
+        float gap = broken ? 2.4f : 0;
+        Part legs = rig.Bone("legs", "root", 0, 9, 0).Box(stone, 9.4f, 12, 7.6f, 0, 6, 0, 0.45f, 0.82f);
+        for (int i = -2; i <= 2; i++) legs.Box("cloth:marble", 1.3f, 11.4f, 1.2f, i * 1.8f, 5.8f, 3.7f - MathF.Abs(i) * 0.3f, 0.5f, 0.8f, rz: i * 2);
+        Part chest = rig.Bone("shards", "legs", 0, 12 + gap, 0).Box(stone, 8.6f, 9, 6.2f, 0, 4.4f, 0, 0.45f, 1.16f).Box("cloth:marble", 2.6f, 11, 7, 0.6f, 4.4f, 0, 0.4f, rz: 38).Box("skin:gold", 8.8f, 1.2f, 6.6f, 0, 0.6f, 0, 0.4f);
+        if (broken) chest.Box(stone, 3, 2.4f, 2.6f, 8, -2, -2, 0.2f, ry: 30, rz: 20).Box(stone, 2, 2.2f, 2, -8.4f, 1, 2, 0.2f, ry: 50, rx: 24).Box(stone, 1.6f, 1.4f, 1.8f, 5, -5, 5, 0.2f, ry: 12);
+        // The head looks at who comes, with a wreath of gold.
+        Part head = rig.Bone("head", "shards", 0, 9.6f + gap, 0.4f).Box(stone, 3, 3, 3, 0, 0, -0.2f, 0.5f).Box(stone, 6, 6.6f, 6, 0, 4, 0, 0.55f, front: Picture(s, "statue_face", 6, 6.6f, StatueFace))
+            .Box("fur:marble", 6.8f, 3.4f, 6.2f, 0, 6.6f, -0.7f, 0.6f).Box("fur:marble", 5.6f, 5, 2.6f, 0, 4, -3, 0.6f);
+        for (int i = 0; i < 8; i++) { float a = (i + 0.5f) * MathF.Tau / 8; if (MathF.Cos(a) < 0.95f) head.Box("skin:gold", 2.2f, 1.2f, 0.9f, MathF.Sin(a) * 3.5f, 5.9f, MathF.Cos(a) * 3.4f, 0.3f, ry: a * 180 / MathF.PI, rz: 24); }
+        // One hand holds the cloth, the other is held out with the light.
+        rig.Bone("armL", "shards", -5.4f, 7.6f, 0).Box(stone, 2.8f, 7, 2.8f, -0.8f, -3, 0, 0.5f, rz: -14).Box(stone, 2.5f, 5.4f, 2.5f, 0, -7, 1.8f, 0.5f, rx: -58);
+        Part arm = rig.Bone("armR", "shards", 5.4f + gap * 0.6f, 7.6f, 0).Box(stone, 2.8f, 6, 2.8f, 0.6f, -2, 1, 0.5f, rx: -26, rz: 10).Box(stone, 2.5f, 7, 2.5f, 1.2f, -3.4f, 5, 0.5f, rx: -84).Box(stone, 3.4f, 1.2f, 3.6f, 1.2f, -2.8f, 9.4f, 0.5f);
+        rig.Bone("orb", "armR", 1.2f, 1.4f, 9.6f).Ball("glow:gold", 4.4f);
+        if (world == "cabos")
+        {
+            root.Box("fur:moss", 6, 1.6f, 5, -5, 9, 4.4f, 0.6f).Box("fur:moss", 2, 6, 1.4f, 6.8f, 5.6f, 5, 0.6f).Box("fur:moss", 7, 1.4f, 3, 3, 3.2f, 7.2f, 0.6f);
+            legs.Box("fur:moss", 3, 5, 2, -3.4f, 3, 2.8f, 0.6f);
+            chest.Box("fur:moss", 4, 1.6f, 4, -4, 8.8f, 0, 0.6f);
+            arm.Box("fur:moss", 1.6f, 4.4f, 1, 1.6f, -6, 6, 0.6f);
+        }
+        if (neon)
+            for (int side = -1; side <= 1; side += 2)
+            {
+                root.Box("glow:neon", 15.8f, 0.9f, 0.9f, 0, 8.2f, side * 7.7f).Box("glow:neon", 0.9f, 0.9f, 15.8f, side * 7.7f, 8.2f, 0);
+                head.Box("glow:neon", 1.6f, 0.9f, 0.5f, side * 1.5f, 4.4f, 3);
+            }
+        // Cracks: dark lines on the stone, and more of them where it broke.
+        (float X, float Y, float Turn)[] cracks = [(-2.4f, 7, 34), (-1.4f, 5, -28), (2.6f, 3, 40)];
+        foreach ((float x, float y, float turn) in cracks[..(broken ? 3 : 2)]) chest.Box("skin:night", 0.5f, 2.8f, 0.4f, x, y, 3.3f, 0, rz: turn);
+        return rig.Clip("move", broken ? "adrift" : "offering");
+    }
+
+    private static Canvas StatueFace(int w, int h)
+    {
+        Canvas c = Sheet.On("skin:marble", w, h);
+        uint shade = R("marble")[0];
+        int mid = w / 2, eye = h * 2 / 5;
+        c.Fill(1, eye, Math.Max(1, mid - 2), 1, shade); c.Fill(mid + 1, eye, Math.Max(1, mid - 2), 1, shade);
+        c.Fill(mid, eye, 1, h / 4, shade); c.Fill(mid - 1, h * 3 / 4, 3, 1, shade);
         return c;
     }
 
@@ -251,12 +300,12 @@ internal static partial class Models
                 rig.Bone("light", "root", 0, 11.4f, -0.6f).Box("glow:teal", 1.8f, 0.8f, 9, 0, 0, 0);
                 rig.Bone("paper", "root", 0, 4.4f, 7).Box("skin:snow", 8, 0.6f, 6, 0, 0, 1.4f, rx: 10);
                 return rig.Clip("move", "scan");
-            case "contact": // an anonymous dealer
+            case "seller": // a shady seller: hooded, only the eyes lit, always checking who comes
                 rig.Bone("body", "root", 0, 0, 0).Box("cloth:night", 13, 15, 11, 0, 7, 0, 0.5f, 0.6f).Box("rope:gold", 9, 1.2f, 8, 0, 8, 0, 0.6f);
-                rig.Bone("head", "body", 0, 13, 0.6f).Box("cloth:steel", 11, 10, 10, 0, 3.6f, 0, 0.75f, front: Picture(s, "contact_face", 11, 10, HoodFace)).Box("cloth:steel", 4, 6, 4, 0, 8, -3.6f, 0.4f, 0.2f, rx: -46);
+                rig.Bone("head", "body", 0, 13, 0.6f).Box("cloth:steel", 11, 10, 10, 0, 3.6f, 0, 0.75f, front: Picture(s, "seller_face", 11, 10, HoodFace)).Box("cloth:steel", 4, 6, 4, 0, 8, -3.6f, 0.4f, 0.2f, rx: -46);
                 rig.Bone("armR", "body", 5.6f, 11, 1).Box("cloth:night", 3, 7, 3, 0, -2.6f, 0, 0.5f).Ball("skin:gold", 3, 0, -6.4f, 0).Box("glow:teal", 4, 4, 1.4f, 0, -9, 0, 0.1f);
                 root.Box("plate:ruin", 9, 5, 7, -11, 2.5f, 2).Box("glow:rose", 2.4f, 2.4f, 2.4f, -12.4f, 6, 2, 0, ry: 30).Box("glow:gold", 2.4f, 2.4f, 2.4f, -9, 6, 3, 0.9f);
-                return rig.Clip("move", "beckon");
+                return rig.Clip("move", "shifty");
             case "goal_node": // a dead network node
                 root.Box("plate:steel", 17, 8, 13, 0, 4, 0, 0.1f, front: Picture(s, "node_front", 17, 8, NodeFront)).Box("vent:steel", 13, 3, 10, 0, 9, 0).Box("cable:rose", 3, 3, 12, -11, 1.4f, 2, 0.5f, ry: 60).Box("cable:teal", 3, 3, 12, 11, 1.4f, 2, 0.5f, ry: -60)
                     .Box("plate:steel", 1.6f, 14, 1.6f, -5, 16, -2).Box("plate:steel", 1.6f, 14, 1.6f, 5, 16, -2);
@@ -276,13 +325,13 @@ internal static partial class Models
                 for (int i = 0; i < 4; i++)
                 {
                     float t = i * MathF.PI / 2 + MathF.PI / 4;
-                    root.Box("plate:steel", 5, 17, 5, MathF.Sin(t) * 17, 8, MathF.Cos(t) * 17, 0.1f, 0.6f, ry: 45).Box("glow:ice", 3, 5, 3, MathF.Sin(t) * 17, 19, MathF.Cos(t) * 17, 0, 0.1f, ry: 45);
+                    root.Box("plate:steel", 5, 17, 5, MathF.Sin(t) * 17, 8, MathF.Cos(t) * 17, 0.1f, 0.6f, ry: 45).Box("glow:ember", 3, 5, 3, MathF.Sin(t) * 17, 19, MathF.Cos(t) * 17, 0, 0.1f, ry: 45);
                 }
                 Part ring = rig.Bone("ring", "root", 0, 2.4f, 0), swirl = rig.Bone("swirl", "root", 0, 3, 0);
-                for (int i = 0; i < 12; i++) { float t = i * MathF.Tau / 12; ring.Box("glow:ice", 5, 1.4f, 2.2f, MathF.Sin(t) * 13.6f, 0, MathF.Cos(t) * 13.6f, ry: t * 180 / MathF.PI); }
+                for (int i = 0; i < 12; i++) { float t = i * MathF.Tau / 12; ring.Box("glow:ember", 5, 1.4f, 2.2f, MathF.Sin(t) * 13.6f, 0, MathF.Cos(t) * 13.6f, ry: t * 180 / MathF.PI); }
                 for (int arm = 0; arm < 3; arm++)
-                    for (int k = 0; k < 5; k++) { float t = arm * MathF.Tau / 3 + k * 0.42f, r = 11.6f - k * 2.2f; swirl.Box("glow:plum", 5.4f - k * 0.6f, 1.2f, 2.6f, MathF.Sin(t) * r, k * 0.7f, MathF.Cos(t) * r, ry: t * 180 / MathF.PI); }
-                rig.Bone("core", "root", 0, 9, 0).Box("glow:plum", 6, 6, 6, 0, 0, 0, 0, rx: 45, rz: 35).Box("glow:ice", 3, 9, 3, 0, 0, 0, 0, 1, ry: 45);
+                    for (int k = 0; k < 5; k++) { float t = arm * MathF.Tau / 3 + k * 0.42f, r = 11.6f - k * 2.2f; swirl.Box("glow:ember", 5.4f - k * 0.6f, 1.2f, 2.6f, MathF.Sin(t) * r, k * 0.7f, MathF.Cos(t) * r, ry: t * 180 / MathF.PI); }
+                rig.Bone("core", "root", 0, 9, 0).Box("glow:ember", 6, 6, 6, 0, 0, 0, 0, rx: 45, rz: 35).Box("glow:ember", 3, 9, 3, 0, 0, 0, 0, 1, ry: 45);
                 return rig.Clip("move", "portal");
             }
         }

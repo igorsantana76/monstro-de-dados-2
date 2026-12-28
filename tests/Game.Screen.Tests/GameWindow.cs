@@ -130,6 +130,8 @@ public sealed class TestSpeaker : ISpeaker
     public void Load(string id, byte[] ogg) { Assert.NotEmpty(ogg); Loaded.Add(id); }
     public void Play(string id, float volume, float rate) => Played.Add(id);
     public void Tune(string id, float volume) { Assert.Contains(id, Loaded); Tunes[id] = volume; }
+    public double Position { get; set; } = -1;
+    public double PositionOf(string id) => Tunes.ContainsKey(id) ? Position : -1;
     public void Drop(string id) { Assert.True(Tunes.Remove(id)); Loaded.Remove(id); }
     public double Lost => 12;
     public double Clock => 34;

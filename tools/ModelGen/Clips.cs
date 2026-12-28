@@ -172,6 +172,11 @@ internal static class Clips
         ["spinfast"] = new Clip(0.28f, true).Spin("root", 'y'),
         ["pulse"] = new Clip(0.6f, true).Breathe("root", 0.16f).Spin("ring", 'y'),
         ["beckon"] = new Clip(1.8f, true).Breathe("body", 0.04f).Swing("head", 'y', 14).Swing("armR", 'x', 24, 0, -70),
+        // Looks over one shoulder, then over the other, and only then ahead.
+        ["shifty"] = new Clip(4.2f, true).Breathe("body", 0.03f, 2).Turn("head", (0, 0, 0, 0), (0.12f, 0, 0, 0), (0.18f, 0, 58, 0), (0.36f, 0, 58, 0), (0.42f, 0, -58, 0), (0.62f, 0, -58, 0), (0.7f, 8, 0, 0), (1, 0, 0, 0))
+            .Turn("armR", (0, -20, 0, 0), (0.66f, -20, 0, 0), (0.74f, -78, 0, 0), (0.92f, -78, 0, 0), (1, -20, 0, 0)),
+        ["offering"] = new Clip(2.4f, true).Bob("orb", 0.8f).Breathe("orb", 0.12f, 2),
+        ["adrift"] = new Clip(4, true).Bob("orb", 0.8f, 2).Breathe("orb", 0.12f, 3).Bob("shards", 0.9f).Bob("head", 0.7f, 1, 0.3f).Swing("head", 'z', 4).Bob("armR", 0.6f, 1, 0.6f).Swing("shards", 'y', 3),
         ["scan"] = new Clip(1.6f, true).Move("light", (0, -5.4f, 0, 0), (0.5f, 5.4f, 0, 0), (1, -5.4f, 0, 0)).Move("paper", (0, 0, 0, 0), (0.6f, 0, 0, 0), (0.85f, 0, 0, 3), (1, 0, 0, 0)),
         ["jiggle"] = new Clip(1.6f, true).Turn("lid", (0, 0, 0, 0), (0.7f, 0, 0, 0), (0.78f, -16, 0, 0), (0.86f, 0, 0, 0), (0.93f, -9, 0, 0), (1, 0, 0, 0))
             .Size("root", (0, 1, 1, 1), (0.7f, 1, 1, 1), (0.78f, 0.96f, 1.08f, 0.96f), (0.86f, 1.05f, 0.94f, 1.05f), (1, 1, 1, 1)),

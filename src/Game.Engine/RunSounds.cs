@@ -26,11 +26,11 @@ public sealed partial class GameApp
         // What is worth feeling is also heard. Without sound it is still felt.
         string felt = name switch
         {
-            "roll" => "touch", "hurt" => "hit", "boss" => "alert", "roar" or "plunge" or "lose" => "blast",
+            "roll" => "touch", "hurt" => "hit", "boss" => "alert", "roar" or "lose" => "blast",
             "level" or "chest" or "evolve" or "jackpot" => "prize", _ => name.StartsWith("ult_", StringComparison.Ordinal) ? "blast" : "",
         };
         if (felt != "") Vibrate(felt);
-        if (!_profile.Muted) _audio.Play(_content, name, _now, step, strength);
+        if (_profile.SoundVolume > 0) _audio.Play(_content, name, _now, step, strength);
     }
 
     /// <summary>Choices side by side sound one step of the scale apart, so going through them makes a little tune.</summary>
@@ -53,7 +53,8 @@ public sealed partial class GameApp
     {
         Simulation? own = OwnRun;
         bool inRun = own is not null && (_scene is Scene.Play or Scene.Pause or Scene.Tools || MenuOverRun);
-        string wanted = MusicWanted = _profile.Muted || _profile.NoMusic || _falling ? "" : "music_" + (inRun ? own!.Area.Id : MenuMap == 0 ? "menu" : _content.Maps[MenuMap].Id);
+        string wanted = MusicWanted = _profile.MusicVolume <= 0 || Staged ? "" : "music_" + (inRun ? own!.Area.Id : MenuMap == 0 ? "menu" : _content.Maps[MenuMap].Id);
+        (_audio.SoundLevel, _audio.MusicLevel) = (_profile.SoundVolume / 100f, _profile.MusicVolume / 100f);
         _audio.Update(_content, wanted, inRun && (_scene != Scene.Play || own!.Decision is not null || own.Entrance is { Waiting: true }), _delta);
     }
 
@@ -129,7 +130,7 @@ public sealed partial class GameApp
         string name = key switch
         {
             "bossComing" => "boss",
-            "format" or "survivalUp" or "horde" or "wave" or "siegeSoon" or "miniboss" or "guardian" => "warn",
+            "format" or "survivalUp" or "challenge" or "siegeSoon" => "warn",
             "survival" or "siege" => "roar",
             "travel" => "level",
             "arrived" => "start",
@@ -141,5 +142,6 @@ public sealed partial class GameApp
             _ => "",
         };
         if (name != "") Play(name);
+        if (key == "challenge") Vibrate("miniboss");
     }
 }

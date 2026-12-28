@@ -61,24 +61,24 @@ public static class Spawning
         Balance b = sim.Balance;
         float minutes = sim.MapClock / 60; // a new map starts its own clock of strength
         float over = MathF.Max(0, sim.Time - sim.FormatStart) / 60; // Formatação grows exponentially
-        float corruption = 1 + sim.TeamStat("corruption");
+        float difficulty = 1 + sim.TeamStat("difficulty");
         bool boss = def.Behavior == "boss", captain = def.Behavior == "captain";
         // Harder maps and difficulties start gentle, so the first level-ups can happen.
         float ramp = b.ToughnessRampSeconds <= 0 ? 1 : MathF.Min(1, sim.MapClock / b.ToughnessRampSeconds);
         float mapHp = 1 + (sim.Area.EnemyHp * sim.Foes.EnemyHp - 1) * ramp;
         float mapDamage = 1 + (sim.Area.EnemyDamage * sim.Foes.EnemyDamage - 1) * ramp;
-        float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * corruption * MathF.Pow(b.FormationDamageGrowth, over) * mapDamage;
+        float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * difficulty * MathF.Pow(b.FormationDamageGrowth, over) * mapDamage;
         float hp;
         if (boss)
         {
             // The life of a boss follows its own formula (finale.json): nothing of the map or of the minute.
             float moment = sim.BossMoment > 0 ? sim.BossMoment : FinaleSystem.Moment(sim, sim.Time - sim.WaitedForBoss);
             hp = def.Hp * moment * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, sim.Content.Finale.TravelBossHp) : 1)
-                * corruption * sim.PerPlayer(sim.Content.Coop.BossHpPerPlayer);
+                * difficulty * sim.PerPlayer(sim.Content.Coop.BossHpPerPlayer);
         }
         else
         {
-            hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * corruption * MathF.Pow(b.FormationHpGrowth, over) * mapHp
+            hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * difficulty * MathF.Pow(b.FormationHpGrowth, over) * mapHp
                 * sim.PerPlayer(sim.Content.Coop.EnemyHpPerPlayer) * SurvivalSystem.Hp(sim) * FinaleSystem.Fade(sim, sim.Content.Finale.TravelHp, sim.Content.Finale.TravelHpEnd);
             damage *= FinaleSystem.Fade(sim, sim.Content.Finale.TravelDamage, sim.Content.Finale.TravelDamageEnd);
         }
@@ -93,8 +93,8 @@ public static class Spawning
         return new Enemy
         {
             Nick = nick, Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
-            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Foes.EnemySpeed * SurvivalSystem.Speed(sim) * Skeletons.Speed(bones, frame), Radius = def.Radius * (captain ? 1 : miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
-            Elite = elite, Miniboss = miniboss, State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
+            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Foes.EnemySpeed * (1 + (difficulty - 1) * b.DifficultySpeed) * SurvivalSystem.Speed(sim) * Skeletons.Speed(bones, frame), Radius = def.Radius * (captain ? 1 : miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
+            Elite = elite, Miniboss = miniboss, Lane = boss ? 0 : sim.Rng.Range(-1f, 1f), State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };
     }
 

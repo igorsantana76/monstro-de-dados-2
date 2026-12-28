@@ -210,6 +210,7 @@ uniform vec2 uAir;     // 0 day, 1 dusk, 2 space; seconds
 uniform float uNight;  // how much of the day is gone
 uniform vec4 uMood;    // tint of the moment, and flash
 uniform vec2 uDrain;   // how much of the colour of the sky is gone, and the light left in the grey
+uniform vec4 uAura;    // a place on the floor, a radius and a strength: there colours turn into their opposites
 uniform vec4 uLand;    // where the hero is, how far the floor is drawn from there (0 for all of it), and the size of the map
 float hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p)
@@ -355,6 +356,13 @@ void main()
         }
     }
     if (uTuning.z > 0.0) color += texture2D(uGlow, fragTexCoord).rgb * uTuning.z;
+    if (uAura.w > 0.0 && z < 0.99999)
+    {
+        vec3 there = uEye + (uAhead + uRight * (fragTexCoord.x * 2.0 - 1.0) + uUp * (fragTexCoord.y * 2.0 - 1.0)) * deep(z);
+        vec3 plain = clamp(color, 0.0, 1.0);
+        float inside = uAura.w * (1.0 - smoothstep(uAura.z * 0.55, uAura.z, length(there.xz - uAura.xy)));
+        color = mix(color, 1.0 - plain, inside * (1.0 - smoothstep(0.1, 0.3, plain.r - max(plain.g, plain.b))));
+    }
     color = color * uMood.rgb + uMood.w;
     color = mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, uTuning.w);
     vec2 off = fragTexCoord - 0.5;

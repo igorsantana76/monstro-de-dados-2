@@ -4,7 +4,7 @@
   {
     "id": "cabos_pack", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
-    "name": "Horda grudada!", // aviso mostrado no jogo
+    "name": "Horda grudada!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 90, // segundo da partida em que começa (0 a 450)
     "shape": "clump", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -28,7 +28,7 @@
   {
     "id": "cabos_titan", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
-    "name": "Gorgonzola chegou!", // aviso mostrado no jogo
+    "name": "Gorgonzola chegou!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 150, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -52,7 +52,7 @@
   {
     "id": "cabos_order", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
-    "name": "A Feira do Eclipse!", // aviso mostrado no jogo
+    "name": "A Feira do Eclipse!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 210, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -80,7 +80,7 @@
   {
     "id": "cabos_cyclops", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
-    "name": "Caolho e Zarolho!", // aviso mostrado no jogo
+    "name": "Caolho e Zarolho!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 270, // segundo da partida em que começa (0 a 450)
     "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -108,7 +108,7 @@
   {
     "id": "cabos_mega", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
-    "name": "SUPER MEGA HORDA!", // aviso mostrado no jogo
+    "name": "SUPER MEGA HORDA!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 330, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -151,8 +151,7 @@
   {
     "id": "cabos_young", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
-    "name": "Krakeninho chegou!", // aviso mostrado no jogo
-    "nameHard": "Hidrinha chegou!", // aviso quando vêm os minichefes do Desafio e do Hardcore
+    "name": "Krakeninho chegou!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 390, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -178,7 +177,7 @@
   {
     "id": "deserto_titan", // identificador usado pelo código; não mude
     "map": "deserto", // mapa onde acontece
-    "name": "Colossinho chegou!", // aviso mostrado no jogo
+    "name": "Colossinho chegou!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 90, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -202,7 +201,7 @@
   {
     "id": "deserto_pack", // identificador usado pelo código; não mude
     "map": "deserto", // mapa onde acontece
-    "name": "Matilha grudada!", // aviso mostrado no jogo
+    "name": "Matilha grudada!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 150, // segundo da partida em que começa (0 a 450)
     "shape": "clump", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -227,7 +226,7 @@
   {
     "id": "deserto_cyclops", // identificador usado pelo código; não mude
     "map": "deserto", // mapa onde acontece
-    "name": "Pisca e Piscadela!", // aviso mostrado no jogo
+    "name": "Pisca e Piscadela!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 210, // segundo da partida em que começa (0 a 450)
     "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -256,7 +255,7 @@
   {
     "id": "deserto_mega", // identificador usado pelo código; não mude
     "map": "deserto", // mapa onde acontece
-    "name": "SUPER MEGA HORDA!", // aviso mostrado no jogo
+    "name": "SUPER MEGA HORDA!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 270, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -293,7 +292,7 @@
   {
     "id": "deserto_order", // identificador usado pelo código; não mude
     "map": "deserto", // mapa onde acontece
-    "name": "O Coral Desafinado!", // aviso mostrado no jogo
+    "name": "O Coral Desafinado!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 330, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -321,8 +320,7 @@
   {
     "id": "deserto_young", // identificador usado pelo código; não mude
     "map": "deserto", // mapa onde acontece
-    "name": "Esfinginha chegou!", // aviso mostrado no jogo
-    "nameHard": "Minhoquinha chegou!", // aviso quando vêm os minichefes do Desafio e do Hardcore
+    "name": "Esfinginha chegou!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 390, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -348,7 +346,7 @@
   {
     "id": "nucleo_cyclops", // identificador usado pelo código; não mude
     "map": "nucleo", // mapa onde acontece
-    "name": "Lente e Lentilha!", // aviso mostrado no jogo
+    "name": "Lente e Lentilha!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 90, // segundo da partida em que começa (0 a 450)
     "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -375,7 +373,7 @@
   {
     "id": "nucleo_pack", // identificador usado pelo código; não mude
     "map": "nucleo", // mapa onde acontece
-    "name": "Enxame grudado!", // aviso mostrado no jogo
+    "name": "Enxame grudado!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 150, // segundo da partida em que começa (0 a 450)
     "shape": "clump", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -400,7 +398,7 @@
   {
     "id": "nucleo_order", // identificador usado pelo código; não mude
     "map": "nucleo", // mapa onde acontece
-    "name": "Os Cinco Perdidos!", // aviso mostrado no jogo
+    "name": "Os Cinco Perdidos!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 210, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -428,7 +426,7 @@
   {
     "id": "nucleo_titan", // identificador usado pelo código; não mude
     "map": "nucleo", // mapa onde acontece
-    "name": "Zé Sucata chegou!", // aviso mostrado no jogo
+    "name": "Zé Sucata chegou!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 270, // segundo da partida em que começa (0 a 450)
     "shape": "sides", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -455,7 +453,7 @@
   {
     "id": "nucleo_mega", // identificador usado pelo código; não mude
     "map": "nucleo", // mapa onde acontece
-    "name": "SUPER MEGA HORDA!", // aviso mostrado no jogo
+    "name": "SUPER MEGA HORDA!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 330, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda
@@ -498,8 +496,7 @@
   {
     "id": "nucleo_young", // identificador usado pelo código; não mude
     "map": "nucleo", // mapa onde acontece
-    "name": "Behebê chegou!", // aviso mostrado no jogo
-    "nameHard": "Roquinha chegou!", // aviso quando vêm os minichefes do Desafio e do Hardcore
+    "name": "Behebê chegou!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 390, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [], // inimigos comuns da horda, em rodízio (id em enemies.json); vazio = sem horda

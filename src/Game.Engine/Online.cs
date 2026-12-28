@@ -100,7 +100,7 @@ public sealed partial class GameApp
     }
 
     /// <summary>This device's player still has cards to answer.</summary>
-    private bool Choosing(Simulation sim) => sim.Decision is not null && !(InCoop && sim.Player.DecisionSerial == _answered);
+    private bool Choosing(Simulation sim) => sim.Decision is not null && !sim.Cheering && !(InCoop && sim.Player.DecisionSerial == _answered);
 
     /// <summary>Anything the player does besides moving: at once when alone, through the room in co-op.</summary>
     private void Do(Simulation sim, CommandKind kind, int value = 0)
@@ -117,6 +117,7 @@ public sealed partial class GameApp
             case CommandKind.Ban: sim.Ban(value); break;
             case CommandKind.Reroll: sim.Reroll(); break;
             case CommandKind.Skip: sim.Skip(); break;
+            case CommandKind.GoOn: sim.GoOnPlaying(); break;
         }
     }
 
@@ -306,6 +307,7 @@ public sealed partial class GameApp
         }
         if (_coop!.Silence > 1.2) { Panel(_content.Text("waitSignal"), $"{Math.Max(0, (int)(_content.Network.LostSeconds - _coop.Silence))} s"); return; }
         if (_coop.Backlog > 150) { Panel(_content.Text("catchingUp"), $"{100L * _coop.Played / (_coop.Played + _coop.Backlog)}%"); return; }
+        if (sim.Cheering) return;
         if (sim.AnyDecision && !Choosing(sim))
         {
             PlayerState[] slow = [.. sim.Players.Where(p => p.Decision is not null && (p.Index != sim.Local || Choosing(sim)))];

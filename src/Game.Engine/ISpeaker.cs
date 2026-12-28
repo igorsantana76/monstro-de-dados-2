@@ -12,6 +12,8 @@ public interface ISpeaker
     void Play(string id, float volume, float rate);
     /// <summary>The volume of a tune, which plays without end from the first call on.</summary>
     void Tune(string id, float volume);
+    /// <summary>Seconds into a tune that is playing, as heard now, or -1.</summary>
+    double PositionOf(string id);
     /// <summary>Stops a tune and forgets it.</summary>
     void Drop(string id);
     /// <summary>Milliseconds of sound that went missing so far, or -1 when it is not known.</summary>

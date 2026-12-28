@@ -10,21 +10,24 @@ public static class UltSystem
     public static int Count(Simulation sim) => sim.Ult.Count + sim.Ult.CountPerRank * (sim.Player.UltRank - 1) + sim.Player.Quantity * sim.Combat.QuantityUlt;
     public static bool Ready(Simulation sim) => sim.Player.UltRank > 0 && sim.Player.UltCooldown <= 0 && sim.Player.UltTime <= 0;
 
-    public static void Cast(Simulation sim)
+    /// <param name="again">The second time, with the broken mirror.</param>
+    public static void Cast(Simulation sim, bool again = false)
     {
-        if (!Ready(sim)) return;
+        if (!again && !Ready(sim)) return;
         PlayerState p = sim.Player;
         UltDef ult = sim.Ult;
         if (ult.Kind == "guillotine")
         {
-            (p.Leaps, p.LeapsWon) = (Count(sim), 0);
+            (p.Leaps, p.LeapsWon, p.UltReached) = (Count(sim), 0, new Volley());
             if (!Leap(sim)) return; // nobody to jump on: it stays charged
             p.UltCooldown = ult.Cooldown;
+            p.UltAgain = !again && Deals.Of(sim, "brokenMirror") is not null;
             p.RollTime = 0;
             sim.Tell("ultCast");
             return;
         }
         p.UltCooldown = ult.Cooldown;
+        p.UltAgain = !again && Deals.Of(sim, "brokenMirror") is not null;
         p.UltTime = ult.Seconds * (1 + sim.Stats["duration"]);
         p.UltTick = 0;
         p.UltAge = 0;
@@ -32,14 +35,16 @@ public static class UltSystem
         float radius = ult.Radius * sim.Stats.Area, damage = Damage(sim);
         Span<int> found = stackalloc int[128];
         int near = sim.Grid.Query(p.Position, 140, found);
+        p.UltReached = new Volley();
         switch (ult.Kind)
         {
             case "meteor":
                 for (int i = 0; i < Count(sim); i++)
                 {
-                    Vector2 at = near > 0 ? sim.Grid[found[sim.Rng.Range(0, near)]].Position
-                        : p.Position + new Vector2(sim.Rng.Range(-70f, 70f), sim.Rng.Range(-90f, 90f));
-                    sim.AddZone(new Zone { Kind = ZoneKind.Meteor, Position = at, Radius = radius, Damage = damage,
+                    // One enemy for each meteor; those left over fall anywhere around.
+                    Vector2 at = p.Position + new Vector2(sim.Rng.Range(-70f, 70f), sim.Rng.Range(-90f, 90f));
+                    if (i < near) at = sim.Grid[Draw(sim, found[i..near])].Position;
+                    sim.AddZone(new Zone { Kind = ZoneKind.Meteor, Position = at, Radius = radius, Damage = damage, Volley = p.UltReached, Shot = i,
                         Life = 0.3f + ult.Seconds * i / Count(sim) });
                 }
                 break;
@@ -59,7 +64,15 @@ public static class UltSystem
         sim.Tell("ultCast");
     }
 
-    /// <summary>Jumps on whoever bleeds the most, or on the closest one.</summary>
+    /// <summary>Takes one of these at random and leaves it in front, so that the next draw, which starts after it, cannot repeat it.</summary>
+    private static int Draw(Simulation sim, Span<int> from)
+    {
+        int pick = sim.Rng.Range(0, from.Length);
+        (from[0], from[pick]) = (from[pick], from[0]);
+        return from[0];
+    }
+
+    /// <summary>Jumps on whoever bleeds the most, or on the closest one, and never twice on the same.</summary>
     private static bool Leap(Simulation sim)
     {
         PlayerState p = sim.Player;
@@ -71,7 +84,7 @@ public static class UltSystem
             float far = Vector2.Distance(sim.Grid[i].Position, p.Position);
             if (far > c.LeapRange + sim.Grid[i].Radius || !sim.World.IsAlive(sim.Grid[i].Entity)) continue;
             ref Enemy e = ref sim.World.Get<Enemy>(sim.Grid[i].Entity);
-            if (e.Hp <= 0 || e.State == EnemySystem.Down || e.Cuts < most || (e.Cuts == most && far >= nearest)) continue;
+            if (e.Hp <= 0 || e.State == EnemySystem.Down || e.Cuts < most || !p.UltReached.Free(sim.Grid[i].Entity) || (e.Cuts == most && far >= nearest)) continue;
             (best, most, nearest) = (i, e.Cuts, far);
         }
         if (best < 0)
@@ -82,6 +95,7 @@ public static class UltSystem
         var prey = sim.Grid[best];
         p.Leaps--;
         p.LeapPrey = prey.Entity;
+        p.UltReached.Aim(prey.Entity);
         p.LeapStruck = false;
         p.UltAt = prey.Position;
         p.LeapFrom = p.Position;
@@ -134,13 +148,14 @@ public static class UltSystem
         if (sim.World.IsAlive(prey))
         {
             p.UltAt = sim.World.Get<Position>(prey).Value;
+            p.UltReached.Takes(prey, 0);
             WeaponSystem.Strike(sim, prey, damage * (1 + c.LeapPerCut * sim.World.Get<Enemy>(prey).Cuts), "ult");
         }
         else p.LeapPrey = Entity.Null; // someone else was faster
         Span<int> found = stackalloc int[96];
         int near = sim.Grid.Query(p.UltAt, splash, found);
         for (int i = 0; i < near; i++)
-            if (sim.Grid[found[i]].Entity != prey) WeaponSystem.Strike(sim, sim.Grid[found[i]].Entity, damage * c.LeapSplash, "ult");
+            if (sim.Grid[found[i]].Entity != prey && p.UltReached.Free(sim.Grid[found[i]].Entity) && p.UltReached.Takes(sim.Grid[found[i]].Entity, 0)) WeaponSystem.Strike(sim, sim.Grid[found[i]].Entity, damage * c.LeapSplash, "ult");
         sim.Effect(EffectKind.Chop, p.UltAt, p.UltAt, splash, 0.5f);
         p.LeapStruck = true;
     }
@@ -150,7 +165,15 @@ public static class UltSystem
         PlayerState p = sim.Player;
         const float dt = Simulation.StepSeconds;
         p.UltCooldown = MathF.Max(0, p.UltCooldown - dt);
-        if (p.UltTime <= 0) return;
+        if (p.UltTime <= 0)
+        {
+            if (!p.UltAgain) return;
+            float left = p.UltCooldown;
+            p.UltAgain = false;
+            Cast(sim, again: true);
+            p.UltCooldown = left;
+            return;
+        }
         if (sim.Ult.Kind == "guillotine") { Execute(sim); return; }
         p.UltTime -= dt;
         p.UltTick -= dt;
@@ -163,9 +186,9 @@ public static class UltSystem
             {
                 p.UltTick = 0.15f;
                 int near = sim.Grid.Query(p.Position, radius, found);
-                for (int i = 0; i < Count(sim) && near > 0; i++)
+                for (int i = 0; i < Math.Min(Count(sim), near); i++)
                 {
-                    var item = sim.Grid[found[sim.Rng.Range(0, near)]];
+                    var item = sim.Grid[Draw(sim, found[i..near])];
                     sim.Effect(EffectKind.Bolt, item.Position + new Vector2(0, -60), item.Position, 1, 0.12f);
                     WeaponSystem.Strike(sim, item.Entity, damage, "ult");
                 }
@@ -186,12 +209,15 @@ public static class UltSystem
             case "swarm":
             {
                 p.UltTick = 0.25f;
+                var volley = new Volley();
                 for (int i = 0; i < Count(sim); i++)
                 {
+                    // Each drone shoots at an enemy of its own; those left over shoot around.
                     float a = sim.Time * 3 + i * MathF.Tau / Count(sim);
                     var dir = new Vector2(MathF.Cos(a), MathF.Sin(a));
+                    if (WeaponSystem.Prey(sim, volley, p.Position, radius * 1.6f) is >= 0 and var prey) dir = Vector2.Normalize(sim.Grid[prey].Position - p.Position + new Vector2(0.01f, 0));
                     Spawning.Projectile(sim, p.Position + dir * 14, dir * radius * 1.6f,
-                        new Projectile { Kind = ProjectileKind.Bolt, Damage = damage, Life = 0.7f });
+                        new Projectile { Kind = ProjectileKind.Bolt, Damage = damage, Life = 0.7f, Volley = volley, Shot = i });
                 }
                 break;
             }

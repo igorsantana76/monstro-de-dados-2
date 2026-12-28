@@ -38,6 +38,12 @@ public sealed class QuantityTests
             float a = i * MathF.Tau / 12;
             Put(sim, sim.Player.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * 28);
         }
+        // A wide circle, for what covers ground: each part of an attack lands apart from the others.
+        for (int i = 0; i < 18; i++)
+        {
+            float a = i * MathF.Tau / 18;
+            Put(sim, sim.Player.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * 62);
+        }
         // And a few close by, for the powers that act at his feet.
         for (int i = 0; i < 3; i++) Put(sim, sim.Player.Position + new Vector2(5 + 6 * i, 0));
         for (int i = 0; i < seconds * 60; i++)
@@ -58,6 +64,24 @@ public sealed class QuantityTests
     {
         float some = Dealt(power, 2), all = Dealt(power, Data.Combat.QuantityMax);
         Assert.True(all >= some * 0.98f, $"{power}: {some} with two more, {all} with the most");
+    }
+
+    /// <summary>Igor's rule: with quantity 3 there are three attacks on three enemies, never two on the same one.</summary>
+    [Theory, MemberData(nameof(Powers))]
+    public void Quantity_never_strikes_the_same_enemy_twice(string power)
+    {
+        float Alone(int quantity)
+        {
+            using Simulation sim = Start(power, quantity);
+            Put(sim, sim.Player.Position + new Vector2(24, 0));
+            for (int i = 0; i < 480; i++) sim.Step(new InputSnapshot { Move = new Vector2(i / 8 % 2 == 0 ? 1 : -1, 0) });
+            // Only what the one enemy took: others arrive meanwhile, and may take their share.
+            float taken = 0;
+            sim.World.Query(new QueryDescription().WithAll<Enemy>(), (ref Enemy e) => { if (e.MaxHp > 1e6f) taken = e.MaxHp - e.Hp; });
+            return taken;
+        }
+        float one = Alone(0), most = Alone(3);
+        Assert.InRange(most, one * 0.7f, one * 1.25f);
     }
 
     [Theory, InlineData("fire_arc"), InlineData("beam")]
@@ -87,7 +111,7 @@ public sealed class QuantityTests
             Offers.Apply(sim, offer, card);
             int gain = sim.Player.Quantity - before;
             Assert.InRange(gain, 1, 2);
-            Assert.Equal(tome.Text.Replace("{0}", gain.ToString()), card.Text);
+            Assert.StartsWith(tome.Text.Replace("{0}", gain.ToString()), card.Text);
             seen++;
         }
         Assert.InRange(seen, 1, most);
@@ -95,8 +119,8 @@ public sealed class QuantityTests
         for (int i = 0; i < 300; i++)
         {
             Assert.DoesNotContain(Offers.LevelUp(sim).Cards, c => c.Id == tome.Id || c.Id.EndsWith("|count"));
-            Assert.DoesNotContain(Offers.Upload(sim, sim.Map.Structures[0]).Cards, c => c.Id == "count");
-            Assert.DoesNotContain(Offers.Download(sim, sim.Map.Structures[0]).Cards, c => Data.Modules.First(m => m.Id == c.Id).Stat == "count");
+            Assert.DoesNotContain(Offers.Statue(sim, sim.Map.Structures[0]).Cards, c => c.Id == "count");
+            Assert.DoesNotContain(Offers.Download(sim, sim.Map.Structures[0]).Cards.Where(c => c.Kind == CardKind.Buy), c => Data.Modules.First(m => m.Id == c.Id).Stat == "count");
         }
         sim.Bonus.Add("count", 9);
         sim.RecomputeStats();

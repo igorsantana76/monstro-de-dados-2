@@ -100,8 +100,11 @@ public sealed partial class GameApp
 
         if (_ui.Button(x, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
         if (_ui.Button(x, y + 32, w, 22, _content.Text("online"), Ui.Bright)) { Play("tap"); _scene = Scene.Online; }
-        if (_ui.Button(x, y + 58, half, 22, _content.Text("shop"))) { Play("tap"); _scene = Scene.Shop; }
+        if (_ui.Button(x, y + 58, half, 22, _content.Text("shop"))) { Play("tap"); (_scene, _shopOpened) = (Scene.Shop, true); }
         if (_ui.Button(x + 4 + half, y + 58, half, 22, _content.Text("missions"))) { Play("tap"); _page = 0; _scene = Scene.Missions; }
+        // The newest map that still waits to be beaten on the second difficulty.
+        if (Enumerable.Range(0, _content.Maps.Length).Reverse().Select(NextStep).FirstOrDefault(m => m is not null) is { } step)
+            NextStepCard(step, x, wide ? chipsY - 32 : y - 32, w);
         bool closes = _platform.CanQuit;
         if (closes && _ui.Button(x + 4 + half, y + 84, half, 22, _content.Text("quitGame"))) { Play("back"); Persist(); _platform.Quit(); }
         if (_ui.Button(x, y + 84, closes ? half : w, 22, _content.Text("options"))) { Play("tap"); OpenOptions(overRun: false); }

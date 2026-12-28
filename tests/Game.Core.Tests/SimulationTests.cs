@@ -22,7 +22,7 @@ public class SimulationTests
     {
         for (int i = 0; i < steps && sim.Outcome == Outcome.Running; i++)
         {
-            if (sim.Decision is not null) sim.Choose(0);
+            sim.Answer();
             sim.Step(default);
         }
     }
@@ -59,7 +59,7 @@ public class SimulationTests
         Assert.True(Profile.StartsOver(before));
         Profile now = Profile.Parse(before);
         Assert.Equal((0, 0, 0, 0, 0, 0), (now.Gold, now.Kills, now.Cleared.Count, now.Bought.Count, now.Missions.Count, now.LastMap));
-        Assert.Equal((true, 5UL, Profile.CurrentVersion), (now.Muted, now.DeviceId, now.Version));
+        Assert.Equal(((0, 0), 5UL, Profile.CurrentVersion), ((now.SoundVolume, now.MusicVolume), now.DeviceId, now.Version));
         Assert.False(Profile.StartsOver(now.Serialize()));
         now.Gold = 3;
         Assert.Equal(3, Profile.Parse(now.Serialize()).Gold);
@@ -72,7 +72,7 @@ public class SimulationTests
         using Simulation sim = Start();
         ProtocolDef protocol = Data.Protocols.First(p => p.Stat == "damage");
         var decision = new Decision("", []);
-        Offers.Apply(sim, decision, new Card(CardKind.Protocol, "", "", 4, protocol.Id, 2));
+        Offers.Apply(sim, decision, new Card(CardKind.Protocol, "", "", 4, protocol.Id) { Gains = [("damage", protocol.Value * 2)] });
         Assert.Equal(0, sim.Player.Gained["damage"]);
         Offers.Apply(sim, decision, new Card(CardKind.Stat, "", "", 0, "damage", 0.08f));
         Assert.Equal(0.08f, sim.Player.Gained["damage"]);
@@ -84,12 +84,12 @@ public class SimulationTests
     public void RarerTowersTakeLonger()
     {
         WorldConfig world = Content.Load(FindContent()).World;
-        StructureKind[] kinds = [StructureKind.Upload, StructureKind.Mining, StructureKind.Sync, StructureKind.Download, StructureKind.Quarantine, StructureKind.Pirate];
+        StructureKind[] kinds = [StructureKind.Statue, StructureKind.Mining, StructureKind.Sync, StructureKind.Download, StructureKind.Quarantine, StructureKind.Pirate];
         float[] times = [.. kinds.Select(k => StructureSystem.ChargeSeconds(world, k))];
         Assert.Equal(3, times[0]);
         Assert.Equal(5, times[^1]);
         Assert.Equal(times.Order(), times);
-        Assert.All(kinds, k => Assert.Equal(world.UploadReach, StructureSystem.ReachOf(world, k)));
+        Assert.All(kinds, k => Assert.Equal(world.TowerArea, StructureSystem.ReachOf(world, k)));
         Assert.True(StructureSystem.ChargeSeconds(world, StructureKind.Zip) < 1);
     }
 
@@ -126,7 +126,7 @@ public class SimulationTests
             var field = new FlowField();
             field.Build(map, map.Start);
             Assert.Single(map.Structures, s => s.Kind == StructureKind.Portal);
-            Assert.True(map.Structures.Count(s => s.Kind == StructureKind.Upload) >= 5, $"seed {seed}");
+            Assert.True(map.Structures.Count(s => s.Kind == StructureKind.Statue) >= Data.World.StatueCount[0], $"seed {seed}");
             Assert.All(map.Structures, s =>
             {
                 (int x, int y) = Map.TileOf(s.Position);
@@ -305,10 +305,10 @@ public class ProgressTests
             for (int i = 0; i < 600; i++) sim.Step(default);
             Assert.False(UltSystem.Ready(sim));
             sim.CheatUlt();
-            while (sim.Decision is not null) sim.Choose(0); // a level gained on the way would hold the run
+            while (sim.Decision is not null) sim.Answer(); // a level gained on the way would hold the run
             sim.Step(new InputSnapshot(Vector2.Zero, false, Ult: true));
             Assert.True(sim.Player.UltCooldown > 0, monster.Id);
-            for (int i = 0; i < 600; i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); }
+            for (int i = 0; i < 600; i++) { sim.Answer(); sim.Step(default); }
             Assert.True(sim.DamageBy.GetValueOrDefault("ult") > 0, monster.Id);
         }
     }
@@ -340,7 +340,7 @@ public class ProgressTests
                     { Idle = true, Immortal = true };
                 for (int i = 0; i < 60 * 60 * 11 && sim.Outcome == Outcome.Running; i++)
                 {
-                    if (sim.Decision is not null) sim.Choose(0);
+                    sim.Answer();
                     sim.Step(default);
                 }
                 Assert.True(sim.World.Size < 2500, $"{map}/{difficulty}: {sim.World.Size}");
@@ -353,7 +353,7 @@ public class ProgressTests
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 3) { Idle = true };
         sim.Bonus.Add("shield", 40);
-        void Wait(float seconds) { for (int i = 0; i < (int)(seconds * 60); i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); } }
+        void Wait(float seconds) { for (int i = 0; i < (int)(seconds * 60); i++) { sim.Answer(); sim.Step(default); } }
         sim.RecomputeStats();
         Wait(0.5f);
         sim.Player.Invulnerable = 0;
@@ -386,5 +386,16 @@ public class ProgressTests
                 Assert.InRange(hits, 3, Data.Monsters[monster].MaxHp > 100 || Data.Monsters[monster].PoseSeconds > 0 ? 6 : 5);
                 if (enemy.Id == "chaser") Assert.True(hits >= 5, $"{Data.Monsters[monster].Id}: {hits}");
             }
+    }
+}
+
+internal static class Answers
+{
+    /// <summary>Answers what is asked with the first choice, or with the last, which refuses, when it cannot be paid.</summary>
+    public static void Answer(this Simulation sim)
+    {
+        if (sim.Decision is not { } asked) return;
+        sim.Choose(0);
+        if (sim.Decision == asked) sim.Choose(asked.Cards.Length - 1);
     }
 }

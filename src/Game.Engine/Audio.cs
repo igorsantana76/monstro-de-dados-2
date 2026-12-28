@@ -33,6 +33,14 @@ public sealed class Audio : IDisposable
     /// <summary>The tune now playing, or about to.</summary>
     public string Tune => _tune;
 
+    /// <summary>Seconds into the tune now playing, from the sound itself, or -1 when nothing is heard.</summary>
+    public double Position => !_open || _silent || _tune == "" || _level <= 0 ? -1 : _speaker is { } s ? s.PositionOf(_tune)
+        : _tunes.TryGetValue(_tune, out Music music) && Raylib.IsMusicStreamPlaying(music) ? Raylib.GetMusicTimePlayed(music) : -1;
+
+    /// <summary>The volumes that the person chose, from 0 to 1.</summary>
+    public float SoundLevel { get; set; } = 1;
+    public float MusicLevel { get; set; } = 1;
+
     /// <summary>For the speed test: how the sound is played, and what was lost of it so far (-1 when it is not known).</summary>
     public string About => !_open ? "fechado" : _speaker is { } s ? $"separado do jogo, {s.About}" : _silent ? "sem aparelho" : "junto com o jogo";
     public double Lost => _speaker?.Lost ?? -1;
@@ -90,7 +98,7 @@ public sealed class Audio : IDisposable
         if (_last.TryGetValue(id, out double last) && now - last < def.Gap && now >= last) return;
         _last[id] = now;
         Asked?.Invoke(id);
-        float volume = Math.Clamp(def.Volume * content.Audio.Sounds * strength, 0, 1), rate = MathF.Pow(2, (step + (_random.NextSingle() * 2 - 1) * def.Pitch) / 12);
+        float volume = Math.Clamp(def.Volume * content.Audio.Sounds * SoundLevel * strength, 0, 1), rate = MathF.Pow(2, (step + (_random.NextSingle() * 2 - 1) * def.Pitch) / 12);
         if (_speaker is { } speaker) { speaker.Play(id, volume, rate); return; }
         if (!_clips.TryGetValue(id, out Clip? clip)) return;
         Sound voice = clip.Voices[clip.Next = (clip.Next + 1) % Voices];
@@ -131,7 +139,7 @@ public sealed class Audio : IDisposable
 
         void Set(string id)
         {
-            float volume = Math.Clamp(_level * content.Sound(id).Volume * content.Audio.Music, 0, 1);
+            float volume = Math.Clamp(_level * content.Sound(id).Volume * content.Audio.Music * MusicLevel, 0, 1);
             if (_speaker is { } speaker) { speaker.Tune(id, volume); return; }
             Raylib.SetMusicVolume(_tunes[id], volume);
             Raylib.UpdateMusicStream(_tunes[id]);

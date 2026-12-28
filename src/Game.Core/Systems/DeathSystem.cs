@@ -6,6 +6,14 @@ namespace Game.Core.Systems;
 /// <summary>Removes the dead and drops what they carried.</summary>
 public static class DeathSystem
 {
+    /// <summary>The fragments of an enemy, more with Dificuldade. What is not whole is left to chance.</summary>
+    private static int Worth(Simulation sim, int xp)
+    {
+        float worth = xp * (1 + sim.TeamStat("difficulty") * sim.Balance.DifficultyXp);
+        int whole = (int)worth;
+        return worth > whole && sim.Rng.NextFloat() < worth - whole ? whole + 1 : whole;
+    }
+
     public static void Run(Simulation sim)
     {
         Drops drops = sim.Drops;
@@ -34,6 +42,7 @@ public static class DeathSystem
             e.State = -1; // counted once even if hit twice in a step
             sim.Commands.Destroy(entity);
             sim.Player.Kills++;
+            if (e.Elite) Deals.Fell(sim);
             // The body the renderer lets fall apart: From is where, To.X the direction it faced, Value the kind of enemy.
             sim.Effect(EffectKind.Death, at, new Vector2(e.Yaw, e.Scale), e.Miniboss ? 2 : e.Elite ? 1 : 0, def.Behavior == "boss" ? 1.6f : 0.4f, e.Type, e.Frame);
             if (e.Arena && --sim.ArenaLeft == 0) sim.ArenaReward = true;
@@ -43,6 +52,7 @@ public static class DeathSystem
             if (def.Behavior == "boss")
             {
                 sim.BossChests++;
+                sim.BossFell = (at, sim.TotalTime);
                 sim.ChestWait = drops.BossChestWait;
                 Spawning.Chest(sim, at, 1);
                 if (--sim.BossesLeft <= 0) sim.BossDefeated = true;
@@ -65,7 +75,7 @@ public static class DeathSystem
                     infected++;
                 }
             }
-            Spawning.Pickup(sim, at, PickupKind.Xp, e.Elite || e.Miniboss ? def.Xp * drops.EliteXpMultiplier : def.Xp);
+            Spawning.Pickup(sim, at, PickupKind.Xp, Worth(sim, e.Elite || e.Miniboss ? def.Xp * drops.EliteXpMultiplier : def.Xp));
             if (sim.Rng.NextFloat() < drops.BitsChance || e.Elite) Spawning.Pickup(sim, at + new Vector2(5, 0), PickupKind.Bits, e.Elite ? drops.EliteBits : drops.BitsValue);
             if (e.Miniboss && !e.Poor)
             {

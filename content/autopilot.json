@@ -2,9 +2,9 @@
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
   "fear": [1.6, 1, 0.65], // peso do perigo em cada estilo; maior = foge mais
-  "uploadMinHealth": [0.6, 0.4, 0.2], // vida mínima (fração) para ir a uma Torre de Upload
+  "statueMinHealth": [0.6, 0.4, 0.2], // vida mínima (fração) para ir a uma estátua grega
   "portalTime": [0.98, 0.96, 0.94], // fração do relógio em que decide ir ao portal
-  "uploadValue": 10, // interesse na Torre de Upload (maior = vai mais)
+  "statueValue": 10, // interesse na estátua grega (maior = vai mais)
   "downloadValue": 11, // interesse na Torre de Download
   "chestValue": 40, // interesse em um baú no chão
   "zipValue": 14, // interesse em um Zip que os Fichas pagam
@@ -15,7 +15,7 @@
   "quarantineValue": 6, // interesse na Quarentena (só com vida alta, não no cauteloso)
   "pirateValue": 5, // interesse na Torre Pirata (só ganancioso)
   "miningValue": 6, // interesse na Mineração (ganancioso; o equilibrado usa metade)
-  "contactValue": 8, // interesse no Contato Anônimo quando sobra Fichas
+  "sellerValue": 8, // interesse no vendedor suspeito quando há Fichas para o item mais barato
   "npcValue": 7, // interesse nos personagens que moram no mapa
   "huntHealth": 0.45, // acima desta fração de vida ele se aproxima dos inimigos
   "huntDistance": 40, // distância que tenta manter ao caçar

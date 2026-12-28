@@ -24,13 +24,14 @@ public static class SpawnSystem
             {
                 // Each horde has a nano boss in it, and with it a chest.
                 SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true);
-                sim.Messages.Add("horde");
+                for (int more = More(sim, 1); more > 0; more--) SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true, poor: true);
+                sim.Messages.Add("challenge");
             }
             horde |= time >= at && time < at + balance.HordeSeconds;
         }
 
         float rate = balance.SpawnStart + (balance.SpawnEnd - balance.SpawnStart) * progress;
-        rate *= (1 + sim.TeamStat("corruption")) * sim.Foes.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
+        rate *= sim.Foes.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
         if (horde) rate *= balance.HordeMultiplier;
         if (sim.Formatting) rate *= balance.FormationSpawnMultiplier;
         if (sim.BossCalled) rate *= balance.BossSpawnMultiplier;
@@ -82,8 +83,16 @@ public static class SpawnSystem
         state.Styles = rng;
     }
 
+    /// <summary>How many minibosses come besides these, for the arenas won. The part that is not whole is left to chance.</summary>
+    public static int More(Simulation sim, int count)
+    {
+        float more = count * sim.Quarantined * sim.World_.QuarantineMinibosses;
+        int whole = (int)more;
+        return more > whole && sim.Rng.NextFloat() < more - whole ? whole + 1 : whole;
+    }
+
     /// <summary>Just outside the screen; pop-ups instead appear close by, after a warning.</summary>
-    public static void SpawnNear(Simulation sim, int type, bool elite = false, bool miniboss = false, float? from = null)
+    public static void SpawnNear(Simulation sim, int type, bool elite = false, bool miniboss = false, float? from = null, bool poor = false)
     {
         sim.UseAny();
         bool popup = sim.Content.Enemies[type].Behavior == "popup";
@@ -96,7 +105,7 @@ public static class SpawnSystem
             (int x, int y) = Map.TileOf(at);
             if (sim.Map[x, y] == Tile.Cable || !sim.Player.Field.Reaches(x, y)) continue;
             if (popup) sim.Effect(EffectKind.Warning, at, at, 7, sim.Combat.PopupWarning);
-            Spawning.At(sim, at, Spawning.Make(sim, type, elite, miniboss));
+            Spawning.At(sim, at, Spawning.Make(sim, type, elite, miniboss) with { Poor = poor });
             return;
         }
     }
@@ -114,15 +123,24 @@ public static class SpawnSystem
         now |= map.EntranceSeconds <= 0;
         if (now) sim.Messages.Add("bossComing");
         else sim.Entrance = new Entrance(map.Entrance, at, map.EntranceSeconds);
-        if (d.Boss1 != 0) Call(map.Boss1, new Vector2(d.Boss2 != 0 ? -36 : 0, 0));
-        if (d.Boss2 != 0) Call(map.Boss2, new Vector2(d.Boss1 != 0 ? 36 : 0, 0));
+        var coming = new List<string>();
+        if (d.Boss1 != 0) coming.Add(map.Boss1);
+        if (d.Boss2 != 0) coming.Add(map.Boss2);
+        // One more for each pirate tower, taking turns among those of the difficulty.
+        int own = coming.Count;
+        for (int i = 0; i < sim.Pirated && own > 0; i++) coming.Add(coming[i % own]);
+        for (int i = 0; i < coming.Count; i++)
+        {
+            float a = MathF.PI + i * MathF.Tau / coming.Count, far = coming.Count == 1 ? 0 : 36 + 6 * (coming.Count - 2);
+            Call(coming[i], new Vector2(MathF.Cos(a), MathF.Sin(a)) * far);
+        }
 
         void Call(string id, Vector2 offset)
         {
             int type = sim.Content.EnemyIndex(id);
-            Vector2 where = at + offset;
+            Vector2 where = coming.Count > 2 && sim.Map.Solid(at + offset) ? at : at + offset;
             sim.BossesLeft++;
-            if (now) sim.Bosses.Add(sim.World.Create(new Position { Value = where }, new PreviousPosition { Value = where }, EntranceSystem.Make(sim, type)));
+            if (now) sim.Bosses.Add(sim.World.Create(new Position { Value = where }, new PreviousPosition { Value = where }, Spawning.Make(sim, type)));
             else sim.Entrance!.Bosses.Add(new Coming(type, where, map.EntranceSeconds + sim.Entrance.Bosses.Count * sim.Combat.BossEntranceGap));
         }
     }

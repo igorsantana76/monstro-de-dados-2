@@ -28,7 +28,10 @@ public static class PlayerSystem
         p.ShieldDelay = MathF.Max(0, p.ShieldDelay - dt);
         if (p.ShieldDelay <= 0) p.Shield = MathF.Min(sim.Stats["shield"], p.Shield + sim.Stats["shield"] * sim.Combat.ShieldRefill * dt);
 
+        bool rolling = p.RollTime > 0;
         Walk(sim, p, input);
+        if (!rolling && p.RollTime > 0) Deals.Rolled(sim, p.RollFrom);
+        Deals.Pull(sim);
 
         (int x, int y) = Map.TileOf(p.Position);
         p.ShockWait = MathF.Max(0, p.ShockWait - dt);

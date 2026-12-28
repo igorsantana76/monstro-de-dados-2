@@ -84,10 +84,26 @@ public static class EnemySystem
                 Vector2 toPlayer = sim.Player.Position - position;
                 float distance = toPlayer.Length();
                 Vector2 direct = distance > 0.01f ? toPlayer / distance : Vector2.Zero;
-                Vector2 flow = distance > 40 ? sim.Player.Field.Direction(position) : Vector2.Zero;
-                Vector2 heading = flow == Vector2.Zero ? direct : flow;
-                if (e.Arena) heading = direct;
+                Vector2 heading = direct;
                 BossDef? boss = def.IsBig ? sim.Content.BossOf(def) : null;
+                if (!e.Arena && distance > Close)
+                {
+                    if (def.IsBig || e.Tight)
+                    {
+                        Vector2 flow = sim.Player.Field.Direction(position);
+                        if (flow != Vector2.Zero) heading = flow;
+                    }
+                    else
+                    {
+                        if (--e.Look <= 0)
+                        {
+                            // Those that came together do not all look in the same step.
+                            e.Look = e.Way == Vector2.Zero ? 1 + (int)(MathF.Abs(e.Lane) * c.EnemyLookSteps) : c.EnemyLookSteps;
+                            e.Way = Way(sim, position, distance, e);
+                        }
+                        heading = e.Way;
+                    }
+                }
                 float speed = e.Speed * (def.Behavior == "captain" && distance > c.CaptainFar ? c.CaptainFarSpeed : 1) * (e.Slow > 0 ? c.SlowFactor : 1) * (sim.Event?.EnemySpeed ?? 1);
                 (int tx, int ty) = Map.TileOf(position);
                 speed *= e.Mire.Pace(sim.Map[tx, ty] == Tile.Sand, sim.World_);
@@ -174,7 +190,8 @@ public static class EnemySystem
                 }
 
                 // Push apart a little so the swarm stays readable.
-                int count = sim.Grid.Query(position, e.Radius * 0.6f, near);
+                bool loose = !def.IsBig && !e.Tight;
+                int count = sim.Grid.Query(position, e.Radius * (loose ? c.EnemySpace : 0.6f), near);
                 Vector2 push = Vector2.Zero;
                 for (int n = 0; n < count; n++)
                 {
@@ -189,7 +206,7 @@ public static class EnemySystem
                 if (sim.Player.KnockLeft > 0 && !e.Miniboss && !def.IsBig && distance < e.Radius + sim.Balance.PlayerRadius + 2)
                     position = sim.Map.Move(position, -direct * c.KnockbackShove * dt, e.Radius * 0.7f);
 
-                Vector2 velocity = heading * speed * pace + push * 9;
+                Vector2 velocity = heading * speed * pace + push * (loose ? MathF.Max(9, speed * c.EnemySeparation) : 9);
                 positions[i].Value = sim.Map.Move(position, velocity * dt, e.Radius * 0.7f);
                 e.Still = false;
                 e.Stride += dt * Math.Clamp(speed / MathF.Max(1, def.Speed), 0.4f, 2);
@@ -216,6 +233,32 @@ public static class EnemySystem
                 }
             }
         }
+    }
+
+    /// <summary>From here on everybody goes straight for the player.</summary>
+    private const float Close = 40;
+
+    /// <summary>
+    /// Straight to the player when nothing is in between; otherwise to the farthest point of the way that is in sight. Each keeps to its own
+    /// side, less and less as it arrives, and not at all where there is no room.
+    /// </summary>
+    private static Vector2 Way(Simulation sim, Vector2 from, float distance, in Enemy e)
+    {
+        Combat c = sim.Combat;
+        float body = e.Radius * 0.7f * 1.42f; // bodies are square for the walls: a corner reaches farther
+        Vector2 to = sim.Player.Position;
+        if (distance > c.EnemySight || !sim.Map.Clear(from, to, body)) to = sim.Player.Field.Farthest(sim.Map, from, body, 10);
+        Vector2 way = to - from;
+        float length = way.Length();
+        if (length < 0.1f) return Vector2.Zero;
+        way /= length;
+        float lane = e.Lane * c.EnemyLane * Math.Clamp((distance - Close) / 80, 0, 1);
+        if (lane != 0)
+        {
+            Vector2 aside = to + new Vector2(-way.Y, way.X) * lane;
+            if (sim.Map.Clear(from, aside, body)) return Vector2.Normalize(aside - from);
+        }
+        return way;
     }
 
     /// <summary>Attacks in the order bosses.json lists them; each is telegraphed or readable.</summary>

@@ -318,7 +318,7 @@ public sealed partial class GameApp
         return new Row(file, where, s, comment, text, choices, (where == "" ? 17 : 28) + comment.Count * 10 + text.Count * 10 + 24);
     }
 
-    private static bool Editable(string file, Setting s) => s.Key is not ("id" or "sprite") && !(file == "upload.json" && s.Key == "stat");
+    private static bool Editable(string file, Setting s) => s.Key is not ("id" or "sprite") && !(file == "statue.json" && s.Key == "stat");
 
     /// <summary>The values of the open file, or of the open entry of its list.</summary>
     private List<Row> OpenRows()

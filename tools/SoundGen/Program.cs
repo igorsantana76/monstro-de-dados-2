@@ -9,6 +9,10 @@ string audio = Path.Combine(root, "assets", "audio");
 Directory.CreateDirectory(audio);
 bool Wanted(string name) => args.Length == 0 || args.Contains(name);
 
+// The beats of the tunes, which need none of those programs: "-- beats" writes only them.
+foreach ((string name, Func<Song> write) in Songs.All)
+    if (name != "music_menu" && (Wanted(name) || Wanted("beats")) && name["music_".Length..] is var map) File.WriteAllText(Path.Combine(root, "content", $"beats_{map}.json"), write().Score(map));
+
 var log = new System.Collections.Concurrent.ConcurrentBag<string>();
 try
 {

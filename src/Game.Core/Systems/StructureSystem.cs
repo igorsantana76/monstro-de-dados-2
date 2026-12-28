@@ -6,21 +6,22 @@ namespace Game.Core.Systems;
 public static class StructureSystem
 {
     /// <summary>Towers have an area around them and take their time, more so the rarer they are.</summary>
-    public static bool IsTower(StructureKind kind) => kind is StructureKind.Upload or StructureKind.Mining or StructureKind.Sync
+    public static bool IsTower(StructureKind kind) => kind is StructureKind.Statue or StructureKind.Mining or StructureKind.Sync
         or StructureKind.Download or StructureKind.Quarantine or StructureKind.Pirate;
 
     public static float ReachOf(WorldConfig world, StructureKind kind) =>
         kind switch
         {
-            _ when IsTower(kind) => world.UploadReach,
+            _ when IsTower(kind) => world.TowerArea,
             StructureKind.Cache or StructureKind.Backup => world.CacheReach,
             StructureKind.Guardian => world.GuardianRange,
+            StructureKind.Portal => world.PortalReach,
             _ => world.TowerReach,
         };
 
     public static float ChargeSeconds(WorldConfig world, StructureKind kind) => kind switch
     {
-        StructureKind.Upload => world.UploadSeconds,
+        StructureKind.Statue => world.StatueSeconds,
         StructureKind.Mining => world.MiningSeconds,
         StructureKind.Sync => world.SyncSeconds,
         StructureKind.Download => world.DownloadSeconds,
@@ -29,6 +30,24 @@ public static class StructureSystem
         StructureKind.Cache or StructureKind.Backup or StructureKind.Guardian => 0,
         _ => world.UseSeconds,
     };
+
+    /// <summary>What this player is charging now, if anything.</summary>
+    public static Structure? ChargedBy(Simulation sim, PlayerState player)
+    {
+        if (player.Downed || player.Decision is not null) return null;
+        foreach (Structure s in sim.Map.Structures)
+        {
+            if (s.Used || s.Charge <= 0 || s.Declined(player)) continue;
+            float reach = ReachOf(sim.World_, s.Kind);
+            if (Vector2.Distance(s.Position, player.Position) > reach) continue;
+            // As in Run: the first of the group who is there.
+            if (!sim.Players.Any(p => p.Index < player.Index && !p.Downed && p.Decision is null && !s.Declined(p) && Vector2.Distance(s.Position, p.Position) <= reach)) return s;
+        }
+        return null;
+    }
+
+    /// <summary>Seconds that a use of it takes on this map.</summary>
+    public static float Needs(Simulation sim, StructureKind kind) => kind == StructureKind.Node ? sim.Area.ObjectiveSeconds : ChargeSeconds(sim.World_, kind);
 
     public static void Run(Simulation sim)
     {
@@ -56,7 +75,7 @@ public static class StructureSystem
             }
             sim.Use(user.Index);
             s.Charge += dt;
-            float need = s.Kind == StructureKind.Node ? sim.Area.ObjectiveSeconds : ChargeSeconds(sim.World_, s.Kind);
+            float need = Needs(sim, s.Kind);
             if (s.Charge < need) continue;
             s.Charge = 0;
             Use(sim, s);
@@ -91,7 +110,7 @@ public static class StructureSystem
                 guardian.Hp = guardian.MaxHp = guardian.MaxHp / sim.Balance.MinibossHp * sim.World_.GuardianHp;
                 guardian.Guardian = true;
                 Spawning.At(sim, s.Position, guardian);
-                sim.Messages.Add("guardian");
+                sim.Messages.Add("challenge");
                 break;
             }
             case StructureKind.Cache: // temporary files: break on touch
@@ -107,7 +126,7 @@ public static class StructureSystem
                 PickupSystem.PullAll(sim);
                 sim.Messages.Add("syncDone");
                 break;
-            case StructureKind.Upload: sim.Decision = Offers.Upload(sim, s); break;
+            case StructureKind.Statue: sim.Decision = Offers.Statue(sim, s); break;
             case StructureKind.Download: sim.Decision = Offers.Download(sim, s); break;
             case StructureKind.Mining: sim.Decision = Offers.Mining(sim, s); break;
             case StructureKind.Zip: sim.Decision = Offers.Zip(sim, s); break;
@@ -117,7 +136,7 @@ public static class StructureSystem
                 break;
             case StructureKind.Copier: sim.Decision = Offers.Copier(sim, s); break;
             case StructureKind.Npc: sim.Decision = Offers.Npc(sim, s); break;
-            case StructureKind.Contact: sim.Decision = Offers.Contact(sim, s); break;
+            case StructureKind.Seller: sim.Decision = Offers.Seller(sim, s); break;
             case StructureKind.Portal:
                 if (!sim.BossCalled) sim.Decision = sim.Surviving ? Offers.WayOut(sim, s) : Offers.Portal(sim, s);
                 break;

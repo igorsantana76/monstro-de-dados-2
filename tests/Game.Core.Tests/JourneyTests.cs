@@ -21,7 +21,7 @@ public class JourneyTests
 
     private static void Step(Simulation sim)
     {
-        foreach (PlayerState p in sim.Players) while (p.Decision is not null) { sim.Use(p.Index); sim.Choose(0); }
+        foreach (PlayerState p in sim.Players) while (p.Decision is not null) { sim.Use(p.Index); sim.Answer(); }
         sim.Use(sim.Local);
         sim.StepAll(Still.AsSpan(0, sim.Players.Length));
     }
@@ -193,7 +193,7 @@ public class JourneyTests
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 5) { Immortal = true };
         Structure portal = Portal(sim);
-        Decision? Wait() { for (int i = 0; i < 240; i++) { sim.StepAll(Still.AsSpan(0, 1)); if (sim.Decision is { LevelUp: false } d && d.Cards.Any(c => c.Kind == CardKind.LeaveWin)) return d; if (sim.Decision is not null) sim.Choose(0); } return null; }
+        Decision? Wait() { for (int i = 0; i < 240; i++) { sim.StepAll(Still.AsSpan(0, 1)); if (sim.Decision is { LevelUp: false } d && d.Cards.Any(c => c.Kind == CardKind.LeaveWin)) return d; sim.Answer(); } return null; }
         // On it already when the survival begins: nothing is asked until the player comes back.
         Place(sim.Player, portal.Position);
         sim.CheatWin();
@@ -294,5 +294,27 @@ public class JourneyTests
         Assert.Equal(hp, sim.Player.Hp);
         Run(sim, Data.Survival.TravelSeconds + 1);
         Assert.Equal((1, Outcome.Running), (sim.MapIndex, sim.Outcome));
+    }
+
+    [Fact]
+    public void A_beaten_map_stops_the_run_until_everybody_has_seen_it()
+    {
+        Content content = Data;
+        Entrant hero = new(content.Monsters[0], new RunRules());
+        using var sim = new Simulation(content, [hero, hero], 5) { Cheers = true };
+        void Step(int steps) { for (int i = 0; i < steps; i++) sim.StepAll([default, default]); }
+        sim.CheatWin();
+        Step(1);
+        Assert.True(sim.Cheering);
+        float time = sim.Time;
+        sim.Use(0);
+        sim.GoOnPlaying();
+        Step(300);
+        Assert.True(sim.Cheering); // the other one is still looking
+        Assert.Equal(time, sim.Time);
+        Step((int)(content.Coop.CheerSeconds * 60) - 290);
+        Assert.False(sim.Cheering); // but not for ever
+        Step(1);
+        Assert.True(sim.Time > 0 && sim.Players.All(p => p.Invulnerable > 1));
     }
 }

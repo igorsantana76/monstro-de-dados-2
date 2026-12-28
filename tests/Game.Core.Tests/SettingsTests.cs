@@ -65,7 +65,7 @@ public sealed class SettingsTests
         sim.CheatKillAll();
         sim.CheatLevelUp();
         sim.CheatBoss();
-        for (int i = 0; i < 60; i++) { if (sim.Decision is not null) sim.Choose(0); sim.Step(default); }
+        for (int i = 0; i < 60; i++) { sim.Answer(); sim.Step(default); }
         Assert.True(sim.BossCalled);
     }
 

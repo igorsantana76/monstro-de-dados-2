@@ -1,4 +1,5 @@
 using System.Numerics;
+using Arch.Core;
 
 namespace Game.Core.Systems;
 
@@ -6,15 +7,10 @@ namespace Game.Core.Systems;
 public static class WeaponSystem
 {
     public static float OrbitAngle(Simulation sim) => sim.Time * sim.Combat.OrbitSpeed;
-    public static float OrbitRadius(Simulation sim, PowerDef def) => def.Range * sim.Stats.Area;
+    public static float OrbitRadius(Simulation sim, PowerSlot slot) => slot.Range * sim.Stats.Area;
 
-    /// <summary>How many shots, blows, orbs or marks one attack has: the power's own plus the hero's quantity.</summary>
-    public static int Count(Simulation sim, PowerSlot slot)
-    {
-        int count = slot.Def.Count + (int)sim.Stats["count"];
-        if (slot.Def.CountEvery > 0) count += (slot.Level - 1) / (slot.Def.CountEvery * 2);
-        return count;
-    }
+    /// <summary>How many shots, blows, orbs or marks one attack has: the power's own, those of its cards and the hero's quantity.</summary>
+    public static int Count(Simulation sim, PowerSlot slot) => slot.Def.Count + slot.More + (int)sim.Stats["count"];
 
     public static void Run(Simulation sim)
     {
@@ -25,27 +21,28 @@ public static class WeaponSystem
         foreach (PowerSlot slot in p.Powers)
         {
             PowerDef def = slot.Def;
-            float damage = (def.Damage + def.DamagePerLevel * (slot.Level - 1)) * sim.Stats.Damage * (p.Overclock > 0 ? sim.Drops.OverclockDamage : 1);
-            float area = sim.Stats.Area;
+            float damage = slot.Damage * sim.Stats.Damage * (p.Overclock > 0 ? sim.Drops.OverclockDamage : 1);
+            float area = sim.Stats.Area, range = slot.Range, longer = 1 + sim.Stats["duration"], faster = 1 + sim.Stats["projSpeed"];
             int count = Count(sim, slot);
             // Those that quantity added come after the power's own, and may hit for less.
             int own = count - p.Quantity;
             float Damage(int k) => k < own ? damage : damage * c.QuantityDamage;
             slot.Timer -= Simulation.StepSeconds;
+            float cooldown = slot.Cooldown / sim.Stats.AttackSpeed;
 
             if (def.Behavior == "orbit")
             {
                 for (int k = 0; k < count; k++)
                 {
                     float a = OrbitAngle(sim) + k * MathF.Tau / count;
-                    Vector2 orb = p.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * OrbitRadius(sim, def);
+                    Vector2 orb = p.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * OrbitRadius(sim, slot);
                     int hits = sim.Grid.Query(orb, c.OrbSize, found);
                     for (int i = 0; i < hits; i++)
                     {
                         var item = sim.Grid[found[i]];
                         ref Enemy e = ref sim.World.Get<Enemy>(item.Entity);
                         if (e.OrbitCooldown > 0) continue;
-                        e.OrbitCooldown = def.Cooldown / sim.Stats.AttackSpeed;
+                        e.OrbitCooldown = cooldown;
                         Strike(sim, item.Entity, Damage(k), def.Id, slow: true);
                     }
                 }
@@ -53,15 +50,17 @@ public static class WeaponSystem
             }
             if (slot.Spins > 0 && (slot.Swing -= Simulation.StepSeconds) <= 0)
             {
-                float weapon = Damage(count - slot.Spins), every = def.Cooldown / sim.Stats.AttackSpeed / count;
+                // Each turn or echo goes a little further than the one before, and only for whoever was not reached yet.
+                int turn = count - slot.Spins;
+                float weapon = Damage(turn), every = cooldown / count, reach = range * area * (1 + c.EchoGrow * turn);
                 if (def.Behavior == "nova")
                 {
-                    Pulse(sim, def, weapon, def.Range * area, push: slot.Spins == 1);
+                    Pulse(sim, slot, weapon, reach);
                     slot.Swing = MathF.Min(c.NovaEcho, every);
                 }
                 else
                 {
-                    Spin(sim, slot, weapon, def.Range * area);
+                    Spin(sim, slot, weapon, reach);
                     if (slot == p.Powers[0] && slot.Spun) p.AttackAge = c.CleaveWindup; // the body turns again
                     // Many spins go faster, so that more of them never means fewer attacks.
                     (slot.Spun, slot.Swing) = (true, Math.Clamp(every, c.CleaveSpinFastest, c.CleaveSpinSeconds));
@@ -69,30 +68,31 @@ public static class WeaponSystem
                 slot.Spins--;
             }
             if (slot.Timer > 0) continue;
-            float cooldown = def.Cooldown / sim.Stats.AttackSpeed;
+            // Only an attack of several parts has to remember whom it struck.
+            Volley? volley = count > 1 ? new Volley() : null;
 
             switch (def.Behavior)
             {
                 case "cleave":
                     // The swing waits for someone to cut, and for the one before it to end.
-                    if (slot.Spins > 0 || sim.Grid.Nearest(p.Position, def.Range * area, default) < 0) continue;
-                    (slot.Spins, slot.Spun, slot.Swing) = (count, false, c.CleaveWindup);
+                    if (slot.Spins > 0 || sim.Grid.Nearest(p.Position, range * area, default) < 0) continue;
+                    (slot.Spins, slot.Spun, slot.Swing, slot.Reached) = (count, false, c.CleaveWindup, new Volley());
                     break;
                 case "arc":
                 {
-                    int nearest = sim.Grid.Nearest(p.Position, c.ArcAimRange, default);
-                    Vector2 aim = nearest >= 0 ? Vector2.Normalize(sim.Grid[nearest].Position - p.Position + new Vector2(0.01f, 0)) : p.Facing;
-                    float reach = def.Range * area;
+                    Vector2 aim = p.Facing;
+                    float reach = range * area;
                     for (int k = 0; k < count; k++)
                     {
-                        Vector2 dir = Around(aim, k, count);
+                        Vector2 dir = Toward(sim, volley, k, count, MathF.Max(c.ArcAimRange, reach), ref aim);
                         sim.Effect(EffectKind.Arc, p.Position, p.Position + dir * reach, reach, 0.18f);
                         int hits = sim.Grid.Query(p.Position, reach, found);
                         for (int i = 0; i < hits; i++)
                         {
                             var item = sim.Grid[found[i]];
                             Vector2 to = item.Position - p.Position;
-                            if (to.Length() < 12 || Vector2.Dot(Vector2.Normalize(to), dir) > c.ArcWidth) Strike(sim, item.Entity, Damage(k), def.Id);
+                            if ((to.Length() < 12 || Vector2.Dot(Vector2.Normalize(to), dir) > c.ArcWidth) && volley?.Takes(item.Entity, k) != false)
+                                Strike(sim, item.Entity, Damage(k), def.Id);
                         }
                     }
                     break;
@@ -103,7 +103,7 @@ public static class WeaponSystem
                     int jumps = 0;
                     for (; jumps < Math.Min(count, struck.Length); jumps++)
                     {
-                        int next = sim.Grid.Nearest(from, jumps == 0 ? def.Range * area : c.ChainJumpRange * area, struck[..jumps]);
+                        int next = sim.Grid.Nearest(from, jumps == 0 ? range * area : c.ChainJumpRange * slot.Of("range") * area, struck[..jumps]);
                         if (next < 0) break;
                         struck[jumps] = next;
                         var item = sim.Grid[next];
@@ -116,40 +116,54 @@ public static class WeaponSystem
                 }
                 case "homing":
                 {
-                    if (sim.Grid.Nearest(p.Position, def.Range, default) < 0) continue;
+                    if (sim.Grid.Nearest(p.Position, range, default) < 0) continue;
                     for (int k = 0; k < count; k++)
                     {
                         float a = k * MathF.Tau / count + sim.Time;
-                        Spawning.Projectile(sim, p.Position, new Vector2(MathF.Cos(a), MathF.Sin(a)) * c.HomingSpawnSpeed * (1 + sim.Stats["projSpeed"]),
-                            new Projectile { Kind = ProjectileKind.Homing, Damage = Damage(k), Life = c.HomingLife * (1 + sim.Stats["duration"]), Source = slot.Def });
+                        int prey = Prey(sim, volley, p.Position, range);
+                        Spawning.Projectile(sim, p.Position, new Vector2(MathF.Cos(a), MathF.Sin(a)) * c.HomingSpawnSpeed * faster,
+                            new Projectile { Kind = ProjectileKind.Homing, Damage = Damage(k), Life = c.HomingLife * longer, Source = def, Volley = volley, Shot = k,
+                                Target = prey >= 0 ? sim.Grid[prey].Entity : Entity.Null, Out = MathF.Max(120, range) });
                     }
                     break;
                 }
-                case "zone":
+                case "zone" or "vortex":
                 {
-                    int aimed = 0;
-                    for (int k = 0; k < count; k++)
+                    bool hole = def.Behavior == "vortex";
+                    float radius = range * area;
+                    if (hole && sim.Grid.Nearest(p.Position, c.ZoneAimRange, default) < 0) continue;
+                    Span<Vector2> laid = stackalloc Vector2[Math.Min(count, 32)];
+                    for (int k = 0; k < laid.Length; k++)
                     {
-                        Vector2 at = Another(sim, struck, ref aimed, c.ZoneAimRange, 14 * k) ?? p.Position;
-                        sim.AddZone(new Zone { Position = at, Radius = def.Range * area, Life = c.ZoneSeconds * (1 + sim.Stats["duration"]), Damage = Damage(k) });
+                        laid[k] = Spot(sim, laid[..k], c.ZoneAimRange, radius * 2);
+                        sim.AddZone(new Zone { Kind = hole ? ZoneKind.Vortex : ZoneKind.Glitch, Position = laid[k], Radius = radius, Damage = Damage(k), Volley = volley, Shot = k,
+                            Life = (hole ? slot.Seconds : c.ZoneSeconds * slot.Of("seconds")) * longer, Pull = hole ? slot.Speed : 0 });
                     }
+                    break;
+                }
+                case "mines":
+                {
+                    // One at his feet, the others around it, never one over another.
+                    float radius = range * area, turn = sim.Rng.Range(0, MathF.Tau);
+                    for (int k = 0; k < count; k++)
+                        sim.AddZone(new Zone { Kind = ZoneKind.Mine, Position = k == 0 ? p.Position : p.Position + Ring(k, count, turn, radius * 2), Radius = radius,
+                            Life = slot.Seconds * longer, Damage = Damage(k), Volley = volley, Shot = k });
                     break;
                 }
                 case "beam":
                 {
-                    int nearest = sim.Grid.Nearest(p.Position, def.Range, default);
-                    if (nearest < 0) continue;
-                    Vector2 aim = Vector2.Normalize(sim.Grid[nearest].Position - p.Position + new Vector2(0.01f, 0));
+                    if (sim.Grid.Nearest(p.Position, range, default) < 0) continue;
+                    Vector2 aim = p.Facing;
                     for (int k = 0; k < count; k++)
                     {
-                        Vector2 dir = Around(aim, k, count);
-                        sim.Effect(EffectKind.Beam, p.Position, p.Position + dir * def.Range, 5 * area, 0.22f);
+                        Vector2 dir = Toward(sim, volley, k, count, range, ref aim);
+                        sim.Effect(EffectKind.Beam, p.Position, p.Position + dir * range, 5 * area, 0.22f);
                         for (int i = 0; i < sim.Grid.Count; i++)
                         {
                             var item = sim.Grid[i];
                             Vector2 to = item.Position - p.Position;
                             float along = Vector2.Dot(to, dir);
-                            if (along > 0 && along < def.Range && (to - dir * along).Length() < item.Radius + 4 * area)
+                            if (along > 0 && along < range && (to - dir * along).Length() < item.Radius + 4 * area && volley?.Takes(item.Entity, k) != false)
                                 Strike(sim, item.Entity, Damage(k), def.Id);
                         }
                     }
@@ -157,17 +171,18 @@ public static class WeaponSystem
                 }
                 case "boomerang" or "saw":
                 {
-                    int nearest = sim.Grid.Nearest(p.Position, def.Range, default);
-                    if (nearest < 0) continue;
-                    Vector2 aim = Vector2.Normalize(sim.Grid[nearest].Position - p.Position + new Vector2(0.01f, 0));
                     bool saw = def.Behavior == "saw";
+                    float sight = saw ? c.SawAimRange : range * area;
+                    if (sim.Grid.Nearest(p.Position, sight, default) < 0) continue;
+                    Vector2 aim = p.Facing;
+                    float speed = slot.Speed * faster, life = slot.Seconds * longer * slot.Of("range"); // a boomerang that flies for longer goes further
                     for (int k = 0; k < count; k++)
                     {
-                        Vector2 dir = Around(aim, k, count);
-                        Spawning.Projectile(sim, p.Position, dir * def.Speed * (1 + sim.Stats["projSpeed"]), new Projectile
+                        Vector2 dir = Toward(sim, volley, k, count, sight, ref aim);
+                        Spawning.Projectile(sim, p.Position, dir * speed, new Projectile
                         {
-                            Kind = saw ? ProjectileKind.Saw : ProjectileKind.Boomerang, Damage = Damage(k),
-                            Life = def.Seconds * (saw ? 1 + sim.Stats["duration"] : 1), Source = slot.Def,
+                            Kind = saw ? ProjectileKind.Saw : ProjectileKind.Boomerang, Damage = Damage(k), Life = life, Source = def,
+                            Volley = volley, Shot = k, Speed = speed, Out = life * c.BoomerangOut, Size = saw ? def.Range * area + 2 : c.BoomerangSize * area,
                         });
                     }
                     break;
@@ -175,60 +190,54 @@ public static class WeaponSystem
                 case "nova":
                     // One wave now, and one echo for each of the others.
                     if (slot.Spins > 0) continue;
-                    Pulse(sim, def, damage, def.Range * area, push: count == 1);
+                    slot.Reached = new Volley();
+                    Pulse(sim, slot, damage, range * area);
                     (slot.Spins, slot.Spun, slot.Swing) = (count - 1, true, MathF.Min(c.NovaEcho, cooldown / count));
                     break;
                 case "trail":
                 {
                     // Only a moving monster leaves a trail.
                     if (p.WalkTime <= 0 && p.RollTime <= 0) continue;
+                    float radius = range * area;
                     for (int k = 0; k < count; k++)
                     {
                         Vector2 side = new(-p.Facing.Y, p.Facing.X);
-                        sim.AddZone(new Zone { Kind = ZoneKind.Trail, Position = p.Position + side * ((k + 1) / 2 * 12 * (k % 2 == 0 ? 1 : -1)),
-                            Radius = def.Range * area, Life = def.Seconds * (1 + sim.Stats["duration"]), Damage = Damage(k) });
+                        sim.AddZone(new Zone { Kind = ZoneKind.Trail, Position = p.Position + side * ((k + 1) / 2 * radius * 2 * (k % 2 == 0 ? 1 : -1)),
+                            Radius = radius, Life = slot.Seconds * longer, Damage = Damage(k), Volley = volley, Shot = k });
                     }
                     break;
                 }
                 case "rain":
                 {
-                    if (sim.Grid.Nearest(p.Position, def.Range, default) < 0) continue;
-                    int near = sim.Grid.Query(p.Position, def.Range, found);
+                    float wide = slot.Of("range"), radius = c.RainRadius * wide * area;
+                    if (sim.Grid.Nearest(p.Position, range, default) < 0) continue;
+                    int near = sim.Grid.Query(p.Position, range, found);
                     for (int k = 0; k < count; k++)
                     {
-                        Vector2 at = near > 0 ? sim.Grid[found[sim.Rng.Range(0, near)]].Position : p.Position;
-                        at += new Vector2(sim.Rng.Range(-12f, 12f), sim.Rng.Range(-12f, 12f));
-                        sim.AddZone(new Zone { Kind = ZoneKind.Rain, Position = at, Radius = c.RainRadius * area,
-                            Life = def.Seconds + k * 0.08f, Damage = Damage(k) });
-                    }
-                    break;
-                }
-                case "vortex" or "mines":
-                {
-                    bool mine = def.Behavior == "mines";
-                    int aimed = 0;
-                    if (!mine && sim.Grid.Nearest(p.Position, c.ZoneAimRange, default) < 0) continue;
-                    for (int k = 0; k < count; k++)
-                    {
-                        Vector2 at = mine ? p.Position : Another(sim, struck, ref aimed, c.ZoneAimRange, 30) ?? p.Position;
-                        if (mine && k > 0) at += new Vector2(sim.Rng.Range(-30f, 30f), sim.Rng.Range(-30f, 30f));
-                        sim.AddZone(new Zone { Kind = mine ? ZoneKind.Mine : ZoneKind.Vortex, Position = at, Radius = def.Range * area,
-                            Life = def.Seconds * (1 + sim.Stats["duration"]), Damage = Damage(k), Pull = mine ? 0 : def.Speed });
+                        // One enemy for each pixel, drawn among those near; the pixels left over fall where there is nobody in particular.
+                        Vector2 at = p.Position + new Vector2(sim.Rng.Range(-range, range), sim.Rng.Range(-range, range)) * 0.7f;
+                        if (k < near)
+                        {
+                            int pick = sim.Rng.Range(k, near);
+                            (found[k], found[pick]) = (found[pick], found[k]);
+                            at = sim.Grid[found[k]].Position + new Vector2(sim.Rng.Range(-8f, 8f), sim.Rng.Range(-8f, 8f));
+                        }
+                        sim.AddZone(new Zone { Kind = ZoneKind.Rain, Position = at, Radius = radius, Life = slot.Seconds + k * 0.08f, Damage = Damage(k), Volley = volley, Shot = k });
                     }
                     break;
                 }
                 case "virus":
                 {
-                    int near = sim.Grid.Query(p.Position, def.Range, found), infected = 0;
+                    int near = sim.Grid.Query(p.Position, range, found), infected = 0;
                     for (int i = 0; i < near && infected < count; i++)
                     {
                         var item = sim.Grid[found[i]];
                         ref Enemy e = ref sim.World.Get<Enemy>(item.Entity);
                         if (e.Poison > 0) continue;
-                        e.Poison = def.Seconds * (1 + sim.Stats["duration"]);
+                        e.Poison = slot.Seconds * longer;
                         e.PoisonDamage = Damage(infected);
                         e.PoisonOwner = p.Index;
-                        e.PoisonSpread = def.Speed * area;
+                        e.PoisonSpread = slot.Speed * area;
                         sim.Effect(EffectKind.Bolt, p.Position, item.Position, 1, 0.12f);
                         infected++;
                     }
@@ -237,21 +246,23 @@ public static class WeaponSystem
                 }
                 case "drone":
                 {
-                    int nearest = sim.Grid.Nearest(p.Position, def.Range, default);
-                    if (nearest < 0) continue;
+                    if (sim.Grid.Nearest(p.Position, range, default) < 0) continue;
+                    float speed = slot.Speed * faster;
                     for (int k = 0; k < count; k++)
                     {
                         Vector2 from = DronePosition(sim, k, count);
-                        Vector2 aim = Vector2.Normalize(sim.Grid[nearest].Position - from + new Vector2(0.01f, 0));
-                        Spawning.Projectile(sim, from, aim * def.Speed * (1 + sim.Stats["projSpeed"]),
-                            new Projectile { Kind = ProjectileKind.Bolt, Damage = Damage(k), Life = def.Seconds, Source = slot.Def });
+                        int prey = Prey(sim, volley, p.Position, range);
+                        // Those with nobody left to shoot at shoot outwards.
+                        Vector2 aim = Vector2.Normalize((prey >= 0 ? sim.Grid[prey].Position - from : from - p.Position) + new Vector2(0.01f, 0));
+                        Spawning.Projectile(sim, from, aim * speed,
+                            new Projectile { Kind = ProjectileKind.Bolt, Damage = Damage(k), Life = def.Seconds, Source = def, Volley = volley, Shot = k });
                     }
                     break;
                 }
                 case "compress":
                 {
                     // Takes the toughest in reach and crushes a share of their maximum health.
-                    int near = sim.Grid.Query(p.Position, def.Range * area, found);
+                    int near = sim.Grid.Query(p.Position, range * area, found);
                     if (near == 0) continue;
                     Span<bool> used = stackalloc bool[96];
                     for (int k = 0; k < count; k++)
@@ -269,7 +280,7 @@ public static class WeaponSystem
                         Enemy e = sim.World.Get<Enemy>(item.Entity);
                         bool big = e.Miniboss || sim.Content.Enemies[e.Type].IsBig;
                         sim.Effect(EffectKind.Warning, item.Position, item.Position, item.Radius + 5, 0.25f);
-                        Strike(sim, item.Entity, Damage(k) + e.MaxHp * def.Speed * (big ? c.CompressBossFactor : 1) * (k < own ? 1 : c.QuantityDamage), def.Id);
+                        Strike(sim, item.Entity, Damage(k) + e.MaxHp * slot.Speed * (big ? c.CompressBossFactor : 1) * (k < own ? 1 : c.QuantityDamage), def.Id);
                     }
                     break;
                 }
@@ -281,22 +292,76 @@ public static class WeaponSystem
         }
     }
 
-    /// <summary>The directions of one attack share the circle evenly: two are front and back.</summary>
+    /// <summary>The directions of one attack that found nobody share the circle evenly.</summary>
     private static Vector2 Around(Vector2 aim, int k, int count) => k == 0 ? aim : Vector2.Transform(aim, Matrix3x2.CreateRotation(k * MathF.Tau / count));
 
-    /// <summary>The closest enemy that this attack has not marked yet. With none left, a spot near the closest one; with nobody at all, nothing.</summary>
-    private static Vector2? Another(Simulation sim, Span<int> marked, ref int count, float range, float spread)
+    /// <summary>The closest enemy that no other part of this attack goes for or struck, or -1.</summary>
+    public static int Prey(Simulation sim, Volley? volley, Vector2 from, float range)
     {
-        Vector2 from = sim.Player.Position;
-        int next = count < marked.Length ? sim.Grid.Nearest(from, range, marked[..count]) : -1;
-        if (next >= 0) { marked[count++] = next; return sim.Grid[next].Position; }
-        next = sim.Grid.Nearest(from, range, default);
-        if (next < 0) return spread > 0 ? from + new Vector2(sim.Rng.Range(-spread, spread), sim.Rng.Range(-spread, spread)) : null;
-        return sim.Grid[next].Position + new Vector2(sim.Rng.Range(-spread, spread), sim.Rng.Range(-spread, spread));
+        if (volley is null) return sim.Grid.Nearest(from, range, default);
+        int best = -1;
+        float nearest = range * range;
+        for (int i = 0; i < sim.Grid.Count; i++)
+        {
+            var item = sim.Grid[i];
+            float far = Vector2.DistanceSquared(from, item.Position);
+            if (far >= nearest || !volley.Free(item.Entity)) continue;
+            (best, nearest) = (i, far);
+        }
+        if (best >= 0) volley.Aim(sim.Grid[best].Entity);
+        return best;
     }
 
-    /// <summary>One wave of the firewall. Only the last one pushes, or the others would find nobody.</summary>
-    private static void Pulse(Simulation sim, PowerDef def, float damage, float reach, bool push)
+    /// <summary>Where one part of an attack goes: to an enemy of its own or, with none left, elsewhere around the first.</summary>
+    private static Vector2 Toward(Simulation sim, Volley? volley, int k, int count, float range, ref Vector2 aim)
+    {
+        int prey = Prey(sim, volley, sim.Player.Position, range);
+        if (prey < 0) return Around(aim, k, count);
+        Vector2 dir = Vector2.Normalize(sim.Grid[prey].Position - sim.Player.Position + new Vector2(0.01f, 0));
+        if (k == 0) aim = dir;
+        return dir;
+    }
+
+    /// <summary>A place on the closest enemy that is clear of the ones already laid; with none, one beside them.</summary>
+    private static Vector2 Spot(Simulation sim, ReadOnlySpan<Vector2> laid, float range, float apart)
+    {
+        static bool Clear(ReadOnlySpan<Vector2> laid, Vector2 at, float apart)
+        {
+            foreach (Vector2 other in laid) if (Vector2.DistanceSquared(at, other) < apart * apart * 0.98f) return false;
+            return true;
+        }
+        Vector2 from = sim.Player.Position;
+        int best = -1;
+        float nearest = range * range;
+        for (int i = 0; i < sim.Grid.Count; i++)
+        {
+            float far = Vector2.DistanceSquared(from, sim.Grid[i].Position);
+            if (far >= nearest || !Clear(laid, sim.Grid[i].Position, apart)) continue;
+            (best, nearest) = (i, far);
+        }
+        if (best >= 0) return sim.Grid[best].Position;
+        if (laid.Length == 0) return from;
+        for (int ring = 1; ring < 4; ring++)
+            for (int i = 0; i < ring * 6; i++)
+            {
+                float a = i * MathF.Tau / (ring * 6);
+                Vector2 at = laid[0] + new Vector2(MathF.Cos(a), MathF.Sin(a)) * apart * ring;
+                if (Clear(laid, at, apart)) return at;
+            }
+        return laid[0];
+    }
+
+    /// <summary>Places around a middle one, on as many circles as they need to stay apart.</summary>
+    private static Vector2 Ring(int k, int count, float turn, float apart)
+    {
+        int ring = 1, before = 1;
+        while (k >= before + ring * 6) before += 6 * ring++;
+        float a = turn + (k - before) * MathF.Tau / Math.Min(ring * 6, count - before);
+        return new Vector2(MathF.Cos(a), MathF.Sin(a)) * apart * ring;
+    }
+
+    /// <summary>One wave of the firewall, which pushes whoever it reaches.</summary>
+    private static void Pulse(Simulation sim, PowerSlot slot, float damage, float reach)
     {
         PlayerState p = sim.Player;
         sim.Effect(EffectKind.Blast, p.Position, p.Position, reach, 0.3f);
@@ -305,12 +370,12 @@ public static class WeaponSystem
         for (int i = 0; i < hits; i++)
         {
             var item = sim.Grid[found[i]];
-            Strike(sim, item.Entity, damage, def.Id);
-            if (!push) continue;
+            if (!slot.Reached.Takes(item.Entity, slot.Spins)) continue;
+            Strike(sim, item.Entity, damage, slot.Def.Id);
             ref Position at = ref sim.World.Get<Position>(item.Entity);
             Vector2 away = at.Value - p.Position;
             if (away != Vector2.Zero && sim.World.Get<Enemy>(item.Entity).Miniboss == false)
-                at.Value = sim.Map.Move(at.Value, Vector2.Normalize(away) * sim.Combat.NovaPush * (1 + sim.Stats["knockback"]), 4);
+                at.Value = sim.Map.Move(at.Value, Vector2.Normalize(away) * sim.Combat.NovaPush * slot.Of("push") * (1 + sim.Stats["knockback"]), 4);
         }
     }
 
@@ -327,6 +392,7 @@ public static class WeaponSystem
         for (int i = 0; i < hits; i++)
         {
             var item = sim.Grid[found[i]];
+            if (!slot.Reached.Takes(item.Entity, slot.Spins)) continue;
             bool blade = Vector2.Distance(item.Position, p.Position) + item.Radius > reach * c.CleaveHandle;
             Strike(sim, item.Entity, blade ? damage : damage * c.CleaveHandleDamage, def.Id);
             if (!blade) continue;
@@ -334,7 +400,7 @@ public static class WeaponSystem
             if (e.Cuts == 0) e.CutTick = c.CutTick;
             e.Cuts = Math.Min(c.CutMax, e.Cuts + 1);
             e.CutTime = def.Seconds * (1 + sim.Stats["duration"]);
-            (e.CutDamage, e.CutOwner) = (weapon * def.Speed, p.Index);
+            (e.CutDamage, e.CutOwner) = (weapon * slot.Speed, p.Index);
         }
     }
 
@@ -370,7 +436,8 @@ public static class WeaponSystem
                     {
                         zone.Tick = c.ZoneTick;
                         int hits = sim.Grid.Query(zone.Position, zone.Radius, found);
-                        for (int k = 0; k < hits; k++) Strike(sim, sim.Grid[found[k]].Entity, zone.Damage, source);
+                        for (int k = 0; k < hits; k++)
+                            if (zone.Volley?.Takes(sim.Grid[found[k]].Entity, zone.Shot, sim.TotalTime, c.ZoneTick) != false) Strike(sim, sim.Grid[found[k]].Entity, zone.Damage, source);
                     }
                     break;
                 case ZoneKind.Mine:
@@ -389,7 +456,8 @@ public static class WeaponSystem
     {
         sim.Effect(EffectKind.Blast, zone.Position, zone.Position, zone.Radius, 0.25f);
         int hits = sim.Grid.Query(zone.Position, zone.Radius, found);
-        for (int k = 0; k < hits; k++) Strike(sim, sim.Grid[found[k]].Entity, zone.Damage, source);
+        for (int k = 0; k < hits; k++)
+            if (zone.Volley?.Takes(sim.Grid[found[k]].Entity, zone.Shot) != false) Strike(sim, sim.Grid[found[k]].Entity, zone.Damage, source);
     }
 
     private static string SourceOf(ZoneKind kind) => kind switch
