@@ -78,6 +78,7 @@ public sealed unsafe class Stage : IDisposable
         _viewport = viewport;
         (Fog, FogSpan, Mood, Flash, Night, Spot) = (true, null, Vector3.One, 0, 0, null);
         Drain = new Vector3(0, 0, 1);
+        Aura = Vector4.Zero;
         foreach (MeshBatch batch in _library.Batches) batch.Clear();
         _lights = 0;
         Percent = Math.Min(percent, _most);
@@ -233,6 +234,8 @@ public sealed unsafe class Stage : IDisposable
     public Spotlight? Spot { get; set; }
     /// <summary>For this frame, how far around the focus the colour is gone, how much of the sky's is, and the light left in the grey. <see cref="Surface.Hero"/> keeps its colours.</summary>
     public Vector3 Drain { get; set; } = new(0, 0, 1);
+    /// <summary>For this frame, a column where colours turn into their opposites, all but red: where it stands, its radius and how strong it is.</summary>
+    public Vector4 Aura { get; set; }
     /// <summary>While on, plain shapes keep their colours too.</summary>
     public bool InColour { get; set; }
     /// <summary>While on, plain shapes are <see cref="Surface.Air"/>.</summary>
@@ -514,6 +517,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_finish, "uAir", new Vector2(Array.IndexOf(ThemeDef.Airs, theme.Air), Time));
         Set(_finish, "uLand", new Vector4(_focus.X, _focus.Z, MathF.Max(0, _land - 6), Map.Pixels));
         Set(_finish, "uNight", Night);
+        Set(_finish, "uAura", Aura);
         Set(_finish, "uMood", new Vector4(Mood, Flash));
         Set(_finish, "uDrain", new Vector2(Drain.Y, Drain.Z));
         SetSlot(_finish, "uDepth", 2);

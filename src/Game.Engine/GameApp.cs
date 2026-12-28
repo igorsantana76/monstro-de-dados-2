@@ -142,10 +142,22 @@ public sealed partial class GameApp : IDisposable
         }
     }
 
-    /// <summary>For automated checks: takes the hero to the first structure of a kind.</summary>
+    /// <summary>For automated checks: takes the hero to the first structure of a kind, or with "kind:120" to a free place this far from it.</summary>
     public void Visit(string kind)
     {
-        if (_sim is { } sim && sim.Map.Structures.Find(s => s.Kind == Enum.Parse<StructureKind>(kind, true)) is { } there)
+        if (kind.Split(':') is [var name, var far] && _sim is { } run && run.Map.Structures.Find(s => s.Kind == Enum.Parse<StructureKind>(name, true)) is { } goal)
+        {
+            for (int k = 0; k < 64; k++)
+            {
+                float a = MathF.PI / 2 + k * MathF.Tau / 64;
+                Vector2 at = goal.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * float.Parse(far, System.Globalization.CultureInfo.InvariantCulture);
+                if (at.X < 40 || at.Y < 40 || at.X > Map.Pixels - 40 || at.Y > Map.Pixels - 40 || run.Map.Blocked(at, 8)) continue;
+                run.Player.Position = run.Player.Previous = at;
+                run.Player.Field.Build(run.Map, at);
+                return;
+            }
+        }
+        if (_sim is { } sim && !kind.Contains(':') && sim.Map.Structures.Find(s => s.Kind == Enum.Parse<StructureKind>(kind, true)) is { } there)
             sim.Player.Position = sim.Player.Previous = there.Position + new System.Numerics.Vector2(4, 30);
     }
 
@@ -241,6 +253,7 @@ public sealed partial class GameApp : IDisposable
         ResetChase();
         ResetThumb();
         ResetGoal();
+        ResetTrail();
         _looks = [.. sim.Players.Select(_ => new HeroLook())];
         _clock.Reset();
     }

@@ -240,6 +240,7 @@ public sealed partial class GameApp
         }
         if (sim.ArenaLeft > 0) DrawArena(sim, time);
         DrawStructures(sim, time);
+        DrawTrail(sim, time);
         DrawTravel(sim, time);
         DrawPickups(sim, alpha, time);
         DrawEnemies(sim, alpha, ahead);
@@ -558,11 +559,12 @@ public sealed partial class GameApp
             };
             Color color = StructureColor(s.Kind);
             bool node = s.Kind == StructureKind.Node;
-            Color tint = !s.Used ? Color.White : node ? new Color(120, 255, 160, 255) : Ash;
+            Color tint = !s.Used ? s.Kind == StructureKind.Portal ? new Color(255, 116, 128, 255) : Color.White : node ? new Color(120, 255, 160, 255) : Ash;
             float offset = s.Position.X * 0.13f, lift = s.Kind == StructureKind.Guardian ? 12 + MathF.Sin(time * 2) * 1.5f : 0;
             if (s.Kind is not (StructureKind.Cache or StructureKind.Zip or StructureKind.Backup or StructureKind.Guardian or StructureKind.Contact))
                 Flat(_worlds[sim.MapIndex].Base, s.Position, 0, new Look(Color.White, 0, 0, 1, Surface.Plain));
-            _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint, 0, 0, Staged ? FallOpacity(s.Position, 12) : 1));
+            if (s.Kind == StructureKind.Portal) DrawPortalGround(s, time);
+            _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint, 0, 0, Staged ? FallOpacity(s.Position, 12) : 1), s.Kind == StructureKind.Portal ? _content.Graphics.PortalSize : 1);
             float need = node ? sim.Area.ObjectiveSeconds : StructureSystem.ChargeSeconds(sim.World_, s.Kind);
             if (StructureSystem.IsTower(s.Kind) && !s.Used)
             {
@@ -586,6 +588,7 @@ public sealed partial class GameApp
         StructureKind.Sync => new Color(128, 216, 104, 255),
         StructureKind.Pirate or StructureKind.Node or StructureKind.Guardian => Danger,
         StructureKind.Quarantine => Fire,
+        StructureKind.Portal => TrailRed,
         StructureKind.Npc => new Color(150, 240, 150, 255),
         _ => Glitch,
     };

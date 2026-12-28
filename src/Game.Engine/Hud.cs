@@ -240,7 +240,7 @@ public sealed partial class GameApp
         {
             if (s.Used || s.Kind is StructureKind.Cache or StructureKind.Zip or StructureKind.Contact or StructureKind.Copier) continue;
             bool goal = s.Kind is StructureKind.Node or StructureKind.Backup or StructureKind.Guardian;
-            if (s.Kind == StructureKind.Portal && sim.BossCalled) continue;
+            if (s.Kind == StructureKind.Portal && (sim.BossCalled || HasTrail)) continue; // the light on the ground leads there
             Color color = s.Kind switch
             {
                 StructureKind.Upload => new Color(64, 192, 184, 255),
@@ -248,11 +248,12 @@ public sealed partial class GameApp
                 StructureKind.Download => Cold,
                 StructureKind.Sync => new Color(128, 196, 104, 255),
                 StructureKind.Node or StructureKind.Backup or StructureKind.Guardian => Danger,
+                StructureKind.Portal => TrailRed,
                 _ => Glitch,
             };
             Mark(s.Position, color, goal ? 7 : s.Kind == StructureKind.Portal ? 5 : 3, goal || s.Kind == StructureKind.Portal ? float.MaxValue : 320);
         }
-        if (sim.Entrance is { Waiting: true } entrance) Mark(entrance.At, Danger, 7, float.MaxValue);
+        if (!HasTrail && sim.Entrance is { Waiting: true } entrance) Mark(entrance.At, Danger, 7, float.MaxValue);
         foreach (ref Chunk chunk in sim.World.Query(in PickupSystem.Pickups))
         {
             Span<Position> positions = chunk.GetSpan<Position>();

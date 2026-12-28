@@ -299,7 +299,7 @@ public class JourneyTests
     [Fact]
     public void A_beaten_map_stops_the_run_until_everybody_has_seen_it()
     {
-        Content content = Content.Load(Path.Combine(AppContext.BaseDirectory, "content"));
+        Content content = Data;
         Entrant hero = new(content.Monsters[0], new RunRules());
         using var sim = new Simulation(content, [hero, hero], 5) { Cheers = true };
         void Step(int steps) { for (int i = 0; i < steps; i++) sim.StepAll([default, default]); }

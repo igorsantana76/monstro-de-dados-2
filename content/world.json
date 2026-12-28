@@ -14,6 +14,7 @@
   "cacheCount": 40, // Arquivos Temporários por mapa
   "portalMinTiles": 20, // distância mínima do portal até o início, em blocos
   "towerReach": 22, // distância para usar uma estrutura
+  "portalReach": 33, // distância para usar o portal (acompanha o tamanho dele, portalSize em graphics.json)
   "uploadReach": 34, // raio da área em volta de cada torre onde ela carrega
   "cacheReach": 12, // distância para quebrar um Arquivo Temporário
   "uploadSeconds": 3, // segundos na área para carregar a Torre de Upload (a mais comum)

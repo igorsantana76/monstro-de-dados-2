@@ -255,7 +255,9 @@ public sealed class Content
         Check(g.ChaseDistance is >= 30 and <= 300 && g.ChaseDistanceTall is >= 30 and <= 300 && g.ChaseHeight is >= 0 and <= 80 && g.ChasePitchMin is >= 2 and <= 85 && g.ChasePitchMax is >= 2 and <= 85
             && g.ChasePitch >= g.ChasePitchMin && g.ChasePitch <= g.ChasePitchMax && g.ChaseFov is >= 20 and <= 110 && g.ChaseFovTall is >= 20 and <= 110
             && g.ChaseFogStart >= 0 && g.ChaseFogEnd > g.ChaseFogStart && g.ChaseFogEnd <= 500 && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
-        Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0 && g.FeastBoss is >= 0 and <= 10 && g.FeastZoom is >= 0.2f and <= 2 && g.FeastRays is >= 0 and <= 1 && g.FeastConfetti is >= 0 and <= 400, "graphics.json: fall values");
+        Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0 && g.FeastBoss is >= 0 and <= 10 && g.FeastZoom is >= 0.2f and <= 2 && g.FeastRays is >= 0 and <= 1 && g.FeastConfetti is >= 0 and <= 400
+            && g.PortalSize is >= 0.3f and <= 4 && g.PortalAura is >= 0 and <= 300 && g.PortalAuraNear >= 0 && g.TrailOpacity is >= 0 and <= 1 && g.TrailWidth is >= 0 and <= 10
+            && g.TrailStart >= 0 && g.TrailReach is >= 20 and <= 1000 && g.TrailNear is >= 1 and <= 8 && g.TrailTwist is >= 0 and <= 30, "graphics.json: fall values");
         Check(g.RevealMin is >= 0 and <= 10 && g.RevealMax >= g.RevealMin && g.RevealMax <= 10 && g.RevealHold is >= 0.05f and <= 0.9f && g.RevealTap >= 0 && g.RevealSpeed is >= 1 and <= 100 && g.RevealRays is >= 0 and <= 1 && g.RevealDim is >= 0 and <= 1, "graphics.json: reveal values");
         Check(g.TouchPixels is 0 or (>= 360 and <= 4320), "graphics.json: touchPixels must be 0 or from 360 to 4320");
         Check(g.TrialRoom is >= 0.2f and <= 1 && g.TrialLate is >= 0 and <= 0.5f && g.TrialSeconds is >= 0.3f and <= 10 && g.TrialConfirm is >= 0.3f and <= 30
@@ -364,6 +366,7 @@ public sealed class Content
         Check(World.SandSpeed is > 0 and <= 1 && World.SandTick is >= 0 and <= 30 && World.SandSlowSeconds is >= 0 and <= 30 && World.ShockTick is >= 0 and <= 30 && Combat.ShockTileDamage >= 0,
             "world.json: sandSpeed above 0, up to 1; sandTick, sandSlowSeconds and shockTick from 0 to 30");
         Check(Cards.NewPowerBoost is >= 0 and <= 10 && Cards.NewPowerBoostUntil is >= 0 and <= 1, "cards.json: newPowerBoost from 0 to 10 and newPowerBoostUntil from 0 to 1");
+        Check(World.PortalReach is >= 5 and <= 200, "world.json: portalReach must be 5 to 200");
         Check(World.ClearStartTiles is >= 1 and <= 20, "world.json: clearStartTiles must be 1 to 20");
         Check(new[] { World.UploadSeconds, World.MiningSeconds, World.SyncSeconds, World.DownloadSeconds, World.QuarantineSeconds, World.PirateSeconds }
             .All(s => s is >= 0 and <= 60), "world.json: a tower charges in 0 to 60 seconds");

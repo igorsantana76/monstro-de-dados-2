@@ -59,6 +59,15 @@
   "feastZoom": 0.55, // cena da vitória: distância da câmera ao personagem, em partes da distância da terceira pessoa (menor = mais perto)
   "feastRays": 0.3, // cena da vitória: força dos raios de luz atrás do personagem (0 = sem raios)
   "feastConfetti": 70, // cena da vitória: quantos papéis coloridos caem (0 = nenhum)
+  "portalSize": 1.5, // portal: tamanho (1 = o original); a área de uso fica em portalReach, em world.json
+  "portalAura": 52, // portal: raio em volta dele onde as cores ficam invertidas, menos o vermelho (0 = desligado)
+  "portalAuraNear": 190, // portal: distância do personagem em que a inversão de cores aparece
+  "trailOpacity": 0.5, // rastro de luz até o portal ou o chefe: opacidade (0 = sem rastro, 1 = sólido)
+  "trailWidth": 2.2, // rastro de luz: largura de cada fio (0 = sem rastro; voltam as marcas na borda da tela)
+  "trailStart": 24, // rastro de luz: distância do personagem em que ele começa
+  "trailReach": 200, // rastro de luz: até que distância do personagem ele é desenhado; mais perto que isso o portal na tela trança os fios
+  "trailNear": 3, // rastro de luz: quantos fios trançados com o portal na tela (longe é sempre 1)
+  "trailTwist": 5, // rastro de luz: largura da trança
   "revealMin": 1, // momento cassino: segundos de antecipação quando o melhor que vem é Comum
   "revealMax": 2, // momento cassino: segundos de antecipação quando vem algo Lendário (0 nos dois = sem antecipação)
   "revealHold": 0.35, // momento cassino: parte final do tempo em que a cor da raridade máxima fica acesa (0.35 = 35%)

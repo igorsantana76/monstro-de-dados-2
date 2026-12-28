@@ -15,6 +15,7 @@ public static class StructureSystem
             _ when IsTower(kind) => world.UploadReach,
             StructureKind.Cache or StructureKind.Backup => world.CacheReach,
             StructureKind.Guardian => world.GuardianRange,
+            StructureKind.Portal => world.PortalReach,
             _ => world.TowerReach,
         };
 

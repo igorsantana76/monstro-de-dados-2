@@ -51,6 +51,7 @@ public sealed partial class GameApp
             Array.Clear(_animals);
             foreach (HeroLook look in _looks) (look.Placed, look.Drift) = (false, Vector2.Zero);
             ResetChase();
+            ResetTrail();
         }
         if (!sim.Surviving || sim.AnyDecision || _stepTime <= 0) return;
 
