@@ -330,14 +330,46 @@ public sealed partial class GameApp
             _stage.Cube(At(s.Position, high + 3), new Vector3(2, 5, 2), color, 1, time * 2);
             _stage.Cube(At(s.Position, high - 2.4f), new Vector3(2, 2, 2), color, 1, time * 2);
         }
-        if (near > 64) return;
-        Vector2 at = Screen(s.Position, body.Height + 15);
-        string name = who?.Name ?? _content.Text("seller"), words = who is null ? _content.Text(s.Used ? "sellerThanks" : "sellerHello") : s.Used ? who.Thanks : who.Hello;
-        int half = Math.Max(GameFont.Width(words), GameFont.Width(name)) / 2 + 5, x = (int)Math.Clamp(at.X, half + 2, Math.Max(half + 2, _view.Width - half - 2)), y = (int)at.Y - 26;
-        if (sim.AnyDecision || y < 40) return;
-        Ui.Box(x - half, y, half * 2, 25, Ui.Panel, StructureColor(s.Kind));
-        _font.Center(name, x, y + 2, Ui.Gold);
-        _font.Center(words, x, y + 12, Ui.Bright);
+        float seen = Math.Clamp((64 - near) / 10, 0, 1);
+        if (seen <= 0 || sim.AnyDecision) return;
+        string words = who is null ? _content.Text(s.Used ? "sellerThanks" : "sellerHello") : s.Used ? who.Thanks : who.Hello;
+        Balloon(words, Screen(s.Position, body.Height + (s.Used ? 5 : 19)), seen);
+    }
+
+    private static readonly Color Paper = new(250, 246, 232, 255), Ink = new(24, 26, 44, 255);
+
+    /// <summary>What somebody says, as in a comic: a small white balloon in small letters, whose tail points at the head and that follows it (asked for by Igor, decision 91).</summary>
+    private void Balloon(string words, Vector2 tip, float seen)
+    {
+        FitSmall();
+        const int tail = 4, room = 3;
+        List<string> lines = SmallWrap(words, _content.Graphics.BalloonWidth);
+        float wide = lines.Max(SmallWidth) + room * 2 + 1, tall = lines.Count * SmallLine + room * 2 - 2, pixel = 1f / _view.Scale;
+        float x = Snap(Math.Clamp(tip.X - wide / 2, 2, MathF.Max(2, _view.Width - wide - 2))), y = Snap(tip.Y - tail - tall);
+        if (tip.X < 0 || tip.X > _view.Width || y < 40) return; // under the figures of the run
+        wide = Snap(wide);
+        tall = Snap(tall);
+        Color paper = Paper with { A = (byte)(235 * seen) }, ink = Ink with { A = (byte)(255 * seen) };
+        // Round corners made of steps, then the paper inside, then the tail.
+        Raylib.DrawRectangleRec(new Rectangle(x + 2, y, wide - 4, 0.75f), ink);
+        Raylib.DrawRectangleRec(new Rectangle(x + 2, y + tall - 0.75f, wide - 4, 0.75f), ink);
+        Raylib.DrawRectangleRec(new Rectangle(x, y + 2, 0.75f, tall - 4), ink);
+        Raylib.DrawRectangleRec(new Rectangle(x + wide - 0.75f, y + 2, 0.75f, tall - 4), ink);
+        foreach ((float cx, float cy) in ((float, float)[])[(x + 0.75f, y + 0.75f), (x + wide - 2, y + 0.75f), (x + 0.75f, y + tall - 2), (x + wide - 2, y + tall - 2)])
+            Raylib.DrawRectangleRec(new Rectangle(cx, cy, 1.25f, 1.25f), ink);
+        Raylib.DrawRectangleRec(new Rectangle(x + 2, y + 0.75f, wide - 4, tall - 1.5f), paper);
+        Raylib.DrawRectangleRec(new Rectangle(x + 0.75f, y + 2, 1.25f, tall - 4), paper);
+        Raylib.DrawRectangleRec(new Rectangle(x + wide - 2, y + 2, 1.25f, tall - 4), paper);
+        float middle = Math.Clamp(tip.X, x + 7, x + wide - 7);
+        for (float d = 0; d < tail; d += pixel)
+        {
+            float half = 2.5f * (1 - d / tail), at = Snap(middle + (tip.X - middle) * d / tail);
+            Raylib.DrawRectangleRec(new Rectangle(at - half - 0.75f, y + tall - 0.75f + d, half * 2 + 1.5f, pixel), ink);
+            Raylib.DrawRectangleRec(new Rectangle(at - half, y + tall - 0.75f + d, half * 2, pixel), paper);
+        }
+        for (int i = 0; i < lines.Count; i++) _smallFont.Draw(lines[i], x + (wide - SmallWidth(lines[i])) / 2, y + room - 0.5f + i * SmallLine, ink, flat: true);
+
+        float Snap(float v) => MathF.Round(v * _view.Scale) / _view.Scale;
     }
 
     // ---- Weather -------------------------------------------------------------------------------------------------

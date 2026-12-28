@@ -84,4 +84,35 @@ public sealed class JourneyTests(GameWindow window)
         Assert.True(p.App.TrailStrength > 0.7f, $"strength {p.App.TrailStrength}");
         Assert.InRange(System.Numerics.Vector2.Distance(p.App.Trail[^1], portal), 0, 1);
     });
+
+    /// <summary>Asked for by Igor: the waves run at one pace over the ground, also while the hero walks and the way is found anew.</summary>
+    [Theory, InlineData(720, 1280), InlineData(1280, 720)]
+    [Trait("Group", "run")]
+    public void TheWavesRunAtOnePace(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.AutoStart(0, autopilot: false);
+        p.App.LookFromAbove();
+        Simulation sim = p.App.Run!;
+        sim.Immortal = true;
+        p.App.Visit("Portal:420");
+        p.Frames(60);
+        float worst = 0, off = 0, ran = 0;
+        for (int i = 0; i < 240; i++)
+        {
+            System.Numerics.Vector2 place = p.App.Trail[Math.Min(14, p.App.Trail.Count - 1)], here = sim.Player.Position;
+            float before = p.App.WaveAt(place)!.Value;
+            // Walks along the light, and from one side to the other.
+            System.Numerics.Vector2 way = System.Numerics.Vector2.Normalize(p.App.Trail[Math.Min(8, p.App.Trail.Count - 1)] - here), side = new(-way.Y, way.X);
+            here += way * 0.7f + side * (i / 40 % 2 == 0 ? 0.4f : -0.4f);
+            if (!sim.Map.Blocked(here, 6)) sim.Player.Position = here;
+            p.Frames();
+            float moved = p.App.WaveAt(place)!.Value - before;
+            moved -= MathF.Round(moved); // only the part of a wave counts
+            worst = MathF.Max(worst, MathF.Abs(moved - p.App.WaveStep));
+            (off, ran) = (off + moved, ran + p.App.WaveStep);
+        }
+        Assert.InRange(ran, 240 / 60f * 55 / 95 * 0.9f, 240 / 60f * 55 / 95 * 1.1f);
+        Assert.InRange(off / ran, 0.93f, 1.07f);
+        Assert.True(worst < 0.04f, $"a jump of {worst} waves");
+    });
 }

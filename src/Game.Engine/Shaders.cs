@@ -97,9 +97,6 @@ uniform vec4 uLight[6];   // colour, and 1 when it is on
 uniform float uMist;      // how much air lies between here and the horizon
 uniform vec3 uPatch;      // tint of the darker patches of the ground
 uniform vec4 uPath;       // colour of the trails, and their width
-uniform vec4 uTrail[13];  // the way to the portal: place, how far it still is to the end, and how much is seen there
-uniform vec4 uTrailBox;   // the corners of the floor it crosses
-uniform vec4 uWave;       // strength, half the width, how far the waves have run and how far apart they are
 uniform vec4 uAir;        // shadow of the clouds, how far they have drifted, and strength of the lamps
 uniform vec3 uDrain;      // how far around the focus the colour is gone, and the light left in the grey (third)
 // A hard edge with one soft pixel; 'soft' is how much the value changes over a pixel.
@@ -127,29 +124,12 @@ void main()
     bool body = vLook.w > 0.9, plant = vLook.w > 0.7 && vLook.w < 0.8, ground = vLook.w > 0.4 && vLook.w < 0.6, distant = vLook.w > 0.2 && vLook.w < 0.3, air = vLook.w > 0.1 && vLook.w < 0.2;
     if (plant) n = normalize(n * 0.35 + vec3(0.0, 1.0, 0.0)); // thin plants take the light of the ground
     float floorPixel = pixel / max(dot(n, away), 0.08); // a pixel covers more of a floor seen from low
-    float wave = 0.0;
     if (ground && n.y > 0.9 && lit < 0.5)
     {
         float wide = waves(vWorld.xz * 0.017 + 9.0) * 0.4 + 0.5, trail = abs(waves(vWorld.xz * 0.011 + 3.0));
         color *= mix(vec3(1.0), uPatch, 0.55 * edge(0.35, wide, floorPixel * 0.012) + 0.45 * edge(0.72, wide, floorPixel * 0.012));
         float outside = edge(uPath.w, trail, floorPixel * 0.02), border = edge(uPath.w - 0.022, trail, floorPixel * 0.02);
         color = mix(uPath.rgb * mix(vec3(1.06), vec3(0.74, 0.68, 0.62), border), color, outside);
-        // A wave of light in the ground itself, on its way to the portal or the boss.
-        if (uWave.x > 0.0 && vWorld.x > uTrailBox.x && vWorld.z > uTrailBox.y && vWorld.x < uTrailBox.z && vWorld.z < uTrailBox.w)
-        {
-            vec2 p = vWorld.xz + vec2(waves(vWorld.xz * 0.09), waves(vWorld.zx * 0.09 + 5.0)) * 3.0;
-            float best = 1e6, along = 0.0, show = 0.0;
-            for (int i = 0; i < 12; i++)
-            {
-                vec2 a = uTrail[i].xy, b = uTrail[i + 1].xy - a, q = p - a;
-                float h = clamp(dot(q, b) / max(dot(b, b), 0.01), 0.0, 1.0);
-                vec2 off = q - b * h;
-                float d = dot(off, off);
-                if (d < best) { best = d; along = mix(uTrail[i].z, uTrail[i + 1].z, h); show = mix(uTrail[i].w, uTrail[i + 1].w, h); }
-            }
-            float crest = (fract((along + uWave.z) / uWave.w) - 0.5) * 7.0;
-            wave = clamp(uWave.x * show * exp(-crest * crest - best / (uWave.y * uWave.y)), 0.0, 1.0);
-        }
     }
     float facing = dot(n, uSunWay), sun = edge(uTuning.x, facing, clamp(pixel * 0.3, 0.02, 0.3));
     if (sun > 0.0 && vInShadow.x > 0.0 && vInShadow.x < 1.0 && vInShadow.y > 0.0 && vInShadow.y < 1.0 && vInShadow.z < 1.0)
@@ -176,7 +156,6 @@ void main()
         final += (color * 0.35 + uSun * 0.16) * uTuning.y * max(glint * 0.7, rim * (0.25 + 0.45 * sun));
     }
     final = mix(final, color * 1.12, lit);
-    final = mix(final, mix(vec3(1.0, 0.17, 0.13), vec3(1.0, 0.5, 0.35), wave * wave * 0.6), wave);
     final = mix(final, vec3(1.0, 0.98, 0.94), vLook.x);
     float far = clamp((length(vWorld.xz - uFocus.xz) - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);
     if (distant) far = mix(1.0, uMist, clamp(vWorld.y / 70.0, 0.0, 1.0)); // the feet are lost in the mist
@@ -191,6 +170,34 @@ void main()
     // Alpha is how much it glows. 0.04 marks a plant, inked in its own green, and 0.08 what is seen through, which has no ink.
     if (air) { gl_FragColor = vec4(final, 0.08); return; } // no halo: it would spread over the bodies
     gl_FragColor = vec4(final, max(max(lit * (1.0 - far), vLook.x * 0.6), vLook.z < 0.97 ? 0.08 : (plant || !body) ? 0.04 : 0.0));
+}";
+
+    /// <summary>
+    /// A strip laid on the floor, along which waves of light run (Trail.cs). It costs only the pixels it covers, and nothing to the rest of the ground.
+    /// The place is on the map; the texture coordinates are the way across the strip, from -1 to 1, and along it, one unit for each wave.
+    /// </summary>
+    public const string WaveVertex = @"
+attribute vec3 vertexPosition;
+attribute vec2 vertexTexCoord;
+attribute float show;
+uniform vec4 uView[4];
+varying vec2 vWay;
+varying float vShow;
+void main()
+{
+    vec4 w = vec4(vertexPosition, 1.0);
+    vWay = vertexTexCoord;
+    vShow = show;
+    gl_Position = vec4(dot(w, uView[0]), dot(w, uView[1]), dot(w, uView[2]), dot(w, uView[3]));
+}";
+
+    public const string WaveFragment = @"
+varying vec2 vWay;
+varying float vShow;
+void main()
+{
+    float crest = (fract(vWay.y) - 0.5) * 7.0, wave = vShow * exp(-crest * crest - vWay.x * vWay.x * 4.0) * (1.0 - vWay.x * vWay.x);
+    gl_FragColor = vec4(mix(vec3(1.0, 0.17, 0.13), vec3(1.0, 0.5, 0.35), wave * wave * 0.6), wave);
 }";
 
     /// <summary>Keeps only what glows and smears it along one axis.</summary>

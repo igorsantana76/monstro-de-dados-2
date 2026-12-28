@@ -601,6 +601,7 @@ public sealed record Graphics(
     float LoadingFade,
     float LoadingZoom,
     float GoalSeconds,
+    float BalloonWidth,
     float PauseText,
     float GearOpacity,
     float SeedOpacity);

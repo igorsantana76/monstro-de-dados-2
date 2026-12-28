@@ -7,7 +7,7 @@ using Raylib_cs;
 namespace Game.Engine;
 
 // Waves of red light that run in the ground to the portal, or to a boss that is out of the picture (asked for by Igor, decision 90). From afar they are
-// hardly there, and they grow as the hero comes near. They follow the way one can walk, around the walls. The shader of the ground draws them.
+// hardly there, and they grow as the hero comes near. They follow the way one can walk, around the walls. A strip laid on the ground draws them (WaveStrip).
 public sealed partial class GameApp
 {
     private static readonly Color TrailRed = new(255, 48, 62, 255);
@@ -16,6 +16,9 @@ public sealed partial class GameApp
     private readonly List<Vector2> _trail = [], _trailRaw = [];
     private float _trailSince, _trailSeen, _trailStrength, _trailShown;
     private Vector2? _trailTo;
+    /// <summary>How far the waves have run, in waves; the place on the ground that keeps them in step while the way moves, and the clock they were last moved by.</summary>
+    private float _waveRun, _waveTime;
+    private (Vector2 At, float Far)? _waveMark;
     private bool _trailNear;
 
     /// <summary>For automated checks: the way the light follows, from the hero to its end; empty when there is no light.</summary>
@@ -28,7 +31,7 @@ public sealed partial class GameApp
     private void ResetTrail()
     {
         _trail.Clear();
-        (_trailSince, _trailSeen, _trailStrength, _trailShown, _trailTo, _trailNear) = (9, 0, 0, 0, null, false);
+        (_trailSince, _trailSeen, _trailStrength, _trailShown, _trailTo, _trailNear, _waveMark) = (9, 0, 0, 0, null, false, null);
     }
 
     /// <summary>Where the light leads now: the nearest boss, the place where one is about to come in, or the portal while it can be used.</summary>
@@ -116,7 +119,7 @@ public sealed partial class GameApp
     private void DrawTrail(Simulation sim, float time)
     {
         Graphics g = _content.Graphics;
-        if (!HasTrail || Staged || _trial is not null) { _trailShown = 0; _stage.Wave = default; return; }
+        if (!HasTrail || Staged || _trial is not null) { _trailShown = 0; _stage.Wave.Lay([], 0, 0); return; }
         Vector2 hero = _looks[sim.Local].Shown;
         var goal = TrailGoal(sim, hero);
         bool seen = goal is { } end && OnScreen(end.At);
@@ -131,36 +134,80 @@ public sealed partial class GameApp
             FindTrail(sim, hero, to.At);
             (_trailSince, _trailTo) = (0, to.At);
         }
-        if (_trailShown <= 0 || _trail.Count < 2) { _trail.Clear(); _trailTo = null; _stage.Wave = default; return; }
+        if (_trailShown <= 0 || _trail.Count < 2) { _trail.Clear(); (_trailTo, _waveMark) = (null, null); _stage.Wave.Lay([], 0, 0); return; }
 
         // Hardly there from afar, and clear with the end of the way close by.
         float close = goal is { } away ? Math.Clamp((g.TrailFarAt - Vector2.Distance(away.At, hero)) / (g.TrailFarAt - g.TrailNearAt), 0, 1) : 0;
         float wanting = g.TrailFar + (g.TrailOpacity - g.TrailFar) * close;
         _trailStrength += (wanting - _trailStrength) * (1 - MathF.Exp(-_delta * 3));
 
+        // The way is looked for again only now and then: until then it starts at the place of it the hero has come to.
+        float start = Along(hero, 60).Far, total = 0;
+        for (int i = 1; i < _trail.Count; i++) total += Vector2.Distance(_trail[i - 1], _trail[i]);
+        total -= start;
+        // The waves keep their place on the ground and their pace, however the hero walks and the way changes: a mark on it, a little ahead, carries them on.
+        float passed = Math.Clamp(time - _waveTime, 0, 0.25f) * g.TrailSpeed / g.TrailGap;
+        _waveTime = time;
+        _waveRun += passed;
+        if (_waveMark is { } mark) _waveRun += (Along(mark.At, g.TrailReach).Far - start - mark.Far) / g.TrailGap;
+        _waveRun -= MathF.Floor(_waveRun);
+
         // Points evenly apart, faint at the hero's feet and where the drawing ends.
-        Vector4[] points = _stage.Trail;
-        float total = Lengths(), reach = MathF.Min(g.TrailReach, total), step = reach / (points.Length - 1), gone = 0;
+        Span<Vector4> points = stackalloc Vector4[WaveStrip.Points];
+        float reach = MathF.Min(g.TrailReach, total), step = reach / (points.Length - 1), gone = -start;
         int put = 0;
-        for (int i = 0; i < _trail.Count && put < points.Length; i++)
+        for (int i = 1; i < _trail.Count && put < points.Length; i++)
         {
-            Vector2 from = _trail[Math.Max(0, i - 1)], here = _trail[i];
+            Vector2 from = _trail[i - 1], here = _trail[i];
             float length = Vector2.Distance(from, here);
             for (; put < points.Length && (put * step <= gone + length || i == _trail.Count - 1); put++)
             {
-                float at = put * step, show = _trailShown * Math.Clamp((at - g.TrailStart) / 24, 0, 1) * (total > reach + 5 ? Math.Clamp((reach - at) / 80, 0, 1) : 1);
-                points[put] = new Vector4(Vector2.Lerp(from, here, length > 0.01f ? Math.Clamp((at - gone) / length, 0, 1) : 1), total - at, show);
+                float at = put * step, show = _trailShown * _trailStrength * Math.Clamp((at - g.TrailStart) / 24, 0, 1) * (total > reach + 5 ? Math.Clamp((reach - at) / 80, 0, 1) : 1);
+                Vector2 place = Vector2.Lerp(from, here, length > 0.01f ? Math.Clamp((at - gone) / length, 0, 1) : 1);
+                // The line wanders a little, always the same way at the same place.
+                place += new Vector2(MathF.Sin(place.Y * 0.09f + MathF.Sin(place.X * 0.063f) * 1.3f), MathF.Sin(place.X * 0.09f + 5 + MathF.Sin(place.Y * 0.063f) * 1.3f)) * 3;
+                points[put] = new Vector4(place, at / g.TrailGap - _waveRun + 1, show);
             }
             gone += length;
         }
-        _stage.Wave = new Vector4(_trailStrength, g.TrailWidth * (0.35f + 0.65f * close), time * g.TrailSpeed, g.TrailGap);
+        _stage.Wave.Lay(points[..put], g.TrailWidth * (0.35f + 0.65f * close) * 2, 1);
+        float ahead = MathF.Min(50, total);
+        _waveMark = (Along(start + ahead), ahead);
+        WaveStep = passed;
+    }
 
-        float Lengths()
+    /// <summary>For automated checks: how far the waves have run, in waves, at a place of the ground; none without a way.</summary>
+    public float? WaveAt(Vector2 place) => _waveMark is { } mark ? _waveRun - (Along(place, 1000).Far - (Along(mark.At, 1000).Far - mark.Far)) / _content.Graphics.TrailGap : null;
+    /// <summary>For automated checks: how far they ran in the last frame.</summary>
+    public float WaveStep { get; private set; }
+
+    /// <summary>The place of the way nearest to another, not looking farther along than this, and how far along it is.</summary>
+    private (Vector2 At, float Far) Along(Vector2 place, float most)
+    {
+        (Vector2 At, float Far) best = (_trail[0], 0);
+        float nearest = Vector2.DistanceSquared(place, best.At), gone = 0;
+        for (int i = 1; i < _trail.Count && gone <= most; i++)
         {
-            float sum = 0;
-            for (int i = 1; i < _trail.Count; i++) sum += Vector2.Distance(_trail[i - 1], _trail[i]);
-            return sum;
+            Vector2 a = _trail[i - 1], way = _trail[i] - a;
+            float length = way.Length();
+            if (length < 0.01f) continue;
+            float t = Math.Clamp(Vector2.Dot(place - a, way) / (length * length), 0, 1), far = Vector2.DistanceSquared(place, a + way * t);
+            if (far < nearest) (nearest, best) = (far, (a + way * t, gone + t * length));
+            gone += length;
         }
+        return best;
+    }
+
+    /// <summary>The place this far along the way.</summary>
+    private Vector2 Along(float far)
+    {
+        for (int i = 1; i < _trail.Count; i++)
+        {
+            float length = Vector2.Distance(_trail[i - 1], _trail[i]);
+            if (far <= length) return Vector2.Lerp(_trail[i - 1], _trail[i], length > 0.01f ? far / length : 1);
+            far -= length;
+        }
+        return _trail[^1];
     }
 
     /// <summary>The portal is a pit: the ground fell in, and red light and embers come up from the depth. Once used it is only a dark hole.</summary>
