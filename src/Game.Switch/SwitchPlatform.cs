@@ -18,6 +18,7 @@ internal sealed class SwitchPlatform : Platform
     }
 
     public bool Quitting { get; private set; }
+    public override string? FilesDirectory => SwitchLog.Root;
     public override bool CanQuit => true;
     public override void Quit() => Quitting = true;
     public override bool HasClipboard => false;

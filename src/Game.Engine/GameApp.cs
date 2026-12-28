@@ -56,11 +56,12 @@ public sealed partial class GameApp : IDisposable
         _seed = seed % 1_000_000;
         OpenContent();
         UseProfile();
-        _atlas = new Atlas("assets/sprites/atlas.json");
+        _icons = new Atlas(_platform.DataFile("assets/sprites/icons.json"));
+        _atlas = new Atlas(_platform.DataFile("assets/sprites/atlas.json"));
         _font = new GameFont(FontPath);
         _ui = new Ui(_font);
         LoadLogo();
-        _stage = new Stage(new ModelLibrary("assets/models/models.json"));
+        _stage = new Stage(new ModelLibrary(_platform.DataFile("assets/models/models.json")));
         _theme = _content.Themes[0];
         LoadModels();
         UpdateViewport();

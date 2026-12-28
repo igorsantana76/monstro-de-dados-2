@@ -1,10 +1,12 @@
 #!/bin/bash
 # Builds the single-file Nintendo Switch .nro from this repository, with open-source tools only.
 # Needs: docker, git, python3, tar, and network access for the two pinned repositories and the two images.
+# Set BUILD_DIAGNOSTIC=1 to also build out/diag/monstro-de-dados-2-diag.nro.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="${SWITCH_BUILD_DIR:-$HOME/switch-build}"
 JOBS="${JOBS:-3}"
+BUILD_DIAGNOSTIC="${BUILD_DIAGNOSTIC:-0}"
 IMAGE=switch-nro-builder
 RAYLIB_SHA=9978e718cc92c4cf2548c3c20cb5ebb62a7e9b5e
 NROFORGE_SHA=e41f2e68b212737da81ddc97fe5c7b881bb125e8
@@ -25,7 +27,7 @@ clone_at() {
 echo "== image"
 docker build -t "$IMAGE" "$ROOT/tools/switch" > "$WORK/logs/image.log" 2>&1
 # Build outputs are owned by root inside the container; remove them there too.
-docker run --rm -v "$WORK:/work" "$IMAGE" bash -lc 'rm -rf /work/source /work/pub /work/out/nro'
+docker run --rm -v "$WORK:/work" "$IMAGE" bash -lc 'rm -rf /work/source /work/pub /work/pub-diag /work/out/nro /work/out/diag'
 echo "== raylib-nx ($RAYLIB_SHA)"
 clone_at "$WORK/repos/raylib-nx" https://github.com/luizpestana/raylib-nx.git "$RAYLIB_SHA"
 docker run --rm -v "$WORK:/work" -w /work/repos/raylib-nx/src "$IMAGE" \
@@ -60,3 +62,15 @@ docker run --rm -v "$WORK:/work" -w /work/repos/NroForge "$IMAGE" \
     bash -lc "python3 nroforge.py build --managed /work/pub --profile /work/source/tools/switch/game.nroforge.json --output /work/out/nro --sdk-cache /work/nroforge-sdk-cache --link --jobs $JOBS --raylib-nx /work/repos/raylib-nx --game-root /work/source" \
     2>&1 | tee "$WORK/logs/nroforge.log"
 echo "NRO: $WORK/out/nro/monstro-de-dados-2.nro"
+
+if [ "$BUILD_DIAGNOSTIC" = 1 ]; then
+    echo "== diagnostic NRO"
+    mkdir -p "$WORK/pub-diag"
+    docker run --rm -v "$WORK:/work" "$IMAGE" \
+        dotnet publish /work/source/tools/switch/Diagnostic/Diagnostic.csproj -c Release -o /work/pub-diag \
+        --no-self-contained -p:SatelliteResourceLanguages=en -p:SwitchBuild=true > "$WORK/logs/publish-diag.log" 2>&1
+    docker run --rm -v "$WORK:/work" -w /work/repos/NroForge "$IMAGE" \
+        bash -lc "python3 nroforge.py build --managed /work/pub-diag --profile /work/source/tools/switch/diagnostic.nroforge.json --output /work/out/diag --sdk-cache /work/nroforge-sdk-cache --link --jobs $JOBS --raylib-nx /work/repos/raylib-nx" \
+        2>&1 | tee "$WORK/logs/nroforge-diag.log"
+    echo "DIAG: $WORK/out/diag/monstro-de-dados-2-diag.nro"
+fi

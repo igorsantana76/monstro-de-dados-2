@@ -6,17 +6,17 @@ namespace Game.Switch;
 internal static class SwitchLog
 {
     public const string AppId = "monstro-de-dados-2";
-    /// <summary>Shown in messages; the runner already sets the working directory to the app folder on the SD card.</summary>
+    /// <summary>Absolute SD paths: .NET on the Switch cannot turn a relative path into a valid one from the working directory.</summary>
     public const string Root = "/switch/" + AppId;
-    public const string LogPath = "UserData/switch.log";
-    public const string SavePath = "save.json";
+    public const string LogPath = Root + "/UserData/switch.log";
+    public const string SavePath = Root + "/save.json";
     private static readonly object Gate = new();
 
     public static void Begin()
     {
         try
         {
-            Directory.CreateDirectory("UserData");
+            Directory.CreateDirectory(Root + "/UserData");
             File.WriteAllText(LogPath, "");
         }
         catch (Exception)

@@ -38,7 +38,8 @@ public static class Program
             SwitchLog.Line($"window ready: render {Raylib.GetRenderWidth()}x{Raylib.GetRenderHeight()}, GL {Rlgl.GetVersion()}");
 
             EmbeddedContent.Ensure();
-            SwitchLog.Line($"working directory: {Directory.GetCurrentDirectory()}");
+            try { SwitchLog.Line($"working directory: {Directory.GetCurrentDirectory()}"); }
+            catch (Exception error) { SwitchLog.Exception("getcwd", error); }
 
             var platform = new SwitchPlatform(width, height);
             ulong seed = (ulong)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() & 0x7fffffff);

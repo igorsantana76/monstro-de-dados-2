@@ -59,6 +59,32 @@ The script:
 The build takes several minutes; the AOT step logs to
 `$SWITCH_BUILD_DIR/logs/nroforge.log`.
 
+### Diagnostic NRO
+
+`tools/switch/Diagnostic` is a tiny separate entry (`Diagnostic.dll`,
+`tools/switch/diagnostic.nroforge.json`, app id `monstro-de-dados-2-diag`) for
+the same NroForge runtime. It checks, one by one: .NET file I/O with absolute
+`/switch/...` paths, console screen mode, raylib window + OpenGL ES 2, one
+GLES2 shader, a render texture, audio device, touch points and FPS. It logs
+each step to `/switch/monstro-de-dados-2-diag/UserData/diag.log` (and native
+output to `mono-aot.log`) and shows a colour-bar screen for 30 seconds.
+
+Build both the game and the diagnostic with:
+
+```bash
+BUILD_DIAGNOSTIC=1 tools/switch/build.sh
+```
+
+The outputs are `$SWITCH_BUILD_DIR/out/nro/monstro-de-dados-2.nro` and
+`$SWITCH_BUILD_DIR/out/diag/monstro-de-dados-2-diag.nro`.
+
+.NET on the Switch cannot turn a relative path into a valid full path:
+`getcwd` returns a device path (`sdmc:/...`) and the Debug build of the BCL
+asserts that full paths start with `/`. That is why the Switch platform uses
+absolute `/switch/monstro-de-dados-2/...` paths for every `System.IO` call
+(`Platform.FilesDirectory`, `Platform.DataFile`, `SwitchLog`); raylib's C
+file loading still uses the runner's working directory (`sdmc:/switch/...`).
+
 ## What the game does on the Switch
 
 - Opens at 1280×720 in handheld mode or 1920×1080 in TV mode, chosen when the
