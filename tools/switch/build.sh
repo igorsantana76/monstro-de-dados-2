@@ -27,7 +27,7 @@ clone_at() {
 echo "== image"
 docker build -t "$IMAGE" "$ROOT/tools/switch" > "$WORK/logs/image.log" 2>&1
 # Build outputs are owned by root inside the container; remove them there too.
-docker run --rm -v "$WORK:/work" "$IMAGE" bash -lc 'rm -rf /work/source /work/pub /work/pub-diag /work/out/nro /work/out/diag'
+docker run --rm -v "$WORK:/work" "$IMAGE" bash -lc 'rm -rf /work/source /work/pub /work/pub-diag /work/out/nro /work/out/diag /work/repos'
 echo "== raylib-nx ($RAYLIB_SHA)"
 clone_at "$WORK/repos/raylib-nx" https://github.com/luizpestana/raylib-nx.git "$RAYLIB_SHA"
 docker run --rm -v "$WORK:/work" -w /work/repos/raylib-nx/src "$IMAGE" \

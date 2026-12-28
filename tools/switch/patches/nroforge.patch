@@ -51,7 +51,7 @@ index ddd53b8..4616fb3 100644
      if args.command == 'verify-sdk':
          print('Verified SDK:', ensure(ROOT, args.sdk_cache))
 diff --git a/runner/Makefile b/runner/Makefile
-index 8734f75..3849164 100644
+index 8734f75..bddca78 100644
 --- a/runner/Makefile
 +++ b/runner/Makefile
 @@ -104,7 +104,7 @@ LIBS	:=  \
@@ -69,11 +69,12 @@ index 8734f75..3849164 100644
      SOURCES := $(KG_SWITCH_NATIVE) shared shared/third_party/ini
 -    KG_PKG_CONFIG ?= pkg-config
 -    CFLAGS += -DDLSHIM_KG=1 `$(KG_PKG_CONFIG) --cflags sdl3 vulkan`
+-    LDFLAGS += -Wl,--wrap=SystemNative_Malloc -Wl,--wrap=SystemNative_Rename
 +    ifeq ($(strip $(RAYLIB_NX)),)
 +        $(error "Please set RAYLIB_NX to the raylib-nx checkout.")
 +    endif
 +    CFLAGS += -I$(RAYLIB_NX)/src
-     LDFLAGS += -Wl,--wrap=SystemNative_Malloc -Wl,--wrap=SystemNative_Rename
++    LDFLAGS += -Wl,--wrap=SystemNative_Malloc -Wl,--wrap=SystemNative_Rename -Wl,--wrap=SystemNative_GetOSArchitecture
      APP_TITLE ?= NroForge
      APP_AUTHOR ?= NroForge
      APP_VERSION ?= 0.1.0
@@ -91,10 +92,10 @@ index 8734f75..3849164 100644
  # These need to be at the end
 diff --git a/runner/native/kg_content.c b/runner/native/kg_content.c
 new file mode 100644
-index 0000000..b3528e1
+index 0000000..ac7b686
 --- /dev/null
 +++ b/runner/native/kg_content.c
-@@ -0,0 +1,185 @@
+@@ -0,0 +1,192 @@
 +/* Copies assets/ and content/ from the NRO ROMFS to the SD card once per build.
 + * Uses libnx paths directly, because .NET treats device-prefixed paths as relative to the cwd. MIT. */
 +#include <switch.h>
@@ -279,6 +280,13 @@ index 0000000..b3528e1
 +    fprintf(stderr, "[content] copied\n");
 +    fflush(stderr);
 +    return 1;
++}
++
++/* mono-nx's uname fills every utsname field with "libnx", so the managed
++ * SystemNative_GetOSArchitecture fails its assert. This is always arm64. */
++int32_t __wrap_SystemNative_GetOSArchitecture(void)
++{
++    return 3; /* System.Runtime.InteropServices.Architecture.Arm64 */
 +}
 diff --git a/runner/native/kg_input.c b/runner/native/kg_input.c
 deleted file mode 100644

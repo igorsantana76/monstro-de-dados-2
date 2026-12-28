@@ -85,6 +85,12 @@ absolute `/switch/monstro-de-dados-2/...` paths for every `System.IO` call
 (`Platform.FilesDirectory`, `Platform.DataFile`, `SwitchLog`); raylib's C
 file loading still uses the runner's working directory (`sdmc:/switch/...`).
 
+The mono-nx runtime's `uname` fills every `struct utsname` field with
+`"libnx"`, so .NET's `SystemNative_GetOSArchitecture` matches no known machine
+and triggers `assert(result != -1)` in `pal_runtimeinformation.c`. The NroForge
+patch wraps that symbol (`--wrap=SystemNative_GetOSArchitecture`) and returns
+`3` (`Architecture.Arm64`) in `runner/native/kg_content.c`.
+
 ## What the game does on the Switch
 
 - Opens at 1280×720 in handheld mode or 1920×1080 in TV mode, chosen when the
