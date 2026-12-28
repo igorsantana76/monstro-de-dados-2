@@ -574,3 +574,13 @@ Where it goes is looked at again only every `enemyLookSteps` steps, taking turns
   so a pause, a card or a hidden tab ends it. Nothing cuts the fall of a boss.
 - The beat of the boss fight follows the bass drum of the tune: `beats_*.json`, written by `tools/SoundGen` from the same score (`-- beats` writes only them), against the position that the sound itself tells (`ISpeaker.PositionOf`). With no music there is no beat.
 - A phone in a browser only chooses the time, so there what grows is made of pulses, longer and closer together.
+
+**90. A wave in the ground, a pit, bosses made of boxes, and a pause in lines (2026-12-28).** Asked for by Igor as "Plano 5". It replaces the look of the portal and the trail in 86, and the touching circle in 67.
+- The way to the portal or the boss is a wave of light that now and then runs in the floor. It is painted by the shader of the ground, without height and without dither: almost nothing far away, wider and stronger near (`trail*` in `graphics.json`).
+  On the weakest graphics, drawn by a CPU, a frame took 27.7 ms with it and 26.7 without, inside the noise of the measure.
+- The portal is a pit in the floor, another one in each map.
+- A boss, its young one and the three giants are three to five boxes (`boxes` in `bosses.json`, 90% of the model), which turn with the body but do not follow its animation, so that every phone in a co-op run agrees.
+  Powers, ultimates and touching use the same boxes (`Body`), and a blow over two of them counts once. Everybody else stays one circle. Left out: the ring of ice of Behemoth and the javelins of the giants, which are not body.
+  A charge warns for longer the wider the boss is (`bossChargeNotice`, `bossChargeWalk`), and the marked blows of Esfinge reach 5% farther, so that none is smaller than the body. "Ver hitbox", in the test panel, outlines it all.
+- Autopilot, 864 runs before and 864 after, every hero, map and difficulty: 39% and 38% of wins, 193 s and 198 s of fight. The margin is about 5 points, so life and damage stay.
+- The pause shows each power, protocol and module on lines of its own; equal modules pile up, and what does not fit goes to another page.
