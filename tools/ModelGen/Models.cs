@@ -211,6 +211,28 @@ internal static partial class Models
         return c;
     }
 
+    /// <summary>The pit a boss is called from: slabs of the floor of this map tipped up around it, and four claws of dark rock closing over the hole.</summary>
+    public static Rig Pit(Sheet sheet, string world)
+    {
+        string slab = world switch { "deserto" => "stone:marble", "nucleo" => "plate:steel", _ => "stone:ivy" };
+        var rig = new Rig(sheet);
+        Part root = rig.Bone("root", null, 0, 0, 0);
+        for (int i = 0; i < 13; i++)
+        {
+            float t = i * MathF.Tau / 13, wide = 6.5f + i * 7 % 5 * 0.9f, high = 3.2f + i * 5 % 4 * 1.3f, r = 18 + i * 3 % 4 * 0.7f;
+            root.Box(i % 3 == 1 ? slab : "stone:night", wide, high, 5.5f, MathF.Sin(t) * r, high * 0.35f, MathF.Cos(t) * r, 0.12f, 0.82f, rx: -24 - i * 11 % 16, ry: t * 180 / MathF.PI);
+        }
+        for (int i = 0; i < 4; i++)
+        {
+            float t = i * MathF.PI / 2 + MathF.PI / 4, turn = t * 180 / MathF.PI, x = MathF.Sin(t), z = MathF.Cos(t), k = 1 - 0.12f * (i % 2);
+            root.Box("stone:night", 7, 12 * k, 7, x * 20, 5, z * 20, 0.2f, 0.78f, ry: turn, rx: 10)
+                .Box("stone:night", 5.4f, 11 * k, 5.4f, x * 19.6f, 13.5f * k, z * 19.6f, 0.2f, 0.66f, ry: turn, rx: -16)
+                .Box("stone:night", 3.5f, 9 * k, 3.5f, x * 16.4f, 20.5f * k, z * 16.4f, 0.1f, 0.12f, ry: turn, rx: -42)
+                .Box("glow:ember", 1.1f, 6, 0.8f, x * 16.6f, 9, z * 16.6f, 0, 0.5f, ry: turn, rx: -8);
+        }
+        return rig;
+    }
+
     /// <summary>A Greek statue that holds out a light: mossy in the meadow, lit by neon in the ruins, and broken and afloat in space.</summary>
     public static Rig Statue(Sheet s, string world)
     {
@@ -319,21 +341,6 @@ internal static partial class Models
                 root.Box("glow:rose", 5, 5, 5, 0, 0, 0, 0, ry: 45, rx: 45);
                 rig.Bone("ring", "root", 0, 0, 0).Box("skin:gold", 2.4f, 6, 2.4f, 6, 0, 0, 0, 0.1f, rz: -90).Box("skin:gold", 2.4f, 6, 2.4f, -6, 0, 0, 0, 0.1f, rz: 90).Box("skin:gold", 2.4f, 6, 2.4f, 0, 0, 6, 0, 0.1f, rx: 90).Box("skin:gold", 2.4f, 6, 2.4f, 0, 0, -6, 0, 0.1f, rx: -90);
                 return rig.Clip("move", "pulse");
-            case "portal":
-            {
-                root.Box("plate:night", 34, 2, 34, 0, 1, 0, 0.6f, 0.94f);
-                for (int i = 0; i < 4; i++)
-                {
-                    float t = i * MathF.PI / 2 + MathF.PI / 4;
-                    root.Box("plate:steel", 5, 17, 5, MathF.Sin(t) * 17, 8, MathF.Cos(t) * 17, 0.1f, 0.6f, ry: 45).Box("glow:ember", 3, 5, 3, MathF.Sin(t) * 17, 19, MathF.Cos(t) * 17, 0, 0.1f, ry: 45);
-                }
-                Part ring = rig.Bone("ring", "root", 0, 2.4f, 0), swirl = rig.Bone("swirl", "root", 0, 3, 0);
-                for (int i = 0; i < 12; i++) { float t = i * MathF.Tau / 12; ring.Box("glow:ember", 5, 1.4f, 2.2f, MathF.Sin(t) * 13.6f, 0, MathF.Cos(t) * 13.6f, ry: t * 180 / MathF.PI); }
-                for (int arm = 0; arm < 3; arm++)
-                    for (int k = 0; k < 5; k++) { float t = arm * MathF.Tau / 3 + k * 0.42f, r = 11.6f - k * 2.2f; swirl.Box("glow:ember", 5.4f - k * 0.6f, 1.2f, 2.6f, MathF.Sin(t) * r, k * 0.7f, MathF.Cos(t) * r, ry: t * 180 / MathF.PI); }
-                rig.Bone("core", "root", 0, 9, 0).Box("glow:ember", 6, 6, 6, 0, 0, 0, 0, rx: 45, rz: 35).Box("glow:ember", 3, 9, 3, 0, 0, 0, 0, 1, ry: 45);
-                return rig.Clip("move", "portal");
-            }
         }
         throw new InvalidOperationException(id);
     }

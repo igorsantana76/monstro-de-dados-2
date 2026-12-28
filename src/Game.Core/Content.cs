@@ -268,7 +268,7 @@ public sealed class Content
             && g.ChasePitch >= g.ChasePitchMin && g.ChasePitch <= g.ChasePitchMax && g.ChaseFov is >= 20 and <= 110 && g.ChaseFovTall is >= 20 and <= 110
             && g.ChaseFogStart >= 0 && g.ChaseFogEnd > g.ChaseFogStart && g.ChaseFogEnd <= 500 && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
         Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0 && g.FeastBoss is >= 0 and <= 10 && g.FeastZoom is >= 0.2f and <= 2 && g.FeastRays is >= 0 and <= 1 && g.FeastConfetti is >= 0 and <= 400
-            && g.PortalSize is >= 0.3f and <= 4 && g.PortalAura is >= 0 and <= 300 && g.PortalAuraNear >= 0 && g.TrailOpacity is >= 0 and <= 1 && g.TrailWidth is >= 0 and <= 10
+            && g.PortalSize is >= 0.3f and <= 4 && g.PauseText is >= 0.3f and <= 1 && g.TrailOpacity is >= 0 and <= 1 && g.TrailWidth is >= 0 and <= 10
             && g.TrailStart >= 0 && g.TrailReach is >= 20 and <= 1000 && g.TrailNear is >= 1 and <= 8 && g.TrailTwist is >= 0 and <= 30, "graphics.json: fall values");
         Check(g.RevealMin is >= 0 and <= 10 && g.RevealMax >= g.RevealMin && g.RevealMax <= 10 && g.RevealHold is >= 0.05f and <= 0.9f && g.RevealTap >= 0 && g.RevealSpeed is >= 1 and <= 100 && g.RevealRays is >= 0 and <= 1 && g.RevealDim is >= 0 and <= 1, "graphics.json: reveal values");
         Check(g.TouchPixels is 0 or (>= 360 and <= 4320), "graphics.json: touchPixels must be 0 or from 360 to 4320");

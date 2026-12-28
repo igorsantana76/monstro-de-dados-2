@@ -556,44 +556,6 @@ public sealed partial class GameApp
         return level > 0 ? $" · {_content.Text("level")} {level + 1}" : "";
     }
 
-    private void DrawPause()
-    {
-        if (_sim is not { } sim) { _scene = Scene.Title; return; }
-        DrawWorld(sim, InCoop ? _coop!.Alpha : 1);
-        bool wide = _view.Wide;
-        int mid = _view.Width / 2, y = wide ? 18 : _view.Height < 360 ? 16 : 30; // a short phone needs the room
-        Ui.Box(8, y - 8, _view.Width - 16, _view.Height - y - 8, Ui.Panel, Ui.Border);
-        _font.Center(_content.Text(InCoop ? "pauseCoop" : "pause"), mid, y, Ui.Gold);
-        y += 14;
-
-        // What to do in this run, under the title; drawn below, once the rest has its place.
-        int goalY = y;
-        var goal = GameFont.Wrap($"{_content.Text("objective")}: {GoalText(sim)}", _view.Width - 24);
-        y += goal.Count * 10 + 1;
-        // Tall: two small buttons over the way back to the game. Wide: a row of three.
-        int bottom = _view.Height - (wide ? 48 : 76), third = (_view.Width - 40) / 3, small = (_view.Width - 36) * 36 / 100;
-        DrawCarried(sim, 12, y, _view.Width - 24, bottom - (Bare ? 31 : 2));
-        foreach (string line in goal) { _font.Center(line, mid, goalY, Ui.Bright); goalY += 10; }
-        if (Bare)
-        {
-            // With one hand, what the run hides to stay clear of buttons.
-            FullscreenButton(_view.Width - 16, bottom - 29, 24, true);
-        }
-        (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : i == 1 ? (16, bottom + 29, _view.Width - 32) : i == 0 ? (16, bottom, small) : (20 + small, bottom, _view.Width - 36 - small);
-        (int X, int Y, int W) options = Place(0), resume = Place(wide ? 2 : 1), quit = Place(wide ? 1 : 2);
-        if (_ui.Button(options.X, options.Y, options.W, 24, _content.Text("options"))) { Play("tap"); OpenOptions(overRun: true); }
-        if (_ui.Button(resume.X, resume.Y, resume.W, wide ? 24 : 28, _content.Text("resume"), Ui.Gold)) { Play("back"); _scene = Scene.Play; _clock.Reset(); }
-        if (_ui.Button(quit.X, quit.Y, quit.W, 24, _content.Text("quit")))
-        {
-            int earlier = _missionGold, finished = _profile.Finish(sim, _content);
-            (_earned, _runGold) = (earlier + finished, Profile.RunGold(sim, _content));
-            Persist();
-            (_scene, _ending) = (Scene.Result, "");
-            _coopDone = true;
-            if (InCoop) _coop!.Leave();
-        }
-    }
-
     private void DrawResult()
     {
         if (_sim is not { } sim) { _scene = Scene.Title; return; }

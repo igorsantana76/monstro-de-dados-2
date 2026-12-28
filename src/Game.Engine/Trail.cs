@@ -188,16 +188,30 @@ public sealed partial class GameApp
         }
     }
 
-    /// <summary>The portal has broken the ground it stands on, and around it colours turn into their opposites, all but its red.</summary>
+    /// <summary>The portal is a pit: the ground fell in, and red light and embers come up from the depth. Once used it is only a dark hole.</summary>
     private void DrawPortalGround(Structure s, float time)
     {
-        Graphics g = _content.Graphics;
-        float size = g.PortalSize, beat = 0.5f + 0.5f * MathF.Sin(time * 2.2f);
-        Cracks(s.Position, 1, s.Used ? 0 : 0.55f + 0.35f * beat, 7, 30 * size);
+        float size = _content.Graphics.PortalSize, beat = 0.5f + 0.5f * MathF.Sin(time * 2.2f), seen = Staged ? FallOpacity(s.Position, 12) : 1;
+        Cracks(s.Position, 1, s.Used ? 0 : 0.35f + 0.25f * beat, 7, 34 * size);
+        _stage.Disc(At(s.Position, 0.9f), 24 * size, Night, seen);
         if (s.Used) return;
-        _stage.Ring(At(s.Position, 0.8f), StructureSystem.ReachOf(_sim!.World_, StructureKind.Portal), TrailRed, 1.6f, time * 0.4f, 0.8f);
-        if (g.PortalAura <= 0 || Staged) return;
-        float far = Vector2.Distance(s.Position, _looks[_sim.Local].Shown), near = Math.Clamp((g.PortalAuraNear - far) / 40, 0, 1);
-        if (near > 0) _stage.Aura = new Vector4(s.Position, g.PortalAura * (1 + 0.05f * beat), near);
+        _stage.Disc(At(s.Position, 1), 19 * size, Mix(Night, Blood, 0.7f), seen);
+        _stage.Disc(At(s.Position, 1.1f), (12 + beat) * size, Mix(Blood, TrailRed, 0.35f + 0.3f * beat), seen);
+        _stage.Disc(At(s.Position, 1.2f), (5 + beat) * size, Mix(TrailRed, Spark, 0.35f), seen);
+        _stage.Lamp(At(s.Position, 12), 90, TrailRed, 0.5f + 0.4f * beat);
+        for (int i = 0; i < 9; i++)
+        {
+            float t = (time * (0.16f + 0.1f * Chance(i, 1, 71)) + Chance(i, 2, 72)) % 1, a = i * 2.4f + time * 0.3f, r = 13 * size * (1 - 0.5f * t);
+            _stage.Cube(At(s.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * r, 3 + 34 * t), new Vector3(1.6f) * (1 - t * 0.6f), Mix(TrailRed, Spark, 1 - t), (1 - t) * seen, a);
+        }
+    }
+
+    /// <summary>The ground that fell into the pit takes its plants and stones along.</summary>
+    private bool InPit(Simulation sim, Vector2 place)
+    {
+        float reach = 24 * _content.Graphics.PortalSize + 8;
+        foreach (Structure s in sim.Map.Structures)
+            if (s.Kind == StructureKind.Portal && Vector2.DistanceSquared(s.Position, place) < reach * reach) return true;
+        return false;
     }
 }

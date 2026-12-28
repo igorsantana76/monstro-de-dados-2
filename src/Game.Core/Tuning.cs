@@ -567,8 +567,6 @@ public sealed record Graphics(
     float FeastRays,
     int FeastConfetti,
     float PortalSize,
-    float PortalAura,
-    float PortalAuraNear,
     float TrailOpacity,
     float TrailWidth,
     float TrailStart,
@@ -598,6 +596,7 @@ public sealed record Graphics(
     float LoadingFade,
     float LoadingZoom,
     float GoalSeconds,
+    float PauseText,
     float GearOpacity,
     float SeedOpacity);
 
