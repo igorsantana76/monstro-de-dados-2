@@ -216,21 +216,36 @@ public static class EnemySystem
                 if (e.Wind > 0) look = e.Charge;
                 if (look != Vector2.Zero) e.Yaw = Angles.Turn(e.Yaw, MathF.Atan2(look.X, look.Y), c.EnemyTurnSpeed * dt);
 
-                // Touching a boss hurts closer to its body than where it can be hit.
-                if (distance < (boss is null ? e.Radius : boss.Hitbox * ScaleOf(e)) + sim.Balance.PlayerRadius - 1)
+                // The boxes of a big one reach far to its sides: any player may be against them, not only the one it goes after.
+                if (boss is { Boxes.Length: > 0 })
                 {
-                    if (DamageSystem.HurtPlayer(sim, e.Damage, boss is not null))
+                    Body body = GridSystem.BodyOf(sim, e, position);
+                    PlayerState hunted = sim.Player;
+                    foreach (PlayerState p in sim.Players)
                     {
-                        sim.Player.Knock = direct * c.KnockbackPixels;
-                        sim.Player.KnockLeft = c.KnockbackSeconds;
-                        e.HitSlow = c.HitSlowSeconds + c.HitRecoverSeconds;
+                        if (p.Downed || body.Gap(p.Position) >= sim.Balance.PlayerRadius - 1) continue;
+                        sim.Use(p.Index);
+                        Vector2 off = p.Position - position;
+                        Touched(chunk.Entity(i), ref e, off == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(off), true);
                     }
-                    if (sim.Stats["thorns"] > 0 && e.OrbitCooldown <= 0)
-                    {
-                        e.OrbitCooldown = c.ThornsInterval;
-                        sim.AddHit(chunk.Entity(i), sim.Stats["thorns"], false, false);
-                    }
+                    sim.Use(hunted.Index);
                 }
+                else if (distance < (boss is null ? e.Radius : boss.Hitbox * ScaleOf(e)) + sim.Balance.PlayerRadius - 1) Touched(chunk.Entity(i), ref e, direct, boss is not null);
+            }
+        }
+
+        void Touched(Entity self, ref Enemy e, Vector2 way, bool big)
+        {
+            if (DamageSystem.HurtPlayer(sim, e.Damage, big))
+            {
+                sim.Player.Knock = way * c.KnockbackPixels;
+                sim.Player.KnockLeft = c.KnockbackSeconds;
+                e.HitSlow = c.HitSlowSeconds + c.HitRecoverSeconds;
+            }
+            if (sim.Stats["thorns"] > 0 && e.OrbitCooldown <= 0)
+            {
+                e.OrbitCooldown = c.ThornsInterval;
+                sim.AddHit(self, sim.Stats["thorns"], false, false);
             }
         }
     }
@@ -292,7 +307,11 @@ public static class EnemySystem
                     {
                         if (e.Timer < c.BossRest || AreaSystem.Busy(sim)) return;
                         // It runs where the warning points, however the player moves meanwhile, and as wide as it hurts.
-                        Mark(sim, self, ref e, AreaKind.Lane, position, direct, c.BossChargeWarning * boss.Warning, 0, c.BossChargeSpeed * c.BossChargeSeconds + Touch(sim, boss), 0, Touch(sim, boss));
+                        Body body = GridSystem.BodyOf(sim, e, position);
+                        float skin = sim.Balance.PlayerRadius - 1, ahead = (body.Boxed ? body.Long : boss.Hitbox * ScaleOf(e)) + skin, half = (body.Boxed ? body.Wide : boss.Hitbox * ScaleOf(e)) + skin;
+                        // Whoever is wide gives more time to walk out of its way.
+                        float warning = MathF.Max(c.BossChargeWarning * boss.Warning, c.BossChargeNotice + half / c.BossChargeWalk);
+                        Mark(sim, self, ref e, AreaKind.Lane, position, direct, warning, 0, c.BossChargeSpeed * c.BossChargeSeconds + ahead, 0, half);
                     }
                     else if (Winding(ref e)) { heading = Vector2.Zero; return; }
                     else { e.Volley = 1; e.Timer = 0; }
@@ -411,9 +430,6 @@ public static class EnemySystem
         "cone" => c.BossConeReach, "slam" => c.BossSlamReach, "halo" => c.BossHaloReach, "petals" => c.BossPetalReach, "square" => c.SquareReach,
         "plus" => c.PlusReach, "spears" or "fan" => c.SpearReach, "charge" => c.BossChargeSpeed * c.BossChargeSeconds, _ => c.CaptainFar,
     } * 0.9f;
-
-    /// <summary>How close to the middle of a boss it hurts to be.</summary>
-    private static float Touch(Simulation sim, BossDef boss) => boss.Hitbox + sim.Balance.PlayerRadius - 1;
 
     private static void Mark(Simulation sim, Entity self, ref Enemy e, AreaKind kind, Vector2 at, Vector2 way, float warning, float damage, float reach, float inner = 0, float half = 0, Element element = Element.None)
     {

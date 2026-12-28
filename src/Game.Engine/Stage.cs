@@ -231,6 +231,11 @@ public sealed unsafe class Stage : IDisposable
     public float Night { get; set; }
     /// <summary>For this frame, one body in focus and the rest blurred and darker behind it.</summary>
     public Spotlight? Spot { get; set; }
+    /// <summary>For this frame, the way on the ground along which waves of light run: place, how far it still is to the end, and how much is seen there.</summary>
+    public readonly Vector4[] Trail = new Vector4[13];
+    /// <summary>For this frame, the waves of <see cref="Trail"/>: strength (0 for none), half the width, how far they have run and how far apart they are.</summary>
+    public Vector4 Wave { get; set; }
+
     /// <summary>For this frame, how far around the focus the colour is gone, how much of the sky's is, and the light left in the grey. <see cref="Surface.Hero"/> keeps its colours.</summary>
     public Vector3 Drain { get; set; } = new(0, 0, 1);
     /// <summary>While on, plain shapes keep their colours too.</summary>
@@ -457,6 +462,15 @@ public sealed unsafe class Stage : IDisposable
         Raylib.SetShaderValueV(_body, At(_body, "uView"), _view, ShaderUniformDataType.Vec4, 4);
         Raylib.SetShaderValueV(_body, At(_body, "uLightAt"), _lightAt, ShaderUniformDataType.Vec4, MaxLights);
         Raylib.SetShaderValueV(_body, At(_body, "uLight"), _light, ShaderUniformDataType.Vec4, MaxLights);
+        Set(_body, "uWave", Wave);
+        if (Wave.X > 0)
+        {
+            Vector4 box = new(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
+            float room = Wave.Y * 2.2f + 7; // the line wanders a little
+            foreach (Vector4 at in Trail) box = new(MathF.Min(box.X, at.X - room), MathF.Min(box.Y, at.Y - room), MathF.Max(box.Z, at.X + room), MathF.Max(box.W, at.Y + room));
+            Set(_body, "uTrailBox", box);
+            Raylib.SetShaderValueV(_body, At(_body, "uTrail"), Trail, ShaderUniformDataType.Vec4, Trail.Length);
+        }
         Set(_body, "uPass", 0f);
         Set(_body, "uFar", _far);
         Set(_body, "uSunWay", sunWay);

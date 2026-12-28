@@ -248,6 +248,7 @@ public sealed partial class GameApp
         DrawTravel(sim, time);
         DrawPickups(sim, alpha, time);
         DrawEnemies(sim, alpha, ahead);
+        if (_showBodies) DrawBodies(sim, alpha);
         DrawEntrance(sim, ahead);
         DrawShots(sim, alpha, time);
         DrawTiles(sim, focus, time);
@@ -463,6 +464,34 @@ public sealed partial class GameApp
 
     /// <summary>Each map's pawn is the same skeleton in another colour.</summary>
     private static Color PawnColor(MapDef map) => map.PawnColor is [var r, var g, var b] ? new Color(r, g, b, 255) : Color.White;
+
+    /// <summary>For testing: outlines on the floor what the rules can hit and what hurts to touch.</summary>
+    private bool _showBodies;
+
+    private void DrawBodies(Simulation sim, float alpha)
+    {
+        const float high = 2, thick = 1.2f;
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            Span<PreviousPosition> previous = chunk.GetSpan<PreviousPosition>();
+            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                Enemy e = enemies[i];
+                Vector2 at = Vector2.Lerp(previous[i].Value, positions[i].Value, alpha);
+                if (e.State is EnemySystem.Rising or EnemySystem.Down || !Seen(at, 90)) continue;
+                e.Yaw = Angles.Lerp(e.PreviousYaw, e.Yaw, alpha);
+                Body body = GridSystem.BodyOf(sim, e, at);
+                if (!body.Boxed) { _stage.Ring(At(at, high), body.Radius, HitLine, thick); continue; }
+                foreach (Box box in sim.Content.BossOf(sim.Content.Enemies[e.Type])!.Body)
+                    for (int k = 0; k < 4; k++) _stage.Rod(At(body.Out(box.Corner(k)), high), At(body.Out(box.Corner((k + 1) % 4)), high), thick, HitLine);
+            }
+        }
+        foreach (PlayerState p in sim.Players) _stage.Ring(At(Vector2.Lerp(p.Previous, p.Position, alpha), high), sim.Balance.PlayerRadius, Cold, thick);
+    }
+
+    private static readonly Color HitLine = new(90, 255, 130, 255);
 
     private void DrawEnemies(Simulation sim, float alpha, float ahead)
     {

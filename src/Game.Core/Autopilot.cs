@@ -116,7 +116,7 @@ public sealed class Autopilot
         for (int i = 0; i < count; i++)
         {
             var item = sim.Grid[near[i]];
-            float gap = MathF.Max(0, Vector2.Distance(at, item.Position) - item.Radius - sim.Balance.PlayerRadius);
+            float gap = MathF.Max(0, item.Body.Gap(at) - sim.Balance.PlayerRadius);
             danger += gap < 6 ? 1.6f : 4 / (gap + 3);
         }
         return danger;

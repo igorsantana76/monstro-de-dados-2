@@ -37,8 +37,14 @@ public sealed record MapDef(string Id, string Name, string Text, int CableRuns, 
     float ObjectiveSeconds, string ObjectiveName, float EnemyHp, float EnemyDamage, string Entrance, float EntranceSeconds, string[] MinibossNames, string PawnName, int[] PawnColor);
 public sealed record DifficultyDef(string Id, string Name, string Text, float EnemyHp, float EnemyDamage, float EnemySpeed, float SpawnRate,
     float BossHp, float Chips, float HealDrops, int CanRevive, int Objective, int Boss1, int Boss2, int NextMap);
-public sealed record BossDef(string Id, float Hitbox, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo,
-    float Reach, float Warning, string[] Elements);
+/// <param name="Hitbox">How close to the middle it hurts to be, for those without boxes.</param>
+/// <param name="Boxes">The parts of its body, one row each: see <see cref="Box"/>.</param>
+public sealed record BossDef(string Id, float Hitbox, float[][] Boxes, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo,
+    float Reach, float Warning, string[] Elements)
+{
+    public const int MostBoxes = 5;
+    [JsonIgnore] public Box[] Body => field ??= [.. Boxes.Select(row => new Box(row))];
+}
 /// <summary>One event on the clock of a map: a horde, the captains that come with it, or both.</summary>
 public sealed record WaveDef(string Id, string Map, string Name, float At, string Shape, string[] Horde, int Count, float Seconds, int Alive,
     float HordeHp, float HordeDamage, float HordeSpeed, string[] Captains, string[] CaptainsHard, float CaptainHp, int Chests,
@@ -268,8 +274,8 @@ public sealed class Content
             && g.ChasePitch >= g.ChasePitchMin && g.ChasePitch <= g.ChasePitchMax && g.ChaseFov is >= 20 and <= 110 && g.ChaseFovTall is >= 20 and <= 110
             && g.ChaseFogStart >= 0 && g.ChaseFogEnd > g.ChaseFogStart && g.ChaseFogEnd <= 500 && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
         Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0 && g.FeastBoss is >= 0 and <= 10 && g.FeastZoom is >= 0.2f and <= 2 && g.FeastRays is >= 0 and <= 1 && g.FeastConfetti is >= 0 and <= 400
-            && g.PortalSize is >= 0.3f and <= 4 && g.PauseText is >= 0.3f and <= 1 && g.TrailOpacity is >= 0 and <= 1 && g.TrailWidth is >= 0 and <= 10
-            && g.TrailStart >= 0 && g.TrailReach is >= 20 and <= 1000 && g.TrailNear is >= 1 and <= 8 && g.TrailTwist is >= 0 and <= 30, "graphics.json: fall values");
+            && g.PortalSize is >= 0.3f and <= 4 && g.PauseText is >= 0.3f and <= 1 && g.TrailOpacity is >= 0 and <= 1 && g.TrailWidth is >= 0 and <= 30
+            && g.TrailStart >= 0 && g.TrailReach is >= 20 and <= 1000 && g.TrailFar is >= 0 and <= 1 && g.TrailNearAt >= 0 && g.TrailFarAt > g.TrailNearAt && g.TrailSpeed is >= 0 and <= 500 && g.TrailGap is >= 20 and <= 1000, "graphics.json: fall values");
         Check(g.RevealMin is >= 0 and <= 10 && g.RevealMax >= g.RevealMin && g.RevealMax <= 10 && g.RevealHold is >= 0.05f and <= 0.9f && g.RevealTap >= 0 && g.RevealSpeed is >= 1 and <= 100 && g.RevealRays is >= 0 and <= 1 && g.RevealDim is >= 0 and <= 1, "graphics.json: reveal values");
         Check(g.TouchPixels is 0 or (>= 360 and <= 4320), "graphics.json: touchPixels must be 0 or from 360 to 4320");
         Check(g.TrialRoom is >= 0.2f and <= 1 && g.TrialLate is >= 0 and <= 0.5f && g.TrialSeconds is >= 0.3f and <= 10 && g.TrialConfirm is >= 0.3f and <= 30
@@ -362,7 +368,7 @@ public sealed class Content
         Check(Combat.CritMultipliers.Length >= 1, "combat.json: critMultipliers");
         Check(Combat.BossEntranceSafe >= 0 && Combat.BossEntranceRoar >= 0 && Combat.BossEntranceGap >= 0 && Combat.BossEntranceFlee >= 0, "combat.json: bossEntrance*");
         Check(Combat.BossRingShots >= 0 && Combat.ZoneTick > 0, "combat.json: bossRingShots/zoneTick");
-        Check(Combat.BossRest >= 0 && Combat.BossChargeWarning > 0 && Combat.BossConeWarning > 0 && Combat.BossSlamWarning > 0 && Combat.BossHaloWarning > 0 && Combat.BossPetalWarning > 0
+        Check(Combat.BossRest >= 0 && Combat.BossChargeWarning > 0 && Combat.BossChargeNotice >= 0 && Combat.BossChargeWalk > 0 && Combat.BossConeWarning > 0 && Combat.BossSlamWarning > 0 && Combat.BossHaloWarning > 0 && Combat.BossPetalWarning > 0
             && Combat.BossConeReach > 0 && Combat.BossConeAngle is > 0 and < 360 && Combat.BossEnragedCones >= 1 && Combat.BossSlamReach > 0
             && Combat.BossHaloInner >= 0 && Combat.BossHaloReach > Combat.BossHaloInner && Combat.BossPetalReach > 0 && Combat.BossPetals is >= 1 and <= 12
             && Combat.BossPetalAngle > 0 && Combat.BossPetalAngle * Combat.BossPetals < 360 && Combat.BossPetalVolleys >= 1, "combat.json: marked attacks of the bosses");
@@ -449,8 +455,11 @@ public sealed class Content
             && v.SpawnStart >= 0 && v.SpawnPerMinute >= 0 && v.SpawnMax is >= 0 and <= 60 && Share(v.EliteStart) && v.ElitePerMinute >= 0 && Share(v.EliteMax)
             && v.MinibossMinutes >= 0 && v.MinibossMax is >= 0 and <= 12 && v.TravelSeconds is >= 0 and <= 60 && v.ArriveSafety is >= 0 and <= 30 && v.CheerSlow is >= 0.05f and <= 2 && v.CheerSafety is >= 0 and <= 30 && Coop.CheerSeconds is >= 1 and <= 120, "survival.json: values");
         foreach (BossDef b in Bosses)
-            Check(b.Attacks.Length > 0 && b.Attacks.All(BossAttacks.Contains) && b.Hitbox is >= 1 and <= 40 && b.Tempo > 0 && b.EnrageTempo > 0 && EnemyIndex(b.Summon) >= 0,
+            Check(b.Attacks.Length > 0 && b.Attacks.All(BossAttacks.Contains) && (b.Boxes.Length > 0 || b.Hitbox is >= 1 and <= 40) && b.Tempo > 0 && b.EnrageTempo > 0 && EnemyIndex(b.Summon) >= 0,
                 $"bosses.json {b.Id}: hitbox/attacks/tempo/summon");
+        foreach (BossDef b in Bosses)
+            Check(b.Boxes.Length <= BossDef.MostBoxes && b.Boxes.All(r => r is [>= -80 and <= 80, >= -80 and <= 80, >= 1 and <= 120, >= 1 and <= 120, >= -180 and <= 180]),
+                $"bosses.json {b.Id}: boxes (at most {BossDef.MostBoxes}, each with 5 values)");
         foreach (BossDef b in Bosses)
             Check(b.Reach is >= 0.2f and <= 3 && b.Warning is >= 0.5f and <= 4 && b.Elements.All(ElementNames.Contains), $"bosses.json {b.Id}: reach (0.2 to 3), warning (0.5 to 4) or elements");
         foreach (MapDef m in Maps)

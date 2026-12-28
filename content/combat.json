@@ -47,6 +47,8 @@
   "bossRingShots": 16, // chefe: quantidade de tiros no anel
   "bossRingDamage": 0.6, // chefe: fração do dano em cada tiro do anel
   "bossChargeWarning": 1.4, // chefe, padrão 2: segundos de aviso antes da investida (a direção é a do começo do aviso)
+  "bossChargeNotice": 0.6, // investida de um chefe largo: segundos de aviso para perceber e virar, somados ao tempo de sair da frente dele
+  "bossChargeWalk": 40, // investida de um chefe largo: pixels por segundo contados para sair da frente (menor = aviso mais longo)
   "bossChargeSeconds": 0.8, // chefe: duração da investida
   "bossChargeSpeed": 130, // chefe: velocidade da investida
   "bossStrikeCooldown": 2.4, // chefe, padrão 3: segundos até os golpes marcados
@@ -105,7 +107,7 @@
   "mineTrigger": 10, // Minas de Bug: distância que arma a explosão
   "novaPush": 16, // Pulso de Firewall: quanto empurra, em pixels
   "compressBossFactor": 0.03, // Compressão: fração do efeito percentual em chefes e minichefes
-  "enemyTurnSpeed": 9, // velocidade com que os inimigos viram o corpo, em radianos por segundo (só visual)
+  "enemyTurnSpeed": 9, // velocidade com que os inimigos viram o corpo, em radianos por segundo (as caixas dos chefes viram junto)
   "enemyLane": 10, // sem fila: até quantos pixels para o lado cada inimigo anda, sorteado ao nascer (0 = todos na mesma linha)
   "enemySeparation": 0.25, // sem fila: força com que um corpo se afasta do vizinho, como fração da própria velocidade
   "enemySpace": 1, // sem fila: a que distância o vizinho começa a afastar, em vezes o tamanho do corpo (maior = mais espalhados)

@@ -132,6 +132,7 @@
   "tune": "Ajustes", // texto "tune"
   "tools": "Ferramentas de teste", // texto "tools"
   "test": "Teste", // texto "test"
+  "showHitbox": "Ver hitbox", // painel Teste: contorna no chão o que os golpes acertam e o que machuca ao encostar
   "cheatLevel": "Subir nível", // texto "cheatLevel"
   "cheatBits": "¢+100", // texto "cheatBits"
   "cheatBoss": "Chefe", // texto "cheatBoss"

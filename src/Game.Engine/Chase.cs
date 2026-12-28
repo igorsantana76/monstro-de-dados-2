@@ -34,6 +34,9 @@ public sealed partial class GameApp
         (_chaseYaw, _chasePitch) = (yaw, pitch);
     }
 
+    /// <summary>For pictures: the outlines of the test panel.</summary>
+    public void ShowHitboxes() => _showBodies = true;
+
     /// <summary>For automated checks: the view from above.</summary>
     public void LookFromAbove()
     {

@@ -81,7 +81,7 @@ public static class UltSystem
         float nearest = float.MaxValue;
         for (int i = 0; i < sim.Grid.Count && p.Leaps > 0; i++)
         {
-            float far = Vector2.Distance(sim.Grid[i].Position, p.Position);
+            float far = sim.Grid[i].Body.Far(p.Position);
             if (far > c.LeapRange + sim.Grid[i].Radius || !sim.World.IsAlive(sim.Grid[i].Entity)) continue;
             ref Enemy e = ref sim.World.Get<Enemy>(sim.Grid[i].Entity);
             if (e.Hp <= 0 || e.State == EnemySystem.Down || e.Cuts < most || !p.UltReached.Free(sim.Grid[i].Entity) || (e.Cuts == most && far >= nearest)) continue;
@@ -99,7 +99,7 @@ public static class UltSystem
         p.LeapStruck = false;
         p.UltAt = prey.Position;
         p.LeapFrom = p.Position;
-        p.LeapTo = Landing(sim, p, prey.Position, prey.Radius);
+        p.LeapTo = Landing(sim, p, prey.Body);
         p.LeapTime = p.LeapSeconds = sim.Ult.Seconds;
         p.UltTime = 1; // until the last leap lands
         p.UltAge = 0;
@@ -115,14 +115,15 @@ public static class UltSystem
     }
 
     /// <summary>A free spot at arm's length of the prey, starting with the near side; without one the blow falls from where he stands.</summary>
-    private static Vector2 Landing(Simulation sim, PlayerState p, Vector2 prey, float size)
+    private static Vector2 Landing(Simulation sim, PlayerState p, in Body prey)
     {
-        Vector2 back = p.Position - prey;
-        float reach = size + sim.Balance.PlayerRadius, start = back.LengthSquared() > 0.01f ? MathF.Atan2(back.Y, back.X) : 0;
+        Vector2 back = p.Position - prey.Position;
+        float reach = prey.Radius + sim.Balance.PlayerRadius, start = back.LengthSquared() > 0.01f ? MathF.Atan2(back.Y, back.X) : 0;
         for (int i = 0; i < 8; i++)
         {
             float a = start + (i + 1) / 2 * (i % 2 == 0 ? 1 : -1) * MathF.PI / 4;
-            Vector2 at = prey + new Vector2(MathF.Cos(a), MathF.Sin(a)) * reach;
+            Vector2 way = new(MathF.Cos(a), MathF.Sin(a)), at = prey.Position + way * reach;
+            for (float far = reach; prey.Boxed && prey.Gap(at) < sim.Balance.PlayerRadius && far < 80; far += 3) at = prey.Position + way * far;
             if (sim.Map.Blocked(at, sim.Balance.PlayerRadius)) continue;
             if (sim.ArenaLeft > 0 && p.Trapped && Vector2.Distance(at, sim.ArenaCenter) > sim.World_.ArenaRadius) continue;
             return at;
