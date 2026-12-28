@@ -2,11 +2,18 @@ using Arch.Core;
 using Game.Core;
 using Game.Core.Systems;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Perf.Tests;
 
 public sealed class StressTests
 {
-    private static readonly Content Data = Content.Load(SimulationTests.FindContent());
+    private static readonly Content Data = Content.Load(FindContent());
+
+    private static string FindContent()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(directory.FullName, "content"))) directory = directory.Parent!;
+        return Path.Combine(directory.FullName, "content");
+    }
 
     [Fact]
     public void TheSafetyCeilingOfEnemiesIsOneThousand()

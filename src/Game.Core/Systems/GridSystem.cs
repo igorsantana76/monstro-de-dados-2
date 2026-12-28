@@ -21,6 +21,7 @@ public static class GridSystem
                 sim.Grid.Add(chunk.Entity(i), BodyOf(sim, enemies[i], positions[i].Value));
             }
         }
+        sim.Grid.FinishBuild();
     }
 
     /// <summary>What can be hit, and hurts to touch, of an enemy: the boxes bosses.json gives the big ones, or a circle.</summary>
