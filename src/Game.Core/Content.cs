@@ -8,15 +8,20 @@ public sealed record MonsterDef(string Id, string Name, string Text, string Powe
     float PassivePerLevel, float SpeedToDamage, Dictionary<string, float> BaseStats, Branch[] Branches, string Unlock,
     float PoseSeconds = 0, float CoinSeconds = 0);
 public sealed record UploadDef(string Stat, float Value);
-public sealed record PowerDef(string Id, string Name, string Text, string Behavior, float Damage, float DamagePerLevel,
-    float Cooldown, float Range, int Count, int CountEvery, float Seconds, float Speed);
+/// <param name="Upgrades">What only this power can improve (range, seconds, speed or push), with the name its card shows.</param>
+public sealed record PowerDef(string Id, string Name, string Text, string Behavior, float Damage,
+    float Cooldown, float Range, int Count, float Seconds, float Speed, Dictionary<string, string> Upgrades)
+{
+    public static readonly string[] Own = ["range", "seconds", "speed", "push"];
+}
 public sealed record EnemyDef(string Id, string Name, string Sprite, float Hp, float Speed, float Damage, int Xp,
     float Radius, string Behavior, float From, int Weight)
 {
     /// <summary>A boss of a map or a captain of one of its events: never stunned, frozen, slowed or pushed.</summary>
     public bool IsBig => Behavior is "boss" or "captain";
 }
-public sealed record ProtocolDef(string Id, string Name, string Stat, float Value, string Text);
+/// <param name="Family">Those of the same family may come along on its cards; empty = always alone.</param>
+public sealed record ProtocolDef(string Id, string Name, string Stat, float Value, string Text, string Family = "");
 public sealed record ModuleDef(string Id, string Name, int Rarity, string Stat, float Value, string Text,
     string? Stat2 = null, float Value2 = 0);
 
@@ -37,7 +42,7 @@ public sealed record BossDef(string Id, float Hitbox, string[] Attacks, float Te
 /// <summary>One event on the clock of a map: a horde, the captains that come with it, or both.</summary>
 public sealed record WaveDef(string Id, string Map, string Name, float At, string Shape, string[] Horde, int Count, float Seconds, int Alive,
     float HordeHp, float HordeDamage, float HordeSpeed, string[] Captains, string[] CaptainsHard, float CaptainHp, int Chests,
-    string[] Weak, float WeakHp, float WeakDamage, float WeakSize, string NameHard = "");
+    string[] Weak, float WeakHp, float WeakDamage, float WeakSize);
 /// <summary>What someone living on a map offers: an attribute, or heal, bits, module or level.</summary>
 public sealed record NpcOffer(string Title, string Text, string Gives, float Value, int Bits, float Hp);
 public sealed record NpcDef(string Id, string Map, string Model, string Name, string Hello, string Thanks, NpcOffer[] Offers);
@@ -300,6 +305,7 @@ public sealed class Content
         {
             Check(Behaviors.Contains(p.Behavior), $"powers.json {p.Id}: behavior");
             Check(p.Cooldown > 0, $"powers.json {p.Id}: cooldown");
+            Check(p.Upgrades.Count > 0 && p.Upgrades.Keys.All(PowerDef.Own.Contains), $"powers.json {p.Id}: upgrades must be some of {string.Join(", ", PowerDef.Own)}");
         }
         foreach (MonsterDef m in Monsters)
         {
@@ -350,6 +356,8 @@ public sealed class Content
             && Combat.BossHaloInner >= 0 && Combat.BossHaloReach > Combat.BossHaloInner && Combat.BossPetalReach > 0 && Combat.BossPetals is >= 1 and <= 12
             && Combat.BossPetalAngle > 0 && Combat.BossPetalAngle * Combat.BossPetals < 360 && Combat.BossPetalVolleys >= 1, "combat.json: marked attacks of the bosses");
         Check(Cards.RarityScale.Length == 5 && Cards.RarityChances.Length == 4, "cards.json: rarityScale needs 5 and rarityChances 4 entries");
+        Check(Cards.UpgradeOne.Length == 5 && Cards.UpgradeTwo.Length == 5 && Cards.UpgradeThree.Length == 5 && Cards.UpgradeQuantity.Length == 5, "cards.json: upgradeOne, upgradeTwo, upgradeThree and upgradeQuantity need 5 entries");
+        Check(Cards.UpgradeOne[0] > 0 && Cards.UpgradeTwo.All(v => v > 0) && Cards.UpgradeOne.Concat(Cards.UpgradeThree).All(v => v >= 0), "cards.json: upgradeOne must start above 0, upgradeTwo is always above 0 and nothing is negative");
         Check(Cards.ModuleChances.Length == 3, "cards.json: moduleChances needs 3 entries");
         Check(Cards.NewPowerRarity is >= 0 and <= 4 && Cards.EvolutionRarity is >= 0 and <= 4, "cards.json: newPowerRarity and evolutionRarity from 0 to 4");
         Check(Drops.ChestMaxItems is >= 1 and <= 4 && Drops.ChestItems >= 1 && Drops.ChestItems <= Drops.ChestMaxItems && Drops.BossChestItems >= 1 && Drops.BossChestItems <= Drops.ChestMaxItems

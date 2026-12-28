@@ -107,9 +107,9 @@ public sealed partial class GameApp
         WatchJourney(sim);
         foreach (string key in sim.Messages)
         {
-            _message = key == "event" ? sim.Event?.Name ?? "" : key == "wave" ? sim.Waves.Now is { } wave ? WaveSystem.NameOf(sim, wave) : "" : _content.Text(key);
+            _message = key == "event" ? sim.Event?.Name ?? "" : _content.Text(key);
             _messageUntil = _now + 2.2;
-            if (key is "bossComing" or "format" or "horde" or "wave" or "siegeSoon" or "miniboss" or "guardian" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
+            if (key is "bossComing" or "format" or "challenge" or "siegeSoon" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
             PlayMessage(sim, key);
             if (key == "siege") BreakWalls(sim);
         }
@@ -388,7 +388,7 @@ public sealed partial class GameApp
             if (local && slot.Def.Behavior == "cleave")
             {
                 // Where the blade cuts and where only the handle hits.
-                float reach = slot.Def.Range * sim.Stats.Area;
+                float reach = slot.Range * sim.Stats.Area;
                 _stage.Ring(At(focus, 0.7f), reach, Blood, 1, t * 0.2f, 0.4f);
                 _stage.Ring(At(focus, 0.7f), reach * sim.Combat.CleaveHandle, Ash, 0.8f, -t * 0.2f, 0.3f);
             }
@@ -403,7 +403,7 @@ public sealed partial class GameApp
                 else
                 {
                     float a = t * sim.Combat.OrbitSpeed + k * MathF.Tau / count;
-                    _stage.Add(_orb, At(focus, 8) + new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * WeaponSystem.OrbitRadius(sim, slot.Def), a, t + k * 0.1f, Look.Plain);
+                    _stage.Add(_orb, At(focus, 8) + new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * WeaponSystem.OrbitRadius(sim, slot), a, t + k * 0.1f, Look.Plain);
                 }
         }
     }
@@ -575,7 +575,7 @@ public sealed partial class GameApp
             if (_stage.Chasing && Vector2.Distance(s.Position, p.Position) > _content.Graphics.ChaseFogStart) continue; // in the fog
             Vector2 label = Screen(s.Position);
             if (s.Kind == StructureKind.Zip && !s.Used)
-                _font.Center($"¢{Offers.ZipPrice(sim)}", label.X, label.Y + 5, p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Soft);
+                _font.Center($"¢{Offers.ZipPrice(sim)}", label.X, label.Y + 5, p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Short);
             if (s.Charge > 0 && !s.Used && need > 0) Bar(label.X - 12, label.Y + 14, 24, s.Charge / need, Ui.Bright);
         }
     }
@@ -636,8 +636,8 @@ public sealed partial class GameApp
                 if (!Seen(at, 10)) continue;
                 (Model3D body, Color color, float size) = shots[i].Kind switch
                 {
-                    ProjectileKind.EnemyShot => (_shotEnemy, Danger, 1f), ProjectileKind.Boomerang => (_boomerang, Ui.Gold, 1.15f),
-                    ProjectileKind.Saw => (_saw, Fire, MathF.Max(1, (shots[i].Source?.Range ?? 6) / 6)), ProjectileKind.Bolt => (_bolt, Cold, 1f), _ => (_shot, Ui.Gold, 1f),
+                    ProjectileKind.EnemyShot => (_shotEnemy, Danger, 1f), ProjectileKind.Boomerang => (_boomerang, Ui.Gold, 0.19f * shots[i].Size),
+                    ProjectileKind.Saw => (_saw, Fire, MathF.Max(1, shots[i].Size / 8)), ProjectileKind.Bolt => (_bolt, Cold, 1f), _ => (_shot, Ui.Gold, 1f),
                 };
                 float height = shots[i].Kind == ProjectileKind.Saw ? 4 : 8;
                 _stage.Add(body, At(at, height), MathF.Atan2(way.X, way.Y), time + i * 0.03f, Look.Plain, size);

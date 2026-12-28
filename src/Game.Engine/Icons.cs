@@ -94,8 +94,8 @@ public sealed partial class GameApp
             {
                 if (of.Gained[stat] == 0) continue;
                 string amount = Offers.Format(stat, of.Gained[stat]);
-                // The corruption of the mines is the only one that no tower offers.
-                yield return new(stat == "corruption" ? "card_mine" : "stat_" + stat, "+" + amount, _content.Text("groupStatus"), _content.Text("st_" + stat, amount), Ui.Border);
+                // The difficulty of the mines is the only one that no tower offers.
+                yield return new(stat == "difficulty" ? "card_mine" : "stat_" + stat, "+" + amount, _content.Text("groupStatus"), _content.Text("st_" + stat, amount), Ui.Border);
             }
         }
     }

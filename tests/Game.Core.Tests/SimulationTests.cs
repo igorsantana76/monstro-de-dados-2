@@ -72,7 +72,7 @@ public class SimulationTests
         using Simulation sim = Start();
         ProtocolDef protocol = Data.Protocols.First(p => p.Stat == "damage");
         var decision = new Decision("", []);
-        Offers.Apply(sim, decision, new Card(CardKind.Protocol, "", "", 4, protocol.Id, 2));
+        Offers.Apply(sim, decision, new Card(CardKind.Protocol, "", "", 4, protocol.Id) { Gains = [("damage", protocol.Value * 2)] });
         Assert.Equal(0, sim.Player.Gained["damage"]);
         Offers.Apply(sim, decision, new Card(CardKind.Stat, "", "", 0, "damage", 0.08f));
         Assert.Equal(0.08f, sim.Player.Gained["damage"]);

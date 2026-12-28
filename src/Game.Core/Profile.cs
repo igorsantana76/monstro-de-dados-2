@@ -47,7 +47,7 @@ public sealed class Profile
     public const int CurrentVersion = 2, DefaultQuality = 3;
 
     public int Version { get; set; } = CurrentVersion;
-    /// <summary>Ouro: the money kept between runs, spent in the shop. It is shown with "$".</summary>
+    /// <summary>Ouro: the money kept between runs, spent in the shop. A "$" in a text is drawn as its coin.</summary>
     public int Gold { get; set; }
     public int Kills { get; set; }
     /// <summary>Beaten challenges, as "map:difficulty" with the difficulty counted from 1.</summary>

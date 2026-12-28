@@ -29,7 +29,7 @@ public static class SurvivalSystem
         }
 
         float rate = MathF.Min(rules.SpawnMax, rules.SpawnStart + rules.SpawnPerMinute * minutes)
-            * (1 + sim.TeamStat("corruption")) * sim.Foes.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
+            * sim.Foes.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
         if (sim.Rng.NextFloat() >= rate * Simulation.StepSeconds
             || sim.World.CountEntities(in GridSystem.Enemies) >= sim.Balance.EnemyCap * sim.PerPlayer(sim.Content.Coop.EnemyCapPerPlayer)) return;
         int total = 0;

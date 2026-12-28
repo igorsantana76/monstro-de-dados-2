@@ -6,8 +6,22 @@ namespace Game.Core;
 public sealed class PowerSlot
 {
     public required PowerDef Def;
+    /// <summary>How many times it was improved, plus one. The strength is in <see cref="Gains"/>.</summary>
     public int Level = 1;
+    /// <summary>What the cards added to each attribute, as a share of level 1; quantity comes whole.</summary>
+    public readonly Dictionary<string, float> Gains = [];
     public float Timer = 0.3f;
+
+    public float Of(string attribute) => 1 + Gains.GetValueOrDefault(attribute);
+    public float Damage => Def.Damage * Of("damage");
+    public float Cooldown => Def.Cooldown / Of("attackSpeed");
+    public float Range => Def.Range * Of("range");
+    public float Seconds => Def.Seconds * Of("seconds");
+    public float Speed => Def.Speed * Of("speed");
+    public int More => (int)Gains.GetValueOrDefault("count");
+    public void Gain(string attribute, float value) => Gains[attribute] = Gains.GetValueOrDefault(attribute) + value;
+    /// <summary>Axe and firewall: whom the turns or echoes of this attack already reached.</summary>
+    public Volley Reached = new();
     /// <summary>Axe and firewall: spins or echoes still to come, whether the full one is past, and the time to the next.</summary>
     public int Spins;
     public bool Spun;
@@ -108,6 +122,8 @@ public sealed class PlayerState
     public Vector2 LeapFrom, LeapTo;
     public float LeapTime, LeapSeconds;
     public int Leaps, LeapsWon;
+    /// <summary>Whom the leaps of this cast already struck, and whom the special under way reached.</summary>
+    public Volley UltReached = new();
     public Entity LeapPrey;
     public bool LeapStruck;
 }
@@ -139,6 +155,9 @@ public struct Zone
     public float Radius, Life, Tick, Damage, Pull;
     public int Owner;
     public ZoneKind Kind;
+    /// <summary>The attack it is part of, and which part.</summary>
+    public Volley? Volley;
+    public int Shot;
     /// <summary>Strikes of a map event: what they do to enemies, and the fragments they leave.</summary>
     public float EnemyDamage;
     public int Gifts;
@@ -189,7 +208,11 @@ public readonly record struct Hit(Entity Target, float Damage, bool Freeze, bool
 public enum CardKind : byte { NewPower, PowerUp, Protocol, Heal, Bits, Evolve, Stat, Module, Mine, OpenZip, CallBoss, Leave,
     LeaveWin, Stay, Pirate, Quarantine, Copy, Buy, Npc }
 
-public sealed record Card(CardKind Kind, string Title, string Text, int Rarity = -1, string Id = "", float Value = 0);
+public sealed record Card(CardKind Kind, string Title, string Text, int Rarity = -1, string Id = "", float Value = 0)
+{
+    /// <summary>What it improves, each attribute with how much. Empty when the kind of card says it all.</summary>
+    public (string Stat, float Value)[] Gains { get; init; } = [];
+}
 
 /// <summary>While one is open the whole run is paused; there is no timeout.</summary>
 /// <param name="Chest">What came out of a chest: any answer takes everything.</param>

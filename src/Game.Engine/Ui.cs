@@ -14,7 +14,9 @@ public sealed class Ui(GameFont font)
     public static readonly Color Soft = new(150, 160, 200, 255);
     public static readonly Color Gold = new(255, 216, 80, 255);
     /// <summary>Fichas, the money of a run: their own colour, apart from that of Ouro.</summary>
-    public static readonly Color Token = new(112, 184, 255, 255);
+    public static readonly Color Token = new(217, 155, 255, 255);
+    /// <summary>A price there is no money for.</summary>
+    public static readonly Color Short = new(128, 124, 150, 255);
 
     /// <summary>Panels and buttons take the colours of a world.</summary>
     public static void Dress(ThemeDef theme) => (Panel, Border) = (Hex(theme.Panel, 232), Hex(theme.Border, 255));

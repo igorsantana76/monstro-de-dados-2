@@ -1,5 +1,5 @@
 // TEXTOS do jogo em português. A chave (esquerda) é usada pelo código; mude só o texto (direita).
-// {0} é trocado por um número ou nome.
+// {0} é trocado por um número ou nome. $ vira o desenho da moeda de Ouro e ¢ o do cristal de Fichas.
 {
   "play": "Jogar", // texto "play"
   "choose": "Escolha seu monstro", // texto "choose"
@@ -19,7 +19,7 @@
   "portal": "PORTAL", // texto "portal"
   "zipGot": "MÓDULO EXTRAÍDO", // texto "zipGot"
   "mine": "Minerar", // texto "mine"
-  "mineText": "+¢{0}, +5% Corrupção", // texto "mineText"
+  "mineText": "¢+{0} e um status sorteado", // texto "mineText"
   "open": "Extrair (¢{0})", // texto "open"
   "openText": "Um módulo aleatório", // texto "openText"
   "leave": "Agora não", // texto "leave"
@@ -31,19 +31,19 @@
   "chest": "BAÚ ABERTO", // texto "chest"
   "bossChest": "BAÚ DO CHEFE", // texto "bossChest"
   "chestBits": "Bolsa de Fichas", // texto "chestBits"
-  "chestBitsText": "+¢{0}", // texto "chestBitsText"
+  "chestBitsText": "¢+{0}", // texto "chestBitsText"
   "chestTake": "Pegar tudo", // texto "chestTake"
   "chestMsg": "Baú no chão!", // texto "chestMsg"
   "cheatChest": "Baú", // texto "cheatChest"
   "heal": "Reparo", // texto "heal"
   "healText": "Recupera 40 de vida", // texto "healText"
   "bitsCard": "Trocado", // texto "bitsCard"
-  "bitsText": "+¢25", // texto "bitsText"
+  "bitsText": "¢+25", // texto "bitsText"
   "r0": "Comum", // texto "r0"
-  "r1": "Incomum", // texto "r1"
-  "r2": "Rara", // texto "r2"
-  "r3": "Épica", // texto "r3"
-  "r4": "Lendária", // texto "r4"
+  "r1": "Semi-raro", // texto "r1"
+  "r2": "Raro", // texto "r2"
+  "r3": "Épico", // texto "r3"
+  "r4": "Lendário", // texto "r4"
   "st_damage": "+{0}% de dano", // texto "st_damage"
   "st_attackSpeed": "+{0}% vel. de ataque", // texto "st_attackSpeed"
   "st_area": "+{0}% de área", // texto "st_area"
@@ -55,8 +55,7 @@
   "st_pickup": "+{0}% de coleta", // texto "st_pickup"
   "format": "FORMATAÇÃO!", // texto "format"
   "bossComing": "O CHEFE ACORDOU", // texto "bossComing"
-  "horde": "HORDA!", // texto "horde"
-  "miniboss": "NANOCHEFE!", // texto "miniboss"
+  "challenge": "Um desafio está surgindo!", // aviso de toda horda, nanochefe, minichefe e guardião; só o chefe do mapa tem o seu
   "syncDone": "SINCRONIZADO", // texto "syncDone"
   "revived": "RESTAURADO", // texto "revived"
   "frozenMsg": "TELA CONGELADA", // texto "frozenMsg"
@@ -103,7 +102,7 @@
   "stayText": "Mais Ouro, mais perigo", // texto "stayText"
   "pirate": "TORRE PIRATA", // texto "pirate"
   "pirateDo": "Piratear", // texto "pirateDo"
-  "pirateText": "Nanochefe agora, chefe +16% de vida", // texto "pirateText"
+  "pirateText": "Um desafio agora, mais 1 chefe no final", // texto "pirateText"
   "quarantine": "QUARENTENA", // texto "quarantine"
   "quarantineDo": "Entrar", // texto "quarantineDo"
   "quarantineText": "Vença a arena e ganhe um módulo", // texto "quarantineText"
@@ -122,7 +121,7 @@
   "tools": "Ferramentas de teste", // texto "tools"
   "test": "Teste", // texto "test"
   "cheatLevel": "Subir nível", // texto "cheatLevel"
-  "cheatBits": "+¢100", // texto "cheatBits"
+  "cheatBits": "¢+100", // texto "cheatBits"
   "cheatBoss": "Chefe", // texto "cheatBoss"
   "cheatTime": "+1 minuto", // texto "cheatTime"
   "cheatKill": "Matar tudo", // texto "cheatKill"
@@ -233,7 +232,6 @@
   "bossFell": "Chefe derrotado!", // texto "bossFell"
   "ultReady": "Ult liberada!", // texto "ultReady"
   "ultUp": "Ult subiu de grau!", // texto "ultUp"
-  "guardian": "Guardião à vista!", // texto "guardian"
   "backup": "Relíquia recuperada", // texto "backup"
   "node": "Marco religado", // texto "node"
   "stolen": "Fichas roubadas!", // texto "stolen"
@@ -362,8 +360,11 @@
   "fullscreen": "Tela cheia", // texto "fullscreen"
   "fullscreenLeave": "Sair da tela cheia", // texto "fullscreenLeave"
   "missing": "indisponível", // texto "missing"
+  "up_damage": "Dano", // carta de arma: nome do atributo
+  "up_attackSpeed": "Velocidade de ataque", // carta de arma: nome do atributo
+  "up_count": "Quantidade", // carta de arma: nome do atributo
   "perLevel": "por nível", // texto "perLevel"
-  "st_corruption": "+{0}% de Corrupção", // texto "st_corruption"
+  "st_difficulty": "+{0}% de Dificuldade", // texto "st_difficulty"
   "shopNeeds": "Vença a fase {0} no {1}", // compra ainda fechada na loja
   "shopNeedsShort": "Fase {0} no {1}", // o mesmo, onde há pouco espaço
   "groupStatus": "Status", // título do grupo de atributos na pausa
@@ -374,7 +375,7 @@
   "cheatGoal": "Objetivo", // texto "cheatGoal"
   "cheatEvent": "Evento", // texto "cheatEvent"
   "file_npcs": "Personagens", // texto "file_npcs"
-  "captains": "{0} minichefes", // texto "captains"; {0} = quantos
+  "captains": "{0} desafiantes", // texto "captains"; {0} = quantos
   "file_waves": "Hordas", // texto "file_waves"
   "wave": "EVENTO!", // texto "wave"
   "siegeSoon": "O TEMPO ESTÁ ACABANDO!", // texto "siegeSoon"

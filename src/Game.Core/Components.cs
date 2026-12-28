@@ -99,6 +99,11 @@ public struct Projectile
     public int Owner;
     /// <summary>The power that fired it, for the damage report.</summary>
     public PowerDef? Source;
+    /// <summary>The attack it is part of, and which part; whom it goes for; how fast it flies, how long it goes out and its size, already improved.</summary>
+    public Volley? Volley;
+    public int Shot;
+    public Entity Target;
+    public float Speed, Out, Size;
 }
 
 public enum PickupKind : byte { Xp, Bits, Heal, Magnet, Bomb, Freeze, Turbo, Overclock, Proxy, Stonks, Chest }

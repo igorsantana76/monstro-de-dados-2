@@ -26,17 +26,22 @@ public static class ProjectileSystem
                 shot.Age += dt;
                 if (shot.Kind == ProjectileKind.Homing)
                 {
-                    int nearest = sim.Grid.Nearest(positions[i].Value, 120, default);
-                    if (nearest >= 0)
+                    // Its own enemy to the end; when that one falls, the closest that no other packet has.
+                    if (shot.Target == Entity.Null || !sim.World.IsAlive(shot.Target))
                     {
-                        Vector2 want = Vector2.Normalize(sim.Grid[nearest].Position - positions[i].Value + new Vector2(0.01f, 0)) * c.HomingSpeed;
+                        int nearest = WeaponSystem.Prey(sim, shot.Volley, positions[i].Value, shot.Out);
+                        shot.Target = nearest >= 0 ? sim.Grid[nearest].Entity : Entity.Null;
+                    }
+                    if (shot.Target != Entity.Null)
+                    {
+                        Vector2 want = Vector2.Normalize(sim.World.Get<Position>(shot.Target).Value - positions[i].Value + new Vector2(0.01f, 0)) * c.HomingSpeed;
                         velocities[i].Value = Vector2.Lerp(velocities[i].Value, want, c.HomingTurn);
                     }
                 }
                 previous[i].Value = positions[i].Value;
-                if (shot.Kind == ProjectileKind.Boomerang && shot.Age > shot.Source!.Seconds * 0.4f)
+                if (shot.Kind == ProjectileKind.Boomerang && shot.Age > shot.Out)
                 {
-                    Vector2 home = Vector2.Normalize(sim.Player.Position - positions[i].Value + new Vector2(0.01f, 0)) * shot.Source.Speed * 1.3f;
+                    Vector2 home = Vector2.Normalize(sim.Player.Position - positions[i].Value + new Vector2(0.01f, 0)) * shot.Speed * 1.3f;
                     velocities[i].Value = Vector2.Lerp(velocities[i].Value, home, 0.15f);
                 }
                 Vector2 next = positions[i].Value + velocities[i].Value * dt;
@@ -64,22 +69,28 @@ public static class ProjectileSystem
                 else if (!spent && shot.Kind is ProjectileKind.Boomerang or ProjectileKind.Saw)
                 {
                     // Pierces: each enemy can only be cut again after a moment.
-                    int hits = sim.Grid.Query(positions[i].Value, shot.Source!.Behavior == "saw" ? shot.Source.Range + 2 : 6, found);
+                    int hits = sim.Grid.Query(positions[i].Value, shot.Size, found);
                     for (int k = 0; k < hits; k++)
                     {
                         var item = sim.Grid[found[k]];
                         ref Enemy e = ref sim.World.Get<Enemy>(item.Entity);
-                        if (e.PierceCooldown > 0) continue;
+                        if (e.PierceCooldown > 0 || shot.Volley?.Takes(item.Entity, shot.Shot) == false) continue;
                         e.PierceCooldown = 0.3f;
-                        WeaponSystem.Strike(sim, item.Entity, shot.Damage, shot.Source.Id);
+                        WeaponSystem.Strike(sim, item.Entity, shot.Damage, shot.Source!.Id);
                     }
-                    if (shot.Kind == ProjectileKind.Boomerang && shot.Age > shot.Source.Seconds * 0.6f &&
+                    if (shot.Kind == ProjectileKind.Boomerang && shot.Age > shot.Out * 1.5f &&
                         Vector2.Distance(positions[i].Value, sim.Player.Position) < 8) spent = true;
                 }
-                else if (!spent && sim.Grid.Query(positions[i].Value, 3, found) > 0)
+                else if (!spent)
                 {
-                    WeaponSystem.Strike(sim, sim.Grid[found[0]].Entity, shot.Damage, shot.Source?.Id ?? "ult");
-                    spent = true;
+                    int hits = sim.Grid.Query(positions[i].Value, 3, found);
+                    for (int k = 0; k < hits && !spent; k++)
+                    {
+                        // Goes through whoever another shot of the same attack already struck.
+                        if (shot.Volley?.Takes(sim.Grid[found[k]].Entity, shot.Shot) == false) continue;
+                        WeaponSystem.Strike(sim, sim.Grid[found[k]].Entity, shot.Damage, shot.Source?.Id ?? "ult");
+                        spent = true;
+                    }
                 }
                 if (spent) sim.Commands.Destroy(chunk.Entity(i));
             }

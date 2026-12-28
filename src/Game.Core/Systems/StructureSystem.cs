@@ -92,7 +92,7 @@ public static class StructureSystem
                 guardian.Hp = guardian.MaxHp = guardian.MaxHp / sim.Balance.MinibossHp * sim.World_.GuardianHp;
                 guardian.Guardian = true;
                 Spawning.At(sim, s.Position, guardian);
-                sim.Messages.Add("guardian");
+                sim.Messages.Add("challenge");
                 break;
             }
             case StructureKind.Cache: // temporary files: break on touch

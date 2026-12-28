@@ -176,7 +176,7 @@ public sealed partial class GameApp
         Plate(2, 6, Math.Max(Math.Max(GameFont.Width($"{_content.Text("level")}{p.Level}"), GameFont.Width(fichas)), GameFont.Width(zip)) + 5, 36);
         _font.Draw($"{_content.Text("level")}{p.Level}", 4, 8, Ui.Bright);
         _font.Draw(fichas, 4, 20, Ui.Token);
-        _font.Draw(zip, 4, 31, p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Soft);
+        _font.Draw(zip, 4, 31, p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Short);
         float left = (sim.Formatting ? sim.FormatStart : sim.RunLength + sim.WaitedForBoss) - sim.Time;
         if (sim.Surviving) Heading(Clock(sim.Time), w / 2, 8, Danger);
         else Heading(Clock(MathF.Abs(left)), w / 2, 8, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);

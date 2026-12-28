@@ -6,6 +6,14 @@ namespace Game.Core.Systems;
 /// <summary>Removes the dead and drops what they carried.</summary>
 public static class DeathSystem
 {
+    /// <summary>The fragments of an enemy, more with Dificuldade. What is not whole is left to chance.</summary>
+    private static int Worth(Simulation sim, int xp)
+    {
+        float worth = xp * (1 + sim.TeamStat("difficulty") * sim.Balance.DifficultyXp);
+        int whole = (int)worth;
+        return worth > whole && sim.Rng.NextFloat() < worth - whole ? whole + 1 : whole;
+    }
+
     public static void Run(Simulation sim)
     {
         Drops drops = sim.Drops;
@@ -66,7 +74,7 @@ public static class DeathSystem
                     infected++;
                 }
             }
-            Spawning.Pickup(sim, at, PickupKind.Xp, e.Elite || e.Miniboss ? def.Xp * drops.EliteXpMultiplier : def.Xp);
+            Spawning.Pickup(sim, at, PickupKind.Xp, Worth(sim, e.Elite || e.Miniboss ? def.Xp * drops.EliteXpMultiplier : def.Xp));
             if (sim.Rng.NextFloat() < drops.BitsChance || e.Elite) Spawning.Pickup(sim, at + new Vector2(5, 0), PickupKind.Bits, e.Elite ? drops.EliteBits : drops.BitsValue);
             if (e.Miniboss && !e.Poor)
             {

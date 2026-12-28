@@ -130,7 +130,7 @@ public sealed partial class GameApp
         string name = key switch
         {
             "bossComing" => "boss",
-            "format" or "survivalUp" or "horde" or "wave" or "siegeSoon" or "miniboss" or "guardian" => "warn",
+            "format" or "survivalUp" or "challenge" or "siegeSoon" => "warn",
             "survival" or "siege" => "roar",
             "travel" => "level",
             "arrived" => "start",

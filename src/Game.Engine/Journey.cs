@@ -85,7 +85,7 @@ public sealed partial class GameApp
             if (_profile.Fresh.Count == 0) return y;
             MissionDef m = _profile.Fresh[0];
             _profile.Fresh.RemoveAt(0);
-            (_achieved, _achievedLeft) = ($"{_content.Text("achieved")} +${m.Reward}", AchievementSeconds);
+            (_achieved, _achievedLeft) = ($"{_content.Text("achieved")} $+{m.Reward}", AchievementSeconds);
             Play("jackpot");
         }
         _achievedLeft -= _delta;

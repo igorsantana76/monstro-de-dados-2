@@ -108,7 +108,7 @@
   "enemyTurnSpeed": 9, // velocidade com que os inimigos viram o corpo, em radianos por segundo (só visual)
   "cleaveWindup": 0.18, // Machado Binário: segundos preparando o giro antes de cortar
   "cleaveSpinSeconds": 0.34, // Machado Binário: segundos entre um giro e o giro extra seguinte
-  "cleaveExtraSpin": 0.5, // Machado Binário: fração do dano nos giros extras
+  "cleaveExtraSpin": 1, // Machado Binário: fração do dano nos giros extras
   "cleaveHandle": 0.55, // Machado Binário: parte do alcance que é cabo e não corta (0.55 = 55%)
   "cleaveHandleDamage": 0.5, // Machado Binário: fração do dano de quem é atingido pelo cabo
   "cutMax": 5, // cortes que um inimigo pode acumular
@@ -131,6 +131,10 @@
   "quantityDamage": 1, // Quantidade: fração do dano de cada ataque que ela acrescenta (1 = igual aos outros; 0.5 = metade)
   "quantityUlt": 1, // Quantidade: quantos meteoros, raios, tiros ou saltos cada ponto soma na ULT (0 = não vale para a ULT)
   "novaEcho": 0.3, // Pulso de Firewall: segundos entre uma onda e a seguinte, quando há mais de uma
+  "echoGrow": 0.25, // Firewall e Machado: cada onda ou giro a mais vai tanto mais longe que o anterior (0.25 = +25%), e só acerta quem ainda não foi atingido
+  "sawAimRange": 110, // Serra de Dados: distância em que ela mira um inimigo, em pixels
+  "boomerangOut": 0.4, // Bumerangue: parte do tempo de voo em que ele se afasta antes de voltar
+  "boomerangSize": 6, // Bumerangue: raio do corte, em pixels
   "cleaveSpinFastest": 0.17, // Machado Binário: menor tempo de cada giro; com muitos giros eles aceleram até aqui
   "knockbackPixels": 16, // empurrão: distância que o herói é jogado para longe de quem encosta e fere (0 = sem empurrão)
   "knockbackSeconds": 0.18, // empurrão: em quantos segundos ele percorre essa distância

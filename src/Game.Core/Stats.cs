@@ -5,7 +5,7 @@ public sealed class Stats
 {
     private static readonly string[] Names =
         ["damage", "attackSpeed", "area", "moveSpeed", "maxHp", "regen", "armor", "pickup", "xp", "luck", "crit",
-         "count", "freeze", "deathBlast", "fatal", "revive", "corruption", "duration", "projSpeed", "knockback", "shield",
+         "count", "freeze", "deathBlast", "fatal", "revive", "difficulty", "duration", "projSpeed", "knockback", "shield",
          "lifesteal", "evasion", "thorns", "bits", "chips", "shock", "freeZip", "doubleAttack", "eliteDamage", "maxLevel", "killCooldown"];
 
     public static ReadOnlySpan<string> All => Names;

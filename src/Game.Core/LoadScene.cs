@@ -31,7 +31,12 @@ public sealed class LoadScene : IDisposable
             if (Sim.Player.Powers.Count >= g.TrialPowers) break;
             if (Sim.Player.Powers.All(p => p.Def != power)) Sim.Player.Powers.Add(new PowerSlot { Def = power });
         }
-        foreach (PowerSlot slot in Sim.Player.Powers) slot.Level = PowerLevel;
+        foreach (PowerSlot slot in Sim.Player.Powers)
+        {
+            slot.Level = PowerLevel;
+            slot.Gain("damage", 1);
+            slot.Gain("count", 1);
+        }
         Sim.CheatUlt();
         Sim.CheatBoss();
         Sim.Commands.Playback(Sim.World);

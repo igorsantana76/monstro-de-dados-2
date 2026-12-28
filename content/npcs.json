@@ -129,7 +129,7 @@
         "bits": 45, // preço em Fichas
         "hp": 0 }, // preço em vida
       { "title": "Vender sucata", // título da carta 2
-        "text": "+¢40", // explicação da carta 2
+        "text": "¢+40", // explicação da carta 2
         "gives": "coins", // o que dá
         "value": 40, // quanto dá
         "bits": 0, // preço em Fichas

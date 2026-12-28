@@ -53,10 +53,10 @@ public static class WaveSystem
         (state.Now, state.Age, state.CaptainHp) = (wave, 0, 0);
         state.Left = (int)MathF.Round(wave.Count * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer));
         state.Side = sim.Rng.Range(0, MathF.Tau);
-        sim.Messages.Add("wave");
+        sim.Messages.Add("challenge");
         if (wave.Shape == "clump") Clump(sim, wave);
 
-        // The harder difficulties bring the second boss of the map, so whoever announces it is another one too.
+        // The harder difficulties bring the second boss of the map, so other captains come before him.
         string[] captains = Captains(sim, wave);
         for (int i = 0; i < captains.Length; i++)
         {
@@ -81,9 +81,6 @@ public static class WaveSystem
     /// <summary>The captains an event brings at this difficulty.</summary>
     public static string[] Captains(Simulation sim, WaveDef wave) =>
         sim.Foes.Boss2 != 0 && wave.CaptainsHard.Length > 0 ? wave.CaptainsHard : wave.Captains;
-
-    /// <summary>What announces an event: whoever comes at this difficulty.</summary>
-    public static string NameOf(Simulation sim, WaveDef wave) => wave.NameHard != "" && Captains(sim, wave) == wave.CaptainsHard ? wave.NameHard : wave.Name;
 
     /// <summary>One tight pack that walks together, all at the same pace.</summary>
     private static void Clump(Simulation sim, WaveDef wave)

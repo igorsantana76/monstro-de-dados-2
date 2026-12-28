@@ -26,7 +26,7 @@
   "useSeconds": 0.5, // segundos parado para usar as outras estruturas
   "miningBaseBits": 20, // Fichas fixos da Mineração
   "miningZipFraction": 0.25, // Mineração também paga esta fração do preço do próximo Zip
-  "miningCorruption": 0.05, // Corrupção ganha em cada Mineração (0.05 = 5%)
+  "miningDifficulty": 0.05, // Dificuldade ganha em cada Mineração (0.05 = 5%)
   "pirateBossHp": 0.16, // vida extra do chefe por Torre Pirata usada
   "quarantineEnemies": 8, // inimigos na arena de Quarentena
   "quarantineHp": 7, // multiplicador de vida dos inimigos da arena

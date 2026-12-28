@@ -16,6 +16,7 @@ public sealed class GameFont(string path) : IDisposable
     private readonly Rectangle[] _places = new Rectangle[Last - First + 1];
     private readonly Vector2[] _offsets = new Vector2[Last - First + 1];
     private Font _font;
+    private Texture2D _money;
     private float _scale; // screen pixels per virtual pixel of the letters
     private int _screen; // the same of the panel
     private float _top;
@@ -28,6 +29,7 @@ public sealed class GameFont(string path) : IDisposable
         float scale = screen * times;
         if (screen == _screen && scale == _scale) return;
         if (_scale != 0) Raylib.UnloadFont(_font);
+        else _money = Money.Load();
         (_screen, _scale) = (screen, scale);
         int size = (int)MathF.Round(Advance * scale / AdvancePart);
         int[] letters = [.. Enumerable.Range(First, Last - First + 1).Where(c => c is < 127 or > 160)]; // no control codes
@@ -47,7 +49,12 @@ public sealed class GameFont(string path) : IDisposable
         _top = MathF.Round(Baseline * scale) - MathF.Round(size * BaselinePart);
     }
 
-    public static int Width(ReadOnlySpan<char> text) => text.Length * Advance - 1;
+    public static int Width(ReadOnlySpan<char> text)
+    {
+        int letters = text.Length;
+        foreach (char c in text) if (Money.Is(c)) letters += Money.Letters - 1;
+        return letters * Advance - 1;
+    }
 
     public void Draw(ReadOnlySpan<char> text, float x, float y, Color color)
     {
@@ -61,14 +68,29 @@ public sealed class GameFont(string path) : IDisposable
     private void Letters(ReadOnlySpan<char> text, float x, float y, float shift, Color color)
     {
         float left = MathF.Round(x * _screen) + shift, top = MathF.Round(y * _screen) + _top + shift;
-        for (int i = 0; i < text.Length; i++)
+        Color? own = null; // of an amount of money
+        for (int i = 0, cell = 0; i < text.Length; i++, cell++)
         {
-            int index = text[i] - First;
+            char letter = text[i];
+            if (Money.Is(letter))
+            {
+                // Out of reach, everything about the price fades.
+                bool faded = color.R == Ui.Short.R && color.G == Ui.Short.G && color.B == Ui.Short.B;
+                own = shift > 0 || faded ? null : Money.ColorOf(letter) with { A = color.A };
+                float side = MathF.Round(Money.Side * _scale) / _screen;
+                if (shift == 0)
+                    Raylib.DrawTexturePro(_money, Money.Place(letter), new Rectangle((left + MathF.Round(cell * Advance * _scale)) / _screen, MathF.Round(y * _screen) / _screen, side, side),
+                        Vector2.Zero, 0, faded ? new Color((byte)130, (byte)130, (byte)130, color.A) : new Color((byte)255, (byte)255, (byte)255, color.A));
+                cell += Money.Letters - 1;
+                continue;
+            }
+            if (!Money.Counts(letter)) own = null;
+            int index = letter - First;
             if (index <= 0 || index >= _places.Length) continue;
             Rectangle from = _places[index];
             if (from.Width <= 0) continue;
-            Raylib.DrawTexturePro(_font.Texture, from, new Rectangle((left + MathF.Round(i * Advance * _scale) + _offsets[index].X) / _screen,
-                (top + _offsets[index].Y) / _screen, from.Width / _screen, from.Height / _screen), Vector2.Zero, 0, color);
+            Raylib.DrawTexturePro(_font.Texture, from, new Rectangle((left + MathF.Round(cell * Advance * _scale) + _offsets[index].X) / _screen,
+                (top + _offsets[index].Y) / _screen, from.Width / _screen, from.Height / _screen), Vector2.Zero, 0, own ?? color);
         }
     }
 
@@ -77,10 +99,15 @@ public sealed class GameFont(string path) : IDisposable
     /// <summary>The start of a text that is too long for the width.</summary>
     public static string Clip(string text, int width) => Width(text) <= width ? text : text[..Math.Max(1, (width + 1) / Advance - 2)] + "..";
 
-    /// <summary>Breaks on spaces to fit the width. Allocates, so it is meant for menus and cards.</summary>
+    /// <summary>Breaks on spaces to fit the width, and where the text itself does. Allocates, so it is meant for menus and cards.</summary>
     public static List<string> Wrap(string text, int width)
     {
         var lines = new List<string>();
+        if (text.Contains('\n'))
+        {
+            foreach (string part in text.Split('\n')) lines.AddRange(Wrap(part, width));
+            return lines;
+        }
         string line = "";
         foreach (string word in text.Split(' '))
         {
@@ -92,5 +119,10 @@ public sealed class GameFont(string path) : IDisposable
         return lines;
     }
 
-    public void Dispose() { if (_scale != 0) Raylib.UnloadFont(_font); }
+    public void Dispose()
+    {
+        if (_scale == 0) return;
+        Raylib.UnloadFont(_font);
+        Raylib.UnloadTexture(_money);
+    }
 }

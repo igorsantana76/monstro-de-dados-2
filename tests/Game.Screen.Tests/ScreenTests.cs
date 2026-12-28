@@ -181,7 +181,7 @@ public sealed class ScreenTests(GameWindow window)
         // With everything there is, what does not fit is on further pages, and all of it can be reached.
         Core.Simulation sim = p.App.Run!;
         sim.Player.Modules.AddRange(sim.Content.Modules);
-        foreach (string stat in sim.Content.Uploads.Select(u => u.Stat).Append("corruption")) sim.Player.Gained.Add(stat, 0.5f);
+        foreach (string stat in sim.Content.Uploads.Select(u => u.Stat).Append("difficulty")) sim.Player.Gained.Add(stat, 0.5f);
         var seen = new HashSet<string>();
         for (int turn = 0; turn < 20; turn++)
         {

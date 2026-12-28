@@ -24,13 +24,13 @@ public static class SpawnSystem
             {
                 // Each horde has a nano boss in it, and with it a chest.
                 SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true);
-                sim.Messages.Add("horde");
+                sim.Messages.Add("challenge");
             }
             horde |= time >= at && time < at + balance.HordeSeconds;
         }
 
         float rate = balance.SpawnStart + (balance.SpawnEnd - balance.SpawnStart) * progress;
-        rate *= (1 + sim.TeamStat("corruption")) * sim.Foes.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
+        rate *= sim.Foes.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
         if (horde) rate *= balance.HordeMultiplier;
         if (sim.Formatting) rate *= balance.FormationSpawnMultiplier;
         if (sim.BossCalled) rate *= balance.BossSpawnMultiplier;

@@ -30,6 +30,8 @@
   "damagePerMinute": 0.06, // dano extra dos inimigos por minuto de partida
   "formationHpGrowth": 4, // na Formatação, a vida dos inimigos multiplica por isto a cada minuto
   "formationDamageGrowth": 2, // na Formatação, o dano multiplica por isto a cada minuto
+  "difficultySpeed": 0.2, // atributo Dificuldade: parte dele que vira velocidade dos inimigos (0.2 = um quinto: +10% de Dificuldade, +2% de velocidade); a vida e o dano sobem por inteiro
+  "difficultyXp": 1, // atributo Dificuldade: parte dele que vira XP a mais (1 = por inteiro)
   "eliteFromSeconds": 90, // a partir de quantos segundos surgem elites
   "eliteChance": 0.018, // chance de um inimigo ser elite
   "eliteHp": 10, // multiplicador de vida das elites
