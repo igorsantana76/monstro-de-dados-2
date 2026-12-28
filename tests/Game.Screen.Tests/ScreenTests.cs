@@ -1245,7 +1245,9 @@ public sealed class ScreenTests(GameWindow window)
         {
             (Rectangle a, string label) = touch[i];
             if (!Inside(a, screen)) wrong.Add($"\"{label}\" {a} leaves the screen");
-            if (GameFont.Width(label) > a.Width - 2) wrong.Add($"\"{label}\" is wider than its button {a}");
+            // Some words are written smaller, so that they fit.
+            float times = p.Seen.Text.Where(t => t.Text == label && Raylib.CheckCollisionPointRec(t.At, a)).Select(t => MathF.Min(1, t.Times)).DefaultIfEmpty(1).Min();
+            if (GameFont.Width(label) * times > a.Width - 2) wrong.Add($"\"{label}\" is wider than its button {a}");
             for (int j = 0; j < i; j++)
                 if (Raylib.CheckCollisionRecs(a, touch[j].Area)) wrong.Add($"\"{label}\" {a} covers \"{touch[j].Label}\" {touch[j].Area}");
         }

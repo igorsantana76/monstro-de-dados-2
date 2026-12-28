@@ -106,7 +106,7 @@ public sealed partial class GameApp
         Ui.Box(x, y, w, h, Ui.Panel, border);
         float line = GameFont.LineHeight * _smallTimes;
         _smallFont.Draw(label, x + (w - SmallWidth(label)) / 2, y + (h - line) / 2, Ui.Bright);
-        return _ui.Hit(x, y, w, h);
+        return _ui.Hit(x, y, w, h, label);
     }
 
     private float DrawObjective(Simulation sim, float x, float y, float width)
