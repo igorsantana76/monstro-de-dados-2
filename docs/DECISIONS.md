@@ -544,3 +544,33 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
 - Five vibrations, four levels, phone and controller apart. Browsers choose only the time on a phone, so there a weaker pulse is a shorter one. iPhones do not vibrate.
 - SDL3 (`ppy.SDL3-CS`, approved by Igor) reads the controllers of the desktop build: raylib's own window library has no vibration and stops at 4. The page gets no new library: it uses the browser's Gamepad API, up to 8.
 - The adaptive triggers of the DualSense were left out for now.
+
+**84. Simpler limits of FPS and automatic graphics (2026-12-28).** Asked for by Igor. It replaces the list of limits in 63.
+- The choices are unlimited, dynamic (the most the screen shows), 120, 60, 40 and 30. The automatic setup gives 120 to a computer and 60 to a phone.
+- The automatic graphics never go above 67% of the size on a phone; a computer may go above it. They still guarantee 30 FPS or more.
+
+**85. The end of a run and a beaten map (2026-12-28).** Asked for by Igor. The scenes of defeat and of a beaten map wait for "Continuar", and effects and music have volumes of their own.
+
+**86. The portal and the trail to it (2026-12-28).** Asked for by Igor. The portal is red, cracked and 50% bigger. One red ribbon of light at 50% leads to it, and to the boss; near it there are three, entwined. It is drawn under the enemies.
+
+**87. Clear upgrades, Dificuldade, and trades instead of gifts (2026-12-28).** Asked for by Igor.
+- A card names from one to three attributes, each with what it is now and what it becomes. The rarities are Comum, Semi-raro, Raro, Épico and Lendário.
+- Corrupção became Dificuldade: it raises everything about the enemies (speed a fifth as much) and the XP equally, and never how many come.
+- Quantity never hits the same enemy twice in one attack. Glub starts with the Bumerangue de Bits.
+- Every tower and person that gives something also takes something, in red on the card; what a trade takes stays on the hero. A Greek statue, one for each map, stands where the Upload towers were.
+  The shady seller shows three things and sells one, for Fichas (`deals.json`).
+- Ouro is drawn as a gold coin and Fichas as a purple crystal, never as a letter (the signs stay in `strings.json`, and the panel draws them).
+- Every event but the boss of the map says "Um desafio está surgindo!".
+- Autopilot, 36 to 48 runs for each map and difficulty, before and after (Normal, Desafio, Hardcore): map 1 64/47/31% and 60/50/35%, map 2 39/33/25% and 46/27/42%, map 3 47/33/22% and 40/29/19%.
+  The fight with the boss lasts about a third longer, since quantity no longer piles up on it. A fifth less life for the bosses was tried and did not shorten it, so their life stays.
+
+**88. Enemies without a queue, the light way (2026-12-28).** Approved by Igor as "Plano 4". Each enemy keeps a lane of its own, up to `enemyLane` px to the side, and is pushed by its neighbours (`enemySeparation`, `enemySpace`).
+Where it goes is looked at again only every `enemyLookSteps` steps, taking turns, and it walks straight when it sees the hero. Packs that must stay together (`Tight`) walk as before.
+
+**89. A clean screen, the middle one lit, and vibrations that go on (2026-12-28).** Asked for by Igor. It replaces, in 83, the help that left as it was used and the count of vibrations.
+- With a controller or keys there are only small icons of the powers in the corner (`cornerIcon*` in `controls.json`), from the first second. The names of the keys are in Opções > Teclas e botões. Touch did not change.
+- Choices open with the middle one lit, or the first of the two in the middle. The 0.35 s in which nothing is taken stay.
+- `Vibrator` plays one vibration in front, the stronger never cut by a weaker (`VibrationDef.Used` is the order), and may keep one behind that grows: a tower being charged, a boss being called. The one behind is set again at every frame of play,
+  so a pause, a card or a hidden tab ends it. Nothing cuts the fall of a boss.
+- The beat of the boss fight follows the bass drum of the tune: `beats_*.json`, written by `tools/SoundGen` from the same score (`-- beats` writes only them), against the position that the sound itself tells (`ISpeaker.PositionOf`). With no music there is no beat.
+- A phone in a browser only chooses the time, so there what grows is made of pulses, longer and closer together.
