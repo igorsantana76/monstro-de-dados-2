@@ -81,6 +81,8 @@ public sealed partial class GameApp
     private void PlayFrame(InputSnapshot input, int steps)
     {
         Simulation sim = _sim!;
+        // Only a frame that is played feels what goes on.
+        _vibrator.Behind(null, 0, 0, 0, 0);
         if (_falling) { DrawFall(sim); return; }
         if (_leaving) { DrawFeast(sim); return; }
         bool paused = sim.AnyDecision;
@@ -93,7 +95,6 @@ public sealed partial class GameApp
             for (int i = 0; i < steps; i++) sim.Step(i == 0 ? input : input with { Roll = false, Ult = false });
             if (pressed && steps == 0 && !paused) sim.Step(input);
         }
-        NoteHelp(sim, input);
         _stepTime = (sim.StepCount - _before.Step) * Simulation.StepSeconds;
         if (sim.Player.Hp < _before.Hp - 1 && sim.StepCount - _lastHurtSound is > 20 or < 0)
         {
@@ -105,6 +106,7 @@ public sealed partial class GameApp
         if (sim.Player.UltCooldown > _before.Ult + 1) _shake = 0.4f;
         ListenToRun(sim);
         ListenToEntrance(sim);
+        FeelRun(sim);
         WatchJourney(sim);
         foreach (string key in sim.Messages)
         {

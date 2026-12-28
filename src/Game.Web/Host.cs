@@ -118,6 +118,9 @@ public static partial class Host
     [JSImport("globalThis.gameSound.drop")]
     internal static partial void DropTune(string id);
 
+    [JSImport("globalThis.gameSound.position")]
+    internal static partial double PositionOfTune(string id);
+
     [JSImport("globalThis.gameSound.lost")]
     internal static partial double SoundLost();
 
@@ -135,6 +138,7 @@ public static partial class Host
         public void Load(string id, byte[] ogg) => LoadSound(id, ogg);
         public void Play(string id, float volume, float rate) => PlaySound(id, volume, rate);
         public void Tune(string id, float volume) => PlayTune(id, volume);
+        public double PositionOf(string id) => PositionOfTune(id);
         public void Drop(string id) => DropTune(id);
         public double Lost => SoundLost();
         public double Clock => SoundClock();

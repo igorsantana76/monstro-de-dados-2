@@ -254,7 +254,6 @@
   "view": "Câmera", // texto "view"
   "viewTop": "de cima", // texto "viewTop"
   "viewChase": "3a pessoa", // texto "viewChase"
-  "hintMouse": "Clique e use o mouse", // texto "hintMouse"
   "hintLook": "Arraste à direita para olhar", // texto "hintLook"
   "stick": "Direcional", // texto "stick"
   "controls": "Controles", // texto "controls"
@@ -466,9 +465,6 @@
   "keySpace": "Espaço", // texto do controle e das teclas "keySpace"
   "keySpaceShort": "Esp.", // texto do controle e das teclas "keySpaceShort" (cabe em uma tecla pequena)
   "keyBackspace": "Apagar", // texto do controle e das teclas "keyBackspace"
-  "hintPadMove": "Direcional esquerdo: andar", // texto do controle e das teclas "hintPadMove"
-  "hintPadLook": "Direcional direito: câmera", // texto do controle e das teclas "hintPadLook"
-  "hintBoth": "{0}: rola. Segure: ult", // texto do controle e das teclas "hintBoth"
   "typed": "Pronto", // texto do controle e das teclas "typed"
   "keys": "Teclas e botões", // texto do controle e das teclas "keys"
   "keysKeyboard": "Teclado/mouse", // texto do controle e das teclas "keysKeyboard"
@@ -500,11 +496,14 @@
   "keysPressHelp": "O mesmo de novo esvazia. Esc ou Start cancela.", // texto do controle e das teclas "keysPressHelp"
   "phoneVibration": "Vibrar celular", // texto do controle e das teclas "phoneVibration"
   "padVibration": "Vibrar controle", // texto do controle e das teclas "padVibration"
+  "bossRhythm": "Vibrar no ritmo do chefe", // Jogabilidade: vibração a cada batida da música na luta contra o chefe
   "vibrationNormal": "normal", // texto do controle e das teclas "vibrationNormal"
   "vibrationLow": "baixa", // texto do controle e das teclas "vibrationLow"
   "vibrationVeryLow": "muito baixa", // texto do controle e das teclas "vibrationVeryLow"
   "vibrationOff": "desligada", // texto do controle e das teclas "vibrationOff"
-  "buttonHelp": "Ajuda dos botões", // texto do controle e das teclas "buttonHelp"
   "quitGame": "Fechar", // texto do controle e das teclas "quitGame"
+  "file_beats_cabos": "Batidas 1", // Ajustes: batidas da música do mapa 1
+  "file_beats_deserto": "Batidas 2", // Ajustes: batidas da música do mapa 2
+  "file_beats_nucleo": "Batidas 3", // Ajustes: batidas da música do mapa 3
   "file_vibration": "Vibração" // texto do controle e das teclas "file_vibration"
 }

@@ -26,7 +26,7 @@ public sealed partial class GameApp
         // What is worth feeling is also heard. Without sound it is still felt.
         string felt = name switch
         {
-            "roll" => "touch", "hurt" => "hit", "boss" => "alert", "roar" or "plunge" or "lose" => "blast",
+            "roll" => "touch", "hurt" => "hit", "boss" => "alert", "roar" or "lose" => "blast",
             "level" or "chest" or "evolve" or "jackpot" => "prize", _ => name.StartsWith("ult_", StringComparison.Ordinal) ? "blast" : "",
         };
         if (felt != "") Vibrate(felt);
@@ -142,5 +142,6 @@ public sealed partial class GameApp
             _ => "",
         };
         if (name != "") Play(name);
+        if (key == "challenge") Vibrate("miniboss");
     }
 }

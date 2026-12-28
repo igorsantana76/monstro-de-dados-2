@@ -137,7 +137,7 @@ public sealed partial class GameApp
             if (_input.Pad is { } pad) Vibrate("hit", pad.State.Id, _profile.PadVibration);
             Changed();
         }
-        if (Option("buttonHelp", _profile.NoButtonHelp ? "off" : "on")) { _profile.NoButtonHelp = !_profile.NoButtonHelp; PlaySwitch(!_profile.NoButtonHelp); Persist(); }
+        if (Option("bossRhythm", _profile.NoBossRhythm ? "off" : "on")) { _profile.NoBossRhythm = !_profile.NoBossRhythm; PlaySwitch(!_profile.NoBossRhythm); Persist(); }
         if (Row(_content.Text("keys") + " >>")) { Play("tap"); OpenKeys(); return; }
         if (_platform.Touch && !MenuOverRun && Row(_content.Text("setupAgain"))) { Play("tap"); OpenSetup(Scene.Controls); return; }
 

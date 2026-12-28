@@ -213,8 +213,12 @@ public sealed partial class GameApp
         if (_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) { Play("back"); _scene = Scene.Select; }
     }
 
+    private bool _shopOpened;
+
     private void DrawShop()
     {
+        // Each visit starts from the middle of the list.
+        if (_shopOpened) { _shopOpened = false; _ui.Relight(); }
         Header("shop");
         int columns = Columns, each = ColumnWidth, rows = (_content.Shop.Length + columns - 1) / columns, i = 0;
         int row = Math.Clamp((_view.Height - 72) / rows, 26, 36);
@@ -242,7 +246,7 @@ public sealed partial class GameApp
             }
             else _font.Draw($"{owned}/{item.Costs.Length}  {(full ? _content.Text("max") : $"${item.Costs[owned]}")}", x + 31, y + 13, affordable || full ? Ui.Gold : Ui.Short);
             if (!locked && row >= 34 && GameFont.Width(item.Text) <= each - 34) _font.Draw(item.Text, x + 31, y + 23, Ui.Soft);
-            if (!_ui.Hit(x, y, each, row - 2)) continue;
+            if (!_ui.Hit(x, y, each, row - 2, main: i - 1 == (_content.Shop.Length - 1) / 2)) continue;
             bool bought = _profile.Buy(item);
             Play(bought ? "buy" : "deny");
             if (bought) Persist();

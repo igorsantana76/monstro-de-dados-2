@@ -76,23 +76,71 @@ public sealed class ControllerTests(GameWindow window)
         Assert.True(hero.UltCooldown <= 0);
     });
 
-    [Fact]
-    public void TheHelpLeavesAsItIsUsedAndComesBackInTheNextRun() => window.Play(1334, 750, p =>
+    /// <summary>From the first moment only two small icons side by side in the corner, and the finger has its buttons back at the first touch.</summary>
+    [Theory]
+    [InlineData(1334, 750, false)]
+    [InlineData(1334, 750, true)]
+    [InlineData(1080, 2340, false)]
+    [InlineData(1080, 2340, true)]
+    public void TheScreenIsCleanWithoutAFinger(int width, int height, bool pad) => window.Play(width, height, p =>
+    {
+        if (pad) { Hold(p); p.Frames(); }
+        Run(p);
+        if (pad) Press(p, 10); else Type(p, KeyboardKey.W, 2);
+        p.Frames(2);
+        Controls c = p.App.Content.Controls;
+        var small = Corner(p);
+        Assert.Equal(2, small.Length);
+        Assert.Equal(small[0].Area.Y, small[1].Area.Y);
+        Assert.Equal(c.CornerIconSize + c.CornerIconGap, MathF.Abs(small[0].Area.X - small[1].Area.X));
+        Assert.All(small, i => Assert.True(i.Area.X + i.Area.Width <= p.View.Width && i.Area.Y + i.Area.Height + 6 <= p.View.Height));
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text is "W" or "Q" or "R" or "RB" or "LB");
+        p.Tap(new Vector2(p.View.Width / 2f, p.View.Height / 2f));
+        p.Frames(2);
+        Assert.Equal(Device.Touch, p.App.Using);
+        Assert.Empty(Corner(p));
+        if (pad) Press(p, 10); else Type(p, KeyboardKey.W, 2);
+        p.Frames(2);
+        Assert.Equal(2, Corner(p).Length);
+    }, touch: true, save: """{"version":1,"setupSeen":9}""");
+
+    private static (Rectangle Area, string Name)[] Corner(Player p) =>
+        [.. p.Seen.Icons.Where(i => (i.Name == "roll" || i.Name.StartsWith("ult_", StringComparison.Ordinal)) && i.Area.Width == p.App.Content.Controls.CornerIconSize)];
+
+    /// <summary>Every set of choices opens on the one in the middle, or on the first of the two in the middle.</summary>
+    [Theory]
+    [InlineData(1334, 750)]
+    [InlineData(1080, 2340)]
+    public void TheMiddleOneIsLitWhenChoicesOpen(int width, int height) => window.Play(width, height, p =>
     {
         Run(p);
-        Assert.Contains(p.Seen.Text, t => t.Text == "W");
-        Assert.Contains(p.Seen.Text, t => t.Text == "Q");
-        Type(p, KeyboardKey.W, 3);
-        p.Frames();
-        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "W");
-        Assert.Contains(p.Seen.Text, t => t.Text == "Q");
-        Type(p, KeyboardKey.Q);
+        Hold(p); p.Frames();
+        Press(p, 10);
+        Simulation sim = p.App.Run!;
+        for (int count = 1; count <= 4; count++)
+            foreach (bool chest in new[] { false, true })
+            {
+                Card[] cards = [.. Enumerable.Range(0, count).Select(i => new Card(CardKind.Module, $"c{i}", "t", 0, p.App.Content.Modules[i].Id))];
+                sim.Decision = new Decision("x", cards, LevelUp: !chest, Chest: chest);
+                for (int i = 0; i < 900 && !p.Seen.Text.Any(t => t.Text == "c0"); i++) p.Frames();
+                p.Frames(3);
+                Assert.NotNull(p.App.LitPlace);
+                Rectangle lit = p.App.LitPlace!.Value;
+                var middle = p.Seen.Text.First(t => t.Text == $"c{(count - 1) / 2}").At;
+                Assert.True(lit.X <= middle.X && lit.Y <= middle.Y && lit.X + lit.Width >= middle.X && lit.Y + lit.Height >= middle.Y, $"{count} {chest}: {lit} {middle}");
+                sim.Decision = null;
+                p.Frames(2);
+            }
+        p.App.Open("Title");
+        p.Frames(30);
+        p.Tap("Loja");
+        Press(p, 10);
         p.Frames(2);
-        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Q");
-        Assert.Contains(p.Seen.Text, t => t.Text == "R");
-        Run(p);
-        Assert.Contains(p.Seen.Text, t => t.Text == "W");
-    });
+        ShopDef[] shop = p.App.Content.Shop;
+        var name = p.Seen.Text.First(t => t.Text == shop[(shop.Length - 1) / 2].Name).At;
+        Rectangle at = p.App.LitPlace!.Value;
+        Assert.True(at.X <= name.X && at.Y <= name.Y && at.Y + at.Height >= name.Y);
+    }, touch: true, save: """{"version":1,"setupSeen":9}""");
 
     [Theory]
     [InlineData(1334, 750, false)]
@@ -239,6 +287,149 @@ public sealed class ControllerTests(GameWindow window)
             p.Tap("Jogar");
             Assert.Empty(p.Platform.Buzzes);
         }, touch: true, save: """{"version":1,"setupSeen":9,"phoneVibration":3}""");
+    }
+
+    private static List<string> Felt(Player p) { var all = new List<string>(); p.App.Vibrator.Played = all.Add; return all; }
+
+    private static Structure Beside(Player p, StructureKind kind)
+    {
+        Simulation sim = p.App.Run!;
+        Structure s = sim.Map.Structures.First(s => s.Kind == kind);
+        sim.Player.Position = sim.Player.Previous = s.Position + new Vector2(0, 14);
+        return s;
+    }
+
+    [Theory]
+    [InlineData(1334, 750)]
+    [InlineData(1080, 2340)]
+    public void ATowerIsFeltWhileItCharges(int width, int height) => window.Play(width, height, p =>
+    {
+        Hold(p); p.Frames();
+        Run(p);
+        Press(p, 10);
+        Structure tower = Beside(p, StructureKind.Statue);
+        var felt = Felt(p);
+        p.Platform.Rumbles.Clear();
+        p.Frames(60);
+        float early = p.App.Vibrator.Under;
+        Assert.InRange(early, 0.1f, 0.3f);
+        p.Frames(60);
+        Assert.True(p.App.Vibrator.Under > early);
+        Assert.Contains(p.Platform.Rumbles, r => r.Heavy > 0.1f);
+        // Away from it, it stops at once; back, it goes on from where the charge is.
+        float charge = tower.Charge;
+        p.App.Run!.Player.Position += new Vector2(0, 200);
+        p.Frames(3);
+        Assert.Equal(0, p.App.Vibrator.Under);
+        Assert.Equal(0, p.Platform.Rumbles[^1].Heavy);
+        Assert.DoesNotContain("done", felt);
+        Beside(p, StructureKind.Statue);
+        p.Frames(3);
+        Assert.True(p.App.Vibrator.Under >= 0.1f + 0.15f * tower.Charge / 5, $"{p.App.Vibrator.Under} {charge}");
+        // A pause stops it.
+        Press(p, 9);
+        Assert.Equal(Scene.Pause, p.Seen.Scene);
+        Assert.Equal(0, p.App.Vibrator.Under);
+        Assert.Equal(0, p.Platform.Rumbles[^1].Heavy);
+        p.Frames(30);
+        Press(p, 9);
+        for (int i = 0; i < 600 && p.App.Run!.Decision is null; i++) p.Frames();
+        Assert.Equal("done", felt[^1]);
+        p.Frames(30);
+        Assert.Equal(0, p.App.Vibrator.Under);
+        Assert.Contains(p.Platform.Rumbles, r => MathF.Abs(r.Heavy - 0.4f) < 0.01f);
+        Assert.Equal(0, p.Platform.Rumbles.FindLast(r => MathF.Abs(r.Heavy - 0.4f) > 0.01f).Heavy);
+    });
+
+    [Theory]
+    [InlineData(false, 4)]
+    [InlineData(true, 4)]
+    [InlineData(false, 3)]
+    public void TheBossIsFeltComingFallingAndFighting(bool quiet, int level) => window.Play(1334, 750, p =>
+    {
+        Hold(p); p.Frames();
+        Run(p);
+        Press(p, 10);
+        Simulation sim = p.App.Run!;
+        var speaker = (TestSpeaker)p.Platform.Speaker!;
+        p.App.StartAudio();
+        Beats beats = p.App.Content.Beats[0];
+        var felt = Felt(p);
+        p.Platform.Rumbles.Clear();
+        Core.Systems.SpawnSystem.CallBoss(sim, sim.Player.Position + new Vector2(90, 0));
+        Entrance e = sim.Entrance!;
+        if (e.Bosses.Count == 1) e.Bosses.Add(e.Bosses[0] with { Land = e.Bosses[0].Land + 1 });
+        float most = 0, first = 0;
+        while (e.Landed == 0) { p.Frames(); if (e.Age > 0.2f && first == 0) first = p.App.Vibrator.Under; most = MathF.Max(most, p.App.Vibrator.Under); }
+        if (level == 3) { Assert.Equal(0, most); }
+        else
+        {
+            Assert.InRange(first, 0.35f, 0.6f);
+            Assert.InRange(most, 0.7f, 0.8f);
+        }
+        while (e.Waiting) p.Frames();
+        p.Frames(40);
+        Assert.Equal(level == 3 ? 0 : 2, felt.Count(f => f == "fall"));
+        Assert.Equal(level == 3 ? 0 : 2, p.Platform.Rumbles.Count(r => r is { Heavy: 1, Light: 1 }));
+        Assert.DoesNotContain("beat", felt);
+        // Two whole bars with the drum, from the place where the sound is.
+        p.Frames(60);
+        felt.Clear();
+        double at = beats.Parts[1].Bar * 240 / beats.Bpm - 0.01;
+        for (int i = 0; i < 2 * 240 / beats.Bpm * 60; i++) { speaker.Position = at + i / 60.0; p.Frames(); }
+        int expected = 2 * beats.Parts[1].Pattern.Count(c => c != '.');
+        if (quiet || level == 3) Assert.DoesNotContain("beat", felt);
+        else if (!felt.Contains("beat")) Assert.Fail($"tunes {string.Join(",", speaker.Tunes)} decision {sim.Decision?.Title} bosses {sim.Bosses.Count(b => sim.World.IsAlive(b))} entrance {sim.Entrance?.Waiting} felt {string.Join(",", felt)} {p.App.MusicWanted} {p.Seen.Scene} {sim.Outcome}");
+        else Assert.InRange(felt.Count(f => f == "beat"), expected - 2, expected);
+        // No music, no beat.
+        felt.Clear();
+        speaker.Position = -1;
+        p.Frames(120);
+        Assert.DoesNotContain("beat", felt);
+    }, save: $$"""{"version":1,"setupSeen":9,"noBossRhythm":{{(quiet ? "true" : "false")}},"padVibration":{{(level == 3 ? 3 : 0)}}}""");
+
+    /// <summary>A phone in a browser only chooses the time: the pulses get longer and closer together.</summary>
+    [Fact]
+    public void APhoneFeelsTheTowerAsPulses() => window.Play(1080, 2340, p =>
+    {
+        Run(p);
+        p.Tap(new Vector2(p.View.Width / 2f, p.View.Height / 2f));
+        Beside(p, StructureKind.Statue);
+        p.Platform.Buzzes.Clear();
+        for (int i = 0; i < 600 && p.App.Run!.Decision is null; i++) p.Frames();
+        var ramp = p.Platform.Buzzes.Where(b => b.Count == 1 && b[0].Milliseconds is > 0 and < 100).ToList();
+        Assert.True(ramp.Count > 10, $"{ramp.Count}");
+        Assert.True(ramp[^1][0].Milliseconds >= ramp[0][0].Milliseconds);
+    }, touch: true, save: """{"version":1,"setupSeen":9}""");
+
+    [Fact]
+    public void AStrongerVibrationIsNeverCutAndTheOneBehindComesBack()
+    {
+        Content content = Content.Load(Path.Combine(AppContext.BaseDirectory, "content"));
+        var platform = new TestPlatform();
+        var vibrator = new Vibrator();
+        double now = 1;
+        void Pass(double seconds, bool behind = true)
+        {
+            for (int i = 0; i < seconds * 60; i++, now += 1 / 60.0)
+            {
+                vibrator.Behind(behind ? content.Vibration("tower") : null, 1, 1, 0, 0.02f);
+                vibrator.Update(now, platform);
+            }
+        }
+        Pass(0.5);
+        Assert.Equal(0.3f, platform.Rumbles[^1].Heavy, 3);
+        vibrator.Play(content.Vibration("fall"), 1, now, platform, 0, 0.02f);
+        foreach (string id in VibrationDef.Used.Where(u => u != "fall")) vibrator.Play(content.Vibration(id), 1, now, platform, 0, 0.02f);
+        Pass(0.5);
+        Assert.Equal((0, 1f, 1f), platform.Rumbles[^1]);
+        Pass(0.3);
+        Assert.Equal(0.3f, platform.Rumbles[^1].Heavy, 3);
+        Pass(0.1, false);
+        Assert.Equal((0, 0f, 0f), platform.Rumbles[^1]);
+        // Everything has its place in the order, and the strengths that Igor asked for.
+        float Most(string id) => MathF.Max(content.Vibration(id).Heavy.Max(), content.Vibration(id).Light.Max());
+        Assert.Equal([0.2f, 0.4f, 0.6f, 1f], new[] { "beat", "done", "miniboss", "fall" }.Select(Most));
     }
 
     [Fact]

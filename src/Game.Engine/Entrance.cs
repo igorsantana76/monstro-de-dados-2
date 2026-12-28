@@ -70,6 +70,7 @@ public sealed partial class GameApp
         for (; _landedSeen < entrance.Landed; _landedSeen++)
         {
             Vector2 at = entrance.Bosses[_landedSeen].At;
+            Vibrate("fall");
             Play("boss");
             Play("roar");
             if (!_profile.NoShake) _shake = 0.7f;

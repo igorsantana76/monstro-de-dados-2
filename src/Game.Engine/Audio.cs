@@ -33,6 +33,10 @@ public sealed class Audio : IDisposable
     /// <summary>The tune now playing, or about to.</summary>
     public string Tune => _tune;
 
+    /// <summary>Seconds into the tune now playing, from the sound itself, or -1 when nothing is heard.</summary>
+    public double Position => !_open || _silent || _tune == "" || _level <= 0 ? -1 : _speaker is { } s ? s.PositionOf(_tune)
+        : _tunes.TryGetValue(_tune, out Music music) && Raylib.IsMusicStreamPlaying(music) ? Raylib.GetMusicTimePlayed(music) : -1;
+
     /// <summary>The volumes that the person chose, from 0 to 1.</summary>
     public float SoundLevel { get; set; } = 1;
     public float MusicLevel { get; set; } = 1;

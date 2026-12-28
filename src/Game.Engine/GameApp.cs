@@ -242,7 +242,6 @@ public sealed partial class GameApp : IDisposable
         _banning = false;
         _scene = Scene.Play;
         _moved = _falling = _feasting = _leaving = false;
-        ResetHelp();
         _message = "";
         _shownDecision = null;
         _shake = 0;

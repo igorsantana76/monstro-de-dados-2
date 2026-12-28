@@ -73,9 +73,33 @@ public sealed class InputMap
 /// <summary>How strong the vibration is; the numbers of each are in content/controls.json.</summary>
 public enum VibrationLevel { Normal, Low, VeryLow, Off }
 
-/// <summary>One of the five vibrations: pulses in a row, each with its seconds and the strength of the heavy and of the light motor.</summary>
+/// <summary>A vibration: pulses in a row, each with its seconds and the strength of the heavy and of the light motor. In one that lies behind the others, the first pulse is how it begins and the last how it ends.</summary>
 public sealed record VibrationDef(string Id, float[] Seconds, float[] Heavy, float[] Light, float Rest, float Gap)
 {
     /// <summary>From the one that gives way to all the others to the one that none interrupts.</summary>
-    public static readonly string[] Used = ["touch", "hit", "alert", "prize", "blast"];
+    public static readonly string[] Used = ["beat", "touch", "done", "hit", "alert", "miniboss", "prize", "blast", "fall"];
+    /// <summary>Those that go on behind the others and grow: a tower being charged and a boss being called.</summary>
+    public static readonly string[] Behind = ["tower", "summon"];
+}
+
+/// <summary>Some bars of a tune with the same low beats: 16 letters for each bar, or for several, and an x where the drum falls.</summary>
+public sealed record BeatPart(int Bar, int Bars, string Pattern);
+
+/// <summary>The low beats of a tune, for the vibration of the fight. tools/SoundGen writes it from the same score as the tune.</summary>
+public sealed record Beats(float Bpm, int Bars, BeatPart[] Parts)
+{
+    private float[]? _times;
+
+    /// <summary>Seconds of the whole tune, which repeats.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public float Length => Bars * 240 / Bpm;
+
+    /// <summary>When each beat falls, in seconds from the start of the tune.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public float[] Times => _times ??=
+    [
+        .. Parts.SelectMany(p => Enumerable.Range(0, p.Bars * 16).Where(i => p.Pattern[i % p.Pattern.Length] != '.').Select(i => (p.Bar * 16 + i) * 15 / Bpm)).Order(),
+    ];
+
+    /// <summary>Whether a beat fell after one moment of the tune and up to another; the tune may have started again in between.</summary>
+    public bool Fell(double after, double upTo) =>
+        upTo >= after ? Times.Any(t => t > after && t <= upTo) : Times.Any(t => t > after || t <= upTo);
 }

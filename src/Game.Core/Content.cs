@@ -102,6 +102,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(Network))]
 [JsonSerializable(typeof(Controls))]
 [JsonSerializable(typeof(VibrationDef[]))]
+[JsonSerializable(typeof(Beats))]
 [JsonSerializable(typeof(Graphics))]
 [JsonSerializable(typeof(QualityDef[]))]
 [JsonSerializable(typeof(ThemeDef[]))]
@@ -158,6 +159,8 @@ public sealed class Content
     public required Network Network { get; init; }
     public required Controls Controls { get; init; }
     public required VibrationDef[] Vibrations { get; init; }
+    /// <summary>The low beats of the tune of each map, in the order of the maps.</summary>
+    public required Beats[] Beats { get; init; }
     public VibrationDef Vibration(string id) => Vibrations.First(v => v.Id == id);
     public required Graphics Graphics { get; init; }
     public required QualityDef[] Quality { get; init; }
@@ -187,6 +190,7 @@ public sealed class Content
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "statue.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
         "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
+        "beats_cabos.json", "beats_deserto.json", "beats_nucleo.json",
     ];
 
     public static Content Load(string directory) => Load(file => File.ReadAllText(Path.Combine(directory, file)));
@@ -236,6 +240,7 @@ public sealed class Content
             Network = Read("network.json", ContentJson.Default.Network),
             Controls = Read("controls.json", ContentJson.Default.Controls),
             Vibrations = Read("vibration.json", ContentJson.Default.VibrationDefArray),
+            Beats = [.. Files.Where(f => f.StartsWith("beats_", StringComparison.Ordinal)).Select(f => Read(f, ContentJson.Default.Beats))],
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
             Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
@@ -297,12 +302,14 @@ public sealed class Content
         Check(h.SlideStart is >= 6 and <= 40 && h.HoldSeconds is >= 0 and <= 1 && h.SlideLeash >= h.SlideStart && h.SlideLeash <= 80 
             && h.DoubleTapSeconds is >= 0 and <= 1 && h.WallSeconds >= 0 && h.WallRollMin >= 0 && h.UltHealth is >= 0 and <= 1 && h.UltClose > 0
             && h.UltCrowd is > 0 and <= 128 && h.UltCloseRange >= 0 && h.UltCrowdRange >= h.UltCloseRange, "controls.json: values");
-        Check(h.HoldForUlt is > 0.05f and <= 2 && h.PadTurn > 0 && h.PadDeadZone is >= 0 and <= 0.6f && h.PadRepeatFirst > 0 && h.PadRepeat > 0.02f && h.UsedOpacity is >= 0 and <= 1
+        Check(h.HoldForUlt is > 0.05f and <= 2 && h.PadTurn > 0 && h.PadDeadZone is >= 0 and <= 0.6f && h.PadRepeatFirst > 0 && h.PadRepeat > 0.02f && h.CornerIconOpacity is >= 0 and <= 1 && h.CornerIconSize is >= 6 and <= 48 && h.CornerIconGap is >= 0 and <= 40
             && h.VibrateNormal is >= 0 and <= 1 && h.VibrateLow is >= 0 and <= 1 && h.VibrateVeryLow is >= 0 and <= 1 && h.VibratePhoneMin is >= 0 and <= 0.2f && h.VibrateLowLife is >= 0 and <= 1, "controls.json: values");
-        Check(VibrationDef.Used.All(id => Vibrations.Count(v => v.Id == id) == 1), "vibration.json: ids");
+        Check(VibrationDef.Used.Concat(VibrationDef.Behind).All(id => Vibrations.Count(v => v.Id == id) == 1), "vibration.json: ids");
         Check(Vibrations.All(v => v.Seconds.Length is > 0 and <= 4 && v.Heavy.Length == v.Seconds.Length && v.Light.Length == v.Seconds.Length && v.Rest is >= 0 and <= 1 && v.Gap >= 0
             && v.Seconds.All(x => x is > 0 and <= 1) && v.Heavy.Concat(v.Light).All(x => x is >= 0 and <= 1)), "vibration.json: values");
 
+        Check(Beats.Length == Maps.Length && Maps.All(m => Files.Contains($"beats_{m.Id}.json")) && Beats.All(b => b.Bpm is >= 20 and <= 300 && b.Bars > 0
+            && b.Parts.All(p => p.Bar >= 0 && p.Bars > 0 && p.Bar + p.Bars <= b.Bars && p.Pattern.Length > 0 && p.Pattern.Length % 16 == 0)), "beats_*.json: one for each map, bpm 20 to 300, parts inside the bars, patterns of 16 letters");
         foreach (PowerDef p in Powers)
         {
             Check(Behaviors.Contains(p.Behavior), $"powers.json {p.Id}: behavior");

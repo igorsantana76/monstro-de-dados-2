@@ -91,8 +91,8 @@ public sealed class Profile
     public InputMap Map(string device) => Maps.TryGetValue(device, out InputMap? map) ? map : Maps[device] = new();
     public VibrationLevel PhoneVibration { get; set; }
     public VibrationLevel PadVibration { get; set; }
-    /// <summary>The stick and the buttons with their keys, at the start of each run with a keyboard or a controller.</summary>
-    public bool NoButtonHelp { get; set; }
+    /// <summary>The beat of the music during a boss fight, on by default.</summary>
+    public bool NoBossRhythm { get; set; }
     /// <summary>From older saves only: the camera above was chosen.</summary>
     public bool TopView { get; set; }
     /// <summary>Nothing chosen yet: the game puts here what the device starts with.</summary>

@@ -31,6 +31,24 @@ public static class StructureSystem
         _ => world.UseSeconds,
     };
 
+    /// <summary>What this player is charging now, if anything.</summary>
+    public static Structure? ChargedBy(Simulation sim, PlayerState player)
+    {
+        if (player.Downed || player.Decision is not null) return null;
+        foreach (Structure s in sim.Map.Structures)
+        {
+            if (s.Used || s.Charge <= 0 || s.Declined(player)) continue;
+            float reach = ReachOf(sim.World_, s.Kind);
+            if (Vector2.Distance(s.Position, player.Position) > reach) continue;
+            // As in Run: the first of the group who is there.
+            if (!sim.Players.Any(p => p.Index < player.Index && !p.Downed && p.Decision is null && !s.Declined(p) && Vector2.Distance(s.Position, p.Position) <= reach)) return s;
+        }
+        return null;
+    }
+
+    /// <summary>Seconds that a use of it takes on this map.</summary>
+    public static float Needs(Simulation sim, StructureKind kind) => kind == StructureKind.Node ? sim.Area.ObjectiveSeconds : ChargeSeconds(sim.World_, kind);
+
     public static void Run(Simulation sim)
     {
         const float dt = Simulation.StepSeconds;
@@ -57,7 +75,7 @@ public static class StructureSystem
             }
             sim.Use(user.Index);
             s.Charge += dt;
-            float need = s.Kind == StructureKind.Node ? sim.Area.ObjectiveSeconds : ChargeSeconds(sim.World_, s.Kind);
+            float need = Needs(sim, s.Kind);
             if (s.Charge < need) continue;
             s.Charge = 0;
             Use(sim, s);

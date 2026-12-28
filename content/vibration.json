@@ -1,4 +1,4 @@
-// VIBRAÇÃO: os 5 tipos, no celular e no controle. Cada um é uma sequência de até 4 pulsos. As forças "normal", "baixa" e "muito baixa" ficam em controls.json.
+// VIBRAÇÃO: todos os tipos, no celular e no controle. Força de 0 a 1: a escala de 0 a 10 do plano dividida por 10. Cada um é uma sequência de até 4 pulsos. As forças "normal", "baixa" e "muito baixa" ficam em controls.json.
 // O celular no navegador não regula a força: lá, pulso mais fraco vira pulso mais curto. Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 [
   {
@@ -40,5 +40,53 @@
     "light": [0.8, 0.5, 0.3, 0.1], // motor leve (agudo) de cada pulso, de 0 a 1
     "rest": 0, // segundos parados entre um pulso e outro
     "gap": 0.6 // segundos mínimos entre duas iguais
+  },
+  {
+    "id": "done", // TORRE COMPLETA: para um instante e dá um pulso; identificador usado pelo código, não mude
+    "seconds": [0.1, 0.2], // duração de cada pulso, em segundos (até 1)
+    "heavy": [0, 0.4], // motor pesado (grave) de cada pulso, de 0 a 1
+    "light": [0, 0.4], // motor leve (agudo) de cada pulso, de 0 a 1
+    "rest": 0, // segundos parados entre um pulso e outro
+    "gap": 0.2 // segundos mínimos entre duas iguais
+  },
+  {
+    "id": "miniboss", // MINICHEFE OU HORDA ANUNCIADA: o aviso de desafio; identificador usado pelo código, não mude
+    "seconds": [0.2, 0.2], // duração de cada pulso, em segundos (até 1)
+    "heavy": [0.6, 0.6], // motor pesado (grave) de cada pulso, de 0 a 1
+    "light": [0.6, 0.6], // motor leve (agudo) de cada pulso, de 0 a 1
+    "rest": 0.15, // segundos parados entre um pulso e outro
+    "gap": 1 // segundos mínimos entre duas iguais
+  },
+  {
+    "id": "fall", // CHEFE CAI NO CHÃO: o mais forte do jogo; nada interrompe; identificador usado pelo código, não mude
+    "seconds": [0.6], // duração de cada pulso, em segundos (até 1)
+    "heavy": [1], // motor pesado (grave) de cada pulso, de 0 a 1
+    "light": [1], // motor leve (agudo) de cada pulso, de 0 a 1
+    "rest": 0, // segundos parados entre um pulso e outro
+    "gap": 0.1 // segundos mínimos entre duas iguais
+  },
+  {
+    "id": "beat", // BATIDA DA MÚSICA: a cada batida grave, durante a luta contra o chefe; identificador usado pelo código, não mude
+    "seconds": [0.05], // duração de cada pulso, em segundos (até 1)
+    "heavy": [0.2], // motor pesado (grave) de cada pulso, de 0 a 1
+    "light": [0.2], // motor leve (agudo) de cada pulso, de 0 a 1
+    "rest": 0, // segundos parados entre um pulso e outro
+    "gap": 0.08 // segundos mínimos entre duas iguais
+  },
+  {
+    "id": "tower", // TORRE CARREGANDO: contínua, cresce do começo ao fim da carga; identificador usado pelo código, não mude
+    "seconds": [0.4, 0.16], // celular: segundos entre um pulso e o seguinte, no começo e no fim da subida (menor = mais próximos)
+    "heavy": [0.1, 0.3], // motor pesado (grave), no começo e no fim, de 0 a 1
+    "light": [0.1, 0.3], // motor leve (agudo), no começo e no fim, de 0 a 1
+    "rest": 0, // não usa
+    "gap": 0 // não usa
+  },
+  {
+    "id": "summon", // CHEFE SENDO INVOCADO: contínua, cresce até ele cair, mais forte a cada batida do coração; identificador usado pelo código, não mude
+    "seconds": [0.3, 0.12], // celular: segundos entre um pulso e o seguinte, no começo e no fim da subida (menor = mais próximos)
+    "heavy": [0.4, 0.8], // motor pesado (grave), no começo e no fim, de 0 a 1
+    "light": [0.4, 0.8], // motor leve (agudo), no começo e no fim, de 0 a 1
+    "rest": 0, // não usa
+    "gap": 0 // não usa
   }
 ]

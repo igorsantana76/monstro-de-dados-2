@@ -144,7 +144,7 @@ public sealed class PadReader
     }
 }
 
-/// <summary>Plays one vibration at a time, pulse by pulse, on a controller, or whole on a phone.</summary>
+/// <summary>Plays one vibration at a time, pulse by pulse, on a controller, or whole on a phone. Behind them another may go on and grow; it waits while one of them plays.</summary>
 public sealed class Vibrator
 {
     private readonly Dictionary<string, double> _last = [];
@@ -153,6 +153,14 @@ public sealed class Vibrator
     private double _next;
     private float _strength;
     private int _pad;
+
+    // The one behind: its strength now, and the time between two pulses where only pulses can be made.
+    private (float Heavy, float Light, float Every, int Pad)? _behind, _felt;
+    private double _nextBehind;
+    private float _shortest;
+    /// <summary>Seconds that a controller keeps a strength when nothing renews it, so that a stopped game never leaves it running.</summary>
+    private const float Kept = 0.3f;
+
 
     /// <summary>For automated checks: the last one that was played.</summary>
     public string Last { get; private set; } = "";
@@ -168,14 +176,14 @@ public sealed class Vibrator
         _last[def.Id] = now;
         Last = def.Id;
         Played?.Invoke(def.Id);
-        (_now, _pulse, _next, _strength, _pad) = (def, 0, now, strength, pad);
+        (_now, _pulse, _next, _strength, _pad, _felt) = (def, 0, now, strength, pad, null);
         if (pad >= 0) { Update(now, platform); return; }
         // Where only the time can be chosen, a weaker pulse is a shorter one.
         var pulses = new List<(int, int)>();
         for (int i = 0; i < def.Seconds.Length; i++)
         {
             float power = strength * MathF.Max(def.Heavy[i], def.Light[i]);
-            float on = platform.PhoneHasStrength ? def.Seconds[i] : MathF.Min(def.Seconds[i], MathF.Max(shortest, def.Seconds[i] * power)), off = def.Seconds[i] - on + def.Rest;
+            float on = power <= 0 ? 0 : platform.PhoneHasStrength ? def.Seconds[i] : MathF.Min(def.Seconds[i], MathF.Max(shortest, def.Seconds[i] * power)), off = def.Seconds[i] - on + def.Rest;
             pulses.Add(((int)MathF.Round(on * 1000), Math.Clamp((int)MathF.Round(power * 255), 1, 255)));
             if (i < def.Seconds.Length - 1 && off > 0.001f) pulses.Add(((int)MathF.Round(off * 1000), 0));
         }
@@ -183,17 +191,55 @@ public sealed class Vibrator
         (_pulse, _next) = (def.Seconds.Length, now + def.Seconds.Sum() + def.Rest * (def.Seconds.Length - 1));
     }
 
+    /// <summary>Sets the one behind for this frame, or none.</summary>
+    /// <param name="part">How far it has grown, from 0 to 1.</param>
+    /// <param name="strength">From 0 to 1, for the level that the person chose.</param>
+    public void Behind(VibrationDef? def, float part, float strength, int pad, float shortest)
+    {
+        _shortest = shortest;
+        _behind = def is null || strength <= 0 ? null : (Grown(def.Heavy) * strength, Grown(def.Light) * strength, Grown(def.Seconds), pad);
+        float Grown(float[] ends) => ends[0] + (ends[^1] - ends[0]) * Math.Clamp(part, 0, 1);
+    }
+
+    /// <summary>For automated checks: the strength of the one behind.</summary>
+    public float Under => _behind is { } b ? MathF.Max(b.Heavy, b.Light) : 0;
+
     /// <summary>Once per frame.</summary>
     public void Update(double now, Platform platform)
     {
+        if (_now is null) UpdateBehind(now, platform);
         if (_now is not { } def || now < _next) return;
-        if (_pulse >= def.Seconds.Length) { _now = null; return; }
+        if (_pulse >= def.Seconds.Length) { _now = null; UpdateBehind(now, platform); return; }
         platform.Rumble(_pad, def.Heavy[_pulse] * _strength, def.Light[_pulse] * _strength, def.Seconds[_pulse]);
         _next = now + def.Seconds[_pulse++] + def.Rest;
     }
 
+    private void UpdateBehind(double now, Platform platform)
+    {
+        if (_behind is not { } b)
+        {
+            if (_felt is { } was) { if (was.Pad >= 0) platform.Rumble(was.Pad, 0, 0, 0); else platform.VibratePhone([]); }
+            _felt = null;
+            return;
+        }
+        if (b.Pad >= 0)
+        {
+            if (_felt is { } f && f.Pad == b.Pad && now < _nextBehind && MathF.Abs(f.Heavy - b.Heavy) < 0.02f && MathF.Abs(f.Light - b.Light) < 0.02f) return;
+            platform.Rumble(b.Pad, b.Heavy, b.Light, Kept);
+            (_felt, _nextBehind) = (b, now + Kept / 2);
+            return;
+        }
+        // Where only the time can be chosen it grows as pulses that are longer and closer together.
+        if (_felt is not null && now < _nextBehind) return;
+        float power = MathF.Max(b.Heavy, b.Light), on = platform.PhoneHasStrength ? b.Every * 0.7f : MathF.Max(_shortest, b.Every * power * 0.7f);
+        platform.VibratePhone([((int)MathF.Round(on * 1000), Math.Clamp((int)MathF.Round(power * 255), 1, 255))]);
+        (_felt, _nextBehind) = (b, now + b.Every);
+    }
+
     public void Stop(Platform platform)
     {
+        _behind = null;
+        UpdateBehind(0, platform);
         if (_now is not null && _pad >= 0) platform.Rumble(_pad, 0, 0, 0);
         else if (_now is not null) platform.VibratePhone([]);
         _now = null;

@@ -49,10 +49,10 @@ public sealed partial class GameApp
         };
 
     /// <summary>One icon. Content added without an icon shows a question mark.</summary>
-    private void Icon(string name, int x, int y, Color? tint = null, bool half = false)
+    private void Icon(string name, int x, int y, Color? tint = null, bool half = false, int size = 0)
     {
         SpriteInfo icon = _icons.Find(name) ?? _icons.Get(NoIcon);
-        int size = half ? IconSize / 2 : IconSize;
+        if (size == 0) size = half ? IconSize / 2 : IconSize;
         _ui.Probe?.Icons.Add((new Rectangle(x, y, size, size), name));
         _icons.DrawSized(icon, x, y, size, tint ?? Color.White);
     }

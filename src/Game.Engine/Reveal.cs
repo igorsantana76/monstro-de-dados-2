@@ -237,6 +237,7 @@ public sealed partial class GameApp
         string clock = InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : "";
         _font.Center(decision.Title + clock, _view.Width / 2, y + 3, Ui.Gold);
         y += 22;
+        if (decision != _litDecision) { _litDecision = decision; _ui.Relight(); }
         bool armed = _now - _decisionOpened > 0.35, taken = false;
         for (int i = 0; i < decision.Cards.Length; i++)
         {
@@ -248,7 +249,7 @@ public sealed partial class GameApp
             foreach (string t in titles[i]) { _font.Draw(t, x + 8 + SlotSize, line, Ui.Bright); line += 10; }
             foreach (string t in lines[i]) { _font.Draw(t, x + 8 + SlotSize, line, Ui.Soft); line += 10; }
             if (card.Rarity >= 0) _font.Draw(_content.Text("r" + card.Rarity), x + 8 + SlotSize, line, color);
-            taken |= armed && _ui.Hit(x, top, width, height);
+            taken |= _ui.Hit(x, top, width, height, main: i == (decision.Cards.Length - 1) / 2) && armed;
         }
         y += heights.Sum(h => h + 5);
         taken |= _ui.Button(beside ? left + width + 6 : left, beside ? y - heights[^1] - 5 : y, beside ? width : full, beside ? heights[^1] : 24, _content.Text("chestTake"), Ui.Gold) && armed;
