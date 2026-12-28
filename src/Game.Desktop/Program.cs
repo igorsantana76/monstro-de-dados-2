@@ -66,6 +66,8 @@ using (var app = new GameApp(seed: 1, saves, platform))
             if (Option("--event", "") is { Length: > 0 } id) app.StartEvent(id);
             if (Option("--speed-demo", "") is { Length: > 0 } minute) app.SpeedDemo(int.Parse(minute, CultureInfo.InvariantCulture)); // clean survival at this minute, for previews
             if (args.Contains("--emerge")) app.EmergePreview(); // the survival miniboss rising in front of the hero, for previews
+            if (Option("--knock-demo", "") is { Length: > 0 } knock) // one common enemy hits the hero once, for previews
+                app.KnockDemo(knock == "normal" ? null : int.Parse(knock, CultureInfo.InvariantCulture));
         }
         // --show name,name [--action walk --yaw 0.5 --cell 40] lines up models; --open Shop opens a menu.
         if (Option("--show", "") is { Length: > 0 } models)

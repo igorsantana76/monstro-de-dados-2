@@ -239,6 +239,8 @@ public sealed record Combat(
     float BoomerangSize,
     float CleaveSpinFastest,
     float KnockbackPixels,
+    float KnockbackMaxPixels,
+    float KnockbackSpeedFrom,
     float KnockbackSeconds,
     float KnockbackShove,
     float HitSlow,

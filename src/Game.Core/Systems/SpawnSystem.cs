@@ -10,7 +10,7 @@ public static class SpawnSystem
     {
         Balance balance = sim.Balance;
         // Nobody new appears while a boss is on its way, and nothing of the timeline is lost.
-        if (EntranceSystem.Waiting(sim)) return;
+        if (sim.SpawnsPaused || EntranceSystem.Waiting(sim)) return;
         if (sim.Victorious || sim.Surviving) return; // what follows is up to SurvivalSystem
         WaveSystem.Run(sim);
         if (EntranceSystem.Waiting(sim)) return;

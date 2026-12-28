@@ -400,7 +400,8 @@ public sealed class Content
         Check(Statues.Count(u => u.Stat != "count") >= 3, "statue.json: at least 3 attributes besides count");
         Check(Combat.QuantityMax is >= 0 and <= 20 && Combat.QuantityDamage is >= 0 and <= 5 && Combat.QuantityUlt is >= 0 and <= 5, "combat.json: quantity");
         Check(Combat.NovaEcho > 0 && Combat.CleaveSpinFastest > 0 && Combat.CleaveSpinFastest <= Combat.CleaveSpinSeconds, "combat.json: novaEcho/cleaveSpinFastest");
-        Check(Combat.KnockbackPixels is >= 0 and <= 120 && Combat.KnockbackSeconds > 0 && Combat.KnockbackShove >= 0 && Share(Combat.HitSlow) && Combat.HitSlowSeconds >= 0
+        Check(Combat.KnockbackPixels is >= 0 and <= 120 && Combat.KnockbackMaxPixels >= Combat.KnockbackPixels && Combat.KnockbackMaxPixels <= 600
+            && Combat.KnockbackSpeedFrom > 0 && Combat.KnockbackSeconds > 0 && Combat.KnockbackShove >= 0 && Share(Combat.HitSlow) && Combat.HitSlowSeconds >= 0
             && Combat.HitRecoverSeconds > 0 && Share(Combat.HitSlowBig), "combat.json: knockback/hitSlow");
         foreach (StatueDef u in Statues)
         {

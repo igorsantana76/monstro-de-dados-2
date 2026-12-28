@@ -231,19 +231,19 @@ public static class EnemySystem
                         if (p.Downed || body.Gap(p.Position) >= sim.Balance.PlayerRadius - 1) continue;
                         sim.Use(p.Index);
                         Vector2 off = p.Position - position;
-                        Touched(chunk.Entity(i), ref e, off == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(off), true);
+                        Touched(chunk.Entity(i), ref e, off == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(off), true, speed);
                     }
                     sim.Use(hunted.Index);
                 }
-                else if (touched) Touched(chunk.Entity(i), ref e, direct, boss is not null);
+                else if (touched) Touched(chunk.Entity(i), ref e, direct, boss is not null, speed);
             }
         }
 
-        void Touched(Entity self, ref Enemy e, Vector2 way, bool big)
+        void Touched(Entity self, ref Enemy e, Vector2 way, bool big, float speed)
         {
             if (DamageSystem.HurtPlayer(sim, e.Damage, big))
             {
-                sim.Player.Knock = way * c.KnockbackPixels;
+                sim.Player.Knock = way * KnockbackDistance(c, speed);
                 sim.Player.KnockLeft = c.KnockbackSeconds;
                 e.HitSlow = c.HitSlowSeconds + c.HitRecoverSeconds;
             }
@@ -480,6 +480,17 @@ public static class EnemySystem
             from = next;
         }
         return from;
+    }
+
+    /// <summary>
+    /// How far a blow throws the hero: the base distance, growing in proportion to the speed of whoever hit,
+    /// up to the ceiling. Slower enemies still use the base distance.
+    /// </summary>
+    public static float KnockbackDistance(Combat c, float speed)
+    {
+        if (c.KnockbackPixels <= 0) return 0;
+        float most = MathF.Max(1, c.KnockbackMaxPixels / c.KnockbackPixels);
+        return c.KnockbackPixels * Math.Clamp(speed / MathF.Max(1, c.KnockbackSpeedFrom), 1, most);
     }
 
     /// <summary>The share of its speed an enemy has <paramref name="left"/> seconds before it is over the blow it gave.</summary>

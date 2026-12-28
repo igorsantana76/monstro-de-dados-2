@@ -38,7 +38,7 @@ public static class SurvivalSystem
 
     public static void Run(Simulation sim)
     {
-        if (!sim.Surviving) return;
+        if (!sim.Surviving || sim.SpawnsPaused) return;
         Survival rules = sim.Content.Survival;
         int minutes = Minutes(sim);
         // A new minute: a warning, and its minibosses rising out of the floor in sight of the hero.

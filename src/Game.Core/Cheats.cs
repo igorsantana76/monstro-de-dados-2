@@ -7,6 +7,9 @@ public sealed partial class Simulation
 {
     public bool Immortal;
 
+    /// <summary>For previews: no new enemies or minibosses appear.</summary>
+    public bool SpawnsPaused;
+
     /// <summary>Fills the experience bar, so the level rises the normal way.</summary>
     public void CheatLevelUp() => Player.Xp = XpNeeded(Player.Level);
 

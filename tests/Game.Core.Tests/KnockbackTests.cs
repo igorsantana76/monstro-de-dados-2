@@ -20,6 +20,16 @@ public class KnockbackTests
     }
 
     [Fact]
+    public void Knockback_grows_with_enemy_speed_up_to_its_ceiling()
+    {
+        Combat c = Data.Combat;
+        Assert.Equal(c.KnockbackPixels, EnemySystem.KnockbackDistance(c, c.KnockbackSpeedFrom * 0.5f));
+        Assert.Equal(c.KnockbackPixels, EnemySystem.KnockbackDistance(c, c.KnockbackSpeedFrom));
+        Assert.Equal(c.KnockbackPixels * 2, EnemySystem.KnockbackDistance(c, c.KnockbackSpeedFrom * 2), 2);
+        Assert.Equal(c.KnockbackMaxPixels, EnemySystem.KnockbackDistance(c, c.KnockbackSpeedFrom * 100));
+    }
+
+    [Fact]
     public void A_blow_throws_the_hero_away_from_the_enemy()
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 5);

@@ -236,6 +236,42 @@ public sealed partial class GameApp
         sim.Messages.Clear();
     }
 
+    /// <summary>
+    /// For previews: clears the field, stops the hero's powers and lets one common enemy walk in and hit once,
+    /// so the knockback can be seen. Without a minute it is a normal run; with one it is survival at that minute.
+    /// </summary>
+    public void KnockDemo(int? minute)
+    {
+        if (_sim is not { } sim) return;
+        sim.Immortal = true;
+        if (minute is { } at)
+        {
+            sim.CheatWin();
+            FastForward(0.1f);
+            if (!sim.Surviving) return;
+            sim.CheatSkipTime(at * 60);
+            sim.SurvivedMinutes = (int)(sim.Time / 60);
+        }
+        sim.SpawnsPaused = true;
+        ClearEnemies(sim);
+        sim.Player.Powers.Clear();
+        sim.RecomputeStats();
+        sim.Immortal = false;
+        sim.Player.Hp = sim.MaxHp;
+        sim.Player.Invulnerable = 0;
+        Vector2 start = sim.Map.Start + new Vector2(-16, 0);
+        sim.Player.Position = sim.Player.Previous = start;
+        sim.Player.Field.Build(sim.Map, start);
+        sim.Player.Facing = Vector2.UnitX;
+        sim.Effect(EffectKind.Warning, start, start, 6, 99f);
+        string kind = sim.Area.Enemies.Contains("chaser") ? "chaser" : sim.Area.Enemies[0];
+        Enemy attacker = Spawning.Make(sim, _content.EnemyIndex(kind));
+        attacker.Damage = 1; // so a strong survival punch only shows the knockback
+        Spawning.At(sim, start - new Vector2(minute is null ? 24 : 48, 0), attacker);
+        sim.Commands.Playback(sim.World);
+        sim.Messages.Clear();
+    }
+
     /// <summary>Removes every enemy from the field in one go, for the previews.</summary>
     private static void ClearEnemies(Simulation sim)
     {
