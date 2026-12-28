@@ -1,0 +1,107 @@
+# Nintendo Switch (homebrew) build
+
+This branch adds a homebrew `.nro` build of Project Survivor: Data Leak for a
+modded Nintendo Switch 1 (Atmosphère / Homebrew Menu). PC and web keep using
+.NET 10 and behave exactly as before; only the Switch build uses .NET 9.
+
+Everything here comes from open-source projects. No Nintendo SDK, no devkit,
+no keys or firmware are downloaded, built into the NRO or distributed.
+
+License summary for what ends up in the `.nro`: libnx (ISC, devkitPro image),
+raylib / raylib-nx (zlib), NroForge runtime glue (MIT), Mono / mono-nx runtime
+(MIT), .NET runtime libraries (MIT), ICU (Unicode License v3), and Mesa
+EGL/GLES plus libdrm_nouveau from the devkitPro portlibs (open-source; see the
+`devkitpro/devkita64` image packages). The game's own code and `assets/` and
+`content/` come from this repository. The build tools (devkitA64/GCC, .NET SDK,
+NroForge scripts, raylib-nx sources) are not distributed in the `.nro`.
+
+## Tools and pinned versions
+
+| Tool | Version / commit | License | What it does |
+|---|---|---|---|
+| `dotnet/sdk` | 9.0.102 (image `mcr.microsoft.com/dotnet/sdk:9.0.102-noble`) | MIT | Compiles the C# into net9.0 DLLs. Only `/usr/share/dotnet` is copied into the build image. |
+| `devkitpro/devkita64` | 20260219 image | GPL and component licenses | Cross-compiler and libnx/EGL/GLES libraries for the Switch. Build-time only. |
+| `raylib-nx` | `9978e718cc92c4cf2548c3c20cb5ebb62a7e9b5e` | zlib | raylib adapted to the Switch; builds `libraylib.a` with OpenGL ES 2. |
+| `NroForge` | `e41f2e68b212737da81ddc97fe5c7b881bb125e8` | MIT | Builds the LLVM Full AOT closure, links it with a Mono runtime adapted to the Switch and produces the `.nro`. |
+| `mono-nx` | `285b277de16711344126cd90c2a21cfbd0d5d714` | MIT | The .NET/Mono port to the Switch. NroForge already ships a prepared runtime SDK derived from it; it is not downloaded or built separately. |
+
+Small local patches live in `tools/switch/patches/nroforge.patch`: they remove
+the SDL3/Vulkan/Mesa runner pieces that this game does not use, link
+`libraylib.a` with devkitPro's EGL/GLES, resolve the raylib imports in the
+NroForge `dl_shim`, skip ICU (the game uses invariant globalization), and copy
+`assets/` and `content/` into the NRO ROMFS. Nothing in those patches comes
+from Nintendo.
+
+## Build
+
+```bash
+tools/switch/build.sh
+```
+
+Environment variables: `SWITCH_BUILD_DIR` (default `$HOME/switch-build`) and
+`JOBS` (AOT jobs, default 3). Requirements: Docker, git, python3, tar and
+network access for the two images and the two pinned repositories.
+
+The script:
+1. builds a local Docker image `switch-nro-builder` from
+   `tools/switch/Dockerfile` (`devkita64` + `/usr/share/dotnet` from the SDK 9
+   image);
+2. clones and builds `raylib-nx` at the pinned commit (`TARGET_PLATFORM=PLATFORM_NX`);
+3. clones `NroForge` at the pinned commit and applies `tools/switch/patches/nroforge.patch`;
+4. publishes `src/Game.Switch` for `net9.0` with `-p:SwitchBuild=true` (the
+   default build still targets `net10.0`; `global.json` is left untouched and
+   omitted only in the temporary build copy);
+5. generates the raylib symbol table (`tools/switch/generate_raylib_shim.py`)
+   from `Raylib-cs.dll` and `libraylib.a`;
+6. runs NroForge with `--link` to produce
+   `$SWITCH_BUILD_DIR/out/nro/monstro-de-dados-2.nro`.
+
+The build takes several minutes; the AOT step logs to
+`$SWITCH_BUILD_DIR/logs/nroforge.log`.
+
+## What the game does on the Switch
+
+- Opens at 1280×720 in handheld mode or 1920×1080 in TV mode, chosen when the
+  game starts (`appletGetOperationMode`). Changing modes during play only takes
+  effect after closing and reopening the game (raylib-nx does not resize).
+- Renders with OpenGL ES 2 shaders (`#version 100`, the same set the web build
+  uses). FPS is always shown at the bottom right.
+- Reads Joy-Con and Pro Controllers through raylib's gamepads, using the same
+  controller code as the PC/web build, and forwards the touch screen's touch
+  points as pointer events (multi-touch works). No keyboard/mouse emulation.
+- Has no clipboard: the copy/paste buttons of the Save and Ajustes screens are
+  hidden on this platform.
+- `assets/` and `content/` are embedded in the NRO ROMFS. On the first launch
+  the game copies them (about 9 MB) to `sdmc:/switch/monstro-de-dados-2/`;
+  later launches skip the copy when the file list/sizes match. The save is
+  `sdmc:/switch/monstro-de-dados-2/save.json`. Deleting that folder resets the
+  SD data; deleting the `.nro` uninstalls the game.
+- Logs: `sdmc:/switch/monstro-de-dados-2/UserData/switch.log` (managed startup
+  steps, controllers, FPS and exceptions),
+  `sdmc:/switch/monstro-de-dados-2/UserData/mono-aot.log` (native Mono and
+  raylib output) and `UserData/aot-boot.log` (the native boot stages before
+  Mono starts). On a fatal error the game tries to show a short message for
+  10 seconds pointing to those logs.
+- Rumble is not implemented yet: raylib-nx's `SetGamepadVibration` is a stub.
+
+## Install on the Switch
+
+1. Copy only `monstro-de-dados-2.nro` to `/switch/` on the SD card (or any
+   folder under `/switch/`).
+2. On the home menu, hold **R** and press **A** on any game icon, keeping R
+   held until the Homebrew Menu opens. This is title takeover (full
+   application mode). Album/applet mode is refused by NroForge because it has
+   too little memory.
+3. Choose **Project Survivor: Data Leak** in the Homebrew Menu.
+4. The first launch creates `/switch/monstro-de-dados-2/` and copies the assets
+   (a few seconds). No `sd/` folder needs to be copied.
+
+## Test in an emulator
+
+Use your own emulator and firmware/keys dumped from your own Switch. Put the
+same `.nro` in the emulated SD card's `/switch/` folder and open it in
+application mode (or via the emulator's Homebrew Menu in full mode). The game
+cannot tell the emulator apart from a console except by performance and
+graphics differences, so passing in the emulator does not prove it works on
+real hardware. The first thing to read if it fails is `switch.log` and
+`mono-aot.log` in the emulated SD folder.
