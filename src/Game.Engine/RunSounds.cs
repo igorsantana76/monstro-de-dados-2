@@ -23,6 +23,13 @@ public sealed partial class GameApp
     private void Play(string name, float step = 0, float strength = 1)
     {
         _tapHeard |= SoundDef.OfPanel.Contains(name);
+        // What is worth feeling is also heard. Without sound it is still felt.
+        string felt = name switch
+        {
+            "roll" => "touch", "hurt" => "hit", "boss" => "alert", "roar" or "plunge" or "lose" => "blast",
+            "level" or "chest" or "evolve" or "jackpot" => "prize", _ => name.StartsWith("ult_", StringComparison.Ordinal) ? "blast" : "",
+        };
+        if (felt != "") Vibrate(felt);
         if (!_profile.Muted) _audio.Play(_content, name, _now, step, strength);
     }
 
@@ -35,6 +42,7 @@ public sealed partial class GameApp
     private void AnswerTap()
     {
         if (_ui.Took && !_tapHeard) Play("tap");
+        if (_ui.Took) Vibrate("touch");
     }
 
     /// <summary>For automated checks: the tune that should be heard.</summary>
@@ -74,6 +82,8 @@ public sealed partial class GameApp
                 Play("gem", GemSteps[_gems]);
             }
             if (p.Bits > _was.Bits) Play("coin");
+            float low = (p.Monster.MaxHp + p.Stats["maxHp"]) * _content.Controls.VibrateLowLife;
+            if (p.Hp < low && _was.Hp >= low && p.Hp > 0) Vibrate("alert");
             if (p.Hp > _was.Hp + 3 && _was.Hp > 0) Play("heal");
             if (p.Stage > _was.Stage) Play("evolve");
             if (p.RollTime > _was.Roll) Play("roll");
@@ -86,6 +96,7 @@ public sealed partial class GameApp
                 // Heard twice: when the floor is marked and when the blow falls.
                 float whole = area.Struck ? Game.Core.Systems.AreaSystem.ShownSeconds : area.Warning;
                 if (area.Life < whole - _stepTime - 0.001f) continue;
+                if (!area.Struck && area.Damage > 0 && area.Covers(p.Position)) Vibrate("alert");
                 Play(area.Struck ? "blast" : "warn", 0, Math.Clamp(1.3f - Vector2.Distance(area.Position, p.Position) / 200, 0.3f, 1));
                 if (area.Struck && !_profile.NoShake) _shake = MathF.Max(_shake, 0.2f);
             }

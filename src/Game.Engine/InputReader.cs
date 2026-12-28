@@ -9,15 +9,15 @@ namespace Game.Engine;
 public readonly record struct GamepadLayout(Vector2 Stick, Vector2 Roll, Vector2 Ult, float ButtonRadius, bool Floating, bool LaidDown = false);
 
 /// <summary>
-/// A virtual gamepad for several fingers at once (stick, roll and ult), taps for menus, and the keyboard:
-/// WASD or arrows, space to roll, E or Q for the ult. With the camera behind the hero, a finger on the side without the stick or the mouse turns it.
+/// Everything that one person touches: a virtual gamepad for several fingers at once (stick, roll and ult), taps for menus, the keyboard
+/// and the mouse, and the controllers. What each key and button does is in the <see cref="InputMap"/> of its device. With the camera behind
+/// the hero, a finger on the side without the stick, the mouse or the right stick turns it.
 /// </summary>
 public sealed class InputReader
 {
     public const float StickRadius = 20f; // virtual pixels
     private const float DeadZone = 0.15f;
     private const float TapSlop = 6f;
-    private const float ArrowLook = 3; // virtual pixels per frame
     private const double TapSeconds = 0.3;
     private const float StickCatch = 46f; // how far from the fixed stick a thumb may land
 
@@ -32,7 +32,13 @@ public sealed class InputReader
     private readonly Dictionary<int, Finger> _fingers = [];
     private Vector2? _pendingTap;
     private Vector2? _pendingThumb, _slideBegan;
-    private bool _roll, _ult, _mouseHeld;
+    private bool _roll, _ult;
+    private int _mouse, _mouseFresh; // buttons of the mouse that count for the run, and those pressed since the last frame
+    private int _mouseSeen; // the same as raylib tells them
+    private readonly MapReader _keys = new();
+    private readonly List<PadState> _states = [];
+    private readonly List<PadReader> _pads = [];
+    private readonly bool[] _keyWas = new bool[349];
     private Vector2 _look, _lookMouse, _slide;
     private PixelViewport _viewport;
 
@@ -41,6 +47,35 @@ public sealed class InputReader
     /// <see cref="Up"/>. raylib's web touch count does not drop when a finger lifts, so the browser does this.
     /// </summary>
     public bool External { get; set; }
+
+    /// <summary>What was used last.</summary>
+    public Device Device { get => _used ?? _likely; private set => _used = value; }
+    private Device? _used;
+    private Device _likely;
+    /// <summary>The controller in use, or the last one that was.</summary>
+    public PadReader? Pad { get; private set; }
+    /// <summary>The controller in use was turned off or unplugged in this frame.</summary>
+    public bool PadLost { get; private set; }
+    /// <summary>The kind of the last controller seen.</summary>
+    public PadKind Kind { get; private set; }
+    /// <summary>The first key, mouse button or controller button pressed in this frame, or 0; only looked for while <see cref="Listening"/>.</summary>
+    public int Fresh { get; private set; }
+    public bool Listening { get; set; }
+    /// <summary>What a controller asks of the menus.</summary>
+    public MenuPress Menu { get; private set; }
+    public bool View { get; private set; }
+    public bool Pause { get; private set; }
+    /// <summary>How fast a stick or the keys turn the camera, from -1 to 1 for the usual speed.</summary>
+    public Vector2 LookPad { get; private set; }
+
+    /// <summary>Whether the mouse may take the stick and the buttons of the screen: only while they are there.</summary>
+    public bool StickShown { get; set; } = true;
+    public bool ButtonsShown { get; set; } = true;
+    /// <summary>Whether a place is on a button of the panel.</summary>
+    public Func<Vector2, bool> Over { get; set; } = _ => false;
+
+    /// <summary>What it most likely is, until something is used.</summary>
+    public void Expect(bool touch) => _likely = touch ? Device.Touch : Device.Keys;
 
     /// <summary>Set while the run is being played; menus have no gamepad.</summary>
     public GamepadLayout? Gamepad { get; set; }
@@ -76,18 +111,20 @@ public sealed class InputReader
     {
         foreach (Finger f in _fingers.Values) { f.Ignored = true; f.Stick = f.Slide = false; }
         StickActive = _roll = _ult = false;
+        _mouse = _mouseFresh = 0;
         Tap = _pendingTap = _pendingThumb = _slideBegan = null;
         _look = _lookMouse = _slide = Vector2.Zero;
     }
 
     /// <summary>A finger or the mouse button went down, in physical pixels.</summary>
-    public void Down(int id, Vector2 physical, double now)
+    public void Down(int id, Vector2 physical, double now, bool mouse = false)
     {
+        Device = mouse ? Device.Keys : Device.Touch;
         Vector2 at = _viewport.ToVirtual(physical);
         var finger = new Finger { Origin = at, Last = at, DownAt = now };
         _fingers[id] = finger;
         if (Gamepad is not { } pad) { finger.Look = LookMode; return; }
-        if (OneHand)
+        if (OneHand && !mouse)
         {
             finger.Thumb = true;
             if (ThumbDown) return;
@@ -95,10 +132,11 @@ public sealed class InputReader
             return;
         }
         bool wide = _viewport.Wide;
-        if (Vector2.Distance(at, pad.Roll) <= pad.ButtonRadius + 4) { _roll = true; finger.Button = true; }
-        else if (Vector2.Distance(at, pad.Ult) <= pad.ButtonRadius + 4) { _ult = true; finger.Button = true; }
+        bool buttons = !mouse || ButtonsShown, stick = !mouse || StickShown;
+        if (buttons && Vector2.Distance(at, pad.Roll) <= pad.ButtonRadius + 4) { _roll = true; finger.Button = true; }
+        else if (buttons && Vector2.Distance(at, pad.Ult) <= pad.ButtonRadius + 4) { _ult = true; finger.Button = true; }
         else if (LookMode && (pad.Floating || pad.LaidDown ? at.X > _viewport.Width / 2f : Vector2.Distance(at, pad.Stick) > StickCatch)) finger.Look = true;
-        else if (!StickActive && (pad.Floating ? at.Y > (wide ? 54 : 70) && (!pad.LaidDown || at.X <= _viewport.Width / 2f) : Vector2.Distance(at, pad.Stick) <= StickCatch))
+        else if (stick && !StickActive && (pad.Floating ? at.Y > (wide ? 54 : 70) && (!pad.LaidDown || at.X <= _viewport.Width / 2f) : Vector2.Distance(at, pad.Stick) <= StickCatch))
         {
             finger.Stick = StickActive = true;
             StickOrigin = pad.Floating ? at : pad.Stick;
@@ -118,10 +156,31 @@ public sealed class InputReader
     }
 
     /// <summary>A held mouse moved, in its own pixels.</summary>
-    public void Turn(Vector2 by) => _lookMouse += by;
+    public void Turn(Vector2 by)
+    {
+        _lookMouse += by;
+        Moved(by);
+    }
 
-    /// <summary>A button of a held mouse: the left one rolls, the right one casts.</summary>
-    public void Click(bool left) { if (left) _roll = true; else _ult = true; }
+    /// <summary>The mouse moved, held or not. A knock on the table is not enough to leave the controller.</summary>
+    public void Moved(Vector2 by)
+    {
+        if (Device == Device.Pad && by.Length() > 2) Device = Device.Keys;
+    }
+
+    /// <summary>A button of the mouse, by the numbers of raylib: 0 left, 1 right, 2 middle. Call it after <see cref="Down"/>.</summary>
+    public void Button(int button, bool down, Vector2 physical)
+    {
+        if (!down) { _mouse &= ~(1 << button); return; }
+        if (Listening) Fresh = InputMap.Mouse + button;
+        Device = Device.Keys;
+        // Loose, the left one is also for the panel, for the controls on the screen, and for dragging the camera until the mouse is held.
+        bool counts = MouseHeld || Gamepad is not null && !Over(_viewport.ToVirtual(physical))
+            && (button != 0 || !LookMode && !_fingers.Values.Any(f => f.Stick || f.Button));
+        if (!counts) return;
+        _mouse |= 1 << button;
+        _mouseFresh |= 1 << button;
+    }
 
     private void Move(Vector2 at)
     {
@@ -141,23 +200,70 @@ public sealed class InputReader
         }
     }
 
-    public InputSnapshot Read(in PixelViewport viewport, double now)
+    /// <summary>The mouse as raylib tells it, where the host sends no events.</summary>
+    private void Poll(bool touch, double now)
+    {
+        Vector2 at = Raylib.GetMousePosition(), by = Raylib.GetMouseDelta();
+        if (MouseHeld) Turn(by); else Moved(by);
+        for (int b = 0; b < 5; b++)
+        {
+            bool down = Raylib.IsMouseButtonDown((MouseButton)b), was = (_mouseSeen >> b & 1) != 0;
+            if (b == 0 && !MouseHeld)
+            {
+                if (down && !was) Down(0, at, now, !touch);
+                else if (down) Drag(0, at);
+            }
+            if (b == 0 && was && !down) Up(0, now);
+            if (down != was && !touch) Button(b, down, at);
+            _mouseSeen = down ? _mouseSeen | 1 << b : _mouseSeen & ~(1 << b);
+        }
+    }
+
+    private void ReadPads(Platform platform, Profile profile, Controls c, double now)
+    {
+        PadLost = false;
+        _states.Clear();
+        platform.ReadPads(_states);
+        foreach (PadReader pad in _pads) pad.Present = false;
+        foreach (PadState state in _states)
+        {
+            PadReader? pad = _pads.Find(p => p.State.Id == state.Id);
+            if (pad is null) _pads.Add(pad = new PadReader());
+            pad.Present = true;
+            pad.Read(state, profile.Map(state.Kind.ToString()), c, now, Gamepad is not null);
+            if (pad.Asked.Used) (Pad, Device, Kind) = (pad, Device.Pad, state.Kind);
+        }
+        if (Pad is { Present: false })
+        {
+            PadLost = Device == Device.Pad;
+            if (PadLost) Device = platform.Touch ? Device.Touch : Device.Keys;
+            Pad = null;
+        }
+        _pads.RemoveAll(p => !p.Present);
+    }
+
+    public InputSnapshot Read(in PixelViewport viewport, double now, Platform platform, Profile profile, Controls c)
     {
         _viewport = viewport;
-        if (!External && MouseHeld)
-        {
-            Turn(Raylib.GetMouseDelta());
-            if (Raylib.IsMouseButtonPressed(MouseButton.Left)) Click(true);
-            if (Raylib.IsMouseButtonPressed(MouseButton.Right)) Click(false);
-        }
-        else if (!External)
-        {
-            bool down = Raylib.IsMouseButtonDown(MouseButton.Left);
-            if (down && !_mouseHeld) Down(0, Raylib.GetMousePosition(), now);
-            else if (down) Drag(0, Raylib.GetMousePosition());
-            else if (_mouseHeld) Up(0, now);
-            _mouseHeld = down;
-        }
+        if (!External) Poll(platform.Touch, now);
+        InputMap map = profile.Map(KeysMap);
+        int mouse = _mouse | _mouseFresh;
+        _mouseFresh = 0;
+        Asked keys = _keys.Read(input => input >= InputMap.Mouse ? (mouse >> (input - InputMap.Mouse) & 1) : platform.KeyDown(input) ? 1 : 0, map, false, now, c.HoldForUlt, Gamepad is not null);
+        bool escape = platform.KeyDown((int)KeyboardKey.Escape), leave = escape && !_keyWas[(int)KeyboardKey.Escape];
+        if (keys.Used || leave) Device = Device.Keys;
+        if (Listening)
+            for (int k = 32; k < _keyWas.Length; k++)
+                if (platform.KeyDown(k) && !_keyWas[k]) Fresh = k;
+        for (int k = 32; k < _keyWas.Length; k++) _keyWas[k] = (Listening || k == (int)KeyboardKey.Escape) && platform.KeyDown(k);
+        ReadPads(platform, profile, c, now);
+        Asked pad = Pad?.Asked ?? default;
+        if (Listening && Pad is { Fresh: > 0 } fresh) Fresh = fresh.Fresh;
+        Menu = Device == Device.Pad && Pad is { } held ? held.Menu : default;
+        View = keys.View || pad.View;
+        Pause = keys.Pause || pad.Pause || leave;
+        LookPad = keys.Look + pad.Look;
+
         Tap = _pendingTap;
         (ThumbTap, Slide, SlideBegan) = (_pendingThumb, _slide, _slideBegan);
         (_pendingTap, _pendingThumb, _slide, _slideBegan) = (null, null, Vector2.Zero, null);
@@ -166,17 +272,29 @@ public sealed class InputReader
         Vector2 move = StickActive ? StickOffset / StickRadius : Vector2.Zero;
         if (move.Length() < DeadZone) move = Vector2.Zero;
 
-        Vector2 letters = Keys(KeyboardKey.A, KeyboardKey.D, KeyboardKey.W, KeyboardKey.S), arrows = Keys(KeyboardKey.Left, KeyboardKey.Right, KeyboardKey.Up, KeyboardKey.Down);
-        // Behind the hero the arrows turn the camera, for a PC whose browser does not let the mouse be held.
-        if (LookMode) Look += arrows * ArrowLook;
-        Vector2 keys = LookMode ? letters : Vector2.Clamp(letters + arrows, -Vector2.One, Vector2.One);
-        if (keys != Vector2.Zero) move = Vector2.Normalize(keys);
-        bool roll = _roll || Raylib.IsKeyPressed(KeyboardKey.Space);
-        bool ult = _ult || Raylib.IsKeyPressed(KeyboardKey.E) || Raylib.IsKeyPressed(KeyboardKey.Q);
+        if (keys.Move != Vector2.Zero) move = keys.Move;
+        if (pad.Move != Vector2.Zero) move = pad.Move;
+        bool roll = _roll || keys.Roll || pad.Roll;
+        bool ult = _ult || keys.Ult || pad.Ult;
         _roll = _ult = false;
         return new InputSnapshot(move, roll, ult);
     }
 
-    private static Vector2 Keys(KeyboardKey left, KeyboardKey right, KeyboardKey up, KeyboardKey down) =>
-        new(Raylib.IsKeyDown(right) - Raylib.IsKeyDown(left), Raylib.IsKeyDown(down) - Raylib.IsKeyDown(up));
+    /// <summary>The name in the save of what was changed on the keyboard and the mouse.</summary>
+    public const string KeysMap = "Keys";
+
+    /// <summary>Asks for the next key or button; those already down must be let go first.</summary>
+    public void Listen(Platform platform)
+    {
+        (Listening, Fresh) = (true, 0);
+        for (int k = 32; k < _keyWas.Length; k++) _keyWas[k] = platform.KeyDown(k);
+    }
+
+    /// <summary>What was pressed while listening, taken once.</summary>
+    public int TakeFresh()
+    {
+        (int fresh, Fresh) = (Fresh, 0);
+        if (fresh != 0) Listening = false;
+        return fresh;
+    }
 }

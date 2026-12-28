@@ -91,6 +91,7 @@ public sealed partial class GameApp
             for (int i = 0; i < steps; i++) sim.Step(i == 0 ? input : input with { Roll = false, Ult = false });
             if (pressed && steps == 0 && !paused) sim.Step(input);
         }
+        NoteHelp(sim, input);
         _stepTime = (sim.StepCount - _before.Step) * Simulation.StepSeconds;
         if (sim.Player.Hp < _before.Hp - 1 && sim.StepCount - _lastHurtSound is > 20 or < 0)
         {
@@ -118,7 +119,9 @@ public sealed partial class GameApp
         _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
         DrawEntrancePanel(sim);
         DrawJourneyPanel(sim);
+        _ui.Aside = true;
         DrawHud(sim);
+        _ui.Aside = false;
         if (InCoop) DrawWaiting(sim);
         else if (sim.Outcome != Outcome.Running)
         {

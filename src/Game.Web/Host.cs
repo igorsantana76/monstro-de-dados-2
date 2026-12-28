@@ -49,6 +49,25 @@ public static partial class Host
     [JSImport("globalThis.gameMouse.isHeld")]
     internal static partial bool IsMouseHeld();
 
+    [JSImport("globalThis.gameMouse.show")]
+    internal static partial void ShowPointer(bool on);
+
+    /// <summary>Writes 7 numbers for each controller: index, buttons, the two sticks, and whether it is new in its place. Returns how many there are.</summary>
+    [JSImport("globalThis.gamePads.read")]
+    internal static partial int ReadGamepads([JSMarshalAs<JSType.MemoryView>] Span<double> into);
+
+    [JSImport("globalThis.gamePads.name")]
+    internal static partial string GamepadName(int index);
+
+    [JSImport("globalThis.gamePads.rumble")]
+    internal static partial void RumblePad(int index, double heavy, double light, double milliseconds);
+
+    [JSImport("globalThis.gamePads.vibrate")]
+    internal static partial void VibratePage([JSMarshalAs<JSType.Array<JSType.Number>>] int[] pattern);
+
+    [JSImport("globalThis.gamePads.canVibrate")]
+    internal static partial bool CanVibrate();
+
     [JSImport("globalThis.gameFile.save")]
     internal static partial void SaveTextFile(string name, string text);
 
@@ -175,6 +194,26 @@ public static partial class Host
         public override string InvitedRoom => InvitedTo();
         public override bool Invite(string room, string text) => ShareInvite(room, text);
         public Action<string>? Pending;
+        private const int MostPads = 8, Numbers = 7;
+        private readonly double[] _pads = new double[MostPads * Numbers];
+        private readonly Dictionary<int, PadKind> _kinds = [];
+
+        public override void ReadPads(List<PadState> into)
+        {
+            int count = ReadGamepads(_pads);
+            for (int i = 0; i < count; i++)
+            {
+                ReadOnlySpan<double> pad = _pads.AsSpan(i * Numbers, Numbers);
+                int index = (int)pad[0];
+                // The name crosses over only when another controller takes the place.
+                if (pad[6] != 0 || !_kinds.ContainsKey(index)) _kinds[index] = PadState.KindOf(GamepadName(index));
+                into.Add(new PadState(index, _kinds[index], (uint)pad[1], new((float)pad[2], (float)pad[3]), new((float)pad[4], (float)pad[5])));
+            }
+        }
+        public override void Rumble(int pad, float heavy, float light, float seconds) => RumblePad(pad, heavy, light, seconds * 1000);
+        public override bool PhoneVibrates => Touch && CanVibrate();
+        public override void VibratePhone(IReadOnlyList<(int Milliseconds, int Strength)> pulses) => VibratePage([.. pulses.Select(p => p.Milliseconds)]);
+        protected override void OnHidePointer(bool on) => ShowPointer(!on);
         public override bool HasText => true;
         public override bool AllMapsOpen => IsQaPage();
         public override bool DevTools => IsQaPage();
@@ -251,8 +290,8 @@ public static partial class Host
     internal static void KeepRoom(double milliseconds) => s_app?.KeepRoom(milliseconds / 1000);
 
     [JSExport]
-    internal static void Pointer(int phase, double x, double y, double milliseconds, int id) =>
-        s_app?.Pointer(phase, (float)x, (float)y, milliseconds / 1000, id);
+    internal static void Pointer(int phase, double x, double y, double milliseconds, int id, bool mouse) =>
+        s_app?.Pointer(phase, (float)x, (float)y, milliseconds / 1000, id, mouse);
 
     /// <summary>Whether a click here may hide the pointer and hand the mouse to the camera.</summary>
     [JSExport]
@@ -262,7 +301,10 @@ public static partial class Host
     internal static void MouseTurn(double x, double y) => s_app?.MouseTurn((float)x, (float)y);
 
     [JSExport]
-    internal static void MouseClick(bool left) => s_app?.MouseClick(left);
+    internal static void MouseButton(int button, bool down, double x, double y) => s_app?.MouseButton(button, down, (float)x, (float)y);
+
+    [JSExport]
+    internal static void MouseMoved(double x, double y) => s_app?.MouseMoved((float)x, (float)y);
 
     [JSExport]
     internal static void MouseLost() => s_app?.MouseLost();

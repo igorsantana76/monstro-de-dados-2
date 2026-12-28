@@ -533,3 +533,14 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
 - From 2:00 the common enemies come in styles drawn by the seed (mix, from the sides, bursts, plain), 30 to 50 s each, never the same twice; as many a minute as before (`balance.json`).
 - Camera 25% further out, enemies appear further away; thinner outlines and the map inked in its own colours; each map's skeleton has its colour; new names for bosses, minibosses and the nano bosses of the hordes.
 - Progress saved before 0.2.0 (money, shop, achievements, what was opened) starts over; options stay. The device keeps a copy of the old save (`…-antes-020` in the browser). The qa page resets only its own copy.
+
+**83. Controllers, keys and vibration (2026-12-27).** Asked for by Igor.
+- Roll: Q, right click, a tap of Space / the two buttons below and on the right. Ult: R, left click, Space held for `holdForUlt` / the two on the left and above. C or the right stick pressed changes the camera, Esc, P or Start pauses.
+  Before, the left click rolled, E and Q cast, and the arrows turned the camera. The map is by place, and the names shown are those of the controller (Xbox, PlayStation, Nintendo; unknown ones use Xbox's).
+- The device used last rules. By touch nothing changed. With keys, the stick and the buttons show their keys until each is used in the run; with a controller the stick never shows. Then two small icons stay in the corner.
+  The pointer disappears with a controller and comes back with the mouse or a touch. A controller lost in the run pauses it, except in co-op.
+- Loose, a left click casts only in the view from above and outside the panel; from behind it is what starts holding the mouse.
+- The highlight of the menus lives in `Ui`: it walks through whatever the last frame offered to touch, so no screen has code of its own. B does not skip a level up, since it also rolls.
+- Five vibrations, four levels, phone and controller apart. Browsers choose only the time on a phone, so there a weaker pulse is a shorter one. iPhones do not vibrate.
+- SDL3 (`ppy.SDL3-CS`, approved by Igor) reads the controllers of the desktop build: raylib's own window library has no vibration and stops at 4. The page gets no new library: it uses the browser's Gamepad API, up to 8.
+- The adaptive triggers of the DualSense were left out for now.

@@ -151,7 +151,7 @@ public sealed partial class GameApp
             if (_ui.Button(wide ? left + part + 4 : left, wide ? y : y + 36, part, 30, _content.Text("typeRoom")))
             {
                 Play("tap");
-                _platform.Ask(_content.Text("typeRoomHint"), "", typed =>
+                AskText(_content.Text("typeRoomHint"), "", typed =>
                 {
                     string code = CoopSession.CleanRoom(typed);
                     if (code == "") _onlineNote = "net_badCode";
@@ -162,7 +162,7 @@ public sealed partial class GameApp
         if (BackButton()) _onlineNote = "";
     }
 
-    private void AskName() => _platform.Ask(_content.Text("yourName"), _profile.Name, typed =>
+    private void AskName() => AskText(_content.Text("yourName"), _profile.Name, typed =>
     {
         string name = CoopSession.CleanName(typed);
         if (name == "") return;

@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <PropertyGroup><OutputType>Exe</OutputType><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Game.Engine\Game.Engine.csproj" />
+    <!-- Only for the controllers: raylib's window library cannot make them vibrate and stops at 4. -->
+    <PackageReference Include="ppy.SDL3-CS" />
     <None Include="..\..\assets\**" LinkBase="assets" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\content\**" LinkBase="content" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

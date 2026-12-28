@@ -19,5 +19,16 @@
   "ultClose": 5, // uma mão: inimigos colados que pedem a ult
   "ultCloseRange": 40, // uma mão: até que distância um inimigo está colado, em pixels
   "ultCrowd": 12, // uma mão: inimigos em volta que pedem a ult
-  "ultCrowdRange": 110 // uma mão: até que distância conta em volta, também para chefes e minichefes, em pixels
+  "ultCrowdRange": 110, // uma mão: até que distância conta em volta, também para chefes e minichefes, em pixels
+  "holdForUlt": 0.25, // teclado e controle: segundos segurando o botão "toque rola, segurar ulta" (Espaço) até sair a ult; soltar antes rola
+  "padTurn": 170, // controle: graus por segundo que a câmera gira com o direcional direito todo inclinado
+  "padDeadZone": 0.2, // controle: quanto o direcional precisa sair do centro para valer (0.2 = 20%); o jogador muda nas opções
+  "padRepeatFirst": 0.35, // controle nos menus: segundos segurando o direcional até o destaque andar de novo
+  "padRepeat": 0.12, // controle nos menus: segundos entre um passo e outro do destaque depois disso
+  "usedOpacity": 0.8, // teclado e controle: quanto aparecem os dois poderes no canto depois que os botões somem (0 = invisíveis, 1 = sólidos)
+  "vibrateNormal": 1, // vibração "normal": parte da força do vibration.json (de 0 a 1)
+  "vibrateLow": 0.6, // vibração "baixa"
+  "vibrateVeryLow": 0.3, // vibração "muito baixa"
+  "vibratePhoneMin": 0.012, // celular: pulso mais curto que ainda se sente, em segundos (o celular não regula a força, só a duração)
+  "vibrateLowLife": 0.3 // vida que dispara a vibração de alerta (0.3 = abaixo de 30%)
 }

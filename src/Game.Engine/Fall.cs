@@ -130,7 +130,7 @@ public sealed partial class GameApp
             foreach (string words in lines) { _jokeFont.Draw(words, 8, line, new Color((byte)205, (byte)210, (byte)228, (byte)(255 * Part(t, 0.5f, 0.6f)))); line += 10 * small; }
         }
 
-        bool skip = _input.Tap is not null || Raylib.IsKeyPressed(KeyboardKey.Space) || Raylib.IsKeyPressed(KeyboardKey.Enter) || Raylib.IsKeyPressed(KeyboardKey.Escape);
+        bool skip = _input.Tap is not null || _input.Pause || _input.Menu.Confirm || Raylib.IsKeyPressed(KeyboardKey.Space) || Raylib.IsKeyPressed(KeyboardKey.Enter);
         if (_fallAge >= g.FallSeconds || skip && _fallAge > g.FallSkip) ShowResult(sim);
     }
 

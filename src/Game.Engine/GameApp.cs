@@ -5,7 +5,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, FirstFit, Save, Graphics, Advanced, Tune, Sets, Others, Tools, MapSelect, Online, Room }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, FirstFit, Save, Keys, Graphics, Advanced, Tune, Sets, Others, Tools, MapSelect, Online, Room }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -68,14 +68,17 @@ public sealed partial class GameApp : IDisposable
         if (_invited != "") _scene = Scene.Online;
         // Before anything else, also before the room of an invitation.
         if (SetupDue) OpenSetup(_scene);
+        _input.Expect(_platform.Touch);
+        _input.Over = _ui.Over;
         if (_platform.FitsGraphics && FitDue) OpenFirstFit(_scene);
     }
 
     /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
-    public void Pointer(int phase, float x, float y, double nowSeconds, int id = 0)
+    /// <param name="mouse">It is the mouse and not a finger.</param>
+    public void Pointer(int phase, float x, float y, double nowSeconds, int id = 0, bool mouse = false)
     {
         _input.External = true;
-        if (phase == 0) _input.Down(id, new Vector2(x, y), nowSeconds);
+        if (phase == 0) _input.Down(id, new Vector2(x, y), nowSeconds, mouse);
         else if (phase == 1) _input.Drag(id, new Vector2(x, y));
         else _input.Up(id, nowSeconds);
     }
@@ -225,6 +228,7 @@ public sealed partial class GameApp : IDisposable
         _banning = false;
         _scene = Scene.Play;
         _moved = _falling = false;
+        ResetHelp();
         _message = "";
         _shownDecision = null;
         _shake = 0;
@@ -273,9 +277,10 @@ public sealed partial class GameApp : IDisposable
         UpdateViewport();
         WatchFiles();
         _input.Gamepad = _scene == Scene.Play && !_falling && _sim is { AnyDecision: false, Idle: false, Player.Downed: false } ? Layout() : null;
+        _input.Expect(_platform.Touch);
         PrepareLook();
-        InputSnapshot input = Steer(_input.Read(_view, nowSeconds));
-        _ui.Begin(_input.Tap);
+        InputSnapshot input = Steer(_input.Read(_view, nowSeconds, _platform, _profile, _content.Controls));
+        BeginDevices();
         _tapHeard = false;
 
         AdvanceCoop(input);
@@ -295,6 +300,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.BeginMode2D(new Camera2D { Zoom = _view.Scale });
         if (_scene != Scene.Title) _star = -1;
         if (_gallery is { } models) DrawGallery(models);
+        else if (_writing is { } typing) DrawTyping(typing);
         else switch (_scene)
         {
             case Scene.Title: DrawTitle(); break;
@@ -309,6 +315,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.Setup: DrawSetup(); break;
             case Scene.FirstFit: DrawFirstFit(); break;
             case Scene.Save: DrawSave(); break;
+            case Scene.Keys: DrawKeys(); break;
             case Scene.Graphics: DrawGraphics(); break;
             case Scene.Advanced: DrawAdvanced(); break;
             case Scene.Tune: DrawTune(); break;
@@ -321,6 +328,7 @@ public sealed partial class GameApp : IDisposable
         }
         if (_scene == Scene.Play && !_falling) DrawFps();
         AnswerTap();
+        EndDevices();
         FillAtFirstTouch();
         PlayMusic();
         if (_debug && _scene == Scene.Play && !_falling)

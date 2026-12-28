@@ -88,6 +88,21 @@ public sealed class TestPlatform : Platform
 
     /// <summary>What was shown to be copied, and what the next file holds.</summary>
     public string Text { get; set; } = "";
+    /// <summary>The keys held and the controllers in the hands of whoever plays, and what was asked of the motors.</summary>
+    public HashSet<int> Keys { get; } = [];
+    public List<PadState> Pads { get; } = [];
+    public List<(int Pad, float Heavy, float Light)> Rumbles { get; } = [];
+    public List<IReadOnlyList<(int Milliseconds, int Strength)>> Buzzes { get; } = [];
+    public override bool KeyDown(int key) => Keys.Contains(key);
+    public override void ReadPads(List<PadState> into) => into.AddRange(Pads);
+    public override void Rumble(int pad, float heavy, float light, float seconds) => Rumbles.Add((pad, heavy, light));
+    public override void VibratePhone(IReadOnlyList<(int Milliseconds, int Strength)> pulses) => Buzzes.Add(pulses);
+    public override bool PhoneVibrates => Touch;
+    public bool OwnProgram { get; set; }
+    public bool Closed { get; private set; }
+    public override bool CanQuit => OwnProgram;
+    public override void Quit() => Closed = true;
+
     public override bool HasFullscreen => true;
     public override bool Fullscreen { get; set; }
     public override bool HasText => true;

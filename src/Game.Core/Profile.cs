@@ -80,6 +80,13 @@ public sealed class Profile
     /// <summary>One hand: these two are on by default.</summary>
     public bool NoWallRoll { get; set; }
     public bool NoAutoUlt { get; set; }
+    /// <summary>What the person changed in the keys and buttons: "Keys", and one for each kind of controller.</summary>
+    public Dictionary<string, InputMap> Maps { get; set; } = [];
+    public InputMap Map(string device) => Maps.TryGetValue(device, out InputMap? map) ? map : Maps[device] = new();
+    public VibrationLevel PhoneVibration { get; set; }
+    public VibrationLevel PadVibration { get; set; }
+    /// <summary>The stick and the buttons with their keys, at the start of each run with a keyboard or a controller.</summary>
+    public bool NoButtonHelp { get; set; }
     /// <summary>From older saves only: the camera above was chosen.</summary>
     public bool TopView { get; set; }
     public const int DefaultFrameLimit = -1;
@@ -164,6 +171,10 @@ public sealed class Profile
         (Upright ??= new()).Mend(TopView);
         (Sideways ??= new()).Mend(TopView);
         TopView = false;
+        Maps = (Maps ?? []).Where(m => m.Value is not null).ToDictionary();
+        foreach (InputMap map in Maps.Values) map.Mend();
+        if (!Enum.IsDefined(PhoneVibration)) PhoneVibration = VibrationLevel.Normal;
+        if (!Enum.IsDefined(PadVibration)) PadVibration = VibrationLevel.Normal;
         if (WideFloating || !Enum.IsDefined(WideStick)) WideStick = WideFloating ? StickChoice.Free : StickChoice.Automatic;
         WideFloating = false;
         return true;

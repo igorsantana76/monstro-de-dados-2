@@ -60,7 +60,10 @@ public sealed partial class GameApp
     public bool TakesMouse(float x, float y) => _platform.WantsMouse && !_ui.Over(_view.ToVirtual(new Vector2(x, y)));
 
     public void MouseTurn(float x, float y) => _input.Turn(new Vector2(x, y));
-    public void MouseClick(bool left) => _input.Click(left);
+    /// <summary>A button of the mouse, by the numbers of raylib, in physical pixels.</summary>
+    public void MouseButton(int button, bool down, float x, float y) => _input.Button(button, down, new Vector2(x, y));
+    /// <summary>The mouse moved without being held.</summary>
+    public void MouseMoved(float x, float y) => _input.Moved(new Vector2(x, y));
 
     /// <summary>The browser let the mouse go, usually by Esc: the game waits.</summary>
     public void MouseLost()
@@ -77,10 +80,12 @@ public sealed partial class GameApp
         // A finger holds the view and moves it at once; the mouse and the keys of a PC lead it, and it follows smoothly.
         Vector2 turn = _input.Look * g.ChaseTurn, led = _input.LookMouse * g.ChaseMouse;
         if (!_platform.Touch) (turn, led) = (Vector2.Zero, led + turn);
+        InputMap keys = _profile.Map(InputReader.KeysMap);
+        if (!ByTouch) led *= new Vector2(1, keys.Invert ? -1 : 1) * (keys.Speed / 100f);
         // Asking for more than the camera can lean must not leave it stuck there on the way back.
         led.Y = Math.Clamp(_glide.Left.Y + led.Y, g.ChasePitchMin - _chasePitch, g.ChasePitchMax - _chasePitch) - _glide.Left.Y;
         _glide.Add(led);
-        turn += _glide.Step(_delta, g.ChaseMouseDelay);
+        turn += _glide.Step(_delta, g.ChaseMouseDelay) + _input.LookPad * _content.Controls.PadTurn * _delta;
         if (turn != Vector2.Zero) _lookedAt = _now;
         else if (!_platform.MouseHeld && _now - _lookedAt > g.ChaseFollowDelay && !sim.AnyDecision)
         {
@@ -141,7 +146,7 @@ public sealed partial class GameApp
     {
         const int size = 18;
         int x = right - size;
-        if (_ui.Button(x, y, size, size, "", ChaseView ? Ui.Gold : null) || Raylib.IsKeyPressed(KeyboardKey.C)) { Play("tap"); SwitchView(); }
+        if (_ui.Button(x, y, size, size, "", ChaseView ? Ui.Gold : null)) { Play("tap"); SwitchView(); }
         Color color = ChaseView ? Ui.Gold : Ui.Bright;
         Raylib.DrawRectangle(x + 4, y + 6, 7, 6, color);
         Raylib.DrawRectangle(x + 12, y + 8, 1, 2, color);
