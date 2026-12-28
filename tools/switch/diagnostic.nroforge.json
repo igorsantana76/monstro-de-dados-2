@@ -1,0 +1,7 @@
+{
+  "app_id": "monstro-de-dados-2-diag",
+  "entry_assembly": "Diagnostic.dll",
+  "title": "Project Survivor - Diagnostico",
+  "author": "Igor Santana",
+  "version": "0.3.0"
+}

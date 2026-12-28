@@ -56,11 +56,12 @@ public sealed partial class GameApp : IDisposable
         _seed = seed % 1_000_000;
         OpenContent();
         UseProfile();
-        _atlas = new Atlas("assets/sprites/atlas.json");
+        _icons = new Atlas(_platform.DataFile("assets/sprites/icons.json"));
+        _atlas = new Atlas(_platform.DataFile("assets/sprites/atlas.json"));
         _font = new GameFont(FontPath);
         _ui = new Ui(_font);
         LoadLogo();
-        _stage = new Stage(new ModelLibrary("assets/models/models.json"));
+        _stage = new Stage(new ModelLibrary(_platform.DataFile("assets/models/models.json")));
         _theme = _content.Themes[0];
         LoadModels();
         UpdateViewport();
@@ -83,6 +84,9 @@ public sealed partial class GameApp : IDisposable
         else if (phase == 1) _input.Drag(id, new Vector2(x, y));
         else _input.Up(id, nowSeconds);
     }
+
+    /// <summary>Lets the host send every touch and mouse event itself, instead of raylib's mouse.</summary>
+    public void UseExternalPointer() => _input.External = true;
 
     /// <summary>Starts a run at once, for automated checks.</summary>
     public void AutoStart(int monster, bool autopilot, int map = 0, int difficulty = 0)
@@ -295,6 +299,7 @@ public sealed partial class GameApp : IDisposable
     /// <summary>Draws one frame, unless the chosen frame rate says it is too soon. False when nothing was drawn.</summary>
     public bool Frame(double nowSeconds)
     {
+        if (_stress is not null) return StressFrame(nowSeconds);
         int limit = FramePacer.Limit(Rate, Refresh);
         if (OperatingSystem.IsBrowser())
         {
@@ -360,7 +365,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.Online: DrawOnline(); break;
             case Scene.Room: DrawRoom(); break;
         }
-        if (_scene == Scene.Play && !Staged) DrawFps();
+        if (_scene == Scene.Play && !Staged || _platform.ShowsFps) DrawFps();
         AnswerTap();
         EndDevices();
         FillAtFirstTouch();

@@ -12,15 +12,21 @@ public sealed class LoadScene : IDisposable
     private const float Near = 30, Far = 170, UltEvery = 4;
     private const int PowerLevel = 6;
     private readonly int _crowd;
+    private readonly float _health;
     private readonly int[] _kinds;
     private int _next;
 
     public Simulation Sim { get; }
+    /// <summary>How many enemies the scene tries to keep alive.</summary>
+    public int Crowd => _crowd;
+    /// <summary>Life multiplier of the enemies that Fill brings.</summary>
+    public float Health => _health;
 
-    public LoadScene(Content content, MonsterDef monster)
+    public LoadScene(Content content, MonsterDef monster, int? enemies = null, float health = 1)
     {
         Graphics g = content.Graphics;
-        _crowd = g.TrialEnemies;
+        _crowd = Math.Max(0, enemies ?? g.TrialEnemies);
+        _health = MathF.Max(0.01f, health);
         Sim = new Simulation(content, monster, seed: 7, map: g.TrialMap - 1, difficulty: content.Difficulties.Length - 1) { Immortal = true };
         _kinds = [.. Sim.Area.Enemies.Select(content.EnemyIndex)];
         // Late enough for enemies that do not fall at the first blow, with no wave or final swarm on the way.
@@ -65,7 +71,9 @@ public sealed class LoadScene : IDisposable
             Vector2 at = Sim.Player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
             if (Sim.Map.Solid(at)) continue; // tried again in the next step
             int kind = _kinds[_next++ % _kinds.Length];
-            Spawning.At(Sim, at, Spawning.Make(Sim, kind, elite: _next % 12 == 0));
+            Enemy enemy = Spawning.Make(Sim, kind, elite: _next % 12 == 0);
+            if (_health != 1f) enemy.Hp = enemy.MaxHp = enemy.MaxHp * _health;
+            Spawning.At(Sim, at, enemy);
         }
         Sim.Commands.Playback(Sim.World);
     }

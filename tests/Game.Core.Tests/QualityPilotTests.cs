@@ -133,7 +133,7 @@ public sealed class QualityPilotTests
     public void TheLevelsOnlyGetHeavier()
     {
         Content content = Content.Load(SimulationTests.FindContent());
-        Assert.Equal([64, 256, 512, 1024, 2048], content.Quality.Select(q => q.Shadows)); // never off (asked for by Igor)
+        Assert.Equal([512, 512, 1024, 2048, 4096], content.Quality.Select(q => q.Shadows)); // never off (asked for by Igor)
         foreach ((QualityDef light, QualityDef heavy) in content.Quality.Zip(content.Quality.Skip(1)))
             Assert.True(heavy.Shadows >= light.Shadows && heavy.Lights >= light.Lights && heavy.Glow >= light.Glow && heavy.Outline >= light.Outline
                 && heavy.Smooth >= light.Smooth && heavy.Particles >= light.Particles && heavy.Details >= light.Details, $"{light.Id} is heavier than {heavy.Id}");

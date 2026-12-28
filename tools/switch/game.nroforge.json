@@ -1,0 +1,7 @@
+{
+  "app_id": "monstro-de-dados-2",
+  "entry_assembly": "Game.Switch.dll",
+  "title": "Project Survivor: Data Leak",
+  "author": "Igor Santana",
+  "version": "0.3.0"
+}

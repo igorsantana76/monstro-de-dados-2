@@ -3,6 +3,7 @@
     <Project Path="src/Game.Core/Game.Core.csproj" />
     <Project Path="src/Game.Desktop/Game.Desktop.csproj" />
     <Project Path="src/Game.Engine/Game.Engine.csproj" />
+    <Project Path="src/Game.Switch/Game.Switch.csproj" />
     <Project Path="src/Game.Web/Game.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">

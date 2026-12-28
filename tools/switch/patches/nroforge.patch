@@ -1,0 +1,653 @@
+diff --git a/nroforge.py b/nroforge.py
+index ddd53b8..4616fb3 100644
+--- a/nroforge.py
++++ b/nroforge.py
+@@ -77,14 +77,17 @@ def build(args):
+             raise ValueError('Native Makefile paths must use ASCII letters, numbers, /, _, ., + or -')
+     devkit = Path(os.environ.get('DEVKITPRO', '/opt/devkitpro'))
+     env = dict(os.environ)
++    raylib = args.raylib_nx.resolve()
++    if not (raylib / 'src/libraylib.a').is_file():
++        raise ValueError('Missing raylib-nx static library: ' + str(raylib / 'src/libraylib.a'))
+     env.update(DEVKITPRO=str(devkit), MONO_NX_ROOT=str(sdk / 'sdk/mono'), ICU_NX_INSTALL_DIR=str(sdk / 'sdk/icu'),
++        RAYLIB_NX=str(raylib),
+         PATH=f'{devkit}/devkitA64/bin:{devkit}/tools/bin:' + env.get('PATH', ''),
+         LD_LIBRARY_PATH=str(sdk / 'tools/llvm/lib') + (':' + env['LD_LIBRARY_PATH'] if env.get('LD_LIBRARY_PATH') else ''),
+-        PKG_CONFIG_LIBDIR=f'{sdk}/sdk/sdl3/lib/pkgconfig:{sdk}/sdk/mesa/lib/pkgconfig:{devkit}/portlibs/switch/lib/pkgconfig')
+-    for tool in ['aarch64-none-elf-gcc', 'elf2nro', 'nacptool', 'pkg-config', 'make'] + (['dotnet'] if args.link else []):
++        PKG_CONFIG_LIBDIR=f'{devkit}/portlibs/switch/lib/pkgconfig')
++    for tool in ['aarch64-none-elf-gcc', 'elf2nro', 'nacptool', 'make'] + (['dotnet'] if args.link else []):
+         if not shutil.which(tool, path=env['PATH']):
+             raise ValueError('Missing build tool: ' + tool)
+-    run('pkg-config', '--exists', 'sdl3', 'vulkan', env=env)
+     output.mkdir(parents=True)
+     if args.link:
+         link(managed, output, sdk, profile['entry_assembly'], env)
+@@ -105,6 +108,17 @@ def build(args):
+             raise ValueError('AOT module registration symbol missing: ' + module['symbol'])
+     print(f'Validated {len(objects)} AOT objects and {len(modules)} exported registration symbols.', flush=True)
+     payload = prepare(output, profile)
++    if args.game_root:
++        game_root = args.game_root.resolve()
++        for folder in ['assets', 'content']:
++            source = game_root / folder
++            if not source.is_dir():
++                raise ValueError('Missing game folder for ROMFS: ' + str(source))
++            target = output / 'romfs' / folder
++            if target.exists():
++                shutil.rmtree(target)
++            shutil.copytree(source, target, ignore=shutil.ignore_patterns('.DS_Store', '._*'))
++            print('ROMFS: added ' + folder + ' (' + str(sum(1 for _ in target.rglob("*") if _.is_file())) + ' files)', flush=True)
+     runner = output / 'runner'
+     shutil.copytree(ROOT / 'runner', runner)
+     run('make', '-C', runner, f'KG_SWITCH_NATIVE={runner}/native', f'KG_SWITCH_AOT={output}',
+@@ -151,6 +165,8 @@ def main():
+     b.add_argument('--link', action='store_true', help='ILLink raw publish output using the bundled libnx BCL')
+     b.add_argument('--jobs', type=int, default=2)
+     b.add_argument('--sdk-cache', type=Path, default=Path('.nroforge/sdk'))
++    b.add_argument('--raylib-nx', type=Path, required=True, help='raylib-nx checkout with src/libraylib.a built')
++    b.add_argument('--game-root', type=Path, help='game repository root: embeds assets/ and content/ in the NRO ROMFS')
+     args = p.parse_args()
+     if args.command == 'verify-sdk':
+         print('Verified SDK:', ensure(ROOT, args.sdk_cache))
+diff --git a/runner/Makefile b/runner/Makefile
+index 8734f75..bddca78 100644
+--- a/runner/Makefile
++++ b/runner/Makefile
+@@ -104,7 +104,7 @@ LIBS	:=  \
+ # list of directories containing libraries, this must be the top level containing
+ # include and lib
+ #---------------------------------------------------------------------------------
+-LIBDIRS	:= $(NROFORGE_SDK)/sdk/sdl3 $(NROFORGE_SDK)/sdk/mesa $(PORTLIBS) $(LIBNX)
++LIBDIRS	:= $(PORTLIBS) $(LIBNX)
+ 
+ #---------------------------------------------------------------------------------
+ # mono nx dl shim options
+@@ -142,13 +142,14 @@ endif
+ ifneq ($(strip $(KG_SWITCH_NATIVE)),)
+     # Dedicated entry point replaces source/main.c; shared Mono core remains upstream.
+     SOURCES := $(KG_SWITCH_NATIVE) shared shared/third_party/ini
+-    KG_PKG_CONFIG ?= pkg-config
+-    CFLAGS += -DDLSHIM_KG=1 `$(KG_PKG_CONFIG) --cflags sdl3 vulkan`
+-    LDFLAGS += -Wl,--wrap=SystemNative_Malloc -Wl,--wrap=SystemNative_Rename
++    ifeq ($(strip $(RAYLIB_NX)),)
++        $(error "Please set RAYLIB_NX to the raylib-nx checkout.")
++    endif
++    CFLAGS += -I$(RAYLIB_NX)/src
++    LDFLAGS += -Wl,--wrap=SystemNative_Malloc -Wl,--wrap=SystemNative_Rename -Wl,--wrap=SystemNative_GetOSArchitecture
+     APP_TITLE ?= NroForge
+     APP_AUTHOR ?= NroForge
+     APP_VERSION ?= 0.1.0
+-    LIBS += -Wl,--start-group `$(KG_PKG_CONFIG) --static --libs sdl3 vulkan` -Wl,--end-group
+     ifneq ($(strip $(KG_SWITCH_AOT)),)
+         KG_SWITCH_AOT_NXLINK ?= 0
+         CFLAGS += -DKG_SWITCH_AOT=1 -DKG_SWITCH_AOT_NXLINK=$(KG_SWITCH_AOT_NXLINK) -I$(KG_SWITCH_AOT)
+@@ -158,6 +159,7 @@ ifneq ($(strip $(KG_SWITCH_NATIVE)),)
+         APP_TITLE ?= NroForge
+         APP_VERSION ?= 0.1.0
+     endif
++    LIBS += -Wl,--start-group $(RAYLIB_NX)/src/libraylib.a -lEGL -lGLESv2 -lglapi -ldrm_nouveau -Wl,--end-group
+ endif
+ 
+ # These need to be at the end
+diff --git a/runner/native/kg_content.c b/runner/native/kg_content.c
+new file mode 100644
+index 0000000..ac7b686
+--- /dev/null
++++ b/runner/native/kg_content.c
+@@ -0,0 +1,205 @@
++/* Copies assets/ and content/ from the NRO ROMFS to the SD card whenever any of them changed.
++ * Uses libnx paths directly, because .NET treats device-prefixed paths as relative to the cwd. MIT. */
++#include <switch.h>
++#include "nroforge_config.h"
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <stdint.h>
++#include <sys/stat.h>
++#include <dirent.h>
++#include <unistd.h>
++#include <errno.h>
++
++#define SD_ROOT "sdmc:" NROFORGE_SD_ROOT
++#define STAMP_PATH SD_ROOT "/.content-stamp"
++
++static const char *folders[] = { "assets", "content" };
++
++static void hash_bytes(uint64_t *h, const void *data, size_t len)
++{
++    const uint8_t *p = (const uint8_t *)data;
++    for (size_t i = 0; i < len; i++) { *h ^= p[i]; *h *= 1099511628211ULL; }
++}
++
++static void log_line(const char *what, const char *path)
++{
++    fprintf(stderr, "[content] %s%s%s (errno %d)\n", what, path ? ": " : "", path ? path : "", errno);
++    fflush(stderr);
++}
++
++static int hash_file(uint64_t *h, const char *path)
++{
++    static unsigned char buffer[65536];
++    FILE *in = fopen(path, "rb");
++    if (!in) return -1;
++    size_t got;
++    while ((got = fread(buffer, 1, sizeof buffer, in)) > 0) hash_bytes(h, buffer, got);
++    int bad = ferror(in);
++    return fclose(in) != 0 || bad ? -1 : 0;
++}
++
++static int walk_romfs(const char *source, const char *relative, uint64_t *sum, uint64_t *count, uint64_t *bytes)
++{
++    DIR *dir = opendir(source);
++    if (!dir) { log_line("opendir failed", source); return -1; }
++    struct dirent *entry;
++    int result = 0;
++    while ((entry = readdir(dir)) != NULL)
++    {
++        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
++        char full[1024], rel[1024];
++        snprintf(full, sizeof full, "%s/%s", source, entry->d_name);
++        snprintf(rel, sizeof rel, "%s/%s", relative, entry->d_name);
++        struct stat st;
++        if (stat(full, &st) != 0) { log_line("stat failed", full); result = -1; break; }
++        if (S_ISDIR(st.st_mode))
++        {
++            if (walk_romfs(full, rel, sum, count, bytes) != 0) { result = -1; break; }
++        }
++        else if (S_ISREG(st.st_mode))
++        {
++            uint64_t h = 1469598103934665603ULL;
++            hash_bytes(&h, rel, strlen(rel));
++            uint64_t size = (uint64_t)st.st_size;
++            hash_bytes(&h, &size, sizeof size);
++            /* The bytes too: a value changed from 300 to 900 keeps the name and the size. */
++            if (hash_file(&h, full) != 0) { log_line("read failed", full); result = -1; break; }
++            *sum += h;
++            (*count)++;
++            *bytes += size;
++        }
++    }
++    closedir(dir);
++    return result;
++}
++
++static int fingerprint(char *out, size_t cap)
++{
++    uint64_t sum = 0, count = 0, bytes = 0;
++    for (size_t i = 0; i < sizeof(folders) / sizeof(folders[0]); i++)
++    {
++        char root[1024];
++        snprintf(root, sizeof root, "romfs:/%s", folders[i]);
++        if (walk_romfs(root, folders[i], &sum, &count, &bytes) != 0) return -1;
++    }
++    snprintf(out, cap, "%016llx-%llu-%llu", (unsigned long long)sum, (unsigned long long)count, (unsigned long long)bytes);
++    return 0;
++}
++
++static int copy_tree(const char *source, const char *target)
++{
++    struct stat st;
++    if (stat(source, &st) != 0) { log_line("source missing", source); return -1; }
++    if (mkdir(target, 0777) != 0 && errno != EEXIST) { log_line("mkdir failed", target); return -1; }
++    DIR *dir = opendir(source);
++    if (!dir) { log_line("opendir failed", source); return -1; }
++    int result = 0;
++    struct dirent *entry;
++    while ((entry = readdir(dir)) != NULL)
++    {
++        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
++        char from[1024], to[1024];
++        snprintf(from, sizeof from, "%s/%s", source, entry->d_name);
++        snprintf(to, sizeof to, "%s/%s", target, entry->d_name);
++        if (stat(from, &st) != 0) { log_line("stat failed", from); result = -1; break; }
++        if (S_ISDIR(st.st_mode))
++        {
++            if (copy_tree(from, to) != 0) { result = -1; break; }
++        }
++        else if (S_ISREG(st.st_mode))
++        {
++            FILE *in = fopen(from, "rb");
++            FILE *out = in ? fopen(to, "wb") : NULL;
++            if (!in || !out) { log_line("open failed", to); if (in) fclose(in); if (out) fclose(out); result = -1; break; }
++            unsigned char buffer[65536];
++            size_t got;
++            int ok = 1;
++            while ((got = fread(buffer, 1, sizeof buffer, in)) > 0)
++            {
++                if (fwrite(buffer, 1, got, out) != got) { ok = 0; break; }
++            }
++            if (ferror(in)) ok = 0;
++            if (fclose(in) != 0) ok = 0;
++            if (fclose(out) != 0) ok = 0;
++            if (!ok) { log_line("copy failed", to); result = -1; break; }
++        }
++    }
++    closedir(dir);
++    return result;
++}
++
++static int delete_tree(const char *path)
++{
++    struct stat st;
++    if (stat(path, &st) != 0) return errno == ENOENT ? 0 : -1;
++    if (!S_ISDIR(st.st_mode))
++    {
++        if (remove(path) != 0) { log_line("remove failed", path); return -1; }
++        return 0;
++    }
++    DIR *dir = opendir(path);
++    if (!dir) { log_line("opendir failed", path); return -1; }
++    struct dirent *entry;
++    int result = 0;
++    while ((entry = readdir(dir)) != NULL)
++    {
++        if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) continue;
++        char child[1024];
++        snprintf(child, sizeof child, "%s/%s", path, entry->d_name);
++        if (delete_tree(child) != 0) { result = -1; break; }
++    }
++    closedir(dir);
++    if (result == 0 && rmdir(path) != 0) { log_line("rmdir failed", path); result = -1; }
++    return result;
++}
++
++/* Returns 0 when the SD copy is already up to date, 1 when it was copied, -1 on error. */
++int switch_extract_content(void)
++{
++    char wanted[128] = { 0 }, current[128] = { 0 };
++    if (fingerprint(wanted, sizeof wanted) != 0)
++    {
++        fprintf(stderr, "[content] could not list the embedded ROMFS\n");
++        fflush(stderr);
++        return -1;
++    }
++    FILE *stamp = fopen(STAMP_PATH, "rb");
++    if (stamp)
++    {
++        fread(current, 1, sizeof current - 1, stamp);
++        fclose(stamp);
++    }
++    if (strcmp(wanted, current) == 0)
++    {
++        fprintf(stderr, "[content] already up to date: %s\n", wanted);
++        fflush(stderr);
++        return 0;
++    }
++    fprintf(stderr, "[content] copying from ROMFS (%s)\n", wanted);
++    fflush(stderr);
++    mkdir(SD_ROOT, 0777);
++    for (size_t i = 0; i < sizeof(folders) / sizeof(folders[0]); i++)
++    {
++        char from[1024], to[1024];
++        snprintf(from, sizeof from, "romfs:/%s", folders[i]);
++        snprintf(to, sizeof to, "%s/%s", SD_ROOT, folders[i]);
++        if (delete_tree(to) != 0) return -1;
++        if (copy_tree(from, to) != 0) return -1;
++    }
++    FILE *out = fopen(STAMP_PATH, "wb");
++    if (!out) { log_line("stamp open failed", STAMP_PATH); return -1; }
++    int ok = fputs(wanted, out) >= 0;
++    if (fclose(out) != 0) ok = 0;
++    if (!ok) { log_line("stamp write failed", STAMP_PATH); return -1; }
++    fprintf(stderr, "[content] copied\n");
++    fflush(stderr);
++    return 1;
++}
++
++/* mono-nx's uname fills every utsname field with "libnx", so the managed
++ * SystemNative_GetOSArchitecture fails its assert. This is always arm64. */
++int32_t __wrap_SystemNative_GetOSArchitecture(void)
++{
++    return 3; /* System.Runtime.InteropServices.Architecture.Arm64 */
++}
+diff --git a/runner/native/kg_input.c b/runner/native/kg_input.c
+deleted file mode 100644
+index 6a7218d..0000000
+--- a/runner/native/kg_input.c
++++ /dev/null
+@@ -1,99 +0,0 @@
+-/* Controller-to-SDL3 bridge and literal path input. MIT. */
+-#include <switch.h>
+-#include "nroforge_config.h"
+-#include <SDL3/SDL.h>
+-#include <math.h>
+-#include <stdlib.h>
+-#include <string.h>
+-#include <stdint.h>
+-
+-static PadState pad;
+-static bool initialized;
+-static float cursor_x = 640, cursor_y = 360;
+-static Uint64 last_tick;
+-static Uint64 last_memory_tick;
+-extern void kg_memory_log(const char *phase);
+-
+-static void key(SDL_Window *window, SDL_Scancode scan, bool down)
+-{
+-    SDL_Event event = {0};
+-    event.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+-    event.key.windowID = SDL_GetWindowID(window);
+-    event.key.scancode = scan;
+-    event.key.key = SDL_GetKeyFromScancode(scan, SDL_KMOD_NONE, false);
+-    event.key.down = down;
+-    SDL_PushEvent(&event);
+-}
+-
+-void kg_pump_input(SDL_Window *window)
+-{
+-    if (!initialized) {
+-        padConfigureInput(1, HidNpadStyleSet_NpadStandard);
+-        padInitializeDefault(&pad);
+-        last_tick = SDL_GetTicksNS();
+-        initialized = true;
+-    }
+-    padUpdate(&pad);
+-    uint64_t down = padGetButtonsDown(&pad), up = padGetButtonsUp(&pad);
+-    if (down & HidNpadButton_Plus) {
+-        SDL_Event event = {0}; event.type = SDL_EVENT_QUIT; SDL_PushEvent(&event);
+-    }
+-    const struct { uint64_t button; SDL_Scancode scan; } keys[] = {
+-        {HidNpadButton_X, SDL_SCANCODE_SPACE}, {HidNpadButton_B, SDL_SCANCODE_ESCAPE},
+-        {HidNpadButton_Y, SDL_SCANCODE_H}, {HidNpadButton_Minus, SDL_SCANCODE_F1},
+-        {HidNpadButton_Left, SDL_SCANCODE_LEFT}, {HidNpadButton_Right, SDL_SCANCODE_RIGHT},
+-        {HidNpadButton_Up, SDL_SCANCODE_UP}, {HidNpadButton_Down, SDL_SCANCODE_DOWN}
+-    };
+-    for (size_t i = 0; i < sizeof(keys)/sizeof(keys[0]); i++) {
+-        if (down & keys[i].button) key(window, keys[i].scan, true);
+-        if (up & keys[i].button) key(window, keys[i].scan, false);
+-    }
+-    int w = 1280, h = 720;
+-    SDL_GetWindowSize(window, &w, &h);
+-    Uint64 tick = SDL_GetTicksNS();
+-    if (tick - last_memory_tick >= 5000000000ULL) {
+-        last_memory_tick = tick;
+-        kg_memory_log("frame");
+-    }
+-    float delta = fminf((tick - last_tick) / 1000000000.0f, 0.05f);
+-    last_tick = tick;
+-    HidAnalogStickState stick = padGetStickPos(&pad, 0);
+-    if (abs(stick.x) > 4000 || abs(stick.y) > 4000) {
+-        cursor_x = fminf(fmaxf(cursor_x + stick.x / 32768.0f * 900 * delta, 0), w - 1);
+-        cursor_y = fminf(fmaxf(cursor_y - stick.y / 32768.0f * 900 * delta, 0), h - 1);
+-        SDL_Event event = {0}; event.type = SDL_EVENT_MOUSE_MOTION;
+-        event.motion.windowID = SDL_GetWindowID(window);
+-        event.motion.x = cursor_x; event.motion.y = cursor_y;
+-        event.motion.state = (padGetButtons(&pad) & HidNpadButton_A) ? SDL_BUTTON_LMASK : 0;
+-        SDL_PushEvent(&event);
+-    }
+-    if ((down | up) & HidNpadButton_A) {
+-        SDL_Event event = {0};
+-        event.type = (down & HidNpadButton_A) ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+-        event.button.windowID = SDL_GetWindowID(window);
+-        event.button.button = SDL_BUTTON_LEFT; event.button.down = !!(down & HidNpadButton_A);
+-        event.button.clicks = 1; event.button.x = cursor_x; event.button.y = cursor_y;
+-        SDL_PushEvent(&event);
+-    }
+-}
+-
+-const char *kg_prompt_path(const char *initial, bool save)
+-{
+-    static char output[1024];
+-    SwkbdConfig config;
+-    if (R_FAILED(swkbdCreate(&config, 0))) return NULL;
+-    swkbdConfigMakePresetDefault(&config);
+-    swkbdConfigSetGuideText(&config, save ? "Save path on SD card" : "Chart, project, VSM or song folder path");
+-    swkbdConfigSetInitialText(&config, initial ? initial : NROFORGE_SD_ROOT "/Songs");
+-    swkbdConfigSetStringLenMax(&config, sizeof(output) - 1);
+-    Result result = swkbdShow(&config, output, sizeof(output));
+-    swkbdClose(&config);
+-    return R_SUCCEEDED(result) && output[0] ? output : NULL;
+-}
+-
+-void *getsym_KGSwitch(const char *name)
+-{
+-    if (!strcmp(name, "kg_pump_input")) return (void *)kg_pump_input;
+-    if (!strcmp(name, "kg_prompt_path")) return (void *)kg_prompt_path;
+-    return NULL;
+-}
+diff --git a/runner/native/kg_main.c b/runner/native/kg_main.c
+index c84e6d4..d39727d 100644
+--- a/runner/native/kg_main.c
++++ b/runner/native/kg_main.c
+@@ -7,8 +7,6 @@
+ #include <unistd.h>
+ #include <sys/socket.h>
+ #include <arpa/inet.h>
+-#define SDL_MAIN_HANDLED
+-#include <SDL3/SDL.h>
+ #ifdef KG_SWITCH_AOT
+ #include "kg_aot_payload.h"
+ bool kg_aot_prepare(void);
+@@ -36,13 +34,6 @@ void kg_memory_log(const char *phase)
+         (unsigned long long)(end > top ? end - top : 0) / 1048576);
+ }
+ 
+-static void kg_sdl_log(void *userdata, int category, SDL_LogPriority priority, const char *message)
+-{
+-    fprintf(stderr, "[SDL category=%d priority=%d] %s\n", category, (int)priority, message);
+-    fflush(stderr);
+-    if (priority >= SDL_LOG_PRIORITY_ERROR && category == SDL_LOG_CATEGORY_GPU) kg_memory_log("SDL GPU error");
+-}
+-
+ int main(int argc, char **argv)
+ {
+     mkdir("/switch", 0777);
+@@ -63,6 +54,7 @@ int main(int argc, char **argv)
+     mkdir(NROFORGE_SD_ROOT "/Temp", 0777);
+     setenv("TMPDIR", NROFORGE_SD_ROOT "/Temp", 1);
+ #ifdef KG_SWITCH_AOT
++    setenv("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", "1", 1); /* no ICU file on the SD card */
+     setenv("NROFORGE_ROOT", NROFORGE_SD_ROOT, 1);
+     setenv("KG_SWITCH_ROOT", NROFORGE_SD_ROOT, 1); /* K/G port compatibility. */
+     kg_aot_stage("preparing exact DLL metadata");
+@@ -93,10 +85,7 @@ int main(int argc, char **argv)
+     io_debugf("K/G Switch r4: audio backend pacing fixes and frame/audio diagnostics");
+ #endif
+     kg_memory_log("before Mono");
+-    SDL_SetLogOutputFunction(kg_sdl_log, NULL);
+-    SDL_SetLogPriority(SDL_LOG_CATEGORY_GPU, SDL_LOG_PRIORITY_INFO);
+-    SDL_SetLogPriority(SDL_LOG_CATEGORY_AUDIO, SDL_LOG_PRIORITY_INFO);
+-    /* Text console owns the same default NWindow as SDL: release before graphics. */
++    /* Text console owns the same default NWindow: release before raylib opens it. */
+     console_dispose();
+ #ifdef KG_SWITCH_AOT
+ #define KG_AOT_MODULE(symbol) do { extern void *symbol; mono_aot_register_module(symbol); } while (0)
+diff --git a/runner/native/kg_sdl_exports.c b/runner/native/kg_sdl_exports.c
+deleted file mode 100644
+index acb9b4a..0000000
+--- a/runner/native/kg_sdl_exports.c
++++ /dev/null
+@@ -1,117 +0,0 @@
+-/* Generated from K/G imports. Do not edit. */
+-#define SDL_MAIN_HANDLED
+-#include <SDL3/SDL.h>
+-#include <SDL3/SDL_main.h>
+-#include <string.h>
+-void *getsym_SDL3(const char *name)
+-{
+-    if (!strcmp(name, "SDL_AcquireGPUCommandBuffer")) return (void *)SDL_AcquireGPUCommandBuffer;
+-    if (!strcmp(name, "SDL_AcquireGPUSwapchainTexture")) return (void *)SDL_AcquireGPUSwapchainTexture;
+-    if (!strcmp(name, "SDL_BeginGPUCopyPass")) return (void *)SDL_BeginGPUCopyPass;
+-    if (!strcmp(name, "SDL_BeginGPURenderPass")) return (void *)SDL_BeginGPURenderPass;
+-    if (!strcmp(name, "SDL_BindGPUFragmentSamplers")) return (void *)SDL_BindGPUFragmentSamplers;
+-    if (!strcmp(name, "SDL_BindGPUGraphicsPipeline")) return (void *)SDL_BindGPUGraphicsPipeline;
+-    if (!strcmp(name, "SDL_BindGPUVertexBuffers")) return (void *)SDL_BindGPUVertexBuffers;
+-    if (!strcmp(name, "SDL_CancelGPUCommandBuffer")) return (void *)SDL_CancelGPUCommandBuffer;
+-    if (!strcmp(name, "SDL_CaptureMouse")) return (void *)SDL_CaptureMouse;
+-    if (!strcmp(name, "SDL_ClaimWindowForGPUDevice")) return (void *)SDL_ClaimWindowForGPUDevice;
+-    if (!strcmp(name, "SDL_ClearAudioStream")) return (void *)SDL_ClearAudioStream;
+-    if (!strcmp(name, "SDL_CreateGPUBuffer")) return (void *)SDL_CreateGPUBuffer;
+-    if (!strcmp(name, "SDL_CreateGPUDevice")) return (void *)SDL_CreateGPUDevice;
+-    if (!strcmp(name, "SDL_CreateGPUDeviceWithProperties")) return (void *)SDL_CreateGPUDeviceWithProperties;
+-    if (!strcmp(name, "SDL_CreateGPUGraphicsPipeline")) return (void *)SDL_CreateGPUGraphicsPipeline;
+-    if (!strcmp(name, "SDL_CreateGPUSampler")) return (void *)SDL_CreateGPUSampler;
+-    if (!strcmp(name, "SDL_CreateGPUShader")) return (void *)SDL_CreateGPUShader;
+-    if (!strcmp(name, "SDL_CreateGPUTexture")) return (void *)SDL_CreateGPUTexture;
+-    if (!strcmp(name, "SDL_CreateGPUTransferBuffer")) return (void *)SDL_CreateGPUTransferBuffer;
+-    if (!strcmp(name, "SDL_CreateProperties")) return (void *)SDL_CreateProperties;
+-    if (!strcmp(name, "SDL_CreateSurfaceFrom")) return (void *)SDL_CreateSurfaceFrom;
+-    if (!strcmp(name, "SDL_CreateWindow")) return (void *)SDL_CreateWindow;
+-    if (!strcmp(name, "SDL_Delay")) return (void *)SDL_Delay;
+-    if (!strcmp(name, "SDL_DestroyAudioStream")) return (void *)SDL_DestroyAudioStream;
+-    if (!strcmp(name, "SDL_DestroyGPUDevice")) return (void *)SDL_DestroyGPUDevice;
+-    if (!strcmp(name, "SDL_DestroyProperties")) return (void *)SDL_DestroyProperties;
+-    if (!strcmp(name, "SDL_DestroySurface")) return (void *)SDL_DestroySurface;
+-    if (!strcmp(name, "SDL_DestroyWindow")) return (void *)SDL_DestroyWindow;
+-    if (!strcmp(name, "SDL_DownloadFromGPUTexture")) return (void *)SDL_DownloadFromGPUTexture;
+-    if (!strcmp(name, "SDL_DrawGPUPrimitives")) return (void *)SDL_DrawGPUPrimitives;
+-    if (!strcmp(name, "SDL_EndGPUCopyPass")) return (void *)SDL_EndGPUCopyPass;
+-    if (!strcmp(name, "SDL_EndGPURenderPass")) return (void *)SDL_EndGPURenderPass;
+-    if (!strcmp(name, "SDL_GPUSupportsShaderFormats")) return (void *)SDL_GPUSupportsShaderFormats;
+-    if (!strcmp(name, "SDL_GetAudioStreamQueued")) return (void *)SDL_GetAudioStreamQueued;
+-    if (!strcmp(name, "SDL_GetClipboardText")) return (void *)SDL_GetClipboardText;
+-    if (!strcmp(name, "SDL_GetDisplayBounds")) return (void *)SDL_GetDisplayBounds;
+-    if (!strcmp(name, "SDL_GetDisplayForWindow")) return (void *)SDL_GetDisplayForWindow;
+-    if (!strcmp(name, "SDL_GetError")) return (void *)SDL_GetError;
+-    if (!strcmp(name, "SDL_GetGPUDeviceDriver")) return (void *)SDL_GetGPUDeviceDriver;
+-    if (!strcmp(name, "SDL_GetGPUShaderFormats")) return (void *)SDL_GetGPUShaderFormats;
+-    if (!strcmp(name, "SDL_GetGPUSwapchainTextureFormat")) return (void *)SDL_GetGPUSwapchainTextureFormat;
+-    if (!strcmp(name, "SDL_GetModState")) return (void *)SDL_GetModState;
+-    if (!strcmp(name, "SDL_GetMouseState")) return (void *)SDL_GetMouseState;
+-    if (!strcmp(name, "SDL_GetPointerProperty")) return (void *)SDL_GetPointerProperty;
+-    if (!strcmp(name, "SDL_GetStringProperty")) return (void *)SDL_GetStringProperty;
+-    if (!strcmp(name, "SDL_GetWindowDisplayScale")) return (void *)SDL_GetWindowDisplayScale;
+-    if (!strcmp(name, "SDL_GetWindowID")) return (void *)SDL_GetWindowID;
+-    if (!strcmp(name, "SDL_GetWindowPixelDensity")) return (void *)SDL_GetWindowPixelDensity;
+-    if (!strcmp(name, "SDL_GetWindowProperties")) return (void *)SDL_GetWindowProperties;
+-    if (!strcmp(name, "SDL_GetWindowSize")) return (void *)SDL_GetWindowSize;
+-    if (!strcmp(name, "SDL_GetWindowSizeInPixels")) return (void *)SDL_GetWindowSizeInPixels;
+-    if (!strcmp(name, "SDL_HideWindow")) return (void *)SDL_HideWindow;
+-    if (!strcmp(name, "SDL_Init")) return (void *)SDL_Init;
+-    if (!strcmp(name, "SDL_InitSubSystem")) return (void *)SDL_InitSubSystem;
+-    if (!strcmp(name, "SDL_MapGPUTransferBuffer")) return (void *)SDL_MapGPUTransferBuffer;
+-    if (!strcmp(name, "SDL_OpenAudioDeviceStream")) return (void *)SDL_OpenAudioDeviceStream;
+-    if (!strcmp(name, "SDL_OpenURL")) return (void *)SDL_OpenURL;
+-    if (!strcmp(name, "SDL_PauseAudioStreamDevice")) return (void *)SDL_PauseAudioStreamDevice;
+-    if (!strcmp(name, "SDL_PollEvent")) return (void *)SDL_PollEvent;
+-    if (!strcmp(name, "SDL_PushGPUFragmentUniformData")) return (void *)SDL_PushGPUFragmentUniformData;
+-    if (!strcmp(name, "SDL_PushGPUVertexUniformData")) return (void *)SDL_PushGPUVertexUniformData;
+-    if (!strcmp(name, "SDL_PutAudioStreamData")) return (void *)SDL_PutAudioStreamData;
+-    if (!strcmp(name, "SDL_Quit")) return (void *)SDL_Quit;
+-    if (!strcmp(name, "SDL_RaiseWindow")) return (void *)SDL_RaiseWindow;
+-    if (!strcmp(name, "SDL_ReleaseGPUBuffer")) return (void *)SDL_ReleaseGPUBuffer;
+-    if (!strcmp(name, "SDL_ReleaseGPUFence")) return (void *)SDL_ReleaseGPUFence;
+-    if (!strcmp(name, "SDL_ReleaseGPUGraphicsPipeline")) return (void *)SDL_ReleaseGPUGraphicsPipeline;
+-    if (!strcmp(name, "SDL_ReleaseGPUSampler")) return (void *)SDL_ReleaseGPUSampler;
+-    if (!strcmp(name, "SDL_ReleaseGPUShader")) return (void *)SDL_ReleaseGPUShader;
+-    if (!strcmp(name, "SDL_ReleaseGPUTexture")) return (void *)SDL_ReleaseGPUTexture;
+-    if (!strcmp(name, "SDL_ReleaseGPUTransferBuffer")) return (void *)SDL_ReleaseGPUTransferBuffer;
+-    if (!strcmp(name, "SDL_ReleaseWindowFromGPUDevice")) return (void *)SDL_ReleaseWindowFromGPUDevice;
+-    if (!strcmp(name, "SDL_ResumeAudioStreamDevice")) return (void *)SDL_ResumeAudioStreamDevice;
+-    if (!strcmp(name, "SDL_SetAudioStreamFrequencyRatio")) return (void *)SDL_SetAudioStreamFrequencyRatio;
+-    if (!strcmp(name, "SDL_SetAudioStreamGain")) return (void *)SDL_SetAudioStreamGain;
+-    if (!strcmp(name, "SDL_SetBooleanProperty")) return (void *)SDL_SetBooleanProperty;
+-    if (!strcmp(name, "SDL_SetClipboardText")) return (void *)SDL_SetClipboardText;
+-    if (!strcmp(name, "SDL_SetGPUAllowedFramesInFlight")) return (void *)SDL_SetGPUAllowedFramesInFlight;
+-    if (!strcmp(name, "SDL_SetGPUScissor")) return (void *)SDL_SetGPUScissor;
+-    if (!strcmp(name, "SDL_SetGPUSwapchainParameters")) return (void *)SDL_SetGPUSwapchainParameters;
+-    if (!strcmp(name, "SDL_SetGPUViewport")) return (void *)SDL_SetGPUViewport;
+-    if (!strcmp(name, "SDL_SetHint")) return (void *)SDL_SetHint;
+-    if (!strcmp(name, "SDL_SetMainReady")) return (void *)SDL_SetMainReady;
+-    if (!strcmp(name, "SDL_SetStringProperty")) return (void *)SDL_SetStringProperty;
+-    if (!strcmp(name, "SDL_SetWindowBordered")) return (void *)SDL_SetWindowBordered;
+-    if (!strcmp(name, "SDL_SetWindowFullscreen")) return (void *)SDL_SetWindowFullscreen;
+-    if (!strcmp(name, "SDL_SetWindowIcon")) return (void *)SDL_SetWindowIcon;
+-    if (!strcmp(name, "SDL_SetWindowMinimumSize")) return (void *)SDL_SetWindowMinimumSize;
+-    if (!strcmp(name, "SDL_SetWindowPosition")) return (void *)SDL_SetWindowPosition;
+-    if (!strcmp(name, "SDL_SetWindowSize")) return (void *)SDL_SetWindowSize;
+-    if (!strcmp(name, "SDL_SetWindowTitle")) return (void *)SDL_SetWindowTitle;
+-    if (!strcmp(name, "SDL_ShowOpenFileDialog")) return (void *)SDL_ShowOpenFileDialog;
+-    if (!strcmp(name, "SDL_ShowOpenFolderDialog")) return (void *)SDL_ShowOpenFolderDialog;
+-    if (!strcmp(name, "SDL_ShowSaveFileDialog")) return (void *)SDL_ShowSaveFileDialog;
+-    if (!strcmp(name, "SDL_ShowSimpleMessageBox")) return (void *)SDL_ShowSimpleMessageBox;
+-    if (!strcmp(name, "SDL_ShowWindow")) return (void *)SDL_ShowWindow;
+-    if (!strcmp(name, "SDL_StartTextInput")) return (void *)SDL_StartTextInput;
+-    if (!strcmp(name, "SDL_StopTextInput")) return (void *)SDL_StopTextInput;
+-    if (!strcmp(name, "SDL_SubmitGPUCommandBuffer")) return (void *)SDL_SubmitGPUCommandBuffer;
+-    if (!strcmp(name, "SDL_SubmitGPUCommandBufferAndAcquireFence")) return (void *)SDL_SubmitGPUCommandBufferAndAcquireFence;
+-    if (!strcmp(name, "SDL_UnmapGPUTransferBuffer")) return (void *)SDL_UnmapGPUTransferBuffer;
+-    if (!strcmp(name, "SDL_UploadToGPUBuffer")) return (void *)SDL_UploadToGPUBuffer;
+-    if (!strcmp(name, "SDL_UploadToGPUTexture")) return (void *)SDL_UploadToGPUTexture;
+-    if (!strcmp(name, "SDL_WaitAndAcquireGPUSwapchainTexture")) return (void *)SDL_WaitAndAcquireGPUSwapchainTexture;
+-    if (!strcmp(name, "SDL_WaitForGPUFences")) return (void *)SDL_WaitForGPUFences;
+-    if (!strcmp(name, "SDL_WaitForGPUIdle")) return (void *)SDL_WaitForGPUIdle;
+-    if (!strcmp(name, "SDL_WindowSupportsGPUPresentMode")) return (void *)SDL_WindowSupportsGPUPresentMode;
+-    if (!strcmp(name, "SDL_free")) return (void *)SDL_free;
+-    return NULL;
+-}
+diff --git a/runner/shared/core.c b/runner/shared/core.c
+index 1166ec2..608b4cb 100644
+--- a/runner/shared/core.c
++++ b/runner/shared/core.c
+@@ -313,7 +313,7 @@ bool application_initialize(const char* configFile)
+         return false;
+     }
+ 
+-    if (!io_init_libicu(g_config.icudata_path, g_config.mononx_logging))
++    if (!getenv("DOTNET_SYSTEM_GLOBALIZATION_INVARIANT") && !io_init_libicu(g_config.icudata_path, g_config.mononx_logging))
+     {
+         fatal_error("Libicu init failed");
+         return false;
+diff --git a/runner/shared/dl_shim.c b/runner/shared/dl_shim.c
+index a2df7be..e9e581c 100644
+--- a/runner/shared/dl_shim.c
++++ b/runner/shared/dl_shim.c
+@@ -19,6 +19,7 @@ REGISTER_LIBRARY(Internal, "__Internal", 0x02)
+ REGISTER_LIBRARY(SystemNative, "libSystem.Native", 0x03)
+ REGISTER_LIBRARY(GlobalizationNative, "libSystem.Globalization.Native", 0x04)
+ REGISTER_LIBRARY(CompressionNative, "libSystem.IO.Compression.Native", 0x05)
++REGISTER_LIBRARY(Raylib, "raylib", 0x06)
+ 
+ #if defined(DLSHIM_KG)
+ REGISTER_LIBRARY(SDL3, "SDL3", 0x106)
+@@ -58,6 +59,7 @@ void *dlshim_loadLibrary(const char *name, int flags, char **err, void *user_dat
+     CHECK_LIB_NAME(name, SystemNative);
+     CHECK_LIB_NAME(name, GlobalizationNative);
+     CHECK_LIB_NAME(name, CompressionNative);
++    CHECK_LIB_NAME(name, Raylib);
+ #if defined(DLSHIM_KG)
+     CHECK_LIB_NAME(name, SDL3);
+     CHECK_LIB_NAME(name, KGSwitch);
+@@ -116,6 +118,7 @@ void *dlshim_getSymbol(void *handle, const char *name, char **err, void *user_da
+ 		CHECK_LIB_SYMBOL(SystemNative)
+ 		CHECK_LIB_SYMBOL(GlobalizationNative)
+ 		CHECK_LIB_SYMBOL(CompressionNative)
++		CHECK_LIB_SYMBOL(Raylib)
+ #if defined(DLSHIM_KG)
+         CHECK_LIB_SYMBOL(SDL3)
+         CHECK_LIB_SYMBOL(KGSwitch)
+@@ -161,6 +164,7 @@ void* getsym_Internal(const char *name)
+ 	if (strcmp(name, "console_ensure_init") == 0) return (void *)console_ensure_init;
+     else if (strcmp(name, "console_dispose") == 0) return (void *)console_dispose;
+     else if (strcmp(name, "console_update") == 0) return(void *)console_update;
++    else if (strcmp(name, "switch_extract_content") == 0) { extern int switch_extract_content(void); return (void *)switch_extract_content; }
+ 
+ 	return NULL;
+ }
+\ No newline at end of file
+diff --git a/runner/shared/dl_shim_libnx.c b/runner/shared/dl_shim_libnx.c
+index c6de3be..f8062ba 100644
+--- a/runner/shared/dl_shim_libnx.c
++++ b/runner/shared/dl_shim_libnx.c
+@@ -17,5 +17,7 @@ void *getsym_Libnx(const char *name)
+ 
+     // Used by opentk
+     SYM_RESOLVE_EXISTING(nwindowGetDefault);
++    SYM_RESOLVE_EXISTING(nwindowGetDimensions);
++    SYM_RESOLVE_EXISTING(appletGetOperationMode);
+     return NULL;
+ }
+\ No newline at end of file
+diff --git a/runner/shared/io_util.c b/runner/shared/io_util.c
+index 160acda..ccce7f0 100644
+--- a/runner/shared/io_util.c
++++ b/runner/shared/io_util.c
+@@ -90,6 +90,7 @@ int io_init_libicu(const char* icudata_path, bool log)
+ 
+ void io_dispose_libicu()
+ {
++    if (!icudt771_dat) return;
+     u_cleanup();
+ 
+     // Free the ICU data

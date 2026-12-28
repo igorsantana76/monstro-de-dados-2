@@ -8,6 +8,15 @@ Directory.SetCurrentDirectory(AppContext.BaseDirectory);
 string[] size = Option("--size", "1280x720").Split('x');
 int frames = int.Parse(Option("--frames", "0"), CultureInfo.InvariantCulture);
 string screenshot = Option("--screenshot", "");
+int stress = int.Parse(Option("--stress", "0"), CultureInfo.InvariantCulture);
+string stressOut = Option("--stress-out", "");
+double stressWarmup = double.Parse(Option("--stress-warmup", "2"), CultureInfo.InvariantCulture);
+double stressSeconds = double.Parse(Option("--stress-seconds", "5"), CultureInfo.InvariantCulture);
+float stressHealth = float.Parse(Option("--stress-health", "1000"), CultureInfo.InvariantCulture);
+int stressScale = int.Parse(Option("--stress-scale", "33"), CultureInfo.InvariantCulture);
+int stressQuality = int.Parse(Option("--stress-quality", "1"), CultureInfo.InvariantCulture);
+bool stressFreeze = args.Contains("--stress-freeze"), stressWait = args.Contains("--stress-wait"), stressNoGl = args.Contains("--stress-no-gl");
+string stressReport = "";
 
 Raylib.SetConfigFlags(ConfigFlags.ResizableWindow);
 Raylib.InitWindow(int.Parse(size[0], CultureInfo.InvariantCulture), int.Parse(size[1], CultureInfo.InvariantCulture), "Project Survivor: Data Leak");
@@ -22,40 +31,52 @@ var platform = new DesktopPlatform(pads)
     ContentDirectory = FindContent(startDirectory) ?? FindContent(AppContext.BaseDirectory),
     PretendPad = Option("--pad", ""), // xbox, playstation, nintendo or other: draws as if one were in use
 };
-using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirectory, "save.json")), platform))
+ISaveStore saves = stress > 0 ? new NoSave() : new FileSaveStore(Path.Combine(startDirectory, "save.json"));
+using (var app = new GameApp(seed: 1, saves, platform))
 {
-    // Automated checks: --run N [--map N --difficulty N] starts a run played by the autopilot, --ahead N simulates N seconds first.
-    if (Option("--run", "") is { Length: > 0 } monster)
-    {
-        app.AutoStart(int.Parse(monster, CultureInfo.InvariantCulture), autopilot: !args.Contains("--hands"), // --hands leaves the hero to the person
-            int.Parse(Option("--map", "0"), CultureInfo.InvariantCulture), int.Parse(Option("--difficulty", "0"), CultureInfo.InvariantCulture));
-        app.FastForward(float.Parse(Option("--ahead", "0"), CultureInfo.InvariantCulture));
-        // --at Npc stands next to the first one; --event stars begins that event.
-        if (Option("--at", "") is { Length: > 0 } kind) app.Visit(kind);
-        if (Option("--bosses", "") is { Length: > 0 } more) app.CallBosses(int.Parse(more, CultureInfo.InvariantCulture));
-        if (Option("--entrance", "") is { Length: > 0 } since) app.BringBosses(float.Parse(since, CultureInfo.InvariantCulture)); // the bosses on their way, this far in
-        if (Option("--win", "") is { Length: > 0 } after) app.WinMap(float.Parse(after, CultureInfo.InvariantCulture)); // the map is beaten, and what follows is this far in
-        if (Option("--place", "") is { Length: > 0 } place) app.PutHero(place);
-        if (Option("--feast", "") is { Length: > 0 } into) app.BeatBosses(float.Parse(into, CultureInfo.InvariantCulture)); // the scene of a beaten map, this far in
-        if (Option("--die", "") is { Length: > 0 } seconds) app.Kill(float.Parse(seconds, CultureInfo.InvariantCulture)); // the last scene, this far in
-        if (Option("--deal", "") is { Length: > 0 } draw) app.Deal(draw, float.Parse(Option("--deal-at", "9"), CultureInfo.InvariantCulture)); // level, tower, module, chest or boss, this far into the draw
-        if (Option("--wave", "") is { Length: > 0 } wave) app.StartWave(wave, float.Parse(Option("--wave-at", "4"), CultureInfo.InvariantCulture)); // an event of waves.json, this far in
-        if (Option("--event", "") is { Length: > 0 } id) app.StartEvent(id);
-    }
-    // --show name,name [--action walk --yaw 0.5 --cell 40] lines up models; --open Shop opens a menu.
-    if (Option("--show", "") is { Length: > 0 } models)
-        app.Gallery(models.Split(','), Option("--action", "move"), float.Parse(Option("--yaw", "0.35"), CultureInfo.InvariantCulture),
-            float.Parse(Option("--cell", "40"), CultureInfo.InvariantCulture));
-    // The view is from behind the hero; --chase 90 turns it, --above looks from above.
-    if (args.Contains("--above")) app.LookFromAbove();
-    if (args.Contains("--chase")) app.LookFromBehind(float.Parse(Option("--chase", "0"), CultureInfo.InvariantCulture), float.Parse(Option("--pitch", "20"), CultureInfo.InvariantCulture));
-    if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
-    if (args.Contains("--hitbox")) app.ShowHitboxes();
-    app.PictureOnly = args.Contains("--bare"); // no words and no buttons
-    app.StartAudio();
     // --film 12 --frames 80 --screenshot out/ saves each frame of a film with this many per second; --die-at 20 brings the last scene in after that many.
     double film = double.Parse(Option("--film", "0"), CultureInfo.InvariantCulture);
     int dieAt = int.Parse(Option("--die-at", "0"), CultureInfo.InvariantCulture), skip = int.Parse(Option("--skip", "0"), CultureInfo.InvariantCulture);
+    if (stress > 0)
+    {
+        app.StartStress(new StressOptions
+        {
+            Enemies = stress, WarmupSeconds = stressWarmup, Seconds = stressSeconds, Health = stressHealth,
+            Scale = stressScale, Quality = stressQuality, FreezeRules = stressFreeze, WaitForChip = stressWait, NoRender = stressNoGl,
+        });
+    }
+    else
+    {
+        // Automated checks: --run N [--map N --difficulty N] starts a run played by the autopilot, --ahead N simulates N seconds first.
+        if (Option("--run", "") is { Length: > 0 } monster)
+        {
+            app.AutoStart(int.Parse(monster, CultureInfo.InvariantCulture), autopilot: !args.Contains("--hands"), // --hands leaves the hero to the person
+                int.Parse(Option("--map", "0"), CultureInfo.InvariantCulture), int.Parse(Option("--difficulty", "0"), CultureInfo.InvariantCulture));
+            app.FastForward(float.Parse(Option("--ahead", "0"), CultureInfo.InvariantCulture));
+            // --at Npc stands next to the first one; --event stars begins that event.
+            if (Option("--at", "") is { Length: > 0 } kind) app.Visit(kind);
+            if (Option("--bosses", "") is { Length: > 0 } more) app.CallBosses(int.Parse(more, CultureInfo.InvariantCulture));
+            if (Option("--entrance", "") is { Length: > 0 } since) app.BringBosses(float.Parse(since, CultureInfo.InvariantCulture)); // the bosses on their way, this far in
+            if (Option("--win", "") is { Length: > 0 } after) app.WinMap(float.Parse(after, CultureInfo.InvariantCulture)); // the map is beaten, and what follows is this far in
+            if (Option("--place", "") is { Length: > 0 } place) app.PutHero(place);
+            if (Option("--feast", "") is { Length: > 0 } into) app.BeatBosses(float.Parse(into, CultureInfo.InvariantCulture)); // the scene of a beaten map, this far in
+            if (Option("--die", "") is { Length: > 0 } seconds) app.Kill(float.Parse(seconds, CultureInfo.InvariantCulture)); // the last scene, this far in
+            if (Option("--deal", "") is { Length: > 0 } draw) app.Deal(draw, float.Parse(Option("--deal-at", "9"), CultureInfo.InvariantCulture)); // level, tower, module, chest or boss, this far into the draw
+            if (Option("--wave", "") is { Length: > 0 } wave) app.StartWave(wave, float.Parse(Option("--wave-at", "4"), CultureInfo.InvariantCulture)); // an event of waves.json, this far in
+            if (Option("--event", "") is { Length: > 0 } id) app.StartEvent(id);
+        }
+        // --show name,name [--action walk --yaw 0.5 --cell 40] lines up models; --open Shop opens a menu.
+        if (Option("--show", "") is { Length: > 0 } models)
+            app.Gallery(models.Split(','), Option("--action", "move"), float.Parse(Option("--yaw", "0.35"), CultureInfo.InvariantCulture),
+                float.Parse(Option("--cell", "40"), CultureInfo.InvariantCulture));
+        // The view is from behind the hero; --chase 90 turns it, --above looks from above.
+        if (args.Contains("--above")) app.LookFromAbove();
+        if (args.Contains("--chase")) app.LookFromBehind(float.Parse(Option("--chase", "0"), CultureInfo.InvariantCulture), float.Parse(Option("--pitch", "20"), CultureInfo.InvariantCulture));
+        if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
+        if (args.Contains("--hitbox")) app.ShowHitboxes();
+        app.PictureOnly = args.Contains("--bare"); // no words and no buttons
+        app.StartAudio();
+    }
     bool focused = true;
     for (int frame = 1; !Raylib.WindowShouldClose() && !platform.Quitting; frame++)
     {
@@ -65,6 +86,11 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
             app.ClearInput();
         }
         app.Frame(film > 0 ? frame / film : Raylib.GetTime());
+        if (stress > 0)
+        {
+            if (app.StressDone) break;
+            continue;
+        }
         if (film > 0 && frame > skip) SaveScreenshot(Path.Combine(startDirectory, $"{screenshot}{frame - skip - 1:000}.png"));
         if (film > 0 && frame == dieAt) app.Kill();
         if (frame != frames) continue;
@@ -72,8 +98,14 @@ using (var app = new GameApp(seed: 1, new FileSaveStore(Path.Combine(startDirect
         if (screenshot != "" && film == 0) SaveScreenshot(Path.Combine(startDirectory, screenshot));
         break;
     }
+    stressReport = app.StressReport;
 }
 Raylib.CloseWindow();
+if (stress > 0 && stressReport != "")
+{
+    Console.Write(stressReport);
+    if (stressOut != "") File.WriteAllText(stressOut, stressReport);
+}
 
 // raylib only saves into the working directory.
 static void SaveScreenshot(string path)
@@ -94,6 +126,13 @@ static string? FindContent(string from)
     for (var folder = new DirectoryInfo(from); folder is not null; folder = folder.Parent)
         if (File.Exists(Path.Combine(folder.FullName, "Game.slnx"))) return Path.Combine(folder.FullName, "content");
     return null;
+}
+
+/// <summary>Stress measurements do not read or write the player's save.</summary>
+internal sealed class NoSave : ISaveStore
+{
+    public string? Load() => null;
+    public void Save(string text) { }
 }
 
 internal sealed class DesktopPlatform(Pads pads) : Platform

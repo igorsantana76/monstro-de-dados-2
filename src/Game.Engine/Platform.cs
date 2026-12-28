@@ -9,6 +9,12 @@ public class Platform
     /// <summary>A content folder that can be edited: in-game changes are written there and file edits reload.</summary>
     public string? ContentDirectory { get; init; }
 
+    /// <summary>An absolute folder with assets/ and content/ for hosts where .NET file APIs cannot use the relative working directory (Switch).</summary>
+    public virtual string? FilesDirectory => null;
+
+    /// <summary>Where a file of assets/ or content/ is, absolute on hosts that need it and relative elsewhere.</summary>
+    public string DataFile(string path) => FilesDirectory is { } root ? Path.Combine(root, path) : path;
+
     /// <summary>Where in-game changes are kept when the files cannot be written.</summary>
     public ISaveStore? Changes { get; init; }
 
@@ -25,6 +31,15 @@ public class Platform
     public virtual bool HoldsClock => false;
     /// <summary>The pixels were handed over when the game opened, so the clock of the screen can be used.</summary>
     public virtual bool ScreenClock => false;
+
+    /// <summary>Whether the person can copy and paste text.</summary>
+    public virtual bool HasClipboard => true;
+
+    /// <summary>Whether the frame rate is always shown, even when the person did not turn it on.</summary>
+    public virtual bool ShowsFps => false;
+
+    /// <summary>The screen's refresh rate when the platform knows it; 0 to ask the graphics library.</summary>
+    public virtual int RefreshRate => 0;
 
     public virtual bool HasFullscreen => false;
 

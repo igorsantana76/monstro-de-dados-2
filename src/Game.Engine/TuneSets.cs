@@ -135,12 +135,15 @@ public sealed partial class GameApp
             else Keep(name);
         }
         if (_platform.HasFiles && Choice("jsonFile")) _platform.SaveFile("data-leak-ajustes.json", _files.ExportJson(everything: true));
-        if (Choice("jsonCopy")) Copy("jsonHint", true);
-        if (Choice("jsonChanges")) Copy("jsonChangesHint", false);
-        if (Choice("jsonPaste"))
+        if (_platform.HasClipboard)
         {
-            if (_platform.HasText) _platform.Ask(_content.Text("jsonPasteHint"), "", LoadJson);
-            else LoadJson(Raylib.GetClipboardText_());
+            if (Choice("jsonCopy")) Copy("jsonHint", true);
+            if (Choice("jsonChanges")) Copy("jsonChangesHint", false);
+            if (Choice("jsonPaste"))
+            {
+                if (_platform.HasText) _platform.Ask(_content.Text("jsonPasteHint"), "", LoadJson);
+                else LoadJson(Raylib.GetClipboardText_());
+            }
         }
         if (_platform.HasFiles && Choice("jsonOpen")) _platform.OpenFile(LoadJson);
         top += (next + across - 1) / across * 21 + 2;

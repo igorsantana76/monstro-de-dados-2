@@ -43,7 +43,8 @@ public sealed record BossDef(string Id, float Hitbox, float[][] Boxes, string[] 
     float Reach, float Warning, string[] Elements)
 {
     public const int MostBoxes = 5;
-    [JsonIgnore] public Box[] Body => field ??= [.. Boxes.Select(row => new Box(row))];
+    private Box[]? _body;
+    [JsonIgnore] public Box[] Body => _body ??= [.. Boxes.Select(row => new Box(row))];
 }
 /// <summary>One event on the clock of a map: a horde, the captains that come with it, or both.</summary>
 public sealed record WaveDef(string Id, string Map, string Name, float At, string Shape, string[] Horde, int Count, float Seconds, int Alive,
@@ -285,7 +286,7 @@ public sealed class Content
         Check(g.AirAmount is >= 0 and <= 1 && g.AirOpacity is >= 0 and <= 1 && g.AirSize is >= 0.1f and <= 3, "graphics.json: air values");
         Check(Quality.Length > 0, "quality.json: no levels");
         foreach (QualityDef q in Quality)
-            Check(q.Shadows is >= 64 and <= 4096 && q.Lights is >= 0 and <= 6
+            Check(q.Shadows is >= 512 and <= 4096 && q.Lights is >= 0 and <= 6
                 && q.Particles is >= 0 and <= 4000 && q.Details is >= 0 and <= 2, $"quality.json: {q.Id}");
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
         foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border, t.NightSun, t.NightSky, t.NightGround, t.NightShade, t.NightFog, t.NightSkyTop]) ThemeDef.Color(colour);

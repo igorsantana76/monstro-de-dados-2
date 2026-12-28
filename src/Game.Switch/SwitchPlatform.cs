@@ -1,0 +1,93 @@
+using System.Numerics;
+using Game.Engine;
+using Raylib_cs;
+
+namespace Game.Switch;
+
+/// <summary>What the game asks of the console: touch, Joy-Cons and Pro Controllers, and no clipboard.</summary>
+internal sealed class SwitchPlatform : Platform
+{
+    private readonly bool[] _seen = new bool[4];
+    private readonly PadKind[] _kinds = new PadKind[4];
+    private readonly string _size;
+
+    public SwitchPlatform(int width, int height)
+    {
+        Touch = true;
+        _size = $"{width}x{height}";
+    }
+
+    public bool Quitting { get; private set; }
+    public override string? FilesDirectory => SwitchLog.Root;
+    public override bool CanQuit => true;
+    public override void Quit() => Quitting = true;
+    public override bool HasClipboard => false;
+    public override bool ShowsFps => true;
+    public override int RefreshRate => 60;
+    public override bool DevTools => false;
+    public override bool HasFullscreen => false;
+    public override bool FitsGraphics => false;
+    public override string About => "Nintendo Switch (raylib-nx)";
+    public override string ScreenState => _size;
+
+    // raylib-nx also emulates a keyboard and mouse with the controller; the game reads the controller itself.
+    public override bool KeyDown(int key) => false;
+
+    protected override void OnHidePointer(bool on) { }
+    public override bool MouseHeld => false;
+
+    public override void ReadPads(List<PadState> into)
+    {
+        for (int i = 0; i < _seen.Length; i++)
+        {
+            if (!Raylib.IsGamepadAvailable(i))
+            {
+                if (_seen[i])
+                {
+                    _seen[i] = false;
+                    SwitchLog.Line($"controller {i} disconnected");
+                }
+                continue;
+            }
+            if (!_seen[i])
+            {
+                _seen[i] = true;
+                string name = Raylib.GetGamepadName_(i) ?? "";
+                _kinds[i] = PadState.KindOf(name);
+                SwitchLog.Line($"controller {i} connected: \"{name}\" ({_kinds[i]})");
+            }
+            uint buttons = ButtonsOf(i);
+            Vector2 left = new(Raylib.GetGamepadAxisMovement(i, GamepadAxis.LeftX), Raylib.GetGamepadAxisMovement(i, GamepadAxis.LeftY));
+            Vector2 right = new(Raylib.GetGamepadAxisMovement(i, GamepadAxis.RightX), Raylib.GetGamepadAxisMovement(i, GamepadAxis.RightY));
+            into.Add(new PadState(i, _kinds[i], buttons, left, right));
+        }
+    }
+
+    private static uint ButtonsOf(int pad)
+    {
+        uint buttons = 0;
+        void Down(int bit, GamepadButton button) { if (Raylib.IsGamepadButtonDown(pad, button)) buttons |= 1u << bit; }
+        Down(0, GamepadButton.RightFaceDown);
+        Down(1, GamepadButton.RightFaceRight);
+        Down(2, GamepadButton.RightFaceLeft);
+        Down(3, GamepadButton.RightFaceUp);
+        Down(4, GamepadButton.LeftTrigger1);
+        Down(5, GamepadButton.RightTrigger1);
+        Down(6, GamepadButton.LeftTrigger2);
+        Down(7, GamepadButton.RightTrigger2);
+        Down(8, GamepadButton.MiddleLeft);
+        Down(9, GamepadButton.MiddleRight);
+        Down(10, GamepadButton.LeftThumb);
+        Down(11, GamepadButton.RightThumb);
+        Down(12, GamepadButton.LeftFaceUp);
+        Down(13, GamepadButton.LeftFaceDown);
+        Down(14, GamepadButton.LeftFaceLeft);
+        Down(15, GamepadButton.LeftFaceRight);
+        if (Raylib.GetGamepadAxisMovement(pad, GamepadAxis.LeftTrigger) > 0.5f) buttons |= 1u << 6;
+        if (Raylib.GetGamepadAxisMovement(pad, GamepadAxis.RightTrigger) > 0.5f) buttons |= 1u << 7;
+        return buttons;
+    }
+
+    // raylib-nx has no vibration yet; the game keeps working without it.
+    public override void Rumble(int pad, float heavy, float light, float seconds) { }
+}

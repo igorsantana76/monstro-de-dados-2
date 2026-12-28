@@ -492,7 +492,7 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(width, side);
         Assert.Equal(usual, Picture("").Pixels); // the same run gives the same picture
         foreach (int percent in SceneScale.Steps) Assert.InRange(Picture($",\"resolution\":{percent}").Width, width * percent / 100, width * percent / 100 + 1);
-        foreach (string change in (string[])["shadows\":64", "lights\":0", "glow\":0", "outline\":0", "particles\":0", "details\":0"])
+        foreach (string change in (string[])["shadows\":512", "lights\":0", "glow\":0", "outline\":0", "particles\":0", "details\":0"])
             Assert.True(!usual.SequenceEqual(Picture($",\"looks\":{{\"{change}}}").Pixels), $"{change} changes nothing in the run");
         for (int quality = 1; quality <= 5; quality++)
             if (quality != 4) Assert.True(!usual.SequenceEqual(Picture($",\"quality\":{quality}").Pixels), $"quality {quality} changes nothing in the run");

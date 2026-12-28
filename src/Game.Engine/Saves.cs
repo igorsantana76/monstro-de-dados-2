@@ -62,15 +62,18 @@ public sealed partial class GameApp
                 if (Choice(_content.Text("saveFile"))) _platform.SaveFile("data-leak.json", Everything());
                 if (Choice(_content.Text("saveOpen"))) _platform.OpenFile(Examine);
             }
-            if (Choice(_content.Text("saveCopy")))
+            if (_platform.HasClipboard)
             {
-                if (_platform.HasText) _platform.Show(_content.Text("saveCopyHint"), Everything());
-                else { Raylib.SetClipboardText(Everything()); _saveNote = _content.Text("saveCopied"); }
-            }
-            if (Choice(_content.Text("savePaste")))
-            {
-                if (_platform.HasText) _platform.Ask(_content.Text("savePasteHint"), "", Examine);
-                else Examine(Raylib.GetClipboardText_());
+                if (Choice(_content.Text("saveCopy")))
+                {
+                    if (_platform.HasText) _platform.Show(_content.Text("saveCopyHint"), Everything());
+                    else { Raylib.SetClipboardText(Everything()); _saveNote = _content.Text("saveCopied"); }
+                }
+                if (Choice(_content.Text("savePaste")))
+                {
+                    if (_platform.HasText) _platform.Ask(_content.Text("savePasteHint"), "", Examine);
+                    else Examine(Raylib.GetClipboardText_());
+                }
             }
             if (_replaced is { } before && Choice(_content.Text("saveUndo")) && Backup.Read(before) is { } old && Restore(old))
                 (_replaced, _saveNote) = (null, _content.Text("saveUndone"));

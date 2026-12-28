@@ -12,7 +12,7 @@ public sealed partial class GameApp
     private const string NoIcon = "unknown";
     private static readonly Color SlotFill = new(12, 12, 32, 235), Dim = new(96, 100, 130, 255);
 
-    private readonly Atlas _icons = new("assets/sprites/icons.json");
+    private readonly Atlas _icons;
     private string? _pauseIcon;
 
     /// <summary>The icon of a decision card.</summary>

@@ -590,3 +590,10 @@ Where it goes is looked at again only every `enemyLookSteps` steps, taking turns
   They are a strip of 62 triangles (`WaveStrip`) and no longer part of the shader of the ground: drawn by a CPU, on the weakest graphics, a frame takes 23.1 ms with and without them (0.3% apart).
 - The rules and the drawing stay in one thread, on every platform. Measured on 4 cores with 523 bodies: 0.1 ms for a step of the rules and 0.9 ms for a whole frame before the graphics chip, out of 16.7. More threads would save less than 1 ms and could break co-op, which needs every phone to
   count the same. On desktop the sound already has a thread of its own (raylib), and in the browser too (68). If a real PC ever shows a large CPU in the test figures, the first step is posing the bodies in parallel, then the rules one frame ahead of the drawing.
+**92. Nintendo Switch homebrew build (2026-12-27).** Asked for by Igor; reviewed and in `qa` since 2026-12-28.
+- `src/Game.Switch` is a separate entry for a modded Switch 1. Only a build with `-p:SwitchBuild=true` targets `net9.0`; PC and web stay on `net10.0`.
+  It uses the open-source `raylib-nx`, `NroForge` and the Mono runtime from `mono-nx` already bundled by NroForge; no Nintendo SDK, keys or firmware.
+- The `.nro` is single-file: `assets/` and `content/` are embedded in its ROMFS and copied to `sdmc:/switch/monstro-de-dados-2/` on the first launch and whenever a file of a new build differs, even by one digit.
+  `Platform` gained `HasClipboard`, `ShowsFps` and `RefreshRate`; the Switch hides copy/paste, always shows FPS and uses OpenGL ES 2 shaders (`#version 100`).
+- The screen mode is read once at startup (1280×720 handheld, 1920×1080 TV); the touch screen feeds pointer events and controllers use the same `Platform.ReadPads` path as PC/web.
+  Logs go to `UserData/switch.log` and `UserData/mono-aot.log`; the NroForge runner patch lives in `tools/switch/`.
