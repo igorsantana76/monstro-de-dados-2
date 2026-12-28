@@ -1,0 +1,44 @@
+// VIBRAÇÃO: os 5 tipos, no celular e no controle. Cada um é uma sequência de até 4 pulsos. As forças "normal", "baixa" e "muito baixa" ficam em controls.json.
+// O celular no navegador não regula a força: lá, pulso mais fraco vira pulso mais curto. Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+[
+  {
+    "id": "touch", // TOQUE: rolar e confirmar no menu; identificador usado pelo código, não mude
+    "seconds": [0.03], // duração de cada pulso, em segundos (até 1)
+    "heavy": [0.1], // motor pesado (grave) de cada pulso, de 0 a 1
+    "light": [0.5], // motor leve (agudo) de cada pulso, de 0 a 1
+    "rest": 0, // segundos parados entre um pulso e outro
+    "gap": 0.05 // segundos mínimos entre duas iguais
+  },
+  {
+    "id": "hit", // GOLPE: tomar dano; identificador usado pelo código, não mude
+    "seconds": [0.12], // duração de cada pulso, em segundos (até 1)
+    "heavy": [0.7], // motor pesado (grave) de cada pulso, de 0 a 1
+    "light": [0.4], // motor leve (agudo) de cada pulso, de 0 a 1
+    "rest": 0, // segundos parados entre um pulso e outro
+    "gap": 0.4 // segundos mínimos entre duas iguais (maior = cansa menos no meio de muitos inimigos)
+  },
+  {
+    "id": "alert", // ALERTA: vida baixa e ataque de chefe marcado perto; identificador usado pelo código, não mude
+    "seconds": [0.08, 0.08], // duração de cada pulso, em segundos (até 1)
+    "heavy": [0.3, 0.3], // motor pesado (grave) de cada pulso, de 0 a 1
+    "light": [0.8, 0.8], // motor leve (agudo) de cada pulso, de 0 a 1
+    "rest": 0.08, // segundos parados entre um pulso e outro
+    "gap": 1.5 // segundos mínimos entre duas iguais
+  },
+  {
+    "id": "prize", // PRÊMIO: subir de nível, baú e evolução; identificador usado pelo código, não mude
+    "seconds": [0.06, 0.06, 0.14], // duração de cada pulso, em segundos (até 1)
+    "heavy": [0.1, 0.25, 0.5], // motor pesado (grave) de cada pulso, de 0 a 1
+    "light": [0.3, 0.6, 1], // motor leve (agudo) de cada pulso, de 0 a 1
+    "rest": 0.07, // segundos parados entre um pulso e outro
+    "gap": 0.5 // segundos mínimos entre duas iguais
+  },
+  {
+    "id": "blast", // EXPLOSÃO: ult, chegada do chefe e derrota; identificador usado pelo código, não mude
+    "seconds": [0.16, 0.14, 0.16, 0.2], // duração de cada pulso, em segundos (até 1)
+    "heavy": [1, 0.7, 0.4, 0.15], // motor pesado (grave) de cada pulso, de 0 a 1
+    "light": [0.8, 0.5, 0.3, 0.1], // motor leve (agudo) de cada pulso, de 0 a 1
+    "rest": 0, // segundos parados entre um pulso e outro
+    "gap": 0.6 // segundos mínimos entre duas iguais
+  }
+]
