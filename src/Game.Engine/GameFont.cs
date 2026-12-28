@@ -56,12 +56,13 @@ public sealed class GameFont(string path) : IDisposable
         return letters * Advance - 1;
     }
 
-    public void Draw(ReadOnlySpan<char> text, float x, float y, Color color)
+    /// <param name="flat">Without the shadow, for dark letters on a light ground.</param>
+    public void Draw(ReadOnlySpan<char> text, float x, float y, Color color, bool flat = false)
     {
         Probe?.Text.Add((text.ToString(), new Vector2(x, y), _screen > 0 ? _scale / _screen : 1));
         // Shadows first, so no letter is darkened by its neighbour.
         float shadow = MathF.Max(1, MathF.Round(_scale * 0.5f));
-        Letters(text, x, y, shadow, new Color((byte)4, (byte)6, (byte)18, color.A));
+        if (!flat) Letters(text, x, y, shadow, new Color((byte)4, (byte)6, (byte)18, color.A));
         Letters(text, x, y, 0, color);
     }
 

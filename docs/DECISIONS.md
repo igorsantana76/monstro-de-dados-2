@@ -576,11 +576,17 @@ Where it goes is looked at again only every `enemyLookSteps` steps, taking turns
 - A phone in a browser only chooses the time, so there what grows is made of pulses, longer and closer together.
 
 **90. A wave in the ground, a pit, bosses made of boxes, and a pause in lines (2026-12-28).** Asked for by Igor as "Plano 5". It replaces the look of the portal and the trail in 86, and the touching circle in 67.
-- The way to the portal or the boss is a wave of light that now and then runs in the floor. It is painted by the shader of the ground, without height and without dither: almost nothing far away, wider and stronger near (`trail*` in `graphics.json`).
-  On the weakest graphics, drawn by a CPU, a frame took 27.7 ms with it and 26.7 without, inside the noise of the measure.
+- The way to the portal or the boss is a wave of light that now and then runs in the floor. Without height and without dither: almost nothing far away, wider and stronger near (`trail*` in `graphics.json`).
 - The portal is a pit in the floor, another one in each map.
 - A boss, its young one and the three giants are three to five boxes (`boxes` in `bosses.json`, 90% of the model), which turn with the body but do not follow its animation, so that every phone in a co-op run agrees.
   Powers, ultimates and touching use the same boxes (`Body`), and a blow over two of them counts once. Everybody else stays one circle. Left out: the ring of ice of Behemoth and the javelins of the giants, which are not body.
   A charge warns for longer the wider the boss is (`bossChargeNotice`, `bossChargeWalk`), and the marked blows of Esfinge reach 5% farther, so that none is smaller than the body. "Ver hitbox", in the test panel, outlines it all.
 - Autopilot, 864 runs before and 864 after, every hero, map and difficulty: 39% and 38% of wins, 193 s and 198 s of fight. The margin is about 5 points, so life and damage stay.
 - The pause shows each power, protocol and module on lines of its own; equal modules pile up, and what does not fit goes to another page.
+
+**91. Balloons, waves at one pace, and one thread (2026-12-28).** Asked for by Igor.
+- What a person or the seller says is a small white balloon, as in a comic, with a tail at the head and no name (`balloonWidth` in `graphics.json`). The box with a border took too much of a phone.
+- The waves of 90 jumped, because they were counted from the end of a way that is found again five times a second. Now a mark on the ground carries them on, so they keep their pace however the hero walks.
+  They are a strip of 62 triangles (`WaveStrip`) and no longer part of the shader of the ground: drawn by a CPU, on the weakest graphics, a frame takes 23.1 ms with and without them (0.3% apart).
+- The rules and the drawing stay in one thread, on every platform. Measured on 4 cores with 523 bodies: 0.1 ms for a step of the rules and 0.9 ms for a whole frame before the graphics chip, out of 16.7. More threads would save less than 1 ms and could break co-op, which needs every phone to
+  count the same. On desktop the sound already has a thread of its own (raylib), and in the browser too (68). If a real PC ever shows a large CPU in the test figures, the first step is posing the bodies in parallel, then the rules one frame ahead of the drawing.
