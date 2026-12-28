@@ -526,7 +526,8 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
   so Formatação only remains for whoever beat the boss and owes the objective.
 - Survival: every 30 s (n of them) life, damage and speed are start × (1 + n / curve)³ (`survival.json`); speed stops at 2.5.
 - The next map is always played with the numbers of the easiest difficulty for the enemies (life, damage, speed, how many, which boss); the objective and the Ouro stay those of the difficulty chosen.
-  The clock of strength starts over, and the trip multiplies life and damage (60 → 6 and 14 → 2 over 4 minutes); bosses of an arrival have 6× life.
+  The clock of strength starts over, and the trip multiplies life and damage over 4 minutes (first trip 60 → 6 and 14 → 2, second 200 → 20 and 25 → 4); bosses have 30× life after one trip and 400× after two.
+  Autopilot, 192 runs: the boss falls in 20 to 60 s on maps 2 and 3 (about a minute or two on map 1), and 70% or more of who arrives reaches 7:00.
 - A blow that hurts throws the hero 16 px back (never through walls) and leaves whoever gave it 95% slower for 0.25 s, picking up over 0.25 s more; minibosses and bosses get half the slow (`combat.json`).
 - Luck piles up, unseen and per player (`cards.json`): epic and legendary cards, weapons on offer and epic modules in chests cannot stay away forever.
 - From 2:00 the common enemies come in styles drawn by the seed (mix, from the sides, bursts, plain), 30 to 50 s each, never the same twice; as many a minute as before (`balance.json`).
