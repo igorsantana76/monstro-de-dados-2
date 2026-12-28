@@ -18,6 +18,7 @@ public sealed partial class GameApp
     /// <summary>A small bar over the world. It lies on the pixels of the screen and not on the larger ones of the panel, so it glides.</summary>
     private void Bar(float x, float y, int width, float fill, Color color)
     {
+        if (_stressNoRender) return;
         (x, y) = (MathF.Round(x * _view.Scale) / _view.Scale, MathF.Round(y * _view.Scale) / _view.Scale);
         Raylib.DrawRectangleRec(new Rectangle(x - 1, y - 1, width + 2, 3), Color.Black);
         Raylib.DrawRectangleRec(new Rectangle(x, y, width * Math.Clamp(fill, 0, 1), 1), color);

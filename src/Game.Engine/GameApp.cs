@@ -299,6 +299,7 @@ public sealed partial class GameApp : IDisposable
     /// <summary>Draws one frame, unless the chosen frame rate says it is too soon. False when nothing was drawn.</summary>
     public bool Frame(double nowSeconds)
     {
+        if (_stress is not null) return StressFrame(nowSeconds);
         int limit = FramePacer.Limit(Rate, Refresh);
         if (OperatingSystem.IsBrowser())
         {

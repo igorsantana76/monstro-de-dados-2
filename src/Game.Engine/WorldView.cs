@@ -284,7 +284,7 @@ public sealed partial class GameApp
         if (sim.Coop)
         {
             Vector2 tag = Screen(focus, body.Height + 5);
-            if (!local) _font.Center(p.Name, tag.X, tag.Y - 8, PlayerColors[p.Index]);
+            if (!local && !_stressNoRender) _font.Center(p.Name, tag.X, tag.Y - 8, PlayerColors[p.Index]);
             _stage.Ring(At(focus, 0.7f), 9, PlayerColors[p.Index], 1.2f, 0, 0.7f);
         }
         if (p.Downed)
@@ -607,7 +607,7 @@ public sealed partial class GameApp
             if (!s.Used && s.Kind != StructureKind.Cache) _stage.Lamp(At(s.Position, 22), 60, color, 0.55f + 0.1f * MathF.Sin(time * 3 + offset));
             if (_stage.Chasing && Vector2.Distance(s.Position, p.Position) > _content.Graphics.ChaseFogStart) continue; // in the fog
             Vector2 label = Screen(s.Position);
-            if (s.Kind == StructureKind.Zip && !s.Used)
+            if (s.Kind == StructureKind.Zip && !s.Used && !_stressNoRender)
                 _font.Center(p.FreeZips > 0 ? _content.Text("freeZip") : $"¢{Offers.ZipPrice(sim)}", label.X, label.Y + 5, p.FreeZips > 0 || p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Short);
             if (s.Charge > 0 && !s.Used && need > 0) Bar(label.X - 12, label.Y + 14, 24, s.Charge / need, Ui.Bright);
         }
@@ -810,7 +810,7 @@ public sealed partial class GameApp
                 Span<char> digits = stackalloc char[11];
                 effect.Value.TryFormat(digits, out int length);
                 Vector2 at = Screen(effect.From, 16 + (1 - (1 - age) * (1 - age)) * 14);
-                _font.Center(digits[..length], at.X, at.Y - 5, effect.Kind == EffectKind.Crit ? Ui.Gold : Color.White);
+                if (!_stressNoRender) _font.Center(digits[..length], at.X, at.Y - 5, effect.Kind == EffectKind.Crit ? Ui.Gold : Color.White);
                 break;
             }
             case EffectKind.Death:

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using Arch.Buffer;
 using Arch.Core;
@@ -15,6 +16,28 @@ public sealed record Entrant(MonsterDef Monster, RunRules Rules, string Name = "
 public sealed partial class Simulation : IDisposable
 {
     public const float StepSeconds = 1f / 60f;
+
+    /// <summary>Names of the slots of <see cref="StepProfileSeconds"/>, in the order of the systems in <see cref="StepAll"/>.</summary>
+    public static readonly string[] StepProfileNames =
+    [
+        "relogio/evento", "jogador", "grade", "ult-cast", "inimigos", "armas", "zonas", "projeteis", "areas", "ult-run",
+        "dano", "morte", "comandos", "pickup", "comandos2", "estruturas", "nivel", "eventos", "entrada", "final",
+        "spawn", "sobrevivencia", "comandos3", "efeitos+revive", "fim",
+    ];
+    /// <summary>Seconds spent in each part of the rules, only while <see cref="ProfileSteps"/> is on.</summary>
+    public readonly double[] StepProfileSeconds = new double[StepProfileNames.Length];
+    /// <summary>Turns on the per-system stopwatch. Off in normal play so that no frame pays for it.</summary>
+    public bool ProfileSteps { get; set; }
+    private long _profileMark;
+
+    public void ResetStepProfile() => Array.Clear(StepProfileSeconds);
+    private void Lap(int slot)
+    {
+        if (!ProfileSteps) return;
+        long now = Stopwatch.GetTimestamp();
+        StepProfileSeconds[slot] += (now - _profileMark) / (double)Stopwatch.Frequency;
+        _profileMark = now;
+    }
 
     public World World { get; private set; } = World.Create();
     public CommandBuffer Commands { get; } = new();
@@ -294,6 +317,7 @@ public sealed partial class Simulation : IDisposable
             if (Coop) HurryDecisions();
             return;
         }
+        if (ProfileSteps) _profileMark = Stopwatch.GetTimestamp();
         bool wasFormatting = Formatting;
         Time += StepSeconds;
         TotalTime += StepSeconds;
@@ -301,6 +325,7 @@ public sealed partial class Simulation : IDisposable
         if (Formatting && !wasFormatting) Messages.Add("format");
         FreezeAll = MathF.Max(0, FreezeAll - StepSeconds);
         EventSystem.Watch(this);
+        Lap(0);
 
         Span<bool> casts = stackalloc bool[Players.Length];
         foreach (PlayerState p in Players)
@@ -312,34 +337,58 @@ public sealed partial class Simulation : IDisposable
             casts[p.Index] = act.Ult;
             if ((StepCount % 10) == 0 && p.Field.Target != Map.TileOf(p.Position)) p.Field.Build(Map, p.Position);
         }
+        Lap(1);
         GridSystem.Run(this);
+        Lap(2);
         foreach (PlayerState p in Players) if (casts[p.Index]) { Player = p; UltSystem.Cast(this); }
+        Lap(3);
         EnemySystem.Run(this);
+        Lap(4);
         foreach (PlayerState p in Players) if (!p.Downed) { Player = p; WeaponSystem.Run(this); }
+        Lap(5);
         WeaponSystem.RunZones(this);
+        Lap(6);
         ProjectileSystem.Run(this);
+        Lap(7);
         AreaSystem.Run(this);
+        Lap(8);
         foreach (PlayerState p in Players) if (!p.Downed) { Player = p; UltSystem.Run(this); }
+        Lap(9);
         DamageSystem.Run(this);
+        Lap(10);
         DeathSystem.Run(this);
+        Lap(11);
         Commands.Playback(World);
+        Lap(12);
         PickupSystem.Run(this);
+        Lap(13);
         Commands.Playback(World);
+        Lap(14);
         StructureSystem.Run(this);
+        Lap(15);
         LevelSystem.Run(this);
+        Lap(16);
         EventSystem.Run(this);
+        Lap(17);
         EntranceSystem.Run(this);
+        Lap(18);
         FinaleSystem.Run(this);
+        Lap(19);
         SpawnSystem.Run(this);
+        Lap(20);
         SurvivalSystem.Run(this);
+        Lap(21);
         Commands.Playback(World);
+        Lap(22);
         EffectSystem.Run(this);
         if (Coop) ReviveSystem.Run(this);
+        Lap(23);
         bool fell = false;
         foreach (PlayerState p in Players)
             if (p.Hp <= 0 && !p.Downed) { Player = p; Die(); fell = true; }
         Use(Local);
         GoOn(fell);
+        Lap(24);
     }
 
     /// <summary>Co-op waits for everyone's choice, but not forever.</summary>
