@@ -118,7 +118,7 @@ compiling raylib-nx.
   hidden on this platform.
 - `assets/` and `content/` are embedded in the NRO ROMFS. On the first launch
   the game copies them (about 9 MB) to `sdmc:/switch/monstro-de-dados-2/`;
-  later launches skip the copy when the file list/sizes match. The save is
+  later launches skip the copy when the names, sizes and contents match. The save is
   `sdmc:/switch/monstro-de-dados-2/save.json`. Deleting that folder resets the
   SD data; deleting the `.nro` uninstalls the game.
 - Logs: `sdmc:/switch/monstro-de-dados-2/UserData/switch.log` (managed startup

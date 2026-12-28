@@ -95,8 +95,8 @@ new file mode 100644
 index 0000000..ac7b686
 --- /dev/null
 +++ b/runner/native/kg_content.c
-@@ -0,0 +1,192 @@
-+/* Copies assets/ and content/ from the NRO ROMFS to the SD card once per build.
+@@ -0,0 +1,205 @@
++/* Copies assets/ and content/ from the NRO ROMFS to the SD card whenever any of them changed.
 + * Uses libnx paths directly, because .NET treats device-prefixed paths as relative to the cwd. MIT. */
 +#include <switch.h>
 +#include "nroforge_config.h"
@@ -126,6 +126,17 @@ index 0000000..ac7b686
 +    fflush(stderr);
 +}
 +
++static int hash_file(uint64_t *h, const char *path)
++{
++    static unsigned char buffer[65536];
++    FILE *in = fopen(path, "rb");
++    if (!in) return -1;
++    size_t got;
++    while ((got = fread(buffer, 1, sizeof buffer, in)) > 0) hash_bytes(h, buffer, got);
++    int bad = ferror(in);
++    return fclose(in) != 0 || bad ? -1 : 0;
++}
++
 +static int walk_romfs(const char *source, const char *relative, uint64_t *sum, uint64_t *count, uint64_t *bytes)
 +{
 +    DIR *dir = opendir(source);
@@ -150,6 +161,8 @@ index 0000000..ac7b686
 +            hash_bytes(&h, rel, strlen(rel));
 +            uint64_t size = (uint64_t)st.st_size;
 +            hash_bytes(&h, &size, sizeof size);
++            /* The bytes too: a value changed from 300 to 900 keeps the name and the size. */
++            if (hash_file(&h, full) != 0) { log_line("read failed", full); result = -1; break; }
 +            *sum += h;
 +            (*count)++;
 +            *bytes += size;
