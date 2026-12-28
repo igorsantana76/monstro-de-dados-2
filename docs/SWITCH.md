@@ -35,8 +35,12 @@ from Nintendo.
 ## Build
 
 ```bash
+make switch          # compila e copia o .nro para artifacts/switch/monstro-de-dados-2.nro
 tools/switch/build.sh
 ```
+
+`make switch` is a shortcut for `tools/switch/build.sh` plus the copy to
+`artifacts/switch/monstro-de-dados-2.nro`.
 
 Environment variables: `SWITCH_BUILD_DIR` (default `$HOME/switch-build`) and
 `JOBS` (AOT jobs, default 3). Requirements: Docker, git, python3, tar and
