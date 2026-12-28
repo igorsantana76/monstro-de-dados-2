@@ -91,6 +91,15 @@ and triggers `assert(result != -1)` in `pal_runtimeinformation.c`. The NroForge
 patch wraps that symbol (`--wrap=SystemNative_GetOSArchitecture`) and returns
 `3` (`Architecture.Arm64`) in `runner/native/kg_content.c`.
 
+raylib-nx builds as OpenGL ES 2 (`GRAPHICS_API_OPENGL_ES2`), so its `rlgl.h`
+looks for instancing only under the ES 2 extension names (`...ANGLE`, `...EXT`,
+`...NV`). The Switch runs Mesa in an OpenGL ES 3 context where those functions
+are core (`glVertexAttribDivisor`, `glDrawArraysInstanced`,
+`glDrawElementsInstanced`) and the extension name may not be listed, leaving
+the pointers null and crashing the first 3D frame. `tools/switch/patches/raylib-nx.patch`
+loads the core entry points as a fallback and is applied by `build.sh` before
+compiling raylib-nx.
+
 ## What the game does on the Switch
 
 - Opens at 1280×720 in handheld mode or 1920×1080 in TV mode, chosen when the

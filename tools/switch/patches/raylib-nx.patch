@@ -1,0 +1,47 @@
+diff --git a/src/rlgl.h b/src/rlgl.h
+index 8f96afd..5fef979 100644
+--- a/src/rlgl.h
++++ b/src/rlgl.h
+@@ -1127,9 +1127,21 @@ static PFNGLDELETEVERTEXARRAYSOESPROC glDeleteVertexArrays = NULL;
+ 
+ // Instancing functionality entry points
+ // NOTE: Instancing functionality could be available through extensions
+-static PFNGLDRAWARRAYSINSTANCEDEXTPROC glDrawArraysInstanced = NULL;
+-static PFNGLDRAWELEMENTSINSTANCEDEXTPROC glDrawElementsInstanced = NULL;
+-static PFNGLVERTEXATTRIBDIVISOREXTPROC glVertexAttribDivisor = NULL;
++static PFNGLDRAWARRAYSINSTANCEDEXTPROC rlglDrawArraysInstanced = NULL;
++static PFNGLDRAWELEMENTSINSTANCEDEXTPROC rlglDrawElementsInstanced = NULL;
++static PFNGLVERTEXATTRIBDIVISOREXTPROC rlglVertexAttribDivisor = NULL;
++// These pointer variables must not share their names with the linked ES 3.0 core entry points.
++#define glDrawArraysInstanced rlglDrawArraysInstanced
++#define glDrawElementsInstanced rlglDrawElementsInstanced
++#define glVertexAttribDivisor rlglVertexAttribDivisor
++
++#if defined(PLATFORM_NX)
++// Mesa on Switch runs an OpenGL ES 3 context, where these are core entry points
++// and the ES2 extension names above may not be listed or resolved.
++extern void nx_glDrawArraysInstanced(GLenum mode, GLint first, GLsizei count, GLsizei primcount) __asm__("glDrawArraysInstanced");
++extern void nx_glDrawElementsInstanced(GLenum mode, GLsizei count, GLenum type, const void *indices, GLsizei primcount) __asm__("glDrawElementsInstanced");
++extern void nx_glVertexAttribDivisor(GLuint index, GLuint divisor) __asm__("glVertexAttribDivisor");
++#endif
+ #endif
+ 
+ //----------------------------------------------------------------------------------
+@@ -2593,6 +2605,17 @@ void rlLoadExtensions(void *loader)
+         if (strcmp(extList[i], (const char *)"GL_EXT_texture_mirror_clamp") == 0) RLGL.ExtSupported.texMirrorClamp = true;
+     }
+ 
++#if defined(PLATFORM_NX)
++    if (glDrawArraysInstanced == NULL) glDrawArraysInstanced = (PFNGLDRAWARRAYSINSTANCEDEXTPROC)nx_glDrawArraysInstanced;
++    if (glDrawElementsInstanced == NULL) glDrawElementsInstanced = (PFNGLDRAWELEMENTSINSTANCEDEXTPROC)nx_glDrawElementsInstanced;
++    if (glVertexAttribDivisor == NULL) glVertexAttribDivisor = (PFNGLVERTEXATTRIBDIVISOREXTPROC)nx_glVertexAttribDivisor;
++    if ((glDrawArraysInstanced != NULL) && (glDrawElementsInstanced != NULL) && (glVertexAttribDivisor != NULL))
++    {
++        RLGL.ExtSupported.instancing = true;
++        TRACELOG(RL_LOG_INFO, "GL: Instancing using ES 3.0 core entry points");
++    }
++#endif
++
+     // Free extensions pointers
+     RL_FREE(extList);
+     RL_FREE(extensionsDup);    // Duplicated string must be deallocated

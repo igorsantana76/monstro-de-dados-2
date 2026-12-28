@@ -30,6 +30,7 @@ docker build -t "$IMAGE" "$ROOT/tools/switch" > "$WORK/logs/image.log" 2>&1
 docker run --rm -v "$WORK:/work" "$IMAGE" bash -lc 'rm -rf /work/source /work/pub /work/pub-diag /work/out/nro /work/out/diag /work/repos'
 echo "== raylib-nx ($RAYLIB_SHA)"
 clone_at "$WORK/repos/raylib-nx" https://github.com/luizpestana/raylib-nx.git "$RAYLIB_SHA"
+git -C "$WORK/repos/raylib-nx" apply "$ROOT/tools/switch/patches/raylib-nx.patch"
 docker run --rm -v "$WORK:/work" -w /work/repos/raylib-nx/src "$IMAGE" \
     bash -lc 'export DEVKITPRO=/opt/devkitpro; export PATH=$DEVKITPRO/devkitA64/bin:$DEVKITPRO/tools/bin:$PATH; make TARGET_PLATFORM=PLATFORM_NX -j$(nproc)' \
     > "$WORK/logs/raylib.log" 2>&1

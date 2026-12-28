@@ -88,6 +88,14 @@ public static class Program
 
             try
             {
+                Rlgl.SetVertexAttributeDivisor(0, 0);
+                Rlgl.DrawVertexArrayInstanced(0, 0, 1);
+                Log("instancing call ok");
+            }
+            catch (Exception error) { LogError("instancing", error); }
+
+            try
+            {
                 Raylib.InitAudioDevice();
                 bool audio = Raylib.IsAudioDeviceReady();
                 Log("audio ready=" + audio);
