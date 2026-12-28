@@ -310,6 +310,7 @@ public sealed partial class Simulation : IDisposable
         LevelSystem.Run(this);
         EventSystem.Run(this);
         EntranceSystem.Run(this);
+        FinaleSystem.Run(this);
         SpawnSystem.Run(this);
         SurvivalSystem.Run(this);
         Commands.Playback(World);
@@ -348,9 +349,13 @@ public sealed partial class Simulation : IDisposable
         Mix(BitConverter.SingleToUInt32Bits(EventAge));
         Mix((uint)BossChests);
         Mix((uint)(MapIndex * 4 + (Surviving ? 1 : 0)));
+        Mix((uint)(Travels * 31 + Map.Rubble.Count));
+        Mix(BitConverter.SingleToUInt32Bits(BossMoment));
         Mix(BitConverter.SingleToUInt32Bits(Time));
         Mix(BitConverter.SingleToUInt32Bits(TravelLeft));
         Mix((uint)Waves.Left);
+        Mix((uint)((int)Waves.Style + Waves.StyleKind * 8));
+        Mix(BitConverter.SingleToUInt32Bits(Waves.StyleAge) ^ BitConverter.SingleToUInt32Bits(Waves.StyleSide) * 31);
         Mix(BitConverter.SingleToUInt32Bits(Waves.Age));
         Mix(BitConverter.SingleToUInt32Bits(Waves.Waiting));
         if (Entrance is { } entrance) Mix((uint)entrance.Landed * 31 + BitConverter.SingleToUInt32Bits(entrance.Age));
@@ -373,7 +378,9 @@ public sealed partial class Simulation : IDisposable
             Mix(BitConverter.SingleToUInt32Bits(p.LeapTime));
             Mix(BitConverter.SingleToUInt32Bits(p.Mire.Wait) ^ BitConverter.SingleToUInt32Bits(p.Mire.Left) * 31);
             Mix(BitConverter.SingleToUInt32Bits(p.ShockWait));
+            Mix((uint)(p.DryRare + p.DryLegend * 64 + p.DryWeapon * 4096 + p.DryChest * 65536));
             Mix(BitConverter.SingleToUInt32Bits(p.Shove.X) ^ BitConverter.SingleToUInt32Bits(p.Shove.Y) * 31);
+            Mix(BitConverter.SingleToUInt32Bits(p.Knock.X) ^ BitConverter.SingleToUInt32Bits(p.KnockLeft) * 31);
         }
         foreach (ref Chunk chunk in World.Query(in GridSystem.Enemies))
         {
@@ -422,6 +429,7 @@ public sealed partial class Simulation : IDisposable
     {
         if (Decision is not { } decision || index < 0 || index >= decision.Cards.Length) return;
         Decision = null;
+        Offers.Settle(this, decision);
         if (decision.Chest) foreach (Card card in decision.Cards) Offers.Apply(this, decision, card);
         else Offers.Apply(this, decision, decision.Cards[index]);
         Autopilot.Forget();
@@ -440,7 +448,8 @@ public sealed partial class Simulation : IDisposable
 
     public void Skip()
     {
-        if (Decision is not { LevelUp: true } || !Rules.CanSkip) return;
+        if (Decision is not { LevelUp: true } decision || !Rules.CanSkip) return;
+        Offers.Settle(this, decision);
         Player.Bits += CardRules.SkipBits;
         Decision = null;
     }

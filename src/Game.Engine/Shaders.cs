@@ -169,7 +169,7 @@ void main()
     }
     // Alpha is how much it glows. 0.04 marks a plant, inked in its own green, and 0.08 what is seen through, which has no ink.
     if (air) { gl_FragColor = vec4(final, 0.08); return; } // no halo: it would spread over the bodies
-    gl_FragColor = vec4(final, max(max(lit * (1.0 - far), vLook.x * 0.6), vLook.z < 0.97 ? 0.08 : plant ? 0.04 : 0.0));
+    gl_FragColor = vec4(final, max(max(lit * (1.0 - far), vLook.x * 0.6), vLook.z < 0.97 ? 0.08 : (plant || !body) ? 0.04 : 0.0));
 }";
 
     /// <summary>Keeps only what glows and smears it along one axis.</summary>

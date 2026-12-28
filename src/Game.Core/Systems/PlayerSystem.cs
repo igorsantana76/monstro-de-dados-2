@@ -105,6 +105,14 @@ public static class PlayerSystem
                 p.Position = sim.Map.Move(p.Position, part, balance.PlayerRadius);
                 p.Shove -= part;
             }
+            if (p.KnockLeft > 0)
+            {
+                // Thrown back by a blow, at an even pace; walls stop it, and it slides along them.
+                float share = MathF.Min(1, dt / p.KnockLeft);
+                p.Position = sim.Map.Move(p.Position, p.Knock * share, balance.PlayerRadius);
+                p.Knock *= 1 - share;
+                p.KnockLeft = MathF.Max(0, p.KnockLeft - dt);
+            }
         }
         if (sim.ArenaLeft > 0 && p.Trapped)
         {

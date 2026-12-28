@@ -146,7 +146,7 @@
   },
   {
     "id": "root", // identificador usado pelo código; não mude
-    "name": "Kraken Raiz", // nome mostrado no jogo
+    "name": "Krakenildo", // nome mostrado no jogo
     "sprite": "boss", // desenho usado (nome no atlas)
     "hp": 2600, // vida no minuto 0
     "speed": 20, // velocidade em pixels por segundo
@@ -159,7 +159,7 @@
   },
   {
     "id": "thorn", // identificador usado pelo código; não mude
-    "name": "Hidra Espinhosa", // nome mostrado no jogo
+    "name": "Hidra Tagarela", // nome mostrado no jogo
     "sprite": "boss_thorn", // desenho usado (nome no atlas)
     "hp": 3120, // vida no minuto 0
     "speed": 23.0, // velocidade em pixels por segundo
@@ -172,7 +172,7 @@
   },
   {
     "id": "pharaoh", // identificador usado pelo código; não mude
-    "name": "Esfinge Obsoleta", // nome mostrado no jogo
+    "name": "Esfinge Sem Rede", // nome mostrado no jogo
     "sprite": "boss_pharaoh", // desenho usado (nome no atlas)
     "hp": 2860, // vida no minuto 0
     "speed": 20, // velocidade em pixels por segundo
@@ -185,7 +185,7 @@
   },
   {
     "id": "worm", // identificador usado pelo código; não mude
-    "name": "Verme de Silício", // nome mostrado no jogo
+    "name": "Vermelson", // nome mostrado no jogo
     "sprite": "boss_worm", // desenho usado (nome no atlas)
     "hp": 3250, // vida no minuto 0
     "speed": 26.0, // velocidade em pixels por segundo
@@ -198,7 +198,7 @@
   },
   {
     "id": "zero", // identificador usado pelo código; não mude
-    "name": "Behemoth Zero", // nome mostrado no jogo
+    "name": "Behemoth Fofo", // nome mostrado no jogo
     "sprite": "boss_zero", // desenho usado (nome no atlas)
     "hp": 3380, // vida no minuto 0
     "speed": 18.0, // velocidade em pixels por segundo
@@ -211,7 +211,7 @@
   },
   {
     "id": "cooler", // identificador usado pelo código; não mude
-    "name": "Super Roca", // nome mostrado no jogo
+    "name": "Dona Roca Turbo", // nome mostrado no jogo
     "sprite": "boss_cooler", // desenho usado (nome no atlas)
     "hp": 3770, // vida no minuto 0
     "speed": 20, // velocidade em pixels por segundo
@@ -224,7 +224,7 @@
   },
   {
     "id": "titan_cabos", // identificador usado pelo código; não mude
-    "name": "Gigante Torto", // nome mostrado no jogo
+    "name": "Gorgonzola", // nome mostrado no jogo
     "sprite": "e_titan_cabos", // desenho usado (nome no atlas)
     "hp": 640, // vida no minuto 0
     "speed": 11, // velocidade em pixels por segundo
@@ -237,7 +237,7 @@
   },
   {
     "id": "titan_deserto", // identificador usado pelo código; não mude
-    "name": "Colosso Rachado", // nome mostrado no jogo
+    "name": "Colossinho", // nome mostrado no jogo
     "sprite": "e_titan_deserto", // desenho usado (nome no atlas)
     "hp": 640, // vida no minuto 0
     "speed": 11, // velocidade em pixels por segundo
@@ -250,7 +250,7 @@
   },
   {
     "id": "titan_nucleo", // identificador usado pelo código; não mude
-    "name": "Gigante de Sucata", // nome mostrado no jogo
+    "name": "Zé Sucata", // nome mostrado no jogo
     "sprite": "e_titan_nucleo", // desenho usado (nome no atlas)
     "hp": 640, // vida no minuto 0
     "speed": 11, // velocidade em pixels por segundo
@@ -263,7 +263,7 @@
   },
   {
     "id": "order_cabos_1", // identificador usado pelo código; não mude
-    "name": "Eclipse Rubro", // nome mostrado no jogo
+    "name": "Tomatão", // nome mostrado no jogo
     "sprite": "e_order_cabos_1", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -276,7 +276,7 @@
   },
   {
     "id": "order_cabos_2", // identificador usado pelo código; não mude
-    "name": "Eclipse Azul", // nome mostrado no jogo
+    "name": "Mirtilo", // nome mostrado no jogo
     "sprite": "e_order_cabos_2", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -289,7 +289,7 @@
   },
   {
     "id": "order_cabos_3", // identificador usado pelo código; não mude
-    "name": "Eclipse Verde", // nome mostrado no jogo
+    "name": "Brócolis", // nome mostrado no jogo
     "sprite": "e_order_cabos_3", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -302,7 +302,7 @@
   },
   {
     "id": "order_cabos_4", // identificador usado pelo código; não mude
-    "name": "Eclipse Dourado", // nome mostrado no jogo
+    "name": "Pão de Queijo", // nome mostrado no jogo
     "sprite": "e_order_cabos_4", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -315,7 +315,7 @@
   },
   {
     "id": "order_cabos_5", // identificador usado pelo código; não mude
-    "name": "Eclipse Violeta", // nome mostrado no jogo
+    "name": "Beterraba", // nome mostrado no jogo
     "sprite": "e_order_cabos_5", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -328,7 +328,7 @@
   },
   {
     "id": "order_deserto_1", // identificador usado pelo código; não mude
-    "name": "Oráculo Rubro", // nome mostrado no jogo
+    "name": "Pimentão", // nome mostrado no jogo
     "sprite": "e_order_deserto_1", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -341,7 +341,7 @@
   },
   {
     "id": "order_deserto_2", // identificador usado pelo código; não mude
-    "name": "Oráculo Azul", // nome mostrado no jogo
+    "name": "Anil", // nome mostrado no jogo
     "sprite": "e_order_deserto_2", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -354,7 +354,7 @@
   },
   {
     "id": "order_deserto_3", // identificador usado pelo código; não mude
-    "name": "Oráculo Verde", // nome mostrado no jogo
+    "name": "Pepino", // nome mostrado no jogo
     "sprite": "e_order_deserto_3", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -367,7 +367,7 @@
   },
   {
     "id": "order_deserto_4", // identificador usado pelo código; não mude
-    "name": "Oráculo Dourado", // nome mostrado no jogo
+    "name": "Quindim", // nome mostrado no jogo
     "sprite": "e_order_deserto_4", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -380,7 +380,7 @@
   },
   {
     "id": "order_deserto_5", // identificador usado pelo código; não mude
-    "name": "Oráculo Violeta", // nome mostrado no jogo
+    "name": "Repolho Roxo", // nome mostrado no jogo
     "sprite": "e_order_deserto_5", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -393,7 +393,7 @@
   },
   {
     "id": "order_nucleo_1", // identificador usado pelo código; não mude
-    "name": "Errante Rubro", // nome mostrado no jogo
+    "name": "Ketchup", // nome mostrado no jogo
     "sprite": "e_order_nucleo_1", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -406,7 +406,7 @@
   },
   {
     "id": "order_nucleo_2", // identificador usado pelo código; não mude
-    "name": "Errante Azul", // nome mostrado no jogo
+    "name": "Chiclete", // nome mostrado no jogo
     "sprite": "e_order_nucleo_2", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -419,7 +419,7 @@
   },
   {
     "id": "order_nucleo_3", // identificador usado pelo código; não mude
-    "name": "Errante Verde", // nome mostrado no jogo
+    "name": "Abacate", // nome mostrado no jogo
     "sprite": "e_order_nucleo_3", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -432,7 +432,7 @@
   },
   {
     "id": "order_nucleo_4", // identificador usado pelo código; não mude
-    "name": "Errante Dourado", // nome mostrado no jogo
+    "name": "Gema", // nome mostrado no jogo
     "sprite": "e_order_nucleo_4", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -445,7 +445,7 @@
   },
   {
     "id": "order_nucleo_5", // identificador usado pelo código; não mude
-    "name": "Errante Violeta", // nome mostrado no jogo
+    "name": "Jabuticaba", // nome mostrado no jogo
     "sprite": "e_order_nucleo_5", // desenho usado (nome no atlas)
     "hp": 190, // vida no minuto 0
     "speed": 15, // velocidade em pixels por segundo
@@ -458,7 +458,7 @@
   },
   {
     "id": "cyclops_cabos_1", // identificador usado pelo código; não mude
-    "name": "Irmão Brontes", // nome mostrado no jogo
+    "name": "Caolho", // nome mostrado no jogo
     "sprite": "e_cyclops_cabos_1", // desenho usado (nome no atlas)
     "hp": 420, // vida no minuto 0
     "speed": 17, // velocidade em pixels por segundo
@@ -471,7 +471,7 @@
   },
   {
     "id": "cyclops_cabos_2", // identificador usado pelo código; não mude
-    "name": "Irmão Arges", // nome mostrado no jogo
+    "name": "Zarolho", // nome mostrado no jogo
     "sprite": "e_cyclops_cabos_2", // desenho usado (nome no atlas)
     "hp": 420, // vida no minuto 0
     "speed": 17, // velocidade em pixels por segundo
@@ -484,7 +484,7 @@
   },
   {
     "id": "cyclops_deserto_1", // identificador usado pelo código; não mude
-    "name": "Irmão Brontes", // nome mostrado no jogo
+    "name": "Pisca", // nome mostrado no jogo
     "sprite": "e_cyclops_deserto_1", // desenho usado (nome no atlas)
     "hp": 420, // vida no minuto 0
     "speed": 17, // velocidade em pixels por segundo
@@ -497,7 +497,7 @@
   },
   {
     "id": "cyclops_deserto_2", // identificador usado pelo código; não mude
-    "name": "Irmão Arges", // nome mostrado no jogo
+    "name": "Piscadela", // nome mostrado no jogo
     "sprite": "e_cyclops_deserto_2", // desenho usado (nome no atlas)
     "hp": 420, // vida no minuto 0
     "speed": 17, // velocidade em pixels por segundo
@@ -510,7 +510,7 @@
   },
   {
     "id": "cyclops_nucleo_1", // identificador usado pelo código; não mude
-    "name": "Irmão Brontes", // nome mostrado no jogo
+    "name": "Lente", // nome mostrado no jogo
     "sprite": "e_cyclops_nucleo_1", // desenho usado (nome no atlas)
     "hp": 420, // vida no minuto 0
     "speed": 17, // velocidade em pixels por segundo
@@ -523,7 +523,7 @@
   },
   {
     "id": "cyclops_nucleo_2", // identificador usado pelo código; não mude
-    "name": "Irmão Arges", // nome mostrado no jogo
+    "name": "Lentilha", // nome mostrado no jogo
     "sprite": "e_cyclops_nucleo_2", // desenho usado (nome no atlas)
     "hp": 420, // vida no minuto 0
     "speed": 17, // velocidade em pixels por segundo
@@ -536,7 +536,7 @@
   },
   {
     "id": "young_root", // identificador usado pelo código; não mude
-    "name": "Broto do Kraken", // nome mostrado no jogo
+    "name": "Krakeninho", // nome mostrado no jogo
     "sprite": "boss_young_root", // desenho usado (nome no atlas)
     "hp": 1250, // vida no minuto 0
     "speed": 18, // velocidade em pixels por segundo
@@ -549,7 +549,7 @@
   },
   {
     "id": "young_thorn", // identificador usado pelo código; não mude
-    "name": "Hidra Filhote", // nome mostrado no jogo
+    "name": "Hidrinha", // nome mostrado no jogo
     "sprite": "boss_young_thorn", // desenho usado (nome no atlas)
     "hp": 1250, // vida no minuto 0
     "speed": 18, // velocidade em pixels por segundo
@@ -562,7 +562,7 @@
   },
   {
     "id": "young_pharaoh", // identificador usado pelo código; não mude
-    "name": "Esfinge Aprendiz", // nome mostrado no jogo
+    "name": "Esfinginha", // nome mostrado no jogo
     "sprite": "boss_young_pharaoh", // desenho usado (nome no atlas)
     "hp": 1250, // vida no minuto 0
     "speed": 18, // velocidade em pixels por segundo
@@ -575,7 +575,7 @@
   },
   {
     "id": "young_worm", // identificador usado pelo código; não mude
-    "name": "Verme Jovem", // nome mostrado no jogo
+    "name": "Minhoquinha", // nome mostrado no jogo
     "sprite": "boss_young_worm", // desenho usado (nome no atlas)
     "hp": 1250, // vida no minuto 0
     "speed": 18, // velocidade em pixels por segundo
@@ -588,7 +588,7 @@
   },
   {
     "id": "young_zero", // identificador usado pelo código; não mude
-    "name": "Behemoth Jovem", // nome mostrado no jogo
+    "name": "Behebê", // nome mostrado no jogo
     "sprite": "boss_young_zero", // desenho usado (nome no atlas)
     "hp": 1250, // vida no minuto 0
     "speed": 18, // velocidade em pixels por segundo
@@ -601,7 +601,7 @@
   },
   {
     "id": "young_cooler", // identificador usado pelo código; não mude
-    "name": "Roca Novata", // nome mostrado no jogo
+    "name": "Roquinha", // nome mostrado no jogo
     "sprite": "boss_young_cooler", // desenho usado (nome no atlas)
     "hp": 1250, // vida no minuto 0
     "speed": 18, // velocidade em pixels por segundo

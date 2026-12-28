@@ -11,7 +11,7 @@ public sealed class ScreenTests(GameWindow window)
     // Physical pixels: what a phone or a browser window really has.
     private static readonly (int Width, int Height)[] Tall = [(720, 1280), (1080, 2340), (1536, 2048)];
     private static readonly (int Width, int Height)[] Wide = [(1334, 750), (2340, 1080), (3440, 1440)];
-    private const string Friend = """{"version":1,"name":"Ana","gold":5000}""";
+    private const string Friend = """{"version":2,"name":"Ana","gold":5000}""";
 
     public static TheoryData<int, int> Sizes() => Data(Tall.Concat(Wide));
     public static TheoryData<int, int> OneOfEach() => Data([(720, 1280), (1080, 2340), (2340, 1080), (1920, 950)]);
@@ -55,7 +55,7 @@ public sealed class ScreenTests(GameWindow window)
                     p.Frames(2);
                     Assert.Equal(monster, p.App.Star);
                     Fits(p);
-                }, $$"""{"version":1,"nextStar":{{monster}},"cleared":[{{cleared}}]}""");
+                }, $$"""{"version":2,"nextStar":{{monster}},"cleared":[{{cleared}}]}""");
             }
     }
 
@@ -74,7 +74,7 @@ public sealed class ScreenTests(GameWindow window)
         }
         Assert.Equal([5, 0, 1, 2, 3, 4, 5], seen);
         Assert.Contains("\"nextStar\":0", p.Save.Text);
-    }, """{"version":1,"lastMonster":1,"nextStar":5}""");
+    }, """{"version":2,"lastMonster":1,"nextStar":5}""");
 
     [Theory, MemberData(nameof(Sizes))]
     [Trait("Group", "run")]
@@ -163,7 +163,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Tap("Desafio");
         Fits(p);
         Assert.Contains(p.Seen.Icons, i => i.Name.StartsWith("objective_", StringComparison.Ordinal));
-    }, """{"version":1,"cleared":["cabos:1"]}""");
+    }, """{"version":2,"cleared":["cabos:1"]}""");
 
     /// <summary>Asked for by Igor: the pause tells apart each kind of thing, and shows the slots still empty.</summary>
     [Theory, MemberData(nameof(Sizes))]
@@ -197,7 +197,7 @@ public sealed class ScreenTests(GameWindow window)
         Assert.All(sim.Content.Modules, m => Assert.Contains("module_" + m.Id, seen));
         Assert.All(sim.Content.Uploads, u => Assert.Contains("stat_" + u.Stat, seen));
         Assert.Contains("card_mine", seen);
-    }, """{"version":1,"bought":{"slot_protocol":1}}""");
+    }, """{"version":2,"bought":{"slot_protocol":1}}""");
 
     /// <summary>Asked for by Igor: the fourth slot of each kind is sold on its own, and only after the first map is beaten on Desafio.</summary>
     [Theory, MemberData(nameof(Sizes))]
@@ -377,7 +377,7 @@ public sealed class ScreenTests(GameWindow window)
                     foreach ((Rectangle button, string label) in p.Seen.Touch) Assert.False(Raylib.CheckCollisionRecs(area, button), $"corner {corner}: over \"{label}\"");
                     GamepadLayout pad = p.Seen.Gamepad!.Value;
                     Assert.False(Raylib.CheckCollisionCircleRec(pad.Roll, pad.ButtonRadius, area) || Raylib.CheckCollisionCircleRec(pad.Ult, pad.ButtonRadius, area), $"corner {corner}: over a control");
-                }, $$"""{"version":1,"fpsCorner":{{corner}},"fpsSize":2,"fpsOpacity":50,"testTools":{{debug}}}""");
+                }, $$"""{"version":2,"fpsCorner":{{corner}},"fpsSize":2,"fpsOpacity":50,"testTools":{{debug}}}""");
     }
 
     [Theory, MemberData(nameof(OneOfEach))]
@@ -474,7 +474,7 @@ public sealed class ScreenTests(GameWindow window)
                 p.Frames(30); // long enough for something to throw particles
                 Assert.Equal(Scene.Play, p.Seen.Scene);
                 result = Pixels(p.Seen.World);
-            }, $$"""{"version":1,"quality":4,"topView":{{(above ? "true" : "false")}}{{options}}}""");
+            }, $$"""{"version":2,"quality":4,"topView":{{(above ? "true" : "false")}}{{options}}}""");
             return result;
         }
         (Color[] usual, int side) = Picture("");
@@ -627,7 +627,7 @@ public sealed class ScreenTests(GameWindow window)
             p.Frames(2);
             p.Tap("Copiar como texto");
             kept = p.Platform.Text;
-        }, """{"version":1,"gold":4321,"fpsCorner":2,"missions":["a"],"deviceId":5}""");
+        }, """{"version":2,"gold":4321,"fpsCorner":2,"missions":["a"],"deviceId":5}""");
         window.Play(width, height, p =>
         {
             void Paste(string text) { p.Platform.Text = text; p.Tap("Abrir arquivo"); Fits(p); }
@@ -649,7 +649,7 @@ public sealed class ScreenTests(GameWindow window)
             p.Tap("Desfazer");
             Fits(p);
             Assert.Contains("\"gold\":7", p.Save.Text);
-        }, """{"version":1,"gold":7,"deviceId":9}""");
+        }, """{"version":2,"gold":7,"deviceId":9}""");
     }
 
     /// <summary>The speed test measures one way up, waits for the phone to be turned and ends in a text to send.</summary>
@@ -738,7 +738,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(45);
         Assert.True(Walk(-Vector2.UnitY).Y < -0.95f);
         Assert.Equal(Scene.Play, p.Seen.Scene);
-    }, """{"version":1,"upright":{"controls":2,"camera":1},"sideways":{"controls":2,"camera":1}}""");
+    }, """{"version":2,"upright":{"controls":2,"camera":1},"sideways":{"controls":2,"camera":1}}""");
 
     /// <summary>The scene of the defeat: five seconds without controls, the hero in colour and all the rest grey, then the numbers. From both views.</summary>
     [Theory, MemberData(nameof(OneOfEach))]
@@ -892,7 +892,7 @@ public sealed class ScreenTests(GameWindow window)
             p.Frames(2);
             Assert.True(p.App.Hero!.Value.X - from.X > 3);
         }
-    }, """{"version":1,"upright":{"controls":2,"camera":1},"sideways":{"controls":2,"camera":1}}""");
+    }, """{"version":2,"upright":{"controls":2,"camera":1},"sideways":{"controls":2,"camera":1}}""");
 
     /// <summary>In Ajustes, one button puts everything back to the defaults and, inside a section, only that section.</summary>
     [Theory, MemberData(nameof(Sizes))]
@@ -1103,7 +1103,7 @@ public sealed class ScreenTests(GameWindow window)
             Fits(p);
             ControlsAreFree(p);
         }
-    }, """{"version":1,"thirdPerson":false}"""); // a save from when the view from above was the default
+    }, """{"version":2,"thirdPerson":false}"""); // a save from when the view from above was the default
 
     /// <summary>The same seed and touches give the same run in both views: the camera is only for the eyes.</summary>
     [Theory, MemberData(nameof(BothWays))]
@@ -1121,7 +1121,7 @@ public sealed class ScreenTests(GameWindow window)
             }, save);
             return end;
         }
-        Assert.Equal(Run("""{"version":1}"""), Run("""{"version":1,"topView":true}"""));
+        Assert.Equal(Run("""{"version":1}"""), Run("""{"version":2,"topView":true}"""));
     }
 
     private static (Color[] Pixels, int Width) Pixels(Texture2D texture)

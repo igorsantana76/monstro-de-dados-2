@@ -51,24 +51,19 @@ public class SimulationTests
         Assert.Equal((4, 4), Slots());
     }
 
+    /// <summary>Asked for by Igor: 0.2.0 starts everybody's progress over and keeps the options.</summary>
     [Fact]
-    public void WhoBoughtSlotsBeforeLosesNothing()
+    public void ProgressFromBeforeThisVersionStartsOverAndOptionsStay()
     {
-        Profile old = Profile.Parse("""{"version":1,"chips":10,"bought":{"slot_power":2,"slot_protocol":1}}""");
-        Assert.Equal((13, 1, 1), (old.Gold, old.Owned("slot_power"), old.Owned("slot_protocol")));
-        RunRules rules = old.Rules(Data);
-        Assert.Equal((1, 1), (rules.ExtraPowerSlots, rules.ExtraProtocolSlots));
-        Assert.Equal(13, Profile.Parse(old.Serialize()).Gold);
-    }
-
-    /// <summary>Ouro and Fichas: an older save keeps a tenth of its Chips, and gets back what the tools cost.</summary>
-    [Fact]
-    public void AnOlderSaveTurnsIntoOuro()
-    {
-        Profile old = Profile.Parse("""{"version":1,"chips":1001,"bought":{"reroll":1,"skip":1,"ban":1,"perm_hp":2}}""");
-        Assert.Equal((124, 0, 0, 2), (old.Gold, old.Chips, old.Owned("reroll"), old.Owned("perm_hp")));
-        Assert.DoesNotContain("chips", old.Serialize());
-        Assert.Equal(124, Profile.Parse(old.Serialize()).Gold);
+        const string before = """{"version":1,"gold":77,"chips":10,"kills":9,"cleared":["cabos:2"],"bought":{"perm_hp":2},"missions":["a"],"lastMap":1,"muted":true,"deviceId":5}""";
+        Assert.True(Profile.StartsOver(before));
+        Profile now = Profile.Parse(before);
+        Assert.Equal((0, 0, 0, 0, 0, 0), (now.Gold, now.Kills, now.Cleared.Count, now.Bought.Count, now.Missions.Count, now.LastMap));
+        Assert.Equal((true, 5UL, Profile.CurrentVersion), (now.Muted, now.DeviceId, now.Version));
+        Assert.False(Profile.StartsOver(now.Serialize()));
+        now.Gold = 3;
+        Assert.Equal(3, Profile.Parse(now.Serialize()).Gold);
+        Assert.Equal(0, Backup.Read($$"""{"game":"monstro-de-dados-2","save":{{before}}}""")!.Save!.Gold);
     }
 
     [Fact]
@@ -198,7 +193,7 @@ public class ProgressTests
     public void The_stick_floats_by_default_even_for_saves_from_when_it_was_fixed()
     {
         Assert.False(new Profile().FixedStick);
-        Profile old = Profile.Parse("""{"version":1,"gold":7,"floatingStick":false}""");
+        Profile old = Profile.Parse("""{"version":2,"gold":7,"floatingStick":false}""");
         Assert.False(old.FixedStick);
         Assert.Equal(7, old.Gold);
         old.FixedStick = true;

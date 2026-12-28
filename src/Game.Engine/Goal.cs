@@ -16,7 +16,7 @@ public sealed partial class GameApp
 
     /// <summary>The text for the objective of this moment of the run.</summary>
     private static string Goal(Simulation sim) =>
-        sim.Surviving ? "goalSurvive" : sim.Victorious ? (sim.HasNextMap ? "goalNext" : "goalWon") : sim.BossDefeated ? "goalAlso" : sim.BossCalled ? "goalBoss" : "goal";
+        sim.Surviving && sim.BossCalled && !sim.BossDefeated ? "goalBoss" : sim.Surviving ? "goalSurvive" : sim.Victorious ? (sim.HasNextMap ? "goalNext" : "goalWon") : sim.BossDefeated ? "goalAlso" : sim.BossCalled ? "goalBoss" : "goal";
 
     private string GoalText(Simulation sim) => _content.Text(Goal(sim)).Replace("{0}", sim.Area.ObjectiveName);
 

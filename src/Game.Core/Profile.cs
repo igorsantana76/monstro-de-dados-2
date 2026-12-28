@@ -43,14 +43,12 @@ public sealed record TuneSet(string Name, string Changes);
 /// <summary>Everything kept between runs, as versioned JSON.</summary>
 public sealed class Profile
 {
-    public const int CurrentVersion = 1, DefaultQuality = 3;
+    /// <summary>2 since game 0.2.0, which changed everything: progress from before it starts over (asked for by Igor).</summary>
+    public const int CurrentVersion = 2, DefaultQuality = 3;
 
     public int Version { get; set; } = CurrentVersion;
     /// <summary>Ouro: the money kept between runs, spent in the shop. It is shown with "$".</summary>
     public int Gold { get; set; }
-    /// <summary>From older saves only: the Chips, worth a tenth as much in Ouro.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public int Chips { get; set; }
     public int Kills { get; set; }
     /// <summary>Beaten challenges, as "map:difficulty" with the difficulty counted from 1.</summary>
     public List<string> Cleared { get; set; } = [];
@@ -143,10 +141,27 @@ public sealed class Profile
         catch (JsonException) { return new Profile(); }
     }
 
+    /// <summary>The money, what it bought, the achievements and what was opened go; the options stay.</summary>
+    private void StartOver()
+    {
+        (Version, Gold, Kills, LastMonster, LastMap, LastDifficulty) = (CurrentVersion, 0, 0, 0, 0, 0);
+        (Cleared, Bought, Missions) = ([], [], []);
+    }
+
+    /// <summary>Whether a saved text holds progress that reading it will throw away.</summary>
+    public static bool StartsOver(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return false;
+        try { return JsonSerializer.Deserialize(json, ProfileJson.Default.Profile) is { Version: >= 1 and < CurrentVersion }; }
+        catch (JsonException) { return false; }
+    }
+
     /// <summary>Fills in what an older save lacks. False when it cannot be used.</summary>
     internal bool Usable()
     {
-        if (Version != CurrentVersion || Bought is null || Missions is null || Gold < 0 || Chips < 0 || Kills < 0) return false;
+        if (Version is < 1 or > CurrentVersion) return false;
+        if (Version < CurrentVersion) StartOver();
+        if (Bought is null || Missions is null || Gold < 0 || Kills < 0) return false;
         Cleared ??= [];
         Looks ??= [];
         Name ??= "";
@@ -162,15 +177,6 @@ public sealed class Profile
         if (!Enum.IsDefined(PadVibration)) PadVibration = VibrationLevel.Normal;
         if (WideFloating || !Enum.IsDefined(WideStick)) WideStick = WideFloating ? StickChoice.Free : StickChoice.Automatic;
         WideFloating = false;
-        // The third slot used to be sold too, for 120 Chips. Everybody has it now, so who bought both gets that back.
-        foreach (string slot in new[] { "slot_power", "slot_protocol" })
-            if (Owned(slot) > 1) { Bought[slot] = 1; Chips += 120; }
-        // Everybody has Recarregar, Pular and Excluir: who paid for them gets the Chips back.
-        foreach ((string tool, int paid) in new[] { ("reroll", 80), ("skip", 50), ("ban", 100) })
-            if (Bought.Remove(tool)) Chips += paid;
-        // Ouro is ten times rarer than the Chips were, and prices are too. Rounded in favour of who saved.
-        Gold += (int)((Chips + 9L) / 10);
-        Chips = 0;
         return true;
     }
 

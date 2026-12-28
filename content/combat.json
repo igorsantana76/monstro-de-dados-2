@@ -104,7 +104,7 @@
   "rainRadius": 18, // Chuva de Pixels: raio de cada pixel que cai
   "mineTrigger": 10, // Minas de Bug: distância que arma a explosão
   "novaPush": 16, // Pulso de Firewall: quanto empurra, em pixels
-  "compressBossFactor": 0.15, // Compressão: fração do efeito percentual em chefes e minichefes
+  "compressBossFactor": 0.03, // Compressão: fração do efeito percentual em chefes e minichefes
   "enemyTurnSpeed": 9, // velocidade com que os inimigos viram o corpo, em radianos por segundo (só visual)
   "cleaveWindup": 0.18, // Machado Binário: segundos preparando o giro antes de cortar
   "cleaveSpinSeconds": 0.34, // Machado Binário: segundos entre um giro e o giro extra seguinte
@@ -131,5 +131,12 @@
   "quantityDamage": 1, // Quantidade: fração do dano de cada ataque que ela acrescenta (1 = igual aos outros; 0.5 = metade)
   "quantityUlt": 1, // Quantidade: quantos meteoros, raios, tiros ou saltos cada ponto soma na ULT (0 = não vale para a ULT)
   "novaEcho": 0.3, // Pulso de Firewall: segundos entre uma onda e a seguinte, quando há mais de uma
-  "cleaveSpinFastest": 0.17 // Machado Binário: menor tempo de cada giro; com muitos giros eles aceleram até aqui
+  "cleaveSpinFastest": 0.17, // Machado Binário: menor tempo de cada giro; com muitos giros eles aceleram até aqui
+  "knockbackPixels": 16, // empurrão: distância que o herói é jogado para longe de quem encosta e fere (0 = sem empurrão)
+  "knockbackSeconds": 0.18, // empurrão: em quantos segundos ele percorre essa distância
+  "knockbackShove": 90, // empurrão: velocidade com que os inimigos comuns no caminho são afastados, em pixels por segundo
+  "hitSlow": 0.95, // quem acerta o herói fica mais lento (0.95 = 95% mais lento)
+  "hitSlowSeconds": 0.25, // por quantos segundos fica assim
+  "hitRecoverSeconds": 0.25, // e em quantos segundos volta à velocidade de antes
+  "hitSlowBig": 0.5 // minichefes e chefes recebem esta fração da lentidão (0.5 = metade)
 }

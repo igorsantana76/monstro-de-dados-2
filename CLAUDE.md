@@ -98,7 +98,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 
 - A joystick, or one thumb without a stick (`Hands.cs`, `Thumb.cs`, `OneHand.cs`, decision 56). What each device starts with is in `content/controls.json`; each way of holding
   the phone has its own choices in Opções > Jogabilidade. Check a change to the run with both (`--touch` on desktop plays as a phone).
-- Keyboard, mouse and controllers (decision "Controllers"): what each input does is an `InputMap` in the save (`Act`, defaults in `InputMap.cs`), read by a `MapReader` for each person. Never ask raylib
+- Keyboard, mouse and controllers (decision 83): what each input does is an `InputMap` in the save (`Act`, defaults in `InputMap.cs`), read by a `MapReader` for each person. Never ask raylib
   for a key in the middle of a screen. `InputReader.Device` is what was used last; the help on the screen, the mouse pointer and the vibration follow it (`Devices.cs`).
 - Every button and place to touch goes through `Ui.Hit` or `Ui.Button`: that alone makes it reachable with a controller. A button that goes back uses a word of `Ui.BackWords`; pages use `<<` and `>>`.
   Ask for a text with `AskText`, never straight from the platform, or a controller cannot answer. `--pad xbox` (or playstation, nintendo, other) on desktop draws as if a controller were in use.

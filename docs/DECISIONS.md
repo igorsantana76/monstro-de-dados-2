@@ -519,7 +519,22 @@ two-headed brothers, a super horde with weak copies of all of them, and a young 
 - Inside the code and the files the old names stay (`Bits`, `chips`): renaming them would lose kept changes of Ajustes.
 - Characters, weapons, tomes, skins and hats to buy with Ouro are left for 1.0.0.
 
-**Controllers, keys and vibration (2026-12-27).** Asked for by Igor.
+**82. Version 0.2.0: bosses that last, the end of the clock, survival that runs away (2026-12-27).** Asked for by Igor. It replaces what 73 says about the boss coming by itself, Formatação while a boss lives, and survival growing by the minute.
+- Life of a boss = base × moment × difficulty × trip × players × Torre Pirata (`finale.json`). The moment goes from 60 (called at 0:00) to 100 (at 7:30), a step every 30 s, and is fixed when the boss is called.
+  Difficulty is `bossHp` in `difficulties.json` (1 / 1.25 / 1.5). The +24% a minute, the map's `enemyHp` and the old `bossHp` no longer count for bosses. Compressão takes a fifth of what it took from bosses and minibosses.
+- At 7:30 with no boss called: the inner walls fall, the boss comes with 25% more life and every miniboss of the map (10), and survival starts. With a boss called or here: survival only. With a boss already beaten: nothing changes,
+  so Formatação only remains for whoever beat the boss and owes the objective.
+- Survival: every 30 s (n of them) life, damage and speed are start × (1 + n / curve)³ (`survival.json`); speed stops at 2.5.
+- The next map is always played with the numbers of the easiest difficulty for the enemies (life, damage, speed, how many, which boss); the objective and the Ouro stay those of the difficulty chosen.
+  The clock of strength starts over, and the trip multiplies life and damage over 4 minutes (first trip 60 → 6 and 14 → 2, second 200 → 20 and 25 → 4); bosses have 30× life after one trip and 400× after two.
+  Autopilot, 192 runs: the boss falls in 20 to 60 s on maps 2 and 3 (about a minute or two on map 1), and 70% or more of who arrives reaches 7:00.
+- A blow that hurts throws the hero 16 px back (never through walls) and leaves whoever gave it 95% slower for 0.25 s, picking up over 0.25 s more; minibosses and bosses get half the slow (`combat.json`).
+- Luck piles up, unseen and per player (`cards.json`): epic and legendary cards, weapons on offer and epic modules in chests cannot stay away forever.
+- From 2:00 the common enemies come in styles drawn by the seed (mix, from the sides, bursts, plain), 30 to 50 s each, never the same twice; as many a minute as before (`balance.json`).
+- Camera 25% further out, enemies appear further away; thinner outlines and the map inked in its own colours; each map's skeleton has its colour; new names for bosses, minibosses and the nano bosses of the hordes.
+- Progress saved before 0.2.0 (money, shop, achievements, what was opened) starts over; options stay. The device keeps a copy of the old save (`…-antes-020` in the browser). The qa page resets only its own copy.
+
+**83. Controllers, keys and vibration (2026-12-27).** Asked for by Igor.
 - Roll: Q, right click, a tap of Space / the two buttons below and on the right. Ult: R, left click, Space held for `holdForUlt` / the two on the left and above. C or the right stick pressed changes the camera, Esc, P or Start pauses.
   Before, the left click rolled, E and Q cast, and the arrows turned the camera. The map is by place, and the names shown are those of the controller (Xbox, PlayStation, Nintendo; unknown ones use Xbox's).
 - The device used last rules. By touch nothing changed. With keys, the stick and the buttons show their keys until each is used in the run; with a controller the stick never shows. Then two small icons stay in the corner.

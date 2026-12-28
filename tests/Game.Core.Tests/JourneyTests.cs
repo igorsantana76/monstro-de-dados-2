@@ -94,7 +94,7 @@ public class JourneyTests
             Assert.Contains("survivalUp", sim.Messages);
             sim.Messages.Clear();
             (float next, float blow) = (Spawning.Make(sim, tank).Hp, Spawning.Make(sim, tank).Damage);
-            Assert.True(next > hp * Data.Survival.HpGrowth * 0.99f && blow > damage);
+            Assert.True(next > hp * 1.3f && blow > damage);
             (hp, damage) = (next, blow);
         }
         foreach (MapDef map in Data.Maps)
@@ -103,6 +103,89 @@ public class JourneyTests
             Assert.InRange(map.Enemies.Count(id => SurvivalSystem.Weight(there, id) > 0), 1, Data.Survival.Kinds);
             Assert.Equal(0, SurvivalSystem.Weight(there, "swarm"));
         }
+    }
+
+    [Fact]
+    public void Survival_grows_with_the_cube_of_its_steps_and_speed_stops_at_its_top()
+    {
+        using Simulation sim = Beaten(0, 0);
+        Survival v = Data.Survival;
+        sim.CheatSkipTime(5 * 60);
+        float n = (int)(sim.Time / v.StepSeconds);
+        Assert.Equal(v.HpStart * MathF.Pow(1 + n / v.HpCurve, 3), SurvivalSystem.Hp(sim), 2);
+        Assert.Equal(v.DamageStart * MathF.Pow(1 + n / v.DamageCurve, 3), SurvivalSystem.Damage(sim), 2);
+        sim.CheatSkipTime(30 * 60);
+        Assert.Equal(v.SpeedMax, SurvivalSystem.Speed(sim));
+    }
+
+    [Fact]
+    public void The_next_map_takes_the_easiest_numbers_with_the_strength_of_the_trip_falling()
+    {
+        using Simulation sim = Beaten(0, 2);
+        Run(sim, Data.Survival.TravelSeconds + 0.1f);
+        Assert.Equal((1, 2, Data.Difficulties[0]), (sim.Travels, sim.DifficultyIndex, sim.Foes));
+        Assert.InRange(sim.MapClock, 0, 0.2f);
+        Finale f = Data.Finale;
+        Assert.Equal(f.TravelHp[0], FinaleSystem.Fade(sim, f.TravelHp, f.TravelHpEnd), 0);
+        sim.CheatSkipTime(f.TravelFadeSeconds + 30);
+        Assert.Equal(f.TravelHpEnd[0], FinaleSystem.Fade(sim, f.TravelHp, f.TravelHpEnd), 2);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 1f, 1)]
+    [InlineData(0, 1, 1.25f, 1)]
+    [InlineData(0, 2, 1.5f, 2)]
+    public void The_life_of_a_boss_is_its_base_times_the_moment_and_the_difficulty(int map, int difficulty, float factor, int bosses)
+    {
+        using var sim = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules())], 5, map, difficulty) { Immortal = true };
+        Assert.Equal(60, FinaleSystem.Moment(sim, 0));
+        Assert.Equal(60, FinaleSystem.Moment(sim, 29.9f));
+        Assert.Equal(100, FinaleSystem.Moment(sim, sim.RunLength));
+        Assert.Equal(100, FinaleSystem.Moment(sim, sim.RunLength + 600));
+        sim.CheatSkipTime(120);
+        SpawnSystem.CallBoss(sim, sim.Map.Start, now: true);
+        Assert.Equal(bosses, sim.Bosses.Count);
+        foreach (Entity boss in sim.Bosses)
+        {
+            Enemy e = sim.World.Get<Enemy>(boss);
+            float expected = Data.Enemies[e.Type].Hp * (60 + 40f * 4 / 15) * factor;
+            Assert.InRange(e.MaxHp, expected * 0.999f, expected * 1.001f);
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void At_the_end_of_the_clock_everything_comes_and_the_walls_fall(int map)
+    {
+        using var sim = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules())], 5, map, 1) { Immortal = true };
+        sim.CheatSkipTime(sim.RunLength - 0.5f);
+        Run(sim, 1);
+        Assert.True(sim.Surviving && sim.BossCalled && !sim.BossDefeated);
+        Assert.Contains("siege", sim.Messages);
+        Assert.NotEmpty(sim.Map.Rubble);
+        Assert.All(sim.Map.Rubble, w => Assert.False(sim.Map.Solid(w)));
+        Assert.True(sim.Map.Solid(new Vector2(1, 1)));
+        int minibosses = 0;
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+        {
+            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
+            foreach (int i in chunk) if (enemies[i].Miniboss) minibosses++;
+        }
+        Assert.Equal(10, minibosses);
+    }
+
+    [Fact]
+    public void A_boss_already_called_brings_no_minibosses_and_keeps_the_walls()
+    {
+        using var sim = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules())], 5, 0, 0) { Immortal = true };
+        sim.CheatSkipTime(sim.RunLength - 10);
+        SpawnSystem.CallBoss(sim, sim.Map.Start + new Vector2(150, 0), now: true);
+        Run(sim, 11);
+        Assert.True(sim.Surviving && sim.BossCalled);
+        Assert.Single(sim.Bosses);
+        Assert.Empty(sim.Map.Rubble);
     }
 
     [Fact]
