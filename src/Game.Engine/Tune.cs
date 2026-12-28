@@ -410,7 +410,7 @@ public sealed partial class GameApp
     {
         if (_sim is not { } sim) { _scene = Scene.Title; return; }
         DrawWorld(sim, 1);
-        int across = _view.Wide ? 3 : 2, each = (_view.Width - 20 - 4 * (across - 1)) / across, top = Math.Max(30, _view.Height - (_view.Wide ? 150 : 250));
+        int across = _view.Wide ? 3 : 2, each = (_view.Width - 20 - 4 * (across - 1)) / across, top = Math.Max(30, _view.Height - (_view.Wide ? 172 : 262));
         Ui.Box(4, top - 22, _view.Width - 8, _view.Height - top + 18, Ui.Panel, Ui.Gold);
         _font.Center(_content.Text("tools"), _view.Width / 2, top - 16, Ui.Gold);
         int i = 0;
@@ -430,6 +430,7 @@ public sealed partial class GameApp
         if (Tool(_content.Text("cheatKill"))) { sim.CheatKillAll(); Back(); }
         if (Tool(_content.Text("immortal"), sim.Immortal)) sim.Immortal = !sim.Immortal;
         if (Tool($"{_content.Text("speed")} x{_speed}", _speed > 1)) _speed = _speed >= 4 ? 1 : _speed * 2;
+        if (Tool(_content.Text("showHitbox"), _showBodies)) _showBodies = !_showBodies;
         if (Tool(_content.Text("tune"), true)) OpenTune(Scene.Tools);
         if (Tool(_content.Text("restart"))) StartRun();
         if (Tool(_content.Text("cheatUlt"))) { sim.CheatUlt(); Back(); }

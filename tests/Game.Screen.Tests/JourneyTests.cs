@@ -61,7 +61,7 @@ public sealed class JourneyTests(GameWindow window)
         Assert.Equal("music_deserto", p.App.MusicWanted);
     });
 
-    /// <summary>Asked for by Igor: a light on the ground leads to the portal by a way that can be walked, one ribbon from afar and three with the portal in sight.</summary>
+    /// <summary>Asked for by Igor: a light on the ground leads to the portal by a way that can be walked, hardly seen from afar and clear with the portal close by.</summary>
     [Theory, InlineData(720, 1280, false), InlineData(1280, 720, false), InlineData(720, 1280, true), InlineData(1280, 720, true)]
     [Trait("Group", "run")]
     public void ALightLeadsToThePortal(int width, int height, bool above) => window.Play(width, height, p =>
@@ -74,14 +74,14 @@ public sealed class JourneyTests(GameWindow window)
         p.App.Visit("Portal:420");
         p.Frames(60);
         Assert.NotEmpty(p.App.Trail);
-        Assert.InRange(p.App.TrailTwine, 0, 0.1f);
+        Assert.InRange(p.App.TrailStrength, 0.1f, 0.5f);
         Assert.All(p.App.Trail, at => Assert.False(sim.Map.Solid(at), $"{at} is inside a wall"));
         Assert.InRange(System.Numerics.Vector2.Distance(p.App.Trail[0], sim.Player.Position), 0, 20);
         p.App.Visit("Portal:60");
         p.App.LookFromBehind(0, 20);
         if (above) p.App.LookFromAbove();
         p.Frames(120);
-        Assert.True(p.App.TrailTwine > 0.8f, $"twined {p.App.TrailTwine}");
+        Assert.True(p.App.TrailStrength > 0.7f, $"strength {p.App.TrailStrength}");
         Assert.InRange(System.Numerics.Vector2.Distance(p.App.Trail[^1], portal), 0, 1);
     });
 }

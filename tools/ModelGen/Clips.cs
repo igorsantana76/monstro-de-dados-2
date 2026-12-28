@@ -167,7 +167,6 @@ internal static class Clips
 
         // ---- Structures, pickups and shots
         ["tower"] = new Clip(2.4f, true).Bob("orb", 1.2f).Spin("ring", 'y').Swing("flag", 'y', 18).Breathe("orb", 0.06f, 2),
-        ["portal"] = new Clip(4, true).Spin("ring", 'y').Spin("swirl", 'y', -2).Spin("core", 'y', 3).Bob("core", 0.8f, 2).Bob("shards", 1.2f).Swing("shards", 'y', 14),
         ["turn"] = new Clip(2.2f, true).Spin("root", 'y').Bob("root", 1, 1, 0, 3.4f),
         ["spinfast"] = new Clip(0.28f, true).Spin("root", 'y'),
         ["pulse"] = new Clip(0.6f, true).Breathe("root", 0.16f).Spin("ring", 'y'),

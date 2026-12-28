@@ -97,6 +97,9 @@ uniform vec4 uLight[6];   // colour, and 1 when it is on
 uniform float uMist;      // how much air lies between here and the horizon
 uniform vec3 uPatch;      // tint of the darker patches of the ground
 uniform vec4 uPath;       // colour of the trails, and their width
+uniform vec4 uTrail[13];  // the way to the portal: place, how far it still is to the end, and how much is seen there
+uniform vec4 uTrailBox;   // the corners of the floor it crosses
+uniform vec4 uWave;       // strength, half the width, how far the waves have run and how far apart they are
 uniform vec4 uAir;        // shadow of the clouds, how far they have drifted, and strength of the lamps
 uniform vec3 uDrain;      // how far around the focus the colour is gone, and the light left in the grey (third)
 // A hard edge with one soft pixel; 'soft' is how much the value changes over a pixel.
@@ -124,12 +127,29 @@ void main()
     bool body = vLook.w > 0.9, plant = vLook.w > 0.7 && vLook.w < 0.8, ground = vLook.w > 0.4 && vLook.w < 0.6, distant = vLook.w > 0.2 && vLook.w < 0.3, air = vLook.w > 0.1 && vLook.w < 0.2;
     if (plant) n = normalize(n * 0.35 + vec3(0.0, 1.0, 0.0)); // thin plants take the light of the ground
     float floorPixel = pixel / max(dot(n, away), 0.08); // a pixel covers more of a floor seen from low
+    float wave = 0.0;
     if (ground && n.y > 0.9 && lit < 0.5)
     {
         float wide = waves(vWorld.xz * 0.017 + 9.0) * 0.4 + 0.5, trail = abs(waves(vWorld.xz * 0.011 + 3.0));
         color *= mix(vec3(1.0), uPatch, 0.55 * edge(0.35, wide, floorPixel * 0.012) + 0.45 * edge(0.72, wide, floorPixel * 0.012));
         float outside = edge(uPath.w, trail, floorPixel * 0.02), border = edge(uPath.w - 0.022, trail, floorPixel * 0.02);
         color = mix(uPath.rgb * mix(vec3(1.06), vec3(0.74, 0.68, 0.62), border), color, outside);
+        // A wave of light in the ground itself, on its way to the portal or the boss.
+        if (uWave.x > 0.0 && vWorld.x > uTrailBox.x && vWorld.z > uTrailBox.y && vWorld.x < uTrailBox.z && vWorld.z < uTrailBox.w)
+        {
+            vec2 p = vWorld.xz + vec2(waves(vWorld.xz * 0.09), waves(vWorld.zx * 0.09 + 5.0)) * 3.0;
+            float best = 1e6, along = 0.0, show = 0.0;
+            for (int i = 0; i < 12; i++)
+            {
+                vec2 a = uTrail[i].xy, b = uTrail[i + 1].xy - a, q = p - a;
+                float h = clamp(dot(q, b) / max(dot(b, b), 0.01), 0.0, 1.0);
+                vec2 off = q - b * h;
+                float d = dot(off, off);
+                if (d < best) { best = d; along = mix(uTrail[i].z, uTrail[i + 1].z, h); show = mix(uTrail[i].w, uTrail[i + 1].w, h); }
+            }
+            float crest = (fract((along + uWave.z) / uWave.w) - 0.5) * 7.0;
+            wave = clamp(uWave.x * show * exp(-crest * crest - best / (uWave.y * uWave.y)), 0.0, 1.0);
+        }
     }
     float facing = dot(n, uSunWay), sun = edge(uTuning.x, facing, clamp(pixel * 0.3, 0.02, 0.3));
     if (sun > 0.0 && vInShadow.x > 0.0 && vInShadow.x < 1.0 && vInShadow.y > 0.0 && vInShadow.y < 1.0 && vInShadow.z < 1.0)
@@ -156,6 +176,7 @@ void main()
         final += (color * 0.35 + uSun * 0.16) * uTuning.y * max(glint * 0.7, rim * (0.25 + 0.45 * sun));
     }
     final = mix(final, color * 1.12, lit);
+    final = mix(final, mix(vec3(1.0, 0.17, 0.13), vec3(1.0, 0.5, 0.35), wave * wave * 0.6), wave);
     final = mix(final, vec3(1.0, 0.98, 0.94), vLook.x);
     float far = clamp((length(vWorld.xz - uFocus.xz) - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);
     if (distant) far = mix(1.0, uMist, clamp(vWorld.y / 70.0, 0.0, 1.0)); // the feet are lost in the mist
@@ -210,7 +231,6 @@ uniform vec2 uAir;     // 0 day, 1 dusk, 2 space; seconds
 uniform float uNight;  // how much of the day is gone
 uniform vec4 uMood;    // tint of the moment, and flash
 uniform vec2 uDrain;   // how much of the colour of the sky is gone, and the light left in the grey
-uniform vec4 uAura;    // a place on the floor, a radius and a strength: there colours turn into their opposites
 uniform vec4 uLand;    // where the hero is, how far the floor is drawn from there (0 for all of it), and the size of the map
 float hash(vec2 p) { vec3 q = fract(p.xyx * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p)
@@ -356,13 +376,6 @@ void main()
         }
     }
     if (uTuning.z > 0.0) color += texture2D(uGlow, fragTexCoord).rgb * uTuning.z;
-    if (uAura.w > 0.0 && z < 0.99999)
-    {
-        vec3 there = uEye + (uAhead + uRight * (fragTexCoord.x * 2.0 - 1.0) + uUp * (fragTexCoord.y * 2.0 - 1.0)) * deep(z);
-        vec3 plain = clamp(color, 0.0, 1.0);
-        float inside = uAura.w * (1.0 - smoothstep(uAura.z * 0.55, uAura.z, length(there.xz - uAura.xy)));
-        color = mix(color, 1.0 - plain, inside * (1.0 - smoothstep(0.1, 0.3, plain.r - max(plain.g, plain.b))));
-    }
     color = color * uMood.rgb + uMood.w;
     color = mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, uTuning.w);
     vec2 off = fragTexCoord - 0.5;

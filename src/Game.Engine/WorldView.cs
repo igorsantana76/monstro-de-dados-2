@@ -22,9 +22,9 @@ public sealed partial class GameApp
     private static readonly Color[] Auras = [new(255, 140, 60, 255), new(255, 220, 90, 255), new(130, 200, 255, 255), new(130, 230, 110, 255), new(255, 120, 160, 255), new(255, 84, 60, 255)];
 
     private Model3D[][] _monsters = null!;
-    private Model3D[] _enemies = null!, _towers = null!, _statues = null!, _pickups = null!;
+    private Model3D[] _enemies = null!, _towers = null!, _statues = null!, _portals = null!, _pickups = null!;
     private WorldModels[] _worlds = null!;
-    private Model3D _shock = null!, _sand = null!, _ice = null!, _fan = null!, _fanBlades = null!, _portal = null!, _zip = null!, _cache = null!,
+    private Model3D _shock = null!, _sand = null!, _ice = null!, _fan = null!, _fanBlades = null!, _zip = null!, _cache = null!,
         _orb = null!, _shot = null!, _shotEnemy = null!, _crown = null!, _bigTank = null!, _copier = null!, _seller = null!, _boomerang = null!,
         _saw = null!, _bolt = null!, _drone = null!, _mine = null!, _node = null!, _backup = null!, _guardian = null!, _coin = null!, _chest = null!, _bossChest = null!, _meteor = null!, _shard = null!;
     private Particles _particles = new();
@@ -51,7 +51,7 @@ public sealed partial class GameApp
         _stickKnob = _atlas.Get("stick_knob");
         _button = _atlas.Get("button");
         (_shock, _sand, _ice, _fan, _fanBlades) = (m.Get("tile_shock"), m.Get("tile_sand"), m.Get("tile_ice"), m.Get("tile_fan"), m.Get("fan_blades"));
-        (_portal, _zip, _cache, _copier, _seller) = (m.Get("portal"), m.Get("zip"), m.Get("cache"), m.Get("copier"), m.Get("seller"));
+        (_zip, _cache, _copier, _seller) = (m.Get("zip"), m.Get("cache"), m.Get("copier"), m.Get("seller"));
         (_node, _backup, _guardian, _crown, _bigTank) = (m.Get("goal_node"), m.Get("goal_backup"), m.Get("goal_guardian"), m.Get("crown"), m.Get("e_bigtank"));
         (_coin, _chest, _bossChest) = (m.Get("coin"), m.Get("p_chest"), m.Get("chest_boss"));
         _bones = new Bones(m);
@@ -59,6 +59,7 @@ public sealed partial class GameApp
         (_orb, _drone, _mine, _meteor, _shard) = (m.Get("orb"), m.Get("drone"), m.Get("mine"), m.Get("meteor"), m.Get("shard"));
         _monsters = [.. _content.Monsters.Select(x => Enumerable.Range(0, 5).Select(i => m.Get($"{x.Id}_{i}")).ToArray())];
         _enemies = [.. _content.Enemies.Select(e => m.Get(e.Sprite))];
+        _portals = [.. _content.Maps.Select(map => m.Get("portal_" + map.Id))];
         _statues = [.. _content.Maps.Select(map => m.Get("statue_" + map.Id))];
         _towers = [.. new[] { "mining", "download", "sync", "pirate", "quarantine" }.Select(t => m.Get("tower_" + t))];
         _pickups = [.. Enum.GetNames<PickupKind>().Select(n => m.Get("p_" + n.ToLowerInvariant()))];
@@ -247,6 +248,7 @@ public sealed partial class GameApp
         DrawTravel(sim, time);
         DrawPickups(sim, alpha, time);
         DrawEnemies(sim, alpha, ahead);
+        if (_showBodies) DrawBodies(sim, alpha);
         DrawEntrance(sim, ahead);
         DrawShots(sim, alpha, time);
         DrawTiles(sim, focus, time);
@@ -463,6 +465,34 @@ public sealed partial class GameApp
     /// <summary>Each map's pawn is the same skeleton in another colour.</summary>
     private static Color PawnColor(MapDef map) => map.PawnColor is [var r, var g, var b] ? new Color(r, g, b, 255) : Color.White;
 
+    /// <summary>For testing: outlines on the floor what the rules can hit and what hurts to touch.</summary>
+    private bool _showBodies;
+
+    private void DrawBodies(Simulation sim, float alpha)
+    {
+        const float high = 2, thick = 1.2f;
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            Span<PreviousPosition> previous = chunk.GetSpan<PreviousPosition>();
+            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                Enemy e = enemies[i];
+                Vector2 at = Vector2.Lerp(previous[i].Value, positions[i].Value, alpha);
+                if (e.State is EnemySystem.Rising or EnemySystem.Down || !Seen(at, 90)) continue;
+                e.Yaw = Angles.Lerp(e.PreviousYaw, e.Yaw, alpha);
+                Body body = GridSystem.BodyOf(sim, e, at);
+                if (!body.Boxed) { _stage.Ring(At(at, high), body.Radius, HitLine, thick); continue; }
+                foreach (Box box in sim.Content.BossOf(sim.Content.Enemies[e.Type])!.Body)
+                    for (int k = 0; k < 4; k++) _stage.Rod(At(body.Out(box.Corner(k)), high), At(body.Out(box.Corner((k + 1) % 4)), high), thick, HitLine);
+            }
+        }
+        foreach (PlayerState p in sim.Players) _stage.Ring(At(Vector2.Lerp(p.Previous, p.Position, alpha), high), sim.Balance.PlayerRadius, Cold, thick);
+    }
+
+    private static readonly Color HitLine = new(90, 255, 130, 255);
+
     private void DrawEnemies(Simulation sim, float alpha, float ahead)
     {
         Graphics g = _content.Graphics;
@@ -556,15 +586,15 @@ public sealed partial class GameApp
             if (s.Used && s.Kind is StructureKind.Cache or StructureKind.Backup or StructureKind.Guardian && s.Used) continue;
             Model3D body = s.Kind switch
             {
-                StructureKind.Zip => _zip, StructureKind.Portal => _portal, StructureKind.Cache => _cache, StructureKind.Copier => _copier,
+                StructureKind.Zip => _zip, StructureKind.Portal => _portals[sim.MapIndex], StructureKind.Cache => _cache, StructureKind.Copier => _copier,
                 StructureKind.Statue => _statues[sim.MapIndex], StructureKind.Node => _node, StructureKind.Backup => _backup, StructureKind.Guardian => _guardian,
                 StructureKind.Mining => _towers[0], StructureKind.Download => _towers[1], StructureKind.Sync => _towers[2], StructureKind.Pirate => _towers[3], _ => _towers[4],
             };
             Color color = StructureColor(s.Kind);
             bool node = s.Kind == StructureKind.Node;
-            Color tint = !s.Used ? s.Kind == StructureKind.Portal ? new Color(255, 116, 128, 255) : Color.White : node ? new Color(120, 255, 160, 255) : Ash;
+            Color tint = !s.Used ? Color.White : node ? new Color(120, 255, 160, 255) : Ash;
             float offset = s.Position.X * 0.13f, lift = s.Kind == StructureKind.Guardian ? 12 + MathF.Sin(time * 2) * 1.5f : 0;
-            if (s.Kind is not (StructureKind.Cache or StructureKind.Zip or StructureKind.Backup or StructureKind.Guardian))
+            if (s.Kind is not (StructureKind.Portal or StructureKind.Cache or StructureKind.Zip or StructureKind.Backup or StructureKind.Guardian))
                 Flat(_worlds[sim.MapIndex].Base, s.Position, 0, new Look(Color.White, 0, 0, 1, Surface.Plain));
             if (s.Kind == StructureKind.Portal) DrawPortalGround(s, time);
             _stage.Add(body, At(s.Position, lift), 0, s.Used && !node ? offset : time + offset, new Look(tint, 0, 0, Staged ? FallOpacity(s.Position, 12) : 1), s.Kind == StructureKind.Portal ? _content.Graphics.PortalSize : 1);

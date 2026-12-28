@@ -93,6 +93,7 @@ public sealed partial class GameApp
                 break;
             }
             default:
+                if (InPit(sim, center)) { Flat(world.Floors[0], center, turn, Ground); return; }
                 Flat(world.Floors[KindOfFloor(roll, OnPath(center, 0.08f))], center, turn, Ground);
                 if (_quality.Details == 0) return;
                 float grown = Chance(tx, ty, 5);

@@ -153,10 +153,11 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Contains(p.Seen.Icons, i => i.Name.StartsWith("power_", StringComparison.Ordinal));
         Assert.Contains(p.Seen.Icons, i => i.Name.StartsWith("protocol_", StringComparison.Ordinal));
         // A touch on an icon says what it is.
-        string about = p.Seen.Text[1].Text;
-        Rectangle second = p.Seen.Icons[1].Area;
+        string About() => p.Seen.Icons[0].Name;
+        string about = About();
+        Rectangle second = p.Seen.Icons[2].Area;
         p.Tap(new Vector2(second.X + 5, second.Y + 5));
-        Assert.NotEqual(about, p.Seen.Text[1].Text);
+        Assert.NotEqual(about, About());
         Fits(p);
         p.App.Open("MapSelect");
         p.Frames(2);
@@ -175,28 +176,38 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(2);
         Fits(p);
         string[] words = [.. p.Seen.Text.Select(t => t.Text)];
-        foreach ((string title, string count) in new[] { ("Poderes", "1/3"), ("Protocolos", "0/4"), ("Módulos", "0"), ("Status", "0") })
+        foreach ((string title, string count) in new[] { ("Poderes", "1/3"), ("Protocolos", "0/4"), ("Módulos", "Nada ainda"), ("Status", "Nada ainda") })
             Assert.Equal(count, words[Array.IndexOf(words, title) + 1]);
 
-        // With everything there is, what does not fit is on further pages, and all of it can be reached.
+        // With everything there is, what does not fit is on further pages, all of it can be reached, and each text is there to its last word.
         Core.Simulation sim = p.App.Run!;
         sim.Player.Modules.AddRange(sim.Content.Modules);
-        foreach (string stat in sim.Content.Statues.Select(u => u.Stat).Append("difficulty")) sim.Player.Gained.Add(stat, 0.5f);
-        var seen = new HashSet<string>();
-        for (int turn = 0; turn < 20; turn++)
+        sim.Player.Modules.AddRange(sim.Content.Modules);
+        foreach (Core.DealDef deal in sim.Content.Deals) sim.Player.Deals.Add(deal.Id);
+        foreach (string stat in sim.Content.Statues.Select(u => u.Stat).Append("difficulty")) sim.Player.Gained.Add(stat, -1);
+        var told = new HashSet<string>();
+        var gained = new HashSet<string>();
+        for (int page = 0; page < 8; page++)
         {
+            foreach (string name in p.Seen.Icons.Select(i => i.Name).Distinct().ToArray())
+            {
+                if (!told.Add(name) || p.Seen.Icons.FindLastIndex(i => i.Name == name) is not (> 0 and var at)) continue;
+                Rectangle icon = p.Seen.Icons[at].Area;
+                p.Tap(new Vector2(icon.X + 5, icon.Y + 5));
+                p.Frames(1);
+                Fits(p);
+                string all = string.Join(' ', p.Seen.Text.Select(t => t.Text)), text = sim.Content.Modules.FirstOrDefault(m => "module_" + m.Id == name)?.Text ?? sim.Content.Deals.FirstOrDefault(d => "deal_" + d.Id == name)?.Text ?? "";
+                Assert.Contains(text.Replace('\n', ' '), all);
+            }
+            gained.UnionWith(p.Seen.Text.Select(t => t.Text).Where(t => t.StartsWith('-')));
+            // The last cell of the modules and the list of attributes turn their pages.
+            foreach (string mark in p.Seen.Text.Select(t => t.Text).Where(t => t.EndsWith(" >", StringComparison.Ordinal) || t.Length == 3 && t[1] == '/').ToArray())
+                if (p.Seen.Text.LastOrDefault(t => t.Text == mark) is { Text: not null } next && next.At.Y > p.Seen.Text.First(t => t.Text == "Módulos").At.Y + 5) p.Tap(next.At + new Vector2(2, 3));
             p.Frames(2);
-            Fits(p);
-            foreach ((_, string name) in p.Seen.Icons) seen.Add(name);
-            // The cell that turns the page of a group stands between its title and the next one.
-            float modules = p.Seen.Text.First(t => t.Text == "Módulos").At.Y, status = p.Seen.Text.First(t => t.Text == "Status").At.Y;
-            foreach ((float from, float to) in new[] { (modules, status), (status, float.MaxValue) })
-                if (p.Seen.Text.FirstOrDefault(t => t.At.Y > from + 5 && t.At.Y < to - 5 && t.Text.Length == 3 && t.Text[1] == '/') is { Text: not null } next)
-                    p.Tap(next.At + new Vector2(2, 4));
         }
-        Assert.All(sim.Content.Modules, m => Assert.Contains("module_" + m.Id, seen));
-        Assert.All(sim.Content.Statues, u => Assert.Contains("stat_" + u.Stat, seen));
-        Assert.Contains("stat_difficulty", seen);
+        Assert.All(sim.Content.Modules, m => Assert.Contains("module_" + m.Id, told));
+        Assert.All(sim.Content.Deals, d => Assert.Contains("deal_" + d.Id, told));
+        Assert.Equal(sim.Content.Statues.Length + 1, gained.Count);
     }, """{"version":2,"bought":{"slot_protocol":1}}""");
 
     /// <summary>Asked for by Igor: the fourth slot of each kind is sold on its own, and only after the first map is beaten on Desafio.</summary>
@@ -369,7 +380,7 @@ public sealed class ScreenTests(GameWindow window)
                 {
                     StartRun(p);
                     p.Frames(40);
-                    (string text, Vector2 at) = p.Seen.Text.Single(t => t.Text.EndsWith(" FPS", StringComparison.Ordinal));
+                    (string text, Vector2 at, _) = p.Seen.Text.Single(t => t.Text.EndsWith(" FPS", StringComparison.Ordinal));
                     Assert.Equal(corner is 1 or 3, at.X < p.View.Width / 2f);
                     Assert.Equal(corner <= 2, at.Y < p.View.Height / 2f);
                     Fits(p);
@@ -1234,11 +1245,13 @@ public sealed class ScreenTests(GameWindow window)
         {
             (Rectangle a, string label) = touch[i];
             if (!Inside(a, screen)) wrong.Add($"\"{label}\" {a} leaves the screen");
-            if (GameFont.Width(label) > a.Width - 2) wrong.Add($"\"{label}\" is wider than its button {a}");
+            // Some words are written smaller, so that they fit.
+            float times = p.Seen.Text.Where(t => t.Text == label && Raylib.CheckCollisionPointRec(t.At, a)).Select(t => MathF.Min(1, t.Times)).DefaultIfEmpty(1).Min();
+            if (GameFont.Width(label) * times > a.Width - 2) wrong.Add($"\"{label}\" is wider than its button {a}");
             for (int j = 0; j < i; j++)
                 if (Raylib.CheckCollisionRecs(a, touch[j].Area)) wrong.Add($"\"{label}\" {a} covers \"{touch[j].Label}\" {touch[j].Area}");
         }
-        var words = p.Seen.Text.Where(t => t.Text.Trim() != "").Select(t => (t.Text, Area: new Rectangle(t.At.X, t.At.Y + 1, GameFont.Width(t.Text), 8))).ToList();
+        var words = p.Seen.Text.Where(t => t.Text.Trim() != "").Select(t => (t.Text, Area: new Rectangle(t.At.X, t.At.Y + 1, GameFont.Width(t.Text) * MathF.Min(1, t.Times), 8 * MathF.Min(1, t.Times)))).ToList();
         for (int i = 0; i < words.Count; i++)
         {
             if (!Inside(words[i].Area, screen)) wrong.Add($"text \"{words[i].Text}\" {words[i].Area} leaves the screen");
@@ -1248,8 +1261,8 @@ public sealed class ScreenTests(GameWindow window)
         foreach ((Rectangle icon, string name) in p.Seen.Icons)
         {
             if (!Inside(icon, screen)) wrong.Add($"icon {name} {icon} leaves the screen");
-            // Levels are written over the icons of the pause and of the special attack, on purpose.
-            if (p.Seen.Scene is not (Scene.Pause or Scene.Play) || p.App.CardsShown && !name.StartsWith("ult_", StringComparison.Ordinal))
+            // Levels are written over the icon of the special attack, on purpose.
+            if (p.Seen.Scene is not Scene.Play || p.App.CardsShown && !name.StartsWith("ult_", StringComparison.Ordinal))
                 foreach (var word in words) if (Raylib.CheckCollisionRecs(icon, word.Area)) wrong.Add($"icon {name} covers \"{word.Text}\"");
         }
         Assert.True(wrong.Count == 0, $"{p.Seen.Scene} at {p.View.Width}x{p.View.Height}:\n{string.Join('\n', wrong)}");

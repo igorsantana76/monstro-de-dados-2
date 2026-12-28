@@ -132,6 +132,7 @@
   "tune": "Ajustes", // texto "tune"
   "tools": "Ferramentas de teste", // texto "tools"
   "test": "Teste", // texto "test"
+  "showHitbox": "Ver hitbox", // painel Teste: contorna no chão o que os golpes acertam e o que machuca ao encostar
   "cheatLevel": "Subir nível", // texto "cheatLevel"
   "cheatBits": "¢+100", // texto "cheatBits"
   "cheatBoss": "Chefe", // texto "cheatBoss"
@@ -380,6 +381,9 @@
   "shopNeedsShort": "Fase {0} no {1}", // o mesmo, onde há pouco espaço
   "groupStatus": "Status", // título do grupo de atributos na pausa
   "noneYet": "Nada ainda", // grupo vazio na pausa
+  "kindPower": "Poder", // pausa: tipo do item escolhido
+  "kindProtocol": "Protocolo", // pausa: tipo do item escolhido
+  "kindModule": "Módulo", // pausa: tipo do item escolhido
   "st_random": "+{0}% aleatório", // texto "st_random"
   "ultName": "Ult", // texto "ultName"
   "cheatUlt": "Ult +1", // texto "cheatUlt"

@@ -73,6 +73,7 @@ public class EntranceTests
         Assert.False(EntranceSystem.Waiting(sim));
         Assert.InRange(sim.WaitedForBoss, sim.Entrance.Last - 0.05f, sim.Entrance.Last + 0.05f);
         Assert.Equal(sim.Time - sim.WaitedForBoss, clock > 0 ? sim.FormatStart - sim.WaitedForBoss - (sim.FormatStart - sim.Time) : 0, 0.05f);
+        sim.Immortal = true; // standing still under the bosses would end the run
         clock = sim.FormatStart - sim.Time;
         for (int i = 0; i < 60; i++) Step(sim);
         Assert.Equal(clock - 1, sim.FormatStart - sim.Time, 0.02f);

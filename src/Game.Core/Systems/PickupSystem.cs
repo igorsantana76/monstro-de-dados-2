@@ -75,7 +75,7 @@ public static class PickupSystem
             Vector2 center = bomber.Position;
             sim.Effect(EffectKind.Blast, center, center, drops.BombRadius, 0.4f);
             for (int i = 0; i < sim.Grid.Count; i++)
-                if (sim.World.IsAlive(sim.Grid[i].Entity) && Vector2.Distance(sim.Grid[i].Position, center) < drops.BombRadius)
+                if (sim.World.IsAlive(sim.Grid[i].Entity) && sim.Grid[i].Body.Far(center) < drops.BombRadius)
                     sim.AddHit(sim.Grid[i].Entity, drops.BombDamage * sim.Stats.Damage, false, false);
         }
     }

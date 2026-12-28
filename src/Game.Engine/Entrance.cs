@@ -335,7 +335,7 @@ public sealed partial class GameApp
             _scramble = string.Create(name.Length, (name, tick, known), static (to, from) =>
             {
                 for (int i = 0; i < to.Length; i++)
-                    to[i] = from.name[i] == ' ' || Chance(i, 5, 51) < from.known ? from.name[i] : "#%&$@?!<>"[(int)(Chance(i, from.tick, 52) * 8.99f)];
+                    to[i] = from.name[i] == ' ' || Chance(i, 5, 51) < from.known ? from.name[i] : "#%&@?!<>"[(int)(Chance(i, from.tick, 52) * 7.99f)];
             });
         }
         int long_ = Math.Min(150, w - 60);

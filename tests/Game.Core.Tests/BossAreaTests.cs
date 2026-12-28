@@ -55,7 +55,6 @@ public class BossAreaTests
             Assert.True(boss.Attacks.Count(a => Marked.Contains(a) || a is "strikes" or "charge") * 2 > boss.Attacks.Length, boss.Id);
             Assert.True(boss.Attacks.Count(Marked.Contains) >= 2, boss.Id);
             Assert.True(boss.Attacks.Contains("cone"), boss.Id);
-            Assert.True(boss.Hitbox < Data.Enemies[Data.EnemyIndex(boss.Id)].Radius, boss.Id);
         }
     }
 
@@ -88,16 +87,27 @@ public class BossAreaTests
                 Area[] fresh = [.. sim.Areas.Where(a => !a.Struck)];
                 if (fresh.Length == 0 || fresh[0].Life < fresh[0].Warning - 1.5f * Simulation.StepSeconds) continue;
                 rounds++;
-                float walk = (fresh[0].Warning - Reaction - TurnWeightTests.LongestDelay(Data)) * speed, touch = Data.BossOf(Data.Enemies[Data.EnemyIndex(id)])!.Hitbox + Data.Balance.PlayerRadius;
+                float walk = (fresh[0].Warning - Reaction - TurnWeightTests.LongestDelay(Data)) * speed;
+                // It looks along its blow, the last one of a round being the one it aims.
+                Enemy marking = sim.World.Get<Enemy>(boss);
+                marking.Yaw = fresh[^1].Yaw;
+                Body body = GridSystem.BodyOf(sim, marking, fresh[0].Position);
+                float hitbox = Data.BossOf(Data.Enemies[marking.Type])!.Hitbox;
+                bool Touched(Vector2 p) => body.Boxed ? body.Gap(p) < Data.Balance.PlayerRadius - 1 : Vector2.Distance(p, fresh[0].Position) < hitbox + Data.Balance.PlayerRadius;
                 foreach (Area area in fresh) seen.Add(area.Kind);
-                for (float far = touch; far < 130; far += 3)
+                for (float far = 6; far < 130; far += 3)
                     for (int k = 0; k < 72; k++)
                     {
                         Vector2 at = fresh[0].Position + Way(k * MathF.Tau / 72) * far;
                         bool Free(Vector2 p) => !fresh.Any(a => a.Covers(p));
+                        if (Touched(at)) continue;
                         bool saved = Free(at);
-                        for (int d = 0; d < 48 && !saved; d++)
-                            saved = Free(at + Way(d * MathF.Tau / 48) * walk) && Vector2.Distance(at + Way(d * MathF.Tau / 48) * walk, fresh[0].Position) > touch;
+                        // Whoever is close to a safe spot stops there, instead of walking all the time there is.
+                        for (int d = 0; d < 48 * 4 && !saved; d++)
+                        {
+                            Vector2 to = at + Way(d * MathF.Tau / 48) * walk * (1 - d / 48 / 4f);
+                            saved = Free(to) && !Touched(to);
+                        }
                         Assert.True(saved, $"{id}: {fresh[0].Kind} at {far}, {k * 5} degrees");
                     }
             }
@@ -150,7 +160,7 @@ public class BossAreaTests
         {
             while (!sim.Areas.Any(a => a.Kind == AreaKind.Lane)) Step(sim);
             Area lane = sim.Areas[0];
-            Assert.True(lane.Half >= Data.Bosses.First(b => b.Id == "worm").Hitbox + Data.Balance.PlayerRadius - 1);
+            Assert.True(lane.Half >= GridSystem.BodyOf(sim, sim.World.Get<Enemy>(boss), default).Wide + Data.Balance.PlayerRadius - 1);
             while (sim.Areas.Count > 0) Step(sim, new Vector2(lane.Yaw is > -1.6f and < 1.6f ? 1 : -1, 0));
             Vector2 from = sim.World.Get<Position>(boss).Value;
             for (int i = 0; i < 20; i++) Step(sim, Vector2.UnitX);
@@ -192,15 +202,19 @@ public class BossAreaTests
         }
     }
 
-    [Fact]
-    public void Touching_a_boss_hurts_only_close_to_its_body()
+    [Theory]
+    [InlineData("root"), InlineData("zero"), InlineData("titan_cabos"), InlineData("young_worm")]
+    public void Touching_a_boss_hurts_only_close_to_its_body(string id)
     {
-        float touch = Data.Bosses.First(b => b.Id == "root").Hitbox + Data.Balance.PlayerRadius - 1;
+        float touch = new Body(default, 0, Data.Bosses.First(b => b.Id == id).Body, 1, 0).Long + Data.Balance.PlayerRadius - 1;
         foreach ((float far, bool hurts) in ((float, bool)[])[(touch - 2, true), (touch + 2, false)])
         {
-            (Simulation sim, Entity _) = Fight("root", far);
+            (Simulation sim, Entity boss) = Fight(id, far);
             using (sim)
             {
+                ref Enemy e = ref sim.World.Get<Enemy>(boss);
+                Vector2 way = sim.Player.Position - sim.World.Get<Position>(boss).Value;
+                e.Yaw = MathF.Atan2(way.X, way.Y); // it looks at the player
                 sim.Immortal = false;
                 float before = sim.Player.Hp;
                 Step(sim);

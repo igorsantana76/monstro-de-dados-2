@@ -60,14 +60,15 @@
   "feastRays": 0.3, // cena da vitória: força dos raios de luz atrás do personagem (0 = sem raios)
   "feastConfetti": 70, // cena da vitória: quantos papéis coloridos caem (0 = nenhum)
   "portalSize": 1.5, // portal: tamanho (1 = o original); a área de uso fica em portalReach, em world.json
-  "portalAura": 52, // portal: raio em volta dele onde as cores ficam invertidas, menos o vermelho (0 = desligado)
-  "portalAuraNear": 190, // portal: distância do personagem em que a inversão de cores aparece
-  "trailOpacity": 0.5, // rastro de luz até o portal ou o chefe: opacidade (0 = sem rastro, 1 = sólido)
-  "trailWidth": 2.2, // rastro de luz: largura de cada fio (0 = sem rastro; voltam as marcas na borda da tela)
-  "trailStart": 24, // rastro de luz: distância do personagem em que ele começa
-  "trailReach": 200, // rastro de luz: até que distância do personagem ele é desenhado; mais perto que isso o portal na tela trança os fios
-  "trailNear": 3, // rastro de luz: quantos fios trançados com o portal na tela (longe é sempre 1)
-  "trailTwist": 5, // rastro de luz: largura da trança
+  "trailFar": 0.2, // onda de luz no chão até o portal ou o chefe: força com o personagem longe (0 = invisível)
+  "trailOpacity": 0.8, // onda de luz: força com o personagem perto (0 = sem onda; voltam as marcas na borda da tela)
+  "trailFarAt": 620, // onda de luz: distância até o portal em que ela começa a ficar mais forte
+  "trailNearAt": 140, // onda de luz: distância até o portal em que ela chega à força máxima
+  "trailWidth": 7.5, // onda de luz: meia largura com o personagem perto; longe é um terço disso (0 = sem onda)
+  "trailSpeed": 55, // onda de luz: velocidade com que corre, em pixels por segundo
+  "trailGap": 95, // onda de luz: distância entre uma onda e a seguinte (maior = o chão fica limpo por mais tempo)
+  "trailStart": 12, // onda de luz: distância do personagem em que ela começa
+  "trailReach": 200, // onda de luz: até que distância do personagem ela é desenhada
   "revealMin": 1, // momento cassino: segundos de antecipação quando o melhor que vem é Comum
   "revealMax": 2, // momento cassino: segundos de antecipação quando vem algo Lendário (0 nos dois = sem antecipação)
   "revealHold": 0.35, // momento cassino: parte final do tempo em que a cor da raridade máxima fica acesa (0.35 = 35%)
@@ -91,6 +92,7 @@
   "loadingFade": 0.7, // primeira abertura: segundos da passagem de uma imagem para a outra (0 = troca seca)
   "loadingZoom": 0.06, // primeira abertura: quanto cada imagem se aproxima enquanto aparece (0 = parada)
   "goalSeconds": 7, // partida: segundos que o objetivo fica escrito no começo e cada vez que muda (0 = só na pausa)
+  "pauseText": 0.6, // pausa: tamanho da letra dos textos (1 = igual ao resto do jogo)
   "gearOpacity": 0.8, // partida: quanto a engrenagem aparece (0 = invisível, 1 = sólida)
   "seedOpacity": 0.3 // opções na pausa: quanto a seed do mapa aparece no canto de cima (0 = invisível, 1 = sólida)
 }

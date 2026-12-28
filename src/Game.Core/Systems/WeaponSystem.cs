@@ -161,9 +161,7 @@ public static class WeaponSystem
                         for (int i = 0; i < sim.Grid.Count; i++)
                         {
                             var item = sim.Grid[i];
-                            Vector2 to = item.Position - p.Position;
-                            float along = Vector2.Dot(to, dir);
-                            if (along > 0 && along < range && (to - dir * along).Length() < item.Radius + 4 * area && volley?.Takes(item.Entity, k) != false)
+                            if (item.Body.Crossed(p.Position, dir, range, 4 * area) && volley?.Takes(item.Entity, k) != false)
                                 Strike(sim, item.Entity, Damage(k), def.Id);
                         }
                     }
@@ -304,7 +302,7 @@ public static class WeaponSystem
         for (int i = 0; i < sim.Grid.Count; i++)
         {
             var item = sim.Grid[i];
-            float far = Vector2.DistanceSquared(from, item.Position);
+            float far = item.Body.FarSquared(from);
             if (far >= nearest || !volley.Free(item.Entity)) continue;
             (best, nearest) = (i, far);
         }
@@ -335,7 +333,7 @@ public static class WeaponSystem
         float nearest = range * range;
         for (int i = 0; i < sim.Grid.Count; i++)
         {
-            float far = Vector2.DistanceSquared(from, sim.Grid[i].Position);
+            float far = sim.Grid[i].Body.FarSquared(from);
             if (far >= nearest || !Clear(laid, sim.Grid[i].Position, apart)) continue;
             (best, nearest) = (i, far);
         }
@@ -393,7 +391,7 @@ public static class WeaponSystem
         {
             var item = sim.Grid[found[i]];
             if (!slot.Reached.Takes(item.Entity, slot.Spins)) continue;
-            bool blade = Vector2.Distance(item.Position, p.Position) + item.Radius > reach * c.CleaveHandle;
+            bool blade = item.Body.Rim(p.Position) > reach * c.CleaveHandle;
             Strike(sim, item.Entity, blade ? damage : damage * c.CleaveHandleDamage, def.Id);
             if (!blade) continue;
             ref Enemy e = ref sim.World.Get<Enemy>(item.Entity);

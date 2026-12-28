@@ -7,7 +7,7 @@ namespace Game.Engine;
 public sealed class ScreenProbe
 {
     public List<(Rectangle Area, string Label)> Touch { get; } = [];
-    public List<(string Text, Vector2 At)> Text { get; } = [];
+    public List<(string Text, Vector2 At, float Times)> Text { get; } = []; // the size of the letters, 1 for the usual one
     public List<(Rectangle Area, string Name)> Icons { get; } = [];
     /// <summary>The panel, as a picture.</summary>
     public Texture2D Panel { get; internal set; }

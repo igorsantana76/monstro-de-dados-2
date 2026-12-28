@@ -53,7 +53,7 @@ public sealed class MarombyteTests
     {
         using Simulation sim = Start();
         sim.Immortal = false;
-        Entity near = Put(sim, sim.Player.Position + new Vector2(40, 0)), boss = Put(sim, sim.Player.Position + new Vector2(0, 40), id: Data.Enemies.First(e => e.Behavior == "boss").Id);
+        Entity near = Put(sim, sim.Player.Position + new Vector2(40, 0)), boss = Put(sim, sim.Player.Position + new Vector2(0, 55), id: Data.Enemies.First(e => e.Behavior == "boss").Id);
         sim.Step(default);
         float hp = sim.Player.Hp, damage = sim.Stats.Damage;
         DamageSystem.HurtPlayer(sim, 50);
