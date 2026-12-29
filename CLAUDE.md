@@ -25,6 +25,7 @@ make web                                           # web build + zip em artifact
 make windows                                       # build Windows x64 + zip em artifacts/windows
 make linux                                         # build Linux x64 + zip em artifacts/linux
 make switch                                        # .nro do Switch em artifacts/switch/monstro-de-dados-2.nro
+make switch-qa                                     # .nro de QA do Switch (mapas abertos, Debug e Ajustes) em artifacts/switch/monstro-de-dados-2-qa.nro
 make all                                           # os quatro builds
 make test                                          # todos os testes
 ```

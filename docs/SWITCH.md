@@ -37,10 +37,14 @@ from Nintendo.
 ```bash
 make switch          # compila e copia o .nro para artifacts/switch/monstro-de-dados-2.nro
 tools/switch/build.sh
+make switch-qa       # .nro de QA (mapas abertos, Debug e Ajustes) -> artifacts/switch/monstro-de-dados-2-qa.nro
 ```
 
 `make switch` is a shortcut for `tools/switch/build.sh` plus the copy to
 `artifacts/switch/monstro-de-dados-2.nro`.
+
+The QA NRO uses its own SD folder `/switch/monstro-de-dados-2-qa/` (assets, save and
+logs) and appears as a separate homebrew entry.
 
 Environment variables: `SWITCH_BUILD_DIR` (default `$HOME/switch-build`) and
 `JOBS` (AOT jobs, default 3). Requirements: Docker, git, python3, tar and
