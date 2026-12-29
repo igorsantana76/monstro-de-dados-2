@@ -32,7 +32,7 @@ public sealed partial class GameApp
     private LoadScene? _stress;
     private StressOptions? _stressOptions;
     private readonly Stopwatch _stressClock = new();
-    private readonly List<double> _stressFrames = [], _stressSim = [], _stressBegin = [], _stressWorld = [], _stressRender = [],
+    private readonly List<double> _stressFrames = [], _stressSim = [], _stressBegin = [], _stressWorld = [], _stressPose = [], _stressRender = [],
         _stressScreen = [], _stressChip = [], _stressSwap = [];
     private bool _stressMeasuring, _stressDone, _stressNoRender;
     private long _stressMeasureStart;
@@ -76,7 +76,7 @@ public sealed partial class GameApp
         _stepTime = 0;
         ChooseQuality();
         Raylib.SetTargetFPS(0);
-        _stressFrames.Clear(); _stressSim.Clear(); _stressBegin.Clear(); _stressWorld.Clear();
+        _stressFrames.Clear(); _stressSim.Clear(); _stressBegin.Clear(); _stressWorld.Clear(); _stressPose.Clear();
         _stressRender.Clear(); _stressScreen.Clear(); _stressChip.Clear(); _stressSwap.Clear();
         _stressWarmFrames = 0;
         _stressSteps = 0;
@@ -120,7 +120,7 @@ public sealed partial class GameApp
         if (!options.FreezeRules) scene.Step();
         long afterSim = Stopwatch.GetTimestamp();
 
-        long afterBegin, afterWorld, afterRender, afterScreen, afterChip, frameEnd;
+        long afterBegin, afterWorld, afterPose, afterRender, afterScreen, afterChip, frameEnd;
         _stage.AnimationStep = AnimationStep;
         _stage.Begin(_view, _quality, options.Scale);
         afterBegin = Stopwatch.GetTimestamp();
@@ -128,7 +128,9 @@ public sealed partial class GameApp
         {
             DrawWorld(scene.Sim, 1f);
             afterWorld = Stopwatch.GetTimestamp();
-            afterRender = afterScreen = afterChip = frameEnd = afterWorld;
+            _stage.Finish();
+            afterPose = Stopwatch.GetTimestamp();
+            afterRender = afterScreen = afterChip = frameEnd = afterPose;
             Raylib.PollInputEvents();
         }
         else
@@ -143,6 +145,8 @@ public sealed partial class GameApp
             Raylib.EndBlendMode();
             Raylib.EndTextureMode();
             afterWorld = Stopwatch.GetTimestamp();
+            _stage.Finish();
+            afterPose = Stopwatch.GetTimestamp();
 
             _stage.Render(_content.Graphics, _quality, _theme);
             afterRender = Stopwatch.GetTimestamp();
@@ -167,7 +171,8 @@ public sealed partial class GameApp
             _stressSim.Add(Per(mark, afterSim));
             _stressBegin.Add(Per(afterSim, afterBegin));
             _stressWorld.Add(Per(afterBegin, afterWorld));
-            _stressRender.Add(Per(afterWorld, afterRender));
+            _stressPose.Add(Per(afterWorld, afterPose));
+            _stressRender.Add(Per(afterPose, afterRender));
             _stressScreen.Add(Per(afterRender, afterScreen));
             _stressChip.Add(Per(afterScreen, afterChip));
             _stressSwap.Add(Per(afterChip, frameEnd));
@@ -189,7 +194,7 @@ public sealed partial class GameApp
         _stressMeasuring = true;
         _stressMeasureStart = Stopwatch.GetTimestamp();
         _stressSteps = 0;
-        _stressFrames.Clear(); _stressSim.Clear(); _stressBegin.Clear(); _stressWorld.Clear();
+        _stressFrames.Clear(); _stressSim.Clear(); _stressBegin.Clear(); _stressWorld.Clear(); _stressPose.Clear();
         _stressRender.Clear(); _stressScreen.Clear(); _stressChip.Clear(); _stressSwap.Clear();
         _stress?.Sim.ResetStepProfile();
         _stressAllocStart = GC.GetAllocatedBytesForCurrentThread();
@@ -219,6 +224,7 @@ public sealed partial class GameApp
         var sim = Summarize(_stressSim);
         var begin = Summarize(_stressBegin);
         var world = Summarize(_stressWorld);
+        var pose = Summarize(_stressPose);
         var render = Summarize(_stressRender);
         var screen = Summarize(_stressScreen);
         var chip = Summarize(_stressChip);
@@ -246,6 +252,7 @@ public sealed partial class GameApp
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  regras (1 passo + reposicao): {N(sim.Avg)} / {N(sim.P95)}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  preparar cena (Stage.Begin): {N(begin.Avg)} / {N(begin.P95)}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  montar mundo (DrawWorld): {N(world.Avg)} / {N(world.P95)}"));
+        sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  posar corpos (Stage.Finish): {N(pose.Avg)} / {N(pose.P95)}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  enviar desenho (Stage.Render): {N(render.Avg)} / {N(render.P95)}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  tela (PutOnScreen): {N(screen.Avg)} / {N(screen.P95)}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  espera placa (WaitForChip): {N(chip.Avg)} / {N(chip.P95)}"));

@@ -66,7 +66,10 @@ public sealed partial class GameApp : IDisposable
         _font = new GameFont(FontPath);
         _ui = new Ui(_font);
         LoadLogo();
-        _stage = new Stage(new ModelLibrary(_platform.DataFile("assets/models/models.json")));
+        _stage = new Stage(new ModelLibrary(_platform.DataFile("assets/models/models.json")), _workers)
+        {
+            MinPoses = _content.Graphics.ThreadsMinPoses,
+        };
         _theme = _content.Themes[0];
         LoadModels();
         UpdateViewport();
@@ -397,6 +400,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.EndMode2D();
         Raylib.EndBlendMode();
         Raylib.EndTextureMode();
+        _stage.Finish();
         double played = Stopwatch.GetElapsedTime(started).TotalSeconds;
         if (Probe is not { FlatOnly: true } && _speedTest.Load > 0) _stage.Render(_content.Graphics, _quality, _theme);
 
