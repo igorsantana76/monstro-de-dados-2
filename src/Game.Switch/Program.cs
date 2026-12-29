@@ -47,12 +47,13 @@ public static class Program
             Shaders.UseEs2 = true;
             SwitchLog.Line($"window ready: render {Raylib.GetRenderWidth()}x{Raylib.GetRenderHeight()}, GL {Rlgl.GetVersion()}");
 
+            StressRequest? stress = ReadStressRequest();
+            if (stress is null) Splash.Show();
             EmbeddedContent.Ensure();
             try { SwitchLog.Line($"working directory: {Directory.GetCurrentDirectory()}"); }
             catch (Exception error) { SwitchLog.Exception("getcwd", error); }
 
             var platform = new SwitchPlatform(width, height);
-            StressRequest? stress = ReadStressRequest();
             if (stress is { } request)
             {
                 platform.StressThreads = request.Threads;
@@ -65,6 +66,7 @@ public static class Program
                 var touch = new TouchInput(app);
                 app.StartAudio();
                 SwitchLog.Line($"game ready: cores {Environment.ProcessorCount}, permitted [{string.Join(", ", AllowedCores())}], threads {app.WorkerThreads}");
+                Splash.Release();
                 if (stress is { } run)
                 {
                     app.StartStress(new StressOptions
@@ -109,6 +111,7 @@ public static class Program
         }
         finally
         {
+            try { Splash.Release(); } catch (Exception) { }
             try { if (Raylib.IsWindowReady()) Raylib.CloseWindow(); } catch (Exception error) { SwitchLog.Exception("close", error); }
             SwitchLog.Line("end");
         }
