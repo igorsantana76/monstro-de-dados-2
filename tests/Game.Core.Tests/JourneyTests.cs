@@ -137,6 +137,18 @@ public class JourneyTests
     }
 
     [Fact]
+    public void A_test_preset_starts_at_seven_fifteen_with_three_powers_and_three_protocols_at_level_ten()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 5);
+        sim.CheatPreset(3, 10, 3, 10, 7 * 60 + 15);
+        Assert.Equal(3, sim.Player.Powers.Count);
+        Assert.All(sim.Player.Powers, slot => Assert.Equal(10, slot.Level));
+        Assert.Equal(3, sim.Player.Protocols.Count);
+        Assert.All(sim.Player.Protocols.Values, level => Assert.Equal(10, level));
+        Assert.InRange(sim.Time, 7 * 60 + 15, 7 * 60 + 15.1f);
+    }
+
+    [Fact]
     public void Survival_minibosses_rise_in_sight_of_the_hero_before_walking()
     {
         using Simulation sim = Beaten(0, 0);

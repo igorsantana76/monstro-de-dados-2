@@ -68,6 +68,7 @@ using (var app = new GameApp(seed: 1, saves, platform))
             if (args.Contains("--emerge")) app.EmergePreview(); // the survival miniboss rising in front of the hero, for previews
             if (Option("--knock-demo", "") is { Length: > 0 } knock) // one common enemy hits the hero once, for previews
                 app.KnockDemo(knock == "normal" ? null : int.Parse(knock, CultureInfo.InvariantCulture));
+            if (Option("--test-start", "") is { Length: > 0 } preset) app.StartTestPreset(preset); // test build: 7:15, 3 powers and 3 protocols level 10
         }
         // --show name,name [--action walk --yaw 0.5 --cell 40] lines up models; --open Shop opens a menu.
         if (Option("--show", "") is { Length: > 0 } models)

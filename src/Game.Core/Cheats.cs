@@ -83,6 +83,54 @@ public sealed partial class Simulation
 
     private bool _chestOfBoss;
 
+    /// <summary>
+    /// For test builds: fills the hero with the chosen number of powers and protocols, each at the chosen level,
+    /// and puts the map clock at <paramref name="clockSeconds"/>. Uses the same rules and stats as the cards.
+    /// </summary>
+    public void CheatPreset(int powers, int powerLevel, int protocols, int protocolLevel, float clockSeconds)
+    {
+        PlayerState p = Player;
+        foreach (PowerDef def in Content.Powers)
+        {
+            if (p.Powers.Count >= powers) break;
+            if (p.Powers.Any(s => s.Def == def)) continue;
+            p.Powers.Add(new PowerSlot { Def = def });
+        }
+        float share = CardRules.UpgradeOne[0];
+        foreach (PowerSlot slot in p.Powers)
+        {
+            string bonus = slot.Def.Upgrades.Keys.FirstOrDefault() ?? "";
+            while (slot.Level < powerLevel)
+            {
+                slot.Level++;
+                switch (slot.Level % 3)
+                {
+                    case 0: slot.Gain("damage", share); break;
+                    case 1: slot.Gain("attackSpeed", share); break;
+                    default:
+                        if (bonus != "") slot.Gain(bonus, share);
+                        else slot.Gain("damage", share);
+                        break;
+                }
+            }
+        }
+        if (protocols > 0)
+        {
+            p.Protocols.Clear();
+            int taken = 0;
+            foreach (ProtocolDef def in Content.Protocols)
+            {
+                if (taken >= protocols) break;
+                if (def.Stat == "random") continue;
+                p.Protocols[def] = protocolLevel;
+                taken++;
+            }
+        }
+        RecomputeStats();
+        p.Hp = MaxHp;
+        CheatSkipTime(MathF.Max(0, clockSeconds));
+    }
+
     /// <summary>Every living enemy takes a fatal hit, so drops and experience appear as usual.</summary>
     public void CheatKillAll()
     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using Arch.Core;
 using Game.Core;
@@ -186,6 +187,33 @@ public sealed partial class GameApp
         sim.CheatWin();
         FastForward(0.1f);
         FastForward(seconds);
+    }
+
+    /// <summary>
+    /// For test builds: starts a run at once with 3 powers and 3 protocols at level 10 at 7:15.
+    /// The preset is either "1" (the default) or "clock,powers,powerLevel,protocols,protocolLevel", clock as m:ss.
+    /// </summary>
+    public void StartTestPreset(string preset)
+    {
+        float clock = 7 * 60 + 15;
+        int powers = 3, powerLevel = 10, protocols = 3, protocolLevel = 10;
+        if (preset is not ("" or "1"))
+        {
+            string[] parts = preset.Split(',');
+            if (parts[0] is { Length: > 0 } time)
+            {
+                string[] hm = time.Split(':');
+                clock = hm.Length == 2
+                    ? int.Parse(hm[0], CultureInfo.InvariantCulture) * 60 + int.Parse(hm[1], CultureInfo.InvariantCulture)
+                    : float.Parse(time, CultureInfo.InvariantCulture);
+            }
+            if (parts.Length > 1 && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int n)) powers = n;
+            if (parts.Length > 2 && int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) powerLevel = n;
+            if (parts.Length > 3 && int.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) protocols = n;
+            if (parts.Length > 4 && int.TryParse(parts[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) protocolLevel = n;
+        }
+        AutoStart(0, autopilot: false, 0, 0);
+        _sim!.CheatPreset(powers, powerLevel, protocols, protocolLevel, clock);
     }
 
     /// <summary>For the previews: a clean survival at this minute, with the map's enemies all around the hero at the spawn ring.</summary>
