@@ -18,7 +18,7 @@
   "xpEarly": 0.5, // XP a mais pedida no nível 1 (0.5 = +50%); diminui a cada nível até sumir
   "xpEarlyLevels": 12, // nível em que essa XP a mais acaba
   "evolutionLevels": [10, 20], // níveis em que o monstro evolui (1ª e 2ª vez)
-  "enemyCap": 300, // máximo de inimigos vivos ao mesmo tempo
+  "enemyCap": 1000, // teto de seguranca de inimigos vivos ao mesmo tempo; o ritmo das ondas decide quantos aparecem
   "pickupCap": 350, // com tantos itens no chão, XP e Fichas novos se juntam aos próximos (poupa o celular)
   "spawnStart": 5, // inimigos por segundo no começo da partida
   "spawnEnd": 11, // inimigos por segundo no fim do relógio

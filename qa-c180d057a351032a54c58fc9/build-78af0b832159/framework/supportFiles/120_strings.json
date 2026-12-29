@@ -132,6 +132,7 @@
   "tune": "Ajustes", // texto "tune"
   "tools": "Ferramentas de teste", // texto "tools"
   "test": "Teste", // texto "test"
+  "showHitbox": "Ver hitbox", // painel Teste: contorna no chão o que os golpes acertam e o que machuca ao encostar
   "cheatLevel": "Subir nível", // texto "cheatLevel"
   "cheatBits": "¢+100", // texto "cheatBits"
   "cheatBoss": "Chefe", // texto "cheatBoss"
@@ -344,6 +345,9 @@
   "advanced": "Avançado", // menu Vídeo: botão que abre os detalhes
   "videoAdvanced": "Vídeo avançado", // título da página de detalhes do vídeo
   "advancedHelp": "Borda dourada: mudado à mão. Trocar a qualidade geral volta tudo.", // ajuda da página de detalhes do vídeo
+  "cores": "Núcleos", // menu Vídeo avançado: usa os núcleos auxiliares para poses e empurrão
+  "coresAuto": "Automático", // menu Vídeo avançado: vários núcleos ligados pelo padrão do aparelho
+  "coresOff": "Desligado", // menu Vídeo avançado: só a thread principal
   "loading": "Preparando o jogo para este aparelho", // primeira abertura: frase da tela de carregamento
   "loading1": "Fique forte e derrote o chefe do mapa.", // primeira abertura: dica da imagem 1
   "loading2": "Suba de nível e monte a sua combinação de poderes.", // primeira abertura: dica da imagem 2
@@ -380,6 +384,9 @@
   "shopNeedsShort": "Fase {0} no {1}", // o mesmo, onde há pouco espaço
   "groupStatus": "Status", // título do grupo de atributos na pausa
   "noneYet": "Nada ainda", // grupo vazio na pausa
+  "kindPower": "Poder", // pausa: tipo do item escolhido
+  "kindProtocol": "Protocolo", // pausa: tipo do item escolhido
+  "kindModule": "Módulo", // pausa: tipo do item escolhido
   "st_random": "+{0}% aleatório", // texto "st_random"
   "ultName": "Ult", // texto "ultName"
   "cheatUlt": "Ult +1", // texto "cheatUlt"
