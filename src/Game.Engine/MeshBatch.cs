@@ -43,11 +43,32 @@ public sealed unsafe class MeshBatch : IDisposable
     {
         if (Count == _instances.Length) Array.Resize(ref _instances, Count * 2);
         ref Instance i = ref _instances[Count++];
+        WriteMatrix(ref i, in m);
+        i.Tint = tint;
+        i.Look = look;
+    }
+
+    /// <summary>Reserves a place on the main thread; a worker fills it later.</summary>
+    public int Reserve()
+    {
+        if (Count == _instances.Length) Array.Resize(ref _instances, Count * 2);
+        return Count++;
+    }
+
+    /// <summary>Fills a place already reserved (workers write different ones).</summary>
+    public void Set(int index, in Matrix4x4 m, uint tint, uint look)
+    {
+        ref Instance i = ref _instances[index];
+        WriteMatrix(ref i, in m);
+        i.Tint = tint;
+        i.Look = look;
+    }
+
+    private static void WriteMatrix(ref Instance i, in Matrix4x4 m)
+    {
         i.X = new Vector4(m.M11, m.M21, m.M31, m.M41);
         i.Y = new Vector4(m.M12, m.M22, m.M32, m.M42);
         i.Z = new Vector4(m.M13, m.M23, m.M33, m.M43);
-        i.Tint = tint;
-        i.Look = look;
     }
 
     public void Clear() => Count = 0;

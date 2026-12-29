@@ -32,7 +32,7 @@ public sealed partial class GameApp
         _onlineNote = "";
         _roomSize = 1;
         _coopRun = 0;
-        _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, room);
+        _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, room, _workers);
         if (room is null)
         {
             if (!_profile.DifficultyOpen(_content, _map, _difficulty)) (_map, _difficulty) = (0, 0);

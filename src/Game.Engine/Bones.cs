@@ -17,22 +17,35 @@ public sealed class Bones(ModelLibrary models)
     private readonly uint _stump = models.Get("e_skeleton").Mask("stump");
     public Model3D Body { get; } = models.Get("e_skeleton");
 
-    private static string Gait(in Frame f) => (f.Lost & Lost.Legs) switch { Lost.None => "move", Lost.Legs => "crawl", _ => "hop" };
+    public static Motion Gait(in Frame f) => (f.Lost & Lost.Legs) switch { Lost.None => Motion.Move, Lost.Legs => Motion.Crawl, _ => Motion.Hop };
 
     /// <summary>How high it reaches: a crawler is close to the floor.</summary>
     public float Height(in Frame f) => Body.Height * ((f.Lost & Lost.Legs) == Lost.Legs ? 0.55f : (f.Lost & Lost.Head) != 0 ? 0.72f : 1);
 
     public void Draw(Stage stage, in Frame f, in Matrix4x4 world, float seconds, in Look look)
     {
-        string gait = Gait(f);
-        uint parts = uint.MaxValue;
+        Motion gait = Gait(f);
+        (uint parts, Model3D? armor, uint worn) = Wearing(f);
+        stage.Add(Body, world, [new Play(Body.Clip(gait), seconds, 1)], look, parts);
+        if (armor is not null) stage.Add(armor, world, [new Play(armor.Clip(gait), seconds, 1)], look, worn);
+    }
+
+    /// <summary>One of a crowd, which dresses it later.</summary>
+    public void Draw(Stage stage, in Frame f, ICrowd crowd, int member)
+    {
+        (uint parts, Model3D? armor, uint worn) = Wearing(f);
+        stage.Add(Body, crowd, member, parts);
+        if (armor is not null) stage.Add(armor, crowd, member, worn);
+    }
+
+    /// <summary>The bones it still has, and its armour with the pieces of it that show.</summary>
+    private (uint Parts, Model3D? Armor, uint Worn) Wearing(in Frame f)
+    {
+        uint parts = uint.MaxValue, worn = 0;
         for (int i = 0; i < Limbs.Length; i++) if ((f.Lost & Limbs[i].Part) != 0) parts &= ~_limbs[i];
         if ((f.Lost & Lost.Legs) != Lost.Legs) parts &= ~_stump;
-        stage.Add(Body, world, [new Play(Body.Clip(gait), seconds, 1)], look, parts);
-        if (f.Level == 0) return;
-        parts = 0;
-        for (int i = 0; i < Pieces.Length; i++) if ((f.Worn & Pieces[i].Piece) != 0 && (f.Lost & Pieces[i].Under) == 0) parts |= _pieces[i];
-        Model3D armor = _armor[f.Level - 1];
-        if (parts != 0) stage.Add(armor, world, [new Play(armor.Clip(gait), seconds, 1)], look, parts);
+        if (f.Level == 0) return (parts, null, 0);
+        for (int i = 0; i < Pieces.Length; i++) if ((f.Worn & Pieces[i].Piece) != 0 && (f.Lost & Pieces[i].Under) == 0) worn |= _pieces[i];
+        return (parts, worn != 0 ? _armor[f.Level - 1] : null, worn);
     }
 }

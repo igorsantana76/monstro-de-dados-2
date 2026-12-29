@@ -1,8 +1,29 @@
 diff --git a/nroforge.py b/nroforge.py
-index ddd53b8..4616fb3 100644
+index ddd53b8..b31bd28 100644
 --- a/nroforge.py
 +++ b/nroforge.py
-@@ -77,14 +77,17 @@ def build(args):
+@@ -60,7 +60,19 @@ def build(args):
+     if platform.system() != 'Linux' or platform.machine() not in {'x86_64', 'AMD64'}:
+         raise ValueError('Native builds require Linux x86_64; use the composite Action or Docker')
+     profile_path = ROOT / 'profiles' / (args.profile + '.json')
+-    profile = load_profile(profile_path if profile_path.is_file() else args.profile)
++    profile_file = (profile_path if profile_path.is_file() else Path(args.profile)).resolve()
++    profile = load_profile(profile_file)
++    icon = profile.get('icon')
++    icon_path = None
++    if icon is not None:
++        if not isinstance(icon, str) or not icon:
++            raise ValueError('Profile icon must be a non-empty string')
++        icon_path = Path(icon)
++        if not icon_path.is_absolute():
++            icon_path = profile_file.parent / icon_path
++        icon_path = icon_path.resolve()
++        if not icon_path.is_file():
++            raise ValueError('Missing profile icon: ' + str(icon_path))
+     managed, output = args.managed.resolve(), args.output.resolve()
+     if not managed.is_dir() or output.exists():
+         raise ValueError('Managed input must exist and output must be a new directory')
+@@ -77,14 +89,17 @@ def build(args):
              raise ValueError('Native Makefile paths must use ASCII letters, numbers, /, _, ., + or -')
      devkit = Path(os.environ.get('DEVKITPRO', '/opt/devkitpro'))
      env = dict(os.environ)
@@ -23,7 +44,7 @@ index ddd53b8..4616fb3 100644
      output.mkdir(parents=True)
      if args.link:
          link(managed, output, sdk, profile['entry_assembly'], env)
-@@ -105,6 +108,17 @@ def build(args):
+@@ -105,14 +120,29 @@ def build(args):
              raise ValueError('AOT module registration symbol missing: ' + module['symbol'])
      print(f'Validated {len(objects)} AOT objects and {len(modules)} exported registration symbols.', flush=True)
      payload = prepare(output, profile)
@@ -40,8 +61,23 @@ index ddd53b8..4616fb3 100644
 +            print('ROMFS: added ' + folder + ' (' + str(sum(1 for _ in target.rglob("*") if _.is_file())) + ' files)', flush=True)
      runner = output / 'runner'
      shutil.copytree(ROOT / 'runner', runner)
-     run('make', '-C', runner, f'KG_SWITCH_NATIVE={runner}/native', f'KG_SWITCH_AOT={output}',
-@@ -151,6 +165,8 @@ def main():
+-    run('make', '-C', runner, f'KG_SWITCH_NATIVE={runner}/native', f'KG_SWITCH_AOT={output}',
++    if icon_path is not None:
++        shutil.copy2(icon_path, runner / 'icon.jpg')
++    make_args = ['make', '-C', runner, f'KG_SWITCH_NATIVE={runner}/native', f'KG_SWITCH_AOT={output}',
+         f'NROFORGE_SDK={sdk}',
+         'KG_PKG_CONFIG=pkg-config', 'MONO_NX_USE_SDL2=0', 'MONO_NX_USE_CIMGUI=0',
+         f'TARGET={profile["app_id"]}', 'BUILD=build-native', 'DEFINES=-DKG_SWITCH_TLS_FIX=1',
+-        f'APP_TITLE={profile["title"]}', f'APP_AUTHOR={profile["author"]}', f'APP_VERSION={profile["version"]}',
+-        'NO_ICON=1', env=env)
++        f'APP_TITLE={profile["title"]}', f'APP_AUTHOR={profile["author"]}', f'APP_VERSION={profile["version"]}']
++    if icon_path is None:
++        make_args.append('NO_ICON=1')
++    run(*make_args, env=env)
+     name = profile['app_id'] + '.nro'
+     nro = output / name
+     shutil.copy2(runner / name, nro)
+@@ -151,6 +181,8 @@ def main():
      b.add_argument('--link', action='store_true', help='ILLink raw publish output using the bundled libnx BCL')
      b.add_argument('--jobs', type=int, default=2)
      b.add_argument('--sdk-cache', type=Path, default=Path('.nroforge/sdk'))
@@ -92,7 +128,7 @@ index 8734f75..bddca78 100644
  # These need to be at the end
 diff --git a/runner/native/kg_content.c b/runner/native/kg_content.c
 new file mode 100644
-index 0000000..ac7b686
+index 0000000..8e6e6dc
 --- /dev/null
 +++ b/runner/native/kg_content.c
 @@ -0,0 +1,205 @@
@@ -627,15 +663,18 @@ index a2df7be..e9e581c 100644
  }
 \ No newline at end of file
 diff --git a/runner/shared/dl_shim_libnx.c b/runner/shared/dl_shim_libnx.c
-index c6de3be..f8062ba 100644
+index c6de3be..0da6c1c 100644
 --- a/runner/shared/dl_shim_libnx.c
 +++ b/runner/shared/dl_shim_libnx.c
-@@ -17,5 +17,7 @@ void *getsym_Libnx(const char *name)
+@@ -17,5 +17,10 @@ void *getsym_Libnx(const char *name)
  
      // Used by opentk
      SYM_RESOLVE_EXISTING(nwindowGetDefault);
 +    SYM_RESOLVE_EXISTING(nwindowGetDimensions);
 +    SYM_RESOLVE_EXISTING(appletGetOperationMode);
++    SYM_RESOLVE_EXISTING(svcGetInfo);
++    SYM_RESOLVE_EXISTING(svcGetCurrentProcessorNumber);
++    SYM_RESOLVE_EXISTING(svcSetThreadCoreMask);
      return NULL;
  }
 \ No newline at end of file

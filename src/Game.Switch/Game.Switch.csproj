@@ -6,5 +6,6 @@
   <ItemGroup>
     <PackageReference Include="Raylib-cs" />
     <ProjectReference Include="..\Game.Engine\Game.Engine.csproj" />
+    <EmbeddedResource Include="..\..\assets\switch\splash.png" LogicalName="splash.png" />
   </ItemGroup>
 </Project>

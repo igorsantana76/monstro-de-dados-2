@@ -37,10 +37,14 @@ from Nintendo.
 ```bash
 make switch          # compila e copia o .nro para artifacts/switch/monstro-de-dados-2.nro
 tools/switch/build.sh
+make switch-qa       # .nro de QA (mapas abertos, Debug e Ajustes) -> artifacts/switch/monstro-de-dados-2-qa.nro
 ```
 
 `make switch` is a shortcut for `tools/switch/build.sh` plus the copy to
 `artifacts/switch/monstro-de-dados-2.nro`.
+
+The QA NRO uses its own SD folder `/switch/monstro-de-dados-2-qa/` (assets, save and
+logs) and appears as a separate homebrew entry.
 
 Environment variables: `SWITCH_BUILD_DIR` (default `$HOME/switch-build`) and
 `JOBS` (AOT jobs, default 3). Requirements: Docker, git, python3, tar and
@@ -62,6 +66,10 @@ The script:
 
 The build takes several minutes; the AOT step logs to
 `$SWITCH_BUILD_DIR/logs/nroforge.log`.
+
+The NACP icon comes from `assets/switch/icon.jpg` through the `icon` field of the
+profile; `Game.Switch` embeds `assets/switch/splash.png` and shows it right after
+the window opens while files are copied and the game loads (stress launches skip it).
 
 ### Diagnostic NRO
 
@@ -150,3 +158,18 @@ cannot tell the emulator apart from a console except by performance and
 graphics differences, so passing in the emulator does not prove it works on
 real hardware. The first thing to read if it fails is `switch.log` and
 `mono-aot.log` in the emulated SD folder.
+
+## Stress measurement on the console
+
+Create `sdmc:/switch/monstro-de-dados-2/UserData/stress.txt` with three numbers:
+`enemies steps threads`. Three more are optional: warm-up steps (120), rule steps in each
+frame (1; a game at 15 to 20 FPS plays 3 or 4) and the rules beside the drawing (1 on, 0 off;
+off unless asked). `1000 900 3 120 3` is the case closest to a
+full fight. Launch the game normally; instead of the menu it runs the stress scene (33% scale, Low quality,
+1,000x enemy health), writes `UserData/stress-report.txt` with the stage times,
+time and memory allocated by each part of the drawing on the main thread, the cost of single
+matrix and vector operations beside the same ones in plain numbers, allowed cores and each
+worker's first core, and deletes `stress.txt` so the next
+launch is normal. `UserData/switch.log` also records the core list and thread count.
+The Gráficos > Avançado page has `Núcleos: Automático / Desligado`; on the Switch
+Automatic is on, and changing it takes effect the next time the game opens.

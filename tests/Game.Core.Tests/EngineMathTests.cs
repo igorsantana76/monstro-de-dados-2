@@ -42,6 +42,22 @@ public class EngineMathTests
     }
 
     [Fact]
+    public void Our_turn_matches_the_library_one()
+    {
+        var random = new Random(77);
+        float worst = 0;
+        for (int i = 0; i < 2000; i++)
+        {
+            float yaw = (float)(random.NextDouble() * 14 - 7), pitch = (float)(random.NextDouble() * 3 - 1.5f), roll = (float)(random.NextDouble() - 0.5f);
+            Matrix4x4 ours = Rotation.YawPitchRoll(yaw, pitch, roll), theirs = Matrix4x4.CreateFromYawPitchRoll(yaw, pitch, roll);
+            for (int r = 0; r < 4; r++)
+                for (int c = 0; c < 4; c++)
+                    worst = MathF.Max(worst, MathF.Abs(ours[r, c] - theirs[r, c]));
+        }
+        Assert.True(worst < 1e-5f, $"maior diferenca {worst}");
+    }
+
+    [Fact]
     public void Fixed_step_carries_the_remainder_and_caps_catch_up()
     {
         var clock = new FixedStep(0.01, 5);

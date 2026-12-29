@@ -1,3 +1,4 @@
+using Game.Core;
 using Game.Core.Net;
 using Raylib_cs;
 
@@ -40,6 +41,29 @@ public class Platform
 
     /// <summary>The screen's refresh rate when the platform knows it; 0 to ask the graphics library.</summary>
     public virtual int RefreshRate => 0;
+
+    /// <summary>Forced thread count for measurements (--threads N or stress.txt); null follows the settings.</summary>
+    public virtual int? ThreadsOverride => null;
+    /// <summary>Largest number of threads (counting the main one) this platform accepts.</summary>
+    public virtual int MaxThreads => 8;
+    /// <summary>Automatic thread count on this platform, counting the main one.</summary>
+    public virtual int AutomaticThreads => Workers.Automatic(Environment.ProcessorCount);
+    /// <summary>Whether automatic threading is the default before the player chooses.</summary>
+    public virtual bool AutomaticThreadsByDefault => true;
+    /// <summary>Minimum visible bodies per frame before waking workers; null uses graphics.json (threadsMinPoses).</summary>
+    public virtual int? ThreadsMinPoses => null;
+    /// <summary>Minimum enemies per step for the parallel push; null uses graphics.json (threadsMinEnemies).</summary>
+    public virtual int? ThreadsMinEnemies => null;
+    /// <summary>CPU core of the calling worker, or -1 where the platform does not tell.</summary>
+    public virtual int CurrentCore() => -1;
+    /// <summary>OS CPU topology and pinning; null where the platform cannot pin threads (web, Switch).</summary>
+    public virtual ICpuAffinity? Affinity => null;
+    /// <summary>Forced CPU affinity switch for measurements (--pin-cores); null follows graphics.json.</summary>
+    public virtual bool? PinCoresOverride => null;
+    /// <summary>Whether threading pins threads to cores by default on this platform (Switch).</summary>
+    public virtual bool PinCoresByDefault => false;
+    /// <summary>Forced on or off for measurements (--beside on|off, or stress.txt on the Switch); null leaves the rules on the main thread.</summary>
+    public virtual bool? PlaysAheadOverride => null;
 
     public virtual bool HasFullscreen => false;
 

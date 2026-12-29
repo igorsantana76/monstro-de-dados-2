@@ -65,6 +65,8 @@ public sealed partial class Simulation : IDisposable
     public int QuantityRoom => Combat.QuantityMax - Player.Quantity;
     public int ProtocolSlots => Balance.ProtocolSlots + Rules.ExtraProtocolSlots;
     public SpatialGrid Grid { get; } = new();
+    internal Workers Workers { get; }
+    internal EnemySystem.Swarm Swarm { get; }
     public Autopilot Autopilot => Player.Autopilot;
 
     public List<Hit> Hits { get; } = new(512);
@@ -156,17 +158,23 @@ public sealed partial class Simulation : IDisposable
     public Dictionary<string, float> DamageBy => Player.DamageBy;
     public UltDef Ult => Content.Ults.First(u => u.Id == Monster.Id);
 
-    public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null, int map = 0, int difficulty = 0)
-        : this(content, [new Entrant(monster, rules ?? new RunRules())], seed, map, difficulty) { }
+    /// <summary>Minimum enemies per step for the parallel push; 0 computes it on the workers from the first enemy.</summary>
+    public int MinSeparationEnemies { get; }
 
-    public Simulation(Content content, IReadOnlyList<Entrant> entrants, ulong seed, int map = 0, int difficulty = 0, int local = 0)
+    public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null, int map = 0, int difficulty = 0, Workers? workers = null, int? minSeparationEnemies = null)
+        : this(content, [new Entrant(monster, rules ?? new RunRules())], seed, map, difficulty, 0, workers, minSeparationEnemies) { }
+
+    public Simulation(Content content, IReadOnlyList<Entrant> entrants, ulong seed, int map = 0, int difficulty = 0, int local = 0, Workers? workers = null, int? minSeparationEnemies = null)
     {
         Content = content;
+        Workers = workers ?? Game.Core.Workers.None;
+        MinSeparationEnemies = Math.Max(0, minSeparationEnemies ?? content.Graphics.ThreadsMinEnemies);
         Seed = seed;
         MapIndex = Math.Clamp(map, 0, content.Maps.Length - 1);
         DifficultyIndex = Math.Clamp(difficulty, 0, content.Difficulties.Length - 1);
         Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules })];
         Player = Players[0];
+        Swarm = new EnemySystem.Swarm(this);
         Local = local;
         Rng = new Rng(Seed);
         foreach (PlayerState p in Players)

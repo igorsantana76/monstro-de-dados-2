@@ -52,6 +52,16 @@ public sealed class GameWindow : IDisposable
         test(new Player(app, store, platform));
     });
 
+    /// <summary>The same game with one thread, and with several.</summary>
+    public void PlayTwice(int width, int height, int threads, bool ahead, Action<Player, Player> test) => Do(() =>
+    {
+        MemorySave first = new(null), second = new(null);
+        TestPlatform one = new(), many = new() { ForcedThreads = threads, Ahead = ahead };
+        using var plain = new GameApp(1, first, one) { PretendSize = (width, height), Probe = new ScreenProbe() };
+        using var busy = new GameApp(1, second, many) { PretendSize = (width, height), Probe = new ScreenProbe() };
+        test(new Player(plain, first, one), new Player(busy, second, many));
+    });
+
     /// <summary>Two games in the same window, on phones joined by a wire: the first one hosts. Changes are the rules of the host, as saved by Ajustes.</summary>
     public void PlayTogether(int width, int height, string changes, Action<Player, Player> test, string save) => Do(() =>
     {
@@ -85,6 +95,15 @@ public sealed class TestPlatform : Platform
     /// <summary>The game everybody plays, without what is only for testing.</summary>
     public bool Release { get; set; }
     public override bool DevTools => !Release;
+    /// <summary>Existing screen tests stay on one thread; tests about workers ask for more.</summary>
+    public int? ForcedThreads { get; init; } = 1;
+    public override int? ThreadsOverride => ForcedThreads;
+    /// <summary>The rules beside the drawing, off like the threads.</summary>
+    public bool? Ahead { get; init; } = false;
+    public override bool? PlaysAheadOverride => Ahead;
+    /// <summary>Workers are woken for any crowd, however small.</summary>
+    public override int? ThreadsMinPoses => ForcedThreads > 1 ? 0 : null;
+    public override int? ThreadsMinEnemies => ForcedThreads > 1 ? 0 : null;
 
     /// <summary>What was shown to be copied, and what the next file holds.</summary>
     public string Text { get; set; } = "";

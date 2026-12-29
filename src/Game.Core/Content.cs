@@ -14,11 +14,19 @@ public sealed record PowerDef(string Id, string Name, string Text, string Behavi
 {
     public static readonly string[] Own = ["range", "seconds", "speed", "push"];
 }
+internal enum EnemyKind : byte { Walk, Rage, Shoot, Explode, Charger, Thief, Big }
+
 public sealed record EnemyDef(string Id, string Name, string Sprite, float Hp, float Speed, float Damage, int Xp,
     float Radius, string Behavior, float From, int Weight)
 {
     /// <summary>A boss of a map or a captain of one of its events: never stunned, frozen, slowed or pushed.</summary>
-    public bool IsBig => Behavior is "boss" or "captain";
+    public bool IsBig { get; } = Behavior is "boss" or "captain";
+    /// <summary>Its attack is only to walk and touch, or needs the others only at the moment it happens: most of its step can be worked out apart.</summary>
+    internal EnemyKind Kind { get; } = Behavior switch
+    {
+        "boss" or "captain" => EnemyKind.Big, "shoot" => EnemyKind.Shoot, "explode" => EnemyKind.Explode, "charger" => EnemyKind.Charger,
+        "thief" => EnemyKind.Thief, "rage" => EnemyKind.Rage, _ => EnemyKind.Walk,
+    };
 }
 /// <param name="Family">Those of the same family may come along on its cards; empty = always alone.</param>
 public sealed record ProtocolDef(string Id, string Name, string Stat, float Value, string Text, string Family = "");
@@ -284,6 +292,7 @@ public sealed class Content
         Check(g.LightEdge is >= -1 and <= 1 && g.OutlineWidth is >= 0 and <= 6 && g.OutlineDepth > 0 && g.FogEnd > g.FogStart
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
         Check(g.AirAmount is >= 0 and <= 1 && g.AirOpacity is >= 0 and <= 1 && g.AirSize is >= 0.1f and <= 3, "graphics.json: air values");
+        Check(g.Threads is >= 0 and <= 8 && g.ThreadsMinPoses is >= 0 and <= 100000 && g.ThreadsMinEnemies is >= 0 and <= 100000, "graphics.json: threads values");
         Check(Quality.Length > 0, "quality.json: no levels");
         foreach (QualityDef q in Quality)
             Check(q.Shadows is >= 512 and <= 4096 && q.Lights is >= 0 and <= 6

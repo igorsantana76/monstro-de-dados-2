@@ -1,4 +1,5 @@
 using System.Globalization;
+using Game.Core;
 using Game.Engine;
 using Raylib_cs;
 
@@ -12,10 +13,15 @@ int stress = int.Parse(Option("--stress", "0"), CultureInfo.InvariantCulture);
 string stressOut = Option("--stress-out", "");
 double stressWarmup = double.Parse(Option("--stress-warmup", "2"), CultureInfo.InvariantCulture);
 double stressSeconds = double.Parse(Option("--stress-seconds", "5"), CultureInfo.InvariantCulture);
+int stressSteps = int.Parse(Option("--stress-steps", "0"), CultureInfo.InvariantCulture);
+int stressWarmupSteps = int.Parse(Option("--stress-warmup-steps", stressSteps > 0 ? "120" : "0"), CultureInfo.InvariantCulture);
 float stressHealth = float.Parse(Option("--stress-health", "1000"), CultureInfo.InvariantCulture);
 int stressScale = int.Parse(Option("--stress-scale", "33"), CultureInfo.InvariantCulture);
 int stressQuality = int.Parse(Option("--stress-quality", "1"), CultureInfo.InvariantCulture);
 bool stressFreeze = args.Contains("--stress-freeze"), stressWait = args.Contains("--stress-wait"), stressNoGl = args.Contains("--stress-no-gl");
+int forcedThreads = int.Parse(Option("--threads", "0"), CultureInfo.InvariantCulture);
+bool pinCores = args.Contains("--pin-cores");
+int stressRules = int.Parse(Option("--stress-rules", "1"), CultureInfo.InvariantCulture);
 string stressReport = "";
 
 Raylib.SetConfigFlags(ConfigFlags.ResizableWindow);
@@ -30,6 +36,9 @@ var platform = new DesktopPlatform(pads)
     // Edits go to the repository's own files, so they are picked up at once and kept by git.
     ContentDirectory = FindContent(startDirectory) ?? FindContent(AppContext.BaseDirectory),
     PretendPad = Option("--pad", ""), // xbox, playstation, nintendo or other: draws as if one were in use
+    ForcedThreads = forcedThreads > 0 ? forcedThreads : null,
+    Ahead = Option("--beside", "") switch { "on" => true, "off" => false, _ => null }, // --beside on|off: rules beside the drawing, for measurements
+    PinCores = pinCores, // --pin-cores: experiment, pins main and workers to different physical cores
 };
 ISaveStore saves = stress > 0 ? new NoSave() : new FileSaveStore(Path.Combine(startDirectory, "save.json"));
 using (var app = new GameApp(seed: 1, saves, platform))
@@ -41,7 +50,7 @@ using (var app = new GameApp(seed: 1, saves, platform))
     {
         app.StartStress(new StressOptions
         {
-            Enemies = stress, WarmupSeconds = stressWarmup, Seconds = stressSeconds, Health = stressHealth,
+            Enemies = stress, WarmupSeconds = stressWarmup, Seconds = stressSeconds, Steps = stressSteps, RulesPerFrame = stressRules, WarmupSteps = stressWarmupSteps, Health = stressHealth,
             Scale = stressScale, Quality = stressQuality, FreezeRules = stressFreeze, WaitForChip = stressWait, NoRender = stressNoGl,
         });
     }
@@ -145,10 +154,22 @@ internal sealed class NoSave : ISaveStore
 
 internal sealed class DesktopPlatform(Pads pads) : Platform
 {
+#if DESKTOP_QA
+    public override bool AllMapsOpen => true;
+#endif
     public bool Quitting { get; private set; }
     public override bool CanQuit => true;
     public override void Quit() => Quitting = true;
     public string PretendPad { get; init; } = "";
+    public int? ForcedThreads { get; init; }
+    public bool PinCores { get; init; }
+    public bool? Ahead { get; init; }
+    public override bool? PlaysAheadOverride => Ahead;
+    private readonly OsCpuAffinity _affinity = new();
+    public override int? ThreadsOverride => ForcedThreads;
+    public override ICpuAffinity? Affinity => _affinity;
+    public override bool? PinCoresOverride => PinCores ? true : null;
+    public override int CurrentCore() => _affinity.CurrentCpu();
     private bool _pretended;
     public override void ReadPads(List<PadState> into)
     {

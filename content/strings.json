@@ -345,6 +345,9 @@
   "advanced": "Avançado", // menu Vídeo: botão que abre os detalhes
   "videoAdvanced": "Vídeo avançado", // título da página de detalhes do vídeo
   "advancedHelp": "Borda dourada: mudado à mão. Trocar a qualidade geral volta tudo.", // ajuda da página de detalhes do vídeo
+  "cores": "Núcleos", // menu Vídeo avançado: usa os núcleos auxiliares para poses e empurrão
+  "coresAuto": "Automático", // menu Vídeo avançado: vários núcleos ligados pelo padrão do aparelho
+  "coresOff": "Desligado", // menu Vídeo avançado: só a thread principal
   "loading": "Preparando o jogo para este aparelho", // primeira abertura: frase da tela de carregamento
   "loading1": "Fique forte e derrote o chefe do mapa.", // primeira abertura: dica da imagem 1
   "loading2": "Suba de nível e monte a sua combinação de poderes.", // primeira abertura: dica da imagem 2

@@ -99,6 +99,8 @@ public sealed class Profile
     public const int NoFps = -2;
     /// <summary>Frames per second; 0 is as many as the device can draw, and -1 as many as the screen shows. A new name in the save, so that everybody starts from the new defaults once.</summary>
     public int MaxFps { get; set; } = NoFps;
+    /// <summary>Núcleos: -1 = nunca escolhido (segue graphics.json), 0 = automático, 1 = desligado.</summary>
+    public int Threads { get; set; } = -1;
     /// <summary>The game went back to 60 by itself, because more was slower; said in the menu until something is chosen.</summary>
     public bool FpsFell { get; set; }
     /// <summary>Graphics quality: a level of quality.json counted from 1. Older saves have 0, "automatic", and get the default.</summary>
@@ -177,6 +179,7 @@ public sealed class Profile
         FitReport ??= "";
         TuneSets = [.. (TuneSets ?? []).Where(s => s is { Name: not null, Changes: not null })];
         if (Quality <= 0) Quality = DefaultQuality;
+        if (Threads is < -1 or > 1) Threads = -1;
         // What was off starts at silence (asked for by Igor).
         if (Muted) SoundVolume = 0;
         if (Muted || NoMusic) MusicVolume = 0;

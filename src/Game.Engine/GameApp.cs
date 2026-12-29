@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 using Game.Core;
 using Raylib_cs;
@@ -23,7 +24,6 @@ public sealed partial class GameApp : IDisposable
     private readonly Platform _platform;
     private Content _content = null!;
 
-    private Simulation? _sim;
     /// <summary>For automated checks: the run being played.</summary>
     public Simulation? Run => _sim;
     private bool _simOfRoom; // the co-op room owns it
@@ -43,6 +43,15 @@ public sealed partial class GameApp : IDisposable
     private readonly ISaveStore _store;
     private Profile _profile;
     private bool _banning, _confirmReset;
+    private Workers _workers = null!;
+    private ICpuAffinity? _affinity;
+    private CpuTopology? _topology;
+    private CoreAssignment? _corePlan;
+    private bool _pinCores, _mainPinned;
+
+    /// <summary>Threads in the group, counting the main one; 1 disables workers.</summary>
+    public int WorkerThreads => _workers.Threads;
+    public int[] WorkerCores => _workers.GetWorkerCores();
 
     /// <summary>Requires an open raylib window.</summary>
     public GameApp(ulong seed, ISaveStore store, Platform? platform = null)
@@ -56,12 +65,39 @@ public sealed partial class GameApp : IDisposable
         _seed = seed % 1_000_000;
         OpenContent();
         UseProfile();
+        _pinCores = ResolvePinCores();
+        if (_pinCores && _platform.Affinity is { } affinity)
+        {
+            _affinity = affinity;
+            try { _topology = affinity.Topology(); }
+            catch (Exception) { _topology = null; }
+            if (_topology is null || _topology.PhysicalCount == 0)
+            {
+                _topology = null;
+                _affinity = null;
+            }
+        }
+        int threadCount = ResolveThreads(_topology);
+        if (_affinity is not null && _topology is not null)
+        {
+            _corePlan = CpuPlacement.Assign(_topology, threadCount);
+            threadCount = _corePlan.Threads;
+        }
+        Func<int, bool>? pinCpu = _affinity is null ? null : _affinity.Pin;
+        _workers = threadCount <= 1
+            ? Workers.None
+            : new Workers(threadCount, currentCore: _platform.CurrentCore, pinCpu: pinCpu, workerCpus: _corePlan?.WorkerCpus);
+        PinMain();
         _icons = new Atlas(_platform.DataFile("assets/sprites/icons.json"));
         _atlas = new Atlas(_platform.DataFile("assets/sprites/atlas.json"));
         _font = new GameFont(FontPath);
+        _versionFont.Fit(1, VersionScale);
         _ui = new Ui(_font);
         LoadLogo();
-        _stage = new Stage(new ModelLibrary(_platform.DataFile("assets/models/models.json")));
+        _stage = new Stage(new ModelLibrary(_platform.DataFile("assets/models/models.json")), _workers)
+        {
+            MinPoses = _platform.ThreadsMinPoses ?? _content.Graphics.ThreadsMinPoses,
+        };
         _theme = _content.Themes[0];
         LoadModels();
         UpdateViewport();
@@ -74,6 +110,55 @@ public sealed partial class GameApp : IDisposable
         _input.Over = _ui.Over;
         if (_platform.FitsGraphics && FitDue) OpenFirstFit(_scene);
     }
+
+    /// <summary>CPU affinity feature flag: CLI measurement override, then graphics.json; off on the browser.</summary>
+    private bool ResolvePinCores()
+    {
+        if (OperatingSystem.IsBrowser()) return false;
+        if (_platform.PinCoresOverride is { } forced) return forced;
+        return _platform.PinCoresByDefault || _content.Graphics.ThreadsPinCores;
+    }
+
+    private void PinMain()
+    {
+        if (_affinity is null || _corePlan is null) return;
+        try { _mainPinned = _affinity.Pin(_corePlan.MainCpu); }
+        catch (Exception) { _mainPinned = false; }
+    }
+
+    /// <summary>How many threads the workers use, counting the main one: CLI/stress override, then settings, then automatic.</summary>
+    private int ResolveThreads(CpuTopology? pinnedTopology)
+    {
+        if (OperatingSystem.IsBrowser()) return 1;
+        int max = Math.Max(1, _platform.MaxThreads);
+        int automatic = pinnedTopology is null ? _platform.AutomaticThreads : CpuPlacement.AutomaticThreads(pinnedTopology);
+        if (_platform.ThreadsOverride is { } forced) return Math.Clamp(forced, 1, max);
+        if (_profile.Threads == 1) return 1;
+        if (_profile.Threads == 0) return Math.Clamp(automatic, 1, max);
+        int setting = _content.Graphics.Threads;
+        if (setting == 1) return 1;
+        if (setting >= 2) return Math.Clamp(setting, 2, max);
+        if (!_platform.AutomaticThreadsByDefault) return 1;
+        return Math.Clamp(automatic, 1, max);
+    }
+
+    /// <summary>Affinity details for the stress report.</summary>
+    public string AffinityReport()
+    {
+        if (!_pinCores) return "Afinidade: desligada (o sistema escolhe os nucleos)";
+        if (_affinity is null || _topology is null || _corePlan is null)
+            return "Afinidade: pedida, mas este aparelho nao informou os nucleos; seguiu sem prender";
+        int[] seen = _workers.GetWorkerCores();
+        int mainNow = _platform.CurrentCore();
+        return string.Create(CultureInfo.InvariantCulture,
+            $"Afinidade: ligada | topologia: {_topology.PhysicalCount} fisicos / {_topology.LogicalCount} logicos | CPUs permitidas: [{string.Join(", ", _topology.AllowedCpus)}] | principal planejada: {_corePlan.MainCpu} (prendida: {(_mainPinned ? "sim" : "nao")}, vista agora: {mainNow}) | workers planejados: [{string.Join(", ", _corePlan.WorkerCpus)}] | workers vistos: [{string.Join(", ", seen)}]");
+    }
+
+    /// <summary>Minimum enemies per step for the parallel push on this platform.</summary>
+    private int MinSeparationEnemies => _platform.ThreadsMinEnemies ?? _content.Graphics.ThreadsMinEnemies;
+
+    /// <summary>0 = Automático, 1 = Desligado, for the menu and the current setting.</summary>
+    private int ThreadsChoice => _profile.Threads >= 0 ? _profile.Threads : (_content.Graphics.Threads == 1 ? 1 : 0);
 
     /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
     /// <param name="mouse">It is the mouse and not a finger.</param>
@@ -223,7 +308,7 @@ public sealed partial class GameApp : IDisposable
         _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
         (_profile.LastMonster, _profile.LastMap, _profile.LastDifficulty) = (_monster, _map, _difficulty);
         Persist();
-        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty) { Idle = autopilot, Cheers = true });
+        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty, _workers, MinSeparationEnemies) { Idle = autopilot, Cheers = true });
         if (!_platform.DevTools) NewSeed(); // with no seed to choose, the next run must not be the same map
     }
 
@@ -243,6 +328,7 @@ public sealed partial class GameApp : IDisposable
     private void Show(Simulation sim)
     {
         _sim = sim;
+        (_asked, _played) = (null, null);
         _banning = false;
         _scene = Scene.Play;
         _moved = _falling = _feasting = _leaving = false;
@@ -300,6 +386,7 @@ public sealed partial class GameApp : IDisposable
     public bool Frame(double nowSeconds)
     {
         if (_stress is not null) return StressFrame(nowSeconds);
+        _workers.Join();
         int limit = FramePacer.Limit(Rate, Refresh);
         if (OperatingSystem.IsBrowser())
         {
@@ -379,6 +466,9 @@ public sealed partial class GameApp : IDisposable
         Raylib.EndMode2D();
         Raylib.EndBlendMode();
         Raylib.EndTextureMode();
+        _stage.Finish();
+        int bodies = _sim?.World.Size ?? 0;
+        PlayAhead(); // from here to the end of the frame nothing may look at the run
         double played = Stopwatch.GetElapsedTime(started).TotalSeconds;
         if (Probe is not { FlatOnly: true } && _speedTest.Load > 0) _stage.Render(_content.Graphics, _quality, _theme);
 
@@ -401,13 +491,14 @@ public sealed partial class GameApp : IDisposable
             WaitForChip();
             chip = Stopwatch.GetElapsedTime(started).TotalSeconds - cpu;
         }
+        DrawVersion();
         Raylib.EndDrawing();
         if (_speedTest.Update(_view, _stage.Size, _stage.Triangles, took, new FrameCost(played, cpu - played, chip), _trial is null == !_speedTest.Fight && (_trial is null || _warm <= 0),
             (_audio.Lost, _audio.Clock), () => $"{_platform.ScreenState}, atualiza {Refresh} Hz", nowSeconds) is { } report)
             _platform.Show(_content.Text("slowDone"), report);
         LogRun(took);
         WatchClock(took);
-        _stats.Frame(nowSeconds, cpu, _sim?.World.Size ?? 0, _view, _stage.Triangles, _stage.Size);
+        _stats.Frame(nowSeconds, cpu, bodies, _view, _stage.Triangles, _stage.Size);
         return true;
     }
 
@@ -491,6 +582,7 @@ public sealed partial class GameApp : IDisposable
 
     public void Dispose()
     {
+        _workers.Join();
         _audio.Dispose();
         Raylib.UnloadRenderTexture(_target);
         _stage.Dispose();
@@ -501,6 +593,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.UnloadTexture(_logo);
         Raylib.UnloadShader(_logoShader);
         _font.Dispose();
+        _versionFont.Dispose();
         _fpsFont.Dispose();
         _smallFont.Dispose();
         _titleFont.Dispose();
@@ -508,5 +601,6 @@ public sealed partial class GameApp : IDisposable
         LeaveRoom();
         CloseTrial();
         _sim?.Dispose();
+        _workers.Dispose();
     }
 }
