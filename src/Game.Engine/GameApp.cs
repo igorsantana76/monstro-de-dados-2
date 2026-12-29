@@ -96,7 +96,7 @@ public sealed partial class GameApp : IDisposable
         LoadLogo();
         _stage = new Stage(new ModelLibrary(_platform.DataFile("assets/models/models.json")), _workers)
         {
-            MinPoses = _content.Graphics.ThreadsMinPoses,
+            MinPoses = _platform.ThreadsMinPoses ?? _content.Graphics.ThreadsMinPoses,
         };
         _theme = _content.Themes[0];
         LoadModels();
@@ -153,6 +153,9 @@ public sealed partial class GameApp : IDisposable
         return string.Create(CultureInfo.InvariantCulture,
             $"Afinidade: ligada | topologia: {_topology.PhysicalCount} fisicos / {_topology.LogicalCount} logicos | CPUs permitidas: [{string.Join(", ", _topology.AllowedCpus)}] | principal planejada: {_corePlan.MainCpu} (prendida: {(_mainPinned ? "sim" : "nao")}, vista agora: {mainNow}) | workers planejados: [{string.Join(", ", _corePlan.WorkerCpus)}] | workers vistos: [{string.Join(", ", seen)}]");
     }
+
+    /// <summary>Minimum enemies per step for the parallel push on this platform.</summary>
+    private int MinSeparationEnemies => _platform.ThreadsMinEnemies ?? _content.Graphics.ThreadsMinEnemies;
 
     /// <summary>0 = Automático, 1 = Desligado, for the menu and the current setting.</summary>
     private int ThreadsChoice => _profile.Threads >= 0 ? _profile.Threads : (_content.Graphics.Threads == 1 ? 1 : 0);
@@ -305,7 +308,7 @@ public sealed partial class GameApp : IDisposable
         _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
         (_profile.LastMonster, _profile.LastMap, _profile.LastDifficulty) = (_monster, _map, _difficulty);
         Persist();
-        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty, _workers) { Idle = autopilot, Cheers = true });
+        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty, _workers, MinSeparationEnemies) { Idle = autopilot, Cheers = true });
         if (!_platform.DevTools) NewSeed(); // with no seed to choose, the next run must not be the same map
     }
 

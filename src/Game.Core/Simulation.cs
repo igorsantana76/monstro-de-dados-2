@@ -175,13 +175,17 @@ public sealed partial class Simulation : IDisposable
     public Dictionary<string, float> DamageBy => Player.DamageBy;
     public UltDef Ult => Content.Ults.First(u => u.Id == Monster.Id);
 
-    public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null, int map = 0, int difficulty = 0, Workers? workers = null)
-        : this(content, [new Entrant(monster, rules ?? new RunRules())], seed, map, difficulty, 0, workers) { }
+    /// <summary>Minimum enemies per step for the parallel push; 0 computes it on the workers from the first enemy.</summary>
+    public int MinSeparationEnemies { get; }
 
-    public Simulation(Content content, IReadOnlyList<Entrant> entrants, ulong seed, int map = 0, int difficulty = 0, int local = 0, Workers? workers = null)
+    public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null, int map = 0, int difficulty = 0, Workers? workers = null, int? minSeparationEnemies = null)
+        : this(content, [new Entrant(monster, rules ?? new RunRules())], seed, map, difficulty, 0, workers, minSeparationEnemies) { }
+
+    public Simulation(Content content, IReadOnlyList<Entrant> entrants, ulong seed, int map = 0, int difficulty = 0, int local = 0, Workers? workers = null, int? minSeparationEnemies = null)
     {
         Content = content;
         Workers = workers ?? Game.Core.Workers.None;
+        MinSeparationEnemies = Math.Max(0, minSeparationEnemies ?? content.Graphics.ThreadsMinEnemies);
         SeparationJob = new EnemySystem.SeparationJob(this);
         Seed = seed;
         MapIndex = Math.Clamp(map, 0, content.Maps.Length - 1);

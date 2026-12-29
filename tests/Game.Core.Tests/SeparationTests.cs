@@ -69,16 +69,25 @@ public sealed class SeparationTests
     public void FullEnemyStateMatchesOneThreadWithOneToEightThreads(int enemies, int steps)
     {
         for (int threads = 1; threads <= 8; threads++)
+            Compare(enemies, steps, threads, minSeparationEnemies: null);
+    }
+
+    [Theory]
+    [InlineData(40, 120, 3)]
+    [InlineData(300, 60, 8)]
+    public void FullEnemyStateMatchesWithNoMinimumOnSwitch(int enemies, int steps, int threads) =>
+        Compare(enemies, steps, threads, minSeparationEnemies: 0);
+
+    private static void Compare(int enemies, int steps, int threads, int? minSeparationEnemies)
+    {
+        using var reference = new LoadScene(Data, Data.Monsters[0], enemies, 1000, Workers.None, minSeparationEnemies);
+        using var workers = threads == 1 ? Workers.None : new Workers(threads, shuffleSeed: threads);
+        using var candidate = new LoadScene(Data, Data.Monsters[0], enemies, 1000, workers, minSeparationEnemies);
+        for (int step = 1; step <= steps; step++)
         {
-            using var reference = new LoadScene(Data, Data.Monsters[0], enemies, 1000, Workers.None);
-            using var workers = threads == 1 ? Workers.None : new Workers(threads, shuffleSeed: threads);
-            using var candidate = new LoadScene(Data, Data.Monsters[0], enemies, 1000, workers);
-            for (int step = 1; step <= steps; step++)
-            {
-                reference.Step();
-                candidate.Step();
-                AssertSame(reference.Sim, candidate.Sim, step);
-            }
+            reference.Step();
+            candidate.Step();
+            AssertSame(reference.Sim, candidate.Sim, step);
         }
     }
 }

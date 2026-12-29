@@ -61,7 +61,7 @@ public sealed partial class GameApp
         _sim = null;
         long started = Stopwatch.GetTimestamp();
         MonsterDef monster = _content.Monsters[Math.Clamp(_profile.LastMonster, 0, _content.Monsters.Length - 1)];
-        _stress = new LoadScene(_content, monster, options.Enemies, options.Health, _workers);
+        _stress = new LoadScene(_content, monster, options.Enemies, options.Health, _workers, MinSeparationEnemies);
         _stressLoadMs = Stopwatch.GetElapsedTime(started).TotalSeconds * 1000;
         _sim = _stress.Sim;
         _sim.ProfileSteps = true;

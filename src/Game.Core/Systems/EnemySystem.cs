@@ -60,7 +60,7 @@ public static class EnemySystem
         }
         if (total > 0)
         {
-            if (sim.Workers.Threads > 1 && total >= sim.Content.Graphics.ThreadsMinEnemies)
+            if (sim.Workers.Threads > 1 && total >= sim.MinSeparationEnemies)
                 sim.Workers.For(total, 64, sim.SeparationJob);
             else
                 sim.SeparationJob.Run(0, total);

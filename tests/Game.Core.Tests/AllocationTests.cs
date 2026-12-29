@@ -15,7 +15,7 @@ public sealed class AllocationTests
     private static long AllocatedPerStep(int threads)
     {
         using Workers workers = threads == 1 ? Workers.None : new Workers(threads);
-        using var scene = new LoadScene(Data, Data.Monsters[0], enemies: 300, health: 1000, workers: workers);
+        using var scene = new LoadScene(Data, Data.Monsters[0], enemies: 300, health: 1000, workers: workers, minSeparationEnemies: 0);
         for (int i = 0; i < 150; i++) scene.Step();
         long before = GC.GetTotalAllocatedBytes(precise: true);
         const int steps = 120;

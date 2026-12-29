@@ -23,8 +23,11 @@ internal sealed class SwitchPlatform : Platform
     public int? StressThreads { get; set; }
     public override int MaxThreads => 3;
     public override int? ThreadsOverride => StressThreads;
-    public override bool AutomaticThreadsByDefault => false; // off until measured on the console
+    public override bool AutomaticThreadsByDefault => true;
     public override int AutomaticThreads => Math.Clamp(AllowedCoreCount(), 1, 3);
+    // The console saturates one core even with small crowds, so workers start with the first work there.
+    public override int? ThreadsMinPoses => 0;
+    public override int? ThreadsMinEnemies => 0;
 
     [DllImport("libnx", EntryPoint = "svcGetInfo", CallingConvention = CallingConvention.Cdecl)]
     private static extern uint SvcGetInfo(out ulong value, uint id0, uint handle, ulong id1);

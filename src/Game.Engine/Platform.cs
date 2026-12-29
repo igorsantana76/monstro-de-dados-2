@@ -50,6 +50,10 @@ public class Platform
     public virtual int AutomaticThreads => Workers.Automatic(Environment.ProcessorCount);
     /// <summary>Whether automatic threading is the default before the player chooses.</summary>
     public virtual bool AutomaticThreadsByDefault => true;
+    /// <summary>Minimum visible bodies per frame before waking workers; null uses graphics.json (threadsMinPoses).</summary>
+    public virtual int? ThreadsMinPoses => null;
+    /// <summary>Minimum enemies per step for the parallel push; null uses graphics.json (threadsMinEnemies).</summary>
+    public virtual int? ThreadsMinEnemies => null;
     /// <summary>CPU core of the calling worker, or -1 where the platform does not tell.</summary>
     public virtual int CurrentCore() => -1;
     /// <summary>OS CPU topology and pinning; null where the platform cannot pin threads (web, Switch).</summary>
