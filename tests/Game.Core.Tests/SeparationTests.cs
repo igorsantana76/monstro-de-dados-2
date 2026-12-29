@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Arch.Core;
 using Game.Core;
@@ -88,6 +89,66 @@ public sealed class SeparationTests
             reference.Step();
             candidate.Step();
             AssertSame(reference.Sim, candidate.Sim, step);
+        }
+    }
+
+    /// <summary>Steps worked out ahead are thrown away when what they looked at changes: the hero hurt, pushed or posing, waves, the boss.</summary>
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(1, 4)]
+    [InlineData(2, 2)]
+    public void ARunThatHurtsTheHeroIsTheSameWithSeveralThreads(int map, int threads)
+    {
+        foreach (MonsterDef monster in new[] { Data.Monsters[map], Data.Monsters.Single(m => m.Id == "marombyte") })
+        {
+            using var workers = new Workers(threads, shuffleSeed: 5);
+            using var one = new Simulation(Data, monster, 21, map: map, difficulty: 1) { Idle = true };
+            using var many = new Simulation(Data, monster, 21, map: map, difficulty: 1, workers: workers, minSeparationEnemies: 0) { Idle = true };
+            bool hurt = false;
+            for (int step = 1; step <= 1200; step++)
+            {
+                foreach (Simulation sim in new[] { one, many })
+                {
+                    if (step == 300) sim.CheatSkipTime(sim.RunLength * 0.5f);
+                    if (step == 800) sim.CheatBoss();
+                    for (int g = 0; g < 9 && sim.Decision is { } asked; g++) { sim.Choose(0); if (sim.Decision == asked) sim.Choose(asked.Cards.Length - 1); }
+                    sim.Player.Hp = 100000;
+                    sim.Step(default);
+                }
+                hurt |= one.Player.Hp < 100000;
+                AssertSame(one, many, step);
+            }
+            Assert.True(hurt);
+        }
+    }
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(200)]
+    [InlineData(900)]
+    public void ThePushOfTheGridIsTheSumOverTheItemsFound(int count)
+    {
+        var random = new Random(count);
+        var grid = new SpatialGrid();
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 at = new(400 + random.NextSingle() * 300, 400 + random.NextSingle() * 300);
+            float radius = 2 + random.NextSingle() * 8;
+            grid.Add(default, i % 40 == 7 ? new Body(at, radius, [new Box([0, 0, 24, 40, 30])], 1, random.NextSingle() * 360) : new Body(at, radius));
+        }
+        grid.FinishBuild();
+        Span<int> near = stackalloc int[8];
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 center = grid[i].Position, expected = Vector2.Zero;
+            int found = grid.Query(center, 6, near);
+            for (int n = 0; n < found; n++)
+            {
+                Vector2 away = center - grid[near[n]].Position;
+                if (away != Vector2.Zero) expected += away / away.Length();
+            }
+            Vector2 push = grid.Push(center, 6, near.Length);
+            Assert.True((expected - push).Length() < 1e-4f, $"{expected} and {push}");
         }
     }
 }

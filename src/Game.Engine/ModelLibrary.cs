@@ -18,9 +18,15 @@ public sealed record ModelFile(string Image, Dictionary<string, int[]> Textures,
 [JsonSerializable(typeof(ModelFile))]
 internal sealed partial class ModelJson : JsonSerializerContext;
 
+/// <summary>The actions of a crowd, which are asked for by every body in every frame: a place in a list instead of a search by name.</summary>
+public enum Motion : byte { Move, Windup, Charge, Slam, Cast, Down, Always, Hop, Crawl }
+
 /// <summary>A 3D body: a tree of bones, each with its own mesh, and the animations it knows by action name.</summary>
 public sealed class Model3D
 {
+    private static readonly string[] MotionNames = [.. Enum.GetNames<Motion>().Select(n => n.ToLowerInvariant())];
+    private BoundClip?[] _motions = [];
+
     public const int MaxBones = 24;
     public required string Name { get; init; }
     public required string[] Names { get; init; }
@@ -43,6 +49,19 @@ public sealed class Model3D
     /// <summary>The clip for an action, or the first one that exists among the fallbacks.</summary>
     public BoundClip? Clip(string action, string fallback = "move") =>
         Clips.TryGetValue(action, out BoundClip? clip) ? clip : Clips.GetValueOrDefault(fallback);
+
+    /// <summary>The same as <see cref="Clip"/> by name, falling back to walking; only <see cref="Motion.Always"/> may be missing.</summary>
+    public BoundClip? Clip(Motion action) => _motions[(int)action];
+
+    /// <summary>The bones that have something to draw, in order.</summary>
+    internal (byte Bone, MeshBatch Mesh)[] Drawn { get; private set; } = [];
+
+    /// <summary>Fills the lists above, before any worker reads them.</summary>
+    internal void Settle()
+    {
+        _motions = [.. MotionNames.Select(n => n == "always" ? Clips.GetValueOrDefault(n) : Clip(n))];
+        Drawn = [.. Meshes.Select((mesh, i) => (Bone: (byte)i, Mesh: mesh)).Where(b => b.Mesh is not null).Select(b => (b.Bone, b.Mesh!))];
+    }
 }
 
 /// <summary>A clip matched to the bones of one model.</summary>
@@ -182,11 +201,13 @@ public sealed class ModelLibrary : IDisposable
             foreach (Vertex v in vertices) height = MathF.Max(height, rest[i].Y + v.Position.Y);
             if (vertices.Count > 0) meshes[i] = Batch(vertices, !floor);
         }
-        return new Model3D
+        var model = new Model3D
         {
             Name = name, Names = [.. data.Parts.Select(p => p.Name)], Parents = [.. data.Parts.Select(p => p.Parent)], Pivots = [.. data.Parts.Select(p => Vec(p.Pivot))], Meshes = meshes, Height = height,
             Clips = data.Clips.Where(c => c.Value != "").ToDictionary(c => c.Key, c => Bind(_file.Clips[c.Value], data.Parts)),
         };
+        model.Settle();
+        return model;
     }
 
     private static BoundClip Bind(ClipData clip, PartData[] parts) => new()

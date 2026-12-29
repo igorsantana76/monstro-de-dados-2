@@ -99,5 +99,6 @@
   "threads": 0, // núcleos: 0 = automático, 1 = desligado, 2 a 8 = número fixo de threads contando a principal
   "threadsMinPoses": 200, // mínimo de corpos por quadro para usar os núcleos ao posar (0 = sempre)
   "threadsMinEnemies": 400, // mínimo de inimigos por passo para calcular o empurrão em paralelo (0 = sempre)
-  "threadsPinCores": false // núcleos: prende a principal e os workers em núcleos físicos diferentes (experimento; false = o sistema escolhe)
+  "threadsPinCores": false, // núcleos: prende a principal e os workers em núcleos físicos diferentes (experimento; false = o sistema escolhe)
+  "threadsAhead": 0 // núcleos: joga as regras do próximo quadro enquanto este vai para a tela, e tudo aparece 1 quadro depois (0 = automático, ligado só no Switch; 1 = desligado; 2 = ligado)
 }

@@ -11,7 +11,7 @@ public static class Program
     private const string Title = "Project Survivor: Data Leak";
     private const int DefaultStressWarmupSteps = 120;
 
-    private readonly record struct StressRequest(int Enemies, int Steps, int Threads, int WarmupSteps);
+    private readonly record struct StressRequest(int Enemies, int Steps, int Threads, int WarmupSteps, int RulesPerFrame, bool? Ahead);
 
     [DllImport("libnx", EntryPoint = "appletGetOperationMode", CallingConvention = CallingConvention.Cdecl)]
     private static extern int AppletGetOperationMode();
@@ -54,7 +54,7 @@ public static class Program
             var platform = new SwitchPlatform(width, height);
             if (stress is { } request)
             {
-                platform.StressThreads = request.Threads;
+                (platform.StressThreads, platform.StressAhead) = (request.Threads, request.Ahead);
                 SwitchLog.Line($"stress request: enemies {request.Enemies}, steps {request.Steps}, threads {request.Threads}, warmup {request.WarmupSteps}");
             }
             ulong seed = (ulong)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() & 0x7fffffff);
@@ -69,7 +69,7 @@ public static class Program
                 {
                     app.StartStress(new StressOptions
                     {
-                        Enemies = run.Enemies, Steps = run.Steps, WarmupSteps = run.WarmupSteps,
+                        Enemies = run.Enemies, Steps = run.Steps, WarmupSteps = run.WarmupSteps, RulesPerFrame = run.RulesPerFrame,
                         Health = 1000, Scale = 33, Quality = 1,
                     });
                     while (!Raylib.WindowShouldClose() && !platform.Quitting && !app.StressDone)
@@ -124,10 +124,11 @@ public static class Program
             string text = File.ReadAllText(SwitchLog.StressRequestPath).Trim();
             File.Delete(SwitchLog.StressRequestPath); // next launch is a normal one even if this run fails
             int[] numbers = [.. text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(int.Parse)];
-            if (numbers.Length < 3) throw new FormatException("expected: enemies steps threads [warmupSteps]");
+            if (numbers.Length < 3) throw new FormatException("expected: enemies steps threads [warmupSteps [rulesPerFrame [beside 0|1]]]");
             return new StressRequest(
                 Math.Max(1, numbers[0]), Math.Max(1, numbers[1]), Math.Clamp(numbers[2], 1, 8),
-                numbers.Length >= 4 ? Math.Max(0, numbers[3]) : DefaultStressWarmupSteps);
+                numbers.Length >= 4 ? Math.Max(0, numbers[3]) : DefaultStressWarmupSteps,
+                numbers.Length >= 5 ? Math.Clamp(numbers[4], 1, 5) : 1, numbers.Length >= 6 ? numbers[5] != 0 : null);
         }
         catch (Exception error)
         {

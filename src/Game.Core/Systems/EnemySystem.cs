@@ -10,62 +10,193 @@ public static class EnemySystem
     /// <summary>A zombie server waiting to get up again.</summary>
     public const int Down = 10;
 
-    /// <summary>Reads the copied positions and the read-only grid; writes one push per enemy.</summary>
-    internal sealed class SeparationJob(Simulation sim) : IJob
+    /// <summary>
+    /// The part of a step that each enemy can do alone, worked out by the workers before anybody acts: the push of the neighbours and, for
+    /// those that only walk, the whole walk. They read the finished grid, the map and the hero, and write only their own enemy. The loop of
+    /// <see cref="Run"/> then goes through everybody in order, as always; an enemy whose surroundings changed on the way is put back and
+    /// walks there again, so the result never depends on who did the work.
+    /// </summary>
+    internal sealed class Swarm(Simulation sim) : IJob
     {
+        private struct Block { public Position[] Positions; public PreviousPosition[] Previous; public Enemy[] Enemies; public int First, Count; }
+
+        /// <summary>What a walk worked out apart leaves for the loop.</summary>
+        public struct Walked
+        {
+            public bool Ready;
+            public float Distance;
+            public Vector2 Push, Direct;
+            /// <summary>The enemy as it was, to put it back.</summary>
+            public Enemy Before;
+        }
+
+        private Block[] _blocks = new Block[16];
+        private int _count;
+        private PlayerState _hero = sim.Player;
+        private Vector2 _heroAt;
+        private bool _shoving;
+        public Walked[] Results = new Walked[256];
+
+        /// <summary>Works out what it can. False when there are too few to wake the workers.</summary>
+        public bool Prepare()
+        {
+            if (sim.Workers.Threads <= 1) return false;
+            int total = 0;
+            _count = 0;
+            foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+            {
+                if (chunk.Count == 0) continue;
+                if (_count == _blocks.Length) Array.Resize(ref _blocks, _count * 2);
+                _blocks[_count++] = new Block
+                {
+                    Positions = chunk.GetArray<Position>(), Previous = chunk.GetArray<PreviousPosition>(), Enemies = chunk.GetArray<Enemy>(), First = total, Count = chunk.Count,
+                };
+                total += chunk.Count;
+            }
+            if (total == 0 || total < sim.MinSeparationEnemies) return false;
+            if (Results.Length < total) Array.Resize(ref Results, Math.Max(total, Results.Length * 2));
+            (_hero, _heroAt, _shoving) = (sim.Player, sim.Player.Position, sim.Player.KnockLeft > 0);
+            sim.Workers.For(total, 32, this);
+            return true;
+        }
+
+        /// <summary>Whether what the walks took for granted is still so: a hero that was hit shoves the others.</summary>
+        public bool Holds => sim.Player == _hero && _hero.Position == _heroAt && _hero.KnockLeft > 0 == _shoving && sim.FreezeAll <= 0;
+
         public void Run(int from, int to)
         {
-            Span<int> near = stackalloc int[8];
-            SeparationItem[] items = sim.SeparationItems;
-            Vector2[] push = sim.SeparationPush;
-            SpatialGrid grid = sim.Grid;
-            for (int k = from; k < to; k++)
+            Combat c = sim.Combat;
+            bool waiting = EntranceSystem.Waiting(sim), frozen = sim.FreezeAll > 0, alone = !sim.Coop;
+            int b = 0;
+            while (from >= _blocks[b].First + _blocks[b].Count) b++;
+            for (int at = from; at < to; at++)
             {
-                SeparationItem item = items[k];
-                int count = grid.Query(item.At, item.Radius, near);
-                Vector2 sum = Vector2.Zero;
-                for (int n = 0; n < count; n++)
-                {
-                    Vector2 away = item.At - grid[near[n]].Position;
-                    if (away != Vector2.Zero) sum += Vector2.Normalize(away);
-                }
-                push[k] = sum;
+                if (at >= _blocks[b].First + _blocks[b].Count) b++;
+                ref Block block = ref _blocks[b];
+                int i = at - block.First;
+                ref Enemy e = ref block.Enemies[i];
+                ref Walked result = ref Results[at];
+                result.Ready = false;
+                // Whoever stands still in this step is not pushed either.
+                if (e.State is Down or Rising || frozen || e.Freeze > 0 || e.Stun > 0 || e.Calm > 0 || waiting && !e.Arena) continue;
+                EnemyDef def = sim.Content.Enemies[e.Type];
+                Vector2 position = block.Positions[i].Value;
+                result.Push = PushOf(sim, def, e, position);
+                if (alone && def.Kind != EnemyKind.Big && e.Poison <= 0 && e.Cuts <= 0) result.Ready = Walk(c, def, ref e, ref result, position, ref block.Positions[i], ref block.Previous[i]);
             }
         }
+
+        private bool Walk(Combat c, EnemyDef def, ref Enemy e, ref Walked result, Vector2 position, ref Position place, ref PreviousPosition previous)
+        {
+            // Only while nothing is about to happen that others would notice: those are left for the loop.
+            Vector2 toPlayer = _heroAt - position;
+            float distance = toPlayer.Length();
+            switch (def.Kind)
+            {
+                case EnemyKind.Shoot when e.Timer + Simulation.StepSeconds >= c.ShooterCooldown && distance < c.ShooterRange:
+                case EnemyKind.Explode when e.State != 0 || distance < c.ExploderTrigger:
+                case EnemyKind.Charger when e.State != 0 || distance < c.ChargerTrigger && e.Timer - Simulation.StepSeconds <= 0:
+                case EnemyKind.Thief when e.State != 0 || distance < e.Radius + sim.Balance.PlayerRadius + 1:
+                    return false;
+            }
+            result.Before = e;
+            previous.Value = position;
+            Age(ref e);
+            Vector2 direct = distance > 0.01f ? toPlayer / distance : Vector2.Zero, heading = Heading(sim, _hero, def, ref e, position, direct, distance);
+            float speed = SpeedOf(sim, def, ref e, position, distance);
+            switch (def.Kind)
+            {
+                case EnemyKind.Shoot:
+                    if (distance < c.ShooterStopDistance) heading = distance < c.ShooterKeepDistance ? -direct : Vector2.Zero;
+                    e.Timer += Simulation.StepSeconds;
+                    break;
+                case EnemyKind.Charger: e.Timer -= Simulation.StepSeconds; break;
+                case EnemyKind.Rage: speed *= Rage(c, e); break;
+            }
+            Go(sim, _hero, def, ref e, position, direct, distance, heading, speed, result.Push, ref place);
+            (result.Distance, result.Direct) = (distance, direct);
+            return true;
+        }
+    }
+
+    private static Vector2 PushOf(Simulation sim, EnemyDef def, in Enemy e, Vector2 position) =>
+        sim.Grid.Push(position, e.Radius * (!def.IsBig && !e.Tight ? sim.Combat.EnemySpace : 0.6f), 8);
+
+    /// <summary>What passes for everybody, whatever they do.</summary>
+    private static void Age(ref Enemy e)
+    {
+        const float dt = Simulation.StepSeconds;
+        e.Flash = MathF.Max(0, e.Flash - dt);
+        e.OrbitCooldown = MathF.Max(0, e.OrbitCooldown - dt);
+        e.Slow = MathF.Max(0, e.Slow - dt);
+        e.Age += dt;
+        e.PreviousYaw = e.Yaw;
+        if (e.ShownState != e.State) (e.FormerState, e.ShownState, e.StateAge) = (e.ShownState, e.State, 0);
+        else e.StateAge += dt;
+        e.PierceCooldown = MathF.Max(0, e.PierceCooldown - dt);
+        e.Still = true;
+    }
+
+    /// <summary>Which way it goes after the hero.</summary>
+    private static Vector2 Heading(Simulation sim, PlayerState hero, EnemyDef def, ref Enemy e, Vector2 position, Vector2 direct, float distance)
+    {
+        if (e.Arena || distance <= Close) return direct;
+        if (def.IsBig || e.Tight)
+        {
+            Vector2 flow = hero.Field.Direction(position);
+            return flow != Vector2.Zero ? flow : direct;
+        }
+        if (--e.Look <= 0)
+        {
+            // Those that came together do not all look in the same step.
+            int steps = sim.Combat.EnemyLookSteps;
+            e.Look = e.Way == Vector2.Zero ? 1 + (int)(MathF.Abs(e.Lane) * steps) : steps;
+            e.Way = Way(sim, hero, position, distance, e);
+        }
+        return e.Way;
+    }
+
+    private static float SpeedOf(Simulation sim, EnemyDef def, ref Enemy e, Vector2 position, float distance)
+    {
+        Combat c = sim.Combat;
+        float speed = e.Speed * (def.IsBig && def.Behavior == "captain" && distance > c.CaptainFar ? c.CaptainFarSpeed : 1) * (e.Slow > 0 ? c.SlowFactor : 1) * (sim.Event?.EnemySpeed ?? 1);
+        (int tx, int ty) = Map.TileOf(position);
+        return speed * e.Mire.Pace(sim.Map[tx, ty] == Tile.Sand, sim.World_);
+    }
+
+    private static float Rage(Combat c, in Enemy e) => 1 + c.RageBoost * (1 - MathF.Max(0, e.Hp) / e.MaxHp);
+
+    /// <summary>One step of the body, once it is known where it wants to go.</summary>
+    private static void Go(Simulation sim, PlayerState hero, EnemyDef def, ref Enemy e, Vector2 position, Vector2 direct, float distance, Vector2 heading, float speed, Vector2 push, ref Position place)
+    {
+        const float dt = Simulation.StepSeconds;
+        Combat c = sim.Combat;
+        // After hitting somebody, the body all but stops and then picks its pace up again.
+        float pace = HitPace(c, e.HitSlow, e.Miniboss || def.IsBig);
+        e.HitSlow = MathF.Max(0, e.HitSlow - dt);
+        // Somebody being thrown back shoves the common ones out of the way.
+        if (hero.KnockLeft > 0 && !e.Miniboss && !def.IsBig && distance < e.Radius + sim.Balance.PlayerRadius + 2)
+            position = sim.Map.Move(position, -direct * c.KnockbackShove * dt, e.Radius * 0.7f);
+
+        // Pushed apart a little so the swarm stays readable.
+        bool loose = !def.IsBig && !e.Tight;
+        Vector2 velocity = heading * speed * pace + push * (loose ? MathF.Max(9, speed * c.EnemySeparation) : 9);
+        place.Value = sim.Map.Move(position, velocity * dt, e.Radius * 0.7f);
+        e.Still = false;
+        e.Stride += dt * Math.Clamp(speed / MathF.Max(1, def.Speed), 0.4f, 2);
+        if (MathF.Abs(velocity.X) > 2) e.FacingLeft = velocity.X < 0;
+        // Bodies look where they go; whoever stands still or shoots looks at the player.
+        Vector2 look = heading == Vector2.Zero || def.Kind == EnemyKind.Shoot ? direct : heading;
+        if (e.Wind > 0) look = e.Charge;
+        if (look != Vector2.Zero) e.Yaw = Angles.Turn(e.Yaw, MathF.Atan2(look.X, look.Y), c.EnemyTurnSpeed * dt);
     }
 
     public static void Run(Simulation sim)
     {
         const float dt = Simulation.StepSeconds;
         Combat c = sim.Combat;
-
-        // Snapshot before any mutation of this step, in the same order as the loop below (including skipped enemies).
-        int total = 0;
-        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
-        {
-            Span<Position> positions = chunk.GetSpan<Position>();
-            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
-            for (int i = 0; i < chunk.Count; i++)
-            {
-                ref Enemy e = ref enemies[i];
-                EnemyDef def = sim.Content.Enemies[e.Type];
-                bool loose = !def.IsBig && !e.Tight;
-                sim.EnsureSeparation(total + 1);
-                sim.SeparationItems[total++] = new SeparationItem
-                {
-                    At = positions[i].Value,
-                    Radius = e.Radius * (loose ? c.EnemySpace : 0.6f),
-                };
-            }
-        }
-        if (total > 0)
-        {
-            if (sim.Workers.Threads > 1 && total >= sim.MinSeparationEnemies)
-                sim.Workers.For(total, 64, sim.SeparationJob);
-            else
-                sim.SeparationJob.Run(0, total);
-        }
-
+        Swarm swarm = sim.Swarm;
+        bool prepared = swarm.Prepare();
         (sim.Waves.Longest, sim.Waves.Waiting) = (sim.Waves.Waiting, 0);
         int index = 0;
         foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
@@ -77,17 +208,23 @@ public static class EnemySystem
             {
                 ref Enemy e = ref enemies[i];
                 int at = index++;
+                if (prepared && swarm.Results[at].Ready)
+                {
+                    ref Swarm.Walked walked = ref swarm.Results[at];
+                    if (e.Stun <= 0 && swarm.Holds)
+                    {
+                        if (walked.Distance < e.Radius + sim.Balance.PlayerRadius - 1) Touched(chunk.Entity(i), ref e, walked.Direct, false);
+                        continue;
+                    }
+                    // Somebody before it changed what it walked by. A hero's pose may have stunned it meanwhile.
+                    float stun = e.Stun;
+                    e = walked.Before;
+                    e.Stun = stun;
+                    positions[i].Value = previous[i].Value;
+                }
                 Vector2 position = positions[i].Value;
                 previous[i].Value = position;
-                e.Flash = MathF.Max(0, e.Flash - dt);
-                e.OrbitCooldown = MathF.Max(0, e.OrbitCooldown - dt);
-                e.Slow = MathF.Max(0, e.Slow - dt);
-                e.Age += dt;
-                e.PreviousYaw = e.Yaw;
-                if (e.ShownState != e.State) (e.FormerState, e.ShownState, e.StateAge) = (e.ShownState, e.State, 0);
-                else e.StateAge += dt;
-                e.PierceCooldown = MathF.Max(0, e.PierceCooldown - dt);
-                e.Still = true;
+                Age(ref e);
                 if (e.State == Down)
                 {
                     if ((e.Timer -= dt) <= 0) e.State = 0;
@@ -137,29 +274,9 @@ public static class EnemySystem
                 Vector2 toPlayer = sim.Player.Position - position;
                 float distance = toPlayer.Length();
                 Vector2 direct = distance > 0.01f ? toPlayer / distance : Vector2.Zero;
-                Vector2 heading = direct;
+                Vector2 heading = Heading(sim, sim.Player, def, ref e, position, direct, distance);
                 BossDef? boss = def.IsBig ? sim.Content.BossOf(def) : null;
-                if (!e.Arena && distance > Close)
-                {
-                    if (def.IsBig || e.Tight)
-                    {
-                        Vector2 flow = sim.Player.Field.Direction(position);
-                        if (flow != Vector2.Zero) heading = flow;
-                    }
-                    else
-                    {
-                        if (--e.Look <= 0)
-                        {
-                            // Those that came together do not all look in the same step.
-                            e.Look = e.Way == Vector2.Zero ? 1 + (int)(MathF.Abs(e.Lane) * c.EnemyLookSteps) : c.EnemyLookSteps;
-                            e.Way = Way(sim, position, distance, e);
-                        }
-                        heading = e.Way;
-                    }
-                }
-                float speed = e.Speed * (def.Behavior == "captain" && distance > c.CaptainFar ? c.CaptainFarSpeed : 1) * (e.Slow > 0 ? c.SlowFactor : 1) * (sim.Event?.EnemySpeed ?? 1);
-                (int tx, int ty) = Map.TileOf(position);
-                speed *= e.Mire.Pace(sim.Map[tx, ty] == Tile.Sand, sim.World_);
+                float speed = SpeedOf(sim, def, ref e, position, distance);
 
                 switch (def.Behavior)
                 {
@@ -226,7 +343,7 @@ public static class EnemySystem
                         }
                         break;
                     case "rage":
-                        speed *= 1 + c.RageBoost * (1 - MathF.Max(0, e.Hp) / e.MaxHp);
+                        speed *= Rage(c, e);
                         break;
                     case "boss" or "captain":
                         if (boss is null) break;
@@ -242,26 +359,7 @@ public static class EnemySystem
                         break;
                 }
 
-                // Push apart a little so the swarm stays readable.
-                bool loose = !def.IsBig && !e.Tight;
-                Vector2 push = sim.SeparationPush[at];
-
-                // After hitting somebody, the body all but stops and then picks its pace up again.
-                float pace = HitPace(c, e.HitSlow, e.Miniboss || def.IsBig);
-                e.HitSlow = MathF.Max(0, e.HitSlow - dt);
-                // Somebody being thrown back shoves the common ones out of the way.
-                if (sim.Player.KnockLeft > 0 && !e.Miniboss && !def.IsBig && distance < e.Radius + sim.Balance.PlayerRadius + 2)
-                    position = sim.Map.Move(position, -direct * c.KnockbackShove * dt, e.Radius * 0.7f);
-
-                Vector2 velocity = heading * speed * pace + push * (loose ? MathF.Max(9, speed * c.EnemySeparation) : 9);
-                positions[i].Value = sim.Map.Move(position, velocity * dt, e.Radius * 0.7f);
-                e.Still = false;
-                e.Stride += dt * Math.Clamp(speed / MathF.Max(1, def.Speed), 0.4f, 2);
-                if (MathF.Abs(velocity.X) > 2) e.FacingLeft = velocity.X < 0;
-                // Bodies look where they go; whoever stands still or shoots looks at the player.
-                Vector2 look = heading == Vector2.Zero || def.Behavior == "shoot" ? direct : heading;
-                if (e.Wind > 0) look = e.Charge;
-                if (look != Vector2.Zero) e.Yaw = Angles.Turn(e.Yaw, MathF.Atan2(look.X, look.Y), c.EnemyTurnSpeed * dt);
+                Go(sim, sim.Player, def, ref e, position, direct, distance, heading, speed, prepared ? swarm.Results[at].Push : PushOf(sim, def, e, position), ref positions[i]);
 
                 // The boxes of a big one reach far to its sides: any player may be against them, not only the one it goes after.
                 if (boss is { Boxes.Length: > 0 })
@@ -304,12 +402,12 @@ public static class EnemySystem
     /// Straight to the player when nothing is in between; otherwise to the farthest point of the way that is in sight. Each keeps to its own
     /// side, less and less as it arrives, and not at all where there is no room.
     /// </summary>
-    private static Vector2 Way(Simulation sim, Vector2 from, float distance, in Enemy e)
+    private static Vector2 Way(Simulation sim, PlayerState hero, Vector2 from, float distance, in Enemy e)
     {
         Combat c = sim.Combat;
         float body = e.Radius * 0.7f * 1.42f; // bodies are square for the walls: a corner reaches farther
-        Vector2 to = sim.Player.Position;
-        if (distance > c.EnemySight || !sim.Map.Clear(from, to, body)) to = sim.Player.Field.Farthest(sim.Map, from, body, 10);
+        Vector2 to = hero.Position;
+        if (distance > c.EnemySight || !sim.Map.Clear(from, to, body)) to = hero.Field.Farthest(sim.Map, from, body, 10);
         Vector2 way = to - from;
         float length = way.Length();
         if (length < 0.1f) return Vector2.Zero;

@@ -15,6 +15,8 @@ public sealed class StressOptions
     public double Seconds { get; init; } = 5;
     /// <summary>Fixed number of measured frames/steps; 0 uses <see cref="Seconds"/>.</summary>
     public int Steps { get; init; }
+    /// <summary>Rule steps in each frame: a console at 15 to 20 frames a second plays 3 or 4.</summary>
+    public int RulesPerFrame { get; init; } = 1;
     /// <summary>Fixed warmup frames/steps before measuring; 0 uses <see cref="WarmupSeconds"/>.</summary>
     public int WarmupSteps { get; init; }
     /// <summary>Multiplier of the life of the enemies that the scene brings, to hold the crowd together.</summary>
@@ -102,13 +104,20 @@ public sealed partial class GameApp
 
     private static string N(double value, int digits = 2) => value.ToString("0." + new string('#', digits), CultureInfo.InvariantCulture);
 
+    private Action? _stressRules;
+
+    private void StressRules()
+    {
+        for (int i = 0; i < _stressOptions!.RulesPerFrame; i++) _stress!.Step();
+    }
+
     private bool StressFrame(double nowSeconds)
     {
         if (_stress is null || _stressOptions is null) return false;
         StressOptions options = _stressOptions;
         LoadScene scene = _stress;
         bool warm = options.WarmupSteps > 0 ? _stressWarmFrames >= options.WarmupSteps : _stressClock.Elapsed.TotalSeconds >= options.WarmupSeconds;
-        if (!_stressMeasuring && warm) BeginStressMeasurement();
+        if (!_stressMeasuring && warm) { _workers.Join(); BeginStressMeasurement(); }
         bool recording = _stressMeasuring;
         long frameStart = Stopwatch.GetTimestamp();
         _now = nowSeconds;
@@ -117,7 +126,9 @@ public sealed partial class GameApp
         UpdateViewport();
 
         long mark = Stopwatch.GetTimestamp();
-        if (!options.FreezeRules) scene.Step();
+        bool ahead = PlaysAhead && !options.FreezeRules;
+        if (ahead) _workers.Join(); // what is left of the steps that began with the last drawing
+        else if (!options.FreezeRules) StressRules();
         long afterSim = Stopwatch.GetTimestamp();
 
         long afterBegin, afterWorld, afterPose, afterRender, afterScreen, afterChip, frameEnd;
@@ -130,6 +141,7 @@ public sealed partial class GameApp
             afterWorld = Stopwatch.GetTimestamp();
             _stage.Finish();
             afterPose = Stopwatch.GetTimestamp();
+            if (ahead) _workers.Start(_stressRules ??= StressRules);
             afterRender = afterScreen = afterChip = frameEnd = afterPose;
             Raylib.PollInputEvents();
         }
@@ -148,6 +160,7 @@ public sealed partial class GameApp
             _stage.Finish();
             afterPose = Stopwatch.GetTimestamp();
 
+            if (ahead) _workers.Start(_stressRules ??= StressRules);
             _stage.Render(_content.Graphics, _quality, _theme);
             afterRender = Stopwatch.GetTimestamp();
 
@@ -209,6 +222,8 @@ public sealed partial class GameApp
     {
         if (_stress is null || _stressOptions is null || _stressDone) return;
         StressOptions options = _stressOptions;
+        bool ahead = PlaysAhead && !options.FreezeRules;
+        _workers.Join();
         _stressDone = true;
         _stress.Sim.ProfileSteps = false;
         long measureEnd = Stopwatch.GetTimestamp();
@@ -242,7 +257,7 @@ public sealed partial class GameApp
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
             $"Janela: {Raylib.GetRenderWidth()}x{Raylib.GetRenderHeight()} | cena 3D: {sw}x{sh} | qualidade: {_quality.Name} ({_content.Quality[_stressQuality - 1].Id}) | escala: {options.Scale}% | FPS: ilimitado | audio: desligado na medicao | render: {(options.NoRender ? "sem OpenGL (regras + montagem da cena)" : "normal")}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
-            $"Inimigos pedidos: {options.Enemies} | vivos medidos: {alive} | entidades totais: {entities} | vida x{N(options.Health, 2)} | regras: {(options.FreezeRules ? "congeladas" : "1 passo por quadro")} | espera placa: {(options.WaitForChip ? "sim" : "nao")}"));
+            $"Inimigos pedidos: {options.Enemies} | vivos medidos: {alive} | entidades totais: {entities} | vida x{N(options.Health, 2)} | regras: {(options.FreezeRules ? "congeladas" : $"{options.RulesPerFrame} passo(s) por quadro{(ahead ? ", junto com o desenho" : "")}")} | espera placa: {(options.WaitForChip ? "sim" : "nao")}"));
         string warmup = options.WarmupSteps > 0 ? $"{options.WarmupSteps} passos ({_stressWarmFrames} quadros)" : $"{N(options.WarmupSeconds)} s ({_stressWarmFrames} quadros)";
         string measured = options.Steps > 0 ? $"{_stressSteps} passos fixos ({frames} quadros, {N(wall)} s)" : $"{N(wall)} s ({frames} quadros)";
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
@@ -250,7 +265,7 @@ public sealed partial class GameApp
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
             $"Quadro (ms): medio {N(frame.Avg)} | mediana {N(frame.Median)} | p95 {N(frame.P95)} | p99 {N(frame.P99)} | pior {N(frame.Max)}"));
         sb.AppendLine("Etapas por quadro (ms, medio / p95):");
-        sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  regras (1 passo + reposicao): {N(sim.Avg)} / {N(sim.P95)}"));
+        sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  {(ahead ? "esperar as regras adiantadas" : "regras")} ({options.RulesPerFrame} passo(s) + reposicao): {N(sim.Avg)} / {N(sim.P95)}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  preparar cena (Stage.Begin): {N(begin.Avg)} / {N(begin.P95)}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  montar mundo (DrawWorld): {N(world.Avg)} / {N(world.P95)}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  posar corpos (Stage.Finish): {N(pose.Avg)} / {N(pose.P95)}"));

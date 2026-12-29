@@ -48,22 +48,20 @@ public sealed unsafe class MeshBatch : IDisposable
         i.Look = look;
     }
 
-    /// <summary>Reserves a place on the main thread; a worker writes its matrix later.</summary>
-    public int Reserve(uint tint, uint look)
+    /// <summary>Reserves a place on the main thread; a worker fills it later.</summary>
+    public int Reserve()
     {
         if (Count == _instances.Length) Array.Resize(ref _instances, Count * 2);
-        int at = Count++;
-        ref Instance i = ref _instances[at];
-        i.Tint = tint;
-        i.Look = look;
-        return at;
+        return Count++;
     }
 
-    /// <summary>Writes only the matrix of a place already reserved (workers write different indices).</summary>
-    public void SetMatrix(int index, in Matrix4x4 m)
+    /// <summary>Fills a place already reserved (workers write different ones).</summary>
+    public void Set(int index, in Matrix4x4 m, uint tint, uint look)
     {
         ref Instance i = ref _instances[index];
         WriteMatrix(ref i, in m);
+        i.Tint = tint;
+        i.Look = look;
     }
 
     private static void WriteMatrix(ref Instance i, in Matrix4x4 m)

@@ -10,6 +10,8 @@ public sealed class SpatialGrid
     private const int Side = (int)(Map.Pixels / Cell) + 1;
     /// <summary>The old linked-list path is kept for common crowds; the flattened/vector path only starts above the old 300 cap.</summary>
     private const int FlattenFrom = 320;
+    /// <summary>From here on the cells are also laid out in a row, for <see cref="Push"/>.</summary>
+    private const int LayFrom = 24;
 
     public struct Found
     {
@@ -31,7 +33,7 @@ public sealed class SpatialGrid
     private float[] _cellX = new float[512];
     private float[] _cellY = new float[512];
     private float[] _cellRad = new float[512];
-    private bool _flat;
+    private bool _flat, _laid;
     public int Count { get; private set; }
     public Found this[int index] => _items[index];
 
@@ -42,7 +44,7 @@ public sealed class SpatialGrid
         Array.Fill(_head, -1);
         Count = 0;
         _widest = 24;
-        _flat = false;
+        _flat = _laid = false;
     }
 
     public void Add(Entity entity, in Body body)
@@ -57,14 +59,14 @@ public sealed class SpatialGrid
         if (body.Boxed) _widest = MathF.Max(_widest, body.Extent);
         _next[Count] = _head[cell];
         _head[cell] = Count++;
-        _flat = false;
+        _flat = _laid = false;
     }
 
     /// <summary>Copies the cell lists into one shared array, keeping the insertion order of each cell.</summary>
     public void FinishBuild()
     {
-        _flat = false;
-        if (Count < FlattenFrom) return;
+        _flat = _laid = false;
+        if (Count < LayFrom) return;
         if (_cellItems.Length < Count)
         {
             int size = Math.Max(Count, _cellItems.Length * 2);
@@ -96,7 +98,8 @@ public sealed class SpatialGrid
             _cellHasBoxed[cell] = boxed;
             _cellWidest[cell] = widest;
         }
-        _flat = true;
+        _laid = true;
+        _flat = Count >= FlattenFrom;
     }
 
     private static int Index(float v) => Math.Clamp((int)(v / Cell), 0, Side - 1);
@@ -182,6 +185,58 @@ public sealed class SpatialGrid
             }
         }
         return found;
+    }
+
+    /// <summary>
+    /// The way out of the first <paramref name="most"/> items that <see cref="Query"/> would find: one unit away from each. The same sum as
+    /// adding them one by one, without a copy of each item; it is asked for every enemy in every step.
+    /// </summary>
+    public Vector2 Push(Vector2 center, float radius, int most)
+    {
+        float sumX = 0, sumY = 0;
+        if (!_laid)
+        {
+            Span<int> near = stackalloc int[most];
+            int count = Query(center, radius, near);
+            for (int n = 0; n < count; n++)
+            {
+                ref Body body = ref _items[near[n]].Body;
+                Away(center.X - body.Position.X, center.Y - body.Position.Y);
+            }
+            return new Vector2(sumX, sumY);
+        }
+        float reach = radius + _widest, cx = center.X, cy = center.Y;
+        int found = 0, x0 = Index(cx - reach), x1 = Index(cx + reach), y0 = Index(cy - reach), y1 = Index(cy + reach);
+        for (int y = y0; y <= y1; y++)
+        {
+            float bottom = y * Cell, top = bottom + Cell, dy = cy < bottom ? bottom - cy : cy > top ? cy - top : 0;
+            for (int x = x0; x <= x1; x++)
+            {
+                int cell = y * Side + x, count = _cellCount[cell];
+                if (count == 0) continue;
+                float left = x * Cell, right = left + Cell, dx = cx < left ? left - cx : cx > right ? cx - right : 0, limit = radius + _cellWidest[cell] + 0.001f;
+                if (dx * dx + dy * dy > limit * limit) continue;
+                int start = _cellStart[cell];
+                ReadOnlySpan<float> xs = _cellX.AsSpan(start, count), ys = _cellY.AsSpan(start, count), radii = _cellRad.AsSpan(start, count);
+                bool boxed = _cellHasBoxed[cell] != 0;
+                for (int k = 0; k < xs.Length; k++)
+                {
+                    float ox = cx - xs[k], oy = cy - ys[k], sum = radius + radii[k];
+                    if (boxed ? !_items[_cellItems[start + k]].Body.Touches(center, radius) : ox * ox + oy * oy > sum * sum) continue;
+                    Away(ox, oy);
+                    if (++found == most) return new Vector2(sumX, sumY);
+                }
+            }
+        }
+        return new Vector2(sumX, sumY);
+
+        void Away(float x, float y)
+        {
+            if (x == 0 && y == 0) return;
+            float length = MathF.Sqrt(x * x + y * y);
+            sumX += x / length;
+            sumY += y / length;
+        }
     }
 
     /// <summary>Index of the nearest item within range, skipping those listed, or -1.</summary>

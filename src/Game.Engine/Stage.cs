@@ -20,6 +20,34 @@ public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0,
 /// <summary>What the light opens behind of, in virtual pixels, and the depth where the background begins. Floor is how high the bottom of the screen darkens; Power counts as <see cref="StartDef.Powers"/>.</summary>
 public readonly record struct Spotlight(Vector2 At, float Depth, float Blur, float Dim, float Rays, Color Color, float Floor, int Power, float World);
 
+/// <summary>Everything about one body of a crowd in this frame.</summary>
+public struct CrowdPose
+{
+    [System.Runtime.CompilerServices.InlineArray(4)]
+    private struct Four { private Play _first; }
+
+    public Matrix4x4 World;
+    public Look Look;
+    private Four _plays;
+    private int _count;
+
+    [System.Diagnostics.CodeAnalysis.UnscopedRef]
+    public ReadOnlySpan<Play> Plays => ((ReadOnlySpan<Play>)_plays)[.._count];
+
+    /// <summary>The clips it blends, at most four.</summary>
+    public void Blend(params ReadOnlySpan<Play> plays)
+    {
+        plays.CopyTo(_plays);
+        _count = plays.Length;
+    }
+}
+
+/// <summary>Many bodies alike, dressed one by one by whichever thread poses them: only reads what the frame left ready, and writes at most its own member.</summary>
+public interface ICrowd
+{
+    void Dress(int member, Model3D model, ref CrowdPose pose);
+}
+
 /// <summary>
 /// The 3D scene. Everything added during a frame is drawn twice (shadow map, then colour and depth) at a low
 /// resolution, and finished with outline, glow and limited colours.
@@ -48,7 +76,7 @@ public sealed unsafe class Stage : IDisposable
     private readonly PoseWork _poseWork;
     private Play[] _plays = new Play[256];
     private PoseJob[] _jobs = new PoseJob[128];
-    private PoseSlot[] _slots = new PoseSlot[128];
+    private int[] _slots = new int[128];
     private int _playCount, _jobCount, _slotCount;
     private bool _posed;
 
@@ -57,14 +85,12 @@ public sealed unsafe class Stage : IDisposable
         public Model3D Model;
         public Matrix4x4 World;
         public int FirstPlay, PlayCount;
-        public int FirstSlot, SlotCount;
-    }
-
-    private struct PoseSlot
-    {
-        public MeshBatch Batch;
-        public int Index;
-        public byte Bone;
+        /// <summary>The places reserved in the batches, one for each drawn bone.</summary>
+        public int FirstSlot;
+        public uint Parts, Tint, Look;
+        /// <summary>Works out the rest of a body of a crowd only when it is posed; null when it came complete.</summary>
+        public ICrowd? Crowd;
+        public int Member;
     }
 
     private sealed class PoseWork(Stage stage) : IJob
@@ -322,23 +348,36 @@ public sealed unsafe class Stage : IDisposable
         if (needed > _plays.Length) Array.Resize(ref _plays, Math.Max(needed, _plays.Length * 2));
         plays.CopyTo(_plays.AsSpan(_playCount));
         _playCount = needed;
+        ref PoseJob job = ref Queue(model, parts);
+        (job.World, job.FirstPlay, job.PlayCount, job.Tint, job.Look, job.Crowd) = (world, firstPlay, plays.Length, look.TintBits, look.Bits, null);
+    }
 
-        int firstSlot = _slotCount;
-        uint tint = look.TintBits, bits = look.Bits;
-        for (int b = 0; b < model.Bones; b++)
+    /// <summary>
+    /// A body of a crowd: here it only takes its place in the drawing; where it stands, how it looks and its pose are worked out by
+    /// <see cref="ICrowd.Dress"/> in <see cref="Finish"/>, on the workers.
+    /// </summary>
+    public void Add(Model3D model, ICrowd crowd, int member, uint parts = uint.MaxValue)
+    {
+        if (_workers.Threads <= 1)
         {
-            if ((parts >> b & 1) == 0 || model.Meshes[b] is not { } mesh) continue;
-            if (_slotCount == _slots.Length) Array.Resize(ref _slots, _slots.Length * 2);
-            _slots[_slotCount++] = new PoseSlot { Batch = mesh, Index = mesh.Reserve(tint, bits), Bone = (byte)b };
+            var drawn = new CrowdPose();
+            crowd.Dress(member, model, ref drawn);
+            Add(model, drawn.World, drawn.Plays, drawn.Look, parts);
+            return;
         }
+        ref PoseJob job = ref Queue(model, parts);
+        (job.Crowd, job.Member) = (crowd, member);
+    }
 
+    private ref PoseJob Queue(Model3D model, uint parts)
+    {
         if (_jobCount == _jobs.Length) Array.Resize(ref _jobs, _jobs.Length * 2);
-        _jobs[_jobCount++] = new PoseJob
-        {
-            Model = model, World = world,
-            FirstPlay = firstPlay, PlayCount = plays.Length,
-            FirstSlot = firstSlot, SlotCount = _slotCount - firstSlot,
-        };
+        ref PoseJob job = ref _jobs[_jobCount++];
+        (job.Model, job.Parts, job.FirstSlot) = (model, parts, _slotCount);
+        (byte Bone, MeshBatch Mesh)[] drawn = model.Drawn;
+        if (_slotCount + drawn.Length > _slots.Length) Array.Resize(ref _slots, _slots.Length * 2 + drawn.Length);
+        foreach ((byte bone, MeshBatch mesh) in drawn) if ((parts >> bone & 1) != 0) _slots[_slotCount++] = mesh.Reserve();
+        return ref job;
     }
 
     /// <summary>Computes the poses reserved by Add, on the workers when there are enough of them. Idempotent until the next Begin.</summary>
@@ -356,15 +395,20 @@ public sealed unsafe class Stage : IDisposable
     private void PoseRange(int from, int to)
     {
         Span<Matrix4x4> bones = stackalloc Matrix4x4[Model3D.MaxBones];
+        var dressed = new CrowdPose();
         for (int j = from; j < to; j++)
         {
             ref PoseJob job = ref _jobs[j];
-            Poser.Pose(job.Model, job.World, _plays.AsSpan(job.FirstPlay, job.PlayCount), bones);
-            for (int k = 0; k < job.SlotCount; k++)
+            if (job.Crowd is { } crowd)
             {
-                ref PoseSlot slot = ref _slots[job.FirstSlot + k];
-                slot.Batch.SetMatrix(slot.Index, in bones[slot.Bone]);
+                crowd.Dress(job.Member, job.Model, ref dressed);
+                (job.Tint, job.Look) = (dressed.Look.TintBits, dressed.Look.Bits);
+                Poser.Pose(job.Model, dressed.World, dressed.Plays, bones);
             }
+            else Poser.Pose(job.Model, job.World, _plays.AsSpan(job.FirstPlay, job.PlayCount), bones);
+            int slot = job.FirstSlot;
+            foreach ((byte bone, MeshBatch mesh) in job.Model.Drawn)
+                if ((job.Parts >> bone & 1) != 0) mesh.Set(_slots[slot++], in bones[bone], job.Tint, job.Look);
         }
     }
 

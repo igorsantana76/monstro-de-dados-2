@@ -9,13 +9,6 @@ namespace Game.Core;
 /// <summary>Who enters a run: a monster, what the shop allows and, in co-op, a name.</summary>
 public sealed record Entrant(MonsterDef Monster, RunRules Rules, string Name = "");
 
-/// <summary>One enemy's position and search radius, copied before the workers compute the push.</summary>
-internal struct SeparationItem
-{
-    public Vector2 At;
-    public float Radius;
-}
-
 /// <summary>
 /// One run: the world, its players and the pause-for-decision rule. Systems work on the player in use
 /// (<see cref="Player"/>, <see cref="Stats"/>...); alone, that is always the same one.
@@ -73,18 +66,8 @@ public sealed partial class Simulation : IDisposable
     public int ProtocolSlots => Balance.ProtocolSlots + Rules.ExtraProtocolSlots;
     public SpatialGrid Grid { get; } = new();
     internal Workers Workers { get; }
-    internal SeparationItem[] SeparationItems = new SeparationItem[256];
-    internal Vector2[] SeparationPush = new Vector2[256];
-    internal IJob SeparationJob { get; }
+    internal EnemySystem.Swarm Swarm { get; }
     public Autopilot Autopilot => Player.Autopilot;
-
-    internal void EnsureSeparation(int count)
-    {
-        if (count <= SeparationItems.Length) return;
-        int size = Math.Max(count, SeparationItems.Length * 2);
-        Array.Resize(ref SeparationItems, size);
-        Array.Resize(ref SeparationPush, size);
-    }
 
     public List<Hit> Hits { get; } = new(512);
     public List<Effect> Effects { get; } = new(256);
@@ -186,12 +169,12 @@ public sealed partial class Simulation : IDisposable
         Content = content;
         Workers = workers ?? Game.Core.Workers.None;
         MinSeparationEnemies = Math.Max(0, minSeparationEnemies ?? content.Graphics.ThreadsMinEnemies);
-        SeparationJob = new EnemySystem.SeparationJob(this);
         Seed = seed;
         MapIndex = Math.Clamp(map, 0, content.Maps.Length - 1);
         DifficultyIndex = Math.Clamp(difficulty, 0, content.Difficulties.Length - 1);
         Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules })];
         Player = Players[0];
+        Swarm = new EnemySystem.Swarm(this);
         Local = local;
         Rng = new Rng(Seed);
         foreach (PlayerState p in Players)

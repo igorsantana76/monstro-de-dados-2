@@ -62,6 +62,10 @@ public class Platform
     public virtual bool? PinCoresOverride => null;
     /// <summary>Whether threading pins threads to cores by default on this platform (Switch).</summary>
     public virtual bool PinCoresByDefault => false;
+    /// <summary>Forced on or off for measurements (--beside on|off); null follows graphics.json (threadsAhead).</summary>
+    public virtual bool? PlaysAheadOverride => null;
+    /// <summary>Whether the rules are played while the frame before is drawn, when graphics.json leaves it to the device: it shows everything one frame later.</summary>
+    public virtual bool PlaysAheadByDefault => false;
 
     public virtual bool HasFullscreen => false;
 

@@ -162,10 +162,12 @@ real hardware. The first thing to read if it fails is `switch.log` and
 ## Stress measurement on the console
 
 Create `sdmc:/switch/monstro-de-dados-2/UserData/stress.txt` with three numbers:
-`enemies steps threads` (optionally a fourth, warm-up steps; default 120). Launch the
-game normally; instead of the menu it runs the stress scene (33% scale, Low quality,
+`enemies steps threads`. Three more are optional: warm-up steps (120), rule steps in each
+frame (1; a game at 15 to 20 FPS plays 3 or 4) and the rules beside the drawing (1 on, 0 off;
+without it `threadsAhead` decides, which is on). `1000 900 3 120 3` is the case closest to a
+full fight. Launch the game normally; instead of the menu it runs the stress scene (33% scale, Low quality,
 1,000x enemy health), writes `UserData/stress-report.txt` with the stage times,
 allowed cores and each worker's first core, and deletes `stress.txt` so the next
 launch is normal. `UserData/switch.log` also records the core list and thread count.
 The Gráficos > Avançado page has `Núcleos: Automático / Desligado`; on the Switch
-Automatic is off by default until measured.
+Automatic is on, and changing it takes effect the next time the game opens.

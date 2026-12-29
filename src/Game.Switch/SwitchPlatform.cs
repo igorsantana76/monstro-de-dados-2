@@ -21,6 +21,9 @@ internal sealed class SwitchPlatform : Platform
 
     /// <summary>Thread count requested by UserData/stress.txt; null in a normal launch.</summary>
     public int? StressThreads { get; set; }
+    /// <summary>Rules beside the drawing, on or off, as asked by UserData/stress.txt; null follows graphics.json.</summary>
+    public bool? StressAhead { get; set; }
+    public override bool? PlaysAheadOverride => StressAhead;
     public override int MaxThreads => 3;
     public override int? ThreadsOverride => StressThreads;
     public override bool AutomaticThreadsByDefault => true;
@@ -30,6 +33,7 @@ internal sealed class SwitchPlatform : Platform
     public override int? ThreadsMinEnemies => 0;
     private readonly SwitchAffinity _affinity = new();
     public override bool PinCoresByDefault => true;
+    public override bool PlaysAheadByDefault => true;
     public override ICpuAffinity? Affinity => _affinity;
 
     [DllImport("libnx", EntryPoint = "svcGetInfo", CallingConvention = CallingConvention.Cdecl)]

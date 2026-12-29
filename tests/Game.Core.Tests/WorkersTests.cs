@@ -165,4 +165,123 @@ public sealed class WorkersTests
         Assert.Equal(4, Workers.Automatic(8));
         Assert.Equal(4, Workers.Automatic(64));
     }
+
+    /// <summary>
+    /// The last worker used to count itself out first and give the signal after; when it was held up between the two, that signal ended the
+    /// wait of the next round, which then returned with slices still running.
+    /// </summary>
+    [Fact]
+    public void RoundsInARowNeverReturnEarly()
+    {
+        using var workers = new Workers(3, beforeSignal: () => Thread.Sleep(1));
+        int[] seen = new int[12];
+        var job = new SlowJob(seen);
+        for (int round = 1; round <= 150; round++)
+        {
+            workers.For(seen.Length, 1, job);
+            for (int i = 0; i < seen.Length; i++) Assert.Equal(round, Volatile.Read(ref seen[i]));
+        }
+    }
+
+    private sealed class SlowJob(int[] seen) : IJob
+    {
+        public void Run(int from, int to)
+        {
+            Thread.SpinWait(20_000);
+            Interlocked.Increment(ref seen[from]);
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(8)]
+    public void ATaskRunsBesideTheCallerAndSharesItsLoops(int threads)
+    {
+        using var workers = new Workers(threads);
+        int[] seen = new int[301];
+        int caller = Environment.CurrentManagedThreadId, ran = 0;
+        for (int round = 1; round <= 300; round++)
+        {
+            workers.Start(() =>
+            {
+                ran = Environment.CurrentManagedThreadId;
+                for (int i = 0; i < 3; i++) workers.For(seen.Length, 7, new CollectJob(seen));
+            });
+            workers.Join();
+            workers.Join(); // nothing to wait for
+            Assert.Equal(threads == 1, ran == caller);
+            workers.For(seen.Length, 7, new CollectJob(seen));
+            Assert.All(seen, v => Assert.Equal(round * 4, v));
+        }
+    }
+
+    /// <summary>Whoever waits for a task takes part in its loops, from whatever moment it begins to wait.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(6)]
+    public void TheCallerHelpsTheTaskItWaitsFor(int threads)
+    {
+        using var workers = new Workers(threads, shuffleSeed: threads);
+        int[] seen = new int[24];
+        int caller = Environment.CurrentManagedThreadId, helped = 0;
+        var job = new NotingJob(seen, () => { if (Environment.CurrentManagedThreadId == caller) Interlocked.Increment(ref helped); });
+        for (int round = 1; round <= 2000; round++)
+        {
+            workers.Start(() =>
+            {
+                for (int i = 0; i < 3; i++) workers.For(seen.Length, 1, job);
+            });
+            Thread.SpinWait(round % 50 * 40);
+            workers.Join();
+            for (int i = 0; i < seen.Length; i++) Assert.Equal(round * 3, seen[i]);
+        }
+        Assert.True(helped > 0);
+    }
+
+    private sealed class NotingJob(int[] seen, Action called) : IJob
+    {
+        public void Run(int from, int to)
+        {
+            called();
+            Thread.SpinWait(200);
+            for (int i = from; i < to; i++) seen[i]++;
+        }
+    }
+
+    [Fact]
+    public void OnlyTheTaskUsesTheWorkersUntilItIsJoined()
+    {
+        using var workers = new Workers(3);
+        using var go = new ManualResetEventSlim();
+        workers.Start(go.Wait);
+        Assert.Throws<InvalidOperationException>(() => workers.For(10, 2, new CollectJob(new int[10])));
+        Assert.Throws<InvalidOperationException>(() => workers.Start(() => { }));
+        go.Set();
+        workers.Join();
+        workers.For(10, 2, new CollectJob(new int[10]));
+    }
+
+    [Fact]
+    public void AnErrorInATaskIsThrownByJoinOnce()
+    {
+        using var workers = new Workers(3);
+        workers.Start(() => throw new InvalidOperationException("task error"));
+        Assert.Equal("task error", Assert.Throws<InvalidOperationException>(workers.Join).Message);
+        workers.Join();
+        workers.Start(() => workers.For(100, 10, new FailingJob(() => { })));
+        Assert.Equal("slice error", Assert.Throws<InvalidOperationException>(workers.Join).Message);
+    }
+
+    [Fact]
+    public void DisposeWaitsForTheOpenTask()
+    {
+        var workers = new Workers(3);
+        bool ended = false;
+        workers.Start(() => { Thread.Sleep(30); ended = true; });
+        workers.Dispose();
+        Assert.True(ended);
+    }
 }

@@ -24,7 +24,6 @@ public sealed partial class GameApp : IDisposable
     private readonly Platform _platform;
     private Content _content = null!;
 
-    private Simulation? _sim;
     /// <summary>For automated checks: the run being played.</summary>
     public Simulation? Run => _sim;
     private bool _simOfRoom; // the co-op room owns it
@@ -329,6 +328,7 @@ public sealed partial class GameApp : IDisposable
     private void Show(Simulation sim)
     {
         _sim = sim;
+        (_asked, _played) = (null, null);
         _banning = false;
         _scene = Scene.Play;
         _moved = _falling = _feasting = _leaving = false;
@@ -386,6 +386,7 @@ public sealed partial class GameApp : IDisposable
     public bool Frame(double nowSeconds)
     {
         if (_stress is not null) return StressFrame(nowSeconds);
+        _workers.Join();
         int limit = FramePacer.Limit(Rate, Refresh);
         if (OperatingSystem.IsBrowser())
         {
@@ -466,6 +467,8 @@ public sealed partial class GameApp : IDisposable
         Raylib.EndBlendMode();
         Raylib.EndTextureMode();
         _stage.Finish();
+        int bodies = _sim?.World.Size ?? 0;
+        PlayAhead(); // from here to the end of the frame nothing may look at the run
         double played = Stopwatch.GetElapsedTime(started).TotalSeconds;
         if (Probe is not { FlatOnly: true } && _speedTest.Load > 0) _stage.Render(_content.Graphics, _quality, _theme);
 
@@ -495,7 +498,7 @@ public sealed partial class GameApp : IDisposable
             _platform.Show(_content.Text("slowDone"), report);
         LogRun(took);
         WatchClock(took);
-        _stats.Frame(nowSeconds, cpu, _sim?.World.Size ?? 0, _view, _stage.Triangles, _stage.Size);
+        _stats.Frame(nowSeconds, cpu, bodies, _view, _stage.Triangles, _stage.Size);
         return true;
     }
 
@@ -573,6 +576,7 @@ public sealed partial class GameApp : IDisposable
 
     public void Dispose()
     {
+        _workers.Join();
         _audio.Dispose();
         Raylib.UnloadRenderTexture(_target);
         _stage.Dispose();

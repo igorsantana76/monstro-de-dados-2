@@ -21,6 +21,7 @@ int stressQuality = int.Parse(Option("--stress-quality", "1"), CultureInfo.Invar
 bool stressFreeze = args.Contains("--stress-freeze"), stressWait = args.Contains("--stress-wait"), stressNoGl = args.Contains("--stress-no-gl");
 int forcedThreads = int.Parse(Option("--threads", "0"), CultureInfo.InvariantCulture);
 bool pinCores = args.Contains("--pin-cores");
+int stressRules = int.Parse(Option("--stress-rules", "1"), CultureInfo.InvariantCulture);
 string stressReport = "";
 
 Raylib.SetConfigFlags(ConfigFlags.ResizableWindow);
@@ -36,6 +37,7 @@ var platform = new DesktopPlatform(pads)
     ContentDirectory = FindContent(startDirectory) ?? FindContent(AppContext.BaseDirectory),
     PretendPad = Option("--pad", ""), // xbox, playstation, nintendo or other: draws as if one were in use
     ForcedThreads = forcedThreads > 0 ? forcedThreads : null,
+    Ahead = Option("--beside", "") switch { "on" => true, "off" => false, _ => null }, // --beside on|off: rules beside the drawing, for measurements
     PinCores = pinCores, // --pin-cores: experiment, pins main and workers to different physical cores
 };
 ISaveStore saves = stress > 0 ? new NoSave() : new FileSaveStore(Path.Combine(startDirectory, "save.json"));
@@ -48,7 +50,7 @@ using (var app = new GameApp(seed: 1, saves, platform))
     {
         app.StartStress(new StressOptions
         {
-            Enemies = stress, WarmupSeconds = stressWarmup, Seconds = stressSeconds, Steps = stressSteps, WarmupSteps = stressWarmupSteps, Health = stressHealth,
+            Enemies = stress, WarmupSeconds = stressWarmup, Seconds = stressSeconds, Steps = stressSteps, RulesPerFrame = stressRules, WarmupSteps = stressWarmupSteps, Health = stressHealth,
             Scale = stressScale, Quality = stressQuality, FreezeRules = stressFreeze, WaitForChip = stressWait, NoRender = stressNoGl,
         });
     }
@@ -153,6 +155,8 @@ internal sealed class DesktopPlatform(Pads pads) : Platform
     public string PretendPad { get; init; } = "";
     public int? ForcedThreads { get; init; }
     public bool PinCores { get; init; }
+    public bool? Ahead { get; init; }
+    public override bool? PlaysAheadOverride => Ahead;
     private readonly OsCpuAffinity _affinity = new();
     public override int? ThreadsOverride => ForcedThreads;
     public override ICpuAffinity? Affinity => _affinity;
