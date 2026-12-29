@@ -116,7 +116,7 @@ public sealed partial class GameApp : IDisposable
     {
         if (OperatingSystem.IsBrowser()) return false;
         if (_platform.PinCoresOverride is { } forced) return forced;
-        return _content.Graphics.ThreadsPinCores;
+        return _platform.PinCoresByDefault || _content.Graphics.ThreadsPinCores;
     }
 
     private void PinMain()

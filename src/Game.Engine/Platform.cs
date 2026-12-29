@@ -60,6 +60,8 @@ public class Platform
     public virtual ICpuAffinity? Affinity => null;
     /// <summary>Forced CPU affinity switch for measurements (--pin-cores); null follows graphics.json.</summary>
     public virtual bool? PinCoresOverride => null;
+    /// <summary>Whether threading pins threads to cores by default on this platform (Switch).</summary>
+    public virtual bool PinCoresByDefault => false;
 
     public virtual bool HasFullscreen => false;
 

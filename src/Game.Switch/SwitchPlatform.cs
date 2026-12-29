@@ -28,6 +28,9 @@ internal sealed class SwitchPlatform : Platform
     // The console saturates one core even with small crowds, so workers start with the first work there.
     public override int? ThreadsMinPoses => 0;
     public override int? ThreadsMinEnemies => 0;
+    private readonly SwitchAffinity _affinity = new();
+    public override bool PinCoresByDefault => true;
+    public override ICpuAffinity? Affinity => _affinity;
 
     [DllImport("libnx", EntryPoint = "svcGetInfo", CallingConvention = CallingConvention.Cdecl)]
     private static extern uint SvcGetInfo(out ulong value, uint id0, uint handle, ulong id1);

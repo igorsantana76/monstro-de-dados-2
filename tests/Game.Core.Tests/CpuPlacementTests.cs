@@ -79,6 +79,15 @@ public sealed class CpuPlacementTests
     }
 
     [Fact]
+    public void SwitchThreeCoreTopologyPinsMainZeroAndWorkersOneTwo()
+    {
+        var topology = new CpuTopology([[0], [1], [2]]);
+        Assert.Equal(3, CpuPlacement.AutomaticThreads(topology));
+        Assert.Equal([0, 1, 2], CpuPlacement.Assign(topology, 3).All);
+        Assert.Equal([0, 1], CpuPlacement.Assign(topology, 2).All);
+    }
+
+    [Fact]
     public void AllLogicalCpusAreUsedOnlyBeforeSharingTheMainSibling()
     {
         CpuTopology topology = Layout(8, 16);
