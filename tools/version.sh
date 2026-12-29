@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prints the version of this source, matching tools/publish-pages.sh:
-# vX.Y.Z for a release, or vX.Y.Z-qa when "qa" is passed.
+# vX.Y.Z-<commit5> for a release, or vX.Y.Z-qa-<commit5> when "qa" is passed.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 mode=${1:-release}
@@ -22,12 +22,20 @@ for ref in origin/gh-pages gh-pages; do
     fi
 done
 version=$(printf '%s\n' "$list" | awk -v s="$source" '$1 == s { print $2; exit }')
+commit=""
+if [ -n "$version" ]; then
+    commit=$(printf '%s\n' "$list" | awk -v s="$source" '$1 == s { print substr($3, 1, 5); exit }')
+fi
 if [ -z "$version" ]; then
     z=$(printf '%s\n' "$list" | awk -v p="v$series." 'index($2, p) == 1 { n = substr($2, length(p) + 1) + 0; if (n > z) z = n } END { print z + 0 }')
     version="v$series.$((z + 1))"
 fi
+if [ -z "$commit" ]; then
+    commit=$(git -C "$repo" rev-parse --short=5 HEAD)
+    commit=${commit:0:5}
+fi
 if [ "$mode" = qa ]; then
-    printf '%s-qa\n' "$version"
+    printf '%s-qa-%s\n' "$version" "$commit"
 else
-    printf '%s\n' "$version"
+    printf '%s-%s\n' "$version" "$commit"
 fi

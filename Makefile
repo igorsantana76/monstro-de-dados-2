@@ -4,7 +4,7 @@ ARTIFACTS ?= artifacts
 SWITCH_BUILD_DIR ?= $(HOME)/switch-build
 JOBS ?= 3
 BUILD_VERSION := $(shell tools/version.sh)
-BUILD_NUMBER := $(patsubst v%,%,$(BUILD_VERSION))
+BUILD_NUMBER := $(word 1,$(subst -, ,$(patsubst v%,%,$(BUILD_VERSION))))
 PUBLISH_VERSION = -p:Version=$(BUILD_NUMBER) -p:InformationalVersion=$(BUILD_VERSION) -p:IncludeSourceRevisionInInformationalVersion=false
 
 WEB_DIR := $(ARTIFACTS)/web

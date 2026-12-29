@@ -50,9 +50,9 @@ To add a change to qa:
 2. `git merge --no-ff` it into `qa`, one merge for each request, with a message that says in one line what Igor will see. Run `tools/test.sh` on the result: it holds the others' work too.
 3. Push. If it is refused, someone else pushed first: fetch, merge theirs, test, push again. Never force. A push stops the run of the one before, which is fine: the newer one contains it.
    The run tests the 5 groups and builds at the same time, and publishes only if all of them pass. To try the run without publishing, start it on your own branch: `gh api -X POST repos/{owner}/{repo}/actions/workflows/pages.yml/dispatches -f ref=<branch>`.
-4. Check that the run finished well and that the qa page shows a new version (`vX.Y.Z-qa`) at its bottom edge, then tell Igor what to try.
+4. Check that the run finished well and that the qa page shows a new version (`vX.Y.Z-qa-<5 of commit>`) at its bottom edge, then tell Igor what to try.
 
-Versions are semantic, `vX.Y.Z` (asked for by Igor). `VERSION` holds `X.Y`; the publisher counts `Z` by itself. Raise `Y` there when qa gets something new to play
+Versions are semantic, `vX.Y.Z-<5 of commit>` and `vX.Y.Z-qa-<5 of commit>` (asked for by Igor). `VERSION` holds `X.Y`; the publisher counts `Z` by itself. Raise `Y` there when qa gets something new to play
 (a map, a character, a mode), and `X` only when Igor says so. Fixes and tuning change nothing by hand.
 
 What is waiting in qa: `git log --first-parent --oneline origin/main..origin/qa`. To take one request out of the stack: `git revert -m 1 <its merge>` in `qa`; to bring it back later, revert that revert. Never use `[skip ci]` in a commit of qa: a release of it would not run.
