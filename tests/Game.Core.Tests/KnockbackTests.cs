@@ -44,6 +44,19 @@ public class KnockbackTests
     }
 
     [Fact]
+    public void Immortal_keeps_the_hero_life_from_falling_but_the_blow_still_throws()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 5) { Immortal = true };
+        Vector2 start = sim.Map.Start;
+        Spawning.At(sim, start - new Vector2(8, 0), Spawning.Make(sim, Data.EnemyIndex("tank")));
+        InputSnapshot[] still = [default];
+        float hp = sim.Player.Hp;
+        for (int i = 0; i < 30; i++) sim.StepAll(still);
+        Assert.Equal(hp, sim.Player.Hp);
+        Assert.InRange(sim.Player.Position.X - start.X, Data.Combat.KnockbackPixels - 1, Data.Combat.KnockbackPixels + 1);
+    }
+
+    [Fact]
     public void A_wall_stops_the_throw()
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 5);
