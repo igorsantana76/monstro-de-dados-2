@@ -22,7 +22,7 @@ public sealed class IconTests
             .. c.Maps.SelectMany(x => new[] { "map_" + x.Id, "objective_" + x.Objective }),
             .. c.Monsters.SelectMany(x => Enumerable.Range(0, 5).Select(form => $"body_{x.Id}_{form}")),
             .. c.Npcs.SelectMany(x => x.Offers.Select((_, i) => $"offer_{x.Id}_{i}").Append("body_" + x.Model)),
-            .. c.Enemies.Select(x => "body_" + x.Sprite), "roll", "unknown",
+            .. c.Enemies.Select(x => "body_" + x.Sprite), .. c.Enemies.Select(x => "portrait_" + x.Sprite), "roll", "unknown",
         ];
         string missing = string.Join(", ", wanted.Where(name => !icons.TryGetProperty(name, out _)));
         Assert.Equal("", missing);

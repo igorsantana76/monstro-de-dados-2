@@ -25,11 +25,19 @@ public sealed partial class GameApp
     /// <summary>Whether the rules of a run are played while the frame before is drawn; off unless asked for a measurement, and never in the browser or co-op.</summary>
     public bool PlaysAhead => _workers.Threads > 1 && !InCoop && _trial is null && _platform.PlaysAheadOverride == true;
 
-    private static void PlaySteps(Simulation sim, in Batch batch)
+    private void PlaySteps(Simulation sim, in Batch batch)
     {
         bool pressed = batch.Input.Roll || batch.Input.Ult;
-        for (int i = 0; i < batch.Steps; i++) sim.Step(i == 0 ? batch.Input : batch.Input with { Roll = false, Ult = false });
-        if (pressed && batch.Steps == 0 && !batch.Paused) sim.Step(batch.Input);
+        for (int i = 0; i < batch.Steps; i++)
+        {
+            sim.Step(i == 0 ? batch.Input : batch.Input with { Roll = false, Ult = false });
+            if (AutoChoose) while (sim.Decision is not null) sim.Choose(0);
+        }
+        if (pressed && batch.Steps == 0 && !batch.Paused)
+        {
+            sim.Step(batch.Input);
+            if (AutoChoose) while (sim.Decision is not null) sim.Choose(0);
+        }
     }
 
     /// <summary>The steps that this frame shows: played now, or while the last frame was drawn.</summary>

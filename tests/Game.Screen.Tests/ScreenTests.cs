@@ -1091,12 +1091,15 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(5);
         p.App.CallBosses(2);
         p.Frames(5);
-        Assert.Equal(4, p.Seen.Icons.Count(i => i.Name.StartsWith("body_", StringComparison.Ordinal)));
-        Rectangle[] faces = [.. p.Seen.Icons.Where(i => i.Name.StartsWith("body_", StringComparison.Ordinal)).Select(i => i.Area)];
+        static bool BossIcon(string name) => name.StartsWith("body_", StringComparison.Ordinal) || name.StartsWith("portrait_", StringComparison.Ordinal);
+        (string Name, Rectangle Area)[] all = [.. p.Seen.Icons.Where(i => BossIcon(i.Name)).Select(i => (i.Name, i.Area))];
+        Assert.Equal(4, all.Length);
+        Assert.All(all, icon => Assert.StartsWith("body_", icon.Name));
+        Rectangle[] faces = [.. all.Select(i => i.Area)];
         Assert.All(faces, f => Assert.True(f.Y + f.Height < p.View.Height * 0.56f));
         Fits(p);
         p.Frames(60);
-        Assert.Equal(faces, p.Seen.Icons.Where(i => i.Name.StartsWith("body_", StringComparison.Ordinal)).Select(i => i.Area));
+        Assert.Equal(faces, p.Seen.Icons.Where(i => BossIcon(i.Name)).Select(i => i.Area));
     });
 
     /// <summary>The name of the boss that is coming fits on every window, with both kinds of effects, and so does the option that softens them.</summary>

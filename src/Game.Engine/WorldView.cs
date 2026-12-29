@@ -16,7 +16,7 @@ public sealed partial class GameApp
     private static readonly Color Danger = new(232, 70, 100, 255), Pale = new(255, 240, 226, 255);
     private static readonly Color Glitch = new(200, 100, 240, 255);
     private static readonly Color Toxic = new(128, 220, 104, 255);
-    private static readonly Color Ash = new(90, 90, 110, 255);
+    private static readonly Color Ash = new(90, 90, 110, 255), Dust = new(214, 196, 160, 255);
     private static readonly Color Blood = new(232, 40, 44, 255), Hot = new(255, 110, 70, 255), Life = new(120, 230, 120, 255);
     // Fire, thunder, ice, leaf, rose and ember: the light each monster carries.
     private static readonly Color[] Auras = [new(255, 140, 60, 255), new(255, 220, 90, 255), new(130, 200, 255, 255), new(130, 230, 110, 255), new(255, 120, 160, 255), new(255, 84, 60, 255)];
@@ -41,6 +41,8 @@ public sealed partial class GameApp
     private HeroLook[] _looks = [];
     private Vector3 _shaken;       // how far the camera shook in this frame
     private float _stepTime;       // simulated seconds since the last frame
+    /// <summary>Minibosses already heard starting to rise, so the tremor and the roar play once for each.</summary>
+    private readonly HashSet<int> _riseSeen = [], _roseSeen = [];
 
     private Bones _bones = null!;
 
@@ -111,6 +113,7 @@ public sealed partial class GameApp
         WatchJourney(sim);
         foreach (string key in sim.Messages)
         {
+            if (key == "survival") { _riseSeen.Clear(); _roseSeen.Clear(); }
             _message = key == "event" ? sim.Event?.Name ?? "" : _content.Text(key);
             _messageUntil = _now + 2.2;
             if (key is "bossComing" or "format" or "challenge" or "siegeSoon" or "bossFell" or "survival" or "survivalUp") _shake = 0.4f;
@@ -126,17 +129,20 @@ public sealed partial class GameApp
         _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
         DrawEntrancePanel(sim);
         DrawJourneyPanel(sim);
-        _ui.Aside = true;
-        DrawHud(sim);
-        _ui.Aside = false;
+        if (!NoHud)
+        {
+            _ui.Aside = true;
+            DrawHud(sim);
+            _ui.Aside = false;
+        }
         if (InCoop) DrawWaiting(sim);
         else if (sim.Outcome != Outcome.Running)
         {
             FinishRun(sim);
             return;
         }
-        if (Choosing(sim)) DrawCards(sim, sim.Decision!);
-        else if (!sim.Idle && !sim.AnyDecision && !sim.Player.Downed) DrawGamepad(sim);
+        if (!NoHud && Choosing(sim)) DrawCards(sim, sim.Decision!);
+        else if (!NoHud && !sim.Idle && !sim.AnyDecision && !sim.Player.Downed) DrawGamepad(sim);
     }
 
     /// <summary>The inner walls fall at the end of the clock: a tremor, and pieces flying where the near ones stood.</summary>

@@ -23,8 +23,8 @@ public static class EnemySystem
         /// <summary>What a walk worked out apart leaves for the loop.</summary>
         public struct Walked
         {
-            public bool Ready;
-            public float Distance;
+            public bool Ready, Touched;
+            public float Distance, Speed;
             public Vector2 Push, Direct;
             /// <summary>The enemy as it was, to put it back.</summary>
             public Enemy Before;
@@ -113,8 +113,9 @@ public static class EnemySystem
                 case EnemyKind.Charger: e.Timer -= Simulation.StepSeconds; break;
                 case EnemyKind.Rage: speed *= Rage(c, e); break;
             }
-            Go(sim, _hero, def, ref e, position, direct, distance, heading, speed, result.Push, ref place);
-            (result.Distance, result.Direct) = (distance, direct);
+            float reach = e.Radius + sim.Balance.PlayerRadius - 1;
+            result.Touched = Go(sim, _hero, def, ref e, position, direct, distance, heading, speed, result.Push, reach, ref place);
+            (result.Distance, result.Direct, result.Speed) = (distance, direct, speed);
             return true;
         }
     }
@@ -159,15 +160,17 @@ public static class EnemySystem
     private static float SpeedOf(Simulation sim, EnemyDef def, ref Enemy e, Vector2 position, float distance)
     {
         Combat c = sim.Combat;
-        float speed = e.Speed * (def.IsBig && def.Behavior == "captain" && distance > c.CaptainFar ? c.CaptainFarSpeed : 1) * (e.Slow > 0 ? c.SlowFactor : 1) * (sim.Event?.EnemySpeed ?? 1);
+        // In survival every kind walks at the pace of the clock, in pixels per second, and the difficulty still multiplies it.
+        float baseSpeed = sim.Surviving ? SurvivalSystem.Speed(sim) * sim.Foes.EnemySpeed : e.Speed;
+        float speed = baseSpeed * (def.IsBig && def.Behavior == "captain" && distance > c.CaptainFar ? c.CaptainFarSpeed : 1) * (e.Slow > 0 ? c.SlowFactor : 1) * (sim.Event?.EnemySpeed ?? 1);
         (int tx, int ty) = Map.TileOf(position);
         return speed * e.Mire.Pace(sim.Map[tx, ty] == Tile.Sand, sim.World_);
     }
 
     private static float Rage(Combat c, in Enemy e) => 1 + c.RageBoost * (1 - MathF.Max(0, e.Hp) / e.MaxHp);
 
-    /// <summary>One step of the body, once it is known where it wants to go.</summary>
-    private static void Go(Simulation sim, PlayerState hero, EnemyDef def, ref Enemy e, Vector2 position, Vector2 direct, float distance, Vector2 heading, float speed, Vector2 push, ref Position place)
+    /// <summary>One step of the body, once it is known where it wants to go. Returns whether the path came within reach of the hero.</summary>
+    private static bool Go(Simulation sim, PlayerState hero, EnemyDef def, ref Enemy e, Vector2 position, Vector2 direct, float distance, Vector2 heading, float speed, Vector2 push, float reach, ref Position place)
     {
         const float dt = Simulation.StepSeconds;
         Combat c = sim.Combat;
@@ -181,7 +184,7 @@ public static class EnemySystem
         // Pushed apart a little so the swarm stays readable.
         bool loose = !def.IsBig && !e.Tight;
         Vector2 velocity = heading * speed * pace + push * (loose ? MathF.Max(9, speed * c.EnemySeparation) : 9);
-        place.Value = sim.Map.Move(position, velocity * dt, e.Radius * 0.7f);
+        place.Value = MoveInSteps(sim.Map, position, velocity * dt, e.Radius * 0.7f, hero.Position, reach, out bool touched);
         e.Still = false;
         e.Stride += dt * Math.Clamp(speed / MathF.Max(1, def.Speed), 0.4f, 2);
         if (MathF.Abs(velocity.X) > 2) e.FacingLeft = velocity.X < 0;
@@ -189,6 +192,7 @@ public static class EnemySystem
         Vector2 look = heading == Vector2.Zero || def.Kind == EnemyKind.Shoot ? direct : heading;
         if (e.Wind > 0) look = e.Charge;
         if (look != Vector2.Zero) e.Yaw = Angles.Turn(e.Yaw, MathF.Atan2(look.X, look.Y), c.EnemyTurnSpeed * dt);
+        return touched;
     }
 
     public static void Run(Simulation sim)
@@ -213,7 +217,7 @@ public static class EnemySystem
                     ref Swarm.Walked walked = ref swarm.Results[at];
                     if (e.Stun <= 0 && swarm.Holds)
                     {
-                        if (walked.Distance < e.Radius + sim.Balance.PlayerRadius - 1) Touched(chunk.Entity(i), ref e, walked.Direct, false);
+                        if (walked.Touched) Touched(chunk.Entity(i), ref e, walked.Direct, false, walked.Speed);
                         continue;
                     }
                     // Somebody before it changed what it walked by. A hero's pose may have stunned it meanwhile.
@@ -250,7 +254,8 @@ public static class EnemySystem
                 }
                 if (e.State == Rising)
                 {
-                    if (e.Age >= c.PopupWarning) e.State = 0;
+                    float wait = e.Miniboss ? sim.Content.Survival.MinibossRiseSeconds : c.PopupWarning;
+                    if (e.Age >= wait) e.State = 0;
                     continue;
                 }
                 if (sim.FreezeAll > 0 || e.Freeze > 0 || e.Stun > 0) { (e.Freeze, e.Stun) = (MathF.Max(0, e.Freeze - dt), MathF.Max(0, e.Stun - dt)); continue; }
@@ -359,7 +364,8 @@ public static class EnemySystem
                         break;
                 }
 
-                Go(sim, sim.Player, def, ref e, position, direct, distance, heading, speed, prepared ? swarm.Results[at].Push : PushOf(sim, def, e, position), ref positions[i]);
+                float reach = (boss is null ? e.Radius : boss.Hitbox * ScaleOf(e)) + sim.Balance.PlayerRadius - 1;
+                bool touched = Go(sim, sim.Player, def, ref e, position, direct, distance, heading, speed, prepared ? swarm.Results[at].Push : PushOf(sim, def, e, position), reach, ref positions[i]);
 
                 // The boxes of a big one reach far to its sides: any player may be against them, not only the one it goes after.
                 if (boss is { Boxes.Length: > 0 })
@@ -371,19 +377,19 @@ public static class EnemySystem
                         if (p.Downed || body.Gap(p.Position) >= sim.Balance.PlayerRadius - 1) continue;
                         sim.Use(p.Index);
                         Vector2 off = p.Position - position;
-                        Touched(chunk.Entity(i), ref e, off == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(off), true);
+                        Touched(chunk.Entity(i), ref e, off == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(off), true, speed);
                     }
                     sim.Use(hunted.Index);
                 }
-                else if (distance < (boss is null ? e.Radius : boss.Hitbox * ScaleOf(e)) + sim.Balance.PlayerRadius - 1) Touched(chunk.Entity(i), ref e, direct, boss is not null);
+                else if (touched) Touched(chunk.Entity(i), ref e, direct, boss is not null, speed);
             }
         }
 
-        void Touched(Entity self, ref Enemy e, Vector2 way, bool big)
+        void Touched(Entity self, ref Enemy e, Vector2 way, bool big, float speed)
         {
             if (DamageSystem.HurtPlayer(sim, e.Damage, big))
             {
-                sim.Player.Knock = way * c.KnockbackPixels;
+                sim.Player.Knock = way * KnockbackDistance(c, speed);
                 sim.Player.KnockLeft = c.KnockbackSeconds;
                 e.HitSlow = c.HitSlowSeconds + c.HitRecoverSeconds;
             }
@@ -590,6 +596,47 @@ public static class EnemySystem
         if (e.Wind <= 0) return false;
         e.Flash = e.Wind % 0.25f < 0.12f ? 0.05f : 0;
         return true;
+    }
+
+    /// <summary>No step crosses more than a quarter of a floor tile, so a fast body cannot jump over a wall or past the hero.</summary>
+    private const float MoveStep = Map.TileSize / 4f;
+
+    /// <summary>
+    /// Walks along <paramref name="delta"/> in small steps and says whether the way came within <paramref name="reach"/>
+    /// of the target, so a body that crosses the hero in a single fast step still touches.
+    /// </summary>
+    private static Vector2 MoveInSteps(Map map, Vector2 from, Vector2 delta, float radius, Vector2 target, float reach, out bool touched)
+    {
+        touched = false;
+        float length = delta.Length();
+        if (length <= 0)
+        {
+            touched = Vector2.DistanceSquared(from, target) < reach * reach;
+            return from;
+        }
+        int parts = Math.Max(1, (int)MathF.Ceiling(length / MoveStep));
+        Vector2 part = delta / parts;
+        for (int k = 0; k < parts; k++)
+        {
+            Vector2 next = map.Move(from, part, radius);
+            Vector2 line = next - from;
+            float len2 = line.LengthSquared();
+            float along = len2 > 0 ? Math.Clamp(Vector2.Dot(target - from, line) / len2, 0, 1) : 0;
+            if (Vector2.DistanceSquared(from + line * along, target) < reach * reach) touched = true;
+            from = next;
+        }
+        return from;
+    }
+
+    /// <summary>
+    /// How far a blow throws the hero: the base distance, growing in proportion to the speed of whoever hit,
+    /// up to the ceiling. Slower enemies still use the base distance.
+    /// </summary>
+    public static float KnockbackDistance(Combat c, float speed)
+    {
+        if (c.KnockbackPixels <= 0) return 0;
+        float most = MathF.Max(1, c.KnockbackMaxPixels / c.KnockbackPixels);
+        return c.KnockbackPixels * Math.Clamp(speed / MathF.Max(1, c.KnockbackSpeedFrom), 1, most);
     }
 
     /// <summary>The share of its speed an enemy has <paramref name="left"/> seconds before it is over the blow it gave.</summary>

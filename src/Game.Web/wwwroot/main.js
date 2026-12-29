@@ -390,7 +390,8 @@ async function start() {
     // A PC with two graphics chips should use the strong one.
     const openContext = canvas.getContext.bind(canvas);
     canvas.getContext = (kind, options) => openContext(kind, { ...options, powerPreference: 'high-performance' });
-    host.Start(...physicalSize(), crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, matchMedia('(pointer: coarse)').matches);
+    const preset = new URLSearchParams(location.search).get('teste') ?? '';
+    host.Start(...physicalSize(), crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, matchMedia('(pointer: coarse)').matches, preset);
     mostPixels = host.MostPixels;
     loading.hidden = true;
     if (isQa) document.title = `QA - ${document.title}`; // opening the window has just set it
