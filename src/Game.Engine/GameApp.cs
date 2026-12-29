@@ -61,7 +61,8 @@ public sealed partial class GameApp : IDisposable
         _seed = seed % 1_000_000;
         OpenContent();
         UseProfile();
-        _workers = new Workers(ResolveThreads(), currentCore: _platform.CurrentCore);
+        int threadCount = ResolveThreads();
+        _workers = threadCount <= 1 ? Workers.None : new Workers(threadCount, currentCore: _platform.CurrentCore);
         _icons = new Atlas(_platform.DataFile("assets/sprites/icons.json"));
         _atlas = new Atlas(_platform.DataFile("assets/sprites/atlas.json"));
         _font = new GameFont(FontPath);

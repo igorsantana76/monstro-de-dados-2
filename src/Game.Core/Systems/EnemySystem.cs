@@ -10,12 +10,64 @@ public static class EnemySystem
     /// <summary>A zombie server waiting to get up again.</summary>
     public const int Down = 10;
 
+    /// <summary>Reads the copied positions and the read-only grid; writes one push per enemy.</summary>
+    internal sealed class SeparationJob(Simulation sim) : IJob
+    {
+        public void Run(int from, int to)
+        {
+            Span<int> near = stackalloc int[8];
+            SeparationItem[] items = sim.SeparationItems;
+            Vector2[] push = sim.SeparationPush;
+            SpatialGrid grid = sim.Grid;
+            for (int k = from; k < to; k++)
+            {
+                SeparationItem item = items[k];
+                int count = grid.Query(item.At, item.Radius, near);
+                Vector2 sum = Vector2.Zero;
+                for (int n = 0; n < count; n++)
+                {
+                    Vector2 away = item.At - grid[near[n]].Position;
+                    if (away != Vector2.Zero) sum += Vector2.Normalize(away);
+                }
+                push[k] = sum;
+            }
+        }
+    }
+
     public static void Run(Simulation sim)
     {
         const float dt = Simulation.StepSeconds;
         Combat c = sim.Combat;
-        Span<int> near = stackalloc int[8];
+
+        // Snapshot before any mutation of this step, in the same order as the loop below (including skipped enemies).
+        int total = 0;
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+        {
+            Span<Position> positions = chunk.GetSpan<Position>();
+            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                ref Enemy e = ref enemies[i];
+                EnemyDef def = sim.Content.Enemies[e.Type];
+                bool loose = !def.IsBig && !e.Tight;
+                sim.EnsureSeparation(total + 1);
+                sim.SeparationItems[total++] = new SeparationItem
+                {
+                    At = positions[i].Value,
+                    Radius = e.Radius * (loose ? c.EnemySpace : 0.6f),
+                };
+            }
+        }
+        if (total > 0)
+        {
+            if (sim.Workers.Threads > 1 && total >= sim.Content.Graphics.ThreadsMinEnemies)
+                sim.Workers.For(total, 64, sim.SeparationJob);
+            else
+                sim.SeparationJob.Run(0, total);
+        }
+
         (sim.Waves.Longest, sim.Waves.Waiting) = (sim.Waves.Waiting, 0);
+        int index = 0;
         foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
         {
             Span<Position> positions = chunk.GetSpan<Position>();
@@ -24,6 +76,7 @@ public static class EnemySystem
             for (int i = 0; i < chunk.Count; i++)
             {
                 ref Enemy e = ref enemies[i];
+                int at = index++;
                 Vector2 position = positions[i].Value;
                 previous[i].Value = position;
                 e.Flash = MathF.Max(0, e.Flash - dt);
@@ -191,13 +244,7 @@ public static class EnemySystem
 
                 // Push apart a little so the swarm stays readable.
                 bool loose = !def.IsBig && !e.Tight;
-                int count = sim.Grid.Query(position, e.Radius * (loose ? c.EnemySpace : 0.6f), near);
-                Vector2 push = Vector2.Zero;
-                for (int n = 0; n < count; n++)
-                {
-                    Vector2 away = position - sim.Grid[near[n]].Position;
-                    if (away != Vector2.Zero) push += Vector2.Normalize(away);
-                }
+                Vector2 push = sim.SeparationPush[at];
 
                 // After hitting somebody, the body all but stops and then picks its pace up again.
                 float pace = HitPace(c, e.HitSlow, e.Miniboss || def.IsBig);

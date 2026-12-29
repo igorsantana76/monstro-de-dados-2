@@ -307,6 +307,16 @@ public sealed unsafe class Stage : IDisposable
     /// <param name="parts">The bones to draw, one bit each (<see cref="Model3D.Mask"/>).</param>
     public void Add(Model3D model, in Matrix4x4 world, ReadOnlySpan<Play> plays, in Look look, uint parts = uint.MaxValue)
     {
+        if (_workers.Threads <= 1)
+        {
+            // Single-thread platforms (web, Switch when off) stay exactly as before: no queue, no extra copy.
+            Span<Matrix4x4> inlineBones = stackalloc Matrix4x4[Model3D.MaxBones];
+            Poser.Pose(model, world, plays, inlineBones);
+            uint inlineTint = look.TintBits, inlineLook = look.Bits;
+            for (int i = 0; i < model.Bones; i++) if ((parts >> i & 1) != 0) model.Meshes[i]?.Add(inlineBones[i], inlineTint, inlineLook);
+            return;
+        }
+
         int firstPlay = _playCount;
         int needed = _playCount + plays.Length;
         if (needed > _plays.Length) Array.Resize(ref _plays, Math.Max(needed, _plays.Length * 2));
