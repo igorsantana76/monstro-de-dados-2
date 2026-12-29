@@ -178,7 +178,7 @@ public static class Program
                 Raylib.ClearBackground(new Color(12, 14, 34, 255));
                 Raylib.DrawText("Project Survivor: Data Leak", 24, 24, 24, new Color(255, 246, 200, 255));
                 Raylib.DrawText("ERRO ao iniciar. Veja o arquivo:", 24, 70, 18, Color.White);
-                Raylib.DrawText("/switch/monstro-de-dados-2/UserData/switch.log", 24, 96, 18, Color.White);
+                Raylib.DrawText(SwitchLog.LogPath, 24, 96, 18, Color.White);
                 Raylib.DrawText("e o mono-aot.log na mesma pasta.", 24, 122, 18, Color.White);
                 Raylib.EndDrawing();
             }

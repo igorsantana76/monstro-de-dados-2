@@ -5,7 +5,11 @@ namespace Game.Switch;
 /// <summary>A small text log on the SD card, so what happened can be read when the screen shows nothing.</summary>
 internal static class SwitchLog
 {
+#if SWITCH_QA
+    public const string AppId = "monstro-de-dados-2-qa";
+#else
     public const string AppId = "monstro-de-dados-2";
+#endif
     /// <summary>Absolute SD paths: .NET on the Switch cannot turn a relative path into a valid one from the working directory.</summary>
     public const string Root = "/switch/" + AppId;
     public const string LogPath = Root + "/UserData/switch.log";

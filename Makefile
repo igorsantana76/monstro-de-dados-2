@@ -9,7 +9,7 @@ WIN_DIR := $(ARTIFACTS)/windows
 LINUX_DIR := $(ARTIFACTS)/linux
 SWITCH_DIR := $(ARTIFACTS)/switch
 
-.PHONY: all help web windows linux switch test clean
+.PHONY: all help web windows linux switch switch-qa test clean
 
 all: web windows linux switch
 
@@ -19,6 +19,7 @@ help:
 	@echo "  make windows  - jogo Windows x64 em $(WIN_DIR)/app e zip $(WIN_DIR)/monstro-de-dados-2-windows-x64.zip"
 	@echo "  make linux    - jogo Linux x64 em $(LINUX_DIR)/app e zip $(LINUX_DIR)/monstro-de-dados-2-linux-x64.zip"
 	@echo "  make switch   - .nro do Switch em $(SWITCH_DIR)/monstro-de-dados-2.nro (usa $(SWITCH_BUILD_DIR))"
+	@echo "  make switch-qa - .nro de QA do Switch (mapas abertos, Debug e Ajustes) em $(SWITCH_DIR)/monstro-de-dados-2-qa.nro"
 	@echo "  make all      - os quatro builds"
 	@echo "  make test     - todos os testes (tools/test.sh)"
 	@echo "  make clean    - apaga as pastas e zips de web/windows/linux em $(ARTIFACTS)"
@@ -50,6 +51,12 @@ switch:
 	cp "$(SWITCH_BUILD_DIR)/out/nro/monstro-de-dados-2.nro" "$(SWITCH_DIR)/monstro-de-dados-2.nro"
 	@if [ -f "$(SWITCH_BUILD_DIR)/out/diag/monstro-de-dados-2-diag.nro" ]; then cp "$(SWITCH_BUILD_DIR)/out/diag/monstro-de-dados-2-diag.nro" "$(SWITCH_DIR)/monstro-de-dados-2-diag.nro"; fi
 	@echo "Switch: $(SWITCH_DIR)/monstro-de-dados-2.nro"
+
+switch-qa:
+	SWITCH_BUILD_DIR="$(SWITCH_BUILD_DIR)" JOBS="$(JOBS)" SWITCH_QA=1 tools/switch/build.sh
+	mkdir -p $(SWITCH_DIR)
+	cp "$(SWITCH_BUILD_DIR)/out/qa/monstro-de-dados-2-qa.nro" "$(SWITCH_DIR)/monstro-de-dados-2-qa.nro"
+	@echo "Switch QA: $(SWITCH_DIR)/monstro-de-dados-2-qa.nro"
 
 test:
 	tools/test.sh

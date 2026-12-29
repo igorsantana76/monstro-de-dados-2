@@ -78,7 +78,12 @@ internal sealed class SwitchPlatform : Platform
     public override bool HasClipboard => false;
     public override bool ShowsFps => true;
     public override int RefreshRate => 60;
+#if SWITCH_QA
+    public override bool AllMapsOpen => true;
+    public override bool DevTools => true;
+#else
     public override bool DevTools => false;
+#endif
     public override bool HasFullscreen => false;
     public override bool FitsGraphics => false;
     public override string About => "Nintendo Switch (raylib-nx)";
