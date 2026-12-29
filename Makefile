@@ -12,7 +12,7 @@ WIN_DIR := $(ARTIFACTS)/windows
 LINUX_DIR := $(ARTIFACTS)/linux
 SWITCH_DIR := $(ARTIFACTS)/switch
 
-.PHONY: all help web windows linux switch switch-qa test clean
+.PHONY: all help web windows windows-qa linux linux-qa switch switch-qa test clean
 
 all: web windows linux switch
 
@@ -20,7 +20,9 @@ help:
 	@echo "Alvos:"
 	@echo "  make web      - jogo web em $(WEB_DIR)/app e zip $(WEB_DIR)/monstro-de-dados-2-web.zip"
 	@echo "  make windows  - jogo Windows x64 em $(WIN_DIR)/app e zip $(WIN_DIR)/monstro-de-dados-2-windows-x64.zip"
+	@echo "  make windows-qa - jogo Windows x64 de QA (mapas abertos) em $(WIN_DIR)/qa/app e zip $(WIN_DIR)/monstro-de-dados-2-windows-x64-qa.zip"
 	@echo "  make linux    - jogo Linux x64 em $(LINUX_DIR)/app e zip $(LINUX_DIR)/monstro-de-dados-2-linux-x64.zip"
+	@echo "  make linux-qa - jogo Linux x64 de QA (mapas abertos) em $(LINUX_DIR)/qa/app e zip $(LINUX_DIR)/monstro-de-dados-2-linux-x64-qa.zip"
 	@echo "  make switch   - .nro do Switch em $(SWITCH_DIR)/monstro-de-dados-2.nro (usa $(SWITCH_BUILD_DIR))"
 	@echo "  make switch-qa - .nro de QA do Switch (mapas abertos, Debug e Ajustes) em $(SWITCH_DIR)/monstro-de-dados-2-qa.nro"
 	@echo "  make all      - os quatro builds"
@@ -43,11 +45,23 @@ windows:
 	python3 tools/package.py $(WIN_DIR)/app $(WIN_DIR)/monstro-de-dados-2-windows-x64.zip windows
 	@echo "Windows: $(WIN_DIR)/app e $(WIN_DIR)/monstro-de-dados-2-windows-x64.zip"
 
+windows-qa:
+	rm -rf $(WIN_DIR)/qa
+	$(DOTNET) publish src/Game.Desktop/Game.Desktop.csproj -c Release -r win-x64 --self-contained true -o $(WIN_DIR)/qa/app --nologo -v q $(PUBLISH_VERSION) -p:DesktopQa=true
+	python3 tools/package.py $(WIN_DIR)/qa/app $(WIN_DIR)/monstro-de-dados-2-windows-x64-qa.zip windows
+	@echo "Windows QA: $(WIN_DIR)/qa/app e $(WIN_DIR)/monstro-de-dados-2-windows-x64-qa.zip"
+
 linux:
 	rm -rf $(LINUX_DIR)
 	$(DOTNET) publish src/Game.Desktop/Game.Desktop.csproj -c Release -r linux-x64 --self-contained true -o $(LINUX_DIR)/app --nologo -v q $(PUBLISH_VERSION)
 	python3 tools/package.py $(LINUX_DIR)/app $(LINUX_DIR)/monstro-de-dados-2-linux-x64.zip linux
 	@echo "Linux: $(LINUX_DIR)/app e $(LINUX_DIR)/monstro-de-dados-2-linux-x64.zip"
+
+linux-qa:
+	rm -rf $(LINUX_DIR)/qa
+	$(DOTNET) publish src/Game.Desktop/Game.Desktop.csproj -c Release -r linux-x64 --self-contained true -o $(LINUX_DIR)/qa/app --nologo -v q $(PUBLISH_VERSION) -p:DesktopQa=true
+	python3 tools/package.py $(LINUX_DIR)/qa/app $(LINUX_DIR)/monstro-de-dados-2-linux-x64-qa.zip linux
+	@echo "Linux QA: $(LINUX_DIR)/qa/app e $(LINUX_DIR)/monstro-de-dados-2-linux-x64-qa.zip"
 
 switch:
 	SWITCH_BUILD_DIR="$(SWITCH_BUILD_DIR)" JOBS="$(JOBS)" tools/switch/build.sh

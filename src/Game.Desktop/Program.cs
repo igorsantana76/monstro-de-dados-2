@@ -144,6 +144,9 @@ internal sealed class NoSave : ISaveStore
 
 internal sealed class DesktopPlatform(Pads pads) : Platform
 {
+#if DESKTOP_QA
+    public override bool AllMapsOpen => true;
+#endif
     public bool Quitting { get; private set; }
     public override bool CanQuit => true;
     public override void Quit() => Quitting = true;
