@@ -27,6 +27,8 @@ make linux                                         # build Linux x64 + zip em ar
 make switch                                        # .nro do Switch em artifacts/switch/monstro-de-dados-2.nro
 make all                                           # os quatro builds
 make test                                          # todos os testes
+make preset-list                                   # catálogo de inícios personalizados em presets/*.mk
+make preset-web PRESET=padrao-7-15                 # build web de teste do preset em artifacts/preview-web (use com a skill inicio-personalizado)
 ```
 
 Screenshot from desktop: `dotnet run --project src/Game.Desktop -- --size 360x800 --frames 120 --screenshot out.png`
