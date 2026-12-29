@@ -43,6 +43,10 @@ public sealed partial class GameApp : IDisposable
     private readonly ISaveStore _store;
     private Profile _profile;
     private bool _banning, _confirmReset;
+    private Workers _workers = null!;
+
+    /// <summary>Threads in the group, counting the main one; 1 disables workers.</summary>
+    public int WorkerThreads => _workers.Threads;
 
     /// <summary>Requires an open raylib window.</summary>
     public GameApp(ulong seed, ISaveStore store, Platform? platform = null)
@@ -56,6 +60,7 @@ public sealed partial class GameApp : IDisposable
         _seed = seed % 1_000_000;
         OpenContent();
         UseProfile();
+        _workers = new Workers(ResolveThreads());
         _icons = new Atlas(_platform.DataFile("assets/sprites/icons.json"));
         _atlas = new Atlas(_platform.DataFile("assets/sprites/atlas.json"));
         _font = new GameFont(FontPath);
@@ -73,6 +78,19 @@ public sealed partial class GameApp : IDisposable
         _input.Expect(_platform.Touch);
         _input.Over = _ui.Over;
         if (_platform.FitsGraphics && FitDue) OpenFirstFit(_scene);
+    }
+
+    /// <summary>How many threads the workers use, counting the main one: CLI/stress override, then settings, then automatic.</summary>
+    private int ResolveThreads()
+    {
+        if (OperatingSystem.IsBrowser()) return 1;
+        int max = Math.Max(1, _platform.MaxThreads);
+        if (_platform.ThreadsOverride is { } forced) return Math.Clamp(forced, 1, max);
+        int setting = _content.Graphics.Threads;
+        if (setting == 1) return 1;
+        if (setting >= 2) return Math.Clamp(setting, 2, max);
+        if (!_platform.AutomaticThreadsByDefault) return 1;
+        return Math.Clamp(_platform.AutomaticThreads, 1, max);
     }
 
     /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
@@ -502,5 +520,6 @@ public sealed partial class GameApp : IDisposable
         LeaveRoom();
         CloseTrial();
         _sim?.Dispose();
+        _workers.Dispose();
     }
 }

@@ -1,3 +1,4 @@
+using Game.Core;
 using Game.Core.Net;
 using Raylib_cs;
 
@@ -40,6 +41,15 @@ public class Platform
 
     /// <summary>The screen's refresh rate when the platform knows it; 0 to ask the graphics library.</summary>
     public virtual int RefreshRate => 0;
+
+    /// <summary>Forced thread count for measurements (--threads N or stress.txt); null follows the settings.</summary>
+    public virtual int? ThreadsOverride => null;
+    /// <summary>Largest number of threads (counting the main one) this platform accepts.</summary>
+    public virtual int MaxThreads => 8;
+    /// <summary>Automatic thread count on this platform, counting the main one.</summary>
+    public virtual int AutomaticThreads => Workers.Automatic(Environment.ProcessorCount);
+    /// <summary>Whether automatic threading is the default before the player chooses.</summary>
+    public virtual bool AutomaticThreadsByDefault => true;
 
     public virtual bool HasFullscreen => false;
 

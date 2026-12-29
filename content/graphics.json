@@ -95,5 +95,8 @@
   "balloonWidth": 66, // fala de um morador ou do vendedor: largura do balão antes de quebrar a linha
   "pauseText": 0.6, // pausa e balões de fala: tamanho da letra (1 = igual ao resto do jogo)
   "gearOpacity": 0.8, // partida: quanto a engrenagem aparece (0 = invisível, 1 = sólida)
-  "seedOpacity": 0.3 // opções na pausa: quanto a seed do mapa aparece no canto de cima (0 = invisível, 1 = sólida)
+  "seedOpacity": 0.3, // opções na pausa: quanto a seed do mapa aparece no canto de cima (0 = invisível, 1 = sólida)
+  "threads": 0, // núcleos: 0 = automático, 1 = desligado, 2 a 8 = número fixo de threads contando a principal
+  "threadsMinPoses": 200, // mínimo de corpos por quadro para usar os núcleos ao posar (0 = sempre)
+  "threadsMinEnemies": 400 // mínimo de inimigos por passo para calcular o empurrão em paralelo (0 = sempre)
 }

@@ -1,4 +1,6 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
+using Game.Core;
 using Game.Engine;
 using Raylib_cs;
 
@@ -19,6 +21,26 @@ internal sealed class SwitchPlatform : Platform
 
     /// <summary>Thread count requested by UserData/stress.txt; null in a normal launch.</summary>
     public int? StressThreads { get; set; }
+    public override int MaxThreads => 3;
+    public override int? ThreadsOverride => StressThreads;
+    public override bool AutomaticThreadsByDefault => false; // off until measured on the console
+    public override int AutomaticThreads => Math.Clamp(AllowedCoreCount(), 1, 3);
+
+    [DllImport("libnx", EntryPoint = "svcGetInfo", CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint SvcGetInfo(out ulong value, uint id0, uint handle, ulong id1);
+
+    private static int AllowedCoreCount()
+    {
+        try
+        {
+            if (SvcGetInfo(out ulong mask, 0, 0, 0) != 0) return 1;
+            int count = 0;
+            for (int i = 0; i < 32; i++) if ((mask & (1UL << i)) != 0) count++;
+            return Math.Max(1, count);
+        }
+        catch (Exception) { return 1; }
+    }
+
     public bool Quitting { get; private set; }
     public override string? FilesDirectory => SwitchLog.Root;
     public override bool CanQuit => true;

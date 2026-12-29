@@ -18,6 +18,7 @@ float stressHealth = float.Parse(Option("--stress-health", "1000"), CultureInfo.
 int stressScale = int.Parse(Option("--stress-scale", "33"), CultureInfo.InvariantCulture);
 int stressQuality = int.Parse(Option("--stress-quality", "1"), CultureInfo.InvariantCulture);
 bool stressFreeze = args.Contains("--stress-freeze"), stressWait = args.Contains("--stress-wait"), stressNoGl = args.Contains("--stress-no-gl");
+int forcedThreads = int.Parse(Option("--threads", "0"), CultureInfo.InvariantCulture);
 string stressReport = "";
 
 Raylib.SetConfigFlags(ConfigFlags.ResizableWindow);
@@ -32,6 +33,7 @@ var platform = new DesktopPlatform(pads)
     // Edits go to the repository's own files, so they are picked up at once and kept by git.
     ContentDirectory = FindContent(startDirectory) ?? FindContent(AppContext.BaseDirectory),
     PretendPad = Option("--pad", ""), // xbox, playstation, nintendo or other: draws as if one were in use
+    ForcedThreads = forcedThreads > 0 ? forcedThreads : null,
 };
 ISaveStore saves = stress > 0 ? new NoSave() : new FileSaveStore(Path.Combine(startDirectory, "save.json"));
 using (var app = new GameApp(seed: 1, saves, platform))
@@ -143,6 +145,8 @@ internal sealed class DesktopPlatform(Pads pads) : Platform
     public override bool CanQuit => true;
     public override void Quit() => Quitting = true;
     public string PretendPad { get; init; } = "";
+    public int? ForcedThreads { get; init; }
+    public override int? ThreadsOverride => ForcedThreads;
     private bool _pretended;
     public override void ReadPads(List<PadState> into)
     {

@@ -85,6 +85,9 @@ public sealed class TestPlatform : Platform
     /// <summary>The game everybody plays, without what is only for testing.</summary>
     public bool Release { get; set; }
     public override bool DevTools => !Release;
+    /// <summary>Existing screen tests stay on one thread; tests about workers ask for more.</summary>
+    public int? ForcedThreads { get; init; } = 1;
+    public override int? ThreadsOverride => ForcedThreads;
 
     /// <summary>What was shown to be copied, and what the next file holds.</summary>
     public string Text { get; set; } = "";
