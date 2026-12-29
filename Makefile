@@ -3,6 +3,9 @@ DOTNET ?= dotnet
 ARTIFACTS ?= artifacts
 SWITCH_BUILD_DIR ?= $(HOME)/switch-build
 JOBS ?= 3
+BUILD_VERSION := $(shell tools/version.sh)
+BUILD_NUMBER := $(patsubst v%,%,$(BUILD_VERSION))
+PUBLISH_VERSION = -p:Version=$(BUILD_NUMBER) -p:InformationalVersion=$(BUILD_VERSION) -p:IncludeSourceRevisionInInformationalVersion=false
 
 WEB_DIR := $(ARTIFACTS)/web
 WIN_DIR := $(ARTIFACTS)/windows
@@ -26,22 +29,23 @@ help:
 	@echo "Variáveis: ARTIFACTS, SWITCH_BUILD_DIR, JOBS, DOTNET"
 
 web:
-	$(DOTNET) publish src/Game.Web -c Release --nologo
+	$(DOTNET) publish src/Game.Web -c Release --nologo $(PUBLISH_VERSION)
 	rm -rf $(WEB_DIR)
 	mkdir -p $(WEB_DIR)/app
 	cp -a src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle/. $(WEB_DIR)/app/
+	sed -i 's|<body>|<body data-version="$(BUILD_VERSION)">|' $(WEB_DIR)/app/index.html
 	python3 tools/package.py $(WEB_DIR)/app $(WEB_DIR)/monstro-de-dados-2-web.zip web
 	@echo "Web: $(WEB_DIR)/app e $(WEB_DIR)/monstro-de-dados-2-web.zip"
 
 windows:
 	rm -rf $(WIN_DIR)
-	$(DOTNET) publish src/Game.Desktop/Game.Desktop.csproj -c Release -r win-x64 --self-contained true -o $(WIN_DIR)/app --nologo -v q
+	$(DOTNET) publish src/Game.Desktop/Game.Desktop.csproj -c Release -r win-x64 --self-contained true -o $(WIN_DIR)/app --nologo -v q $(PUBLISH_VERSION)
 	python3 tools/package.py $(WIN_DIR)/app $(WIN_DIR)/monstro-de-dados-2-windows-x64.zip windows
 	@echo "Windows: $(WIN_DIR)/app e $(WIN_DIR)/monstro-de-dados-2-windows-x64.zip"
 
 linux:
 	rm -rf $(LINUX_DIR)
-	$(DOTNET) publish src/Game.Desktop/Game.Desktop.csproj -c Release -r linux-x64 --self-contained true -o $(LINUX_DIR)/app --nologo -v q
+	$(DOTNET) publish src/Game.Desktop/Game.Desktop.csproj -c Release -r linux-x64 --self-contained true -o $(LINUX_DIR)/app --nologo -v q $(PUBLISH_VERSION)
 	python3 tools/package.py $(LINUX_DIR)/app $(LINUX_DIR)/monstro-de-dados-2-linux-x64.zip linux
 	@echo "Linux: $(LINUX_DIR)/app e $(LINUX_DIR)/monstro-de-dados-2-linux-x64.zip"
 

@@ -24,6 +24,10 @@ else
     NRO_NAME="monstro-de-dados-2.nro"
     NROFORGE_LOG="nroforge.log"
 fi
+VERSION_MODE="release"
+[ "$SWITCH_QA" = "1" ] && VERSION_MODE="qa"
+BUILD_VERSION="$("$ROOT/tools/version.sh" "$VERSION_MODE")"
+BUILD_NUMBER="${BUILD_VERSION#v}"
 IMAGE=switch-nro-builder
 RAYLIB_SHA=9978e718cc92c4cf2548c3c20cb5ebb62a7e9b5e
 NROFORGE_SHA=e41f2e68b212737da81ddc97fe5c7b881bb125e8
@@ -56,12 +60,30 @@ echo "== NroForge ($NROFORGE_SHA)"
 clone_at "$WORK/repos/NroForge" https://github.com/BennettNotFound/NroForge.git "$NROFORGE_SHA"
 git -C "$WORK/repos/NroForge" apply "$ROOT/tools/switch/patches/nroforge.patch"
 
-echo "== publish managed .NET 9"
+echo "== publish managed .NET 9 ($BUILD_VERSION)"
 mkdir -p "$WORK/source" "$WORK/$PUB_NAME"
 (tar -C "$ROOT" --exclude=.git --exclude=bin --exclude=obj --exclude=global.json --exclude=artifacts --exclude=save.json -cf - .) | tar -C "$WORK/source" -xf -
+python3 - "$WORK/source/tools/switch" "$BUILD_VERSION" <<'PY'
+import json, sys
+from pathlib import Path
+folder, version = Path(sys.argv[1]), sys.argv[2]
+for path in folder.glob('*.nroforge.json'):
+    profile = json.loads(path.read_text())
+    profile['version'] = version
+    path.write_text(json.dumps(profile, indent=2) + '\n')
+PY
+cat > "$WORK/source/src/Game.Switch/BuildVersion.cs" <<EOF
+namespace Game.Switch;
+
+internal static class BuildVersion
+{
+    public const string Value = "$BUILD_VERSION";
+}
+EOF
 docker run --rm -v "$WORK:/work" "$IMAGE" \
     dotnet publish /work/source/src/Game.Switch/Game.Switch.csproj -c Release -o /work/$PUB_NAME \
-    --no-self-contained -p:SatelliteResourceLanguages=en -p:SwitchBuild=true $PUBLISH_QA > "$WORK/logs/publish.log" 2>&1
+    --no-self-contained -p:SatelliteResourceLanguages=en -p:SwitchBuild=true $PUBLISH_QA \
+    -p:Version=$BUILD_NUMBER -p:InformationalVersion=$BUILD_VERSION -p:IncludeSourceRevisionInInformationalVersion=false > "$WORK/logs/publish.log" 2>&1
 
 echo "== imports and symbols"
 docker run --rm -v "$WORK:/work" "$IMAGE" \
