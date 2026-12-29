@@ -28,6 +28,8 @@ public sealed class Workers : IDisposable
     private readonly ManualResetEventSlim? _done;
     private readonly int? _shuffleSeed;
     private readonly Func<int>? _currentCore;
+    private readonly Func<int, bool>? _pinCpu;
+    private readonly int[]? _workerCpus;
     private readonly int[] _workerCores = [];
     private int[]? _order;
     private bool _useOrder;
@@ -46,12 +48,21 @@ public sealed class Workers : IDisposable
     /// <param name="threads">Total threads, counting the main one.</param>
     /// <param name="shuffleSeed">For tests: when set, slices are handed out in a shuffled order.</param>
     /// <param name="currentCore">Optional probe of the CPU core a worker runs on (Switch diagnostics).</param>
-    public Workers(int threads, int? shuffleSeed = null, Func<int>? currentCore = null)
+    /// <param name="pinCpu">Pins the calling worker to a logical CPU; null leaves the system in charge.</param>
+    /// <param name="workerCpus">One logical CPU for each worker, in worker order (the main one is not here).</param>
+    public Workers(int threads, int? shuffleSeed = null, Func<int>? currentCore = null,
+        Func<int, bool>? pinCpu = null, IReadOnlyList<int>? workerCpus = null)
     {
         if (threads < 1) throw new ArgumentOutOfRangeException(nameof(threads));
+        if ((pinCpu is null) != (workerCpus is null))
+            throw new ArgumentException("pinCpu and workerCpus go together");
+        if (workerCpus is not null && workerCpus.Count != Math.Max(0, threads - 1))
+            throw new ArgumentException("one CPU for each worker", nameof(workerCpus));
         Threads = threads;
         _shuffleSeed = shuffleSeed;
         _currentCore = currentCore;
+        _pinCpu = pinCpu;
+        _workerCpus = workerCpus is null ? null : [.. workerCpus];
         _workerCores = new int[Math.Max(0, threads - 1)];
         Array.Fill(_workerCores, -1);
         if (threads == 1) return;
@@ -150,6 +161,11 @@ public sealed class Workers : IDisposable
 
     private void WorkerLoop(int index)
     {
+        if (_pinCpu is not null && _workerCpus is not null)
+        {
+            try { _pinCpu(_workerCpus[index]); }
+            catch (Exception) { /* a refused pin only leaves the system in charge */ }
+        }
         while (true)
         {
             _wake!.Wait();

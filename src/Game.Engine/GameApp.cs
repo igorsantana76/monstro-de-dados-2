@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 using Game.Core;
 using Raylib_cs;
@@ -44,6 +45,10 @@ public sealed partial class GameApp : IDisposable
     private Profile _profile;
     private bool _banning, _confirmReset;
     private Workers _workers = null!;
+    private ICpuAffinity? _affinity;
+    private CpuTopology? _topology;
+    private CoreAssignment? _corePlan;
+    private bool _pinCores, _mainPinned;
 
     /// <summary>Threads in the group, counting the main one; 1 disables workers.</summary>
     public int WorkerThreads => _workers.Threads;
@@ -61,8 +66,29 @@ public sealed partial class GameApp : IDisposable
         _seed = seed % 1_000_000;
         OpenContent();
         UseProfile();
-        int threadCount = ResolveThreads();
-        _workers = threadCount <= 1 ? Workers.None : new Workers(threadCount, currentCore: _platform.CurrentCore);
+        _pinCores = ResolvePinCores();
+        if (_pinCores && _platform.Affinity is { } affinity)
+        {
+            _affinity = affinity;
+            try { _topology = affinity.Topology(); }
+            catch (Exception) { _topology = null; }
+            if (_topology is null || _topology.PhysicalCount == 0)
+            {
+                _topology = null;
+                _affinity = null;
+            }
+        }
+        int threadCount = ResolveThreads(_topology);
+        if (_affinity is not null && _topology is not null)
+        {
+            _corePlan = CpuPlacement.Assign(_topology, threadCount);
+            threadCount = _corePlan.Threads;
+        }
+        Func<int, bool>? pinCpu = _affinity is null ? null : _affinity.Pin;
+        _workers = threadCount <= 1
+            ? Workers.None
+            : new Workers(threadCount, currentCore: _platform.CurrentCore, pinCpu: pinCpu, workerCpus: _corePlan?.WorkerCpus);
+        PinMain();
         _icons = new Atlas(_platform.DataFile("assets/sprites/icons.json"));
         _atlas = new Atlas(_platform.DataFile("assets/sprites/atlas.json"));
         _font = new GameFont(FontPath);
@@ -85,19 +111,47 @@ public sealed partial class GameApp : IDisposable
         if (_platform.FitsGraphics && FitDue) OpenFirstFit(_scene);
     }
 
+    /// <summary>CPU affinity feature flag: CLI measurement override, then graphics.json; off on the browser.</summary>
+    private bool ResolvePinCores()
+    {
+        if (OperatingSystem.IsBrowser()) return false;
+        if (_platform.PinCoresOverride is { } forced) return forced;
+        return _content.Graphics.ThreadsPinCores;
+    }
+
+    private void PinMain()
+    {
+        if (_affinity is null || _corePlan is null) return;
+        try { _mainPinned = _affinity.Pin(_corePlan.MainCpu); }
+        catch (Exception) { _mainPinned = false; }
+    }
+
     /// <summary>How many threads the workers use, counting the main one: CLI/stress override, then settings, then automatic.</summary>
-    private int ResolveThreads()
+    private int ResolveThreads(CpuTopology? pinnedTopology)
     {
         if (OperatingSystem.IsBrowser()) return 1;
         int max = Math.Max(1, _platform.MaxThreads);
+        int automatic = pinnedTopology is null ? _platform.AutomaticThreads : CpuPlacement.AutomaticThreads(pinnedTopology);
         if (_platform.ThreadsOverride is { } forced) return Math.Clamp(forced, 1, max);
         if (_profile.Threads == 1) return 1;
-        if (_profile.Threads == 0) return Math.Clamp(_platform.AutomaticThreads, 1, max);
+        if (_profile.Threads == 0) return Math.Clamp(automatic, 1, max);
         int setting = _content.Graphics.Threads;
         if (setting == 1) return 1;
         if (setting >= 2) return Math.Clamp(setting, 2, max);
         if (!_platform.AutomaticThreadsByDefault) return 1;
-        return Math.Clamp(_platform.AutomaticThreads, 1, max);
+        return Math.Clamp(automatic, 1, max);
+    }
+
+    /// <summary>Affinity details for the stress report.</summary>
+    public string AffinityReport()
+    {
+        if (!_pinCores) return "Afinidade: desligada (o sistema escolhe os nucleos)";
+        if (_affinity is null || _topology is null || _corePlan is null)
+            return "Afinidade: pedida, mas este aparelho nao informou os nucleos; seguiu sem prender";
+        int[] seen = _workers.GetWorkerCores();
+        int mainNow = _platform.CurrentCore();
+        return string.Create(CultureInfo.InvariantCulture,
+            $"Afinidade: ligada | topologia: {_topology.PhysicalCount} fisicos / {_topology.LogicalCount} logicos | CPUs permitidas: [{string.Join(", ", _topology.AllowedCpus)}] | principal planejada: {_corePlan.MainCpu} (prendida: {(_mainPinned ? "sim" : "nao")}, vista agora: {mainNow}) | workers planejados: [{string.Join(", ", _corePlan.WorkerCpus)}] | workers vistos: [{string.Join(", ", seen)}]");
     }
 
     /// <summary>0 = Automático, 1 = Desligado, for the menu and the current setting.</summary>

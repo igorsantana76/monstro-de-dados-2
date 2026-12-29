@@ -98,5 +98,6 @@
   "seedOpacity": 0.3, // opções na pausa: quanto a seed do mapa aparece no canto de cima (0 = invisível, 1 = sólida)
   "threads": 0, // núcleos: 0 = automático, 1 = desligado, 2 a 8 = número fixo de threads contando a principal
   "threadsMinPoses": 200, // mínimo de corpos por quadro para usar os núcleos ao posar (0 = sempre)
-  "threadsMinEnemies": 400 // mínimo de inimigos por passo para calcular o empurrão em paralelo (0 = sempre)
+  "threadsMinEnemies": 400, // mínimo de inimigos por passo para calcular o empurrão em paralelo (0 = sempre)
+  "threadsPinCores": false // núcleos: prende a principal e os workers em núcleos físicos diferentes (experimento; false = o sistema escolhe)
 }

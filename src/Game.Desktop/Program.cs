@@ -1,4 +1,5 @@
 using System.Globalization;
+using Game.Core;
 using Game.Engine;
 using Raylib_cs;
 
@@ -19,6 +20,7 @@ int stressScale = int.Parse(Option("--stress-scale", "33"), CultureInfo.Invarian
 int stressQuality = int.Parse(Option("--stress-quality", "1"), CultureInfo.InvariantCulture);
 bool stressFreeze = args.Contains("--stress-freeze"), stressWait = args.Contains("--stress-wait"), stressNoGl = args.Contains("--stress-no-gl");
 int forcedThreads = int.Parse(Option("--threads", "0"), CultureInfo.InvariantCulture);
+bool pinCores = args.Contains("--pin-cores");
 string stressReport = "";
 
 Raylib.SetConfigFlags(ConfigFlags.ResizableWindow);
@@ -34,6 +36,7 @@ var platform = new DesktopPlatform(pads)
     ContentDirectory = FindContent(startDirectory) ?? FindContent(AppContext.BaseDirectory),
     PretendPad = Option("--pad", ""), // xbox, playstation, nintendo or other: draws as if one were in use
     ForcedThreads = forcedThreads > 0 ? forcedThreads : null,
+    PinCores = pinCores, // --pin-cores: experiment, pins main and workers to different physical cores
 };
 ISaveStore saves = stress > 0 ? new NoSave() : new FileSaveStore(Path.Combine(startDirectory, "save.json"));
 using (var app = new GameApp(seed: 1, saves, platform))
@@ -146,7 +149,12 @@ internal sealed class DesktopPlatform(Pads pads) : Platform
     public override void Quit() => Quitting = true;
     public string PretendPad { get; init; } = "";
     public int? ForcedThreads { get; init; }
+    public bool PinCores { get; init; }
+    private readonly OsCpuAffinity _affinity = new();
     public override int? ThreadsOverride => ForcedThreads;
+    public override ICpuAffinity? Affinity => _affinity;
+    public override bool? PinCoresOverride => PinCores ? true : null;
+    public override int CurrentCore() => _affinity.CurrentCpu();
     private bool _pretended;
     public override void ReadPads(List<PadState> into)
     {

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Game.Core;
 
 namespace Game.Core.Tests;
@@ -116,6 +117,42 @@ public sealed class WorkersTests
         workers.Dispose();
         workers.Dispose();
         Assert.Throws<ObjectDisposedException>(() => workers.For(10, 2, new CollectJob(new int[10])));
+    }
+
+    [Fact]
+    public void EachWorkerIsPinnedOnceOnItsOwnThread()
+    {
+        int main = Environment.CurrentManagedThreadId;
+        var pinned = new ConcurrentDictionary<int, int>();
+        using var workers = new Workers(4, pinCpu: cpu =>
+        {
+            Assert.NotEqual(main, Environment.CurrentManagedThreadId);
+            pinned.TryAdd(cpu, Environment.CurrentManagedThreadId);
+            return true;
+        }, workerCpus: [2, 4, 6]);
+        int[] seen = new int[40];
+        workers.For(seen.Length, 8, new CollectJob(seen));
+        Assert.Equal([2, 4, 6], [.. pinned.Keys.Order()]);
+        Assert.Equal(3, pinned.Values.Distinct().Count());
+        Assert.All(seen, v => Assert.Equal(1, v));
+    }
+
+    [Fact]
+    public void PinFailureOrExceptionDoesNotStopWork()
+    {
+        using var workers = new Workers(3, pinCpu: cpu =>
+            cpu == 2 ? throw new InvalidOperationException("no") : false, workerCpus: [2, 4]);
+        int[] seen = new int[20];
+        workers.For(seen.Length, 5, new CollectJob(seen));
+        Assert.All(seen, v => Assert.Equal(1, v));
+    }
+
+    [Fact]
+    public void PinAndCpuListMustMatch()
+    {
+        Assert.Throws<ArgumentException>(() => new Workers(3, pinCpu: _ => true));
+        Assert.Throws<ArgumentException>(() => new Workers(3, pinCpu: _ => true, workerCpus: [1]));
+        Assert.Throws<ArgumentException>(() => new Workers(3, workerCpus: [1, 2]));
     }
 
     [Fact]

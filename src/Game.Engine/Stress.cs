@@ -238,6 +238,7 @@ public sealed partial class GameApp
             $"Data: {DateTime.UtcNow:yyyy-MM-dd HH:mm:ss} UTC | SO: {RuntimeInformation.OSDescription} | .NET {Environment.Version} | {RuntimeInformation.ProcessArchitecture} | threads logicos: {Environment.ProcessorCount} | threads do jogo: {_workers.Threads}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
             $"Stress: inimigos {options.Enemies} | passos fixos {options.Steps} | aquecimento {options.WarmupSteps} passos | threads pedidos {_workers.Threads}"));
+        sb.AppendLine(AffinityReport());
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
             $"Janela: {Raylib.GetRenderWidth()}x{Raylib.GetRenderHeight()} | cena 3D: {sw}x{sh} | qualidade: {_quality.Name} ({_content.Quality[_stressQuality - 1].Id}) | escala: {options.Scale}% | FPS: ilimitado | audio: desligado na medicao | render: {(options.NoRender ? "sem OpenGL (regras + montagem da cena)" : "normal")}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,

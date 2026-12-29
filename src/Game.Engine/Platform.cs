@@ -52,6 +52,10 @@ public class Platform
     public virtual bool AutomaticThreadsByDefault => true;
     /// <summary>CPU core of the calling worker, or -1 where the platform does not tell.</summary>
     public virtual int CurrentCore() => -1;
+    /// <summary>OS CPU topology and pinning; null where the platform cannot pin threads (web, Switch).</summary>
+    public virtual ICpuAffinity? Affinity => null;
+    /// <summary>Forced CPU affinity switch for measurements (--pin-cores); null follows graphics.json.</summary>
+    public virtual bool? PinCoresOverride => null;
 
     public virtual bool HasFullscreen => false;
 
