@@ -20,7 +20,7 @@ public static class Deals
         DealDef deal = sim.Content.Deals.First(d => d.Id == id);
         sim.Player.Deals.Add(id);
         if (id == "masterKey") sim.Player.FreeZips += (int)deal.Value;
-        if (id == "closedBox") sim.Decision = sim.Rng.NextFloat() < deal.Value ? Offers.LegendaryBox(sim) : Offers.Curse(sim, deal.Value2);
+        if (id == "closedBox") sim.Decision = sim.CardRng.NextFloat() < deal.Value ? Offers.LegendaryBox(sim) : Offers.Curse(sim, deal.Value2);
     }
 
     /// <summary>Passos Fantasma: the ground a roll leaves blows up.</summary>

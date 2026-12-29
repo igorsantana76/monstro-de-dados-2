@@ -42,7 +42,7 @@ public static class UltSystem
                 for (int i = 0; i < Count(sim); i++)
                 {
                     // One enemy for each meteor; those left over fall anywhere around.
-                    Vector2 at = p.Position + new Vector2(sim.Rng.Range(-70f, 70f), sim.Rng.Range(-90f, 90f));
+                    Vector2 at = p.Position + new Vector2(sim.CombatRng.Range(-70f, 70f), sim.CombatRng.Range(-90f, 90f));
                     if (i < near) at = sim.Grid[Draw(sim, found[i..near])].Position;
                     sim.AddZone(new Zone { Kind = ZoneKind.Meteor, Position = at, Radius = radius, Damage = damage, Volley = p.UltReached, Shot = i,
                         Life = 0.3f + ult.Seconds * i / Count(sim) });
@@ -67,7 +67,7 @@ public static class UltSystem
     /// <summary>Takes one of these at random and leaves it in front, so that the next draw, which starts after it, cannot repeat it.</summary>
     private static int Draw(Simulation sim, Span<int> from)
     {
-        int pick = sim.Rng.Range(0, from.Length);
+        int pick = sim.CombatRng.Range(0, from.Length);
         (from[0], from[pick]) = (from[pick], from[0]);
         return from[0];
     }
@@ -200,7 +200,7 @@ public static class UltSystem
                 p.UltTick = 0.5f;
                 for (int i = 0; i < 24; i++)
                 {
-                    Vector2 at = p.Position + new Vector2(sim.Rng.Range(-radius, radius), sim.Rng.Range(-radius, radius));
+                    Vector2 at = p.Position + new Vector2(sim.CombatRng.Range(-radius, radius), sim.CombatRng.Range(-radius, radius));
                     sim.Effect(EffectKind.Spark, at, at + new Vector2(6, 10), 1, 0.3f);
                 }
                 int hits = sim.Grid.Query(p.Position, radius, found);

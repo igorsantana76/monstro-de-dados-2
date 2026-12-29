@@ -48,7 +48,7 @@ public static class FinaleSystem
         Finale rules = sim.Content.Finale;
         sim.Shatter();
         sim.UseAny();
-        float side = sim.Rng.Range(0, MathF.Tau);
+        float side = sim.SpawnRng.Range(0, MathF.Tau);
         SpawnSystem.CallBoss(sim, WaveSystem.Place(sim, side, sim.Combat.BossEntranceSafe + 30), now: true);
         foreach (Entity boss in sim.Bosses)
         {

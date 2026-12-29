@@ -10,7 +10,7 @@ public static class LevelSystem
     {
         float amount = xp * (1 + sim.TeamStat("xp") / sim.Players.Length);
         int whole = (int)amount;
-        return whole + (sim.Rng.NextFloat() < amount - whole ? 1 : 0);
+        return whole + (sim.LootRng.NextFloat() < amount - whole ? 1 : 0);
     }
 
     public static void Run(Simulation sim)

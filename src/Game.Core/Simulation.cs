@@ -50,6 +50,13 @@ public sealed partial class Simulation : IDisposable
     public MonsterDef Monster => Player.Monster;
     public ulong Seed { get; }
     public Rng Rng { get; private set; } = null!;
+    /// <summary>Lab only: each part of a run draws from a stream of its own, so two builds meet the same hordes.</summary>
+    public bool SeparateStreams { get; init; }
+    private Rng? _spawn, _cards, _loot, _combat;
+    public Rng SpawnRng => SeparateStreams ? _spawn ??= new Rng(Seed ^ 0x535041574EUL) : Rng;
+    public Rng CardRng => SeparateStreams ? _cards ??= new Rng(Seed ^ 0x4341524453UL) : Rng;
+    public Rng LootRng => SeparateStreams ? _loot ??= new Rng(Seed ^ 0x4C4F4F5453UL) : Rng;
+    public Rng CombatRng => SeparateStreams ? _combat ??= new Rng(Seed ^ 0x434F4D4241UL) : Rng;
     public Map Map { get; private set; } = null!;
     public PlayerState[] Players { get; }
     /// <summary>The player in use. Between steps it is the one on this device.</summary>

@@ -52,7 +52,7 @@ public static class WaveSystem
         WaveState state = sim.Waves;
         (state.Now, state.Age, state.CaptainHp) = (wave, 0, 0);
         state.Left = (int)MathF.Round(wave.Count * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer));
-        state.Side = sim.Rng.Range(0, MathF.Tau);
+        state.Side = sim.SpawnRng.Range(0, MathF.Tau);
         sim.Messages.Add("challenge");
         if (wave.Shape == "clump") Clump(sim, wave);
 
@@ -115,18 +115,18 @@ public static class WaveSystem
             state.Left--;
             float angle = wave.Shape switch
             {
-                "sides" => state.Side + state.Left % 2 * MathF.PI + sim.Rng.Range(-0.5f, 0.5f),
+                "sides" => state.Side + state.Left % 2 * MathF.PI + sim.SpawnRng.Range(-0.5f, 0.5f),
                 _ => state.Side + state.Left * 2.39996f,
             };
             sim.UseAny();
             // Whoever jumps out of the ground does it near the player, after its warning.
             if (e.State == EnemySystem.Rising)
             {
-                Vector2 at = Place(sim, angle, sim.Rng.Range(sim.Combat.PopupMinDistance, sim.Combat.PopupMaxDistance));
+                Vector2 at = Place(sim, angle, sim.SpawnRng.Range(sim.Combat.PopupMinDistance, sim.Combat.PopupMaxDistance));
                 sim.Effect(EffectKind.Warning, at, at, 7, sim.Combat.PopupWarning);
                 Spawning.At(sim, at, e);
             }
-            else Bring(sim, e, angle, sim.Rng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance));
+            else Bring(sim, e, angle, sim.SpawnRng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance));
         }
     }
 

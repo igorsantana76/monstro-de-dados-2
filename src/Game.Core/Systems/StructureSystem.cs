@@ -116,7 +116,7 @@ public static class StructureSystem
             case StructureKind.Cache: // temporary files: break on touch
                 s.Used = true;
                 Drops drops = sim.Drops;
-                float roll = sim.Rng.NextFloat();
+                float roll = sim.LootRng.NextFloat();
                 if ((roll -= drops.CacheBitsChance) < 0) Spawning.Pickup(sim, s.Position, PickupKind.Bits, drops.CacheBits);
                 else if ((roll -= drops.CacheXpChance) < 0) Spawning.Pickup(sim, s.Position, PickupKind.Xp, drops.CacheXp);
                 else Spawning.Pickup(sim, s.Position, PickupKind.Heal, drops.CacheHeal);

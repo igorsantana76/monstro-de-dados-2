@@ -104,6 +104,8 @@ public sealed class PlayerState
     /// <summary>Body direction (radians, 0 = down the screen), which holds back the walk while it turns, and for the renderer seconds since the main power fired.</summary>
     public float Yaw, PreviousYaw, AttackAge = 9, UltAge = 9;
     public int Level = 1, Xp, Bits, Kills, ZipsOpened;
+    /// <summary>What the hero has lost to blows, and what lifesteal gave back. Kept for the lab and the results, never for the rules.</summary>
+    public float DamageTaken, LifestealHealed;
     public int Stage;          // 0, then 1 and 2 after evolving
     public int First, Second;  // indexes of the chosen branches
     public int UltRank;

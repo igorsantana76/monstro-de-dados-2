@@ -1,0 +1,47 @@
+using System.Text.Json;
+
+namespace BalanceTool;
+
+/// <summary>One balance scenario: who plays, where, with which fixed build, and how many seeds.</summary>
+public sealed class Scenario
+{
+    public string Name { get; set; } = "scenario";
+    public int Map { get; set; }
+    public int Difficulty { get; set; }
+    /// <summary>Hero ids, or empty (or "all") for every hero in monsters.json.</summary>
+    public string[] Heroes { get; set; } = [];
+    /// <summary>Explicit seeds; when empty, SeedStart, SeedStart + 1 ... SeedStart + SeedCount - 1 are used.</summary>
+    public ulong[] Seeds { get; set; } = [];
+    public ulong SeedStart { get; set; } = 1;
+    public int SeedCount { get; set; } = 5;
+    /// <summary>0 cautious, 1 balanced, 2 greedy.</summary>
+    public int Autopilot { get; set; } = 1;
+    /// <summary>Desired powers, in priority order. Empty = play with whatever the run offers.</summary>
+    public string[] Powers { get; set; } = [];
+    /// <summary>Desired protocols, in priority order. Empty = play with whatever the run offers.</summary>
+    public string[] Protocols { get; set; } = [];
+    /// <summary>Which evolution branch to pick at each stage (0 or 1).</summary>
+    public int[] Branches { get; set; } = [0, 0];
+    /// <summary>Stop counting a run as over after this many simulated seconds.</summary>
+    public float MaxSeconds { get; set; } = 900;
+    /// <summary>Lab mode: spawns, cards, loot and combat draw from separate random streams.</summary>
+    public bool SeparateStreams { get; set; } = true;
+
+    public static Scenario Load(string path)
+    {
+        var options = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true,
+            ReadCommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true,
+        };
+        return JsonSerializer.Deserialize<Scenario>(File.ReadAllText(path), options)
+            ?? throw new InvalidDataException($"{path}: empty scenario");
+    }
+
+    public ulong[] EffectiveSeeds()
+    {
+        if (Seeds.Length > 0) return Seeds;
+        return [.. Enumerable.Range(0, Math.Max(1, SeedCount)).Select(i => SeedStart + (ulong)i)];
+    }
+}

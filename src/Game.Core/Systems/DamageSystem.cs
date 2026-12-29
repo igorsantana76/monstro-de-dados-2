@@ -12,13 +12,14 @@ public static class DamageSystem
         if (sim.TravelLeft > 0 || p.Downed || p.Invulnerable > 0 || p.Proxy > 0) return false;
         float evasion = sim.Stats["evasion"];
         Combat rules = sim.Combat;
-        if (evasion > 0 && sim.Rng.NextFloat() < evasion / (evasion + rules.EvasionConstant)) { p.Invulnerable = sim.Balance.DodgeSafetySeconds; return false; }
+        if (evasion > 0 && sim.CombatRng.NextFloat() < evasion / (evasion + rules.EvasionConstant)) { p.Invulnerable = sim.Balance.DodgeSafetySeconds; return false; }
         if (p.Monster.PoseSeconds > 0 && p.PoseCooldown <= 0) { Pose(sim); return false; }
         float armor = sim.Stats["armor"] * (boss || sim.BossCalled ? rules.ArmorAgainstBoss : 1); // armour counts for less against bosses
         damage *= 1 - armor / (armor + rules.ArmorConstant);
         p.ShieldDelay = rules.ShieldDelay;
         float absorbed = MathF.Min(p.Shield, damage);
         p.Shield -= absorbed;
+        p.DamageTaken += damage - absorbed;
         if (!sim.Immortal) p.Hp -= damage - absorbed; // immortal only keeps life from falling; the blow still lands
         p.Invulnerable = sim.Balance.HurtSafetySeconds;
         p.Flash = 0.15f;
@@ -65,15 +66,19 @@ public static class DamageSystem
                 float damage = hit.Damage;
                 // Every 100% of chance guarantees one more tier of critical: x2, x4, x6.25.
                 float chance = sim.Balance.BaseCrit + sim.Stats["crit"];
-                int tier = (int)chance + (sim.Rng.NextFloat() < chance - (int)chance ? 1 : 0);
+                int tier = (int)chance + (sim.CombatRng.NextFloat() < chance - (int)chance ? 1 : 0);
                 bool crit = tier > 0;
                 float[] multipliers = sim.Combat.CritMultipliers;
                 if (crit) damage *= multipliers[Math.Min(tier, multipliers.Length) - 1];
-                if (sim.Stats["fatal"] > 0 && sim.Rng.NextFloat() < sim.Stats["fatal"]) { damage *= sim.Combat.FatalMultiplier; crit = true; }
+                if (sim.Stats["fatal"] > 0 && sim.CombatRng.NextFloat() < sim.Stats["fatal"]) { damage *= sim.Combat.FatalMultiplier; crit = true; }
                 if (e.Elite || e.Miniboss) damage *= 1 + sim.Stats["eliteDamage"];
                 // Lifesteal is a chance to recover one point per hit.
-                if (sim.Stats["lifesteal"] > 0 && sim.Rng.NextFloat() < sim.Stats["lifesteal"])
+                if (sim.Stats["lifesteal"] > 0 && sim.CombatRng.NextFloat() < sim.Stats["lifesteal"])
+                {
+                    float before = sim.Player.Hp;
                     sim.Player.Hp = MathF.Min(sim.MaxHp, sim.Player.Hp + 1);
+                    sim.Player.LifestealHealed += sim.Player.Hp - before;
+                }
                 e.Hp -= damage;
             if (hit.Source != "")
                 sim.DamageBy[hit.Source] = sim.DamageBy.GetValueOrDefault(hit.Source) + MathF.Min(damage, MathF.Max(0, e.Hp + damage));

@@ -53,17 +53,17 @@ public static class SurvivalSystem
 
         float rate = MathF.Min(rules.SpawnMax, rules.SpawnStart + rules.SpawnPerMinute * minutes)
             * sim.Foes.SpawnRate * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer);
-        if (sim.Rng.NextFloat() >= rate * Simulation.StepSeconds
+        if (sim.SpawnRng.NextFloat() >= rate * Simulation.StepSeconds
             || sim.World.CountEntities(in GridSystem.Enemies) >= sim.Balance.EnemyCap * sim.PerPlayer(sim.Content.Coop.EnemyCapPerPlayer)) return;
         int total = 0;
         foreach (string id in sim.Area.Enemies) total += Weight(sim, id);
         if (total <= 0) return;
-        int roll = sim.Rng.Range(0, total);
+        int roll = sim.SpawnRng.Range(0, total);
         foreach (string id in sim.Area.Enemies)
         {
             if ((roll -= Weight(sim, id)) >= 0) continue;
             float elite = MathF.Min(rules.EliteMax, rules.EliteStart + rules.ElitePerMinute * minutes);
-            SpawnSystem.SpawnNear(sim, sim.Content.EnemyIndex(id), elite: sim.Rng.NextFloat() < elite);
+            SpawnSystem.SpawnNear(sim, sim.Content.EnemyIndex(id), elite: sim.SpawnRng.NextFloat() < elite);
             return;
         }
     }

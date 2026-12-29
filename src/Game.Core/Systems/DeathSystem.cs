@@ -11,7 +11,7 @@ public static class DeathSystem
     {
         float worth = xp * (1 + sim.TeamStat("difficulty") * sim.Balance.DifficultyXp);
         int whole = (int)worth;
-        return worth > whole && sim.Rng.NextFloat() < worth - whole ? whole + 1 : whole;
+        return worth > whole && sim.LootRng.NextFloat() < worth - whole ? whole + 1 : whole;
     }
 
     public static void Run(Simulation sim)
@@ -76,10 +76,10 @@ public static class DeathSystem
                 }
             }
             Spawning.Pickup(sim, at, PickupKind.Xp, Worth(sim, e.Elite || e.Miniboss ? def.Xp * drops.EliteXpMultiplier : def.Xp));
-            if (sim.Rng.NextFloat() < drops.BitsChance || e.Elite) Spawning.Pickup(sim, at + new Vector2(5, 0), PickupKind.Bits, e.Elite ? drops.EliteBits : drops.BitsValue);
+            if (sim.LootRng.NextFloat() < drops.BitsChance || e.Elite) Spawning.Pickup(sim, at + new Vector2(5, 0), PickupKind.Bits, e.Elite ? drops.EliteBits : drops.BitsValue);
             if (e.Miniboss && !e.Poor)
             {
-                for (int i = 0; i < drops.MinibossBitsPiles; i++) Spawning.Pickup(sim, at + new Vector2(sim.Rng.Range(-18f, 18f), sim.Rng.Range(-18f, 18f)), PickupKind.Bits, drops.MinibossBitsValue);
+                for (int i = 0; i < drops.MinibossBitsPiles; i++) Spawning.Pickup(sim, at + new Vector2(sim.LootRng.Range(-18f, 18f), sim.LootRng.Range(-18f, 18f)), PickupKind.Bits, drops.MinibossBitsValue);
                 Spawning.Chest(sim, at, 0);
                 sim.Messages.Add("chestMsg");
             }
@@ -88,8 +88,8 @@ public static class DeathSystem
                 Spawning.Chest(sim, at, 0);
                 sim.Messages.Add("chestMsg");
             }
-            if (sim.Stats["freeZip"] > 0 && e.Elite && sim.Rng.NextFloat() < sim.Stats["freeZip"]) Offers.FreeModule(sim);
-            float roll = sim.Rng.NextFloat();
+            if (sim.Stats["freeZip"] > 0 && e.Elite && sim.LootRng.NextFloat() < sim.Stats["freeZip"]) Offers.FreeModule(sim);
+            float roll = sim.LootRng.NextFloat();
             // One roll decides which power-up falls, if any.
             if ((roll -= drops.HealChance * sim.Difficulty.HealDrops) < 0) Spawning.Pickup(sim, at, PickupKind.Heal, drops.HealValue);
             else if ((roll -= drops.MagnetChance) < 0) Spawning.Pickup(sim, at, PickupKind.Magnet, 0);
@@ -103,7 +103,7 @@ public static class DeathSystem
             if (def.Behavior == "split")
                 for (int i = 0; i < 2; i++) Spawning.Around(sim, sim.Content.EnemyIndex("swarm"), at, 8);
 
-            if (sim.Stats["deathBlast"] > 0 && sim.Rng.NextFloat() < sim.Stats["deathBlast"])
+            if (sim.Stats["deathBlast"] > 0 && sim.CombatRng.NextFloat() < sim.Stats["deathBlast"])
             {
                 float blast = sim.Combat.DeathBlastRadius;
                 sim.Effect(EffectKind.Blast, at, at, blast, 0.25f);

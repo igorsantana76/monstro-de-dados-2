@@ -144,7 +144,7 @@ public static class WeaponSystem
                 case "mines":
                 {
                     // One at his feet, the others around it, never one over another.
-                    float radius = range * area, turn = sim.Rng.Range(0, MathF.Tau);
+                    float radius = range * area, turn = sim.CombatRng.Range(0, MathF.Tau);
                     for (int k = 0; k < count; k++)
                         sim.AddZone(new Zone { Kind = ZoneKind.Mine, Position = k == 0 ? p.Position : p.Position + Ring(k, count, turn, radius * 2), Radius = radius,
                             Life = slot.Seconds * longer, Damage = Damage(k), Volley = volley, Shot = k });
@@ -213,12 +213,12 @@ public static class WeaponSystem
                     for (int k = 0; k < count; k++)
                     {
                         // One enemy for each pixel, drawn among those near; the pixels left over fall where there is nobody in particular.
-                        Vector2 at = p.Position + new Vector2(sim.Rng.Range(-range, range), sim.Rng.Range(-range, range)) * 0.7f;
+                        Vector2 at = p.Position + new Vector2(sim.CombatRng.Range(-range, range), sim.CombatRng.Range(-range, range)) * 0.7f;
                         if (k < near)
                         {
-                            int pick = sim.Rng.Range(k, near);
+                            int pick = sim.CombatRng.Range(k, near);
                             (found[k], found[pick]) = (found[pick], found[k]);
-                            at = sim.Grid[found[k]].Position + new Vector2(sim.Rng.Range(-8f, 8f), sim.Rng.Range(-8f, 8f));
+                            at = sim.Grid[found[k]].Position + new Vector2(sim.CombatRng.Range(-8f, 8f), sim.CombatRng.Range(-8f, 8f));
                         }
                         sim.AddZone(new Zone { Kind = ZoneKind.Rain, Position = at, Radius = radius, Life = slot.Seconds + k * 0.08f, Damage = Damage(k), Volley = volley, Shot = k });
                     }
@@ -286,7 +286,7 @@ public static class WeaponSystem
             slot.Timer = cooldown;
             if (slot == p.Powers[0]) p.AttackAge = 0;
             // Processador Duplo: the same attack again almost at once.
-            if (sim.Stats["doubleAttack"] > 0 && sim.Rng.NextFloat() < sim.Stats["doubleAttack"]) slot.Timer = c.DoubleAttackDelay;
+            if (sim.Stats["doubleAttack"] > 0 && sim.CombatRng.NextFloat() < sim.Stats["doubleAttack"]) slot.Timer = c.DoubleAttackDelay;
         }
     }
 
@@ -472,9 +472,9 @@ public static class WeaponSystem
 
     public static void Strike(Simulation sim, Arch.Core.Entity target, float damage, string source, bool slow = false)
     {
-        sim.AddHit(target, damage, sim.Stats["freeze"] > 0 && sim.Rng.NextFloat() < sim.Stats["freeze"], slow, source);
+        sim.AddHit(target, damage, sim.Stats["freeze"] > 0 && sim.CombatRng.NextFloat() < sim.Stats["freeze"], slow, source);
         // Cabo Desencapado: a spark that jumps to one neighbour.
-        if (sim.Stats["shock"] <= 0 || sim.Rng.NextFloat() >= sim.Stats["shock"] || !sim.World.IsAlive(target)) return;
+        if (sim.Stats["shock"] <= 0 || sim.CombatRng.NextFloat() >= sim.Stats["shock"] || !sim.World.IsAlive(target)) return;
         Vector2 from = sim.World.Get<Position>(target).Value;
         Span<int> near = stackalloc int[2];
         int count = sim.Grid.Query(from, sim.Combat.SparkRange, near);

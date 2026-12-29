@@ -475,7 +475,7 @@ public static class EnemySystem
                 if (e.Timer < c.BossStrikeCooldown || AreaSystem.Busy(sim)) return;
                 for (int k = 0; k < c.BossStrikes; k++)
                 {
-                    Vector2 at = sim.Player.Position + new Vector2(sim.Rng.Range(-c.BossStrikeSpread, c.BossStrikeSpread), sim.Rng.Range(-c.BossStrikeSpread, c.BossStrikeSpread));
+                    Vector2 at = sim.Player.Position + new Vector2(sim.CombatRng.Range(-c.BossStrikeSpread, c.BossStrikeSpread), sim.CombatRng.Range(-c.BossStrikeSpread, c.BossStrikeSpread));
                     if (k == 0) at = sim.Player.Position;
                     sim.Strikes.Add(new Zone { Position = at, Radius = c.BossStrikeRadius, Life = c.BossStrikeDelay, Damage = e.Damage });
                 }
