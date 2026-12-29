@@ -164,7 +164,7 @@ real hardware. The first thing to read if it fails is `switch.log` and
 Create `sdmc:/switch/monstro-de-dados-2/UserData/stress.txt` with three numbers:
 `enemies steps threads`. Three more are optional: warm-up steps (120), rule steps in each
 frame (1; a game at 15 to 20 FPS plays 3 or 4) and the rules beside the drawing (1 on, 0 off;
-without it `threadsAhead` decides, which is on). `1000 900 3 120 3` is the case closest to a
+off unless asked). `1000 900 3 120 3` is the case closest to a
 full fight. Launch the game normally; instead of the menu it runs the stress scene (33% scale, Low quality,
 1,000x enemy health), writes `UserData/stress-report.txt` with the stage times,
 time and memory allocated by each part of the drawing on the main thread, the cost of single

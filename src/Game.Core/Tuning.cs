@@ -608,8 +608,7 @@ public sealed record Graphics(
     int Threads,
     int ThreadsMinPoses,
     int ThreadsMinEnemies,
-    bool ThreadsPinCores,
-    int ThreadsAhead);
+    bool ThreadsPinCores);
 
 /// <summary>The first screen of one monster: the power behind it, its light and the metal of the game's name.</summary>
 public sealed record StartDef(string Id, string Power, float World, string Rays, string Light, string Lamp, float LightAngle, float LightHeight, string LogoTop, string LogoBottom, string LogoSide, string Panel, string Border)

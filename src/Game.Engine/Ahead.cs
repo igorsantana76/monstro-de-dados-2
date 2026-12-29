@@ -22,11 +22,8 @@ public sealed partial class GameApp
     private Simulation _aheadOf = null!;
     private Batch _batch;
 
-    /// <summary>Whether the rules of a run are played while the frame before is drawn; the browser and co-op never do it.</summary>
-    public bool PlaysAhead => _workers.Threads > 1 && !InCoop && _trial is null && (_platform.PlaysAheadOverride ?? _content.Graphics.ThreadsAhead switch
-    {
-        1 => false, 2 => true, _ => _platform.PlaysAheadByDefault,
-    });
+    /// <summary>Whether the rules of a run are played while the frame before is drawn; off unless asked for a measurement, and never in the browser or co-op.</summary>
+    public bool PlaysAhead => _workers.Threads > 1 && !InCoop && _trial is null && _platform.PlaysAheadOverride == true;
 
     private static void PlaySteps(Simulation sim, in Batch batch)
     {

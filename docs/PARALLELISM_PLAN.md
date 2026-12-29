@@ -15,8 +15,9 @@ native label, desktop QA builds).
 
 > **Built on 2026-12-29 (decisions 104 to 107), all four at Igor's request:** the synchronisation fix in `Workers`; the enemies'
 > part of 6.1 (`Horde`, `CrowdPose`); the whole walk of plain enemies, which this plan did not foresee (`EnemySystem.Swarm`); and
-> phase 7 (`GameApp.Ahead`, `Workers.Start`/`Join`). Still open: tiles, particles (6.2) and the path field (6.3), each a small share
-> of the frame in what was measured. Section 1.2 and phase 7 below describe the code before them.
+> phase 7 (`GameApp.Ahead`, `Workers.Start`/`Join`). Phase 7 is off by default since decision 110 (the measurements showed no
+> gain after the rotation fix), and the code stays for tests and measurements. Still open: tiles, particles (6.2) and the path
+> field (6.3), each a small share of the frame in what was measured. Section 1.2 and phase 7 below describe the code before them.
 
 ## 1. Where the code stands
 
