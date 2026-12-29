@@ -26,38 +26,74 @@ public sealed partial class GameApp
 
     private readonly List<(int Id, Enemy Body, string Name)> _bigOnes = [];
 
-    /// <summary>Compact player life and status chips at the top-left. Returns where the block ends.</summary>
+    /// <summary>
+    /// A chunky 16-bit life bar: ink frame, dark trough, flat bands of light and shade, a bright leading edge
+    /// and segment marks, so it reads as a game gauge and not as a flat line. The extra fill is an extension
+    /// (the shield) drawn in its own colour right after the base life.
+    /// </summary>
+    private void LifeMeter(int x, int y, int w, int h, float fill, Color color, float extra = 0, Color? extraColor = null)
+    {
+        if (_stressNoRender || w < 4 || h < 3) return;
+        Color second = extraColor ?? color;
+        float baseFrac = Math.Clamp(fill, 0, 1), extraFrac = Math.Clamp(extra, 0, 1);
+        if (baseFrac + extraFrac > 1) extraFrac = MathF.Max(0, 1 - baseFrac);
+        _ui.Probe?.Bars.Add((new Rectangle(x, y, w, h), color, baseFrac, second, extraFrac));
+        Raylib.DrawRectangle(x, y, w, h, new Color(8, 6, 20, 242));
+        int ix = x + 1, iy = y + 1, iw = w - 2, ih = h - 2;
+        Raylib.DrawRectangle(ix, iy, iw, ih, new Color(25, 27, 50, 224));
+        Raylib.DrawRectangle(ix, iy, iw, 1, new Color(10, 10, 28, 190));
+        int baseW = (int)MathF.Round(iw * baseFrac), extraW = Math.Min(iw - baseW, (int)MathF.Round(iw * extraFrac));
+        Segment(ix, baseW, color);
+        Segment(ix + baseW, extraW, second);
+        if (iw >= 18)
+            for (int cut = 8; cut < iw; cut += 8)
+                Raylib.DrawRectangle(ix + cut, iy, 1, ih, new Color(8, 6, 20, baseW + extraW > 0 ? 126 : 70));
+        int full = baseW + extraW;
+        if (full > 0)
+            Raylib.DrawRectangle(ix + full - 1, iy, 1, ih, full < iw ? new Color(255, 242, 204, 235) : Mix(full > baseW ? second : color, Color.White, 0.5f));
+
+        void Segment(int sx, int sw, Color c)
+        {
+            if (sw <= 0) return;
+            Color light = Mix(c, Color.White, 0.42f), shade = Mix(c, new Color(56, 20, 88, 255), 0.5f);
+            Raylib.DrawRectangle(sx, iy, sw, ih, c);
+            Raylib.DrawRectangle(sx, iy, sw, 1, light);
+            Raylib.DrawRectangle(sx, iy + ih - 1, sw, 1, shade);
+            if (ih >= 5) Raylib.DrawRectangle(sx, iy + ih - 2, sw, 1, shade);
+        }
+    }
+
+    /// <summary>Compact player life, level and money in one pixel-aligned line at the top-left. Returns where the block ends.</summary>
     private float DrawPlayerStatus(Simulation sim)
     {
         PlayerState p = sim.Player;
-        int x = 2, y = 3, pad = 1;
-        int h = (int)SmallLine + 1;
-        string value = $"{HealthFormat.Short(p.Hp)} / {HealthFormat.Short(sim.MaxHp)}";
-        int tile = Math.Max(5, h - 2);
-        int hpW = pad + tile + 2 + (int)MathF.Ceiling(SmallWidth(value)) + 3;
-        Ui.Box(x, y, hpW, h, Ui.Panel with { A = 230 }, Ui.Border);
+        int x = 2, y = 3, pad = 1, h = 11;
+        string value = HealthFormat.Short(p.Hp);
+        int tile = h - 2;
+        // Reserve the width of a six-character number so the bar never changes size as life goes up and down.
+        int textW = Math.Max(PixelFont.Width(value), Math.Max(PixelFont.Width(HealthFormat.Short(sim.MaxHp)), PixelFont.Width("000,0k")));
+        int barW = textW + 4;
+        int hpW = pad + tile + 2 + barW + 2;
+        Ui.Box(x, y, hpW, h, Ui.Panel with { A = 175 }, Ui.Border);
         Raylib.DrawRectangle(x + pad, y + pad, tile, tile, new Color(132, 28, 50, 255));
         Icon("stat_maxHp", x + pad, y + pad, Color.White, size: tile);
-        int bx = x + pad + tile + 2, by = y + pad, bw = hpW - (bx - x) - 2, bh = h - 2;
-        Raylib.DrawRectangle(bx, by, bw, bh, new Color(24, 30, 48, 235));
-        float frac = Math.Clamp(p.Hp / MathF.Max(1, sim.MaxHp), 0, 1);
-        Color life = frac <= 0.3f ? Danger : new Color(100, 220, 130, 255);
-        Raylib.DrawRectangle(bx, by, (int)MathF.Round(bw * frac), bh, life);
-        Raylib.DrawRectangle(bx, by, bw, 1, new Color(255, 255, 255, 60));
-        _smallFont.Draw(value, bx + bw - SmallWidth(value) - 1, y + (h - SmallLine) / 2f + 0.5f, Color.White);
+        int bx = x + pad + tile + 2, by = y + pad, bh = h - 2;
+        float shieldMax = MathF.Max(0, sim.Stats["shield"]), total = MathF.Max(1, sim.MaxHp + shieldMax);
+        float lifeFrac = p.Hp / total, shieldFrac = Math.Clamp(p.Shield, 0, shieldMax) / total;
+        Color life = p.Hp / MathF.Max(1, sim.MaxHp) <= 0.3f ? Danger : new Color(100, 220, 130, 255);
+        LifeMeter(bx, by, barW, bh, lifeFrac, life, shieldFrac, Cold);
+        PixelFont.Draw(value, bx + barW - 2 - PixelFont.Width(value), by + 2, Color.White, _ui.Probe);
 
-        string level = $"{_content.Text("level")}{p.Level}", bits = $"¢{p.Bits}", zip = $"Zip ¢{Offers.ZipPrice(sim)}";
-        int cy = y + h + 1, ch = (int)SmallLine, cx = x;
-        Chip(level, Ui.Gold, Ui.Gold with { A = 170 });
-        Chip(bits, Ui.Token, Ui.Token with { A = 170 });
-        Chip(zip, p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Short, Ui.Border);
-        return cy + ch;
+        int cx = x + hpW + 2;
+        Chip($"{_content.Text("level")}{p.Level}", Ui.Gold, Ui.Gold with { A = 170 });
+        Chip($"¢{p.Bits}", Ui.Token, Ui.Token with { A = 170 });
+        return y + h;
 
         void Chip(string label, Color color, Color border)
         {
-            int cw = (int)MathF.Ceiling(SmallWidth(label)) + 4;
-            Ui.Box(cx, cy, cw, ch, Ui.Panel with { A = 215 }, border);
-            _smallFont.Draw(label, cx + 2, cy + (ch - SmallLine) / 2f + 0.5f, color);
+            int cw = (int)MathF.Ceiling(SmallWidth(label)) + 2;
+            Ui.Box(cx, y, cw, h, Ui.Panel with { A = 165 }, border);
+            _smallFont.Draw(label, cx + 1, y + (h - SmallLine) / 2f + 0.5f, color);
             cx += cw + 2;
         }
     }
@@ -100,47 +136,51 @@ public sealed partial class GameApp
         });
     }
 
-    private float DrawBossRow(Simulation sim, int start, int count, float top, int side, float gap)
+    private const int BossRowGap = 2, BossIconSquare = 14, BossPortraitW = 20, BossPortraitH = 32, BossBarHeight = 9, BossRowHeight = 28, BossCardPad = 2;
+
+    /// <summary>
+    /// One row of boss cards filling the whole available width. The face sits at the top-left with a fixed margin,
+    /// the name is centered beside it, and the life bar spans the whole inner width underneath with the numbers inside.
+    /// The same margins are used in every card and in both rows, so everything lines up by pixels.
+    /// </summary>
+    private float DrawBossRow(Simulation sim, int start, int count, float top, int side, int gap, int h)
     {
         int w = _view.Width;
-        float available = w - side * 2;
+        int available = w - side * 2;
+        int baseW = (available - (count - 1) * gap) / count;
+        int extra = available - (count - 1) * gap - baseW * count;
         int hudLine = (int)MathF.Ceiling(GameFont.LineHeight * _smallTimes);
-        int h = hudLine + 4;
-        int maxValue = 0;
-        for (int i = 0; i < count; i++)
-        {
-            Enemy body = _bigOnes[start + i].Body;
-            string value = $"{HealthFormat.Short(body.Hp)}/{HealthFormat.Short(body.MaxHp)}";
-            maxValue = Math.Max(maxValue, (int)MathF.Ceiling(SmallWidth(value)));
-        }
-        float maxChip = (available - (count - 1) * gap) / count;
-        float cap = _view.Wide ? (count == 1 ? 190 : count == 2 ? 150 : 140) : (count == 1 ? 104 : count == 2 ? 90 : 1000);
-        int cw = (int)MathF.Floor(MathF.Min(maxChip, cap));
-        int icon = Math.Min(Math.Min(10, h - 4), Math.Max(5, cw - maxValue - 6));
-        float total = count * cw + (count - 1) * gap, x = (w - total) / 2f;
+        bool tall = h > BossRowHeight;
+        int iconW = tall ? BossPortraitW : BossIconSquare, infoH = tall ? BossPortraitH : BossIconSquare;
+        int sep = tall ? 4 : 1;
+        int topPad = (h - 4 - (infoH + sep + BossBarHeight)) / 2;
+        int x = side;
         for (int i = 0; i < count; i++)
         {
             (_, Enemy body, string name) = _bigOnes[start + i];
-            int px = (int)MathF.Round(x), py = (int)MathF.Round(top), cwx = (int)MathF.Round(cw);
-            Ui.Box(px, py, cwx, h, Ui.Panel with { A = 222 }, Ui.Border);
-            Icon("body_" + _content.Enemies[body.Type].Sprite, px + 2, py + (h - icon) / 2, Color.White, size: icon);
-            float tx = px + 2 + icon + 2, tw = px + cwx - 2 - tx;
+            int cw = baseW + (i < extra ? 1 : 0);
+            int px = x, py = (int)MathF.Round(top);
+            Ui.Box(px, py, cw, h, Ui.Panel with { A = 132 }, Ui.Border);
+            _ui.Probe?.Boxes.Add(new Rectangle(px, py, cw, h));
+            int topY = py + BossCardPad + topPad;
+            string sprite = _content.Enemies[body.Type].Sprite;
+            IconRect((tall ? "portrait_" : "body_") + sprite, px + BossCardPad, topY, iconW, infoH);
+            int tx = px + BossCardPad + iconW + 2, nameW = cw - 6 - iconW;
+            int nameY = topY + (infoH - hudLine) / 2;
+            _smallFont.Draw(SmallClip(name, nameW), tx, nameY, Ui.Soft);
+            int barX = px + BossCardPad, barY = topY + infoH + sep, barW = cw - BossCardPad * 2;
+            LifeMeter(barX, barY, barW, BossBarHeight, body.Hp / MathF.Max(1, body.MaxHp), Danger);
             string value = $"{HealthFormat.Short(body.Hp)}/{HealthFormat.Short(body.MaxHp)}";
-            float valueW = SmallWidth(value), nameRoom = tw - valueW - 3;
-            if (nameRoom >= 22) _smallFont.Draw(SmallClip(name, nameRoom), tx, py + 1, Ui.Soft);
-            _smallFont.Draw(value, tx + tw - valueW, py + 1, Ui.Bright);
-            int bar = py + h - 3;
-            Raylib.DrawRectangle((int)MathF.Round(tx), bar, (int)MathF.Round(tw), 2, new Color(36, 44, 62, 225));
-            Raylib.DrawRectangle((int)MathF.Round(tx), bar, (int)MathF.Round(tw * Math.Clamp(body.Hp / MathF.Max(1, body.MaxHp), 0, 1)), 2, Danger);
+            PixelFont.Draw(value, barX + barW - 2 - PixelFont.Width(value), barY + 2, Color.White, _ui.Probe);
             x += cw + gap;
         }
         return top + h;
     }
 
     /// <summary>
-    /// The life of the bosses and minibosses, centered at the top: strongest first, up to 3 in one line,
-    /// or two rows of up to 3 on a tall window (top row holds the strongest 1-3, bottom row completes 3).
-    /// Returns where the next thing may be drawn.
+    /// The life of the bosses and minibosses in a fixed box at the top center: the same total width for 1, 2 or 3
+    /// cards and the same total height for 1 to 6. With 4-6 the box splits into two rows (the strongest 1-3 on top,
+    /// the rest filling 3 below). Strongest first; cards vanish when beaten. Returns where the next thing may be drawn.
     /// </summary>
     private int DrawBosses(Simulation sim, float top)
     {
@@ -148,15 +188,15 @@ public sealed partial class GameApp
         if (_bigOnes.Count == 0) return (int)MathF.Ceiling(top);
         int count = Math.Min(_bigOnes.Count, 6), w = _view.Width;
         int side = _view.Wide && !Bare ? 52 : 1;
-        float gap = _view.Wide ? 3 : 2, available = w - side * 2;
-        bool twoRows = count > 3 && (!_view.Wide || (available - (count - 1) * gap) / count < 64);
-        float bottom = top;
-        if (!twoRows) bottom = DrawBossRow(sim, 0, count, top, side, gap);
+        int gap = _view.Wide ? 3 : 2;
+        int rowH = BossRowHeight, blockH = rowH * 2 + BossRowGap;
+        float bottom;
+        if (count <= 3) bottom = DrawBossRow(sim, 0, count, top, side, gap, blockH);
         else
         {
-            int bottomCount = 3, topCount = count - bottomCount;
-            bottom = DrawBossRow(sim, 0, topCount, top, side, gap);
-            bottom = DrawBossRow(sim, topCount, bottomCount, bottom + 2, side, gap);
+            int topCount = count - 3;
+            bottom = DrawBossRow(sim, 0, topCount, top, side, gap, rowH);
+            bottom = DrawBossRow(sim, topCount, 3, top + rowH + BossRowGap, side, gap, rowH);
         }
         return (int)MathF.Ceiling(bottom);
     }
@@ -258,17 +298,16 @@ public sealed partial class GameApp
 
         string? status = null;
         Color statusColor = Ui.Gold;
-        if (sim.Surviving) { status = $"{_content.Text("survivalLabel")} {SurvivalSystem.Minutes(sim) + 1}"; statusColor = Danger; }
-        else if (sim.TravelLeft > 0) { status = $"{_content.Text("travelTo", _content.Maps[sim.MapIndex + 1].Name)} {MathF.Ceiling(sim.TravelLeft)}"; statusColor = Ui.Gold; }
+        if (sim.TravelLeft > 0) { status = $"{_content.Text("travelTo", _content.Maps[sim.MapIndex + 1].Name)} {MathF.Ceiling(sim.TravelLeft)}"; statusColor = Ui.Gold; }
         else if (sim.ObjectiveRequired) { status = $"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}"; statusColor = sim.ObjectiveMet ? Ui.Gold : Ui.Bright; }
 
         float headingBottom = leftBottom;
         if (status is not null)
         {
             int sw = (int)MathF.Ceiling(SmallWidth(status)) + 6;
-            int sy = (int)MathF.Ceiling(leftBottom) + 1;
+            int sy = (int)MathF.Ceiling(MathF.Max(leftBottom, 14)) + 1;
             int sx = (w - sw) / 2;
-            Ui.Box(sx, sy, sw, (int)SmallLine + 2, Ui.Panel with { A = 205 }, statusColor with { A = 130 });
+            Ui.Box(sx, sy, sw, (int)SmallLine + 2, Ui.Panel with { A = 150 }, statusColor with { A = 150 });
             _smallFont.Draw(status, sx + 3, sy + 1, statusColor);
             headingBottom = sy + SmallLine + 2;
         }
@@ -289,8 +328,8 @@ public sealed partial class GameApp
         }
         if (_debug && !InCoop && _ui.Button(4, 44, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
 
-        float bossTop = MathF.Max(headingBottom, leftBottom) + 2;
-        if (!_view.Wide && !Bare) bossTop = MathF.Max(bossTop, 74); // the right-hand buttons run down the side
+        float bossTop = MathF.Max(MathF.Max(headingBottom, leftBottom), 14) + 2;
+        if (!_view.Wide) bossTop = MathF.Max(bossTop, Bare ? 30 : 74); // the right-hand buttons run down the side
         if (_debug) bossTop = MathF.Max(bossTop, 64);
         int y = DrawBosses(sim, bossTop);
         if (sim.Coop) y = Math.Max(y, DrawGroup(sim) + 2);
