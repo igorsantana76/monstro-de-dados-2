@@ -19,6 +19,8 @@ The pictures of the first opening (`assets/loading`, `tall_N` and `wide_N`, deci
 `--bare`, which leaves out words and buttons: `--size 1280x720 --open Title --frames 50 --bare --screenshot a.png` (720x1280 for `tall`), then reduce them to 128 colours. They must be ready pictures, not scenes drawn on the spot.
 Now: 1 Brasito, 2 Nevi, 3 the boss of map 2, 4 Marombyte, 5 the boss of map 3. Their words are `loading1` to `loading5` in `strings.json`.
 
+The Switch icon and loading splash (`assets/switch/icon.jpg` and `assets/switch/splash.png`) are taken from the first screen too; replace them when the screen changes.
+
 ## A monster
 
 **New**

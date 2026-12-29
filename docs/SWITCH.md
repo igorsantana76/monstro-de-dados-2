@@ -63,6 +63,10 @@ The script:
 The build takes several minutes; the AOT step logs to
 `$SWITCH_BUILD_DIR/logs/nroforge.log`.
 
+The NACP icon comes from `assets/switch/icon.jpg` through the `icon` field of the
+profile; `Game.Switch` embeds `assets/switch/splash.png` and shows it right after
+the window opens while files are copied and the game loads (stress launches skip it).
+
 ### Diagnostic NRO
 
 `tools/switch/Diagnostic` is a tiny separate entry (`Diagnostic.dll`,
