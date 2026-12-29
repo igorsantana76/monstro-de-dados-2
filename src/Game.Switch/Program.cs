@@ -16,9 +16,6 @@ public static class Program
     [DllImport("libnx", EntryPoint = "appletGetOperationMode", CallingConvention = CallingConvention.Cdecl)]
     private static extern int AppletGetOperationMode();
 
-    [DllImport("libnx", EntryPoint = "svcGetInfo", CallingConvention = CallingConvention.Cdecl)]
-    private static extern uint SvcGetInfo(out ulong value, uint id0, uint handle, ulong id1);
-
     [DllImport("libnx", EntryPoint = "svcGetCurrentProcessorNumber", CallingConvention = CallingConvention.Cdecl)]
     private static extern uint SvcGetCurrentProcessorNumber();
 
@@ -65,7 +62,7 @@ public static class Program
                 app.UseExternalPointer();
                 var touch = new TouchInput(app);
                 app.StartAudio();
-                SwitchLog.Line($"game ready: cores {Environment.ProcessorCount}, permitted [{string.Join(", ", AllowedCores())}], threads {app.WorkerThreads}");
+                SwitchLog.Line($"game ready: cores {Environment.ProcessorCount}, permitted [{string.Join(", ", SwitchPlatform.AllowedCores())}], threads {app.WorkerThreads}");
                 Splash.Release();
                 if (stress is { } run)
                 {
@@ -139,18 +136,6 @@ public static class Program
         }
     }
 
-    private static int[] AllowedCores()
-    {
-        try
-        {
-            if (SvcGetInfo(out ulong mask, 0, 0, 0) != 0 || mask == 0) return [];
-            var cores = new List<int>();
-            for (int i = 0; i < 32; i++) if ((mask & (1UL << i)) != 0) cores.Add(i);
-            return [.. cores];
-        }
-        catch (Exception error) { SwitchLog.Exception("svcGetInfo", error); return []; }
-    }
-
     private static string CoreReport(int threads, int[] workerCores)
     {
         var sb = new StringBuilder();
@@ -158,7 +143,7 @@ public static class Program
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Environment.ProcessorCount: {Environment.ProcessorCount}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Threads do jogo: {threads}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Nucleos dos workers (primeiro despertar): [{string.Join(", ", workerCores)}]"));
-        sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Nucleos permitidos (svcGetInfo CoreMask): [{string.Join(", ", AllowedCores())}]"));
+        sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Nucleos permitidos (svcGetInfo CoreMask): [{string.Join(", ", SwitchPlatform.AllowedCores())}]"));
         try { sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Nucleo da thread principal agora: {SvcGetCurrentProcessorNumber()}")); }
         catch (Exception error) { SwitchLog.Exception("svcGetCurrentProcessorNumber", error); sb.AppendLine("Nucleo da thread principal: erro"); }
         return sb.ToString();

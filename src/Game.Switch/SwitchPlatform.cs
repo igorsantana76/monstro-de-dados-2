@@ -35,22 +35,40 @@ internal sealed class SwitchPlatform : Platform
     [DllImport("libnx", EntryPoint = "svcGetCurrentProcessorNumber", CallingConvention = CallingConvention.Cdecl)]
     private static extern uint SvcGetCurrentProcessorNumber();
 
-    public override int CurrentCore()
+    // svcGetInfo expects CUR_PROCESS_HANDLE for InfoType_CoreMask, not INVALID_HANDLE (0).
+    internal const uint CurrentProcessHandle = 0xFFFF8001;
+
+    internal static int[] AllowedCores()
     {
-        try { return (int)SvcGetCurrentProcessorNumber(); }
-        catch (Exception) { return -1; }
+        try
+        {
+            uint result = SvcGetInfo(out ulong mask, 0, CurrentProcessHandle, 0);
+            if (result != 0)
+            {
+                SwitchLog.Line($"svcGetInfo CoreMask failed: 0x{result:x8}");
+                return [];
+            }
+            var cores = new List<int>();
+            for (int i = 0; i < 32; i++) if ((mask & (1UL << i)) != 0) cores.Add(i);
+            return [.. cores];
+        }
+        catch (Exception error)
+        {
+            SwitchLog.Exception("svcGetInfo CoreMask", error);
+            return [];
+        }
     }
 
     private static int AllowedCoreCount()
     {
-        try
-        {
-            if (SvcGetInfo(out ulong mask, 0, 0, 0) != 0) return 1;
-            int count = 0;
-            for (int i = 0; i < 32; i++) if ((mask & (1UL << i)) != 0) count++;
-            return Math.Max(1, count);
-        }
-        catch (Exception) { return 1; }
+        int count = AllowedCores().Length;
+        return count > 0 ? count : 1;
+    }
+
+    public override int CurrentCore()
+    {
+        try { return (int)SvcGetCurrentProcessorNumber(); }
+        catch (Exception) { return -1; }
     }
 
     public bool Quitting { get; private set; }
