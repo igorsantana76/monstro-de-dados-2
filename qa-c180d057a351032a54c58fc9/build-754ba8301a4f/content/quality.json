@@ -4,7 +4,7 @@
   {
     "id": "low", // identificador usado pelo código; não mude
     "name": "Baixa", // nome mostrado no jogo
-    "shadows": 64, // tamanho do mapa de sombras: 64 (só uma mancha), 256, 512, 1024 ou 2048
+    "shadows": 512, // tamanho do mapa de sombras: 512, 1024, 2048 ou 4096
     "lights": 0, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 0, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
     "outline": 1, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
@@ -15,7 +15,7 @@
   {
     "id": "medium", // identificador usado pelo código; não mude
     "name": "Média", // nome mostrado no jogo
-    "shadows": 256, // tamanho do mapa de sombras: 64 (só uma mancha), 256, 512, 1024 ou 2048
+    "shadows": 512, // tamanho do mapa de sombras: 512, 1024, 2048 ou 4096
     "lights": 2, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
     "outline": 1, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
@@ -26,7 +26,7 @@
   {
     "id": "high", // identificador usado pelo código; não mude
     "name": "Alta", // nome mostrado no jogo
-    "shadows": 512, // tamanho do mapa de sombras: 64 (só uma mancha), 256, 512, 1024 ou 2048
+    "shadows": 1024, // tamanho do mapa de sombras: 512, 1024, 2048 ou 4096
     "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
     "outline": 2, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
@@ -37,7 +37,7 @@
   {
     "id": "ultra", // identificador usado pelo código; não mude
     "name": "Ultra", // nome mostrado no jogo
-    "shadows": 1024, // tamanho do mapa de sombras: 64 (só uma mancha), 256, 512, 1024 ou 2048
+    "shadows": 2048, // tamanho do mapa de sombras: 512, 1024, 2048 ou 4096
     "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
     "outline": 2, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
@@ -48,7 +48,7 @@
   {
     "id": "max", // identificador usado pelo código; não mude
     "name": "Máxima", // nome mostrado no jogo
-    "shadows": 2048, // tamanho do mapa de sombras: 64 (só uma mancha), 256, 512, 1024 ou 2048
+    "shadows": 4096, // tamanho do mapa de sombras: 512, 1024, 2048 ou 4096
     "lights": 6, // luzes coloridas ao mesmo tempo (0 a 6)
     "glow": 1, // brilho em volta das partes luminosas (1 = ligado, 0 = desligado)
     "outline": 2, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
