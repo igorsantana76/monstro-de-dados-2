@@ -28,7 +28,7 @@ public static class Program
     public static int Main()
     {
         SwitchLog.Begin();
-        SwitchLog.Line($"version {BuildVersion.Value}");
+        SwitchLog.Line($"version {BuildStamp.Version}");
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             if (e.ExceptionObject is Exception error) SwitchLog.Exception("unhandled", error);

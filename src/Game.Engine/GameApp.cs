@@ -92,6 +92,7 @@ public sealed partial class GameApp : IDisposable
         _icons = new Atlas(_platform.DataFile("assets/sprites/icons.json"));
         _atlas = new Atlas(_platform.DataFile("assets/sprites/atlas.json"));
         _font = new GameFont(FontPath);
+        _versionFont.Fit(1, VersionScale);
         _ui = new Ui(_font);
         LoadLogo();
         _stage = new Stage(new ModelLibrary(_platform.DataFile("assets/models/models.json")), _workers)
@@ -487,6 +488,7 @@ public sealed partial class GameApp : IDisposable
             WaitForChip();
             chip = Stopwatch.GetElapsedTime(started).TotalSeconds - cpu;
         }
+        DrawVersion();
         Raylib.EndDrawing();
         if (_speedTest.Update(_view, _stage.Size, _stage.Triangles, took, new FrameCost(played, cpu - played, chip), _trial is null == !_speedTest.Fight && (_trial is null || _warm <= 0),
             (_audio.Lost, _audio.Clock), () => $"{_platform.ScreenState}, atualiza {Refresh} Hz", nowSeconds) is { } report)
@@ -581,6 +583,7 @@ public sealed partial class GameApp : IDisposable
         Raylib.UnloadTexture(_logo);
         Raylib.UnloadShader(_logoShader);
         _font.Dispose();
+        _versionFont.Dispose();
         _fpsFont.Dispose();
         _smallFont.Dispose();
         _titleFont.Dispose();

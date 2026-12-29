@@ -78,14 +78,6 @@ for path in folder.glob('*.nroforge.json'):
     profile['version'] = version
     path.write_text(json.dumps(profile, indent=2) + '\n')
 PY
-cat > "$WORK/source/src/Game.Switch/BuildVersion.cs" <<EOF
-namespace Game.Switch;
-
-internal static class BuildVersion
-{
-    public const string Value = "$BUILD_VERSION";
-}
-EOF
 docker run --rm -v "$WORK:/work" "$IMAGE" \
     dotnet publish /work/source/src/Game.Switch/Game.Switch.csproj -c Release -o /work/$PUB_NAME \
     --no-self-contained -p:SatelliteResourceLanguages=en -p:SwitchBuild=true $PUBLISH_QA \
