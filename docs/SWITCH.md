@@ -167,7 +167,9 @@ frame (1; a game at 15 to 20 FPS plays 3 or 4) and the rules beside the drawing 
 without it `threadsAhead` decides, which is on). `1000 900 3 120 3` is the case closest to a
 full fight. Launch the game normally; instead of the menu it runs the stress scene (33% scale, Low quality,
 1,000x enemy health), writes `UserData/stress-report.txt` with the stage times,
-allowed cores and each worker's first core, and deletes `stress.txt` so the next
+time and memory allocated by each part of the drawing on the main thread, the cost of single
+matrix and vector operations beside the same ones in plain numbers, allowed cores and each
+worker's first core, and deletes `stress.txt` so the next
 launch is normal. `UserData/switch.log` also records the core list and thread count.
 The Gráficos > Avançado page has `Núcleos: Automático / Desligado`; on the Switch
 Automatic is on, and changing it takes effect the next time the game opens.

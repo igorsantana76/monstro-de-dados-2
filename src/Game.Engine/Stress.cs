@@ -105,6 +105,8 @@ public sealed partial class GameApp
     private static string N(double value, int digits = 2) => value.ToString("0." + new string('#', digits), CultureInfo.InvariantCulture);
 
     private Action? _stressRules;
+    /// <summary>Only while a stress is measured.</summary>
+    private PartCosts? _costs;
 
     private void StressRules()
     {
@@ -124,23 +126,27 @@ public sealed partial class GameApp
         _delta = Simulation.StepSeconds;
         _stepTime = options.FreezeRules ? 0 : Simulation.StepSeconds;
         UpdateViewport();
+        _costs?.Start();
 
         long mark = Stopwatch.GetTimestamp();
         bool ahead = PlaysAhead && !options.FreezeRules;
         if (ahead) _workers.Join(); // what is left of the steps that began with the last drawing
         else if (!options.FreezeRules) StressRules();
         long afterSim = Stopwatch.GetTimestamp();
+        _costs?.Mark(PartCosts.Rules);
 
         long afterBegin, afterWorld, afterPose, afterRender, afterScreen, afterChip, frameEnd;
         _stage.AnimationStep = AnimationStep;
         _stage.Begin(_view, _quality, options.Scale);
         afterBegin = Stopwatch.GetTimestamp();
+        _costs?.Mark(PartCosts.Begin);
         if (options.NoRender)
         {
             DrawWorld(scene.Sim, 1f);
             afterWorld = Stopwatch.GetTimestamp();
             _stage.Finish();
             afterPose = Stopwatch.GetTimestamp();
+            _costs?.Mark(PartCosts.Poses);
             if (ahead) _workers.Start(_stressRules ??= StressRules);
             afterRender = afterScreen = afterChip = frameEnd = afterPose;
             Raylib.PollInputEvents();
@@ -159,10 +165,12 @@ public sealed partial class GameApp
             afterWorld = Stopwatch.GetTimestamp();
             _stage.Finish();
             afterPose = Stopwatch.GetTimestamp();
+            _costs?.Mark(PartCosts.Poses);
 
             if (ahead) _workers.Start(_stressRules ??= StressRules);
             _stage.Render(_content.Graphics, _quality, _theme);
             afterRender = Stopwatch.GetTimestamp();
+            _costs?.Mark(PartCosts.Render);
 
             Raylib.BeginDrawing();
             PutOnScreen();
@@ -175,6 +183,7 @@ public sealed partial class GameApp
             afterChip = Stopwatch.GetTimestamp();
             Raylib.EndDrawing();
             frameEnd = Stopwatch.GetTimestamp();
+            _costs?.Mark(PartCosts.Screen);
         }
 
         if (recording)
@@ -205,6 +214,7 @@ public sealed partial class GameApp
     private void BeginStressMeasurement()
     {
         _stressMeasuring = true;
+        _costs = new PartCosts();
         _stressMeasureStart = Stopwatch.GetTimestamp();
         _stressSteps = 0;
         _stressFrames.Clear(); _stressSim.Clear(); _stressBegin.Clear(); _stressWorld.Clear(); _stressPose.Clear();
@@ -295,6 +305,9 @@ public sealed partial class GameApp
                 if (frames > 0 && profile[i] * 1000 / frames >= 0.0005)
                     sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  {Simulation.StepProfileNames[i],-18} {N(profile[i] * 1000 / frames, 3)}"));
         }
+        _costs?.Report(sb, frames);
+        _costs = null;
+        OperationCosts.Report(sb, _stage.Models.Get("e_tank"));
         sb.AppendLine("=== FIM DA MEDICAO ===");
         StressReport = sb.ToString();
     }
