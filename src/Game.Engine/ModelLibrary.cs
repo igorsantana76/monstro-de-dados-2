@@ -158,7 +158,7 @@ public static class Poser
     public static Matrix4x4 Turn(Vector3 degrees)
     {
         const float k = MathF.PI / 180;
-        return Matrix4x4.CreateFromYawPitchRoll(degrees.Y * k, degrees.X * k, degrees.Z * k);
+        return Rotation.YawPitchRoll(degrees.Y * k, degrees.X * k, degrees.Z * k);
     }
 }
 

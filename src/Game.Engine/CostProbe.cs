@@ -62,6 +62,7 @@ internal static class OperationCosts
         Row(text, "Matrix4x4.CreateRotationY", CreateRotation);
         Row(text, "Matrix4x4.CreateTranslation", CreateTranslation);
         Row(text, "Matrix4x4.CreateFromYawPitchRoll", CreateTurn);
+        Row(text, "  a nossa rotacao (YawPitchRoll)", CreateTurnOwn);
         Row(text, "Vector4 a + b * n", Four);
         Row(text, "Vector3 a + b * n", Three);
         Row(text, "  a mesma com numeros simples", ThreePlain);
@@ -109,6 +110,7 @@ internal static class OperationCosts
     [MethodImpl(MethodImplOptions.NoInlining)] private static float CreateRotation(int n) { float x = 1; for (int i = 0; i < n; i++) x = Matrix4x4.CreateRotationY(x).M11; return x; }
     [MethodImpl(MethodImplOptions.NoInlining)] private static float CreateTranslation(int n) { Vector3 v = s_v3; for (int i = 0; i < n; i++) v.X = Matrix4x4.CreateTranslation(v).M41; return v.X; }
     [MethodImpl(MethodImplOptions.NoInlining)] private static float CreateTurn(int n) { float x = 1; for (int i = 0; i < n; i++) x = Matrix4x4.CreateFromYawPitchRoll(x, 0.2f, 0.1f).M11; return x; }
+    [MethodImpl(MethodImplOptions.NoInlining)] private static float CreateTurnOwn(int n) { float x = 1; for (int i = 0; i < n; i++) x = Rotation.YawPitchRoll(x, 0.2f, 0.1f).M11; return x; }
     [MethodImpl(MethodImplOptions.NoInlining)] private static float Four(int n) { Vector4 v = s_v4; for (int i = 0; i < n; i++) v = s_w4 + v * 0.5f; return v.X; }
     [MethodImpl(MethodImplOptions.NoInlining)] private static float Three(int n) { Vector3 v = s_v3; for (int i = 0; i < n; i++) v = s_w3 + v * 0.5f; return v.X; }
     [MethodImpl(MethodImplOptions.NoInlining)] private static float ThreeEquals(int n) { Vector3 v = s_v3; int same = 0; for (int i = 0; i < n; i++) { if (v == s_w3) same++; v.X = i; } return same; }

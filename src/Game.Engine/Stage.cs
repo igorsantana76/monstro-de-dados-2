@@ -426,7 +426,7 @@ public sealed unsafe class Stage : IDisposable
     public void Cube(Vector3 at, Vector3 size, Color color, float opacity = 1, float yaw = 0, float pitch = 0)
     {
         Matrix4x4 m = Matrix4x4.CreateScale(size);
-        if (yaw != 0 || pitch != 0) m *= Matrix4x4.CreateFromYawPitchRoll(yaw, pitch, 0);
+        if (yaw != 0 || pitch != 0) m *= Rotation.YawPitchRoll(yaw, pitch, 0);
         m.Translation = at;
         _cube.Add(m, Bits(color), new Look(color, 0, 1, opacity, Plain).Bits);
     }
@@ -496,7 +496,7 @@ public sealed unsafe class Stage : IDisposable
     /// <summary>A crescent sweeping in front of the body, blade edge outwards.</summary>
     public void Slash(Vector3 at, float yaw, float radius, float tilt, Color color, float opacity)
     {
-        Matrix4x4 m = Matrix4x4.CreateScale(radius, radius * 0.4f, radius) * Matrix4x4.CreateFromYawPitchRoll(yaw, 0, tilt);
+        Matrix4x4 m = Matrix4x4.CreateScale(radius, radius * 0.4f, radius) * Rotation.YawPitchRoll(yaw, 0, tilt);
         m.Translation = at;
         _slash.Add(m, Bits(color), new Look(color, 0, 1, opacity, Plain).Bits);
     }
