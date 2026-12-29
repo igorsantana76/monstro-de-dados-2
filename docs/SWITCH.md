@@ -150,3 +150,14 @@ cannot tell the emulator apart from a console except by performance and
 graphics differences, so passing in the emulator does not prove it works on
 real hardware. The first thing to read if it fails is `switch.log` and
 `mono-aot.log` in the emulated SD folder.
+
+## Stress measurement on the console
+
+Create `sdmc:/switch/monstro-de-dados-2/UserData/stress.txt` with three numbers:
+`enemies steps threads` (optionally a fourth, warm-up steps; default 120). Launch the
+game normally; instead of the menu it runs the stress scene (33% scale, Low quality,
+1,000x enemy health), writes `UserData/stress-report.txt` with the stage times,
+allowed cores and each worker's first core, and deletes `stress.txt` so the next
+launch is normal. `UserData/switch.log` also records the core list and thread count.
+The Gráficos > Avançado page has `Núcleos: Automático / Desligado`; on the Switch
+Automatic is off by default until measured.
