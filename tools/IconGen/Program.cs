@@ -21,7 +21,7 @@ foreach (string body in bodies.Names)
     if (monsters.Any(m => body.StartsWith(m + "_", StringComparison.Ordinal))) pictures["body_" + body] = bodies.Portrait(body);
     else if (body is "boss" || body.StartsWith("boss_", StringComparison.Ordinal) || body.StartsWith("e_", StringComparison.Ordinal))
     {
-        pictures["body_" + body] = bodies.Face(body, 14, 14);
+        pictures["body_" + body] = bodies.Face(body, 12, 12);
         pictures["portrait_" + body] = bodies.Face(body, 20, 32);
     }
     else if (body.StartsWith("npc_", StringComparison.Ordinal)) pictures["body_" + body] = bodies.Portrait(body, 14, bust: body != "npc_musgo");

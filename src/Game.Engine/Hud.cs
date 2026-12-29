@@ -72,7 +72,7 @@ public sealed partial class GameApp
         int tile = h - 2;
         // Reserve the width of a six-character number so the bar never changes size as life goes up and down.
         int textW = Math.Max(PixelFont.Width(value), Math.Max(PixelFont.Width(HealthFormat.Short(sim.MaxHp)), PixelFont.Width("000,0k")));
-        int barW = textW + 4;
+        int barW = Math.Max(textW + 4, 36);
         int hpW = pad + tile + 2 + barW + 2;
         Ui.Box(x, y, hpW, h, Ui.Panel with { A = 175 }, Ui.Border);
         Raylib.DrawRectangle(x + pad, y + pad, tile, tile, new Color(132, 28, 50, 255));
@@ -91,9 +91,9 @@ public sealed partial class GameApp
 
         void Chip(string label, Color color, Color border)
         {
-            int cw = (int)MathF.Ceiling(SmallWidth(label)) + 2;
+            int cw = (int)MathF.Ceiling(SmallWidth(label)) + 4;
             Ui.Box(cx, y, cw, h, Ui.Panel with { A = 165 }, border);
-            _smallFont.Draw(label, cx + 1, y + (h - SmallLine) / 2f + 0.5f, color);
+            _smallFont.Draw(label, cx + 2, y + 1, color);
             cx += cw + 2;
         }
     }
@@ -108,8 +108,7 @@ public sealed partial class GameApp
     private string SmallClip(string text, float width)
     {
         if (SmallWidth(text) <= width) return text;
-        float cell = GameFont.Advance * _smallTimes;
-        int fit = Math.Max(1, (int)MathF.Floor(width / cell) - 2);
+        int fit = Math.Max(1, (int)MathF.Floor((width + 1) / GameFont.SmallAdvance) - 2);
         return text[..Math.Min(text.Length, fit)] + "..";
     }
 
@@ -136,25 +135,23 @@ public sealed partial class GameApp
         });
     }
 
-    private const int BossRowGap = 2, BossIconSquare = 14, BossPortraitW = 20, BossPortraitH = 32, BossBarHeight = 9, BossRowHeight = 28, BossCardPad = 2;
+    private const int BossRowGap = 2, BossIconSquare = 12, BossPortraitW = 20, BossPortraitH = 32, BossBarHeight = 7, BossRowHeight = 24, BossCardPad = 2;
 
     /// <summary>
     /// One row of boss cards filling the whole available width. The face sits at the top-left with a fixed margin,
     /// the name is centered beside it, and the life bar spans the whole inner width underneath with the numbers inside.
     /// The same margins are used in every card and in both rows, so everything lines up by pixels.
     /// </summary>
-    private float DrawBossRow(Simulation sim, int start, int count, float top, int side, int gap, int h)
+    private float DrawBossRow(Simulation sim, int start, int count, float top, int left, int right, int gap, int h)
     {
-        int w = _view.Width;
-        int available = w - side * 2;
+        int available = _view.Width - left - right;
         int baseW = (available - (count - 1) * gap) / count;
         int extra = available - (count - 1) * gap - baseW * count;
-        int hudLine = (int)MathF.Ceiling(GameFont.LineHeight * _smallTimes);
         bool tall = h > BossRowHeight;
         int iconW = tall ? BossPortraitW : BossIconSquare, infoH = tall ? BossPortraitH : BossIconSquare;
         int sep = tall ? 4 : 1;
         int topPad = (h - 4 - (infoH + sep + BossBarHeight)) / 2;
-        int x = side;
+        int x = left;
         for (int i = 0; i < count; i++)
         {
             (_, Enemy body, string name) = _bigOnes[start + i];
@@ -166,37 +163,37 @@ public sealed partial class GameApp
             string sprite = _content.Enemies[body.Type].Sprite;
             IconRect((tall ? "portrait_" : "body_") + sprite, px + BossCardPad, topY, iconW, infoH);
             int tx = px + BossCardPad + iconW + 2, nameW = cw - 6 - iconW;
-            int nameY = topY + (infoH - hudLine) / 2;
-            _smallFont.Draw(SmallClip(name, nameW), tx, nameY, Ui.Soft);
+            int inkTop = topY + (infoH - GameFont.SmallPixelHeight) / 2;
+            _smallFont.Draw(SmallClip(name, nameW), tx, inkTop - 2, Ui.Soft);
             int barX = px + BossCardPad, barY = topY + infoH + sep, barW = cw - BossCardPad * 2;
             LifeMeter(barX, barY, barW, BossBarHeight, body.Hp / MathF.Max(1, body.MaxHp), Danger);
             string value = $"{HealthFormat.Short(body.Hp)}/{HealthFormat.Short(body.MaxHp)}";
-            PixelFont.Draw(value, barX + barW - 2 - PixelFont.Width(value), barY + 2, Color.White, _ui.Probe);
+            PixelFont.Draw(value, barX + barW - 2 - PixelFont.Width(value), barY + 1, Color.White, _ui.Probe);
             x += cw + gap;
         }
         return top + h;
     }
 
     /// <summary>
-    /// The life of the bosses and minibosses in a fixed box at the top center: the same total width for 1, 2 or 3
-    /// cards and the same total height for 1 to 6. With 4-6 the box splits into two rows (the strongest 1-3 on top,
-    /// the rest filling 3 below). Strongest first; cards vanish when beaten. Returns where the next thing may be drawn.
+    /// The life of the bosses and minibosses in a fixed box at the top: the strongest first, at most 3 columns
+    /// on a tall screen (6 cards in two rows) and 2 columns on a wide one (4 cards; the rest are left out).
+    /// Same total width for one row and same total height for any count. Returns where the next thing may be drawn.
     /// </summary>
     private int DrawBosses(Simulation sim, float top)
     {
         CollectBosses(sim);
         if (_bigOnes.Count == 0) return (int)MathF.Ceiling(top);
-        int count = Math.Min(_bigOnes.Count, 6), w = _view.Width;
-        int side = _view.Wide && !Bare ? 52 : 1;
-        int gap = _view.Wide ? 3 : 2;
+        int maxCols = _view.Wide ? 2 : 3;
+        int count = Math.Min(_bigOnes.Count, maxCols * 2), w = _view.Width;
+        int left = _view.Wide ? 2 : 1, right = _view.Wide && !Bare ? 52 : 1, gap = 2;
         int rowH = BossRowHeight, blockH = rowH * 2 + BossRowGap;
         float bottom;
-        if (count <= 3) bottom = DrawBossRow(sim, 0, count, top, side, gap, blockH);
+        if (count <= maxCols) bottom = DrawBossRow(sim, 0, count, top, left, right, gap, blockH);
         else
         {
-            int topCount = count - 3;
-            bottom = DrawBossRow(sim, 0, topCount, top, side, gap, rowH);
-            bottom = DrawBossRow(sim, topCount, 3, top + rowH + BossRowGap, side, gap, rowH);
+            int topCount = count - maxCols;
+            bottom = DrawBossRow(sim, 0, topCount, top, left, right, gap, rowH);
+            bottom = DrawBossRow(sim, topCount, maxCols, top + rowH + BossRowGap, left, right, gap, rowH);
         }
         return (int)MathF.Ceiling(bottom);
     }
@@ -291,10 +288,14 @@ public sealed partial class GameApp
         Raylib.DrawRectangle(0, 0, (int)(w * (float)p.Xp / sim.XpNeeded(p.Level)), 2, Ui.Bright);
         float leftBottom = DrawPlayerStatus(sim);
 
-        // Clock at the top center, without the old plate.
+        // Clock at the top right, next to the gear button, in the pixel font.
         float left = (sim.Formatting ? sim.FormatStart : sim.RunLength + sim.WaitedForBoss) - sim.Time;
-        if (sim.Surviving) _font.Center(Clock(sim.Time), w / 2f, 3, Danger);
-        else _font.Center(Clock(MathF.Abs(left)), w / 2f, 3, left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White);
+        string clock = Clock(sim.Surviving ? sim.Time : MathF.Abs(left));
+        Color clockColor = sim.Surviving ? Danger : left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White;
+        int gearX = Bare ? w - 24 : w - 50, gearY = Bare ? 6 : 8;
+        int clockX = gearX - 4 - PixelFont.Width(clock), clockY = gearY + 11 - PixelFont.Height / 2;
+        PixelFont.Draw(clock, clockX, clockY, clockColor, _ui.Probe);
+        float clockBottom = clockY + PixelFont.Height;
 
         string? status = null;
         Color statusColor = Ui.Gold;
@@ -305,7 +306,7 @@ public sealed partial class GameApp
         if (status is not null)
         {
             int sw = (int)MathF.Ceiling(SmallWidth(status)) + 6;
-            int sy = (int)MathF.Ceiling(MathF.Max(leftBottom, 14)) + 1;
+            int sy = (int)MathF.Ceiling(MathF.Max(leftBottom, clockBottom)) + 2;
             int sx = (w - sw) / 2;
             Ui.Box(sx, sy, sw, (int)SmallLine + 2, Ui.Panel with { A = 150 }, statusColor with { A = 150 });
             _smallFont.Draw(status, sx + 3, sy + 1, statusColor);
@@ -316,7 +317,7 @@ public sealed partial class GameApp
         bool pause = Bare ? _ui.Hit(w / 2 - 32, 2, 64, 28, "II") : _ui.Button(w - 26, 8, 22, 22, "II");
         if (pause || _pausePressed) _scene = Scene.Pause;
         // The gear stops the run and opens the options at once (asked for by Igor), a little see-through.
-        if (Gear(Bare ? w - 24 : w - 50, Bare ? 6 : 8, 22, !Bare)) { Play("tap"); OpenOptions(overRun: true); }
+        if (Gear(gearX, gearY, 22, !Bare)) { Play("tap"); OpenOptions(overRun: true); }
         if (!Bare)
         {
             FullscreenButton(w - 4, 33, 18, false);
@@ -328,7 +329,7 @@ public sealed partial class GameApp
         }
         if (_debug && !InCoop && _ui.Button(4, 44, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
 
-        float bossTop = MathF.Max(MathF.Max(headingBottom, leftBottom), 14) + 2;
+        float bossTop = MathF.Max(MathF.Max(headingBottom, leftBottom), clockBottom) + 2;
         if (!_view.Wide) bossTop = MathF.Max(bossTop, Bare ? 30 : 74); // the right-hand buttons run down the side
         if (_debug) bossTop = MathF.Max(bossTop, 64);
         int y = DrawBosses(sim, bossTop);

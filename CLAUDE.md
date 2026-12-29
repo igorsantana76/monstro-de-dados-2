@@ -85,7 +85,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
 
 - 1 world unit = 1 virtual pixel. The simulation is flat: its (x, y) is the world's (x, z), and y points up.
 - The scene is drawn at a low resolution (`content/quality.json`, `SceneScale`) of the window, upscaled with filtering and its edges softened on the way to the screen (`smooth`).
-  The panel is laid out on top at 180 or more virtual pixels of width, or 320x200 or more when `_view.Wide` (a PC, a phone on its side). Every screen must work in both; its text is drawn from a TTF at the real pixel size (`GameFont`). Scale is computed in **physical** pixels.
+  The panel is laid out on top at 180 or more virtual pixels of width, or 320x200 or more when `_view.Wide` (a PC, a phone on its side). Every screen must work in both; its text is drawn with the 16-bit bitmap font (`GameFont`, `PixelGlyphs`) in whole virtual pixels. Scale is computed in **physical** pixels.
 - Textures are flat colour with a few bold marks, painted small (1.5 texels per unit) and rounded by `Sheet.Smooth`. No noise, no gradients: the light bands do the rest. Hue-shifted ramps of 5 tones per material.
 - Shade is another hue (`shade` in `content/themes.json`), never the same colour darker. Edges in shaders are cut with `edge` or `cut`, one soft pixel wide; no `fwidth`, which WebGL lacks here. Only opacity uses the 4x4 dither pattern. No system fonts.
 - **Three separate rates.** Logic runs at 60 Hz. Drawing runs at the chosen frame rate (30, 40, 60, 120, the most the screen shows, or unlimited, with no hidden cap: decisions 63 and 84).
