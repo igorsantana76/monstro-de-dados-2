@@ -22,7 +22,7 @@ public sealed partial class GameApp
 
     private void ResetGoal() => (_goalShown, _goalLeft) = ("", 0);
 
-    /// <summary>The objective in large, for some seconds. Returns where the next thing may be drawn.</summary>
+    /// <summary>The objective in a small strip for some seconds, without covering the fight. Returns where the next thing may be drawn.</summary>
     private int DrawGoal(Simulation sim, int y)
     {
         string goal = Goal(sim);
@@ -30,13 +30,20 @@ public sealed partial class GameApp
         // The cards need the room, and the entrance of a boss already says it all.
         if (_goalLeft <= 0 || sim.AnyDecision || sim.Entrance is not null || sim.Idle) return y;
         _goalLeft -= _delta;
-        int middle = _view.Width / 2;
-        // Below the frame rate, where it is at the top. A wide window has little height: one line.
-        y = Math.Max(y, _profile.FpsCorner switch { 1 => 37, 2 => 62, _ => 0 }) + 3;
         string title = _content.Text("objective");
-        if (!_view.Wide) { Heading(title.ToUpperInvariant(), middle, y, Ui.Soft); y += 15; }
-        foreach (string line in GameFont.Wrap((_view.Wide ? title + ": " : "") + GoalText(sim), _view.Width - 64)) { Heading(line, middle, y, Ui.Gold); y += 15; }
-        if (goal == "goal") { Heading(_content.Text("goalHow"), middle, y, Ui.Bright); y += 15; }
-        return y;
+        List<string> lines = SmallWrap((_view.Wide ? title + ": " : "") + GoalText(sim), _view.Width - 16);
+        if (!_view.Wide) lines.Insert(0, title.ToUpperInvariant());
+        if (goal == "goal") lines.Add(_content.Text("goalHow"));
+        int middle = _view.Width / 2;
+        float width = lines.Max(SmallWidth) + 8;
+        int top = y + 2;
+        Ui.Box((int)MathF.Round(middle - width / 2), top, (int)MathF.Ceiling(width), (int)(lines.Count * SmallLine) + 4, Ui.Panel with { A = 195 }, Ui.Border with { A = 150 });
+        float lineY = top + 2;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            _smallFont.Draw(lines[i], middle - SmallWidth(lines[i]) / 2, lineY, i == 0 && !_view.Wide ? Ui.Soft : Ui.Gold);
+            lineY += SmallLine;
+        }
+        return top + (int)(lines.Count * SmallLine) + 4;
     }
 }

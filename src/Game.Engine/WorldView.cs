@@ -138,17 +138,20 @@ public sealed partial class GameApp
         _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
         DrawEntrancePanel(sim);
         DrawJourneyPanel(sim);
-        _ui.Aside = true;
-        DrawHud(sim);
-        _ui.Aside = false;
+        if (!NoHud)
+        {
+            _ui.Aside = true;
+            DrawHud(sim);
+            _ui.Aside = false;
+        }
         if (InCoop) DrawWaiting(sim);
         else if (sim.Outcome != Outcome.Running)
         {
             FinishRun(sim);
             return;
         }
-        if (Choosing(sim)) DrawCards(sim, sim.Decision!);
-        else if (!sim.Idle && !sim.AnyDecision && !sim.Player.Downed) DrawGamepad(sim);
+        if (!NoHud && Choosing(sim)) DrawCards(sim, sim.Decision!);
+        else if (!NoHud && !sim.Idle && !sim.AnyDecision && !sim.Player.Downed) DrawGamepad(sim);
     }
 
     /// <summary>The inner walls fall at the end of the clock: a tremor, and pieces flying where the near ones stood.</summary>

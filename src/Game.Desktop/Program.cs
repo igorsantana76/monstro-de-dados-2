@@ -68,6 +68,7 @@ using (var app = new GameApp(seed: 1, saves, platform))
             if (args.Contains("--emerge")) app.EmergePreview(); // the survival miniboss rising in front of the hero, for previews
             if (Option("--knock-demo", "") is { Length: > 0 } knock) // one common enemy hits the hero once, for previews
                 app.KnockDemo(knock == "normal" ? null : int.Parse(knock, CultureInfo.InvariantCulture));
+            if (Option("--hud-demo", "") is { Length: > 0 } hudBosses) app.HudDemo(int.Parse(hudBosses, CultureInfo.InvariantCulture)); // HUD prints
             if (Option("--test-start", "") is { Length: > 0 } preset) app.StartTestPreset(preset); // test build: 7:15, 3 powers and 3 protocols level 10
         }
         // --show name,name [--action walk --yaw 0.5 --cell 40] lines up models; --open Shop opens a menu.
@@ -81,6 +82,7 @@ using (var app = new GameApp(seed: 1, saves, platform))
         if (args.Contains("--hitbox")) app.ShowHitboxes();
         app.PictureOnly = args.Contains("--bare"); // no words and no buttons
         app.AutoChoose = args.Contains("--auto-cards"); // previews: takes the first card instead of stopping on it
+        app.NoHud = args.Contains("--no-hud"); // previews: only the scene, for HUD mockups
         app.StartAudio();
     }
     bool focused = true;

@@ -435,6 +435,9 @@ public sealed partial class GameApp : IDisposable
     /// <summary>For previews: always takes the first card when a decision opens, so the run does not stop on it.</summary>
     public bool AutoChoose { get; set; }
 
+    /// <summary>For HUD mockups: draws the scene without the flat HUD or the on-screen controls.</summary>
+    public bool NoHud { get; set; }
+
     /// <summary>Saves the 3D scene without the panel over it, for the pictures of the first questions (assets/setup).</summary>
     public void SaveScene(string path)
     {

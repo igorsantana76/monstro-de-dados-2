@@ -264,6 +264,47 @@ public sealed partial class GameApp
         sim.Messages.Clear();
     }
 
+    /// <summary>For HUD prints: survival with a huge hero life and a chosen number of frozen bosses with large lives.</summary>
+    public void HudDemo(int count)
+    {
+        if (_sim is not { } sim) return;
+        sim.Immortal = true;
+        sim.SpawnsPaused = true;
+        sim.CheatWin();
+        FastForward(0.1f);
+        if (!sim.Surviving) return;
+        sim.CheatSkipTime(120);
+        sim.SurvivedMinutes = (int)(sim.Time / 60);
+        ClearEnemies(sim);
+        sim.Player.Powers.Clear();
+        sim.RecomputeStats();
+        sim.Player.Bonus.Add("maxHp", 1_500_000f);
+        sim.RecomputeStats();
+        sim.Player.Hp = 900_100f;
+        (string Id, float Max, float Hp)[] specs =
+        [
+            ("shooter", 2_500_000f, 1_800_000f),
+            ("exploder", 1_500_000f, 900_100f),
+            ("tank", 900_100f, 900_100f),
+            ("charger", 750_000f, 450_000f),
+            ("rage", 450_000f, 300_000f),
+            ("swarm", 300_000f, 150_000f),
+        ];
+        for (int i = 0; i < Math.Min(count, specs.Length); i++)
+        {
+            (string id, float max, float hp) = specs[i];
+            Enemy body = Spawning.Make(sim, _content.EnemyIndex(id), miniboss: true);
+            (body.Hp, body.MaxHp, body.Nick) = (hp, max, i);
+            Spawning.At(sim, sim.Map.Start + new Vector2(-120 + i * 40, -100), body);
+        }
+        sim.Commands.Playback(sim.World);
+        sim.FreezeAll = 999f;
+        sim.Messages.Clear();
+        _goalShown = Goal(sim);
+        _goalLeft = 0;
+        _messageUntil = 0;
+    }
+
     /// <summary>
     /// For previews: clears the field, stops the hero's powers and lets one common enemy walk in and hit once,
     /// so the knockback can be seen. Without a minute it is a normal run; with one it is survival at that minute.
