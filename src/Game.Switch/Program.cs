@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 using Game.Engine;
 using Raylib_cs;
 
@@ -8,9 +9,18 @@ namespace Game.Switch;
 public static class Program
 {
     private const string Title = "Project Survivor: Data Leak";
+    private const int DefaultStressWarmupSteps = 120;
+
+    private readonly record struct StressRequest(int Enemies, int Steps, int Threads, int WarmupSteps);
 
     [DllImport("libnx", EntryPoint = "appletGetOperationMode", CallingConvention = CallingConvention.Cdecl)]
     private static extern int AppletGetOperationMode();
+
+    [DllImport("libnx", EntryPoint = "svcGetInfo", CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint SvcGetInfo(out ulong value, uint id0, uint handle, ulong id1);
+
+    [DllImport("libnx", EntryPoint = "svcGetCurrentProcessorNumber", CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint SvcGetCurrentProcessorNumber();
 
     [DllImport("libnx", EntryPoint = "nwindowGetDefault", CallingConvention = CallingConvention.Cdecl)]
     private static extern nint NwindowGetDefault();
@@ -42,6 +52,12 @@ public static class Program
             catch (Exception error) { SwitchLog.Exception("getcwd", error); }
 
             var platform = new SwitchPlatform(width, height);
+            StressRequest? stress = ReadStressRequest();
+            if (stress is { } request)
+            {
+                platform.StressThreads = request.Threads;
+                SwitchLog.Line($"stress request: enemies {request.Enemies}, steps {request.Steps}, threads {request.Threads}, warmup {request.WarmupSteps}");
+            }
             ulong seed = (ulong)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() & 0x7fffffff);
             using (var app = new GameApp(seed, new FileSaveStore(SwitchLog.SavePath), platform))
             {
@@ -49,16 +65,36 @@ public static class Program
                 var touch = new TouchInput(app);
                 app.StartAudio();
                 SwitchLog.Line("game ready");
-                double nextReport = 5;
-                while (!Raylib.WindowShouldClose() && !platform.Quitting)
+                if (stress is { } run)
                 {
-                    double now = Raylib.GetTime();
-                    touch.Poll(now);
-                    app.Frame(now);
-                    if (now >= nextReport)
+                    app.StartStress(new StressOptions
                     {
-                        nextReport = now + 5;
-                        SwitchLog.Line($"fps {Raylib.GetFPS()}, time {now.ToString("0.0", CultureInfo.InvariantCulture)} s");
+                        Enemies = run.Enemies, Steps = run.Steps, WarmupSteps = run.WarmupSteps,
+                        Health = 1000, Scale = 33, Quality = 1,
+                    });
+                    while (!Raylib.WindowShouldClose() && !platform.Quitting && !app.StressDone)
+                    {
+                        double now = Raylib.GetTime();
+                        touch.Poll(now);
+                        app.Frame(now);
+                    }
+                    string report = app.StressReport + CoreReport();
+                    File.WriteAllText(SwitchLog.StressReportPath, report);
+                    SwitchLog.Line($"stress report written: {report.Length} chars");
+                }
+                else
+                {
+                    double nextReport = 5;
+                    while (!Raylib.WindowShouldClose() && !platform.Quitting)
+                    {
+                        double now = Raylib.GetTime();
+                        touch.Poll(now);
+                        app.Frame(now);
+                        if (now >= nextReport)
+                        {
+                            nextReport = now + 5;
+                            SwitchLog.Line($"fps {Raylib.GetFPS()}, time {now.ToString("0.0", CultureInfo.InvariantCulture)} s");
+                        }
                     }
                 }
                 SwitchLog.Line("leaving game loop");
@@ -77,6 +113,45 @@ public static class Program
             SwitchLog.Line("end");
         }
         return code;
+    }
+
+    private static StressRequest? ReadStressRequest()
+    {
+        try
+        {
+            if (!File.Exists(SwitchLog.StressRequestPath)) return null;
+            string text = File.ReadAllText(SwitchLog.StressRequestPath).Trim();
+            File.Delete(SwitchLog.StressRequestPath); // next launch is a normal one even if this run fails
+            int[] numbers = [.. text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(int.Parse)];
+            if (numbers.Length < 3) throw new FormatException("expected: enemies steps threads [warmupSteps]");
+            return new StressRequest(
+                Math.Max(1, numbers[0]), Math.Max(1, numbers[1]), Math.Clamp(numbers[2], 1, 8),
+                numbers.Length >= 4 ? Math.Max(0, numbers[3]) : DefaultStressWarmupSteps);
+        }
+        catch (Exception error)
+        {
+            SwitchLog.Exception("stress request", error);
+            try { File.WriteAllText(SwitchLog.StressReportPath, "erro no pedido de stress: " + error.Message + "\n"); } catch (Exception) { }
+            return null;
+        }
+    }
+
+    private static string CoreReport()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("=== NUCLEOS ===");
+        sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Environment.ProcessorCount: {Environment.ProcessorCount}"));
+        try
+        {
+            uint rc = SvcGetInfo(out ulong mask, 0, 0, 0); // InfoType_CoreMask
+            var cores = new List<int>();
+            for (int i = 0; i < 32; i++) if ((mask & (1UL << i)) != 0) cores.Add(i);
+            sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Nucleos permitidos (svcGetInfo CoreMask, rc {rc}, mask 0x{mask:X}): {string.Join(", ", cores)}"));
+        }
+        catch (Exception error) { SwitchLog.Exception("svcGetInfo", error); sb.AppendLine("Nucleos permitidos: erro"); }
+        try { sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Nucleo da thread principal agora: {SvcGetCurrentProcessorNumber()}")); }
+        catch (Exception error) { SwitchLog.Exception("svcGetCurrentProcessorNumber", error); sb.AppendLine("Nucleo da thread principal: erro"); }
+        return sb.ToString();
     }
 
     private static (int Width, int Height) Screen()

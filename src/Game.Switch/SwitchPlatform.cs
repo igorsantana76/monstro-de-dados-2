@@ -17,6 +17,8 @@ internal sealed class SwitchPlatform : Platform
         _size = $"{width}x{height}";
     }
 
+    /// <summary>Thread count requested by UserData/stress.txt; null in a normal launch.</summary>
+    public int? StressThreads { get; set; }
     public bool Quitting { get; private set; }
     public override string? FilesDirectory => SwitchLog.Root;
     public override bool CanQuit => true;

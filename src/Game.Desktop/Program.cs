@@ -12,6 +12,8 @@ int stress = int.Parse(Option("--stress", "0"), CultureInfo.InvariantCulture);
 string stressOut = Option("--stress-out", "");
 double stressWarmup = double.Parse(Option("--stress-warmup", "2"), CultureInfo.InvariantCulture);
 double stressSeconds = double.Parse(Option("--stress-seconds", "5"), CultureInfo.InvariantCulture);
+int stressSteps = int.Parse(Option("--stress-steps", "0"), CultureInfo.InvariantCulture);
+int stressWarmupSteps = int.Parse(Option("--stress-warmup-steps", stressSteps > 0 ? "120" : "0"), CultureInfo.InvariantCulture);
 float stressHealth = float.Parse(Option("--stress-health", "1000"), CultureInfo.InvariantCulture);
 int stressScale = int.Parse(Option("--stress-scale", "33"), CultureInfo.InvariantCulture);
 int stressQuality = int.Parse(Option("--stress-quality", "1"), CultureInfo.InvariantCulture);
@@ -41,7 +43,7 @@ using (var app = new GameApp(seed: 1, saves, platform))
     {
         app.StartStress(new StressOptions
         {
-            Enemies = stress, WarmupSeconds = stressWarmup, Seconds = stressSeconds, Health = stressHealth,
+            Enemies = stress, WarmupSeconds = stressWarmup, Seconds = stressSeconds, Steps = stressSteps, WarmupSteps = stressWarmupSteps, Health = stressHealth,
             Scale = stressScale, Quality = stressQuality, FreezeRules = stressFreeze, WaitForChip = stressWait, NoRender = stressNoGl,
         });
     }

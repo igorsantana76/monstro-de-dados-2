@@ -13,6 +13,10 @@ public sealed class StressOptions
     public int Enemies { get; init; } = 1000;
     public double WarmupSeconds { get; init; } = 2;
     public double Seconds { get; init; } = 5;
+    /// <summary>Fixed number of measured frames/steps; 0 uses <see cref="Seconds"/>.</summary>
+    public int Steps { get; init; }
+    /// <summary>Fixed warmup frames/steps before measuring; 0 uses <see cref="WarmupSeconds"/>.</summary>
+    public int WarmupSteps { get; init; }
     /// <summary>Multiplier of the life of the enemies that the scene brings, to hold the crowd together.</summary>
     public float Health { get; init; } = 1000;
     public int Scale { get; init; } = 33;
@@ -32,7 +36,7 @@ public sealed partial class GameApp
         _stressScreen = [], _stressChip = [], _stressSwap = [];
     private bool _stressMeasuring, _stressDone, _stressNoRender;
     private long _stressMeasureStart;
-    private int _stressWarmFrames, _stressQuality;
+    private int _stressWarmFrames, _stressSteps, _stressQuality;
     private long _stressAllocStart;
     private int _stressGc0, _stressGc1, _stressGc2;
     private TimeSpan _stressCpuStart;
@@ -75,6 +79,7 @@ public sealed partial class GameApp
         _stressFrames.Clear(); _stressSim.Clear(); _stressBegin.Clear(); _stressWorld.Clear();
         _stressRender.Clear(); _stressScreen.Clear(); _stressChip.Clear(); _stressSwap.Clear();
         _stressWarmFrames = 0;
+        _stressSteps = 0;
         _stressMeasuring = _stressDone = false;
         _stressClock.Restart();
     }
@@ -102,7 +107,8 @@ public sealed partial class GameApp
         if (_stress is null || _stressOptions is null) return false;
         StressOptions options = _stressOptions;
         LoadScene scene = _stress;
-        if (!_stressMeasuring && _stressClock.Elapsed.TotalSeconds >= options.WarmupSeconds) BeginStressMeasurement();
+        bool warm = options.WarmupSteps > 0 ? _stressWarmFrames >= options.WarmupSteps : _stressClock.Elapsed.TotalSeconds >= options.WarmupSeconds;
+        if (!_stressMeasuring && warm) BeginStressMeasurement();
         bool recording = _stressMeasuring;
         long frameStart = Stopwatch.GetTimestamp();
         _now = nowSeconds;
@@ -165,8 +171,11 @@ public sealed partial class GameApp
             _stressScreen.Add(Per(afterRender, afterScreen));
             _stressChip.Add(Per(afterScreen, afterChip));
             _stressSwap.Add(Per(afterChip, frameEnd));
-            if (Stopwatch.GetElapsedTime(_stressMeasureStart, frameEnd).TotalSeconds >= options.Seconds && _stressFrames.Count > 0)
-                FinishStress();
+            _stressSteps++;
+            bool done = options.Steps > 0
+                ? _stressSteps >= options.Steps
+                : Stopwatch.GetElapsedTime(_stressMeasureStart, frameEnd).TotalSeconds >= options.Seconds;
+            if (done && _stressFrames.Count > 0) FinishStress();
         }
         else
         {
@@ -179,6 +188,7 @@ public sealed partial class GameApp
     {
         _stressMeasuring = true;
         _stressMeasureStart = Stopwatch.GetTimestamp();
+        _stressSteps = 0;
         _stressFrames.Clear(); _stressSim.Clear(); _stressBegin.Clear(); _stressWorld.Clear();
         _stressRender.Clear(); _stressScreen.Clear(); _stressChip.Clear(); _stressSwap.Clear();
         _stress?.Sim.ResetStepProfile();
@@ -224,8 +234,10 @@ public sealed partial class GameApp
             $"Janela: {Raylib.GetRenderWidth()}x{Raylib.GetRenderHeight()} | cena 3D: {sw}x{sh} | qualidade: {_quality.Name} ({_content.Quality[_stressQuality - 1].Id}) | escala: {options.Scale}% | FPS: ilimitado | audio: desligado na medicao | render: {(options.NoRender ? "sem OpenGL (regras + montagem da cena)" : "normal")}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
             $"Inimigos pedidos: {options.Enemies} | vivos medidos: {alive} | entidades totais: {entities} | vida x{N(options.Health, 2)} | regras: {(options.FreezeRules ? "congeladas" : "1 passo por quadro")} | espera placa: {(options.WaitForChip ? "sim" : "nao")}"));
+        string warmup = options.WarmupSteps > 0 ? $"{options.WarmupSteps} passos ({_stressWarmFrames} quadros)" : $"{N(options.WarmupSeconds)} s ({_stressWarmFrames} quadros)";
+        string measured = options.Steps > 0 ? $"{_stressSteps} passos fixos ({frames} quadros, {N(wall)} s)" : $"{N(wall)} s ({frames} quadros)";
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
-            $"Carregar cena: {N(_stressLoadMs)} ms | aquecimento: {N(options.WarmupSeconds)} s ({_stressWarmFrames} quadros) | medicao: {N(wall)} s ({frames} quadros) | FPS medio: {N(fps, 1)}"));
+            $"Carregar cena: {N(_stressLoadMs)} ms | aquecimento: {warmup} | medicao: {measured} | FPS medio: {N(fps, 1)}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture,
             $"Quadro (ms): medio {N(frame.Avg)} | mediana {N(frame.Median)} | p95 {N(frame.P95)} | p99 {N(frame.P99)} | pior {N(frame.Max)}"));
         sb.AppendLine("Etapas por quadro (ms, medio / p95):");

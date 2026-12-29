@@ -10,6 +10,8 @@ internal static class SwitchLog
     public const string Root = "/switch/" + AppId;
     public const string LogPath = Root + "/UserData/switch.log";
     public const string SavePath = Root + "/save.json";
+    public const string StressRequestPath = Root + "/UserData/stress.txt";
+    public const string StressReportPath = Root + "/UserData/stress-report.txt";
     private static readonly object Gate = new();
 
     public static void Begin()
