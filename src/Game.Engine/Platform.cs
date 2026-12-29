@@ -50,6 +50,8 @@ public class Platform
     public virtual int AutomaticThreads => Workers.Automatic(Environment.ProcessorCount);
     /// <summary>Whether automatic threading is the default before the player chooses.</summary>
     public virtual bool AutomaticThreadsByDefault => true;
+    /// <summary>CPU core of the calling worker, or -1 where the platform does not tell.</summary>
+    public virtual int CurrentCore() => -1;
 
     public virtual bool HasFullscreen => false;
 

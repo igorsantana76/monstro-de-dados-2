@@ -27,6 +27,8 @@ public sealed class Workers : IDisposable
     private readonly SemaphoreSlim? _wake;
     private readonly ManualResetEventSlim? _done;
     private readonly int? _shuffleSeed;
+    private readonly Func<int>? _currentCore;
+    private readonly int[] _workerCores = [];
     private int[]? _order;
     private bool _useOrder;
     private IJob? _job;
@@ -43,11 +45,15 @@ public sealed class Workers : IDisposable
 
     /// <param name="threads">Total threads, counting the main one.</param>
     /// <param name="shuffleSeed">For tests: when set, slices are handed out in a shuffled order.</param>
-    public Workers(int threads, int? shuffleSeed = null)
+    /// <param name="currentCore">Optional probe of the CPU core a worker runs on (Switch diagnostics).</param>
+    public Workers(int threads, int? shuffleSeed = null, Func<int>? currentCore = null)
     {
         if (threads < 1) throw new ArgumentOutOfRangeException(nameof(threads));
         Threads = threads;
         _shuffleSeed = shuffleSeed;
+        _currentCore = currentCore;
+        _workerCores = new int[Math.Max(0, threads - 1)];
+        Array.Fill(_workerCores, -1);
         if (threads == 1) return;
 
         _wake = new SemaphoreSlim(0);
@@ -55,11 +61,15 @@ public sealed class Workers : IDisposable
         _threads = new Thread[threads - 1];
         for (int i = 0; i < _threads.Length; i++)
         {
-            var thread = new Thread(WorkerLoop) { IsBackground = true, Name = $"worker {i + 1}" };
+            int index = i;
+            var thread = new Thread(() => WorkerLoop(index)) { IsBackground = true, Name = $"worker {i + 1}" };
             _threads[i] = thread;
             thread.Start();
         }
     }
+
+    /// <summary>Core seen by each worker on its first wake, or -1 where the platform does not tell.</summary>
+    public int[] GetWorkerCores() => [.. _workerCores];
 
     /// <summary>Automatic total threads on a PC: logical cores minus one, from 1 to 4.</summary>
     public static int Automatic(int logicalCores) => Math.Clamp(logicalCores - 1, 1, 4);
@@ -138,12 +148,21 @@ public sealed class Workers : IDisposable
         }
     }
 
-    private void WorkerLoop()
+    private void WorkerLoop(int index)
     {
         while (true)
         {
             _wake!.Wait();
             if (_stop) return;
+            if (_currentCore is not null && Volatile.Read(ref _workerCores[index]) < 0)
+            {
+                try
+                {
+                    int core = _currentCore();
+                    if (core >= 0) Volatile.Write(ref _workerCores[index], core);
+                }
+                catch (Exception) { }
+            }
             t_inFor = true;
             try
             {

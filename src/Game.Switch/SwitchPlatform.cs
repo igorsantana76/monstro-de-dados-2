@@ -29,6 +29,15 @@ internal sealed class SwitchPlatform : Platform
     [DllImport("libnx", EntryPoint = "svcGetInfo", CallingConvention = CallingConvention.Cdecl)]
     private static extern uint SvcGetInfo(out ulong value, uint id0, uint handle, ulong id1);
 
+    [DllImport("libnx", EntryPoint = "svcGetCurrentProcessorNumber", CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint SvcGetCurrentProcessorNumber();
+
+    public override int CurrentCore()
+    {
+        try { return (int)SvcGetCurrentProcessorNumber(); }
+        catch (Exception) { return -1; }
+    }
+
     private static int AllowedCoreCount()
     {
         try

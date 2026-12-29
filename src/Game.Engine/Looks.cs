@@ -245,7 +245,7 @@ public sealed partial class GameApp
     /// <summary>Each part of the picture alone, how the frame rate looks, and the speed test.</summary>
     private void DrawAdvanced()
     {
-        const int cells = 9;
+        const int cells = 10;
         if (!VideoPage("videoAdvanced", _view.Wide ? Math.Min(23, (_view.Height - 80) / ((cells + 1) / 2)) : Math.Min(24, (_view.Height - 118) / cells))) return;
         // A tap goes to the next step, and a gold border marks a part that no longer follows the quality.
         void Part(string id, int[] steps, int value, string shown)
@@ -262,6 +262,12 @@ public sealed partial class GameApp
         Part("outline", OutlineSteps, _quality.Outline, _content.Text(_quality.Outline switch { 0 => "off", 1 => "inkSimple", _ => "inkFull" }));
         Part("particles", ParticleSteps, _quality.Particles, $"{_quality.Particles}");
         Part("details", DetailSteps, _quality.Details, _content.Text(_quality.Details switch { 0 => "someNone", 1 => "someProps", _ => "someAll" }));
+        if (!OperatingSystem.IsBrowser() && VideoRow("cores", _content.Text(ThreadsChoice == 1 ? "coresOff" : "coresAuto")))
+        {
+            _profile.Threads = ThreadsChoice == 1 ? 0 : 1;
+            Persist();
+            Play("select");
+        }
         int size = Math.Clamp(_profile.FpsSize, 0, 2);
         if (VideoRow("fpsSize", _content.Text(FpsSizes[size]))) { _profile.FpsSize = (size + 1) % 3; Persist(); }
         int opacity = Math.Max(0, Array.IndexOf(FpsOpacities, _profile.FpsOpacity));

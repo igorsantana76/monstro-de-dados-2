@@ -47,6 +47,7 @@ public sealed partial class GameApp : IDisposable
 
     /// <summary>Threads in the group, counting the main one; 1 disables workers.</summary>
     public int WorkerThreads => _workers.Threads;
+    public int[] WorkerCores => _workers.GetWorkerCores();
 
     /// <summary>Requires an open raylib window.</summary>
     public GameApp(ulong seed, ISaveStore store, Platform? platform = null)
@@ -60,7 +61,7 @@ public sealed partial class GameApp : IDisposable
         _seed = seed % 1_000_000;
         OpenContent();
         UseProfile();
-        _workers = new Workers(ResolveThreads());
+        _workers = new Workers(ResolveThreads(), currentCore: _platform.CurrentCore);
         _icons = new Atlas(_platform.DataFile("assets/sprites/icons.json"));
         _atlas = new Atlas(_platform.DataFile("assets/sprites/atlas.json"));
         _font = new GameFont(FontPath);
@@ -89,12 +90,17 @@ public sealed partial class GameApp : IDisposable
         if (OperatingSystem.IsBrowser()) return 1;
         int max = Math.Max(1, _platform.MaxThreads);
         if (_platform.ThreadsOverride is { } forced) return Math.Clamp(forced, 1, max);
+        if (_profile.Threads == 1) return 1;
+        if (_profile.Threads == 0) return Math.Clamp(_platform.AutomaticThreads, 1, max);
         int setting = _content.Graphics.Threads;
         if (setting == 1) return 1;
         if (setting >= 2) return Math.Clamp(setting, 2, max);
         if (!_platform.AutomaticThreadsByDefault) return 1;
         return Math.Clamp(_platform.AutomaticThreads, 1, max);
     }
+
+    /// <summary>0 = Automático, 1 = Desligado, for the menu and the current setting.</summary>
+    private int ThreadsChoice => _profile.Threads >= 0 ? _profile.Threads : (_content.Graphics.Threads == 1 ? 1 : 0);
 
     /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
     /// <param name="mouse">It is the mouse and not a finger.</param>
@@ -244,7 +250,7 @@ public sealed partial class GameApp : IDisposable
         _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
         (_profile.LastMonster, _profile.LastMap, _profile.LastDifficulty) = (_monster, _map, _difficulty);
         Persist();
-        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty) { Idle = autopilot, Cheers = true });
+        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty, _workers) { Idle = autopilot, Cheers = true });
         if (!_platform.DevTools) NewSeed(); // with no seed to choose, the next run must not be the same map
     }
 
