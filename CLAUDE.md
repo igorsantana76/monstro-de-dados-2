@@ -21,9 +21,9 @@ dotnet run --project tools/SpriteGen               # regenerate the panel sprite
 dotnet run -c Release --project tools/SoundGen     # regenerate sounds and music, 2 minutes; name some to make only those (needs fluidsynth, ffmpeg, musescore-general-soundfont)
 dotnet publish src/Game.Web -c Release             # web build, about a minute
 npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serve it
-make web                                           # web build + zip em artifacts/switch
-make windows                                       # build Windows x64 + zip em artifacts/switch
-make linux                                         # build Linux x64 + zip em artifacts/switch
+make web                                           # web build + zip em artifacts/web
+make windows                                       # build Windows x64 + zip em artifacts/windows
+make linux                                         # build Linux x64 + zip em artifacts/linux
 make switch                                        # .nro do Switch em artifacts/switch/monstro-de-dados-2.nro
 make all                                           # os quatro builds
 make test                                          # todos os testes
