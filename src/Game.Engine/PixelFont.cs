@@ -33,6 +33,8 @@ public static class PixelFont
         [' '] = ["000", "000", "000", "000", "000"],
     };
 
+    internal static string[]? Shape(char letter) => Glyphs.GetValueOrDefault(letter);
+
     /// <summary>The drawn width in virtual pixels. Every glyph takes three pixels and one pixel of space between them.</summary>
     public static int Width(string text) => text.Length == 0 ? 0 : text.Length * Advance - 1;
 
@@ -47,12 +49,6 @@ public static class PixelFont
     private static void Pixels(string text, int x, int y, Color color)
     {
         for (int i = 0; i < text.Length; i++)
-        {
-            if (!Glyphs.TryGetValue(text[i], out string[]? rows)) continue;
-            int gx = x + i * Advance;
-            for (int row = 0; row < Height; row++)
-                for (int col = 0; col < Glyph; col++)
-                    if (rows[row][col] == '1') Raylib.DrawRectangle(gx + col, y + row, 1, 1, color);
-        }
+            PixelSheet.DrawDigit(text[i], x + i * Advance, y, color);
     }
 }

@@ -24,6 +24,7 @@ public sealed class GameFont : IDisposable
     {
         _ = path; // the shapes live in PixelGlyphs; the parameter stays so the engine keeps the same construction
         _money = Money.Load();
+        PixelSheet.Open();
     }
 
     /// <summary>Sets the size of the letters for a screen scale (physical pixels per virtual pixel) and a relative size.</summary>
@@ -75,20 +76,16 @@ public sealed class GameFont : IDisposable
         int cell = 0;
         if (_small)
         {
-            int start = (int)sx, top = (int)sy + 2;
+            int start = (int)sx;
             foreach (char letter in text)
             {
                 if (Money.Is(letter))
                 {
-                    DrawSmallMoney(letter, start + cell * SmallAdvance + 1, top, color);
+                    PixelSheet.DrawMoney(letter, Faded(color), start + cell * SmallAdvance + 1, (int)sy + 2, color.A);
                     cell += Money.Letters;
                     continue;
                 }
-                var (rows, accent, cedilla, _) = PixelGlyphs.Lookup(letter, true);
-                int gx = start + cell * SmallAdvance;
-                DrawRows(rows, gx, top, 1, color);
-                if (accent is not null) DrawRows(accent, gx, (int)sy, 1, color);
-                if (cedilla is not null) DrawRows(cedilla, gx, top + PixelGlyphs.SmallHeight, 1, color);
+                PixelSheet.Draw(letter, true, start + cell * SmallAdvance, (int)sy, 1, color);
                 cell++;
             }
             return;
@@ -102,67 +99,18 @@ public sealed class GameFont : IDisposable
                 cell += Money.Letters;
                 continue;
             }
-            var (rows, accent, cedilla, _) = PixelGlyphs.Lookup(letter, false);
-            float gx = sx + cell * Advance * unit;
-            DrawRows(rows, gx, sy + 2 * unit, unit, color);
-            if (accent is not null) DrawRows(accent, gx, sy, unit, color);
-            if (cedilla is not null) DrawRows(cedilla, gx, sy + 9 * unit, unit, color);
+            PixelSheet.Draw(letter, false, sx + cell * Advance * unit, sy, unit, color);
             cell++;
         }
     }
 
-    private static void DrawRows(string[] rows, float x, float y, float unit, Color color)
-    {
-        for (int row = 0; row < rows.Length; row++)
-        {
-            string line = rows[row];
-            for (int col = 0; col < line.Length;)
-            {
-                if (line[col] != '#') { col++; continue; }
-                int end = col;
-                while (end < line.Length && line[end] == '#') end++;
-                Raylib.DrawRectangleRec(new Rectangle(x + col * unit, y + row * unit, (end - col) * unit, unit), color);
-                col = end;
-            }
-        }
-    }
+    /// <summary>A price out of reach: its drawing loses the colour too.</summary>
+    private static bool Faded(Color color) => color.R == Ui.Short.R && color.G == Ui.Short.G && color.B == Ui.Short.B;
 
     private void DrawMoney(char symbol, float x, float y, float side, Color color)
     {
-        bool faded = color.R == Ui.Short.R && color.G == Ui.Short.G && color.B == Ui.Short.B;
-        Color tint = faded ? new Color((byte)130, (byte)130, (byte)130, color.A) : new Color((byte)255, (byte)255, (byte)255, color.A);
+        Color tint = Faded(color) ? new Color((byte)130, (byte)130, (byte)130, color.A) : new Color((byte)255, (byte)255, (byte)255, color.A);
         Raylib.DrawTexturePro(_money, Money.Place(symbol), new Rectangle(x, y, side, side), Vector2.Zero, 0, tint);
-    }
-
-    private static readonly string[] CoinSmall =
-    [
-        ".kkk.", "kwywk", "kyoyk", "kyyyk", ".kkk.",
-    ];
-
-    private static readonly string[] CrystalSmall =
-    [
-        "..k..", ".ksk.", "ksqpk", ".kqrk.", "..k..",
-    ];
-
-    private static void DrawSmallMoney(char symbol, int x, int y, Color color)
-    {
-        bool faded = color.R == Ui.Short.R && color.G == Ui.Short.G && color.B == Ui.Short.B;
-        byte alpha = color.A;
-        Color Paint(char c) => c switch
-        {
-            'k' => new Color((byte)20, (byte)16, (byte)31, alpha),
-            'w' => new Color((byte)(faded ? 130 : 255), (byte)(faded ? 130 : 246), (byte)(faded ? 130 : 192), alpha),
-            'y' or 'o' => new Color((byte)(faded ? 130 : c == 'y' ? 255 : 138), (byte)(faded ? 130 : c == 'y' ? 210 : 74), (byte)(faded ? 130 : c == 'y' ? 62 : 16), alpha),
-            's' or 'q' or 'p' or 'r' => new Color(
-                (byte)(faded ? 130 : c == 's' ? 247 : c == 'q' ? 217 : c == 'p' ? 162 : 90),
-                (byte)(faded ? 130 : c == 's' ? 236 : c == 'q' ? 155 : c == 'p' ? 75 : 31),
-                (byte)(faded ? 130 : c == 's' ? 255 : c == 'q' ? 255 : c == 'p' ? 224 : 122), alpha),
-            _ => new Color((byte)0, (byte)0, (byte)0, (byte)0),
-        };
-        string[] shape = symbol == Money.Gold ? CoinSmall : CrystalSmall;
-        for (int row = 0; row < shape.Length; row++)
-            for (int col = 0; col < shape[row].Length; col++)
-                if (shape[row][col] is not '.' and var c) Raylib.DrawRectangle(x + col, y + row, 1, 1, Paint(c));
     }
 
     public void Center(ReadOnlySpan<char> text, float centerX, float y, Color color) => Draw(text, centerX - Measure(text) / 2f, y, color);
@@ -211,5 +159,9 @@ public sealed class GameFont : IDisposable
         return lines;
     }
 
-    public void Dispose() => Raylib.UnloadTexture(_money);
+    public void Dispose()
+    {
+        Raylib.UnloadTexture(_money);
+        PixelSheet.Close();
+    }
 }

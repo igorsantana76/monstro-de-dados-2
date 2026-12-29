@@ -46,8 +46,7 @@ public sealed partial class GameApp
         Segment(ix, baseW, color);
         Segment(ix + baseW, extraW, second);
         if (iw >= 18)
-            for (int cut = 8; cut < iw; cut += 8)
-                Raylib.DrawRectangle(ix + cut, iy, 1, ih, new Color(8, 6, 20, baseW + extraW > 0 ? 126 : 70));
+            PixelSheet.DrawMarks(ix + PixelSheet.MarkStep, iy, iw - PixelSheet.MarkStep, ih, new Color(8, 6, 20, baseW + extraW > 0 ? 126 : 70));
         int full = baseW + extraW;
         if (full > 0)
             Raylib.DrawRectangle(ix + full - 1, iy, 1, ih, full < iw ? new Color(255, 242, 204, 235) : Mix(full > baseW ? second : color, Color.White, 0.5f));
