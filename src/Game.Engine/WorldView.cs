@@ -223,6 +223,7 @@ public sealed partial class GameApp
         _particles.Limit(_quality.Particles);
         if ((_scene == Scene.Play || _trial is not null) && (!sim.AnyDecision || Staged)) _particles.Advance(_falling ? _delta * 0.4f : _delta);
 
+        _costs?.Mark(PartCosts.Camera);
         foreach (PlayerState p in sim.Players)
         {
             // The rules below ask the simulation about "the player": lend it each one in turn.
@@ -230,6 +231,7 @@ public sealed partial class GameApp
             DrawPlayer(sim, _looks[p.Index].Shown, alpha, ahead);
         }
         sim.Use(sim.Local);
+        _costs?.Mark(PartCosts.Hero);
         // The feast shows only what goes with the boss.
         if (!_falling && (!_feasting || _feastAge < BossPart * 0.9f)) foreach (Effect effect in sim.Effects) DrawEffect(sim, effect, ahead);
         foreach (Zone zone in sim.Zones) DrawZone(zone, ahead, time);
@@ -243,19 +245,27 @@ public sealed partial class GameApp
             _stage.Add(_shard, Matrix4x4.CreateScale(1.8f) * Matrix4x4.CreateTranslation(At(strike.Position, 6 + left * left * 130)), [], new Look(Danger, 0, 0.6f));
         }
         if (sim.ArenaLeft > 0) DrawArena(sim, time);
+        _costs?.Mark(PartCosts.Effects);
         DrawStructures(sim, time);
         DrawTrail(sim, time);
         DrawTravel(sim, time);
+        _costs?.Mark(PartCosts.Structures);
         DrawPickups(sim, alpha, time);
+        _costs?.Mark(PartCosts.Pickups);
         DrawEnemies(sim, alpha, ahead);
         if (_showBodies) DrawBodies(sim, alpha);
+        _costs?.Mark(PartCosts.Enemies);
         DrawEntrance(sim, ahead);
         DrawShots(sim, alpha, time);
+        _costs?.Mark(PartCosts.Shots);
         DrawTiles(sim, focus, time);
+        _costs?.Mark(PartCosts.Ground);
         DrawAir(_worlds[sim.MapIndex], focus, time);
         DrawLife(sim, focus, time);
         if (_stage.Chasing) DrawHorizon(_worlds[sim.MapIndex]);
+        _costs?.Mark(PartCosts.Air);
         _particles.Draw(_stage);
+        _costs?.Mark(PartCosts.Particles);
         Probe?.Text.Clear(); // names and numbers of the world are not part of the panel
     }
 
