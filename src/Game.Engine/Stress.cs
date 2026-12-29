@@ -41,7 +41,7 @@ public sealed partial class GameApp
     private int _stressWarmFrames, _stressSteps, _stressQuality;
     private long _stressAllocStart;
     private int _stressGc0, _stressGc1, _stressGc2;
-    private TimeSpan _stressCpuStart;
+    private TimeSpan? _stressCpuStart;
     private double _stressLoadMs;
 
     public bool StressDone => _stressDone;
@@ -214,8 +214,19 @@ public sealed partial class GameApp
         _stressGc0 = GC.CollectionCount(0);
         _stressGc1 = GC.CollectionCount(1);
         _stressGc2 = GC.CollectionCount(2);
-        using Process process = Process.GetCurrentProcess();
-        _stressCpuStart = process.TotalProcessorTime;
+        _stressCpuStart = ProcessCpuTime();
+    }
+
+    /// <summary>Tempo de CPU deste processo, ou null onde a plataforma não oferece essa medida (o Switch).</summary>
+    private static TimeSpan? ProcessCpuTime()
+    {
+        try
+        {
+            using Process process = Process.GetCurrentProcess();
+            return process.TotalProcessorTime;
+        }
+        catch (PlatformNotSupportedException) { return null; }
+        catch (NotSupportedException) { return null; }
     }
 
     private void FinishStress()
@@ -232,8 +243,10 @@ public sealed partial class GameApp
         double fps = wall > 0 ? frames / wall : 0;
         long allocNow = GC.GetAllocatedBytesForCurrentThread();
         int gc0 = GC.CollectionCount(0) - _stressGc0, gc1 = GC.CollectionCount(1) - _stressGc1, gc2 = GC.CollectionCount(2) - _stressGc2;
-        using Process process = Process.GetCurrentProcess();
-        double cpuPct = wall > 0 ? (process.TotalProcessorTime - _stressCpuStart).TotalSeconds / wall * 100 : 0;
+        TimeSpan? cpuEnd = ProcessCpuTime();
+        double? cpuPct = _stressCpuStart is { } cpuStart && cpuEnd is { } cpuNow && wall > 0
+            ? (cpuNow - cpuStart).TotalSeconds / wall * 100 : null;
+        string cpu = cpuPct is { } pct ? $"{N(pct, 1)}%" : "indisponivel";
 
         var frame = Summarize(_stressFrames);
         var sim = Summarize(_stressSim);
@@ -273,7 +286,7 @@ public sealed partial class GameApp
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  tela (PutOnScreen): {N(screen.Avg)} / {N(screen.P95)}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  espera placa (WaitForChip): {N(chip.Avg)} / {N(chip.P95)}"));
         sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"  trocar buffer (EndDrawing): {N(swap.Avg)} / {N(swap.P95)}"));
-        sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Triangulos no ultimo quadro: {_stage.Triangles} | alocacao/quadro: {(frames > 0 ? (allocNow - _stressAllocStart) / frames : 0)} B | GC: {gc0}/{gc1}/{gc2} | CPU do processo (1 nucleo=100%): {N(cpuPct, 1)}% | Checksum: {_stress!.Sim.Checksum()}"));
+        sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Triangulos no ultimo quadro: {_stage.Triangles} | alocacao/quadro: {(frames > 0 ? (allocNow - _stressAllocStart) / frames : 0)} B | GC: {gc0}/{gc1}/{gc2} | CPU do processo (1 nucleo=100%): {cpu} | Checksum: {_stress!.Sim.Checksum()}"));
         if (!options.FreezeRules)
         {
             sb.AppendLine("Sistemas das regras por passo (ms por quadro, medio):");

@@ -55,7 +55,7 @@ public static class Program
             if (stress is { } request)
             {
                 (platform.StressThreads, platform.StressAhead) = (request.Threads, request.Ahead);
-                SwitchLog.Line($"stress request: enemies {request.Enemies}, steps {request.Steps}, threads {request.Threads}, warmup {request.WarmupSteps}");
+                SwitchLog.Line($"stress request: enemies {request.Enemies}, steps {request.Steps}, threads {request.Threads}, warmup {request.WarmupSteps}, rules {request.RulesPerFrame}, beside {request.Ahead?.ToString() ?? "auto"}");
             }
             ulong seed = (ulong)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() & 0x7fffffff);
             using (var app = new GameApp(seed, new FileSaveStore(SwitchLog.SavePath), platform))
