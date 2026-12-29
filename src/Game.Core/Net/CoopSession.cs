@@ -54,6 +54,7 @@ public sealed class CoopSession
     private Network _network;
     private Guest _me;
     private double _now = double.NaN, _heardHost, _retryAt, _startedAt, _calmSince, _stepsDue;
+    private readonly Workers _workers;
     private bool _connected, _solo;
     private int _next;           // the next frame to play
     private uint _runId;
@@ -91,9 +92,10 @@ public sealed class CoopSession
     public int Backlog => IsHost || _solo ? 0 : _frames.Count - _next;
     public int Played => _next;
 
-    public CoopSession(ITransport net, ContentStore files, Network network, Guest me, ulong device, string? room = null)
+    public CoopSession(ITransport net, ContentStore files, Network network, Guest me, ulong device, string? room = null, Workers? workers = null)
     {
         (_net, _files, _network, _me, _device) = (net, files, network, me, device);
+        _workers = workers ?? Workers.None;
         _version = files.Fingerprint();
         IsHost = room is null;
         Step = IsHost ? "opening" : "searching";
@@ -194,7 +196,7 @@ public sealed class CoopSession
         Sim?.Dispose();
         Entrant[] entrants = [.. Members.Select(m => new Entrant(
             content.Monsters.FirstOrDefault(d => d.Id == m.Guest.Monster) ?? content.Monsters[0], m.Guest.Rules, m.Guest.Name))];
-        Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot) { Cheers = true };
+        Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot, _workers) { Cheers = true };
         Runs++;
         _frames.Clear();
         _checks.Clear();

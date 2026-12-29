@@ -22,12 +22,12 @@ public sealed class LoadScene : IDisposable
     /// <summary>Life multiplier of the enemies that Fill brings.</summary>
     public float Health => _health;
 
-    public LoadScene(Content content, MonsterDef monster, int? enemies = null, float health = 1)
+    public LoadScene(Content content, MonsterDef monster, int? enemies = null, float health = 1, Workers? workers = null, int? minSeparationEnemies = null)
     {
         Graphics g = content.Graphics;
         _crowd = Math.Max(0, enemies ?? g.TrialEnemies);
         _health = MathF.Max(0.01f, health);
-        Sim = new Simulation(content, monster, seed: 7, map: g.TrialMap - 1, difficulty: content.Difficulties.Length - 1) { Immortal = true };
+        Sim = new Simulation(content, monster, seed: 7, map: g.TrialMap - 1, difficulty: content.Difficulties.Length - 1, workers: workers, minSeparationEnemies: minSeparationEnemies) { Immortal = true };
         _kinds = [.. Sim.Area.Enemies.Select(content.EnemyIndex)];
         // Late enough for enemies that do not fall at the first blow, with no wave or final swarm on the way.
         Sim.CheatSkipTime(Sim.RunLength * 0.6f);

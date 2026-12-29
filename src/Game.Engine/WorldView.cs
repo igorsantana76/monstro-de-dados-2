@@ -86,16 +86,16 @@ public sealed partial class GameApp
         _vibrator.Behind(null, 0, 0, 0, 0);
         if (_falling) { DrawFall(sim); return; }
         if (_leaving) { DrawFeast(sim); return; }
-        bool paused = sim.AnyDecision;
         _moved |= input.Move != Vector2.Zero;
 
+        float alpha = InCoop ? _coop!.Alpha : 1;
         if (!InCoop)
         {
-            NoteBefore();
-            bool pressed = input.Roll || input.Ult;
-            for (int i = 0; i < steps; i++) sim.Step(i == 0 ? input : input with { Roll = false, Ult = false });
-            if (pressed && steps == 0 && !paused) sim.Step(input);
+            Batch shown = TakeSteps(sim, input, steps);
+            steps = shown.Steps;
+            if (!shown.Paused) alpha = shown.Alpha;
         }
+        else if (sim.AnyDecision) alpha = 1;
         _stepTime = (sim.StepCount - _before.Step) * Simulation.StepSeconds;
         if (sim.Player.Hp < _before.Hp - 1 && sim.StepCount - _lastHurtSound is > 20 or < 0)
         {
@@ -122,7 +122,7 @@ public sealed partial class GameApp
         if (sim.Cheering) { DrawFeast(sim); return; }
         _feasting = false;
 
-        DrawWorld(sim, paused ? 1 : InCoop ? _coop!.Alpha : _clock.Alpha);
+        DrawWorld(sim, alpha);
         _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
         DrawEntrancePanel(sim);
         DrawJourneyPanel(sim);
@@ -223,6 +223,7 @@ public sealed partial class GameApp
         _particles.Limit(_quality.Particles);
         if ((_scene == Scene.Play || _trial is not null) && (!sim.AnyDecision || Staged)) _particles.Advance(_falling ? _delta * 0.4f : _delta);
 
+        _costs?.Mark(PartCosts.Camera);
         foreach (PlayerState p in sim.Players)
         {
             // The rules below ask the simulation about "the player": lend it each one in turn.
@@ -230,6 +231,7 @@ public sealed partial class GameApp
             DrawPlayer(sim, _looks[p.Index].Shown, alpha, ahead);
         }
         sim.Use(sim.Local);
+        _costs?.Mark(PartCosts.Hero);
         // The feast shows only what goes with the boss.
         if (!_falling && (!_feasting || _feastAge < BossPart * 0.9f)) foreach (Effect effect in sim.Effects) DrawEffect(sim, effect, ahead);
         foreach (Zone zone in sim.Zones) DrawZone(zone, ahead, time);
@@ -243,19 +245,27 @@ public sealed partial class GameApp
             _stage.Add(_shard, Matrix4x4.CreateScale(1.8f) * Matrix4x4.CreateTranslation(At(strike.Position, 6 + left * left * 130)), [], new Look(Danger, 0, 0.6f));
         }
         if (sim.ArenaLeft > 0) DrawArena(sim, time);
+        _costs?.Mark(PartCosts.Effects);
         DrawStructures(sim, time);
         DrawTrail(sim, time);
         DrawTravel(sim, time);
+        _costs?.Mark(PartCosts.Structures);
         DrawPickups(sim, alpha, time);
+        _costs?.Mark(PartCosts.Pickups);
         DrawEnemies(sim, alpha, ahead);
         if (_showBodies) DrawBodies(sim, alpha);
+        _costs?.Mark(PartCosts.Enemies);
         DrawEntrance(sim, ahead);
         DrawShots(sim, alpha, time);
+        _costs?.Mark(PartCosts.Shots);
         DrawTiles(sim, focus, time);
+        _costs?.Mark(PartCosts.Ground);
         DrawAir(_worlds[sim.MapIndex], focus, time);
         DrawLife(sim, focus, time);
         if (_stage.Chasing) DrawHorizon(_worlds[sim.MapIndex]);
+        _costs?.Mark(PartCosts.Air);
         _particles.Draw(_stage);
+        _costs?.Mark(PartCosts.Particles);
         Probe?.Text.Clear(); // names and numbers of the world are not part of the panel
     }
 
@@ -443,25 +453,6 @@ public sealed partial class GameApp
 
     private static float Ease(float t) => t * t * (3 - 2 * t);
 
-    /// <summary>The action that shows an enemy's state.</summary>
-    private string ActionOf(EnemyDef def, int state)
-    {
-        if (def.IsBig)
-        {
-            foreach (BossDef boss in _content.Bosses)
-                if (boss.Id == def.Id)
-                    return boss.Attacks[state % boss.Attacks.Length] switch { "charge" => "charge", "strikes" or "summon" or "slam" or "halo" or "square" or "plus" => "slam", _ => "cast" };
-            return "move";
-        }
-        return state switch
-        {
-            1 when def.Behavior is "explode" or "charger" => "windup",
-            2 when def.Behavior == "charger" => "charge",
-            EnemySystem.Down => "down",
-            _ => "move",
-        };
-    }
-
     /// <summary>Each map's pawn is the same skeleton in another colour.</summary>
     private static Color PawnColor(MapDef map) => map.PawnColor is [var r, var g, var b] ? new Color(r, g, b, 255) : Color.White;
 
@@ -492,77 +483,6 @@ public sealed partial class GameApp
     }
 
     private static readonly Color HitLine = new(90, 255, 130, 255);
-
-    private void DrawEnemies(Simulation sim, float alpha, float ahead)
-    {
-        Graphics g = _content.Graphics;
-        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
-        {
-            Span<Position> positions = chunk.GetSpan<Position>();
-            Span<PreviousPosition> previous = chunk.GetSpan<PreviousPosition>();
-            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
-            for (int i = 0; i < chunk.Count; i++)
-            {
-                ref Enemy e = ref enemies[i];
-                Vector2 at = Vector2.Lerp(previous[i].Value, positions[i].Value, alpha);
-                EnemyDef def = _content.Enemies[e.Type];
-                bool boss = def.Behavior == "boss", captain = def.Behavior == "captain", big = boss || captain;
-                if (!Seen(at, big ? 90 : 26)) continue;
-                bool skeleton = e.Frame.Size > 0 || !e.Miniboss && _enemies[e.Type] == _bones.Body;
-                Model3D body = skeleton ? _bones.Body : e.Miniboss && !captain ? _bigTank : _enemies[e.Type];
-                float age = e.Age + ahead, stride = (e.Stride + (e.Still ? 0 : ahead)) * g.EnemyRate, offset = chunk.Entity(i).Id * 0.37f;
-                // Each one changes pose at its own moment, so a crowd does not tick together.
-                float clock = sim.Time + ahead + offset, held = AnimationClock.Hold(clock, AnimationStep), then = ahead - (clock - held);
-                int tick = AnimationClock.Tick(clock, AnimationStep);
-                if (tick != e.PoseTick || AnimationStep <= 0) (e.PoseTick, e.PoseStride) = (tick, stride);
-                stride = e.PoseStride;
-                float mix = Ease(Math.Clamp((e.StateAge + then) / g.BlendSeconds, 0, 1));
-                // Bosses walk between attacks: the attack shows while its timer runs.
-                float calm = big ? 0.25f : 0;
-                string action = e.Calm > 0 ? "cast" : ActionOf(def, e.ShownState);
-                Span<Play> plays =
-                [
-                    new(body.Clip(ActionOf(def, e.FormerState)), stride + offset, (1 - mix) * (1 - calm)), new(body.Clip(action, "move"), e.State is 0 && !big ? stride + offset : MathF.Max(0, e.StateAge + then), mix * (1 - calm)),
-                    new(big ? body.Clip("move") : null, stride, calm), new(body.Clips.GetValueOrDefault("always"), held, 1, true),
-                ];
-
-                float size = (captain ? e.Scale > 0 ? e.Scale : 1 : SizeOf(sim, boss, e.Miniboss, e.Elite)) * Skeletons.Scale(_content.Skeletons, e.Frame), tall = skeleton ? _bones.Height(e.Frame) : body.Height, opacity = Math.Clamp(age / g.SpawnFade, 0, 1), lift = 0;
-                if (e.State == EnemySystem.Rising)
-                {
-                    float up = Math.Clamp(age / sim.Combat.PopupWarning, 0, 1);
-                    lift = (Ease(up) - 1) * tall * size;
-                    opacity = 1;
-                }
-                if (!big) lift += _afloat * (5 + 2.5f * MathF.Sin((sim.Time + ahead) * 1.7f + offset));
-                // A blow squashes the body, which springs back.
-                if (Staged) opacity *= FallOpacity(at, tall * size * 0.4f);
-                float blow = Math.Clamp((e.Flash - ahead) / 0.08f, 0, 1), squash = blow * g.HitSquash;
-                Matrix4x4 world = Matrix4x4.CreateScale(size * (1 + squash * 0.7f), size * (1 - squash), size * (1 + squash * 0.7f))
-                    * Matrix4x4.CreateRotationY(Angles.Lerp(e.PreviousYaw, e.Yaw, alpha)) * Matrix4x4.CreateTranslation(At(at, lift));
-                bool frozen = e.Freeze > 0 || sim.FreezeAll > 0;
-                Color tint = e.State == EnemySystem.Down ? Ash : e.Poison > 0 ? new Color(160, 255, 120, 255) : frozen || e.Slow > 0 ? Cold
-                    : def.Behavior == "rage" ? Mix(Color.White, new Color(255, 120, 90, 255), 1 - e.Hp / e.MaxHp) : skeleton ? PawnColor(sim.Area) : Color.White;
-                var look = new Look(tint, blow * 0.75f, 0, opacity);
-                if (skeleton) _bones.Draw(_stage, e.Frame, world, stride + offset, look);
-                else _stage.Add(body, world, plays, look);
-                if (frozen && !big) _stage.Ball(At(at, tall * size * 0.4f), tall * 0.62f * size, Cold, 0.28f);
-                if (e.Elite) _stage.Add(_crown, At(at, tall * size + 4 + lift), 0, age, Look.Plain);
-                if (e.Guardian) _stage.Add(_guardian, At(at, tall + 12), 0, age, Look.Plain);
-                if (boss) _stage.Lamp(At(at, 30), 130, Danger, 0.6f);
-                float top = tall * size + 3 + lift + (e.Elite ? 8 : 0);
-                for (int k = 0; k < e.Cuts; k++)
-                    _stage.Cube(At(at, top) + _stage.Right * ((k - (e.Cuts - 1) / 2f) * 2.8f), new Vector3(1.3f, 3, 1.3f), Blood, 1, 0, 0.4f);
-                if (e.Cuts > 0 && _stepTime > 0 && _particles.Random(0, 1) < 0.02f * e.Cuts) _particles.Add(At(at, 8), new Vector3(0, 12, 0), Blood, 1.6f, 0.5f, 60);
-                if (e.Stun > 0)
-                    for (int k = 0; k < 3; k++)
-                    {
-                        float a = age * 5 + k * MathF.Tau / 3;
-                        _stage.Cube(At(at, top + 1) + new Vector3(MathF.Cos(a) * 5, 0, MathF.Sin(a) * 5), new Vector3(1.8f), Ui.Gold, 1, a, a);
-                    }
-                if (e.Poison > 0 && _stepTime > 0 && _particles.Random(0, 1) < 0.08f) _particles.Add(At(at, 8), new Vector3(0, 20, 0), Toxic, 1.8f, 0.6f, -10);
-            }
-        }
-    }
 
     /// <summary>Common enemies are small, the elite medium and the bosses as big as their models. The minotaur of the nano bosses was drawn for a body of 1.5.</summary>
     private static float SizeOf(Simulation sim, bool boss, bool nano, bool elite) => boss ? 1 : nano ? sim.Balance.MinibossSize / 1.5f : elite ? sim.Balance.EliteSize : sim.Balance.CommonSize;
@@ -980,7 +900,7 @@ public sealed partial class GameApp
                 _stage.Disc(At(place, 0.5f), radius * 0.6f * Math.Clamp(1 - left, 0, 1), Danger, 0.4f);
                 if (left < 1.4f)
                 {
-                    _stage.Add(_meteor, Matrix4x4.CreateScale(1.3f) * Matrix4x4.CreateFromYawPitchRoll(0, -0.2f, -0.42f) * Matrix4x4.CreateTranslation(at), [], Look.Plain with { Opacity = Staged ? FallOpacity(new Vector2(at.X, at.Z), 14) : 1 });
+                    _stage.Add(_meteor, Matrix4x4.CreateScale(1.3f) * Rotation.YawPitchRoll(0, -0.2f, -0.42f) * Matrix4x4.CreateTranslation(at), [], Look.Plain with { Opacity = Staged ? FallOpacity(new Vector2(at.X, at.Z), 14) : 1 });
                     if (_stepTime > 0) _particles.Add(at + new Vector3(0, 6, 0), new Vector3(_particles.Random(-14, 14), 30, _particles.Random(-14, 14)), Fire, 3.4f, 0.5f, 0);
                     _stage.Lamp(at, 90, Fire, 1);
                 }

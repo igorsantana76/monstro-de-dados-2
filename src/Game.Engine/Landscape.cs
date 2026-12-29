@@ -226,7 +226,7 @@ public sealed partial class GameApp
                     there = 1;
                     break;
             }
-            Matrix4x4 m = Matrix4x4.CreateScale(size * small) * Matrix4x4.CreateFromYawPitchRoll(time * (0.3f + seed) + i, _theme.Air == "dusk" ? 0 : time * (0.4f + seed), 0) * Matrix4x4.CreateTranslation(at);
+            Matrix4x4 m = Matrix4x4.CreateScale(size * small) * Rotation.YawPitchRoll(time * (0.3f + seed) + i, _theme.Air == "dusk" ? 0 : time * (0.4f + seed), 0) * Matrix4x4.CreateTranslation(at);
             world.Scrap.Meshes[0]!.Add(m, Still.TintBits, new Look(Color.White, 0, 0, there * Airy(at), Surface.Air).Bits);
         }
         if (_gale > 0.5f) DrawWind(focus, time, box);
@@ -439,7 +439,7 @@ public sealed partial class GameApp
             case "stars":
             {
                 Vector3 at = foot + new Vector3(-left * 110, 4 + left * 180, -left * 60);
-                Matrix4x4 m = Matrix4x4.CreateFromYawPitchRoll(time * 5, time * 3, 0);
+                Matrix4x4 m = Rotation.YawPitchRoll(time * 5, time * 3, 0);
                 foreach (float a in new[] { 0, MathF.PI / 4 }) _stage.Cube(at, new Vector3(6), Spark, 1, time * 4 + a, a);
                 _stage.Rod(at, at + new Vector3(-26, 42, -14), 2.4f, Ui.Gold, 0.7f);
                 _stage.Rod(at, at + new Vector3(-46, 75, -25), 1.2f, Color.White, 0.5f);
@@ -463,7 +463,7 @@ public sealed partial class GameApp
                 Vector3 at = foot + new Vector3(left * 70, 3 + left * 190, -left * 40);
                 Model3D scrap = _worlds[sim.MapIndex].Scrap;
                 for (int i = 0; i < 3; i++)
-                    _stage.Add(scrap, Matrix4x4.CreateScale(2.4f - i * 0.6f) * Matrix4x4.CreateFromYawPitchRoll(time * 3 + i, time * 4, i) * Matrix4x4.CreateTranslation(at + new Vector3(i * 7 - 7, i * 9, i * 5 - 5)), [], Look.Plain);
+                    _stage.Add(scrap, Matrix4x4.CreateScale(2.4f - i * 0.6f) * Rotation.YawPitchRoll(time * 3 + i, time * 4, i) * Matrix4x4.CreateTranslation(at + new Vector3(i * 7 - 7, i * 9, i * 5 - 5)), [], Look.Plain);
                 _stage.Rod(at, at + new Vector3(16, 44, -9), 4, Fire, 0.6f);
                 _stage.Lamp(at, 90, Fire, 1);
                 if (_stepTime > 0) _particles.Add(at + new Vector3(3, 8, -2), new Vector3(_particles.Random(-12, 12), 26, _particles.Random(-12, 12)), Fire, 3, 0.5f, 0);
@@ -586,7 +586,7 @@ public sealed partial class GameApp
             }
             for (int i = 0; i < 14; i++)
             {
-                Matrix4x4 m = Matrix4x4.CreateScale(1 + Chance(i, 2, 36) * 3) * Matrix4x4.CreateFromYawPitchRoll(time * 0.12f + i, time * 0.09f + i, 0)
+                Matrix4x4 m = Matrix4x4.CreateScale(1 + Chance(i, 2, 36) * 3) * Rotation.YawPitchRoll(time * 0.12f + i, time * 0.09f + i, 0)
                     * Matrix4x4.CreateTranslation((Chance(i, 3, 36) * 2 - 1) * side * 1.6f, 30 + Chance(i, 4, 36) * 150 + MathF.Sin(time * 0.3f + i) * 5, -180 - Chance(i, 5, 36) * 200);
                 world.Scrap.Meshes[0]!.Add(m, Still.TintBits, Still.Bits);
             }

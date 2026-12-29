@@ -20,6 +20,34 @@ public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0,
 /// <summary>What the light opens behind of, in virtual pixels, and the depth where the background begins. Floor is how high the bottom of the screen darkens; Power counts as <see cref="StartDef.Powers"/>.</summary>
 public readonly record struct Spotlight(Vector2 At, float Depth, float Blur, float Dim, float Rays, Color Color, float Floor, int Power, float World);
 
+/// <summary>Everything about one body of a crowd in this frame.</summary>
+public struct CrowdPose
+{
+    [System.Runtime.CompilerServices.InlineArray(4)]
+    private struct Four { private Play _first; }
+
+    public Matrix4x4 World;
+    public Look Look;
+    private Four _plays;
+    private int _count;
+
+    [System.Diagnostics.CodeAnalysis.UnscopedRef]
+    public ReadOnlySpan<Play> Plays => ((ReadOnlySpan<Play>)_plays)[.._count];
+
+    /// <summary>The clips it blends, at most four.</summary>
+    public void Blend(params ReadOnlySpan<Play> plays)
+    {
+        plays.CopyTo(_plays);
+        _count = plays.Length;
+    }
+}
+
+/// <summary>Many bodies alike, dressed one by one by whichever thread poses them: only reads what the frame left ready, and writes at most its own member.</summary>
+public interface ICrowd
+{
+    void Dress(int member, Model3D model, ref CrowdPose pose);
+}
+
 /// <summary>
 /// The 3D scene. Everything added during a frame is drawn twice (shadow map, then colour and depth) at a low
 /// resolution, and finished with outline, glow and limited colours.
@@ -43,6 +71,36 @@ public sealed unsafe class Stage : IDisposable
     private float _far = 1000;
     private PixelViewport _viewport;
 
+    private const int PoseSlice = 32;
+    private readonly Workers _workers;
+    private readonly PoseWork _poseWork;
+    private Play[] _plays = new Play[256];
+    private PoseJob[] _jobs = new PoseJob[128];
+    private int[] _slots = new int[128];
+    private int _playCount, _jobCount, _slotCount;
+    private bool _posed;
+
+    private struct PoseJob
+    {
+        public Model3D Model;
+        public Matrix4x4 World;
+        public int FirstPlay, PlayCount;
+        /// <summary>The places reserved in the batches, one for each drawn bone.</summary>
+        public int FirstSlot;
+        public uint Parts, Tint, Look;
+        /// <summary>Works out the rest of a body of a crowd only when it is posed; null when it came complete.</summary>
+        public ICrowd? Crowd;
+        public int Member;
+    }
+
+    private sealed class PoseWork(Stage stage) : IJob
+    {
+        public void Run(int from, int to) => stage.PoseRange(from, to);
+    }
+
+    /// <summary>Minimum bodies in a frame before the workers are woken (threadsMinPoses).</summary>
+    public int MinPoses { get; set; } = 200;
+
     public ModelLibrary Models => _library;
     public Texture2D Image => _finished.Texture;
     /// <summary>Size of the scene for each 100 pixels of the window.</summary>
@@ -53,9 +111,11 @@ public sealed unsafe class Stage : IDisposable
     public Vector3 Right { get; private set; }
     public Vector3 Up { get; private set; }
 
-    public Stage(ModelLibrary library)
+    public Stage(ModelLibrary library, Workers? workers = null)
     {
         _library = library;
+        _workers = workers ?? Workers.None;
+        _poseWork = new PoseWork(this);
         _body = Shaders.Load(Shaders.BodyVertex, Shaders.BodyFragment);
         _glow = Shaders.Load(null, Shaders.GlowFragment);
         _finish = Shaders.Load(null, Shaders.FinishFragment);
@@ -79,6 +139,8 @@ public sealed unsafe class Stage : IDisposable
         (Fog, FogSpan, Mood, Flash, Night, Spot) = (true, null, Vector3.One, 0, 0, null);
         Drain = new Vector3(0, 0, 1);
         foreach (MeshBatch batch in _library.Batches) batch.Clear();
+        _playCount = _jobCount = _slotCount = 0;
+        _posed = false;
         _lights = 0;
         Percent = Math.Min(percent, _most);
         int w = (viewport.Width * viewport.Scale * Percent + 99) / 100, h = (viewport.Height * viewport.Scale * Percent + 99) / 100;
@@ -271,10 +333,83 @@ public sealed unsafe class Stage : IDisposable
     /// <param name="parts">The bones to draw, one bit each (<see cref="Model3D.Mask"/>).</param>
     public void Add(Model3D model, in Matrix4x4 world, ReadOnlySpan<Play> plays, in Look look, uint parts = uint.MaxValue)
     {
+        if (_workers.Threads <= 1)
+        {
+            // Single-thread platforms (web, Switch when off) stay exactly as before: no queue, no extra copy.
+            Span<Matrix4x4> inlineBones = stackalloc Matrix4x4[Model3D.MaxBones];
+            Poser.Pose(model, world, plays, inlineBones);
+            uint inlineTint = look.TintBits, inlineLook = look.Bits;
+            for (int i = 0; i < model.Bones; i++) if ((parts >> i & 1) != 0) model.Meshes[i]?.Add(inlineBones[i], inlineTint, inlineLook);
+            return;
+        }
+
+        int firstPlay = _playCount;
+        int needed = _playCount + plays.Length;
+        if (needed > _plays.Length) Array.Resize(ref _plays, Math.Max(needed, _plays.Length * 2));
+        plays.CopyTo(_plays.AsSpan(_playCount));
+        _playCount = needed;
+        ref PoseJob job = ref Queue(model, parts);
+        (job.World, job.FirstPlay, job.PlayCount, job.Tint, job.Look, job.Crowd) = (world, firstPlay, plays.Length, look.TintBits, look.Bits, null);
+    }
+
+    /// <summary>
+    /// A body of a crowd: here it only takes its place in the drawing; where it stands, how it looks and its pose are worked out by
+    /// <see cref="ICrowd.Dress"/> in <see cref="Finish"/>, on the workers.
+    /// </summary>
+    public void Add(Model3D model, ICrowd crowd, int member, uint parts = uint.MaxValue)
+    {
+        if (_workers.Threads <= 1)
+        {
+            var drawn = new CrowdPose();
+            crowd.Dress(member, model, ref drawn);
+            Add(model, drawn.World, drawn.Plays, drawn.Look, parts);
+            return;
+        }
+        ref PoseJob job = ref Queue(model, parts);
+        (job.Crowd, job.Member) = (crowd, member);
+    }
+
+    private ref PoseJob Queue(Model3D model, uint parts)
+    {
+        if (_jobCount == _jobs.Length) Array.Resize(ref _jobs, _jobs.Length * 2);
+        ref PoseJob job = ref _jobs[_jobCount++];
+        (job.Model, job.Parts, job.FirstSlot) = (model, parts, _slotCount);
+        (byte Bone, MeshBatch Mesh)[] drawn = model.Drawn;
+        if (_slotCount + drawn.Length > _slots.Length) Array.Resize(ref _slots, _slots.Length * 2 + drawn.Length);
+        foreach ((byte bone, MeshBatch mesh) in drawn) if ((parts >> bone & 1) != 0) _slots[_slotCount++] = mesh.Reserve();
+        return ref job;
+    }
+
+    /// <summary>Computes the poses reserved by Add, on the workers when there are enough of them. Idempotent until the next Begin.</summary>
+    public void Finish()
+    {
+        if (_posed) return;
+        if (_jobCount == 0) { _posed = true; return; }
+        if (_workers.Threads > 1 && _jobCount >= MinPoses)
+            _workers.For(_jobCount, PoseSlice, _poseWork);
+        else
+            _poseWork.Run(0, _jobCount);
+        _posed = true;
+    }
+
+    private void PoseRange(int from, int to)
+    {
         Span<Matrix4x4> bones = stackalloc Matrix4x4[Model3D.MaxBones];
-        Poser.Pose(model, world, plays, bones);
-        uint tint = look.TintBits, bits = look.Bits;
-        for (int i = 0; i < model.Bones; i++) if ((parts >> i & 1) != 0) model.Meshes[i]?.Add(bones[i], tint, bits);
+        var dressed = new CrowdPose();
+        for (int j = from; j < to; j++)
+        {
+            ref PoseJob job = ref _jobs[j];
+            if (job.Crowd is { } crowd)
+            {
+                crowd.Dress(job.Member, job.Model, ref dressed);
+                (job.Tint, job.Look) = (dressed.Look.TintBits, dressed.Look.Bits);
+                Poser.Pose(job.Model, dressed.World, dressed.Plays, bones);
+            }
+            else Poser.Pose(job.Model, job.World, _plays.AsSpan(job.FirstPlay, job.PlayCount), bones);
+            int slot = job.FirstSlot;
+            foreach ((byte bone, MeshBatch mesh) in job.Model.Drawn)
+                if ((job.Parts >> bone & 1) != 0) mesh.Set(_slots[slot++], in bones[bone], job.Tint, job.Look);
+        }
     }
 
     /// <summary>Seconds each animation frame is held; 0 is continuous.</summary>
@@ -291,7 +426,7 @@ public sealed unsafe class Stage : IDisposable
     public void Cube(Vector3 at, Vector3 size, Color color, float opacity = 1, float yaw = 0, float pitch = 0)
     {
         Matrix4x4 m = Matrix4x4.CreateScale(size);
-        if (yaw != 0 || pitch != 0) m *= Matrix4x4.CreateFromYawPitchRoll(yaw, pitch, 0);
+        if (yaw != 0 || pitch != 0) m *= Rotation.YawPitchRoll(yaw, pitch, 0);
         m.Translation = at;
         _cube.Add(m, Bits(color), new Look(color, 0, 1, opacity, Plain).Bits);
     }
@@ -361,7 +496,7 @@ public sealed unsafe class Stage : IDisposable
     /// <summary>A crescent sweeping in front of the body, blade edge outwards.</summary>
     public void Slash(Vector3 at, float yaw, float radius, float tilt, Color color, float opacity)
     {
-        Matrix4x4 m = Matrix4x4.CreateScale(radius, radius * 0.4f, radius) * Matrix4x4.CreateFromYawPitchRoll(yaw, 0, tilt);
+        Matrix4x4 m = Matrix4x4.CreateScale(radius, radius * 0.4f, radius) * Rotation.YawPitchRoll(yaw, 0, tilt);
         m.Translation = at;
         _slash.Add(m, Bits(color), new Look(color, 0, 1, opacity, Plain).Bits);
     }
@@ -419,6 +554,7 @@ public sealed unsafe class Stage : IDisposable
 
     public void Render(Graphics g, QualityDef quality, ThemeDef theme)
     {
+        Finish();
         Rlgl.DrawRenderBatchActive();
         Triangles = 0;
         foreach (MeshBatch batch in _library.Batches) { batch.Upload(_attributes); Triangles += batch.Triangles; }

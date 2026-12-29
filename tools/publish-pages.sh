@@ -34,7 +34,7 @@ keep_last() {
   for kept in "$folder"/build-*/; do grep -qx "$(basename "$kept")" "$folder/builds.txt" || rm -rf "$kept"; done
 }
 
-# The version of this source: vX.Y.Z. X.Y is written by hand in VERSION; Z is one more for each new source that reaches qa.
+# The version of this source: vX.Y.Z (with -<commit5> added when stamped). X.Y is written by hand in VERSION; Z is one more for each new source that reaches qa.
 # qa's folder keeps the list ("source version commit"), so a release takes the very number that was tested.
 version_of() {
   local list series
@@ -44,9 +44,16 @@ version_of() {
   touch "$list"
   if ! grep -q "^$source " "$list"; then
     [ "$1" = qa ] || return 0
-    echo "$source v$series.$(awk -v p="v$series." -v z="$([ "$series" = 0.0 ] && echo 1 || echo 0)" 'index($2, p) == 1 { n = substr($2, length(p) + 1) + 1; if (n > z) z = n } END { print z + 0 }' "$list") $(git -C "$repo" rev-parse --short HEAD)" >> "$list"
+    echo "$source v$series.$(awk -v p="v$series." -v z="$([ "$series" = 0.0 ] && echo 1 || echo 0)" 'index($2, p) == 1 { n = substr($2, length(p) + 1) + 1; if (n > z) z = n } END { print z + 0 }' "$list") $(git -C "$repo" rev-parse --short=5 HEAD)" >> "$list"
   fi
   awk -v s="$source" '$1 == s { print $2; exit }' "$list"
+}
+
+commit_of() {
+  local list
+  list="$(folder_of qa)/versions.txt"
+  touch "$list"
+  awk -v s="$source" '$1 == s { print substr($3, 1, 5); exit }' "$list"
 }
 
 # Writes the version on a page, which shows it at its bottom edge.
@@ -55,9 +62,11 @@ stamp() {
 }
 
 publish() {
-  local branch=$1 folder build old version
+  local branch=$1 folder build old version commit
   folder=$(folder_of "$branch")
   version=$(version_of "$branch")
+  commit=$(commit_of)
+  [ -n "$commit" ] || fail "no commit recorded for this source"
   # Browsers keep files for 10 minutes without asking again. Each build therefore gets a folder of its own, named after
   # its contents, and only index.html changes: a browser never mixes two builds. The last builds stay for pages still open.
   build="build-$(cd "$app" && find "${parts[@]}" -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-12)"
@@ -78,12 +87,12 @@ publish() {
   if [ "$branch" = qa ]; then
     # The page as it goes to main, kept inside the build under the name of its source: a release looks for it there.
     cp "$folder/index.html" "$folder/$build/release-$source.html"
-    stamp "$folder/$build/release-$source.html" "$version"
+    stamp "$folder/$build/release-$source.html" "$version-$commit"
     # Only the page differs between the two addresses: the game reads from it where it is.
     sed -i "s|<body>|<body data-channel=\"qa\">|; s|<title>|<title>QA - |" "$folder/index.html"
-    sed -i "s|data-channel=\"qa\"|data-channel=\"qa\" data-version=\"$version-qa\"|" "$folder/index.html"
+    sed -i "s|data-channel=\"qa\"|data-channel=\"qa\" data-version=\"$version-qa-$commit\"|" "$folder/index.html"
     grep -q 'data-channel="qa"' "$folder/index.html" || fail "the page would not know it is qa"
-  else stamp "$folder/index.html" "$version"; fi
+  else stamp "$folder/index.html" "$version-$commit"; fi
 }
 
 release() {

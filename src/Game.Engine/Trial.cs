@@ -73,7 +73,7 @@ public sealed partial class GameApp
     private void OpenTrial()
     {
         _aside = (_sim, _looks, _particles, _chaseYaw, _chasePitch, _shake);
-        _trial = new LoadScene(_content, _content.Monsters[Math.Clamp(_profile.LastMonster, 0, _content.Monsters.Length - 1)]);
+        _trial = new LoadScene(_content, _content.Monsters[Math.Clamp(_profile.LastMonster, 0, _content.Monsters.Length - 1)], workers: _workers, minSeparationEnemies: MinSeparationEnemies);
         _sim = _trial.Sim;
         _looks = [new HeroLook()];
         _particles = new Particles();

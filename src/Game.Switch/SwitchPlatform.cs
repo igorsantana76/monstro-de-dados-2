@@ -1,4 +1,6 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
+using Game.Core;
 using Game.Engine;
 using Raylib_cs;
 
@@ -17,6 +19,64 @@ internal sealed class SwitchPlatform : Platform
         _size = $"{width}x{height}";
     }
 
+    /// <summary>Thread count requested by UserData/stress.txt; null in a normal launch.</summary>
+    public int? StressThreads { get; set; }
+    /// <summary>Rules beside the drawing, on or off, as asked by UserData/stress.txt; null leaves them on the main thread.</summary>
+    public bool? StressAhead { get; set; }
+    public override bool? PlaysAheadOverride => StressAhead;
+    public override int MaxThreads => 3;
+    public override int? ThreadsOverride => StressThreads;
+    public override bool AutomaticThreadsByDefault => true;
+    public override int AutomaticThreads => Math.Clamp(AllowedCoreCount(), 1, 3);
+    // The console saturates one core even with small crowds, so workers start with the first work there.
+    public override int? ThreadsMinPoses => 0;
+    public override int? ThreadsMinEnemies => 0;
+    private readonly SwitchAffinity _affinity = new();
+    public override bool PinCoresByDefault => true;
+    public override ICpuAffinity? Affinity => _affinity;
+
+    [DllImport("libnx", EntryPoint = "svcGetInfo", CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint SvcGetInfo(out ulong value, uint id0, uint handle, ulong id1);
+
+    [DllImport("libnx", EntryPoint = "svcGetCurrentProcessorNumber", CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint SvcGetCurrentProcessorNumber();
+
+    // svcGetInfo expects CUR_PROCESS_HANDLE for InfoType_CoreMask, not INVALID_HANDLE (0).
+    internal const uint CurrentProcessHandle = 0xFFFF8001;
+
+    internal static int[] AllowedCores()
+    {
+        try
+        {
+            uint result = SvcGetInfo(out ulong mask, 0, CurrentProcessHandle, 0);
+            if (result != 0)
+            {
+                SwitchLog.Line($"svcGetInfo CoreMask failed: 0x{result:x8}");
+                return [];
+            }
+            var cores = new List<int>();
+            for (int i = 0; i < 32; i++) if ((mask & (1UL << i)) != 0) cores.Add(i);
+            return [.. cores];
+        }
+        catch (Exception error)
+        {
+            SwitchLog.Exception("svcGetInfo CoreMask", error);
+            return [];
+        }
+    }
+
+    private static int AllowedCoreCount()
+    {
+        int count = AllowedCores().Length;
+        return count > 0 ? count : 1;
+    }
+
+    public override int CurrentCore()
+    {
+        try { return (int)SvcGetCurrentProcessorNumber(); }
+        catch (Exception) { return -1; }
+    }
+
     public bool Quitting { get; private set; }
     public override string? FilesDirectory => SwitchLog.Root;
     public override bool CanQuit => true;
@@ -24,7 +84,12 @@ internal sealed class SwitchPlatform : Platform
     public override bool HasClipboard => false;
     public override bool ShowsFps => true;
     public override int RefreshRate => 60;
+#if SWITCH_QA
+    public override bool AllMapsOpen => true;
+    public override bool DevTools => true;
+#else
     public override bool DevTools => false;
+#endif
     public override bool HasFullscreen => false;
     public override bool FitsGraphics => false;
     public override string About => "Nintendo Switch (raylib-nx)";
