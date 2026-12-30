@@ -211,17 +211,17 @@ public class JourneyTests
     public void The_life_of_a_boss_is_its_base_times_the_moment_and_the_difficulty(int map, int difficulty, float factor, int bosses)
     {
         using var sim = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules())], 5, map, difficulty) { Immortal = true };
-        Assert.Equal(60, FinaleSystem.Moment(sim, 0));
-        Assert.Equal(60, FinaleSystem.Moment(sim, 29.9f));
-        Assert.Equal(100, FinaleSystem.Moment(sim, sim.RunLength));
-        Assert.Equal(100, FinaleSystem.Moment(sim, sim.RunLength + 600));
+        Assert.Equal(50, FinaleSystem.Moment(sim, 0));
+        Assert.Equal(50, FinaleSystem.Moment(sim, 29.9f));
+        Assert.Equal(75, FinaleSystem.Moment(sim, sim.RunLength));
+        Assert.Equal(75, FinaleSystem.Moment(sim, sim.RunLength + 600));
         sim.CheatSkipTime(120);
         SpawnSystem.CallBoss(sim, sim.Map.Start, now: true);
         Assert.Equal(bosses, sim.Bosses.Count);
         foreach (Entity boss in sim.Bosses)
         {
             Enemy e = sim.World.Get<Enemy>(boss);
-            float expected = Data.Enemies[e.Type].Hp * (60 + 40f * 4 / 15) * factor;
+            float expected = Data.Enemies[e.Type].Hp * (50 + 25f * 4 / 15) * factor;
             Assert.InRange(e.MaxHp, expected * 0.999f, expected * 1.001f);
         }
     }

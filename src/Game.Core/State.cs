@@ -230,6 +230,8 @@ public sealed record Card(CardKind Kind, string Title, string Text, int Rarity =
     public string Cost { get; init; } = "";
     /// <summary>In Fichas. Without enough of them the card can be read, not taken.</summary>
     public int Price { get; init; }
+    /// <summary>How often it shows up in a level-up compared with the other cards; 1 is the normal weight.</summary>
+    public float Weight { get; init; } = 1;
 }
 
 /// <summary>While one is open the whole run is paused; there is no timeout.</summary>

@@ -20,7 +20,7 @@
   "zipGot": "ITEM EXTRAÍDO", // texto "zipGot"
   "mine": "Minerar", // texto "mine"
   "mineText": "¢+{0}", // Mineração: o que dá; o status sorteado vem na linha de baixo
-  "mineCost": "+{0}% de Dificuldade: a partida fica mais difícil", // Mineração: aviso em vermelho antes de aceitar
+  "mineCost": "+{0}% de Dificuldade e Sorte: a partida fica mais difícil", // Mineração: aviso em vermelho antes de aceitar
   "open": "Extrair ({0})", // Arquivo Zip: {0} é o preço
   "openText": "Um item aleatório", // texto "openText"
   "leave": "Agora não", // texto "leave"
@@ -379,7 +379,7 @@
   "up_attackSpeed": "Velocidade de ataque", // carta de arma: nome do atributo
   "up_count": "Quantidade", // carta de arma: nome do atributo
   "perLevel": "por nível", // texto "perLevel"
-  "st_difficulty": "+{0}% de Dificuldade", // texto "st_difficulty"
+  "st_difficulty": "+{0}% de Dificuldade e Sorte", // texto "st_difficulty"
   "shopNeeds": "Vença a fase {0} no {1}", // compra ainda fechada na loja
   "shopNeedsShort": "Fase {0} no {1}", // o mesmo, onde há pouco espaço
   "groupStatus": "Status", // título do grupo de atributos na pausa

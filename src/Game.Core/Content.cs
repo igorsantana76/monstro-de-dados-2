@@ -29,7 +29,7 @@ public sealed record EnemyDef(string Id, string Name, string Sprite, float Hp, f
     };
 }
 /// <param name="Family">Those of the same family may come along on its cards; empty = always alone.</param>
-public sealed record ProtocolDef(string Id, string Name, string Stat, float Value, string Text, string Family = "");
+public sealed record ProtocolDef(string Id, string Name, string Stat, float Value, string Text, string Family = "", float Weight = 1);
 public sealed record ModuleDef(string Id, string Name, int Rarity, string Stat, float Value, string Text,
     string? Stat2 = null, float Value2 = 0);
 
@@ -355,7 +355,11 @@ public sealed class Content
         Check(k.LevelFrom.Length == 3 && k.LevelWeights.Length == 3 && k.LevelHp.Length == 3 && Weights(k.LevelWeights) && k.LevelHp.All(v => v >= 0), "skeletons.json: levelFrom, levelWeights and levelHp need 3 entries");
         Check(k.SizeWeights.Length == 3 && k.SizeScale.Length == 3 && k.SizeHp.Length == 3 && Weights(k.SizeWeights) && k.SizeScale.All(v => v is >= 0.3f and <= 3) && k.SizeHp.All(v => v > 0),
             "skeletons.json: sizeWeights, sizeScale (0.3 to 3) and sizeHp need 3 entries");
-        foreach (ProtocolDef p in Protocols) if (p.Stat != "random") Stat(p.Stat, $"protocols.json {p.Id}");
+        foreach (ProtocolDef p in Protocols)
+        {
+            if (p.Stat != "random") Stat(p.Stat, $"protocols.json {p.Id}");
+            Check(p.Weight > 0, $"protocols.json {p.Id}: weight must be above 0");
+        }
         foreach (ModuleDef m in Modules)
         {
             Stat(m.Stat, $"modules.json {m.Id}");
@@ -390,7 +394,7 @@ public sealed class Content
         Check(Cards.UpgradeOne[0] > 0 && Cards.UpgradeTwo.All(v => v > 0) && Cards.UpgradeOne.Concat(Cards.UpgradeThree).All(v => v >= 0), "cards.json: upgradeOne must start above 0, upgradeTwo is always above 0 and nothing is negative");
         Check(Cards.ModuleChances.Length == 3, "cards.json: moduleChances needs 3 entries");
         Check(Cards.NewPowerRarity is >= 0 and <= 4 && Cards.EvolutionRarity is >= 0 and <= 4, "cards.json: newPowerRarity and evolutionRarity from 0 to 4");
-        Check(Drops.ChestMaxItems is >= 1 and <= 4 && Drops.ChestItems >= 1 && Drops.ChestItems <= Drops.ChestMaxItems && Drops.BossChestItems >= 1 && Drops.BossChestItems <= Drops.ChestMaxItems
+        Check(Drops.ChestMaxItems is >= 1 and <= 8 && Drops.ChestItems >= 1 && Drops.ChestItems <= Drops.ChestMaxItems && Drops.BossChestItems >= 1 && Drops.BossChestItems <= Drops.ChestMaxItems
             && Drops.BossChestRarity is >= 0 and <= 3 && Drops.ChestReach >= 4 && Drops.BossChestWait >= 0, "drops.json: chest values");
         Check(Autopilot.Fear.Length == 3 && Autopilot.StatueMinHealth.Length == 3 && Autopilot.PortalTime.Length == 3,
             "autopilot.json: fear, statueMinHealth and portalTime need 3 entries");
@@ -462,7 +466,8 @@ public sealed class Content
                 && e.Gifts is >= 0 and <= 20 && e.EnemySpeed >= 0 && e.PlayerSpeed > 0 && e.Radius > 0, $"events.json {e.Id}: map/look/values");
         Survival v = Survival;
         Finale f = Finale;
-        Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.SiegeBossHp > 0 && f.SiegeWarningSeconds >= 0
+        Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.MinibossMomentDivisor > 0 && f.MinibossGroupBonus >= 1
+            && f.SiegeBossHp > 0 && f.SiegeWarningSeconds >= 0
             && f.SiegeDistance is >= 20 and <= 500 && f.TravelFadeSeconds >= 0
             && new[] { f.TravelHp, f.TravelHpEnd, f.TravelDamage, f.TravelDamageEnd, f.TravelBossHp }.All(l => l.Length >= 1 && l.All(x => x > 0)), "finale.json: values");
         Check(v.Kinds >= 1 && v.StepSeconds >= 1 && v.HpStart > 0 && v.HpCurve > 0 && v.DamageStart > 0 && v.DamageCurve > 0

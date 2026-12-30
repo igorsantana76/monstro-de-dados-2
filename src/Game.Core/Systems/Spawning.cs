@@ -55,7 +55,7 @@ public static class Spawning
         Pickup(sim, sim.Player.Position, PickupKind.Chest, kind);
     }
 
-    public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false, Frame? body = null)
+    public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false, Frame? body = null, int group = 1)
     {
         EnemyDef def = sim.Content.Enemies[type];
         Balance b = sim.Balance;
@@ -74,6 +74,16 @@ public static class Spawning
             // The life of a boss follows its own formula (finale.json): nothing of the map or of the minute.
             float moment = sim.BossMoment > 0 ? sim.BossMoment : FinaleSystem.Moment(sim, sim.Time - sim.WaitedForBoss);
             hp = def.Hp * moment * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, sim.Content.Finale.TravelBossHp) : 1)
+                * difficulty * sim.PerPlayer(sim.Content.Coop.BossHpPerPlayer);
+        }
+        else if (miniboss && !sim.Surviving)
+        {
+            // Minibosses share the boss moment at 1/6, and a group spawned together splits it with a 10% bonus in total.
+            Finale rules = sim.Content.Finale;
+            float moment = sim.BossMoment > 0 ? sim.BossMoment : FinaleSystem.Moment(sim, sim.Time - sim.WaitedForBoss);
+            float share = moment / rules.MinibossMomentDivisor;
+            if (group > 1) share *= rules.MinibossGroupBonus / group;
+            hp = def.Hp * share * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, rules.TravelBossHp) : 1)
                 * difficulty * sim.PerPlayer(sim.Content.Coop.BossHpPerPlayer);
         }
         else

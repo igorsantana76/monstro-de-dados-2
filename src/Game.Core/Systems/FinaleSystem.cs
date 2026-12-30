@@ -56,8 +56,8 @@ public static class FinaleSystem
             e.Hp = e.MaxHp = e.MaxHp * rules.SiegeBossHp;
         }
 
-        // Every captain of the map's events, each once, and one of the hordes' minibosses.
-        var coming = new List<Enemy>();
+        // Every captain of the map's events, each once, and one of the hordes' minibosses, all as one group.
+        var types = new List<(int Type, float HpMul, bool Poor)>();
         var seen = new HashSet<string>();
         foreach (WaveDef wave in sim.Content.Waves)
         {
@@ -66,13 +66,18 @@ public static class FinaleSystem
             for (int i = 0; i < captains.Length; i++)
             {
                 if (!seen.Add(captains[i])) continue;
-                Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(captains[i]), miniboss: true);
-                e.Hp = e.MaxHp = e.MaxHp * wave.CaptainHp;
-                e.Poor = i >= wave.Chests;
-                coming.Add(e);
+                types.Add((sim.Content.EnemyIndex(captains[i]), wave.CaptainHp, i >= wave.Chests));
             }
         }
-        coming.Add(Spawning.Make(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true));
+        types.Add((sim.Content.EnemyIndex(sim.Area.Miniboss), 1f, false));
+        var coming = new List<Enemy>();
+        foreach ((int type, float hpMul, bool poor) in types)
+        {
+            Enemy e = Spawning.Make(sim, type, miniboss: true, group: types.Count);
+            e.Hp = e.MaxHp = e.MaxHp * hpMul;
+            e.Poor = poor;
+            coming.Add(e);
+        }
         for (int i = 0; i < coming.Count; i++)
             WaveSystem.Bring(sim, coming[i], side + (i + 0.5f) * MathF.Tau / coming.Count, rules.SiegeDistance);
     }

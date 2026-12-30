@@ -315,6 +315,8 @@ public sealed partial class Simulation : IDisposable
         if (Player.Coin == CoinSide.Machine) { s.Add("damage", Combat.CoinDamage); s.Add("area", Combat.CoinArea); }
         // Voltik's extra speed turns into damage.
         if (Monster.SpeedToDamage > 0) s.Add("damage", s["moveSpeed"] * Monster.SpeedToDamage);
+        // Raising the difficulty always raises luck by the same amount (Malware, Mining and anything else).
+        s.Add("luck", s["difficulty"]);
         Player.Stats = s;
         if (s["maxHp"] > before) Player.Hp = MathF.Min(MaxHp, Player.Hp + s["maxHp"] - before);
         Player.Hp = MathF.Min(Player.Hp, MaxHp);

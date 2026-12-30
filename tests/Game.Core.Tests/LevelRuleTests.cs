@@ -37,6 +37,42 @@ public sealed class LevelRuleTests
     }
 
     [Fact]
+    public void Minibosses_share_the_boss_moment_at_one_sixth_and_a_group_splits_it()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 7);
+        sim.CheatSkipTime(120);
+        float moment = 50 + 25f * 4 / 15;
+        int type = Data.EnemyIndex(sim.Area.Miniboss);
+        Enemy alone = Spawning.Make(sim, type, miniboss: true);
+        float baseHp = Data.Enemies[type].Hp * Data.Balance.MinibossHp;
+        Assert.Equal(baseHp * moment / Data.Finale.MinibossMomentDivisor, alone.MaxHp, 1f);
+        Enemy pair = Spawning.Make(sim, type, miniboss: true, group: 2);
+        Assert.Equal(alone.MaxHp * Data.Finale.MinibossGroupBonus / 2, pair.MaxHp, 1f);
+        int captain = Data.EnemyIndex("titan_cabos");
+        Enemy boss = Spawning.Make(sim, captain, miniboss: true);
+        Assert.Equal(Data.Enemies[captain].Hp * moment / Data.Finale.MinibossMomentDivisor, boss.MaxHp, 1f);
+    }
+
+    [Fact]
+    public void Raising_difficulty_raises_luck_by_the_same_amount()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 7);
+        sim.Bonus.Add("difficulty", 0.2f);
+        sim.RecomputeStats();
+        Assert.Equal(0.2f, sim.Stats["luck"], 3);
+        Assert.Equal(0.2f, sim.Stats["difficulty"], 3);
+    }
+
+    [Fact]
+    public void The_shared_attributes_appear_less_then_the_others()
+    {
+        Assert.True(Data.Protocols.First(p => p.Id == "multitask").Weight <= 0.25f);
+        Assert.True(Data.Protocols.First(p => p.Id == "drain").Weight <= 0.25f);
+        Assert.True(Data.Protocols.First(p => p.Id == "resolution").Weight <= 0.5f);
+        Assert.Equal(1f, Data.Protocols.First(p => p.Id == "potency").Weight);
+    }
+
+    [Fact]
     public void An_item_stops_coming_at_fifteen_copies()
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 7);

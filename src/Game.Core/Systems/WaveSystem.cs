@@ -61,7 +61,7 @@ public static class WaveSystem
         int all = captains.Length + SpawnSystem.More(sim, captains.Length);
         for (int i = 0; i < all; i++)
         {
-            Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(captains[i % captains.Length]), miniboss: true);
+            Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(captains[i % captains.Length]), miniboss: true, group: all);
             e.Hp = e.MaxHp = e.MaxHp * wave.CaptainHp;
             e.Poor = i >= wave.Chests;
             state.CaptainHp += e.MaxHp;

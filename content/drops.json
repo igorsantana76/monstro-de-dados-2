@@ -5,13 +5,13 @@
   "bitsChance": 0.14, // chance de um inimigo soltar Fichas
   "bitsValue": 3, // Fichas soltos por um inimigo comum
   "eliteBits": 25, // Fichas soltos por uma elite
-  "chestItems": 1, // baú de minichefe, nanochefe ou horda: módulos que vêm dentro
-  "bossChestItems": 3, // baú de chefe: módulos que vêm dentro
-  "chestMoreChance": 0.12, // baús: chance de vir mais um módulo, repetida até o máximo (a Sorte aumenta)
-  "chestMaxItems": 4, // baús: máximo de módulos em um só (de 1 a 4)
-  "bossChestRarity": 1, // baú de chefe: raridade mínima do primeiro módulo (0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária)
-  "chestBits": 0, // baú de minichefe, nanochefe ou horda: Fichas dentro (os montes no chão já caem à parte)
-  "bossChestBits": 150, // baú de chefe: Fichas dentro
+  "chestItems": 2, // baú de minichefe, nanochefe ou horda: itens que vêm dentro
+  "bossChestItems": 4, // baú de chefe: itens que vêm dentro
+  "chestMoreChance": 0.2, // baús: chance de vir mais um item, repetida até o máximo (a Sorte aumenta)
+  "chestMaxItems": 5, // baús: máximo de itens em um só (de 1 a 5)
+  "bossChestRarity": 2, // baú de chefe: raridade mínima do primeiro item (0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária)
+  "chestBits": 60, // baú de minichefe, nanochefe ou horda: Fichas dentro (os montes no chão já caem à parte)
+  "bossChestBits": 300, // baú de chefe: Fichas dentro
   "chestReach": 16, // distância para abrir um baú, em pixels
   "bossChestWait": 20, // segundos que o fim da partida espera alguém abrir o baú do chefe
   "minibossBitsPiles": 8, // montes de Fichas soltos por um minichefe ou nanochefe

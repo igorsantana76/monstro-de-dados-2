@@ -155,11 +155,11 @@
     "id": "kernel", // identificador usado pelo código; não mude
     "name": "Kernel Aberto", // nome mostrado no jogo
     "rarity": 3, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "stat": "maxLevel", // atributo alterado: maxLevel = níveis a mais no teto dos poderes
-    "value": 10, // quanto soma
+    "stat": "damage", // atributo alterado: damage = dano (0.1 = +10%)
+    "value": 0.1, // quanto soma
     "stat2": null, // 2º vazio = não altera atributo
     "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+10 no nível máximo" // descrição mostrada no jogo (atualize se mudar o valor)
+    "text": "+10% de dano" // descrição mostrada no jogo (atualize se mudar o valor)
   },
   {
     "id": "loop", // identificador usado pelo código; não mude

@@ -252,6 +252,8 @@ public sealed record Finale(
     float BossMomentStart,
     float BossMomentEnd,
     float BossMomentStep,
+    float MinibossMomentDivisor,
+    float MinibossGroupBonus,
     float SiegeBossHp,
     float SiegeWarningSeconds,
     float SiegeDistance,

@@ -82,6 +82,31 @@ public static class Offers
     private static void Deal(Simulation sim, List<Card> pool, int take)
     {
         float boost = NewPowerBoost(sim);
+        if (pool.Any(card => card.Weight != 1))
+        {
+            // Weighted draw without replacement; the early boost of new powers raises their chance as before.
+            for (int i = 0; i < Math.Min(take, pool.Count); i++)
+            {
+                float total = 0, powers = 0;
+                for (int j = i; j < pool.Count; j++)
+                {
+                    float weight = pool[j].Weight;
+                    total += weight;
+                    if (pool[j].Kind == CardKind.NewPower) powers += weight;
+                }
+                bool pickPower = powers > 0 && sim.CardRng.NextFloat() < boost * powers / total;
+                float roll = sim.CardRng.NextFloat() * (pickPower ? powers : total - powers);
+                int at = pool.Count - 1;
+                for (int j = i; j < pool.Count; j++)
+                {
+                    if (pool[j].Kind == CardKind.NewPower != pickPower) continue;
+                    roll -= pool[j].Weight;
+                    if (roll < 0) { at = j; break; }
+                }
+                (pool[i], pool[at]) = (pool[at], pool[i]);
+            }
+            return;
+        }
         if (boost == 1) { Shuffle(sim, pool, take); return; }
         for (int i = 0; i < Math.Min(take, pool.Count); i++)
         {
@@ -111,7 +136,7 @@ public static class Offers
             bool owned = p.Protocols.TryGetValue(def, out int level);
             if (!sim.Banned.Contains(def.Id) && Fits(sim, def.Stat) &&
                 (owned ? level < sim.Balance.MaxProtocolLevel : p.Protocols.Count < sim.ProtocolSlots))
-                pool.Add(new Card(CardKind.Protocol, def.Name, def.Text, 0, def.Id));
+                pool.Add(new Card(CardKind.Protocol, def.Name, def.Text, 0, def.Id) { Weight = def.Weight });
         }
         // The loaded die shows one more.
         int show = 3 + (Deals.Of(sim, "loadedDie") is { } die ? Math.Clamp((int)die.Value, 0, 1) : 0);
