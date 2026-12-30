@@ -80,7 +80,7 @@ public static class DeathSystem
             if (e.Miniboss && !e.Poor)
             {
                 for (int i = 0; i < drops.MinibossBitsPiles; i++) Spawning.Pickup(sim, at + new Vector2(sim.LootRng.Range(-18f, 18f), sim.LootRng.Range(-18f, 18f)), PickupKind.Bits, drops.MinibossBitsValue);
-                Spawning.Chest(sim, at, 0);
+                Spawning.Chest(sim, at, e.Band ? 0 : 2);
                 sim.Messages.Add("chestMsg");
             }
             else if (e.Bearer)

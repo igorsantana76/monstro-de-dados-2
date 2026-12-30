@@ -43,18 +43,21 @@ public sealed class ChestTests
         Kill(sim, e => e.Miniboss);
         Step(sim);
         (Vector2 at, int kind) = Assert.Single(Chests(sim));
-        Assert.Equal(0, kind);
+        Assert.Equal(2, kind); // alone miniboss: powers and improvements
         for (int i = 0; i < 60; i++) Step(sim);
         Assert.Null(sim.Decision); // it stays there and is never pulled
         Assert.Equal(at, Assert.Single(Chests(sim)).At);
         sim.Player.Position = sim.Player.Previous = at;
         Step(sim);
-        Assert.True(sim.Decision is { Chest: true });
+        Assert.True(sim.Decision is { Chest: true, PickOne: true });
         Assert.Empty(Chests(sim));
-        int modules = sim.Decision!.Cards.Count(c => c.Kind == CardKind.Module);
-        Assert.InRange(modules, Data.Drops.ChestItems, Data.Drops.ChestMaxItems);
+        Card[] cards = sim.Decision!.Cards;
+        Assert.Equal(Data.Drops.ChestOptions, cards.Length);
+        Assert.All(cards, c => Assert.True(c.Kind is CardKind.PowerUp or CardKind.NewPower or CardKind.Protocol or CardKind.Stat));
+        int before = sim.Player.Powers.Count + sim.Player.Powers.Sum(p => p.Level) + sim.Player.Protocols.Count + sim.Player.Protocols.Values.Sum();
         sim.Choose(0);
-        Assert.Equal(modules, sim.Player.Modules.Count);
+        int after = sim.Player.Powers.Count + sim.Player.Powers.Sum(p => p.Level) + sim.Player.Protocols.Count + sim.Player.Protocols.Values.Sum();
+        Assert.True(after > before);
     }
 
     [Fact]
@@ -71,15 +74,20 @@ public sealed class ChestTests
             Assert.Equal((1, 1), (kind, sim.BossChests));
             sim.Player.Position = sim.Player.Previous = at + new Vector2(0, 300);
             for (int i = 0; i < 60; i++) { Step(sim); Assert.True(sim.Decision is null, "asked before the chest was opened"); }
+            int bits = sim.Player.Bits;
             sim.Player.Position = sim.Player.Previous = at;
             Step(sim);
+            Assert.True(sim.Decision is { Chest: true, PickOne: true });
             Card[] cards = sim.Decision!.Cards;
-            Assert.True(cards.Count(c => c.Kind == CardKind.Module) >= Data.Drops.BossChestItems);
-            Assert.True(cards[0].Rarity >= 2);
-            int bits = sim.Player.Bits;
-            sim.Choose(cards.Length - 1); // any answer takes all of it
+            Assert.Equal(Data.Drops.ChestOptions, cards.Length);
+            Assert.All(cards, c =>
+            {
+                Assert.True(c.Kind is CardKind.PowerUp or CardKind.NewPower or CardKind.Protocol or CardKind.Stat);
+                if (c.Kind != CardKind.NewPower) Assert.True(c.Rarity >= Data.Drops.BossChestMinRarity, $"{c.Title}: rarity {c.Rarity}");
+            });
             Assert.Equal(bits + Data.Drops.BossChestBits, sim.Player.Bits);
-            Assert.Equal(cards.Length - 1, sim.Player.Modules.Count);
+            sim.Choose(0);
+            Assert.Null(sim.Decision);
             Step(sim);
             Assert.True(sim.Surviving);
         }
@@ -123,11 +131,18 @@ public sealed class ChestTests
         {
             Step(sim);
             Assert.Equal(left, Chests(sim).Count);
-            Assert.All(sim.Players, p => Assert.True(p.Decision is { Chest: true }));
+            Assert.All(sim.Players, p => Assert.True(p.Decision is { Chest: true, PickOne: true }));
+            Assert.All(sim.Players, p => Assert.Equal(Data.Drops.ChestOptions, p.Decision!.Cards.Length));
             foreach (PlayerState p in sim.Players) { sim.Use(p.Index); sim.Choose(0); }
             sim.Use(sim.Local);
         }
-        Assert.All(sim.Players, p => Assert.True(p.Modules.Count >= 2 * Data.Drops.ChestItems));
+        float StatSum(PlayerState p)
+        {
+            float sum = 0;
+            foreach (string stat in Stats.All) sum += p.Gained[stat];
+            return sum;
+        }
+        Assert.All(sim.Players, p => Assert.True(p.Modules.Count > 0 || StatSum(p) > 0));
     }
 
     [Fact]

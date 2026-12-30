@@ -276,12 +276,8 @@ public sealed class ScreenTests(GameWindow window)
                 p.Tap(middle); // too soon
                 Assert.True(p.App.CardsShown, kind);
                 p.Frames(30);
-                if (kind is "chest" or "boss") p.Tap("Pegar tudo");
-                else
-                {
-                    Rectangle card = p.Seen.Touch.First(t => t.Label == "" && t.Area.Height >= 30).Area;
-                    p.Tap(new Vector2(card.X + card.Width / 2, card.Y + card.Height / 2));
-                }
+                Rectangle card = p.Seen.Touch.First(t => t.Label == "" && t.Area.Height >= 30).Area;
+                p.Tap(new Vector2(card.X + card.Width / 2, card.Y + card.Height / 2));
                 p.Frames(2);
                 Assert.False(p.App.CardsShown, kind);
             }
@@ -292,7 +288,7 @@ public sealed class ScreenTests(GameWindow window)
     [Trait("Group", "run")]
     public void EveryChestFits(int width, int height) => window.Play(width, height, p =>
     {
-        int most = Game.Core.Content.Load("content").Drops.ChestMaxItems + 1, seen = 0;
+        int most = Game.Core.Content.Load("content").Drops.ChestOptions, seen = 0;
         p.App.AutoStart(0, autopilot: false);
         p.Frames(2);
         for (int i = 0; i < 60; i++)
@@ -300,7 +296,8 @@ public sealed class ScreenTests(GameWindow window)
             p.App.Deal(i % 6 == 0 ? "chest" : "boss", 9);
             p.Frames();
             Fits(p);
-            seen = Math.Max(seen, p.Seen.Icons.Count(i => i.Name == "card_bits" || i.Name.StartsWith("module_", StringComparison.Ordinal)));
+            seen = Math.Max(seen, p.Seen.Icons.Count(i => i.Name.StartsWith("module_", StringComparison.Ordinal) || i.Name.StartsWith("power_", StringComparison.Ordinal)
+                || i.Name.StartsWith("protocol_", StringComparison.Ordinal) || i.Name.StartsWith("stat_", StringComparison.Ordinal)));
         }
         Assert.True(seen >= most, $"only {seen} things at once");
     });

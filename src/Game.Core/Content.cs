@@ -394,8 +394,8 @@ public sealed class Content
         Check(Cards.UpgradeOne[0] > 0 && Cards.UpgradeTwo.All(v => v > 0) && Cards.UpgradeOne.Concat(Cards.UpgradeThree).All(v => v >= 0), "cards.json: upgradeOne must start above 0, upgradeTwo is always above 0 and nothing is negative");
         Check(Cards.ModuleChances.Length == 3, "cards.json: moduleChances needs 3 entries");
         Check(Cards.NewPowerRarity is >= 0 and <= 4 && Cards.EvolutionRarity is >= 0 and <= 4, "cards.json: newPowerRarity and evolutionRarity from 0 to 4");
-        Check(Drops.ChestMaxItems is >= 1 and <= 8 && Drops.ChestItems >= 1 && Drops.ChestItems <= Drops.ChestMaxItems && Drops.BossChestItems >= 1 && Drops.BossChestItems <= Drops.ChestMaxItems
-            && Drops.BossChestRarity is >= 0 and <= 3 && Drops.ChestReach >= 4 && Drops.BossChestWait >= 0, "drops.json: chest values");
+        Check(Drops.ChestOptions is >= 1 and <= 6 && Drops.ChestMinRarity is >= 0 and <= 4 && Drops.MinibossChestMinRarity is >= 0 and <= 4
+            && Drops.BossChestMinRarity is >= 0 and <= 4 && Drops.ChestReach >= 4 && Drops.BossChestWait >= 0, "drops.json: chest values");
         Check(Autopilot.Fear.Length == 3 && Autopilot.StatueMinHealth.Length == 3 && Autopilot.PortalTime.Length == 3,
             "autopilot.json: fear, statueMinHealth and portalTime need 3 entries");
         Check(Economy is { LossMinutesPerGold: > 0, KillsPerGold: > 0, LevelsPerGold: > 0, MaxRunGold: >= 0 }, "economy.json: gold values");

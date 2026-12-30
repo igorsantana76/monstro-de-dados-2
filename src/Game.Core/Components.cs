@@ -79,6 +79,8 @@ public struct Enemy
     public bool Elite, Miniboss, FacingLeft, Arena;
     /// <summary>A miniboss that leaves neither chest nor Bits: only some of those that come together do.</summary>
     public bool Poor;
+    /// <summary>Part of a band that spawned together: its chest gives items and attributes instead of powers and upgrades.</summary>
+    public bool Band;
     /// <summary>Carries the chest of its horde.</summary>
     public bool Bearer;
     /// <summary>How big a weak copy of a miniboss is; 0 is the size of its kind.</summary>

@@ -419,7 +419,7 @@ public sealed partial class GameApp
             DrawReveal(sim, decision);
             return;
         }
-        if (decision.Chest) { DrawChest(sim, decision); return; }
+        if (decision.Chest && !decision.PickOne) { DrawChest(sim, decision); return; }
         // Tall: stacked. Wide: side by side.
         bool wide = _view.Wide;
         int count = Math.Max(1, decision.Cards.Length), full = Math.Min(_view.Width - 16, wide ? count * 150 : int.MaxValue), left = (_view.Width - full) / 2;

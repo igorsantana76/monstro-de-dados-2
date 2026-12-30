@@ -286,7 +286,7 @@ public sealed partial class GameApp
             _ => null,
         };
         if (kind == "module") Offers.FreeModule(sim);
-        if (kind is "chest" or "boss") Offers.OpenChest(sim, kind == "boss");
+        if (kind is "chest" or "boss") Offers.OpenChest(sim, kind == "boss" ? 1 : 0);
         OpenReveal(sim, sim.Decision!);
         if (hold is not { } at) return;
         if (at < _revealSeconds) _heldAt = at; else _revealUntil = _decisionOpened = _now;

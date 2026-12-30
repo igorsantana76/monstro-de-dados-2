@@ -5,11 +5,10 @@
   "bitsChance": 0.14, // chance de um inimigo soltar Fichas
   "bitsValue": 3, // Fichas soltos por um inimigo comum
   "eliteBits": 25, // Fichas soltos por uma elite
-  "chestItems": 2, // baú de minichefe, nanochefe ou horda: itens que vêm dentro
-  "bossChestItems": 4, // baú de chefe: itens que vêm dentro
-  "chestMoreChance": 0.2, // baús: chance de vir mais um item, repetida até o máximo (a Sorte aumenta)
-  "chestMaxItems": 5, // baús: máximo de itens em um só (de 1 a 5)
-  "bossChestRarity": 2, // baú de chefe: raridade mínima do primeiro item (0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária)
+  "chestOptions": 3, // quantas opções cada baú mostra; o jogador escolhe uma
+  "chestMinRarity": 0, // raridade mínima das opções de baú comum/bando (0 Comum, 1 Semi-raro, 2 Raro, 3 Épico, 4 Lendário)
+  "minibossChestMinRarity": 1, // raridade mínima das opções do baú de minichefe sozinho
+  "bossChestMinRarity": 2, // raridade mínima das opções do baú de chefe
   "chestBits": 60, // baú de minichefe, nanochefe ou horda: Fichas dentro (os montes no chão já caem à parte)
   "bossChestBits": 300, // baú de chefe: Fichas dentro
   "chestReach": 16, // distância para abrir um baú, em pixels

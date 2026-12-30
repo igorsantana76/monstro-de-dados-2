@@ -40,8 +40,17 @@ public sealed class Policy
     public int Choose(Simulation sim, Decision decision)
     {
         Card[] cards = decision.Cards;
-        if (decision.Chest || cards.Length <= 1) return 0;
+        if (decision.Chest && !decision.PickOne) return 0;
+        if (cards.Length <= 1) return 0;
         int First(CardKind kind) => Array.FindIndex(cards, c => c.Kind == kind);
+        if (decision.Chest && decision.PickOne)
+            return Best(sim, decision, card => card.Kind switch
+            {
+                CardKind.PowerUp or CardKind.NewPower or CardKind.Protocol => ScoreLevelCard(sim, card),
+                CardKind.Stat => ScoreStat(card.Id, card.Value),
+                CardKind.Module => ScoreModule(sim.Content, card.Id),
+                _ => 0,
+            });
         bool Affordable(int i) => cards[i].Price <= sim.Player.Bits;
 
         int evolve = First(CardKind.Evolve);

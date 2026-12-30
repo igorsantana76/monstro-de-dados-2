@@ -235,8 +235,9 @@ public sealed record Card(CardKind Kind, string Title, string Text, int Rarity =
 }
 
 /// <summary>While one is open the whole run is paused; there is no timeout.</summary>
-/// <param name="Chest">What came out of a chest: any answer takes everything.</param>
-public sealed record Decision(string Title, Card[] Cards, Structure? Source = null, bool LevelUp = false, bool Chest = false)
+/// <param name="Chest">What came out of a chest: it opens with the chest scene.</param>
+/// <param name="PickOne">A chest now shows options and takes only the chosen one; old chests took everything.</param>
+public sealed record Decision(string Title, Card[] Cards, Structure? Source = null, bool LevelUp = false, bool Chest = false, bool PickOne = false)
 {
     /// <summary>The best rarity among what was drawn by chance, from 0 to 4; -1 when nothing was, as in a shop or a question.</summary>
     public int Luck(Cards rules)

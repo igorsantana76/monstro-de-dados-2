@@ -105,7 +105,7 @@ public static class SpawnSystem
         float side = rules.MinibossRiseAngle * MathF.PI / 180;
         float spread = (index - (count - 1) / 2f) * rules.MinibossRiseSpread * MathF.PI / 180;
         Vector2 at = WaveSystem.Place(sim, front + side + spread, rules.MinibossRiseDistance);
-        Enemy e = Spawning.Make(sim, type, miniboss: true);
+        Enemy e = Spawning.Make(sim, type, miniboss: true, group: count);
         e.State = EnemySystem.Rising;
         Spawning.At(sim, at, e);
         if (rules.MinibossRiseSeconds > 0) sim.Effect(EffectKind.Warning, at, at, MathF.Max(10, e.Radius * 1.4f), rules.MinibossRiseSeconds);

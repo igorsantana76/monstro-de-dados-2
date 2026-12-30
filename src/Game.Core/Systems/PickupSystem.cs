@@ -67,7 +67,7 @@ public static class PickupSystem
         if (chest >= 0)
         {
             if (chest > 0) sim.BossChests--;
-            sim.Everyone(each => Offers.OpenChest(each, chest > 0));
+            sim.Everyone(each => Offers.OpenChest(each, chest));
         }
         if (bomber is not null)
         {

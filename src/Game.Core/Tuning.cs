@@ -295,11 +295,10 @@ public sealed record Survival(
 
 public sealed record Drops(
     int EliteXpMultiplier,
-    int ChestItems,
-    int BossChestItems,
-    float ChestMoreChance,
-    int ChestMaxItems,
-    int BossChestRarity,
+    int ChestOptions,
+    int ChestMinRarity,
+    int MinibossChestMinRarity,
+    int BossChestMinRarity,
     int ChestBits,
     int BossChestBits,
     float ChestReach,

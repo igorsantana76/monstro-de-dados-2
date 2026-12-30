@@ -517,7 +517,7 @@ public sealed partial class Simulation : IDisposable
         if (Decision is not { } decision || index < 0 || index >= decision.Cards.Length || decision.Cards[index].Price > Player.Bits) return;
         Decision = null;
         Offers.Settle(this, decision);
-        if (decision.Chest) foreach (Card card in decision.Cards) Offers.Apply(this, decision, card);
+        if (decision.Chest && !decision.PickOne) foreach (Card card in decision.Cards) Offers.Apply(this, decision, card);
         else Offers.Apply(this, decision, decision.Cards[index]);
         Autopilot.Forget();
     }
