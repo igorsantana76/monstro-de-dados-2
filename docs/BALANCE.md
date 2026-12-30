@@ -91,9 +91,9 @@ Every hero has two per-level passives in `monsters.json` (`passiveStat`/`passive
 | Nevi | ice_orbit (13.5) | maxHp +0.6 | 25 | freeze +0.00015 (Toque Congelante) | 0.003 |
 | Glub | boomerang (25) | pickup +0.02 | 0.825 | doubleAttack +0.016 (Bumerangue Duplo) | 0.60 |
 | Zunzo | drone (14) | attackSpeed +0.024 | 0.80 | killCooldown +0.004 (Abate Acelera) | 0.18 |
-| Marombyte | axe (11) | armor +0.05 | 2.0 | damage +0.03 (Dano de Guerra) | 1.0 |
+| Marombyte | axe (11) | armor +0.02 | 0.80 | damage +0.015 (Dano de Guerra) | 0.50 |
 
-These were tuned on 100-seed lab runs toward the 45% Desafio / 25% Hardcore targets (values in `content/monsters.json` are authoritative). Final 100-seed rates with the weapon weights and the 2000 lootless horde: Desafio overall 42.5% (Brasito 45, Voltik 45, Nevi 40, Glub 46, Zunzo 48, Marombyte 31); Hardcore overall 23.8% (24, 22, 30, 27, 20, 20). See `docs/BALANCE_RESULTS.md`.
+These were tuned on 100-seed lab runs toward the 45% Desafio / 25% Hardcore targets (values in `content/monsters.json` are authoritative). Two Nevi/Marombyte-specific fixes in the last pass: the blizzard ult no longer freezes bosses/captains (`UltSystem` respects `EnemyDef.IsBig`, as normal freeze does), reducing Nevi Hardcore from 30% to 21% without lowering Desafio (41%); the autopilot does not cast Marombyte's leaping guillotine while charging an objective, which raised Marombyte with the adjusted passives to 43%/22%. Final 100-seed rates: Desafio overall 44.7% (Brasito 45, Voltik 45, Nevi 41, Glub 46, Zunzo 48, Marombyte 43); Hardcore overall 22.7% (24, 22, 21, 27, 20, 22). See `docs/BALANCE_RESULTS.md`.
 
 ## Balance lab (`tools/Balance`)
 

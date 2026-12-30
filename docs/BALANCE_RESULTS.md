@@ -19,19 +19,19 @@ Overall **494/600 = 82.3%**. `baseline-100` results: `artifacts/balance/baseline
 
 ## Latest harder-difficulty pass (2026-12-30) — 100 runs per hero (600 runs each)
 
-Rules: 2000-enemy lootless horde at 6:00 (+1 level chest), weapon card weights (`powerUpWeight` 0.085, `pityWeaponAfter` 6, average ~21 weapon levels at the boss), boss moment 40→60 maxing at 6:00, 2nd evolution at 35, no band miniboss rule, survival multiplier freeze/block horde, and the passive caps/values in `content/monsters.json`. Scenarios `baseline-100-desafio` and `baseline-100-hardcore`, seedStart 1, map 1, autopilot 1, separate streams.
+Rules: 2000-enemy lootless horde at 6:00 (+1 level chest), weapon card weights (`powerUpWeight` 0.085, `pityWeaponAfter` 6, average ~21 weapon levels at the boss), boss moment 40→60 maxing at 6:00, 2nd evolution at 35, no band miniboss rule, survival multiplier freeze/block horde, passive caps in `content/monsters.json`, blizzard not freezing bosses/captains, and the autopilot not leaping away while charging an objective. Scenarios `baseline-100-desafio` and `baseline-100-hardcore`, seedStart 1, map 1, autopilot 1, separate streams.
 
 | Hero | Desafio | Hardcore | Target gap (Desafio 45% / Hardcore 25%) |
 |---|---:|---:|---|
 | Brasito | 45.0% | 24.0% | on target |
 | Voltik | 45.0% | 22.0% | near (HC -3) |
-| Nevi | 40.0% | 30.0% | medium -5, HC +5 |
+| Nevi | 41.0% | 21.0% | near (-4 / -4) |
 | Glub | 46.0% | 27.0% | near (+1 / +2) |
 | Zunzo | 48.0% | 20.0% | near (+3 / -5) |
-| Marombyte | 31.0% | 20.0% | still below (-14 / -5) |
-| **Overall** | **255/600 = 42.5%** | **143/600 = 23.8%** | close to 45%/25% |
+| Marombyte | 43.0% | 22.0% | near (-2 / -3) |
+| **Overall** | **268/600 = 44.7%** | **136/600 = 22.7%** | close to 45%/25% |
 
-The earlier harder-difficulty measurement before the weapon/horde/passive passes was Desafio 241/600 = 40.2%, Hardcore 135/600 = 22.5% (table below in git history: Nevi 49/53, Glub 52/26, Brasito 43/18, Voltik 38/13, Zunzo 33/11, Marombyte 26/14). Results in `artifacts/balance/baseline-100-{desafio,hardcore}.csv` (ignored by git).
+Previous pass (before the Nevi blizzard boss-immunity fix and Marombyte's autopilot/passive retune): Nevi 40/30, Marombyte 31/20, overall 255/600 = 42.5% Desafio and 143/600 = 23.8% Hardcore. Results in `artifacts/balance/baseline-100-{desafio,hardcore}.csv` (ignored by git).
 
 ## Previous snapshot — 1000 runs per hero (6000 runs, rules before 2026-12-30)
 

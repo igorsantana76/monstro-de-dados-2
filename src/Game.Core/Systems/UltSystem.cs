@@ -51,7 +51,11 @@ public static class UltSystem
             case "blizzard":
             {
                 int hits = sim.Grid.Query(p.Position, radius, found);
-                for (int i = 0; i < hits; i++) sim.World.Get<Enemy>(sim.Grid[found[i]].Entity).Freeze = p.UltTime;
+                for (int i = 0; i < hits; i++)
+                {
+                    ref Enemy target = ref sim.World.Get<Enemy>(sim.Grid[found[i]].Entity);
+                    if (!sim.Content.Enemies[target.Type].IsBig) target.Freeze = p.UltTime; // bosses and captains resist it, as with any freeze
+                }
                 break;
             }
             case "singularity":

@@ -458,11 +458,11 @@
       "killCooldown": 0 // segundos de recarga reduzidos por abate
     },
     "passiveStat": "armor", // passiva: atributo alterado: armor = armadura
-    "passivePerLevel": 0.05, // quanto a passiva soma a cada nível
-    "passiveCap": 2, // teto da 1ª passiva: para de subir neste valor
+    "passivePerLevel": 0.02, // quanto a passiva soma a cada nível
+    "passiveCap": 0.8, // teto da 1ª passiva: para de subir neste valor
     "passiveStat2": "damage", // 2ª passiva: atributo alterado: damage = dano (Dano de Guerra)
-    "passivePerLevel2": 0.03, // quanto a 2ª passiva soma a cada nível
-    "passiveCap2": 1, // teto da 2ª passiva: para de subir neste valor
+    "passivePerLevel2": 0.015, // quanto a 2ª passiva soma a cada nível
+    "passiveCap2": 0.5, // teto da 2ª passiva: para de subir neste valor
     "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
     "poseSeconds": 20, // Pose: segundos de recarga do bloqueio no nível 1 (0 = não faz pose)
     "coinSeconds": 12, // Cara ou Coroa: segundos entre os sorteios da moeda (0 = não tem moeda)
