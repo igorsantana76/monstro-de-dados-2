@@ -1,0 +1,13 @@
+// Linha de base confiável: todos os heróis, mapa 1 no Normal, piloto equilibrado, 100 sementes por herói.
+// Nenhuma build forçada: a política escolhe o que aparecer e a melhor opção de cada baú.
+{
+  "name": "baseline-100",
+  "map": 0,
+  "difficulty": 0,
+  "heroes": [],
+  "seedStart": 1,
+  "seedCount": 100,
+  "autopilot": 1,
+  "maxSeconds": 900,
+  "separateStreams": true
+}
