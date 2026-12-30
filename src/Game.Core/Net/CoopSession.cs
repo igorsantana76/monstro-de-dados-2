@@ -48,6 +48,8 @@ public sealed class CoopSession
         public string Path = "";
         /// <summary>The build the person is running, when known.</summary>
         public string Version = "";
+        /// <summary>Which shared screen this seat belongs to; seats of the same device share one.</summary>
+        public int Screen;
         /// <summary>Whether this device is the one holding this seat.</summary>
         public bool Owned;
         internal ulong Device;
@@ -154,7 +156,7 @@ public sealed class CoopSession
         if (IsHost)
         {
             for (int i = 0; i < _locals.Count; i++)
-                Members.Add(new Member { Guest = _locals[i] with { Ready = true }, Device = device, Owned = true, Present = true, Version = build });
+                Members.Add(new Member { Guest = _locals[i] with { Ready = true }, Device = device, Owned = true, Present = true, Version = build, Screen = 0 });
             Slot = 0;
             net.Host(Room, network);
         }
@@ -312,7 +314,8 @@ public sealed class CoopSession
         Sim?.Dispose();
         Entrant[] entrants = [.. Members.Select(m => new Entrant(
             content.Monsters.FirstOrDefault(d => d.Id == m.Guest.Monster) ?? content.Monsters[0], m.Guest.Rules, m.Guest.Name))];
-        Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot, _workers) { Cheers = true };
+        int[] screens = [.. Members.Select(m => m.Screen)];
+        Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot, _workers, null, screens) { Cheers = true };
         Runs++;
         _frames.Clear();
         _earlyFrames.Clear();
@@ -839,8 +842,10 @@ public sealed class CoopSession
             _net.Send(peer, Write(Note.Refuse, w => { w.Write("net_full"); w.Write(_build); w.Write(_channel); }), true);
             return;
         }
+        int screen = 1;
+        foreach (Member m in Members) if (m.Screen >= screen) screen = m.Screen + 1;
         foreach (Guest g in guests)
-            Members.Add(new Member { Guest = g, Device = device, Peer = peer, HeardAt = _now, Path = path, Present = true, Version = build });
+            Members.Add(new Member { Guest = g, Device = device, Peer = peer, HeardAt = _now, Path = path, Present = true, Version = build, Screen = screen });
         ShareLobby();
     }
 
@@ -1037,7 +1042,7 @@ public sealed class CoopSession
         w.Write((byte)Setup.Map);
         w.Write((byte)Setup.Difficulty);
         w.Write((byte)Members.Count);
-        foreach (Member m in Members) WriteGuest(w, m.Guest);
+        foreach (Member m in Members) { WriteGuest(w, m.Guest); w.Write((byte)Math.Clamp(m.Screen, 0, 255)); }
     }
 
     private void ReadLobby(BinaryReader r)
@@ -1047,7 +1052,12 @@ public sealed class CoopSession
         int count = r.ReadByte();
         if (count is < 1 or > MaxPlayers || slot >= count || localCount < 1 || slot + localCount > count) throw new InvalidDataException("lobby");
         var members = new List<Member>();
-        for (int i = 0; i < count; i++) members.Add(new Member { Guest = ReadGuest(r), Owned = i >= slot && i < slot + localCount, Present = true });
+        for (int i = 0; i < count; i++)
+        {
+            Guest g = ReadGuest(r);
+            int screen = r.ReadByte();
+            members.Add(new Member { Guest = g, Owned = i >= slot && i < slot + localCount, Present = true, Screen = screen });
+        }
         (Slot, LocalCount, Setup) = (slot, localCount, setup);
         Members.Clear();
         Members.AddRange(members);

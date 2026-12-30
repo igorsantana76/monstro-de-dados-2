@@ -9,7 +9,11 @@ namespace Game.Engine;
 public sealed partial class GameApp
 {
     // One colour per place in the room, used for names, bars and marks on the screen edge.
-    private static readonly Color[] PlayerColors = [new(255, 216, 80, 255), new(110, 210, 255, 255), new(150, 235, 120, 255), new(255, 140, 190, 255)];
+    private static readonly Color[] PlayerColors =
+    [
+        new(255, 216, 80, 255), new(110, 210, 255, 255), new(150, 235, 120, 255), new(255, 140, 190, 255),
+        new(190, 140, 255, 255), new(255, 160, 70, 255), new(90, 230, 210, 255), new(240, 236, 205, 255),
+    ];
 
     private CoopSession? _coop;
     private int _coopRun, _coopSteps, _roomSize, _answered = -1;
@@ -403,8 +407,8 @@ public sealed partial class GameApp
         foreach (PlayerState p in sim.Players)
         {
             if (p.Index == sim.Local) continue;
-            Color color = PlayerColors[p.Index];
-            _font.Draw(p.Name, 4, y, p.Away ? Ui.Soft : color);
+            Color color = PlayerColors[p.Index % PlayerColors.Length];
+            _font.Draw($"{p.Index + 1} {p.Name}", 4, y, p.Away ? Ui.Soft : color);
             float health = p.Downed ? p.Rescue / sim.Content.Coop.ReviveSeconds : p.Hp / (p.Monster.MaxHp + p.Stats["maxHp"]);
             Bar(5, y + 11, 44, health, p.Downed ? Danger : new Color(100, 220, 100, 255));
             string state = p.Away ? "stateAway" : p.Downed ? "stateDown" : "";
@@ -444,7 +448,7 @@ public sealed partial class GameApp
         foreach (PlayerState p in sim.Players)
         {
             y += 12;
-            _font.Draw(p.Name, left, y, PlayerColors[p.Index]);
+            _font.Draw($"{p.Index + 1} {p.Name}", left, y, PlayerColors[p.Index % PlayerColors.Length]);
             string score = $"{p.Kills} {_content.Text("killsShort")}  {(int)p.DamageBy.Values.Sum()}";
             _font.Draw(score, _view.Width - 16 - GameFont.Width(score), y, Ui.Bright);
         }

@@ -84,6 +84,7 @@ public sealed partial class GameApp
         PixelFont.DrawBefore(value, bx + barW - 2, by + 2, barW - 3, _view.Scale, Color.White, _ui.Probe);
 
         int cx = x + hpW + 2;
+        if (sim.Coop) Chip($"{p.Index + 1}", PlayerColorsColor(p.Index), PlayerColorsColor(p.Index) with { A = 170 });
         Chip($"{_content.Text("level")}{p.TotalLevel}", Ui.Gold, Ui.Gold with { A = 170 });
         Chip($"¢{p.Bits}", Ui.Token, Ui.Token with { A = 170 });
         return y + h;
@@ -96,6 +97,12 @@ public sealed partial class GameApp
             cx += cw + 2;
         }
     }
+
+    private static Color PlayerColorsColor(int index) => index switch
+    {
+        0 => new(255, 216, 80, 255), 1 => new(110, 210, 255, 255), 2 => new(150, 235, 120, 255), 3 => new(255, 140, 190, 255),
+        4 => new(190, 140, 255, 255), 5 => new(255, 160, 70, 255), 6 => new(90, 230, 210, 255), _ => new(240, 236, 205, 255),
+    };
 
     // ---- Boss and miniboss life: one centered line (two rows of up to 3 on a tall phone) ----------------------------------
 

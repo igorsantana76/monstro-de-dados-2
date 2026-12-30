@@ -297,20 +297,23 @@ public sealed partial class GameApp
         }
         if (local && _falling) { DrawFalling(p, body, focus, aura); return; }
         if (_feasting && !p.Downed) { DrawFeasting(p, body, focus, aura); return; }
+        Color playerColor = PlayerColors[p.Index % PlayerColors.Length];
         if (sim.Coop)
         {
+            Vector2 feet = Screen(focus, 0.5f);
+            if (!_stressNoRender) _font.Center($"{p.Index + 1}", feet.X, feet.Y + 2, playerColor);
             Vector2 tag = Screen(focus, body.Height + 5);
-            if (!local && !_stressNoRender) _font.Center(p.Name, tag.X, tag.Y - 8, PlayerColors[p.Index]);
-            _stage.Ring(At(focus, 0.7f), 9, PlayerColors[p.Index], 1.2f, 0, 0.7f);
+            if (!local && !_stressNoRender) _font.Center($"{p.Index + 1} {p.Name}", tag.X, tag.Y - 8, playerColor);
+            _stage.Ring(At(focus, 0.7f), 9, playerColor, 1.2f, 0, 0.7f);
         }
         if (p.Choosing && !_stressNoRender)
         {
-            Color mark = PlayerColors[p.Index % PlayerColors.Length];
+            Color mark = playerColor;
             float beat = 0.5f + 0.5f * MathF.Sin((float)_now * 6);
             _stage.Ring(At(focus, 0.7f), 14 + beat * 3, mark, 2.6f, 0, 0.9f);
             _stage.Lamp(At(focus, 22), 48, mark, 0.4f + 0.25f * beat);
             Vector2 tag = Screen(focus, body.Height + 13);
-            _font.Center(_content.Text("choosing"), tag.X, tag.Y - 8, mark);
+            _font.Center($"{p.Index + 1} {_content.Text("choosing")}", tag.X, tag.Y - 8, mark);
         }
         if (p.Downed)
         {

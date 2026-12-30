@@ -509,6 +509,39 @@ public sealed class CoopTests
         host.DisposeRun(); guest.DisposeRun();
     }
 
+    [Fact]
+    public void A_local_group_stays_together_and_carries_whoever_cannot_walk()
+    {
+        using var sim = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 11, 0, 0, 0, null, null, [0, 0]);
+        float limit = Data.Coop.TeamMaxDistance;
+        Vector2 start = sim.Players[0].Position;
+        foreach (PlayerState p in sim.Players) p.Position = p.Previous = start;
+        sim.Players[1].Position = start + new Vector2(2000, 0);
+        Systems.TeamSystem.Run(sim);
+        Assert.True(Vector2.Distance(sim.Players[1].Position, start) <= limit + 2, $"{Vector2.Distance(sim.Players[1].Position, start)} > {limit}");
+        Assert.True(Vector2.Distance(sim.Players[0].Position, start) < 0.01f);
+        // Somebody choosing does not hold the group; the edge carries them.
+        foreach (PlayerState p in sim.Players) p.Position = p.Previous = start;
+        sim.Players[0].Decision = new Decision("teste", [new Card(CardKind.Heal, "curar", "")]);
+        sim.Players[1].Position = start + new Vector2(limit * 2, 0);
+        Systems.TeamSystem.Run(sim);
+        Assert.True(Vector2.Distance(sim.Players[0].Position, sim.Players[1].Position) <= limit + 2);
+        Assert.True(sim.Players[0].Choosing);
+    }
+
+    [Fact]
+    public void Enemies_do_not_spawn_inside_the_shared_group_area()
+    {
+        using var sim = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 13, 0, 0, 0, null, null, [0, 0]);
+        Vector2 center = sim.Players[0].Position;
+        sim.Players[1].Position = center + new Vector2(60, 0);
+        Assert.True(sim.TeamSpawnBlocked(center + new Vector2(0, Data.Coop.TeamSpawnClear * 0.5f)));
+        Assert.False(sim.TeamSpawnBlocked(center + new Vector2(0, Data.Coop.TeamSpawnClear + 20)));
+        // Two devices on separate screens are not a shared group.
+        using var apart = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 13, 0, 0, 0, null, null, [0, 1]);
+        Assert.False(apart.TeamSpawnBlocked(center));
+    }
+
     private static Simulation Pair() => new(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 7);
 
     [Fact]

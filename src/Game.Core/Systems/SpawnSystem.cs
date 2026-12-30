@@ -123,7 +123,7 @@ public static class SpawnSystem
                 : sim.SpawnRng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance);
             Vector2 at = sim.Player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
             (int x, int y) = Map.TileOf(at);
-            if (sim.Map[x, y] == Tile.Cable || !sim.Player.Field.Reaches(x, y)) continue;
+            if (sim.Map[x, y] == Tile.Cable || !sim.Player.Field.Reaches(x, y) || sim.TeamSpawnBlocked(at)) continue;
             if (popup) sim.Effect(EffectKind.Warning, at, at, 7, sim.Combat.PopupWarning);
             Spawning.At(sim, at, Spawning.Make(sim, type, elite, miniboss, group: group) with { Poor = poor });
             return;

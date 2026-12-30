@@ -163,7 +163,7 @@ public static class WaveSystem
             {
                 Vector2 at = sim.Player.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * far;
                 (int x, int y) = Map.TileOf(at);
-                if (sim.Map[x, y] != Tile.Cable && sim.Player.Field.Reaches(x, y)) return Map.Center(x, y); // a big body needs the middle, or it starts inside the wall
+                if (sim.Map[x, y] != Tile.Cable && sim.Player.Field.Reaches(x, y) && !sim.TeamSpawnBlocked(at)) return Map.Center(x, y); // a big body needs the middle, or it starts inside the wall
             }
         }
         return sim.Player.Position + new Vector2(0, -30);

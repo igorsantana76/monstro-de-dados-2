@@ -467,7 +467,7 @@ public sealed partial class GameApp
         y = Math.Max(top, Math.Min(y, _view.Height - use));
         Ui.Box(left, y - 4 - bar, full, bar, Ui.Panel, Ui.Gold);
         if (speaker is not null) Icon(speaker, left + 4, y - 1 - bar);
-        string head = (_banning ? _content.Text("banPick") : decision.Title)
+        string head = (InCoop ? $"{sim.Player.Index + 1} " : "") + (_banning ? _content.Text("banPick") : decision.Title)
             + (InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : "");
         // Beside whoever speaks there is less room, and a long name takes two lines.
         List<string> heads = speaker is null ? [head] : GameFont.Wrap(head, full - SlotSize - 12);
@@ -688,7 +688,7 @@ public sealed partial class GameApp
                     float scoreW = SmallWidth(score);
                     _smallFont.Draw(score, innerX + innerW - 4 - scoreW, y + 3, Ui.Bright);
                     string name = SmallClip(p.Name, innerW - 4 - scoreW - 4 - 14);
-                    _smallFont.Draw(name, innerX + 14, y + 3, PlayerColors[p.Index]);
+                    _smallFont.Draw($"{p.Index + 1} {name}", innerX + 14, y + 3, PlayerColors[p.Index % PlayerColors.Length]);
                     y += rowH + rowGap;
                 }
             }

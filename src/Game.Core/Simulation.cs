@@ -61,6 +61,8 @@ public sealed partial class Simulation : IDisposable
     public Rng CombatRng => SeparateStreams ? _combat ??= new Rng(Seed ^ 0x434F4D4241UL) : Rng;
     public Map Map { get; private set; } = null!;
     public PlayerState[] Players { get; }
+    /// <summary>Which screen each player is on; players on the same screen share the team camera and its limit.</summary>
+    public int[] Screens { get; }
     /// <summary>The player in use. Between steps it is the one on this device.</summary>
     public PlayerState Player { get; private set; }
     /// <summary>Which player this device shows. It never changes what happens in the run.</summary>
@@ -173,7 +175,7 @@ public sealed partial class Simulation : IDisposable
     public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null, int map = 0, int difficulty = 0, Workers? workers = null, int? minSeparationEnemies = null)
         : this(content, [new Entrant(monster, rules ?? new RunRules())], seed, map, difficulty, 0, workers, minSeparationEnemies) { }
 
-    public Simulation(Content content, IReadOnlyList<Entrant> entrants, ulong seed, int map = 0, int difficulty = 0, int local = 0, Workers? workers = null, int? minSeparationEnemies = null)
+    public Simulation(Content content, IReadOnlyList<Entrant> entrants, ulong seed, int map = 0, int difficulty = 0, int local = 0, Workers? workers = null, int? minSeparationEnemies = null, IReadOnlyList<int>? screens = null)
     {
         Content = content;
         Workers = workers ?? Game.Core.Workers.None;
@@ -182,6 +184,8 @@ public sealed partial class Simulation : IDisposable
         MapIndex = Math.Clamp(map, 0, content.Maps.Length - 1);
         DifficultyIndex = Math.Clamp(difficulty, 0, content.Difficulties.Length - 1);
         Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules })];
+        Screens = new int[Players.Length];
+        for (int i = 0; i < Screens.Length; i++) Screens[i] = screens is not null && i < screens.Count ? screens[i] : i;
         Player = Players[0];
         Swarm = new EnemySystem.Swarm(this);
         Local = local;
@@ -256,6 +260,40 @@ public sealed partial class Simulation : IDisposable
         float sum = 0;
         foreach (PlayerState p in Players) sum += p.Stats[name];
         return sum;
+    }
+
+    /// <summary>How many people share this player's screen (local co-op).</summary>
+    public int ScreenSize(int player)
+    {
+        int screen = Screens[player], count = 0;
+        foreach (int s in Screens) if (s == screen) count++;
+        return count;
+    }
+
+    /// <summary>Whether a spawn here would fall inside the visible area of a shared screen group.</summary>
+    public bool TeamSpawnBlocked(Vector2 at)
+    {
+        if (Players.Length < 2) return false;
+        float clear = Content.Coop.TeamSpawnClear;
+        if (clear <= 0) return false;
+        var seen = new HashSet<int>();
+        foreach (PlayerState p in Players)
+        {
+            if (p.Downed || !seen.Add(Screens[p.Index]) || ScreenSize(p.Index) < 2) continue;
+            Vector2 sum = Vector2.Zero;
+            int active = 0;
+            foreach (PlayerState q in Players)
+                if (q.Index != p.Index && Screens[q.Index] == Screens[p.Index] || q.Index == p.Index)
+                {
+                    if (q.Downed) continue;
+                    sum += q.Position;
+                    active++;
+                }
+            if (active == 0) continue;
+            Vector2 center = sum / active;
+            if (Vector2.DistanceSquared(at, center) < clear * clear) return true;
+        }
+        return false;
     }
 
     /// <summary>1 when alone, plus this share for each further player.</summary>
@@ -406,6 +444,7 @@ public sealed partial class Simulation : IDisposable
             casts[p.Index] = act.Ult;
             if ((StepCount % 10) == 0 && p.Field.Target != Map.TileOf(p.Position)) p.Field.Build(Map, p.Position);
         }
+        Systems.TeamSystem.Run(this);
         Lap(1);
         GridSystem.Run(this);
         Lap(2);
