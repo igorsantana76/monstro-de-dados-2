@@ -1,49 +1,55 @@
-# Laboratório de equilíbrio
+# Balance lab
 
-Joga partidas inteiras sem tela, com o piloto automático no comando do movimento e uma política fixa respondendo
-cartas, baús, estátuas, evoluções, loja e portal. Cada partida vira uma linha de CSV; o relatório é uma página HTML.
-O jogo normal não muda: os sorteios separados (`separateStreams`) só valem dentro do laboratório.
+Plays complete runs without a screen: autopilot moves, a fixed policy answers cards, chests, statues, evolutions,
+shops and portals. Every run becomes one CSV row; the report is one HTML page. Normal play is unchanged: separate
+draws (`separateStreams`) are only enabled inside the lab.
 
-## Comandos
+## Commands
 
 ```bash
-make balance SCENARIO=baseline          # roda tools/Balance/scenarios/baseline.json -> artifacts/balance/baseline.csv
-make balance-report SCENARIO=baseline   # gera artifacts/balance/baseline.html
+make balance SCENARIO=baseline          # runs tools/Balance/scenarios/baseline.json -> artifacts/balance/baseline.csv
+make balance-report SCENARIO=baseline   # builds artifacts/balance/baseline.html from the CSV
 ```
 
-Ou direto:
+Or directly:
 
 ```bash
 dotnet run -c Release --project tools/Balance -- run tools/Balance/scenarios/baseline.json artifacts/balance/baseline.csv
 dotnet run -c Release --project tools/Balance -- report artifacts/balance/baseline.csv artifacts/balance/baseline.html
 ```
 
-`BALANCE_THREADS=4` limita quantas partidas rodam ao mesmo tempo (padrão: todos os núcleos).
-Cada cenário também grava `<nome>.offers.csv` com quantas vezes cada carta apareceu e foi escolhida.
+`BALANCE_THREADS=4` limits how many runs go at once (default: all cores). Each scenario also writes
+`<name>.offers.csv` with how many times each card was offered and picked.
 
-## Campos do cenário
+## Scenario fields
 
-- `name`: nome do cenário, vai no CSV e nos nomes dos arquivos.
-- `map`, `difficulty`: índices em `maps.json` e `difficulties.json` (0 = primeiro).
-- `heroes`: ids de `monsters.json`; vazio ou `["all"]` = todos.
-- `seeds` (lista) ou `seedStart` + `seedCount`: sementes das partidas. Mesma semente + mesmo cenário = mesma linha.
-- `autopilot`: 0 cauteloso, 1 equilibrado, 2 ganancioso (`autopilot.json`).
-- `powers`, `protocols`: builds desejadas, em ordem de prioridade. Vazio = a política joga com o que aparecer,
-  preferindo melhorar o que está em nível mais baixo (armas um pouco antes dos protocolos).
-- `branches`: ramo de evolução escolhido em cada estágio (`[0, 0]` = primeiro ramo nas duas).
-- `maxSeconds`: tempo simulado máximo antes de marcar `timeout` (padrão 900).
-- `separateStreams`: `true` (padrão) separa os sorteios de inimigos, cartas, itens e combate; só o laboratório usa isso.
+- `name`: scenario name, used in the CSV and file names.
+- `map`, `difficulty`: indexes in `maps.json` and `difficulties.json` (0 = first).
+- `heroes`: ids from `monsters.json`; empty or `["all"]` = every hero.
+- `seeds` (list) or `seedStart` + `seedCount`: run seeds. Same seed + same scenario = same row.
+- `autopilot`: 0 cautious, 1 balanced, 2 greedy (`autopilot.json`).
+- `powers`, `protocols`: desired builds in priority order. Empty = the policy plays with what appears,
+  preferring upgrades of the lowest-level owned items (powers slightly before improvements).
+- `branches`: evolution branch chosen at each stage (`[0, 0]` = first branch both times).
+- `maxSeconds`: simulated time limit before marking `timeout` (default 900).
+- `separateStreams`: `true` (default) splits enemy, card, loot and combat draws; lab only.
 
-## O que cada linha mede
+## What each row measures
 
-- `outcome`: `win` (chefe derrotado e objetivo cumprido), `loss` ou `timeout`.
-- `time`: tempo total da partida; `bossCalledAt`, `bossAt`, `bossWait`: quando o chefe foi chamado, quando caiu e
-  quanto o relógio esperou a entrada dele.
-- `evo1At`, `evo1Level`, `evo2At`, `evo2Level`: quando e em que nível cada evolução apareceu.
-- `level240`, `level360`, `level450`: nível aos 4:00, 6:00 e 7:30 do relógio.
-- `damage`, `damageTaken`, `lifestealHealed`: dano causado, dano sofrido e vida recuperada por roubo de vida.
-- `powers`, `protocols`, `modules`: build final (`id:level` / `id:cópias`).
-- `stats`, `damageBy`: atributos finais e dano por arma/ult.
+- `outcome`: `win` (boss defeated and objective met), `loss` or `timeout`.
+- `time`: total run time; `bossCalledAt`, `bossAt`, `bossWait`: when the boss was called, when it fell and how much
+  clock time the entrance waited.
+- `evo1At`, `evo1Level`, `evo2At`, `evo2Level`: when and at which level each evolution appeared.
+- `level240`, `level360`, `level450`: level at 4:00, 6:00 and 7:30 of the map clock.
+- `damage`, `damageTaken`, `lifestealHealed`: damage dealt, damage taken and health healed by lifesteal.
+- `powers`, `protocols`, `modules`: final build (`id:level` / `id:copies`).
+- `stats`, `damageBy`: final stats and damage per power/ult.
 
-Vitória é o chefe do mapa cair (com o objetivo, quando a dificuldade pede). A partida para nesse momento;
-sobrevivência depois do chefe ainda não é medida.
+A win is the map boss falling (with the objective when the difficulty requires it). The run stops at that moment;
+post-boss survival is not measured yet.
+
+## Scenarios included
+
+- `baseline.json`: 6 heroes × 20 seeds (quick, ~20 s).
+- `baseline-100.json`: 6 heroes × 100 seeds (~1 min).
+- `baseline-1000.json`: 6 heroes × 1000 seeds (~9 min on 16 threads; may be split by hero into temporary files).
