@@ -17,6 +17,22 @@ Rules for this measurement: run clock 7:30, boss/miniboss moment **40→60** rea
 
 Overall **494/600 = 82.3%**. `baseline-100` results: `artifacts/balance/baseline-100.csv` (local, ignored by git). The intermediate 35→50 / 6:00-clock / 5:45-event attempt (later corrected by Igor back to 7:30 with 40→60 at 6:00) measured 63.7% in 100 seeds; both are far above the 45–50% target. Most new wins happen after 7:30 during survival (boss at ~9–10.5 min), helped by the survival multiplier freeze; the 1000-enemy horde also lifts final levels to ~46–54 (avg) versus ~42–47 before.
 
+## Same rules on the harder difficulties — 100 runs per hero (600 runs each)
+
+Scenarios `baseline-100-desafio` (difficulty index 1) and `baseline-100-hardcore` (index 2), seedStart 1, map 1, autopilot 1, separate streams. Win = boss(es) defeated and objective met (and `Victorious`).
+
+| Hero | Normal | Desafio | Hardcore |
+|---|---:|---:|---:|
+| Brasito | 87.0% | 43.0% | 18.0% |
+| Voltik | 73.0% | 38.0% | 13.0% |
+| Nevi | 93.0% | 49.0% | 53.0% |
+| Glub | 76.0% | 52.0% | 26.0% |
+| Zunzo | 76.0% | 33.0% | 11.0% |
+| Marombyte | 89.0% | 26.0% | 14.0% |
+| **Overall** | **494/600 = 82.3%** | **241/600 = 40.2%** | **135/600 = 22.5%** |
+
+Notes: Nevi stands out on Hardcore (53%) with 5.4M average damage and 1,245 average lifesteal healed; the others are 11–26%. Average win times: Desafio ~479–731 s (Nevi/Marombyte longest), Hardcore ~420–713 s. Results in `artifacts/balance/baseline-100-{desafio,hardcore}.csv` (ignored by git). A crash was found and fixed while running Desafio: `Offers.Download` gave a null-item exception when every item was already at the 15-copy cap; it now offers only Leave, with a test.
+
 ## Previous snapshot — 1000 runs per hero (6000 runs, rules before 2026-12-30)
 
 Scenario `tools/Balance/scenarios/baseline-1000.json` (seedStart 1, seedCount 1000). Ran in two halves of 3000 runs (same seeds/conditions); all 6000 rows merged in `artifacts/balance/baseline-1000.csv` (ignored by git). Overall **780/6000 = 13.0%**. With 1000 runs per hero the margin is about ±0.7–1.5 percentage points around these rates.

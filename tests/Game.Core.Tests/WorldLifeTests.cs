@@ -168,6 +168,16 @@ public class WorldLifeTests
     }
 
     [Fact]
+    public void A_download_tower_with_every_item_at_its_cap_offers_only_leaving()
+    {
+        using Simulation sim = At(StructureKind.Download, out Structure place);
+        foreach (ModuleDef module in Data.Modules)
+            for (int i = 0; i < Data.Balance.MaxModuleCopies; i++) sim.Player.Modules.Add(module);
+        Decision decision = Offers.Download(sim, place);
+        Assert.Equal(CardKind.Leave, Assert.Single(decision.Cards).Kind);
+    }
+
+    [Fact]
     public void Mining_gives_the_status_it_shows_and_makes_the_run_harder()
     {
         using Simulation sim = At(StructureKind.Mining, out Structure place, bits: 0);

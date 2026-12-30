@@ -51,5 +51,7 @@ post-boss survival is not measured yet.
 ## Scenarios included
 
 - `baseline.json`: 6 heroes × 20 seeds (quick, ~20 s).
-- `baseline-100.json`: 6 heroes × 100 seeds (~1 min).
+- `baseline-100.json`: 6 heroes × 100 seeds on Normal (~1 min).
+- `baseline-100-desafio.json`: 6 heroes × 100 seeds on difficulty 1 (Desafio).
+- `baseline-100-hardcore.json`: 6 heroes × 100 seeds on difficulty 2 (Hardcore).
 - `baseline-1000.json`: 6 heroes × 1000 seeds (~9 min on 16 threads; may be split by hero into temporary files).

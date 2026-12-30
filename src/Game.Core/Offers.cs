@@ -409,6 +409,7 @@ public static class Offers
         for (int i = 0; i < 3; i++)
         {
             Card module = ModuleCard(sim, taken);
+            if (module.Kind == CardKind.Bits) break; // every item already at its copy cap
             cards.Add(module with { Kind = CardKind.Buy, Price = DownloadPrice(sim, sim.Content.Modules[taken[^1]].Rarity) });
         }
         cards.Add(Leave(sim));
