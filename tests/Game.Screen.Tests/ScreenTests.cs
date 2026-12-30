@@ -511,8 +511,12 @@ public sealed class ScreenTests(GameWindow window)
                 p.App.AutoStart(0, autopilot: true);
                 p.App.FastForward(60);
                 p.App.Probe = new ScreenProbe { FlatOnly = false };
-                p.Frames(30); // long enough for something to throw particles
+                p.Frames(30);
                 Assert.Equal(Scene.Play, p.Seen.Scene);
+                // A fresh blast always throws particles, even if the hero happened to be standing still.
+                var at = p.App.Run!.Player.Position + new System.Numerics.Vector2(30, 0);
+                p.App.Run.Effect(Game.Core.EffectKind.Blast, at, at, 30, 1f);
+                p.Frames(4); // lets the cubes spread beside the hero, clear of its body
                 result = Pixels(p.Seen.World);
             }, $$"""{"version":2,"quality":4,"topView":{{(above ? "true" : "false")}}{{options}}}""");
             return result;
