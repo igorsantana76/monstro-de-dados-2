@@ -82,18 +82,18 @@ Rules in `content/survival.json` and `SurvivalSystem.cs`; set 2026-12-30:
 
 ## Heroes: final state
 
-All 5 non-Marombyte heroes have a second per-level passive in `monsters.json` (`passiveStat2`, `passivePerLevel2`); Marombyte has empty/0 and is unchanged. Final values:
+Every hero has two per-level passives in `monsters.json` (`passiveStat`/`passivePerLevel` and `passiveStat2`/`passivePerLevel2`), each with a **cap** (`passiveCap`/`passiveCap2`, 0 = uncapped) applied in `Simulation.RecomputeStats`. Marombyte now also has a second passive (damage). Current values after the 2026-12-30 cap pass (base starter damage is in `content/powers.json`):
 
-| Hero | Starter | Base damage (before → now) | First passive / level | Second passive / level |
-|---|---|---:|---|---|
-| Brasito | fire_arc | 17.6 → **27** | damage +0.015 | crit +0.017 (Chama Crítica) |
-| Voltik | chain | 17.6 → **27** | moveSpeed +0.007, speedToDamage 0.5 | shock +0.026 (Cadeia Condutora) |
-| Nevi | ice_orbit | 12.1 → **13.5** | maxHp +3 | freeze +0.007 (Toque Congelante) |
-| Glub | boomerang | 18 → **25** | pickup +0.02 | doubleAttack +0.016 (Bumerangue Duplo) |
-| Zunzo | drone | 9.9 → **14** | attackSpeed +0.01 | killCooldown +0.002 (Abate Acelera) |
-| Marombyte | axe | 11 (no change) | armor +0.004 | none (untouched) |
+| Hero | Starter | First passive / level | Cap 1 | Second passive / level | Cap 2 |
+|---|---|---:|---:|---|---:|
+| Brasito | fire_arc (27) | damage +0.015 | 0.70 | crit +0.017 (Chama Crítica) | 0.68 |
+| Voltik | chain (27) | moveSpeed +0.007, speedToDamage 0.5 | 0.30 | shock +0.026 (Cadeia Condutora) | 0.90 |
+| Nevi | ice_orbit (13.5) | maxHp +0.6 | 25 | freeze +0.00015 (Toque Congelante) | 0.003 |
+| Glub | boomerang (25) | pickup +0.02 | 0.825 | doubleAttack +0.016 (Bumerangue Duplo) | 0.60 |
+| Zunzo | drone (14) | attackSpeed +0.024 | 0.80 | killCooldown +0.004 (Abate Acelera) | 0.18 |
+| Marombyte | axe (11) | armor +0.05 | 2.0 | damage +0.03 (Dano de Guerra) | 1.0 |
 
-These were tuned iteratively against 100-seed lab runs (values in `content/monsters.json` and `content/powers.json` are authoritative). The final 1000-seed snapshot shows Voltik (9.0%) and Nevi (11.7%) still below the 15% milestone; Glub 15.8%, Brasito 14.2%, Zunzo 13.4%, Marombyte 13.9%. See `docs/BALANCE_RESULTS.md`.
+These were tuned on 100-seed lab runs toward the 45% Desafio / 25% Hardcore targets (values in `content/monsters.json` are authoritative). Final 100-seed rates with the weapon weights and the 2000 lootless horde: Desafio overall 42.5% (Brasito 45, Voltik 45, Nevi 40, Glub 46, Zunzo 48, Marombyte 31); Hardcore overall 23.8% (24, 22, 30, 27, 20, 20). See `docs/BALANCE_RESULTS.md`.
 
 ## Balance lab (`tools/Balance`)
 

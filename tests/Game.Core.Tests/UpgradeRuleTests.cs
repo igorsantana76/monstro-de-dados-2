@@ -79,7 +79,19 @@ public sealed class UpgradeRuleTests
         Assert.Equal("crit", brass.PassiveStat2);
         sim.Player.TotalLevel = 40;
         sim.RecomputeStats();
-        Assert.Equal(brass.PassivePerLevel2 * 39, sim.Stats["crit"], 3);
-        Assert.Equal(0, Data.Monsters.First(m => m.Id == "marombyte").PassivePerLevel2);
+        Assert.Equal(MathF.Min(brass.PassivePerLevel2 * 39, brass.PassiveCap2), sim.Stats["crit"], 3);
+        Assert.True(Data.Monsters.First(m => m.Id == "marombyte").PassivePerLevel2 > 0);
+    }
+
+    [Fact]
+    public void Both_passives_stop_at_their_caps()
+    {
+        MonsterDef nevi = Data.Monsters.First(m => m.Id == "nevi");
+        using var sim = new Simulation(Data, nevi, 7);
+        sim.Player.TotalLevel = 80;
+        sim.RecomputeStats();
+        Assert.Equal(nevi.PassiveCap, sim.Stats[nevi.PassiveStat], 3);
+        Assert.Equal(nevi.PassiveCap2, sim.Stats[nevi.PassiveStat2], 4);
+        Assert.True(nevi.PassiveCap > 0 && nevi.PassiveCap2 > 0);
     }
 }

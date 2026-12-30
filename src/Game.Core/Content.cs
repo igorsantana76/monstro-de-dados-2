@@ -6,7 +6,7 @@ namespace Game.Core;
 public sealed record Branch(string Name, string Text, string Stat, float Value, string Stat2, float Value2);
 public sealed record MonsterDef(string Id, string Name, string Text, string Power, float MaxHp, string PassiveStat,
     float PassivePerLevel, float SpeedToDamage, Dictionary<string, float> BaseStats, Branch[] Branches, string Unlock,
-    float PoseSeconds = 0, float CoinSeconds = 0, string PassiveStat2 = "", float PassivePerLevel2 = 0);
+    float PoseSeconds = 0, float CoinSeconds = 0, string PassiveStat2 = "", float PassivePerLevel2 = 0, float PassiveCap = 0, float PassiveCap2 = 0);
 public sealed record StatueDef(string Stat, float Value);
 /// <param name="Upgrades">The two own attributes this power can improve, with the names its card shows. Together with damage and attack speed they make the four attributes of its upgrade cards.</param>
 /// <param name="UpgradeRank">Those two attributes in synergy order: high synergy (rare) first, medium synergy (uncommon) second.</param>
@@ -340,7 +340,9 @@ public sealed class Content
             Check(m.Branches.Length == 4, $"monsters.json {m.Id}: branches must have 4 entries");
             Check(m.PoseSeconds >= 0 && m.CoinSeconds >= 0, $"monsters.json {m.Id}: poseSeconds/coinSeconds");
             Stat(m.PassiveStat, $"monsters.json {m.Id}");
-            Check(m.PassivePerLevel2 >= 0 && (m.PassiveStat2 == "" ? m.PassivePerLevel2 == 0 : m.PassivePerLevel2 > 0), $"monsters.json {m.Id}: passiveStat2/passivePerLevel2");
+            Check(m.PassivePerLevel2 >= 0 && (m.PassiveStat2 == "" ? m.PassivePerLevel2 == 0 : m.PassivePerLevel2 > 0)
+                && m.PassiveCap >= 0 && m.PassiveCap2 >= 0 && (m.PassiveCap == 0 || m.PassiveCap >= m.PassivePerLevel)
+                && (m.PassiveCap2 == 0 || m.PassiveCap2 >= m.PassivePerLevel2), $"monsters.json {m.Id}: passiveStat2/passivePerLevel2/passiveCap");
             if (m.PassiveStat2 != "") Stat(m.PassiveStat2, $"monsters.json {m.Id}");
             foreach (Branch b in m.Branches) { Stat(b.Stat, $"monsters.json {m.Id}"); Stat(b.Stat2, $"monsters.json {m.Id}"); }
         }

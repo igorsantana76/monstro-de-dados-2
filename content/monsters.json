@@ -44,8 +44,10 @@
     },
     "passiveStat": "damage", // passiva: atributo alterado: damage = dano (0.1 = +10%)
     "passivePerLevel": 0.015, // quanto a passiva soma a cada nível
-    "passiveStat2": "crit", // 2ª passiva: atributo alterado: +1,7% de chance de crítico por nível (Chama Crítica)
+    "passiveCap": 0.7, // teto da 1ª passiva: para de subir neste valor
+    "passiveStat2": "crit", // 2ª passiva: atributo alterado: chance de crítico (Chama Crítica)
     "passivePerLevel2": 0.017, // quanto a 2ª passiva soma a cada nível
+    "passiveCap2": 0.68, // teto da 2ª passiva: para de subir neste valor
     "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
@@ -125,8 +127,10 @@
     },
     "passiveStat": "moveSpeed", // passiva: atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
     "passivePerLevel": 0.007, // quanto a passiva soma a cada nível
-    "passiveStat2": "shock", // 2ª passiva: atributo alterado: +2,6% de chance de choque em cadeia por nível (Cadeia Condutora)
+    "passiveCap": 0.3, // teto da 1ª passiva: para de subir neste valor
+    "passiveStat2": "shock", // 2ª passiva: atributo alterado: chance de choque em cadeia (Cadeia Condutora)
     "passivePerLevel2": 0.026, // quanto a 2ª passiva soma a cada nível
+    "passiveCap2": 0.9, // teto da 2ª passiva: para de subir neste valor
     "speedToDamage": 0.5, // fração da velocidade extra que vira dano (0 = não vira)
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
@@ -205,9 +209,11 @@
       "killCooldown": 0 // segundos de recarga reduzidos por abate
     },
     "passiveStat": "maxHp", // passiva: atributo alterado: maxHp = vida máxima (pontos)
-    "passivePerLevel": 3, // quanto a passiva soma a cada nível
-    "passiveStat2": "freeze", // 2ª passiva: atributo alterado: +0,7% de chance de congelar por nível (Toque Congelante)
-    "passivePerLevel2": 0.007, // quanto a 2ª passiva soma a cada nível
+    "passivePerLevel": 0.6, // quanto a passiva soma a cada nível
+    "passiveCap": 25, // teto da 1ª passiva: para de subir neste valor
+    "passiveStat2": "freeze", // 2ª passiva: atributo alterado: chance de congelar (Toque Congelante)
+    "passivePerLevel2": 0.00015, // quanto a 2ª passiva soma a cada nível
+    "passiveCap2": 0.003, // teto da 2ª passiva: para de subir neste valor
     "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
@@ -287,8 +293,10 @@
     },
     "passiveStat": "pickup", // passiva: atributo alterado: pickup = alcance de coleta (1 = +100%)
     "passivePerLevel": 0.02, // quanto a passiva soma a cada nível
-    "passiveStat2": "doubleAttack", // 2ª passiva: atributo alterado: +1,6% de chance de repetir o ataque por nível (Bumerangue Duplo)
+    "passiveCap": 0.825, // teto da 1ª passiva: para de subir neste valor
+    "passiveStat2": "doubleAttack", // 2ª passiva: atributo alterado: chance de repetir o ataque (Bumerangue Duplo)
     "passivePerLevel2": 0.016, // quanto a 2ª passiva soma a cada nível
+    "passiveCap2": 0.6, // teto da 2ª passiva: para de subir neste valor
     "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
@@ -367,9 +375,11 @@
       "killCooldown": 0 // segundos de recarga reduzidos por abate
     },
     "passiveStat": "attackSpeed", // passiva: atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
-    "passivePerLevel": 0.01, // quanto a passiva soma a cada nível
-    "passiveStat2": "killCooldown", // 2ª passiva: atributo alterado: +0,002 s de recarga reduzida por abate em cada nível (Abate Acelera)
-    "passivePerLevel2": 0.002, // quanto a 2ª passiva soma a cada nível
+    "passivePerLevel": 0.024, // quanto a passiva soma a cada nível
+    "passiveCap": 0.8, // teto da 1ª passiva: para de subir neste valor
+    "passiveStat2": "killCooldown", // 2ª passiva: atributo alterado: segundos de recarga reduzidos por abate (Abate Acelera)
+    "passivePerLevel2": 0.004, // quanto a 2ª passiva soma a cada nível
+    "passiveCap2": 0.18, // teto da 2ª passiva: para de subir neste valor
     "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
@@ -448,9 +458,11 @@
       "killCooldown": 0 // segundos de recarga reduzidos por abate
     },
     "passiveStat": "armor", // passiva: atributo alterado: armor = armadura
-    "passivePerLevel": 0.004, // quanto a passiva soma a cada nível
-    "passiveStat2": "", // 2ª passiva vazia = não tem (Marombyte não muda)
-    "passivePerLevel2": 0, // quanto a 2ª passiva soma a cada nível
+    "passivePerLevel": 0.05, // quanto a passiva soma a cada nível
+    "passiveCap": 2, // teto da 1ª passiva: para de subir neste valor
+    "passiveStat2": "damage", // 2ª passiva: atributo alterado: damage = dano (Dano de Guerra)
+    "passivePerLevel2": 0.03, // quanto a 2ª passiva soma a cada nível
+    "passiveCap2": 1, // teto da 2ª passiva: para de subir neste valor
     "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
     "poseSeconds": 20, // Pose: segundos de recarga do bloqueio no nível 1 (0 = não faz pose)
     "coinSeconds": 12, // Cara ou Coroa: segundos entre os sorteios da moeda (0 = não tem moeda)

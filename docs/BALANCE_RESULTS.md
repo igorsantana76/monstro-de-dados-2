@@ -17,21 +17,21 @@ Rules for this measurement: run clock 7:30, boss/miniboss moment **40→60** rea
 
 Overall **494/600 = 82.3%**. `baseline-100` results: `artifacts/balance/baseline-100.csv` (local, ignored by git). The intermediate 35→50 / 6:00-clock / 5:45-event attempt (later corrected by Igor back to 7:30 with 40→60 at 6:00) measured 63.7% in 100 seeds; both are far above the 45–50% target. Most new wins happen after 7:30 during survival (boss at ~9–10.5 min), helped by the survival multiplier freeze; the 1000-enemy horde also lifts final levels to ~46–54 (avg) versus ~42–47 before.
 
-## Same rules on the harder difficulties — 100 runs per hero (600 runs each)
+## Latest harder-difficulty pass (2026-12-30) — 100 runs per hero (600 runs each)
 
-Scenarios `baseline-100-desafio` (difficulty index 1) and `baseline-100-hardcore` (index 2), seedStart 1, map 1, autopilot 1, separate streams. Win = boss(es) defeated and objective met (and `Victorious`).
+Rules: 2000-enemy lootless horde at 6:00 (+1 level chest), weapon card weights (`powerUpWeight` 0.085, `pityWeaponAfter` 6, average ~21 weapon levels at the boss), boss moment 40→60 maxing at 6:00, 2nd evolution at 35, no band miniboss rule, survival multiplier freeze/block horde, and the passive caps/values in `content/monsters.json`. Scenarios `baseline-100-desafio` and `baseline-100-hardcore`, seedStart 1, map 1, autopilot 1, separate streams.
 
-| Hero | Normal | Desafio | Hardcore |
-|---|---:|---:|---:|
-| Brasito | 87.0% | 43.0% | 18.0% |
-| Voltik | 73.0% | 38.0% | 13.0% |
-| Nevi | 93.0% | 49.0% | 53.0% |
-| Glub | 76.0% | 52.0% | 26.0% |
-| Zunzo | 76.0% | 33.0% | 11.0% |
-| Marombyte | 89.0% | 26.0% | 14.0% |
-| **Overall** | **494/600 = 82.3%** | **241/600 = 40.2%** | **135/600 = 22.5%** |
+| Hero | Desafio | Hardcore | Target gap (Desafio 45% / Hardcore 25%) |
+|---|---:|---:|---|
+| Brasito | 45.0% | 24.0% | on target |
+| Voltik | 45.0% | 22.0% | near (HC -3) |
+| Nevi | 40.0% | 30.0% | medium -5, HC +5 |
+| Glub | 46.0% | 27.0% | near (+1 / +2) |
+| Zunzo | 48.0% | 20.0% | near (+3 / -5) |
+| Marombyte | 31.0% | 20.0% | still below (-14 / -5) |
+| **Overall** | **255/600 = 42.5%** | **143/600 = 23.8%** | close to 45%/25% |
 
-Notes: Nevi stands out on Hardcore (53%) with 5.4M average damage and 1,245 average lifesteal healed; the others are 11–26%. Average win times: Desafio ~479–731 s (Nevi/Marombyte longest), Hardcore ~420–713 s. Results in `artifacts/balance/baseline-100-{desafio,hardcore}.csv` (ignored by git). A crash was found and fixed while running Desafio: `Offers.Download` gave a null-item exception when every item was already at the 15-copy cap; it now offers only Leave, with a test.
+The earlier harder-difficulty measurement before the weapon/horde/passive passes was Desafio 241/600 = 40.2%, Hardcore 135/600 = 22.5% (table below in git history: Nevi 49/53, Glub 52/26, Brasito 43/18, Voltik 38/13, Zunzo 33/11, Marombyte 26/14). Results in `artifacts/balance/baseline-100-{desafio,hardcore}.csv` (ignored by git).
 
 ## Previous snapshot — 1000 runs per hero (6000 runs, rules before 2026-12-30)
 
