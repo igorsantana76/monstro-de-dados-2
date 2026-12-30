@@ -58,7 +58,7 @@ public sealed partial class GameApp
     private static readonly string[] FpsSizes = ["sizeSmall", "sizeMedium", "sizeLarge"];
     private static readonly float[] FpsTimes = [0.75f, 1, 1.5f];
     private static readonly int[] FpsOpacities = [25, 50, 75, 100];
-    private readonly GameFont _fpsFont = new(FontPath);
+    private readonly GameFont _fpsFont = new();
 
     /// <summary>The frame rate, beside whatever the run already shows in that corner.</summary>
     private void DrawFps()

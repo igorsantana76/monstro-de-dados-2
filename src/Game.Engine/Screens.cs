@@ -390,6 +390,16 @@ public sealed partial class GameApp
             foreach (string line in lines) { _font.Draw(line, x + 4, y, Ui.Soft); y += 10; }
             y += 10;
         }
+        // The letters of the whole game, each with its own look in the name.
+        if (_ui.Button(x, y, w, 22, $"{_content.Text("font")}: {_content.Text("font" + _profile.Font)}", Ui.Gold))
+        {
+            _profile.Font = (LetterFont)(((int)_profile.Font + 1) % Enum.GetValues<LetterFont>().Length);
+            GlyphSheet.Choose(_profile.Font);
+            Play("tap");
+            Persist();
+            return; // what is already laid out has the old measures
+        }
+        y += 26;
         if (_ui.Button(x, y, w, 22, $"{_content.Text("debug")}: {_content.Text(_debug ? "on" : "off")}"))
         {
             _debug = _profile.TestTools = !_debug;

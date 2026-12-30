@@ -20,7 +20,7 @@ public sealed partial class GameApp
     /// <summary>An icon in its frame, and how far the next one is.</summary>
     private const int CellWidth = 22, CellHeight = 20, CellStep = 26, ChosenSize = 24;
     private static readonly Color PauseLine = new(80, 80, 120, 255);
-    private readonly GameFont _smallFont = new(FontPath);
+    private readonly GameFont _smallFont = new();
     private readonly Dictionary<string, int> _pausePages = [];
 
     // ---- Small letters ---------------------------------------------------------------------------------------------

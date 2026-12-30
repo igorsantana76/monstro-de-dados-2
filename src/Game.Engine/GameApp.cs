@@ -31,7 +31,6 @@ public sealed partial class GameApp : IDisposable
     private RenderTexture2D _target;
     private PixelViewport _view;
     private ulong _seed;
-    private const string FontPath = "assets/fonts/ShareTechMono-Regular.ttf";
     private bool _debug, _moved;
     private int _monster, _map, _difficulty;
     private double _now, _decisionOpened, _messageUntil;
@@ -90,7 +89,7 @@ public sealed partial class GameApp : IDisposable
         PinMain();
         _icons = new Atlas(_platform.DataFile("assets/sprites/icons.json"));
         _atlas = new Atlas(_platform.DataFile("assets/sprites/atlas.json"));
-        _font = new GameFont(FontPath);
+        _font = new GameFont();
         _versionFont.Fit(1, VersionScale);
         _ui = new Ui(_font);
         LoadLogo();
@@ -575,6 +574,7 @@ public sealed partial class GameApp : IDisposable
         }
         if (!newSize) return;
         _font.Fit(view.Scale);
+        GlyphSheet.Fit(view.Scale);
         if (_target.Id != 0) Raylib.UnloadRenderTexture(_target);
         _target = Raylib.LoadRenderTexture(view.Width * view.Scale, view.Height * view.Scale);
         Raylib.SetTextureFilter(_target.Texture, TextureFilter.Point);

@@ -19,6 +19,9 @@ internal sealed partial class ProfileJson : System.Text.Json.Serialization.JsonS
 /// <summary>How the run is played. Automatic, for who never chose, follows content/controls.json.</summary>
 public enum ControlsChoice { Automatic, OneHand, Stick }
 
+/// <summary>The letters of the panel. The first is the one everybody starts with.</summary>
+public enum LetterFont { Audiowide, AudiowidePixel, Oxanium, RussoOne, Tektur, LilitaOne }
+
 public enum CameraChoice { Automatic, Behind, Above }
 
 /// <summary>Automatic follows the camera, by content/controls.json.</summary>
@@ -61,6 +64,7 @@ public sealed class Profile
     public int MusicVolume { get; set; } = 100;
     public const int VolumeStep = 20;
     public bool HideNumbers { get; set; }
+    public LetterFont Font { get; set; }
     /// <summary>The test button and the frame figures in a run. A new name in the save: opening Ajustes used to turn "debug" on by itself, and that is forgotten.</summary>
     public bool TestTools { get; set; }
     /// <summary>From older saves only: the music was off.</summary>
@@ -185,6 +189,7 @@ public sealed class Profile
         if (Muted || NoMusic) MusicVolume = 0;
         (Muted, NoMusic) = (false, false);
         (SoundVolume, MusicVolume) = (Math.Clamp(SoundVolume, 0, 100), Math.Clamp(MusicVolume, 0, 100));
+        if (!Enum.IsDefined(Font)) Font = LetterFont.Audiowide;
         (Upright ??= new()).Mend(TopView);
         (Sideways ??= new()).Mend(TopView);
         TopView = false;
