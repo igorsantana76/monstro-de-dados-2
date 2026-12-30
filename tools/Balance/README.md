@@ -40,9 +40,9 @@ dotnet run -c Release --project tools/Balance -- report artifacts/balance/baseli
 - `time`: total run time; `bossCalledAt`, `bossAt`, `bossWait`: when the boss was called, when it fell and how much
   clock time the entrance waited.
 - `evo1At`, `evo1Level`, `evo2At`, `evo2Level`: when and at which level each evolution appeared.
-- `level240`, `level360`, `level450`: level at 4:00, 6:00 and 7:30 of the map clock.
+- `level240`, `level300`, `level360`: level at 4:00, 5:00 and 6:00 of the map clock (the clock ends at 6:00).
 - `damage`, `damageTaken`, `lifestealHealed`: damage dealt, damage taken and health healed by lifesteal.
-- `powers`, `protocols`, `modules`: final build (`id:level` / `id:copies`).
+- `powers`, `protocols`, `modules`: final build (`id:level` / `id:copies`). `powersAtBoss`: weapon levels when the boss was first called.
 - `stats`, `damageBy`: final stats and damage per power/ult.
 
 A win is the map boss falling (with the objective when the difficulty requires it). The run stops at that moment;
@@ -51,5 +51,7 @@ post-boss survival is not measured yet.
 ## Scenarios included
 
 - `baseline.json`: 6 heroes × 20 seeds (quick, ~20 s).
-- `baseline-100.json`: 6 heroes × 100 seeds (~1 min).
+- `baseline-100.json`: 6 heroes × 100 seeds on Normal (~1 min).
+- `baseline-100-desafio.json`: 6 heroes × 100 seeds on difficulty 1 (Desafio).
+- `baseline-100-hardcore.json`: 6 heroes × 100 seeds on difficulty 2 (Hardcore).
 - `baseline-1000.json`: 6 heroes × 1000 seeds (~9 min on 16 threads; may be split by hero into temporary files).

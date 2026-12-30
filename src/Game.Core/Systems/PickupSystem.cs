@@ -13,7 +13,7 @@ public static class PickupSystem
         Drops drops = sim.Drops;
         bool magnet = false;
         PlayerState? bomber = null;
-        int chest = -1, chestOwner = -1;
+        int chest = -1, chestOwner = -1, chestLevels = 0;
         foreach (ref Chunk chunk in sim.World.Query(in Pickups))
         {
             Span<Position> positions = chunk.GetSpan<Position>();
@@ -31,6 +31,7 @@ public static class PickupSystem
                     if (chest >= 0 || p.Choosing || p.Downed || DetMath.Distance(p.Position, positions[i].Value) > drops.ChestReach) continue;
                     chest = item.Value;
                     chestOwner = p.Index;
+                    chestLevels = item.RewardLevels;
                     sim.Commands.Destroy(chunk.Entity(i));
                     continue;
                 }
@@ -67,6 +68,9 @@ public static class PickupSystem
         if (magnet) PullAll(sim);
         if (chest >= 0)
         {
+            if (chestLevels > 0)
+                foreach (PlayerState each in sim.Players)
+                    if (each.Level < sim.Balance.MaxLevel) each.Xp += sim.XpNeeded(each.Level);
             if (chest > 0) sim.BossChests--;
             sim.Use(chestOwner);
             Offers.OpenChest(sim, chest);

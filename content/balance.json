@@ -25,8 +25,8 @@
     1444, 1492, 1542, 1592, 1642, 1694, 1746, 1800, 1854, 1908, // níveis 61 a 70
     1964, 2020, 2078, 2136, 2194, 2254, 2314, 2376, 2438, 2500 // níveis 71 a 80
   ], // fragmentos para subir de cada nível (índice 0 = nível 1 para 2); tabela fixa com curva quadrática, calibrada para o nível 40 aos 7:00
-  "evolutionLevels": [25, 40], // níveis visuais em que o monstro evolui (1ª e 2ª vez)
-  "enemyCap": 1000, // teto de seguranca de inimigos vivos ao mesmo tempo; o ritmo das ondas decide quantos aparecem
+  "evolutionLevels": [25, 35], // níveis visuais em que o monstro evolui (1ª e 2ª vez)
+  "enemyCap": 1000, // teto do surgimento normal de inimigos vivos; hordas clump chegam inteiras (milhares no bloco de 2000)
   "pickupCap": 350, // com tantos itens no chão, XP e Fichas novos se juntam aos próximos (poupa o celular)
   "spawnStart": 5, // inimigos por segundo no começo da partida
   "spawnEnd": 11, // inimigos por segundo no fim do relógio

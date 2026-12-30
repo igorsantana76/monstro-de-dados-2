@@ -23,17 +23,24 @@ public sealed partial class GameApp
     private Batch _batch;
 
     /// <summary>Whether the rules of a run are played while the frame before is drawn; off unless asked for a measurement, and never in the browser or co-op.</summary>
-    public bool PlaysAhead => _workers.Threads > 1 && !InCoop && _trial is null && _platform.PlaysAheadOverride == true;
+    public bool PlaysAhead => _workers.Threads > 1 && !InCoop && _trial is null && !Skipping && _platform.PlaysAheadOverride == true;
 
     private void PlaySteps(Simulation sim, in Batch batch)
     {
         bool pressed = batch.Input.Roll || batch.Input.Ult;
         for (int i = 0; i < batch.Steps; i++)
         {
+            if (Skipping && !SettleSkipDecision(sim)) { StopSkip(); break; }
+            if (Skipping && sim.Cheering) sim.GoOnPlaying();
             sim.Step(i == 0 ? batch.Input : batch.Input with { Roll = false, Ult = false });
             if (AutoChoose) while (sim.Decision is not null) sim.Choose(0);
+            if (Skipping)
+            {
+                if (!SettleSkipDecision(sim) || sim.Outcome != Outcome.Running) { StopSkip(); break; }
+                if (sim.StepCount >= _skipUntil) { StopSkip(); break; }
+            }
         }
-        if (pressed && batch.Steps == 0 && !batch.Paused)
+        if (pressed && batch.Steps == 0 && !batch.Paused && !Skipping)
         {
             sim.Step(batch.Input);
             if (AutoChoose) while (sim.Decision is not null) sim.Choose(0);

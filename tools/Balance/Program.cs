@@ -70,7 +70,7 @@ static string FindRoot()
 static void Summary(RunResult[] results, Scenario scenario)
 {
     Console.WriteLine($"Cenário {scenario.Name}: mapa {scenario.Map}, dificuldade {scenario.Difficulty}, piloto {scenario.Autopilot}");
-    Console.WriteLine("herói          vitórias  taxa   tempo  nv4:00 nv6:00 nv7:30 evo1   evo2   dano   tomado  roubovida");
+    Console.WriteLine("herói          vitórias  taxa   tempo  nv4:00 nv5:00 nv6:00 evo1   evo2   dano   tomado  roubovida");
     foreach (var group in results.GroupBy(r => r.Hero))
     {
         RunResult[] list = [.. group];
@@ -87,7 +87,7 @@ static void Summary(RunResult[] results, Scenario scenario)
             return values.Length > 0 ? values.Average() : -1;
         }
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-            $"{group.Key,-14} {wins,4}/{list.Length,-4} {100f * wins / list.Length,5:0.0}% {Avg(r => r.Time),6:0}s {AvgLevel(r => r.Level240),6:0.0} {AvgLevel(r => r.Level360),6:0.0} {AvgLevel(r => r.Level450),6:0.0} {AvgPositive(r => r.Evo1At),5:0}s {AvgPositive(r => r.Evo2At),5:0}s {Avg(r => r.Damage),6:0} {Avg(r => r.DamageTaken),7:0} {Avg(r => r.LifestealHealed),8:0}"));
+            $"{group.Key,-14} {wins,4}/{list.Length,-4} {100f * wins / list.Length,5:0.0}% {Avg(r => r.Time),6:0}s {AvgLevel(r => r.Level240),6:0.0} {AvgLevel(r => r.Level300),6:0.0} {AvgLevel(r => r.Level360),6:0.0} {AvgPositive(r => r.Evo1At),5:0}s {AvgPositive(r => r.Evo2At),5:0}s {Avg(r => r.Damage),6:0} {Avg(r => r.DamageTaken),7:0} {Avg(r => r.LifestealHealed),8:0}"));
     }
     int allWins = results.Count(r => r.Won);
     Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"total: {allWins}/{results.Length} ({100f * allWins / results.Length:0.0}% de vitória)"));

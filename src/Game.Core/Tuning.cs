@@ -252,8 +252,8 @@ public sealed record Finale(
     float BossMomentStart,
     float BossMomentEnd,
     float BossMomentStep,
+    float BossMomentRampSeconds,
     float MinibossMomentDivisor,
-    float MinibossGroupBonus,
     float SiegeBossHp,
     float SiegeWarningSeconds,
     float SiegeDistance,
@@ -268,9 +268,13 @@ public sealed record Finale(
 public sealed record Survival(
     int Kinds,
     float StepSeconds,
+    float FreezeSeconds,
+    float BossFreezeSeconds,
     float HpStart,
+    float BossHpStart,
     float HpCurve,
     float DamageStart,
+    float BossDamageStart,
     float DamageCurve,
     float SpeedSecondsStart,
     float SpeedSecondsEnd,
@@ -279,6 +283,8 @@ public sealed record Survival(
     float SpawnStart,
     float SpawnPerMinute,
     float SpawnMax,
+    int BlockColumns,
+    float BlockGap,
     float EliteStart,
     float ElitePerMinute,
     float EliteMax,
@@ -408,7 +414,9 @@ public sealed record Cards(
     int PityChestAfter,
     int RerollBaseCost,
     int RerollStepCost,
-    int SkipBits);
+    int SkipBits,
+    float NewPowerWeight,
+    float PowerUpWeight);
 
 public sealed record Pilot(float ObjectiveValue, 
     float ChestValue,

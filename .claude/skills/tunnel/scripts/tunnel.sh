@@ -3,6 +3,7 @@
 # A public localhost.run SSH tunnel is only used when explicitly requested with --via tunnel.
 # Usage: tunnel.sh [--path PATH] [--minutes N] [--interactive] [--via tailscale|tunnel|auto]
 set -euo pipefail
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 DEFAULT_MINUTES=10
 DEFAULT_PROVIDER_HOST="${TUNNEL_PROVIDER_HOST:-localhost.run}"
@@ -196,7 +197,7 @@ if [ -n "$tailscale_ip" ]; then
     mode="tailscale"
     url="http://$tailscale_ip:$port/"
     setsid timeout --kill-after=3s "${seconds}s" \
-        python3 -m http.server "$port" --bind "$tailscale_ip" --directory "$serve_dir" \
+        python3 "$script_dir/serve.py" "$port" "$tailscale_ip" "$serve_dir" \
         </dev/null >"$log_dir/server.log" 2>&1 &
     server_pid=$!
     wait_port "$tailscale_ip" || { cat "$log_dir/server.log" >&2 || true; die "servidor local nao subiu"; }
@@ -220,7 +221,7 @@ command -v ssh >/dev/null 2>&1 || die "ssh nao encontrado (necessario no modo tu
 mode="tunnel"
 # Local HTTP server: only loopback; dies shortly after the tunnel timeout as a safety net.
 setsid timeout --kill-after=5s "$((seconds + 5))s" \
-    python3 -m http.server "$port" --bind 127.0.0.1 --directory "$serve_dir" \
+    python3 "$script_dir/serve.py" "$port" 127.0.0.1 "$serve_dir" \
     </dev/null >"$log_dir/server.log" 2>&1 &
 server_pid=$!
 wait_port 127.0.0.1 || { cat "$log_dir/server.log" >&2 || true; die "servidor local nao subiu"; }

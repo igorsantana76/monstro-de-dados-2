@@ -26,6 +26,13 @@ public sealed partial class Simulation
     public DifficultyDef Foes => Travels > 0 ? Content.Difficulties[0] : Difficulty;
     /// <summary>The moment in the life of the boss, fixed when it is called.</summary>
     public float BossMoment;
+    /// <summary>Survival began with a boss alive: its multipliers start at the base and stay frozen until it falls or the cap.</summary>
+    public bool SurvivalBossAtStart;
+    /// <summary>Seconds of survival when the last boss fell, or -1 while none has.</summary>
+    public float SurvivalBossFellAt = -1;
+    /// <summary>Direction from the hero where the survival block comes from, and the slot of the next enemy in it.</summary>
+    public float SurvivalSide;
+    public int SurvivalSpawn;
     /// <summary>Minibosses of the hordes so far, which gives each the next name.</summary>
     public int NanoBosses;
     private bool _settled;
@@ -40,6 +47,7 @@ public sealed partial class Simulation
     private void GoOn(bool fell)
     {
         if (Formatting || Surviving) Overtime += StepSeconds;
+        if (Surviving && BossDefeated && SurvivalBossFellAt < 0) SurvivalBossFellAt = Time;
         if (Victorious && !Beaten.Contains(MapIndex))
         {
             Beaten.Add(MapIndex);
@@ -114,6 +122,10 @@ public sealed partial class Simulation
     {
         Surviving = true;
         SurvivedMinutes = 0;
+        SurvivalBossAtStart = keepBoss && BossCalled && !BossDefeated;
+        SurvivalBossFellAt = -1;
+        SurvivalSide = SpawnRng.Range(0, MathF.Tau);
+        SurvivalSpawn = 0;
         StartClock();
         FormatStart = float.MaxValue;
         if (!keepBoss)
@@ -153,7 +165,7 @@ public sealed partial class Simulation
         MapIndex++;
         Travels++;
         _arrived = TotalTime;
-        (Surviving, SurvivedMinutes, BossMoment) = (false, 0, 0);
+        (Surviving, SurvivedMinutes, BossMoment, SurvivalBossAtStart, SurvivalBossFellAt, SurvivalSide, SurvivalSpawn) = (false, 0, 0, false, -1, 0, 0);
         Hits.Clear();
         Effects.Clear();
         Zones.Clear();

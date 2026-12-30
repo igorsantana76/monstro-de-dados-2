@@ -28,8 +28,10 @@ public sealed class Autopilot
         _smooth = DetMath.Lerp(_smooth, _heading, sim.Content.Autopilot.Smoothing);
         bool roll = _roll;
         _roll = false;
-        // The ult goes off when there is something worth hitting.
-        bool ult = Systems.UltSystem.Ready(sim) && (sim.BossesLeft > 0 || Crowd(sim, sim.Player.Position, stackalloc int[48]) > 0.6f ||
+        // The ult goes off when there is something worth hitting; a leaping ult waits while charging an objective.
+        bool charging = _goal is { Used: false } goal && sim.Player.TotalLevel >= 8 && goal.Kind is StructureKind.Node or StructureKind.Backup or StructureKind.Guardian
+            && DetMath.Distance(sim.Player.Position, goal.Position) <= StructureSystem.ReachOf(sim.World_, goal.Kind) * 0.7f;
+        bool ult = Systems.UltSystem.Ready(sim) && !(charging && sim.Ult.Kind == "guillotine") && (sim.BossesLeft > 0 || Crowd(sim, sim.Player.Position, stackalloc int[48]) > 0.6f ||
                                                    sim.Grid.Count > 45);
         return new InputSnapshot(DetMath.Length(_smooth) > 0.2f ? DetMath.Normalize(_smooth) : Vector2.Zero, roll, ult);
     }

@@ -15,10 +15,10 @@ public sealed class RunResult
     public float Time, MapClock, BossCalledAt = -1, BossAt = -1, BossWait;
     public float Evo1At = -1, Evo2At = -1;
     public int Evo1Level = -1, Evo2Level = -1;
-    public int Level = 1, Level240 = -1, Level360 = -1, Level450 = -1;
+    public int Level = 1, Level240 = -1, Level300 = -1, Level360 = -1;
     public int Kills, Bits, ZipsOpened;
     public float Damage, DamageTaken, LifestealHealed, HpMax, Xp;
-    public string Powers = "", Protocols = "", Modules = "", Stats = "", DamageBy = "";
+    public string Powers = "", Protocols = "", Modules = "", Stats = "", DamageBy = "", PowersAtBoss = "";
     public readonly Dictionary<string, int> Offered = [];
     public readonly Dictionary<string, int> Picked = [];
 }
@@ -26,7 +26,7 @@ public sealed class RunResult
 /// <summary>Plays one full run with no screen, the autopilot steering and a fixed policy answering every card.</summary>
 public static class Runner
 {
-    public const string CsvHeader = "scenario,hero,seed,map,difficulty,outcome,won,victorious,surviving,bossDefeated,time,mapClock,bossCalledAt,bossAt,bossWait,evo1At,evo1Level,evo2At,evo2Level,level,level240,level360,level450,kills,bits,zips,damage,damageTaken,lifestealHealed,hpMax,xp,powers,protocols,modules,stats,damageBy";
+    public const string CsvHeader = "scenario,hero,seed,map,difficulty,outcome,won,victorious,surviving,bossDefeated,time,mapClock,bossCalledAt,bossAt,bossWait,evo1At,evo1Level,evo2At,evo2Level,level,level240,level300,level360,kills,bits,zips,damage,damageTaken,lifestealHealed,hpMax,xp,powers,protocols,modules,stats,damageBy,powersAtBoss";
 
     public static RunResult Run(Content content, Scenario scenario, MonsterDef hero, ulong seed)
     {
@@ -78,9 +78,13 @@ public static class Runner
             }
             sim.Step(default);
             if (sim.Time >= 240 && result.Level240 < 0) result.Level240 = sim.Player.Level;
+            if (sim.Time >= 300 && result.Level300 < 0) result.Level300 = sim.Player.Level;
             if (sim.Time >= 360 && result.Level360 < 0) result.Level360 = sim.Player.Level;
-            if (sim.Time >= 450 && result.Level450 < 0) result.Level450 = sim.Player.Level;
-            if (sim.BossCalled && bossCalledAt < 0) bossCalledAt = sim.TotalTime;
+            if (sim.BossCalled && bossCalledAt < 0)
+            {
+                bossCalledAt = sim.TotalTime;
+                result.PowersAtBoss = string.Join(';', sim.Player.Powers.Select(s => $"{s.Def.Id}:{s.Level}"));
+            }
             if (sim.BossDefeated && bossAt < 0) bossAt = sim.TotalTime;
             if (sim.Victorious) break;
         }
@@ -98,8 +102,8 @@ public static class Runner
         result.BossWait = sim.WaitedForBoss;
         result.Level = p.Level;
         result.Level240 = result.Level240 < 0 && sim.Time >= 240 ? p.Level : result.Level240;
+        result.Level300 = result.Level300 < 0 && sim.Time >= 300 ? p.Level : result.Level300;
         result.Level360 = result.Level360 < 0 && sim.Time >= 360 ? p.Level : result.Level360;
-        result.Level450 = result.Level450 < 0 && sim.Time >= 450 ? p.Level : result.Level450;
         result.Kills = p.Kills;
         result.Bits = p.Bits;
         result.ZipsOpened = p.ZipsOpened;
@@ -127,10 +131,10 @@ public static class Runner
         r.Surviving ? "1" : "0", r.BossDefeated ? "1" : "0", F(r.Time), F(r.MapClock), F(r.BossCalledAt), F(r.BossAt), F(r.BossWait),
         F(r.Evo1At), r.Evo1Level.ToString(CultureInfo.InvariantCulture), F(r.Evo2At), r.Evo2Level.ToString(CultureInfo.InvariantCulture),
         r.Level.ToString(CultureInfo.InvariantCulture), r.Level240.ToString(CultureInfo.InvariantCulture),
-        r.Level360.ToString(CultureInfo.InvariantCulture), r.Level450.ToString(CultureInfo.InvariantCulture),
+        r.Level300.ToString(CultureInfo.InvariantCulture), r.Level360.ToString(CultureInfo.InvariantCulture),
         r.Kills.ToString(CultureInfo.InvariantCulture), r.Bits.ToString(CultureInfo.InvariantCulture), r.ZipsOpened.ToString(CultureInfo.InvariantCulture),
         F(r.Damage), F(r.DamageTaken), F(r.LifestealHealed), F(r.HpMax), F(r.Xp),
-        Escape(r.Powers), Escape(r.Protocols), Escape(r.Modules), Escape(r.Stats), Escape(r.DamageBy),
+        Escape(r.Powers), Escape(r.Protocols), Escape(r.Modules), Escape(r.Stats), Escape(r.DamageBy), Escape(r.PowersAtBoss),
     });
 
     private static string F(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);

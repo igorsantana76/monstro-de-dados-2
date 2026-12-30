@@ -2,7 +2,38 @@
 
 Numbers measured with the lab on map 1 (Cabos / Campos da Aurora), Normal, balanced autopilot, no forced build (scripted policy picks cards and best chest option), separate RNG streams. Win = boss defeated with objective met; run stops at `Victorious`.
 
-## Current snapshot — 1000 runs per hero (6000 runs)
+## Interim after the 2026-12-30 rule changes — 100 runs per hero (600 runs)
+
+Rules for this measurement: run clock 7:30, boss/miniboss moment **40→60** reaching maximum at **6:00** and staying 60 to 7:30, 7 events per map including the new **6:00 horde of 1000 random simple enemies** (chest on its elite) and the 6:30 event, no miniboss band rule (moment/6 each, all drop kind-2 chests), 2nd evolution at level 35, survival multiplier freeze/base rules and block horde (survival is after the victory condition except when a boss is still alive during survival; the lab counts `Victorious` whenever the boss falls). Scenario `baseline-100` (seedStart 1, 100 seeds per hero), map 1 Normal, autopilot 1, separate streams. Interim 100-seed check; the earlier 1000-seed snapshot is from the previous rules.
+
+| Hero | Wins | Win rate | Avg time | Lv 4:00 | Lv 5:00 | Lv 6:00 | Evo 1 | Evo 2 | Avg damage | Avg taken | Avg lifesteal |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Brasito | 87/100 | **87.0%** | 512 s | 27.6 | 31.1 | 35.3 | 206 s | 360 s | 618,274 | 246 | 17 |
+| Voltik | 73/100 | **73.0%** | 526 s | 26.7 | 30.9 | 35.0 | 217 s | 358 s | 643,656 | 267 | 26 |
+| Nevi | 93/100 | **93.0%** | 650 s | 27.2 | 30.9 | 34.9 | 217 s | 361 s | 1,501,573 | 567 | 233 |
+| Glub | 76/100 | **76.0%** | 525 s | 29.8 | 33.2 | 38.6 | 181 s | 314 s | 687,075 | 327 | 25 |
+| Zunzo | 76/100 | **76.0%** | 530 s | 26.1 | 30.2 | 34.3 | 225 s | 362 s | 701,151 | 315 | 60 |
+| Marombyte | 89/100 | **89.0%** | 604 s | 28.8 | 31.9 | 36.7 | 195 s | 336 s | 1,091,211 | 219 | 76 |
+
+Overall **494/600 = 82.3%**. `baseline-100` results: `artifacts/balance/baseline-100.csv` (local, ignored by git). The intermediate 35→50 / 6:00-clock / 5:45-event attempt (later corrected by Igor back to 7:30 with 40→60 at 6:00) measured 63.7% in 100 seeds; both are far above the 45–50% target. Most new wins happen after 7:30 during survival (boss at ~9–10.5 min), helped by the survival multiplier freeze; the 1000-enemy horde also lifts final levels to ~46–54 (avg) versus ~42–47 before.
+
+## Latest harder-difficulty pass (2026-12-30) — 100 runs per hero (600 runs each)
+
+Rules: 2000-enemy lootless horde at 6:00 (+1 level chest) arriving all at once as a tight faster closed circle around the hero (`shape: circle`, `clumpGap` 4, `hordeSpeed` 1.5, `hordeHp` 2, common pace), weapon card weights (`powerUpWeight` 0.085, `pityWeaponAfter` 6, average ~21 weapon levels at the boss), boss moment 40→60 maxing at 6:00, 2nd evolution at 35, no band miniboss rule, survival multiplier freeze/block horde, passive caps in `content/monsters.json`, blizzard not freezing bosses/captains, and the autopilot not leaping away while charging an objective. Scenarios `baseline-100-desafio` and `baseline-100-hardcore`, seedStart 1, map 1, autopilot 1, separate streams.
+
+| Hero | Desafio | Hardcore | Target gap (Desafio 45% / Hardcore 25%) |
+|---|---:|---:|---|
+| Brasito | 51.0% | 16.0% | HC low (-9) |
+| Voltik | 46.0% | 26.0% | on/near target |
+| Nevi | 45.0% | 19.0% | HC low (-6) |
+| Glub | 42.0% | 21.0% | near target |
+| Zunzo | 45.0% | 19.0% | HC low (-6) |
+| Marombyte | 33.0% | 26.0% | Desafio low (-12) |
+| **Overall** | **262/600 = 43.7%** | **127/600 = 21.2%** | near 45% / near 25% |
+
+Previous pass (with hordeHp 0.25, before the tougher circle): overall 273/600 = 45.5% Desafio and 136/600 = 22.7% Hardcore. Results in `/tmp/opencode/hp2-{desafio,hardcore}.csv` (local, ignored by git).
+
+## Previous snapshot — 1000 runs per hero (6000 runs, rules before 2026-12-30)
 
 Scenario `tools/Balance/scenarios/baseline-1000.json` (seedStart 1, seedCount 1000). Ran in two halves of 3000 runs (same seeds/conditions); all 6000 rows merged in `artifacts/balance/baseline-1000.csv` (ignored by git). Overall **780/6000 = 13.0%**. With 1000 runs per hero the margin is about ±0.7–1.5 percentage points around these rates.
 

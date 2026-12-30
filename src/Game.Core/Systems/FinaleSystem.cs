@@ -13,7 +13,7 @@ public static class FinaleSystem
     public static float Moment(Simulation sim, float clock)
     {
         Finale f = sim.Content.Finale;
-        int steps = Math.Max(1, (int)(sim.RunLength / f.BossMomentStep));
+        int steps = Math.Max(1, (int)(f.BossMomentRampSeconds / f.BossMomentStep));
         int done = Math.Clamp((int)((clock + 0.001f) / f.BossMomentStep), 0, steps);
         return f.BossMomentStart + (f.BossMomentEnd - f.BossMomentStart) * done / steps;
     }
@@ -56,7 +56,7 @@ public static class FinaleSystem
             e.Hp = e.MaxHp = e.MaxHp * rules.SiegeBossHp;
         }
 
-        // Every captain of the map's events, each once, and one of the hordes' minibosses, all as one group.
+        // Every captain of the map's events, each once, and one of the hordes' minibosses.
         var types = new List<(int Type, float HpMul, bool Poor)>();
         var seen = new HashSet<string>();
         foreach (WaveDef wave in sim.Content.Waves)
@@ -73,7 +73,7 @@ public static class FinaleSystem
         var coming = new List<Enemy>();
         foreach ((int type, float hpMul, bool poor) in types)
         {
-            Enemy e = Spawning.Make(sim, type, miniboss: true, group: types.Count);
+            Enemy e = Spawning.Make(sim, type, miniboss: true);
             e.Hp = e.MaxHp = e.MaxHp * hpMul;
             e.Poor = poor;
             coming.Add(e);

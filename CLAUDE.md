@@ -22,6 +22,7 @@ dotnet run -c Release --project tools/SoundGen     # regenerate sounds and music
 dotnet publish src/Game.Web -c Release             # web build, about a minute
 npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serve it
 make web                                           # web build + zip em artifacts/web
+make web-qa                                        # web em modo QA (mapas abertos, Debug e Ajustes) para túneis de teste
 make windows                                       # build Windows x64 + zip em artifacts/windows
 make windows-qa                                    # Windows x64 de QA (mapas abertos) em artifacts/windows/qa
 make linux                                         # build Linux x64 + zip em artifacts/linux

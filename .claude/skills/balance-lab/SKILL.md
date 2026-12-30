@@ -33,9 +33,15 @@ V1.0.0 ideas (do not implement in 0.5.x): `docs/V1.0.0.md`.
   same CSV; use it to verify changes.
 - The autopilot/scripted policy is not a human: treat results as flags and compare with manual play.
 - Do not roll back implemented decisions without asking: caps 15/15/15 (items per copy, no total cap); fixed
-  80-level XP table and cap 80; evolutions at 25/40; internal level reset on travel with visible `TotalLevel`;
-  boss moment 50→75; minibosses moment/6 with group split ×1.1; difficulty adds equal luck; chests are 3 options
-  pick-one (band gives items/status, solo miniboss and boss give powers/improvements; always above Common);
+  80-level XP table and cap 80; evolutions at 25/35; internal level reset on travel with visible `TotalLevel`;
+  run clock 7:30 (`runSeconds` 450), boss moment 40→60 reaching max at 6:00 and staying 60 to 7:30; events at
+  1:30–6:30 including a 6:00 horde of 1000 random simple map enemies (`random: true`, no captains); minibosses
+  use moment/6 each with **no band rule** (no group split/bonus; every non-poor miniboss drops the kind-2
+  powers/improvements chest); difficulty adds equal luck; chests are 3 options pick-one (regular/horde bearer
+  gives items/status, boss and miniboss give powers/improvements; always above Common); survival status
+  multipliers frozen 2:00 without a boss (start 1.3× HP / 1.1× damage) or until all bosses fall / 3:00 max with
+  a boss alive (base 1.0×/1.0×), then one level at freeze end and one every 60 s (spawn/elite/minibosses not
+  frozen), and survival common enemies come in a tight block/queue from one fixed side (5 columns × 12 px);
   weapon cards have 4 attributes with rarity from composition; hero second passives and starter buffs in
   `content/monsters.json` / `content/powers.json`.
 - Open tasks are listed at the end of `docs/BALANCE.md`; keep it current.

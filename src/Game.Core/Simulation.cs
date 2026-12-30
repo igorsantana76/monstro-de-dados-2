@@ -17,7 +17,7 @@ public sealed partial class Simulation : IDisposable
 {
     public const float StepSeconds = 1f / 60f;
     /// <summary>Bump whenever a rule changes the run, so builds of the same game version only play together when the rules match.</summary>
-    public const int RulesVersion = 1;
+    public const int RulesVersion = 2;
 
     /// <summary>Names of the slots of <see cref="StepProfileSeconds"/>, in the order of the systems in <see cref="StepAll"/>.</summary>
     public static readonly string[] StepProfileNames =
@@ -377,8 +377,15 @@ public sealed partial class Simulation : IDisposable
         foreach (string name in Stats.All)
             s.Add(name, Bonus[name]);
         foreach ((string stat, float value) in Monster.BaseStats) s.Add(stat, value);
-        s.Add(Monster.PassiveStat, Monster.PassivePerLevel * (Player.TotalLevel - 1));
-        if (Monster.PassiveStat2 != "") s.Add(Monster.PassiveStat2, Monster.PassivePerLevel2 * (Player.TotalLevel - 1));
+        float first = Monster.PassivePerLevel * (Player.TotalLevel - 1);
+        if (Monster.PassiveCap > 0) first = MathF.Min(first, Monster.PassiveCap);
+        s.Add(Monster.PassiveStat, first);
+        if (Monster.PassiveStat2 != "")
+        {
+            float second = Monster.PassivePerLevel2 * (Player.TotalLevel - 1);
+            if (Monster.PassiveCap2 > 0) second = MathF.Min(second, Monster.PassiveCap2);
+            s.Add(Monster.PassiveStat2, second);
+        }
         foreach ((ProtocolDef p, int level) in Player.Protocols)
             if (p.Stat != "random") s.Add(p.Stat, p.Value * level); // random rolls are added to Bonus when picked
         foreach (ModuleDef m in Player.Modules)
@@ -550,6 +557,10 @@ public sealed partial class Simulation : IDisposable
         Mix((uint)(MapIndex * 4 + (Surviving ? 1 : 0)));
         Mix((uint)(Travels * 31 + Map.Rubble.Count));
         Mix(BitConverter.SingleToUInt32Bits(BossMoment));
+        Mix((uint)(SurvivalBossAtStart ? 1 : 0));
+        Mix(BitConverter.SingleToUInt32Bits(SurvivalBossFellAt));
+        Mix(BitConverter.SingleToUInt32Bits(SurvivalSide));
+        Mix((uint)SurvivalSpawn);
         Mix(BitConverter.SingleToUInt32Bits(Time));
         Mix(BitConverter.SingleToUInt32Bits(TravelLeft));
         Mix((uint)Waves.Left);

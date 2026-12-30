@@ -32,7 +32,7 @@ public sealed partial class GameApp
         {
             (_sceneWas, _sceneSince) = (_scene, _now);
             if (_scene == Scene.Online) _versionAsked = false;
-            if (_scene != Scene.Play) _vibrator.Behind(null, 0, 0, 0, 0);
+            if (_scene != Scene.Play) { StopSkip(); _vibrator.Behind(null, 0, 0, 0, 0); }
             if (_scene == Scene.Pause) _vibrator.Stop(_platform);
         }
         _platform.HidePointer(_input.Device == Device.Pad);
