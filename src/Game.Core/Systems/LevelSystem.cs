@@ -2,9 +2,8 @@ namespace Game.Core.Systems;
 
 public static class LevelSystem
 {
-    /// <summary>The first levels ask for more, less so at each one: there are many hordes and chests now.</summary>
-    public static int XpFor(Balance balance, int level) => (int)MathF.Round((balance.XpBase + balance.XpStep * (level - 1))
-        * (1 + balance.XpEarly * MathF.Max(0, 1 - (level - 1f) / balance.XpEarlyLevels)));
+    /// <summary>The table in balance.json says what each level asks for; past the cap it repeats the last entry.</summary>
+    public static int XpFor(Balance balance, int level) => balance.XpPerLevel[Math.Clamp(level, 1, balance.XpPerLevel.Length) - 1];
 
     public static int Gain(Simulation sim, int xp)
     {
@@ -18,16 +17,18 @@ public static class LevelSystem
         foreach (PlayerState p in sim.Players)
         {
             sim.Use(p.Index);
-            while (p.Xp >= sim.XpNeeded(p.Level))
+            while (p.Level < sim.Balance.MaxLevel && p.Xp >= sim.XpNeeded(p.Level))
             {
                 p.Xp -= sim.XpNeeded(p.Level);
                 p.Level++;
+                p.TotalLevel++;
                 p.PendingLevels++;
                 sim.RecomputeStats();
             }
-            // The ult unlocks and grows with the run's level.
+            if (p.Level >= sim.Balance.MaxLevel) p.Xp = Math.Min(p.Xp, sim.XpNeeded(p.Level));
+            // The ult unlocks and grows with the run's level, which keeps counting across maps.
             int rank = 0;
-            foreach (int at in sim.Balance.UltLevels) if (p.Level >= at) rank++;
+            foreach (int at in sim.Balance.UltLevels) if (p.TotalLevel >= at) rank++;
             if (rank > p.UltRank)
             {
                 sim.Tell(p.UltRank == 0 ? "ultReady" : "ultUp");
@@ -48,7 +49,7 @@ public static class LevelSystem
         {
             sim.Use(p.Index);
             // Evolution comes before the ordinary cards of the same level.
-            if (p.Stage < 2 && p.Level >= sim.Balance.EvolutionLevels[p.Stage]) p.Decision = Offers.Evolution(sim);
+            if (p.Stage < 2 && p.TotalLevel >= sim.Balance.EvolutionLevels[p.Stage]) p.Decision = Offers.Evolution(sim);
             else if (p.PendingLevels > 0)
             {
                 p.PendingLevels--;

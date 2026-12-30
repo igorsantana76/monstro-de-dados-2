@@ -144,13 +144,15 @@ public sealed class WaveTests
     }
 
     [Fact]
-    public void The_first_levels_ask_for_more_and_the_later_ones_do_not()
+    public void The_xp_table_is_fixed_for_every_level_up_to_the_cap()
     {
         Balance b = Data.Balance;
-        int Plain(int level) => (int)MathF.Round(b.XpBase + b.XpStep * (level - 1));
-        Assert.True(LevelSystem.XpFor(b, 1) >= Plain(1) * 1.5f);
-        for (int level = 1; level < 60; level++) Assert.True(LevelSystem.XpFor(b, level) <= LevelSystem.XpFor(b, level + 1));
-        Assert.Equal(Plain(b.XpEarlyLevels + 1), LevelSystem.XpFor(b, b.XpEarlyLevels + 1));
+        Assert.Equal(b.MaxLevel, b.XpPerLevel.Length);
+        Assert.All(b.XpPerLevel, value => Assert.True(value >= 1));
+        for (int level = 1; level < b.MaxLevel; level++) Assert.True(LevelSystem.XpFor(b, level) <= LevelSystem.XpFor(b, level + 1));
+        Assert.Equal(b.XpPerLevel[0], LevelSystem.XpFor(b, 1));
+        Assert.Equal(b.XpPerLevel[^1], LevelSystem.XpFor(b, b.MaxLevel));
+        Assert.Equal(b.XpPerLevel[^1], LevelSystem.XpFor(b, b.MaxLevel + 5));
     }
 
     [Fact]

@@ -17,12 +17,12 @@
   "download": "TORRE DE DOWNLOAD", // texto "download"
   "zip": "ARQUIVO ZIP", // texto "zip"
   "portal": "PORTAL", // texto "portal"
-  "zipGot": "MÓDULO EXTRAÍDO", // texto "zipGot"
+  "zipGot": "ITEM EXTRAÍDO", // texto "zipGot"
   "mine": "Minerar", // texto "mine"
   "mineText": "¢+{0}", // Mineração: o que dá; o status sorteado vem na linha de baixo
   "mineCost": "+{0}% de Dificuldade: a partida fica mais difícil", // Mineração: aviso em vermelho antes de aceitar
   "open": "Extrair ({0})", // Arquivo Zip: {0} é o preço
-  "openText": "Um módulo aleatório", // texto "openText"
+  "openText": "Um item aleatório", // texto "openText"
   "leave": "Agora não", // texto "leave"
   "call": "Chamar o chefe", // texto "call"
   "callText": "O chefe do mapa vai surgir", // texto "callText"
@@ -106,7 +106,7 @@
   "pirateText": "Um desafio agora, mais 1 chefe no final", // texto "pirateText"
   "quarantine": "QUARENTENA", // texto "quarantine"
   "quarantineDo": "Entrar", // texto "quarantineDo"
-  "quarantineText": "Vença a arena e ganhe um módulo", // texto "quarantineText"
+  "quarantineText": "Vença a arena e ganhe um item", // texto "quarantineText"
   "quarantineCost": "Depois, +{0}% de minichefes nas hordas", // Quarentena: aviso em vermelho
   "cleared": "Arena limpa!", // texto "cleared"
   "copier": "COPIADORA", // texto "copier"
@@ -218,8 +218,8 @@
   "file_powers": "Poderes", // texto "file_powers"
   "file_enemies": "Inimigos", // texto "file_enemies"
   "file_skeletons": "Esqueletos", // texto "file_skeletons"
-  "file_protocols": "Protocolos", // texto "file_protocols"
-  "file_modules": "Módulos", // texto "file_modules"
+  "file_protocols": "Melhorias", // texto "file_protocols"
+  "file_modules": "Itens", // texto "file_modules"
   "file_shop": "Loja", // texto "file_shop"
   "file_missions": "Missões", // texto "file_missions"
   "file_strings": "Textos", // texto "file_strings"
@@ -385,8 +385,8 @@
   "groupStatus": "Status", // título do grupo de atributos na pausa
   "noneYet": "Nada ainda", // grupo vazio na pausa
   "kindPower": "Poder", // pausa: tipo do item escolhido
-  "kindProtocol": "Protocolo", // pausa: tipo do item escolhido
-  "kindModule": "Módulo", // pausa: tipo do item escolhido
+  "kindProtocol": "Melhoria", // pausa: tipo do item escolhido
+  "kindModule": "Item", // pausa: tipo do item escolhido
   "st_random": "+{0}% aleatório", // texto "st_random"
   "ultName": "Ult", // texto "ultName"
   "cheatUlt": "Ult +1", // texto "cheatUlt"

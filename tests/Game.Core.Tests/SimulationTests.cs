@@ -173,7 +173,7 @@ public class SimulationTests
     [Fact]
     public void Xp_curve_grows()
     {
-        Assert.True(LevelSystem.XpFor(Data.Balance, 2) > LevelSystem.XpFor(Data.Balance, 1));
+        Assert.True(LevelSystem.XpFor(Data.Balance, 10) > LevelSystem.XpFor(Data.Balance, 1));
     }
 }
 

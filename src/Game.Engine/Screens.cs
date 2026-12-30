@@ -615,7 +615,7 @@ public sealed partial class GameApp
         string[] facts =
         [
             $"{_content.Text("time")} {Clock(sim.TotalTime)}", $"{_content.Text("kills")} {sim.Player.Kills}",
-            $"{_content.Text("levelLabel")} {sim.Player.Level}", $"{_content.Text("seed")} {sim.Seed}",
+            $"{_content.Text("levelLabel")} {sim.Player.TotalLevel}", $"{_content.Text("seed")} {sim.Seed}",
         ];
         int cellW = (innerW - gap) / 2;
         const int rowH = 15, rowGap = 1;

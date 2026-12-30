@@ -176,7 +176,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(2);
         Fits(p);
         string[] words = [.. p.Seen.Text.Select(t => t.Text)];
-        foreach ((string title, string count) in new[] { ("Poderes", "1/3"), ("Protocolos", "0/4"), ("Módulos", "Nada ainda"), ("Status", "Nada ainda") })
+        foreach ((string title, string count) in new[] { ("Poderes", "1/3"), ("Melhorias", "0/4"), ("Itens", "Nada ainda"), ("Status", "Nada ainda") })
             Assert.Equal(count, words[Array.IndexOf(words, title) + 1]);
 
         // With everything there is, what does not fit is on further pages, all of it can be reached, and each text is there to its last word.
@@ -202,7 +202,7 @@ public sealed class ScreenTests(GameWindow window)
             gained.UnionWith(p.Seen.Text.Select(t => t.Text).Where(t => t.StartsWith('-')));
             // The last cell of the modules and the list of attributes turn their pages.
             foreach (string mark in p.Seen.Text.Select(t => t.Text).Where(t => t.EndsWith(" >", StringComparison.Ordinal) || t.Length == 3 && t[1] == '/').ToArray())
-                if (p.Seen.Text.LastOrDefault(t => t.Text == mark) is { Text: not null } next && next.At.Y > p.Seen.Text.First(t => t.Text == "Módulos").At.Y + 5) p.Tap(next.At + new Vector2(2, 3));
+                if (p.Seen.Text.LastOrDefault(t => t.Text == mark) is { Text: not null } next && next.At.Y > p.Seen.Text.First(t => t.Text == "Itens").At.Y + 5) p.Tap(next.At + new Vector2(2, 3));
             p.Frames(2);
         }
         Assert.All(sim.Content.Modules, m => Assert.Contains("module_" + m.Id, told));

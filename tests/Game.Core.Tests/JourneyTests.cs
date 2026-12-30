@@ -61,11 +61,11 @@ public class JourneyTests
     {
         using Simulation sim = Beaten(0, 1);
         PlayerState p = sim.Player;
-        (p.Level, p.Bits) = (22, 345);
+        (p.Level, p.TotalLevel, p.Bits) = (22, 22, 345);
         p.Modules.Add(Data.Modules[0]);
         p.Powers[0].Level = 9;
         Run(sim, Data.Survival.TravelSeconds + 0.1f);
-        Assert.Equal((1, 22), (sim.MapIndex, p.Level));
+        Assert.Equal((1, 1, 22), (sim.MapIndex, p.Level, p.TotalLevel));
         Assert.True(p.Bits >= 345);
         Assert.Contains(Data.Modules[0], p.Modules);
         Assert.True(p.Powers[0].Level >= 9);

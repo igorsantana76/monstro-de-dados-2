@@ -294,7 +294,7 @@ public sealed partial class Simulation : IDisposable
         foreach (string name in Stats.All)
             s.Add(name, Bonus[name]);
         foreach ((string stat, float value) in Monster.BaseStats) s.Add(stat, value);
-        s.Add(Monster.PassiveStat, Monster.PassivePerLevel * (Player.Level - 1));
+        s.Add(Monster.PassiveStat, Monster.PassivePerLevel * (Player.TotalLevel - 1));
         foreach ((ProtocolDef p, int level) in Player.Protocols)
             if (p.Stat != "random") s.Add(p.Stat, p.Value * level); // random rolls are added to Bonus when picked
         foreach (ModuleDef m in Player.Modules)
@@ -457,6 +457,7 @@ public sealed partial class Simulation : IDisposable
             Mix(BitConverter.SingleToUInt32Bits(p.Yaw));
             Mix(BitConverter.SingleToUInt32Bits(p.Hp));
             Mix((uint)(p.Bits * 31 + p.Xp));
+            Mix((uint)(p.Level + p.TotalLevel * 256));
             Mix((uint)(p.Poses * 31 + (int)p.Coin * 7 + p.Leaps));
             Mix(BitConverter.SingleToUInt32Bits(p.PoseCooldown));
             Mix(BitConverter.SingleToUInt32Bits(p.LeapTime));

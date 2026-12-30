@@ -173,6 +173,9 @@ public sealed partial class Simulation
                 Use(p.Index);
                 (p.Downed, p.Rescue, p.Hp) = (false, 0, MaxHp * Content.Coop.ReviveHealth);
             }
+            // The new map starts its own level scale; the level the player sees keeps counting in TotalLevel.
+            p.Level = 1;
+            p.Xp = 0;
             p.Land(Content.Survival.ArriveSafety);
         }
         Use(Local);

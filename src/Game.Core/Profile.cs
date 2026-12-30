@@ -270,7 +270,7 @@ public sealed class Profile
             {
                 // The kills of this run join the total when it ends.
                 "kills" => Kills + sim.Player.Kills >= m.Target,
-                "level" => sim.Player.Level >= m.Target,
+                "level" => sim.Player.TotalLevel >= m.Target,
                 "win" => won && sim.DifficultyIndex + 1 >= m.Target,
                 "winMonster" => won && monster == m.Target,
                 "winMap" => sim.DifficultyIndex >= 1 && sim.Beaten.Contains(m.Target - 1),
@@ -294,7 +294,7 @@ public sealed class Profile
         Economy e = content.Economy;
         bool won = sim.Beaten.Count > 0;
         float gold = won
-            ? e.WinGold + Math.Max(0, sim.Player.Kills - e.BonusKills) / e.KillsPerGold + Math.Max(0, sim.Player.Level - e.BonusLevel) / e.LevelsPerGold +
+            ? e.WinGold + Math.Max(0, sim.Player.Kills - e.BonusKills) / e.KillsPerGold + Math.Max(0, sim.Player.TotalLevel - e.BonusLevel) / e.LevelsPerGold +
               (sim.Beaten.Count - 1) * e.ExtraMapGold + sim.Overtime / 60 * e.GoldPerSurvivalMinute
             : Math.Min(e.LossMaxGold, (int)(sim.TotalTime / 60 / e.LossMinutesPerGold));
         return (int)Math.Min(e.MaxRunGold, gold * sim.Difficulty.Chips * (1 + sim.Stats["chips"]));

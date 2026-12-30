@@ -85,7 +85,7 @@ public sealed partial class GameApp
         PixelFont.Draw(value, bx + barW - 2 - PixelFont.Width(value), by + 2, Color.White, _ui.Probe);
 
         int cx = x + hpW + 2;
-        Chip($"{_content.Text("level")}{p.Level}", Ui.Gold, Ui.Gold with { A = 170 });
+        Chip($"{_content.Text("level")}{p.TotalLevel}", Ui.Gold, Ui.Gold with { A = 170 });
         Chip($"¢{p.Bits}", Ui.Token, Ui.Token with { A = 170 });
         return y + h;
 

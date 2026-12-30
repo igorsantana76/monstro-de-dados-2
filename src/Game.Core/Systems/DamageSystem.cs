@@ -31,7 +31,7 @@ public static class DamageSystem
     {
         PlayerState p = sim.Player;
         Combat c = sim.Combat;
-        p.PoseCooldown = MathF.Max(c.PoseMinSeconds, p.Monster.PoseSeconds - c.PosePerLevel * (p.Level - 1));
+        p.PoseCooldown = MathF.Max(c.PoseMinSeconds, p.Monster.PoseSeconds - c.PosePerLevel * (p.TotalLevel - 1));
         p.PoseAge = 0;
         p.Poses++;
         p.Invulnerable = sim.Balance.HurtSafetySeconds;

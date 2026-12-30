@@ -31,7 +31,7 @@ public static class Deals
         sim.Effect(EffectKind.Blast, from, from, reach, 0.3f);
         Span<int> found = stackalloc int[96];
         int hits = sim.Grid.Query(from, reach, found);
-        for (int i = 0; i < hits; i++) sim.AddHit(sim.Grid[found[i]].Entity, deal.Value * (1 + 0.1f * (sim.Player.Level - 1)) * sim.Stats.Damage, false, false);
+        for (int i = 0; i < hits; i++) sim.AddHit(sim.Grid[found[i]].Entity, deal.Value * (1 + 0.1f * (sim.Player.TotalLevel - 1)) * sim.Stats.Damage, false, false);
     }
 
     /// <summary>Ímã Proibido: every so often it pulls every fragment of the map.</summary>

@@ -43,7 +43,7 @@ public sealed class SettingsTests
         var store = new ContentStore(Read);
         Content content = store.Set("balance.json", "playerSpeed", "90");
         Assert.Equal(90, content.Balance.PlayerSpeed);
-        Assert.Throws<InvalidDataException>(() => store.Set("balance.json", "xpBase", "0"));
+        Assert.Throws<InvalidDataException>(() => store.Set("balance.json", "maxPowerLevel", "0"));
         Assert.Throws<InvalidDataException>(() => store.Set("balance.json", "powerSlots", "1.5"));
         Assert.Equal(1, store.ChangeCount);
 

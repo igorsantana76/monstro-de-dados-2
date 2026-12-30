@@ -390,7 +390,7 @@ public sealed partial class GameApp
 
         if (bars && p.Monster.PoseSeconds > 0)
         {
-            float wait = MathF.Max(sim.Combat.PoseMinSeconds, p.Monster.PoseSeconds - sim.Combat.PosePerLevel * (p.Level - 1));
+            float wait = MathF.Max(sim.Combat.PoseMinSeconds, p.Monster.PoseSeconds - sim.Combat.PosePerLevel * (p.TotalLevel - 1));
             Bar(at.X - 10, at.Y + 6, 20, 1 - p.PoseCooldown / wait, p.PoseCooldown > 0 ? Ui.Soft : Ui.Gold);
         }
         if (p.Coin != CoinSide.None) DrawSide(p, focus, yaw, ahead);

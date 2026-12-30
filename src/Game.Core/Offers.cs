@@ -151,7 +151,7 @@ public static class Offers
         }
         if (cards.Count < 3) cards.Add(new Card(CardKind.Heal, c.Text("heal"), c.Text("healText")));
         if (cards.Count < 3) cards.Add(new Card(CardKind.Bits, c.Text("bitsCard"), c.Text("bitsText")));
-        return new Decision(c.Text("levelUp", p.Level), [.. cards], LevelUp: true);
+        return new Decision(c.Text("levelUp", p.TotalLevel), [.. cards], LevelUp: true);
     }
 
     // ---- What an improvement gives (Igor's table): a rarer card gives more, in one, two or three attributes. ----
@@ -278,11 +278,17 @@ public static class Offers
         int rarity = Math.Max(least, Roll(sim, sim.CardRules.ModuleChances));
         var pool = new List<int>();
         ModuleDef[] modules = sim.Content.Modules;
+        bool Open(int i) => !taken.Contains(i) && !ModuleAtCap(sim, modules[i].Id);
         for (int i = 0; i < modules.Length; i++)
-            if (modules[i].Rarity == rarity && !taken.Contains(i) && (modules[i].Stat != "revive" || sim.Stats["revive"] == 0) && Fits(sim, modules[i].Stat)) pool.Add(i);
+            if (modules[i].Rarity == rarity && Open(i) && (modules[i].Stat != "revive" || sim.Stats["revive"] == 0) && Fits(sim, modules[i].Stat)) pool.Add(i);
         if (pool.Count == 0)
             for (int i = 0; i < modules.Length; i++)
-                if (modules[i].Rarity == 0 && !taken.Contains(i)) pool.Add(i);
+                if (modules[i].Rarity == 0 && Open(i)) pool.Add(i);
+        if (pool.Count == 0)
+            for (int i = 0; i < modules.Length; i++)
+                if (Open(i)) pool.Add(i);
+        if (pool.Count == 0)
+            return new Card(CardKind.Bits, sim.Content.Text("chestBits"), sim.Content.Text("chestBitsText", sim.CardRules.BitsCardValue), -1, "", sim.CardRules.BitsCardValue);
         int pick = pool[sim.CardRng.Range(0, pool.Count)];
         taken.Add(pick);
         return new Card(CardKind.Module, modules[pick].Name, modules[pick].Text, RarityOf(modules[pick]), modules[pick].Id);
@@ -456,7 +462,11 @@ public static class Offers
         sim.RecomputeStats();
     }
 
-    public static int MaxPowerLevel(Simulation sim) => sim.Balance.MaxPowerLevel + (int)sim.Stats["maxLevel"];
+    public static int MaxPowerLevel(Simulation sim) => sim.Balance.MaxPowerLevel;
+
+    /// <summary>An item stops coming when it has as many copies as balance.json allows.</summary>
+    public static bool ModuleAtCap(Simulation sim, string id) =>
+        sim.Player.Modules.Count(m => m.Id == id) >= sim.Balance.MaxModuleCopies;
 
     private static Card Leave(Simulation sim) => new(CardKind.Leave, sim.Content.Text("leave"), "");
 
@@ -505,7 +515,7 @@ public static class Offers
         var cards = new List<Card>();
         foreach (var rarity in p.Modules.GroupBy(m => m.Rarity))
         {
-            List<ModuleDef> can = [.. rarity.Where(m => m.Stat != "revive" && Fits(sim, m.Stat)).Distinct()];
+            List<ModuleDef> can = [.. rarity.Where(m => m.Stat != "revive" && Fits(sim, m.Stat) && !ModuleAtCap(sim, m.Id)).Distinct()];
             List<ModuleDef> spare = [.. rarity.Where(m => m.Stat != "revive" && !p.Copied.Contains(m.Id)).Distinct()];
             Shuffle(sim, can, can.Count);
             foreach (ModuleDef copy in can)

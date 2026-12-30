@@ -363,9 +363,12 @@ public sealed class Content
             Check(m.Rarity is >= 0 and <= 3, $"modules.json {m.Id}: rarity");
         }
         Check(Balance.ZipPrices.Length > 0, "balance.json: zipPrices");
-        Check(Balance.XpEarly >= 0 && Balance.XpEarlyLevels >= 1, "balance.json: xpEarly must be at least 0 and xpEarlyLevels at least 1");
-        Check(Balance.XpBase >= 1 && Balance.XpStep >= 0, "balance.json: xpBase must be at least 1 and xpStep at least 0");
-        Check(Balance.EvolutionLevels.Length == 2, "balance.json: evolutionLevels needs 2 entries");
+        Check(Balance.MaxPowerLevel >= 1 && Balance.MaxProtocolLevel >= 1 && Balance.MaxModuleCopies >= 1, "balance.json: maxPowerLevel, maxProtocolLevel and maxModuleCopies must be at least 1");
+        Check(Balance.MaxLevel >= 2 && Balance.XpPerLevel.Length == Balance.MaxLevel, "balance.json: xpPerLevel needs one entry for each level up to maxLevel");
+        Check(Balance.XpPerLevel.All(v => v >= 1) && Enumerable.Range(1, Balance.XpPerLevel.Length - 1).All(i => Balance.XpPerLevel[i] >= Balance.XpPerLevel[i - 1]),
+            "balance.json: xpPerLevel must be positive and never go down");
+        Check(Balance.EvolutionLevels.Length == 2 && Balance.EvolutionLevels[0] >= 1 && Balance.EvolutionLevels[0] < Balance.EvolutionLevels[1] && Balance.EvolutionLevels[1] <= Balance.MaxLevel,
+            "balance.json: evolutionLevels needs 2 levels inside the cap, the first before the second");
         Check(Balance.RunSeconds > 0 && Balance.BossGraceSeconds >= 0, "balance.json: runSeconds/bossGraceSeconds");
         Check(Combat.EnemyLane is >= 0 and <= 40 && Combat.EnemySeparation is >= 0 and <= 2 && Combat.EnemySpace is >= 0 and <= 3 && Combat.EnemyLookSteps is >= 1 and <= 60 && Combat.EnemySight is >= 0 and <= 600,
             "combat.json: enemyLane (0 to 40), enemySeparation (0 to 2), enemySpace (0 to 3), enemyLookSteps (1 to 60), enemySight (0 to 600)");

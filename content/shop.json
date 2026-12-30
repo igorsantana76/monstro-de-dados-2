@@ -12,8 +12,8 @@
   },
   {
     "id": "slot_protocol", // identificador usado pelo código; não mude
-    "name": "Slot de Protocolo", // nome mostrado no jogo
-    "text": "+1 espaço de protocolo", // descrição mostrada no jogo
+    "name": "Slot de Melhoria", // nome mostrado no jogo
+    "text": "+1 espaço de melhoria", // descrição mostrada no jogo
     "needs": "cabos:2", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
     "costs": [35], // preço de cada nível; a quantidade de preços é o máximo de compras
     "stat": "", // vazio = não altera atributo

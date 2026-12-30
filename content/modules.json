@@ -1,4 +1,4 @@
-// MÓDULOS (itens dos Arquivos Zip; acumulam).
+// ITENS (antigos módulos; o nome do arquivo e os ids continuam iguais): saem dos Arquivos Zip e acumulam até o teto.
 // Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 [
   {
