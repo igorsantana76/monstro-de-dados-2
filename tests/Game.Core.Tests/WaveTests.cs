@@ -148,11 +148,11 @@ public sealed class WaveTests
     }
 
     [Fact]
-    public void The_two_thousand_horde_comes_whole_in_one_tight_faster_block()
+    public void The_two_thousand_horde_comes_whole_in_a_tight_faster_circle()
     {
         foreach (WaveDef wave in Data.Waves.Where(w => w.Count == 2000))
         {
-            Assert.Equal("clump", wave.Shape);
+            Assert.Equal("circle", wave.Shape);
             Assert.True(wave.ClumpGap > 0 && wave.ClumpGap < Data.Balance.ClumpGap);
             Assert.True(wave.HordeSpeed > 1.2f);
             using Simulation sim = Start(wave.Map);
@@ -176,12 +176,24 @@ public sealed class WaveTests
                 }
             }
             Assert.Equal(wave.Count, points.Count);
-            // The whole pack sits compactly on one side, not spread around the hero.
-            float minX = points.Min(p => p.X), maxX = points.Max(p => p.X), minY = points.Min(p => p.Y), maxY = points.Max(p => p.Y);
-            float reach = wave.ClumpGap * MathF.Sqrt(wave.Count);
-            Assert.True(MathF.Sqrt((maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY)) <= 2.9f * reach + 24, wave.Id);
-            Vector2 middle = new((minX + maxX) / 2, (minY + maxY) / 2);
-            Assert.True(Vector2.Distance(middle, sim.Player.Position) > 100, wave.Id);
+            // Closed ring around the hero: every sector and every side has a share of the horde.
+            Vector2 center = sim.Player.Position;
+            int[] sectors = new int[12];
+            int left = 0, right = 0, up = 0, down = 0;
+            foreach (Vector2 p in points)
+            {
+                Vector2 d = p - center;
+                int sector = (int)MathF.Floor((MathF.Atan2(d.Y, d.X) + MathF.PI) / MathF.Tau * sectors.Length) % sectors.Length;
+                sectors[sector]++;
+                if (d.X < -60) left++;
+                if (d.X > 60) right++;
+                if (d.Y < -60) up++;
+                if (d.Y > 60) down++;
+            }
+            Assert.True(sectors.All(count => count > wave.Count / sectors.Length / 2), $"{wave.Id}: sectors {string.Join(',', sectors)}");
+            Assert.True(left > 300 && right > 300 && up > 300 && down > 300, $"{wave.Id}: {left}/{right}/{up}/{down}");
+            float average = points.Average(p => Vector2.Distance(p, center));
+            Assert.InRange(average, 120, 230);
             // Every kind shares the faster pace.
             float basePace = wave.Horde.Average(id => Data.Enemies[Data.EnemyIndex(id)].Speed);
             Assert.True(speed > basePace * 1.3f, $"{wave.Id}: speed {speed} not faster than {basePace * 1.3f}");
@@ -191,7 +203,7 @@ public sealed class WaveTests
     [Fact]
     public void The_super_horde_waits_outside_while_too_many_are_alive()
     {
-        foreach (WaveDef wave in Data.Waves.Where(w => w.Count >= 200 && w.Shape != "clump"))
+        foreach (WaveDef wave in Data.Waves.Where(w => w.Count >= 200 && w.Shape is not ("clump" or "circle")))
         {
             using Simulation sim = Start(wave.Map);
             WaveSystem.Begin(sim, wave);

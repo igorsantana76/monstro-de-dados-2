@@ -153,7 +153,7 @@
     "map": "cabos", // mapa onde acontece
     "name": "Horda de Dois Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 360, // segundo da partida em que começa (0 a 450)
-    "shape": "clump", // como a horda chega: bloco grudado, todos juntos de um lado
+    "shape": "circle", // como a horda chega: círculo fechado ao redor do jogador
     "horde": [ // inimigos simples do mapa que podem sair (aleatórios porque "random" é true)
       "chaser", // 1º inimigo
       "swarm", // 2º inimigo
@@ -177,7 +177,7 @@
     "weakHp": 0.22, // sem cópias fracas para usar
     "weakDamage": 0.7, // sem cópias fracas para usar
     "weakSize": 0.62, // sem cópias fracas para usar
-    "clumpGap": 4, // distância entre os inimigos no bloco, em pixels (menor = mais apertado)
+    "clumpGap": 4, // distância entre os inimigos no círculo, em pixels (menor = mais apertado)
     "loot": false, // os inimigos desta horda não dão XP, Fichas, itens nem power-ups
     "chestLevels": 1 // ao pegar o baú da horda, ganha exatamente este tanto de nível
   },
@@ -355,7 +355,7 @@
     "map": "deserto", // mapa onde acontece
     "name": "Horda de Dois Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 360, // segundo da partida em que começa (0 a 450)
-    "shape": "clump", // como a horda chega: bloco grudado, todos juntos de um lado
+    "shape": "circle", // como a horda chega: círculo fechado ao redor do jogador
     "horde": [ // inimigos simples do mapa que podem sair (aleatórios porque "random" é true)
       "chaser", // 1º inimigo
       "swarm", // 2º inimigo
@@ -378,7 +378,7 @@
     "weakHp": 0.22, // sem cópias fracas para usar
     "weakDamage": 0.7, // sem cópias fracas para usar
     "weakSize": 0.62, // sem cópias fracas para usar
-    "clumpGap": 4, // distância entre os inimigos no bloco, em pixels (menor = mais apertado)
+    "clumpGap": 4, // distância entre os inimigos no círculo, em pixels (menor = mais apertado)
     "loot": false, // os inimigos desta horda não dão XP, Fichas, itens nem power-ups
     "chestLevels": 1 // ao pegar o baú da horda, ganha exatamente este tanto de nível
   },
@@ -563,7 +563,7 @@
     "map": "nucleo", // mapa onde acontece
     "name": "Horda de Dois Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 360, // segundo da partida em que começa (0 a 450)
-    "shape": "clump", // como a horda chega: bloco grudado, todos juntos de um lado
+    "shape": "circle", // como a horda chega: círculo fechado ao redor do jogador
     "horde": [ // inimigos simples do mapa que podem sair (aleatórios porque "random" é true)
       "chaser", // 1º inimigo
       "swarm", // 2º inimigo
@@ -586,7 +586,7 @@
     "weakHp": 0.22, // sem cópias fracas para usar
     "weakDamage": 0.7, // sem cópias fracas para usar
     "weakSize": 0.62, // sem cópias fracas para usar
-    "clumpGap": 4, // distância entre os inimigos no bloco, em pixels (menor = mais apertado)
+    "clumpGap": 4, // distância entre os inimigos no círculo, em pixels (menor = mais apertado)
     "loot": false, // os inimigos desta horda não dão XP, Fichas, itens nem power-ups
     "chestLevels": 1 // ao pegar o baú da horda, ganha exatamente este tanto de nível
   },

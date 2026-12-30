@@ -137,7 +137,7 @@ public sealed class Content
         ["arc", "chain", "orbit", "homing", "zone", "beam", "boomerang", "saw", "nova", "trail", "rain", "vortex", "mines", "virus", "drone", "compress", "cleave"];
     public static readonly string[] BossAttacks = ["ring", "charge", "strikes", "summon", "spiral", "cross", "cone", "slam", "halo", "petals", "square", "plus", "spears", "fan", "rain"];
     /// <summary>How a horde arrives: packed together, from all around, or from two opposite sides.</summary>
-    public static readonly string[] WaveShapes = ["clump", "ring", "sides"];
+    public static readonly string[] WaveShapes = ["clump", "ring", "sides", "circle"];
     public static readonly string[] ElementNames = ["none", "fire", "water", "earth", "air"];
     /// <summary>How the bosses of a map come in: from the sky, from under the ground, or in the dark.</summary>
     public static readonly string[] Entrances = ["fall", "dig", "dark"];
