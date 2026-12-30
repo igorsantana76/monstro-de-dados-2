@@ -233,7 +233,7 @@ public sealed class SpatialGrid
         void Away(float x, float y)
         {
             if (x == 0 && y == 0) return;
-            float length = MathF.Sqrt(x * x + y * y);
+            float length = DetMath.Sqrt(x * x + y * y);
             sumX += x / length;
             sumY += y / length;
         }

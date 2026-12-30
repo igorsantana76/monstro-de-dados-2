@@ -51,7 +51,7 @@ public static class WaveSystem
     {
         WaveState state = sim.Waves;
         (state.Now, state.Age, state.CaptainHp) = (wave, 0, 0);
-        state.Left = (int)MathF.Round(wave.Count * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer));
+        state.Left = (int)DetMath.Round(wave.Count * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer));
         state.Side = sim.SpawnRng.Range(0, MathF.Tau);
         sim.Messages.Add("challenge");
         if (wave.Shape == "clump") Clump(sim, wave);
@@ -94,15 +94,15 @@ public static class WaveSystem
         if (total <= 0) return;
         sim.UseAny();
         float gap = wave.ClumpGap > 0 ? wave.ClumpGap : sim.Balance.ClumpGap;
-        float radius = gap * MathF.Sqrt(total - 1);
+        float radius = gap * DetMath.Sqrt(total - 1);
         // Far enough that the front of the block starts outside the hero, even for a horde of thousands.
         Vector2 center = Place(sim, state.Side, sim.Balance.SpawnMinDistance + radius);
         float pace = CommonPace(sim, wave);
         for (int i = 0; i < total; i++)
         {
             // A sunflower: evenly packed from the middle out, every kind at the same pace.
-            float a = i * 2.39996f, far = gap * MathF.Sqrt(i);
-            Vector2 at = center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * far;
+            float a = i * 2.39996f, far = gap * DetMath.Sqrt(i);
+            Vector2 at = center + new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * far;
             Enemy e = Soldier(sim, wave, i, bearer: i == 0);
             e.Speed = pace;
             Spawning.At(sim, InsideBlock(sim, center, at, e.Radius * 0.7f), e);
@@ -124,7 +124,7 @@ public static class WaveSystem
         long capacity = 0;
         for (float radius = outer; capacity < total && radius > gap; radius -= gap)
         {
-            int fits = Math.Max(1, (int)MathF.Floor(MathF.Tau * radius / gap));
+            int fits = Math.Max(1, (int)DetMath.Floor(DetMath.Tau * radius / gap));
             capacities.Add(fits);
             capacity += fits;
         }
@@ -167,7 +167,7 @@ public static class WaveSystem
     /// <summary>A point of the circle, kept inside the floor: a wall pulls that enemy inward along its ray.</summary>
     private static Vector2 CircleSpot(Simulation sim, Vector2 center, float angle, float radius, float body)
     {
-        Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
+        Vector2 dir = new(DetMath.Cos(angle), DetMath.Sin(angle));
         for (float far = radius; far >= body + 1; far -= 2)
         {
             Vector2 at = center + dir * far;
@@ -182,7 +182,7 @@ public static class WaveSystem
         if (!sim.Map.Blocked(at, radius)) return at;
         for (int step = 1; step <= 8; step++)
         {
-            Vector2 inside = Vector2.Lerp(at, center, step / 8f);
+            Vector2 inside = DetMath.Lerp(at, center, step / 8f);
             if (!sim.Map.Blocked(inside, radius)) return inside;
         }
         return center;
@@ -250,9 +250,9 @@ public static class WaveSystem
             float a = angle + (k + 1) / 2 * (k % 2 == 0 ? -1 : 1) * MathF.Tau / 24;
             for (float far = distance; far >= distance * 0.7f; far -= 12)
             {
-                Vector2 at = sim.Player.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * far;
+                Vector2 at = sim.Player.Position + new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * far;
                 (int x, int y) = Map.TileOf(at);
-                if (sim.Map[x, y] != Tile.Cable && sim.Player.Field.Reaches(x, y)) return Map.Center(x, y); // a big body needs the middle, or it starts inside the wall
+                if (sim.Map[x, y] != Tile.Cable && sim.Player.Field.Reaches(x, y) && !sim.TeamSpawnBlocked(at)) return Map.Center(x, y); // a big body needs the middle, or it starts inside the wall
             }
         }
         return sim.Player.Position + new Vector2(0, -30);

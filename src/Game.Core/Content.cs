@@ -321,9 +321,15 @@ public sealed class Content
             Check(Sounds.Any(s => s.Id == id), $"sounds.json: missing '{id}'");
 
         Check(Coop.DecisionSeconds > 0 && Coop.IdleDecisionSeconds >= 0 && Coop.ReviveSeconds > 0 && Coop.ReviveRadius > 0
-            && Coop.ReviveHealth is > 0 and <= 1 && Coop.TowersPerPlayer is >= 0 and <= 1 && Coop.XpPerPlayer >= 0, "coop.json: values");
+            && Coop.ReviveHealth is > 0 and <= 1 && Coop.TowersPerPlayer is >= 0 and <= 1 && Coop.XpPerPlayer >= 0
+            && Coop.DecisionSafetySeconds is >= 0 and <= 10 && Coop.TeamMaxDistance >= 0 && Coop.TeamSpawnClear >= 0,
+            "coop.json: values");
         Check(Network.BufferSteps is >= 0 and <= 30 && Network.AwaySeconds > 0 && Network.LostSeconds > Network.AwaySeconds && Network.ConnectSeconds > Network.RelayAfterSeconds && Network.RelayAfterSeconds >= 0,
             "network.json: times");
+        Check(Network.HostRateDirect is >= 1 and <= 120 && Network.HostRateRelay is >= 1 and <= 120 && Network.GuestRateDirect is >= 1 and <= 120 && Network.GuestRateRelay is >= 1 and <= 120,
+            "network.json: send rates from 1 to 120 packets per second");
+        Check(Network.TurnEndpoint == "" || Network.TurnEndpoint.StartsWith("https://") || Network.TurnEndpoint.StartsWith("http://") || Network.TurnEndpoint.StartsWith("/"),
+            "network.json: turnEndpoint is empty, a path or a URL");
         Controls h = Controls;
         // A tap may move up to 6 pixels, so a slide starts there.
         Check(h.SlideStart is >= 6 and <= 40 && h.HoldSeconds is >= 0 and <= 1 && h.SlideLeash >= h.SlideStart && h.SlideLeash <= 80 

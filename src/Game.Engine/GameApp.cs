@@ -102,7 +102,14 @@ public sealed partial class GameApp : IDisposable
         UpdateViewport();
         ChooseQuality();
         _invited = _platform.Transport is null ? "" : _platform.InvitedRoom;
-        if (_invited != "") _scene = Scene.Online;
+        _invitedSecret = _platform.Transport is null ? "" : _platform.InvitedSecret;
+        if (_invited == "" && _platform.Transport is not null && _platform.RememberedRoom(out string keptRoom, out string keptSecret, out bool keptHost))
+        {
+            _pendingRoom = keptRoom;
+            _pendingSecret = keptSecret;
+            _pendingHost = keptHost;
+        }
+        if (_invited != "" || _pendingRoom != "") _scene = Scene.Online;
         // Before anything else, also before the room of an invitation.
         if (SetupDue) OpenSetup(_scene);
         _input.Expect(_platform.Touch);
@@ -333,6 +340,8 @@ public sealed partial class GameApp : IDisposable
         _moved = _falling = _feasting = _leaving = false;
         _message = "";
         _shownDecision = null;
+        Array.Fill(_answeredSeat, -1);
+        _cardSeat = -1;
         _shake = 0;
         _runLog.Clear();
         ResetJourney(sim);
@@ -403,7 +412,8 @@ public sealed partial class GameApp : IDisposable
         _stepTime = 0;
         UpdateViewport();
         WatchFiles();
-        _input.Gamepad = _scene == Scene.Play && !Staged && _sim is { AnyDecision: false, Idle: false, Player.Downed: false } ? Layout() : null;
+        _input.Gamepad = _scene == Scene.Play && !Staged && _sim is { } padSim && !padSim.WorldPaused && !padSim.Idle
+            && (_localMode || !padSim.Player.Downed && !padSim.Player.Choosing) ? Layout() : null;
         _input.Expect(_platform.Touch);
         PrepareLook();
         InputSnapshot input = Steer(_input.Read(_view, nowSeconds, _platform, _profile, _content.Controls));
@@ -470,6 +480,7 @@ public sealed partial class GameApp : IDisposable
             _font.Draw(_stats.Line1, 4, _view.Height - (_view.Wide ? 24 : 90), Ui.Soft);
             _font.Draw(_stats.Line2, 4, _view.Height - (_view.Wide ? 13 : 79), Ui.Soft);
             _font.Draw(_stats.Line3, 4, _view.Height - (_view.Wide ? 35 : 68), Ui.Soft);
+            DrawNetUsage();
         }
         Raylib.EndMode2D();
         Raylib.EndBlendMode();
@@ -556,7 +567,15 @@ public sealed partial class GameApp : IDisposable
     public uint Checksum => _sim?.Checksum() ?? 0;
     /// <summary>The monster on the first screen, or -1 on any other.</summary>
     public int Star => _star;
-    public bool CardsShown => _scene == Scene.Play && _sim?.Decision is { } open && open == _shownDecision && !Revealing;
+    public bool CardsShown
+    {
+        get
+        {
+            if (_scene != Scene.Play || _sim is not { } sim || ActiveCardSeat(sim) is var seat && seat < 0) return false;
+            int index = InCoop ? _coop!.Slot + seat : sim.Local;
+            return sim.Players[index].Decision is { } open && open == _shownDecision && !Revealing;
+        }
+    }
 
     /// <summary>For automated checks: draws as if the window had this size.</summary>
     public (int Width, int Height)? PretendSize { get; set; }

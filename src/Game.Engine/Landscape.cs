@@ -331,7 +331,7 @@ public sealed partial class GameApp
             _stage.Cube(At(s.Position, high - 2.4f), new Vector3(2, 2, 2), color, 1, time * 2);
         }
         float seen = Math.Clamp((64 - near) / 10, 0, 1);
-        if (seen <= 0 || sim.AnyDecision) return;
+        if (seen <= 0 || sim.WorldPaused) return;
         string words = who is null ? _content.Text(s.Used ? "sellerThanks" : "sellerHello") : s.Used ? who.Thanks : who.Hello;
         Balloon(words, Screen(s.Position, body.Height + (s.Used ? 5 : 19)), seen);
     }

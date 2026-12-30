@@ -57,11 +57,11 @@ public static class PlayerSystem
         p.Invulnerable = MathF.Max(0, p.Invulnerable - dt);
         p.Turbo = MathF.Max(0, p.Turbo - dt);
         Vector2 move = input.Move;
-        if (move.LengthSquared() > 1) move = Vector2.Normalize(move);
-        if (move != Vector2.Zero && p.LeapTime <= 0) p.Facing = Vector2.Normalize(move);
+        if (move.LengthSquared() > 1) move = DetMath.Normalize(move);
+        if (move != Vector2.Zero && p.LeapTime <= 0) p.Facing = DetMath.Normalize(move);
         if (move.X != 0) p.FacingLeft = move.X < 0;
-        p.Yaw = Angles.Turn(p.Yaw, MathF.Atan2(p.Facing.X, p.Facing.Y), balance.PlayerTurnSpeed * dt);
-        p.WalkTime = move == Vector2.Zero ? 0 : p.WalkTime + dt * move.Length();
+        p.Yaw = Angles.Turn(p.Yaw, DetMath.Atan2(p.Facing.X, p.Facing.Y), balance.PlayerTurnSpeed * dt);
+        p.WalkTime = move == Vector2.Zero ? 0 : p.WalkTime + dt * DetMath.Length(move);
 
         WorldConfig world = sim.World_;
         if (input.Roll && p.LeapTime <= 0 && p.RollCooldown <= 0 && p.RollTime <= 0)
@@ -72,7 +72,7 @@ public static class PlayerSystem
             p.RollTo = RollTarget(sim.Map, p.Position, p.Facing, balance);
             p.Invulnerable = MathF.Max(p.Invulnerable, balance.RollSafetySeconds);
             // A roll throws the whole body at once: it never waits for the turn, nor leaves one to finish.
-            p.Yaw = MathF.Atan2(p.Facing.X, p.Facing.Y);
+            p.Yaw = DetMath.Atan2(p.Facing.X, p.Facing.Y);
         }
 
         (int tx, int ty) = Map.TileOf(p.Position);
@@ -86,25 +86,25 @@ public static class PlayerSystem
             // In the air: the place to land was checked at the start.
             p.LeapTime = MathF.Max(0, p.LeapTime - dt);
             float done = 1 - p.LeapTime / p.LeapSeconds;
-            p.Position = Vector2.Lerp(p.LeapFrom, p.LeapTo, done * done * (3 - 2 * done));
+            p.Position = DetMath.Lerp(p.LeapFrom, p.LeapTo, done * done * (3 - 2 * done));
             p.Slide = Vector2.Zero;
         }
         else if (p.RollTime > 0)
         {
             // A roll ignores walls on the way: where it ends was checked when it started.
             p.RollTime -= dt;
-            p.Position = Vector2.Lerp(p.RollFrom, p.RollTo, 1 - MathF.Max(0, p.RollTime) / balance.RollSeconds);
+            p.Position = DetMath.Lerp(p.RollFrom, p.RollTo, 1 - MathF.Max(0, p.RollTime) / balance.RollSeconds);
             p.Slide = Vector2.Zero;
         }
         else
         {
             // On ice the monster keeps sliding and turns slowly.
-            p.Slide = under == Tile.Ice ? Vector2.Lerp(p.Slide, velocity, MathF.Min(1, world.IceGrip * dt)) : velocity;
+            p.Slide = under == Tile.Ice ? DetMath.Lerp(p.Slide, velocity, MathF.Min(1, world.IceGrip * dt)) : velocity;
             Vector2 push = under == Tile.Fan ? Map.FanDirection(tx, ty) * world.FanPush : Vector2.Zero;
             p.Position = sim.Map.Move(p.Position, (p.Slide + push) * dt, balance.PlayerRadius);
             if (p.Shove != Vector2.Zero)
             {
-                Vector2 part = p.Shove.Length() < 1 ? p.Shove : p.Shove * MathF.Min(1, dt * 9);
+                Vector2 part = DetMath.Length(p.Shove) < 1 ? p.Shove : p.Shove * MathF.Min(1, dt * 9);
                 p.Position = sim.Map.Move(p.Position, part, balance.PlayerRadius);
                 p.Shove -= part;
             }
@@ -120,7 +120,7 @@ public static class PlayerSystem
         if (sim.ArenaLeft > 0 && p.Trapped)
         {
             Vector2 out_ = p.Position - sim.ArenaCenter;
-            if (out_.Length() > sim.World_.ArenaRadius) p.Position = sim.ArenaCenter + Vector2.Normalize(out_) * sim.World_.ArenaRadius;
+            if (DetMath.Length(out_) > sim.World_.ArenaRadius) p.Position = sim.ArenaCenter + DetMath.Normalize(out_) * sim.World_.ArenaRadius;
         }
     }
 
@@ -130,7 +130,7 @@ public static class PlayerSystem
     /// </summary>
     private static float TurnPace(PlayerState p, Balance balance)
     {
-        float off = MathF.Abs(Angles.Difference(p.Yaw, MathF.Atan2(p.Facing.X, p.Facing.Y))) * 180 / MathF.PI;
+        float off = MathF.Abs(Angles.Difference(p.Yaw, DetMath.Atan2(p.Facing.X, p.Facing.Y))) * 180 / MathF.PI;
         if (off <= balance.TurnFreeAngle) return 1;
         float sharp = (off - balance.TurnFreeAngle) / MathF.Max(1, balance.TurnStopAngle - balance.TurnFreeAngle);
         return 1 + (balance.TurnPace - 1) * MathF.Min(1, sharp);
@@ -156,7 +156,7 @@ public static class PlayerSystem
             wall = 0;
             if (map.Blocked(at, radius)) continue;
             bool past = d > balance.RollDistance;
-            bool stuck = Vector2.Distance(landing, from) < balance.RollDistance - radius * 2 - 1;
+            bool stuck = DetMath.Distance(landing, from) < balance.RollDistance - radius * 2 - 1;
             if (past && !stuck) break;
             landing = at;
             if (past) break;

@@ -51,7 +51,7 @@ public sealed class Map
 
     public Tile this[int x, int y] => x < 0 || y < 0 || x >= Size || y >= Size ? Tile.Cable : _tiles[y * Size + x];
 
-    public static (int X, int Y) TileOf(Vector2 p) => ((int)MathF.Floor(p.X / TileSize), (int)MathF.Floor(p.Y / TileSize));
+    public static (int X, int Y) TileOf(Vector2 p) => ((int)DetMath.Floor(p.X / TileSize), (int)DetMath.Floor(p.Y / TileSize));
     public static Vector2 Center(int x, int y) => new((x + 0.5f) * TileSize, (y + 0.5f) * TileSize);
 
     public bool Solid(Vector2 p) { (int x, int y) = TileOf(p); return this[x, y] == Tile.Cable; }
@@ -63,7 +63,7 @@ public sealed class Map
     public bool Clear(Vector2 from, Vector2 to, float radius)
     {
         Vector2 way = to - from;
-        float length = way.Length();
+        float length = DetMath.Length(way);
         if (length < 0.01f) return true;
         way /= length;
         var side = new Vector2(-way.Y, way.X) * radius;
@@ -129,7 +129,7 @@ public sealed class Map
         // Drawn apart, so that luck moves nothing that was already there.
         var extras = new Rng(seed ^ 0xD1B54A32D192ED03UL);
         int Some(int[] range) => Draw(extras, range, world, luck);
-        int Shared(int count) => (int)MathF.Round(count * scale);
+        int Shared(int count) => (int)DetMath.Round(count * scale);
         int statues = Shared(Some(world.StatueCount)), pirates = Some(world.PirateCount), quarantines = Some(world.QuarantineCount), sellers = Some(world.SellerCount);
         int mines = Some(world.MiningCount), downloads = Shared(Some(world.DownloadCount)), syncs = Some(world.SyncCount);
         if (gentle) (pirates, quarantines) = (world.PirateQuarantineFirst[0], world.PirateQuarantineFirst[1]);
@@ -181,9 +181,9 @@ public sealed class Map
         {
             int x = rng.Range(2, Size - 2), y = rng.Range(2, Size - 2);
             Vector2 p = Center(x, y);
-            if (this[x, y] != Tile.Floor || Vector2.Distance(p, Start) < minTilesFromStart * TileSize) continue;
+            if (this[x, y] != Tile.Floor || DetMath.Distance(p, Start) < minTilesFromStart * TileSize) continue;
             float spacing = attempt < 3000 ? 4 * TileSize : TileSize;
-            if (Structures.Any(s => Vector2.Distance(s.Position, p) < spacing)) continue;
+            if (Structures.Any(s => DetMath.Distance(s.Position, p) < spacing)) continue;
             Structures.Add(new Structure { Kind = kind, Position = p });
             count--;
         }
@@ -259,7 +259,7 @@ public sealed class FlowField
         int best = _distance[y * Size + x], bx = x, by = y;
         Try(x + 1, y); Try(x - 1, y); Try(x, y + 1); Try(x, y - 1);
         Vector2 toward = Map.Center(bx, by) - from;
-        return toward.LengthSquared() < 0.01f ? Vector2.Zero : Vector2.Normalize(toward);
+        return toward.LengthSquared() < 0.01f ? Vector2.Zero : DetMath.Normalize(toward);
 
         void Try(int nx, int ny)
         {

@@ -49,11 +49,18 @@ public sealed class PlayerState
     public int Rerolls, PendingLevels;
     public bool Revived, Idle;
     private Decision? _decision;
-    public Decision? Decision { get => _decision; set { _decision = value; DecisionAge = 0; if (value is not null) DecisionSerial++; } }
+    public Decision? Decision { get => _decision; set { _decision = value; DecisionAge = 0; DecisionVoted = false; DecisionVote = -1; if (value is not null) DecisionSerial++; } }
     /// <summary>Counts the decisions opened so far, to tell one from the next.</summary>
     public int DecisionSerial { get; private set; }
     /// <summary>Co-op: seconds the open decision has been waiting.</summary>
     public float DecisionAge;
+    /// <summary>Frozen while a decision waits for this player.</summary>
+    public bool Choosing => _decision is not null;
+    /// <summary>A group decision: this player already voted, and the decision stays open until everybody has.</summary>
+    public bool DecisionVoted;
+    public int DecisionVote = -1;
+    /// <summary>Co-op: seconds of protection left after a decision closed.</summary>
+    public float DecisionSafety;
     /// <summary>Co-op: fallen and waiting for help; how far the help has come, in seconds.</summary>
     public bool Downed;
     public float Rescue;
@@ -68,7 +75,7 @@ public sealed class PlayerState
     public void CopyMotion(PlayerState from)
     {
         (Position, Previous, Facing, RollFrom, RollTo, Slide) = (from.Position, from.Previous, from.Facing, from.RollFrom, from.RollTo, from.Slide);
-        (WalkTime, RollTime, RollCooldown, Invulnerable, Turbo) = (from.WalkTime, from.RollTime, from.RollCooldown, from.Invulnerable, from.Turbo);
+        (WalkTime, RollTime, RollCooldown, Invulnerable, Turbo, DecisionSafety) = (from.WalkTime, from.RollTime, from.RollCooldown, from.Invulnerable, from.Turbo, from.DecisionSafety);
         (Yaw, PreviousYaw, FacingLeft, Trapped) = (from.Yaw, from.PreviousYaw, from.FacingLeft, from.Trapped);
         (LeapFrom, LeapTo, LeapTime, LeapSeconds) = (from.LeapFrom, from.LeapTo, from.LeapTime, from.LeapSeconds);
         Shove = from.Shove;
@@ -202,11 +209,11 @@ public struct Area
     public readonly bool Covers(Vector2 at)
     {
         Vector2 to = at - Position;
-        float far = to.Length();
-        var way = new Vector2(MathF.Sin(Yaw), MathF.Cos(Yaw));
+        float far = DetMath.Length(to);
+        var way = new Vector2(DetMath.Sin(Yaw), DetMath.Cos(Yaw));
         return Kind switch
         {
-            AreaKind.Cone => far < Reach && Vector2.Dot(to, way) >= far * MathF.Cos(Half),
+            AreaKind.Cone => far < Reach && Vector2.Dot(to, way) >= far * DetMath.Cos(Half),
             AreaKind.Halo => far < Reach && far > Inner,
             AreaKind.Square => MathF.Abs(Vector2.Dot(to, way)) < Reach && MathF.Abs(to.X * way.Y - to.Y * way.X) < Reach,
             AreaKind.Plus => MathF.Abs(Vector2.Dot(to, way)) is var ahead && MathF.Abs(to.X * way.Y - to.Y * way.X) is var beside
@@ -237,7 +244,7 @@ public sealed record Card(CardKind Kind, string Title, string Text, int Rarity =
 /// <summary>While one is open the whole run is paused; there is no timeout.</summary>
 /// <param name="Chest">What came out of a chest: it opens with the chest scene.</param>
 /// <param name="PickOne">A chest now shows options and takes only the chosen one; old chests took everything.</param>
-public sealed record Decision(string Title, Card[] Cards, Structure? Source = null, bool LevelUp = false, bool Chest = false, bool PickOne = false)
+public sealed record Decision(string Title, Card[] Cards, Structure? Source = null, bool LevelUp = false, bool Chest = false, bool PickOne = false, bool Group = false)
 {
     /// <summary>The best rarity among what was drawn by chance, from 0 to 4; -1 when nothing was, as in a shop or a question.</summary>
     public int Luck(Cards rules)

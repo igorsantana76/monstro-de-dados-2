@@ -318,7 +318,7 @@ public static class Offers
         PowerDef def = slot.Def;
         string name = def.Upgrades.GetValueOrDefault(stat) ?? c.Text("up_" + stat);
         if (stat == "count") return $"{name} {def.Count + slot.More} > {def.Count + slot.More + (int)value}";
-        string more = $"+{MathF.Round(value * 100)}%";
+        string more = $"+{DetMath.Round(value * 100)}%";
         float now = slot.Of(stat);
         string? change = stat switch
         {
@@ -350,7 +350,7 @@ public static class Offers
 
     /// <summary>Quantity comes only whole, and nothing offers it past its ceiling.</summary>
     private static float Amount(Simulation sim, string stat, float value) =>
-        stat == "count" ? Math.Clamp(MathF.Round(value), 1, Math.Max(1, sim.QuantityRoom)) : value;
+        stat == "count" ? Math.Clamp(DetMath.Round(value), 1, Math.Max(1, sim.QuantityRoom)) : value;
 
     private static bool Fits(Simulation sim, string stat) => stat != "count" || sim.QuantityRoom > 0;
 
@@ -362,7 +362,7 @@ public static class Offers
     }
 
     public static string Format(string stat, float value) =>
-        stat == "regen" ? value.ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',') : ((int)MathF.Round(Plain(stat) ? value : value * 100)).ToString();
+        stat == "regen" ? value.ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',') : ((int)DetMath.Round(Plain(stat) ? value : value * 100)).ToString();
 
     /// <summary>Attributes counted in points, not in shares.</summary>
     private static bool Plain(string stat) => stat is "maxHp" or "shield" or "thorns" or "count" or "regen";
@@ -418,7 +418,7 @@ public static class Offers
 
     /// <summary>What a module of the download tower costs: more than a Zip, because it lets one choose.</summary>
     public static int DownloadPrice(Simulation sim, int rarity) =>
-        (int)MathF.Round(ZipPrice(sim) * sim.World_.DownloadPrice * (1 + sim.World_.DownloadRarityPrice * rarity) * (1 + sim.World_.SectorPrice * sim.MapIndex));
+        (int)DetMath.Round(ZipPrice(sim) * sim.World_.DownloadPrice * (1 + sim.World_.DownloadRarityPrice * rarity) * (1 + sim.World_.SectorPrice * sim.MapIndex));
 
     public static Decision Download(Simulation sim, Structure source)
     {
@@ -551,7 +551,7 @@ public static class Offers
     [
         new Card(CardKind.CallBoss, sim.Content.Text("call"), sim.Content.Text("callText")),
         new Card(CardKind.Leave, sim.Content.Text("leave"), ""),
-    ], source);
+    ], source, Group: true);
 
     public static void Apply(Simulation sim, Decision decision, Card card)
     {
@@ -652,7 +652,7 @@ public static class Offers
     public static Decision WayOut(Simulation sim, Structure source)
     {
         Content c = sim.Content;
-        return new Decision(c.Text("portal"), [new Card(CardKind.LeaveWin, c.Text("leaveWin"), c.Text("leaveWinText")), new Card(CardKind.Stay, c.Text("stay"), c.Text("stayText"))], source);
+        return new Decision(c.Text("portal"), [new Card(CardKind.LeaveWin, c.Text("leaveWin"), c.Text("leaveWinText")), new Card(CardKind.Stay, c.Text("stay"), c.Text("stayText"))], source, Group: true);
     }
 
     public static Decision Pirate(Simulation sim, Structure source) => new(sim.Content.Text("pirate"),
@@ -671,14 +671,14 @@ public static class Offers
         sim.ArenaCenter = center;
         sim.ArenaLeft = count;
         foreach (PlayerState p in sim.Players)
-            p.Trapped = !p.Downed && System.Numerics.Vector2.Distance(p.Position, center) <= sim.World_.ArenaRadius;
+            p.Trapped = !p.Downed && DetMath.Distance(p.Position, center) <= sim.World_.ArenaRadius;
         for (int i = 0; i < count; i++)
         {
             float a = i * MathF.Tau / count;
             Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex("chaser"));
             e.Hp = e.MaxHp = e.MaxHp * sim.World_.QuarantineHp;
             e.Arena = true;
-            Spawning.At(sim, center + new System.Numerics.Vector2(MathF.Cos(a), MathF.Sin(a)) * (sim.World_.ArenaRadius - 12), e);
+            Spawning.At(sim, center + new System.Numerics.Vector2(DetMath.Cos(a), DetMath.Sin(a)) * (sim.World_.ArenaRadius - 12), e);
         }
         sim.Commands.Playback(sim.World);
     }
@@ -717,8 +717,8 @@ public static class Offers
         if (source.Variant >= here.Length) { source.Used = true; return null; }
         NpcDef npc = here[source.Variant];
         // The maximum health counts in points: a share of what there is now.
-        float Worth(string stat, float share) => stat == "maxHp" ? MathF.Round(sim.MaxHp * share) : share;
-        string Told(string stat, float share, char sign) => sign + Named(sim.Content, stat).TrimStart('+').Replace("{0}%", "{0}").Replace("{0}", $"{MathF.Round(share * 100)}%");
+        float Worth(string stat, float share) => stat == "maxHp" ? DetMath.Round(sim.MaxHp * share) : share;
+        string Told(string stat, float share, char sign) => sign + Named(sim.Content, stat).TrimStart('+').Replace("{0}%", "{0}").Replace("{0}", $"{DetMath.Round(share * 100)}%");
         return new Decision(npc.Name,
         [
             .. npc.Offers.Select((o, i) => new Card(CardKind.Npc, o.Title, Told(o.Gives, o.Value, '+'), -1, npc.Id, i)
@@ -736,7 +736,7 @@ public static class Offers
         return new Decision(sim.Content.Text("seller"),
         [
             .. goods.Take(sim.World_.SellerGoods).Select(d => new Card(CardKind.Deal, d.Name, d.Text, -1, d.Id)
-                { Price = (int)MathF.Round(ZipPrice(sim) * d.Price * (1 + sim.World_.SectorPrice * sim.MapIndex)) }),
+                { Price = (int)DetMath.Round(ZipPrice(sim) * d.Price * (1 + sim.World_.SectorPrice * sim.MapIndex)) }),
             Leave(sim),
         ], source);
     }
@@ -749,7 +749,7 @@ public static class Offers
     {
         StatueDef[] all = [.. sim.Content.Statues.Where(u => u.Stat != "count")];
         string stat = all[sim.CardRng.Range(0, all.Length)].Stat;
-        float loss = stat == "maxHp" ? MathF.Round(sim.MaxHp * share) : share;
+        float loss = stat == "maxHp" ? DetMath.Round(sim.MaxHp * share) : share;
         return new Decision(sim.Content.Text("curse"), [new Card(CardKind.Curse, sim.Content.Text("curseTake"), "")
             { Cost = "-" + sim.Content.Text("st_" + stat, Format(stat, loss)).TrimStart('+'), Gains = [(stat, -loss)] }]);
     }

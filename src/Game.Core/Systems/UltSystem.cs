@@ -111,8 +111,8 @@ public static class UltSystem
         Vector2 way = prey.Position - p.Position;
         if (way.LengthSquared() > 1)
         {
-            p.Facing = Vector2.Normalize(way);
-            p.Yaw = MathF.Atan2(p.Facing.X, p.Facing.Y);
+            p.Facing = DetMath.Normalize(way);
+            p.Yaw = DetMath.Atan2(p.Facing.X, p.Facing.Y);
         }
         DamageSystem.Stun(sim, prey.Entity, sim.Ult.Seconds + Simulation.StepSeconds * 2);
         return true;
@@ -122,14 +122,14 @@ public static class UltSystem
     private static Vector2 Landing(Simulation sim, PlayerState p, in Body prey)
     {
         Vector2 back = p.Position - prey.Position;
-        float reach = prey.Radius + sim.Balance.PlayerRadius, start = back.LengthSquared() > 0.01f ? MathF.Atan2(back.Y, back.X) : 0;
+        float reach = prey.Radius + sim.Balance.PlayerRadius, start = back.LengthSquared() > 0.01f ? DetMath.Atan2(back.Y, back.X) : 0;
         for (int i = 0; i < 8; i++)
         {
             float a = start + (i + 1) / 2 * (i % 2 == 0 ? 1 : -1) * MathF.PI / 4;
-            Vector2 way = new(MathF.Cos(a), MathF.Sin(a)), at = prey.Position + way * reach;
+            Vector2 way = new(DetMath.Cos(a), DetMath.Sin(a)), at = prey.Position + way * reach;
             for (float far = reach; prey.Boxed && prey.Gap(at) < sim.Balance.PlayerRadius && far < 80; far += 3) at = prey.Position + way * far;
             if (sim.Map.Blocked(at, sim.Balance.PlayerRadius)) continue;
-            if (sim.ArenaLeft > 0 && p.Trapped && Vector2.Distance(at, sim.ArenaCenter) > sim.World_.ArenaRadius) continue;
+            if (sim.ArenaLeft > 0 && p.Trapped && DetMath.Distance(at, sim.ArenaCenter) > sim.World_.ArenaRadius) continue;
             return at;
         }
         return p.Position;
@@ -219,8 +219,8 @@ public static class UltSystem
                 {
                     // Each drone shoots at an enemy of its own; those left over shoot around.
                     float a = sim.Time * 3 + i * MathF.Tau / Count(sim);
-                    var dir = new Vector2(MathF.Cos(a), MathF.Sin(a));
-                    if (WeaponSystem.Prey(sim, volley, p.Position, radius * 1.6f) is >= 0 and var prey) dir = Vector2.Normalize(sim.Grid[prey].Position - p.Position + new Vector2(0.01f, 0));
+                    var dir = new Vector2(DetMath.Cos(a), DetMath.Sin(a));
+                    if (WeaponSystem.Prey(sim, volley, p.Position, radius * 1.6f) is >= 0 and var prey) dir = DetMath.Normalize(sim.Grid[prey].Position - p.Position + new Vector2(0.01f, 0));
                     Spawning.Projectile(sim, p.Position + dir * 14, dir * radius * 1.6f,
                         new Projectile { Kind = ProjectileKind.Bolt, Damage = damage, Life = 0.7f, Volley = volley, Shot = i });
                 }

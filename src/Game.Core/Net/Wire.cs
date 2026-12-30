@@ -18,9 +18,9 @@ public static class Wire
     /// <summary>Controls as two bytes. Every device plays the packed value, never the original.</summary>
     public static ushort Pack(in InputSnapshot input, bool away = false)
     {
-        float length = MathF.Min(1, input.Move.Length());
-        int strength = (int)MathF.Round(length * 15);
-        int angle = strength == 0 ? 0 : (int)MathF.Round(MathF.Atan2(input.Move.Y, input.Move.X) / MathF.Tau * 256) & 255;
+        float length = MathF.Min(1, DetMath.Length(input.Move));
+        int strength = (int)DetMath.Round(length * 15);
+        int angle = strength == 0 ? 0 : (int)DetMath.Round(DetMath.Atan2(input.Move.Y, input.Move.X) / MathF.Tau * 256) & 255;
         return (ushort)(angle | (strength | (input.Roll ? RollBit : 0) | (input.Ult ? UltBit : 0) | (away ? AwayBit : 0)) << 8);
     }
 
@@ -28,7 +28,7 @@ public static class Wire
     {
         int bits = packed >> 8;
         float a = (packed & 255) * MathF.Tau / 256, strength = (bits & 15) / 15f;
-        return new InputSnapshot(new Vector2(MathF.Cos(a), MathF.Sin(a)) * strength, (bits & RollBit) != 0, (bits & UltBit) != 0);
+        return new InputSnapshot(new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * strength, (bits & RollBit) != 0, (bits & UltBit) != 0);
     }
 
     public static bool IsAway(ushort packed) => (packed >> 8 & AwayBit) != 0;
@@ -66,17 +66,30 @@ public static class Wire
     /// <summary>Plays one frame. Returns the last input of the local player that it used.</summary>
     public static byte Play(Simulation sim, byte[] frame)
     {
-        int players = sim.Players.Length, at = 1 + players * 3;
-        for (int i = 0; i < frame[0]; i++, at += 4) Apply(sim, frame[at], new Command((CommandKind)frame[at + 1], frame[at + 2], frame[at + 3]));
+        Span<byte> used = stackalloc byte[sim.Players.Length];
+        Play(sim, frame, used);
+        return used[sim.Local];
+    }
+
+    /// <summary>Plays one frame and writes, for each player, the last input number the host used.</summary>
+    public static void Play(Simulation sim, byte[] frame, Span<byte> used)
+    {
+        int players = sim.Players.Length;
+        if (frame.Length < 1 + players * 3) throw new InvalidDataException("frame");
+        int commands = frame[0];
+        if (frame.Length < 1 + players * 3 + commands * 4) throw new InvalidDataException("frame");
+        int at = 1 + players * 3;
+        for (int i = 0; i < commands; i++, at += 4)
+            Apply(sim, frame[at], new Command((CommandKind)frame[at + 1], frame[at + 2], frame[at + 3]));
         Span<InputSnapshot> inputs = stackalloc InputSnapshot[players];
         for (int i = 0; i < players; i++)
         {
             ushort packed = (ushort)(frame[1 + i * 3] | frame[2 + i * 3] << 8);
             inputs[i] = Unpack(packed);
             sim.Players[i].Away = IsAway(packed);
+            if (i < used.Length) used[i] = frame[3 + i * 3];
         }
         sim.StepAll(inputs);
-        return frame[3 + sim.Local * 3];
     }
 
     private static void Apply(Simulation sim, int player, Command command)
@@ -94,6 +107,6 @@ public static class Wire
             case CommandKind.Skip: if (current) sim.Skip(); break;
             case CommandKind.GoOn: sim.GoOnPlaying(); break;
         }
-        sim.Use(sim.Local);
+        sim.Use(0);
     }
 }

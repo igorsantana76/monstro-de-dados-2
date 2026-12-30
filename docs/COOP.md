@@ -1,0 +1,22 @@
+# Co-op 2 to 8: what is in this branch
+
+Implemented and tested in `Game.Core.Tests`:
+- Upgrade choices without pausing (per-player decisions, timeout, protection window, group portal voting), `Content/coop.json` has `decisionSafetySeconds`, `teamMaxDistance`, `teamSpawnClear`.
+- 8-slot room, multiple seats per device/connection, `LocalTransport`, approval queue, kick, secret links, QR encoder, version/channel/rules handshake, remembered room through reload, version.json publishing.
+- Configurable host/guest send rates (direct and relay) and byte usage per player in HUD debug.
+- Deterministic `DetMath` in Game.Core and its test.
+- Local seats in the room: pads join by button on the host or on a guest, disconnect gives the seat to the autopilot and reconnect takes it back; 8 colours with numbers; shared top-down camera on the local screen; team distance/carry and spawn clearance.
+- Any split of the 8 seats between local seats and other devices works (8 online devices, 2 local + 6 online, 3 + 5, ..., 7 local + 1 online); the guest adds local seats in the lobby and the host allocates them as one screen.
+
+- Local card panels: one at a time on the device, lowest local seat first, each controller walks its own panel and confirms its own card; a panel already answered waits for the host frame without showing twice.
+- Desktop native online co-op on Windows/Linux: `NativeTransport.cs` speaks the same PeerJS signaling and WebRTC data channels as `net.js` through DataChannelDotnet (MIT wrapper) and libdatachannel (MPL-2.0 native library; OpenSSL on Linux, bundled OpenSSL DLLs on Windows). TURN endpoint credentials are fetched when `turnEndpoint` is set. No new dependency on web or Switch.
+- 8-player online text and local-seat hint updated.
+
+Not finished yet:
+- Split screen for 2 local players in third person (package 5), automatic quality for split view; kept for a second delivery by Igor.
+- Native update path on desktop (Igor asked to wait), readable clipboard invitation/QR for desktop hosts, and the public MQTT relay fallback in the native transport (direct WebRTC/TURN works; browser still has the relay fallback).
+- Cross-runtime checksum run on real browser/Mono/Switch devices.
+- Per-seat room menu navigation (choosing monster/name for local seats after the first).
+- Switch controller investigation, local co-op on Switch, Switch online feasibility and shared rooms.
+- Real TURN credentials: `functions/turn.js` and `network.json` `turnEndpoint` are wired (`net.js` asks for short-lived credentials when set); it still has to be deployed with `TURN_KEY_ID`/`TURN_KEY_SECRET` and measured against mobile data.
+- Real-device validation: 8 pads, phone orientations/FPS, mobile data, QR scanning, Switch console.

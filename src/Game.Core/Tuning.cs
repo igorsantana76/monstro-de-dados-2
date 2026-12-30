@@ -468,7 +468,10 @@ public sealed record Coop(
     float ReviveSeconds,
     float ReviveHealth,
     float ReviveSafetySeconds,
-    float CheerSeconds);
+    float CheerSeconds,
+    float DecisionSafetySeconds,
+    float TeamMaxDistance,
+    float TeamSpawnClear);
 
 /// <summary>How the phones find and follow each other. The rules of the game never read it.</summary>
 /// <summary>The one-hand mode, and what a phone starts with each way up. It belongs to the person, not to the run.</summary>
@@ -515,7 +518,12 @@ public sealed record Network(
     int BufferSteps,
     float AwaySeconds,
     float LostSeconds,
-    float ConnectSeconds)
+    float ConnectSeconds,
+    float HostRateDirect,
+    float HostRateRelay,
+    float GuestRateDirect,
+    float GuestRateRelay,
+    string TurnEndpoint)
 {
     public string Serialize() => System.Text.Json.JsonSerializer.Serialize(this, ContentJson.Default.Network);
 }

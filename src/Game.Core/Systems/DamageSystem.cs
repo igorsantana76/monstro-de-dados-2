@@ -9,7 +9,7 @@ public static class DamageSystem
     public static bool HurtPlayer(Simulation sim, float damage, bool boss = false)
     {
         PlayerState p = sim.Player;
-        if (sim.TravelLeft > 0 || p.Downed || p.Invulnerable > 0 || p.Proxy > 0) return false;
+        if (sim.TravelLeft > 0 || p.Downed || p.Choosing || p.DecisionSafety > 0 || p.Invulnerable > 0 || p.Proxy > 0) return false;
         float evasion = sim.Stats["evasion"];
         Combat rules = sim.Combat;
         if (evasion > 0 && sim.CombatRng.NextFloat() < evasion / (evasion + rules.EvasionConstant)) { p.Invulnerable = sim.Balance.DodgeSafetySeconds; return false; }
@@ -91,9 +91,9 @@ public static class DamageSystem
                 if (sim.Stats["knockback"] > 0 && !boss && !e.Miniboss)
                 {
                     Vector2 away = at - sim.Player.Position;
-                    if (away != Vector2.Zero) body.Value = sim.Map.Move(at, Vector2.Normalize(away) * sim.Combat.KnockbackDistance * sim.Stats["knockback"], e.Radius * 0.7f);
+                    if (away != Vector2.Zero) body.Value = sim.Map.Move(at, DetMath.Normalize(away) * sim.Combat.KnockbackDistance * sim.Stats["knockback"], e.Radius * 0.7f);
                 }
-                sim.Effect(crit ? EffectKind.Crit : EffectKind.Number, at, at, 0, 0.45f, (int)MathF.Ceiling(damage));
+                sim.Effect(crit ? EffectKind.Crit : EffectKind.Number, at, at, 0, 0.45f, (int)DetMath.Ceiling(damage));
             }
         }
     }

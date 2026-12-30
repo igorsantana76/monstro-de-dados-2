@@ -34,15 +34,15 @@ public static class ProjectileSystem
                     }
                     if (shot.Target != Entity.Null)
                     {
-                        Vector2 want = Vector2.Normalize(sim.World.Get<Position>(shot.Target).Value - positions[i].Value + new Vector2(0.01f, 0)) * c.HomingSpeed;
-                        velocities[i].Value = Vector2.Lerp(velocities[i].Value, want, c.HomingTurn);
+                        Vector2 want = DetMath.Normalize(sim.World.Get<Position>(shot.Target).Value - positions[i].Value + new Vector2(0.01f, 0)) * c.HomingSpeed;
+                        velocities[i].Value = DetMath.Lerp(velocities[i].Value, want, c.HomingTurn);
                     }
                 }
                 previous[i].Value = positions[i].Value;
                 if (shot.Kind == ProjectileKind.Boomerang && shot.Age > shot.Out)
                 {
-                    Vector2 home = Vector2.Normalize(sim.Player.Position - positions[i].Value + new Vector2(0.01f, 0)) * shot.Speed * 1.3f;
-                    velocities[i].Value = Vector2.Lerp(velocities[i].Value, home, 0.15f);
+                    Vector2 home = DetMath.Normalize(sim.Player.Position - positions[i].Value + new Vector2(0.01f, 0)) * shot.Speed * 1.3f;
+                    velocities[i].Value = DetMath.Lerp(velocities[i].Value, home, 0.15f);
                 }
                 Vector2 next = positions[i].Value + velocities[i].Value * dt;
                 if (shot.Kind == ProjectileKind.Saw)
@@ -59,7 +59,7 @@ public static class ProjectileSystem
                 {
                     foreach (PlayerState p in sim.Players)
                     {
-                        if (p.Downed || Vector2.Distance(positions[i].Value, p.Position) >= sim.Balance.PlayerRadius + 2) continue;
+                        if (p.Downed || p.Choosing || DetMath.Distance(positions[i].Value, p.Position) >= sim.Balance.PlayerRadius + 2) continue;
                         sim.Use(p.Index);
                         DamageSystem.HurtPlayer(sim, shot.Damage);
                         spent = true;
@@ -79,7 +79,7 @@ public static class ProjectileSystem
                         WeaponSystem.Strike(sim, item.Entity, shot.Damage, shot.Source!.Id);
                     }
                     if (shot.Kind == ProjectileKind.Boomerang && shot.Age > shot.Out * 1.5f &&
-                        Vector2.Distance(positions[i].Value, sim.Player.Position) < 8) spent = true;
+                        DetMath.Distance(positions[i].Value, sim.Player.Position) < 8) spent = true;
                 }
                 else if (!spent)
                 {
@@ -106,7 +106,7 @@ public static class ProjectileSystem
             foreach (PlayerState p in sim.Players)
             {
                 sim.Use(p.Index);
-                if (strike.Damage > 0 && Vector2.Distance(strike.Position, p.Position) < strike.Radius) DamageSystem.HurtPlayer(sim, strike.Damage);
+                if (strike.Damage > 0 && DetMath.Distance(strike.Position, p.Position) < strike.Radius) DamageSystem.HurtPlayer(sim, strike.Damage);
             }
             if (strike.Weather) EventSystem.Land(sim, strike);
             sim.Strikes.RemoveAt(i);

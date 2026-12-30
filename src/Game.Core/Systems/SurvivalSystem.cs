@@ -27,7 +27,7 @@ public static class SurvivalSystem
 
     /// <summary>Each level of survival makes them stronger: start × (1 + levels / curve)³.</summary>
     private static float Grown(Simulation sim, float start, float curve) =>
-        start * MathF.Pow(1 + Level(sim, sim.Content.Survival.StepSeconds) / curve, 3);
+        start * DetMath.Pow(1 + Level(sim, sim.Content.Survival.StepSeconds) / curve, 3);
 
     public static float Hp(Simulation sim) => sim.Surviving
         ? Grown(sim, sim.SurvivalBossAtStart ? sim.Content.Survival.BossHpStart : sim.Content.Survival.HpStart, sim.Content.Survival.HpCurve) : 1;
@@ -42,9 +42,9 @@ public static class SurvivalSystem
     public static float ArrivalSeconds(Simulation sim)
     {
         Survival rules = sim.Content.Survival;
-        int steps = Math.Max(1, (int)MathF.Round(rules.SpeedRampSeconds / rules.SpeedStepSeconds));
+        int steps = Math.Max(1, (int)DetMath.Round(rules.SpeedRampSeconds / rules.SpeedStepSeconds));
         int step = Math.Clamp(Level(sim, rules.SpeedStepSeconds), 0, steps);
-        return rules.SpeedSecondsStart * MathF.Pow(rules.SpeedSecondsEnd / rules.SpeedSecondsStart, (float)step / steps);
+        return rules.SpeedSecondsStart * DetMath.Pow(rules.SpeedSecondsEnd / rules.SpeedSecondsStart, (float)step / steps);
     }
 
     /// <summary>Pixels per second of every enemy in survival, so that all cross the average spawn ring in <see cref="ArrivalSeconds"/>.</summary>
@@ -94,7 +94,7 @@ public static class SurvivalSystem
         int column = slot % columns;
         float lateral = (column - (columns - 1) / 2f) * rules.BlockGap;
         float distance = (sim.Balance.SpawnMinDistance + sim.Balance.SpawnMaxDistance) / 2;
-        Vector2 dir = new(MathF.Cos(sim.SurvivalSide), MathF.Sin(sim.SurvivalSide)), perp = new(-dir.Y, dir.X);
+        Vector2 dir = new(DetMath.Cos(sim.SurvivalSide), DetMath.Sin(sim.SurvivalSide)), perp = new(-dir.Y, dir.X);
         Vector2 at = sim.Player.Position + dir * distance + perp * lateral;
         for (int k = 0; k < 24; k++)
         {

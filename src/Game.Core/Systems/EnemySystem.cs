@@ -90,7 +90,7 @@ public static class EnemySystem
         {
             // Only while nothing is about to happen that others would notice: those are left for the loop.
             Vector2 toPlayer = _heroAt - position;
-            float distance = toPlayer.Length();
+            float distance = DetMath.Length(toPlayer);
             switch (def.Kind)
             {
                 case EnemyKind.Shoot when e.Timer + Simulation.StepSeconds >= c.ShooterCooldown && distance < c.ShooterRange:
@@ -191,7 +191,7 @@ public static class EnemySystem
         // Bodies look where they go; whoever stands still or shoots looks at the player.
         Vector2 look = heading == Vector2.Zero || def.Kind == EnemyKind.Shoot ? direct : heading;
         if (e.Wind > 0) look = e.Charge;
-        if (look != Vector2.Zero) e.Yaw = Angles.Turn(e.Yaw, MathF.Atan2(look.X, look.Y), c.EnemyTurnSpeed * dt);
+        if (look != Vector2.Zero) e.Yaw = Angles.Turn(e.Yaw, DetMath.Atan2(look.X, look.Y), c.EnemyTurnSpeed * dt);
         return touched;
     }
 
@@ -267,17 +267,17 @@ public static class EnemySystem
                 {
                     // The swarm runs from what is coming, and forgets the attack it was preparing.
                     Vector2 away = position - sim.Entrance!.At;
-                    away = away == Vector2.Zero ? Vector2.UnitX : Vector2.Normalize(away);
+                    away = away == Vector2.Zero ? Vector2.UnitX : DetMath.Normalize(away);
                     positions[i].Value = sim.Map.Move(position, away * c.BossEntranceFlee * dt, e.Radius * 0.7f);
                     (e.State, e.Timer, e.Still, e.Wind, e.Volley) = (0, 0, false, 0, 0);
                     e.Stride += dt * 1.6f;
-                    e.Yaw = Angles.Turn(e.Yaw, MathF.Atan2(away.X, away.Y), c.EnemyTurnSpeed * dt);
+                    e.Yaw = Angles.Turn(e.Yaw, DetMath.Atan2(away.X, away.Y), c.EnemyTurnSpeed * dt);
                     continue;
                 }
                 // Each one goes after whoever is closest.
                 sim.UseNearest(position);
                 Vector2 toPlayer = sim.Player.Position - position;
-                float distance = toPlayer.Length();
+                float distance = DetMath.Length(toPlayer);
                 Vector2 direct = distance > 0.01f ? toPlayer / distance : Vector2.Zero;
                 Vector2 heading = Heading(sim, sim.Player, def, ref e, position, direct, distance);
                 BossDef? boss = def.IsBig ? sim.Content.BossOf(def) : null;
@@ -303,7 +303,7 @@ public static class EnemySystem
                                 foreach (PlayerState p in sim.Players)
                                 {
                                     sim.Use(p.Index);
-                                    if (Vector2.Distance(p.Position, position) < c.ExploderRadius) DamageSystem.HurtPlayer(sim, e.Damage);
+                                    if (DetMath.Distance(p.Position, position) < c.ExploderRadius) DamageSystem.HurtPlayer(sim, e.Damage);
                                 }
                                 e.Hp = 0;
                                 sim.AddHit(chunk.Entity(i), 0, false, false);
@@ -375,10 +375,10 @@ public static class EnemySystem
                     PlayerState hunted = sim.Player;
                     foreach (PlayerState p in sim.Players)
                     {
-                        if (p.Downed || body.Gap(p.Position) >= sim.Balance.PlayerRadius - 1) continue;
+                        if (p.Downed || p.Choosing || body.Gap(p.Position) >= sim.Balance.PlayerRadius - 1) continue;
                         sim.Use(p.Index);
                         Vector2 off = p.Position - position;
-                        Touched(chunk.Entity(i), ref e, off == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(off), true, speed);
+                        Touched(chunk.Entity(i), ref e, off == Vector2.Zero ? Vector2.Zero : DetMath.Normalize(off), true, speed);
                     }
                     sim.Use(hunted.Index);
                 }
@@ -416,14 +416,14 @@ public static class EnemySystem
         Vector2 to = hero.Position;
         if (distance > c.EnemySight || !sim.Map.Clear(from, to, body)) to = hero.Field.Farthest(sim.Map, from, body, 10);
         Vector2 way = to - from;
-        float length = way.Length();
+        float length = DetMath.Length(way);
         if (length < 0.1f) return Vector2.Zero;
         way /= length;
         float lane = e.Lane * c.EnemyLane * Math.Clamp((distance - Close) / 80, 0, 1);
         if (lane != 0)
         {
             Vector2 aside = to + new Vector2(-way.Y, way.X) * lane;
-            if (sim.Map.Clear(from, aside, body)) return Vector2.Normalize(aside - from);
+            if (sim.Map.Clear(from, aside, body)) return DetMath.Normalize(aside - from);
         }
         return way;
     }
@@ -449,7 +449,7 @@ public static class EnemySystem
                 for (int k = 0; k < c.BossRingShots; k++)
                 {
                     float a = k * MathF.Tau / c.BossRingShots + e.State;
-                    Spawning.Shot(sim, position, new Vector2(MathF.Cos(a), MathF.Sin(a)), e.Damage * c.BossRingDamage);
+                    Spawning.Shot(sim, position, new Vector2(DetMath.Cos(a), DetMath.Sin(a)), e.Damage * c.BossRingDamage);
                 }
                 break;
             case "charge":
@@ -492,7 +492,7 @@ public static class EnemySystem
                     for (int k = 0; k < c.BossSpiralShots; k++)
                     {
                         float a = k * MathF.Tau / c.BossSpiralShots + e.Timer * 1.7f;
-                        Spawning.Shot(sim, position, new Vector2(MathF.Cos(a), MathF.Sin(a)), e.Damage * c.BossRingDamage);
+                        Spawning.Shot(sim, position, new Vector2(DetMath.Cos(a), DetMath.Sin(a)), e.Damage * c.BossRingDamage);
                     }
                 if (e.Timer < c.BossSpiralSeconds) return;
                 break;
@@ -501,7 +501,7 @@ public static class EnemySystem
                 for (int arm = 0; arm < 4; arm++)
                 {
                     float a = arm * MathF.PI / 2 + (e.State % 2) * MathF.PI / 4;
-                    var dir = new Vector2(MathF.Cos(a), MathF.Sin(a));
+                    var dir = new Vector2(DetMath.Cos(a), DetMath.Sin(a));
                     for (int k = 0; k < c.BossCrossShots; k++) Spawning.Shot(sim, position + dir * (10 + k * 9), dir, e.Damage * c.BossRingDamage);
                 }
                 break;
@@ -570,7 +570,7 @@ public static class EnemySystem
 
     private static Vector2 Turned(Vector2 way, float angle)
     {
-        (float sin, float cos) = MathF.SinCos(angle);
+        (float sin, float cos) = DetMath.SinCos(angle);
         return new Vector2(way.X * cos - way.Y * sin, way.X * sin + way.Y * cos);
     }
 
@@ -587,7 +587,7 @@ public static class EnemySystem
     {
         if (way == Vector2.Zero) way = Vector2.UnitY;
         (e.Wind, e.Charge) = (warning, way);
-        sim.Areas.Add(new Area { Kind = kind, Element = element, Position = at, Yaw = MathF.Atan2(way.X, way.Y), Reach = reach, Inner = inner, Half = half, Life = warning, Warning = warning, Damage = damage, Boss = self });
+        sim.Areas.Add(new Area { Kind = kind, Element = element, Position = at, Yaw = DetMath.Atan2(way.X, way.Y), Reach = reach, Inner = inner, Half = half, Life = warning, Warning = warning, Damage = damage, Boss = self });
     }
 
     /// <summary>One more step of a warning, with the body blinking; false when it ends.</summary>
@@ -609,13 +609,13 @@ public static class EnemySystem
     private static Vector2 MoveInSteps(Map map, Vector2 from, Vector2 delta, float radius, Vector2 target, float reach, out bool touched)
     {
         touched = false;
-        float length = delta.Length();
+        float length = DetMath.Length(delta);
         if (length <= 0)
         {
             touched = Vector2.DistanceSquared(from, target) < reach * reach;
             return from;
         }
-        int parts = Math.Max(1, (int)MathF.Ceiling(length / MoveStep));
+        int parts = Math.Max(1, (int)DetMath.Ceiling(length / MoveStep));
         Vector2 part = delta / parts;
         for (int k = 0; k < parts; k++)
         {

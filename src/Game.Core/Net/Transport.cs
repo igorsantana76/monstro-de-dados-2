@@ -18,6 +18,23 @@ public enum NetEventKind : byte
 
 public readonly record struct NetEvent(NetEventKind Kind, int Peer = 0, byte[]? Data = null, string Text = "");
 
+/// <summary>Local co-op: a room without a network. It only opens and never carries another device.</summary>
+public sealed class LocalTransport : ITransport
+{
+    private bool _open;
+    public void Host(string room, Network network) => _open = true;
+    public void Join(string room, Network network) { }
+    public void Send(int peer, byte[] data, bool reliable) { }
+    public void Drop(int peer) { }
+    public void Close() => _open = false;
+    public bool Poll(out NetEvent e)
+    {
+        if (_open) { _open = false; e = new NetEvent(NetEventKind.Open); return true; }
+        e = default;
+        return false;
+    }
+}
+
 /// <summary>Moves bytes between phones. The browser does it with WebRTC; tests do it in memory.</summary>
 public interface ITransport
 {

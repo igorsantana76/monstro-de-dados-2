@@ -50,7 +50,7 @@ public sealed partial class GameApp
     /// <summary>The steps that this frame shows: played now, or while the last frame was drawn.</summary>
     private Batch TakeSteps(Simulation sim, InputSnapshot input, int steps)
     {
-        var batch = new Batch(input, steps, sim.AnyDecision, _clock.Alpha);
+        var batch = new Batch(input, steps, sim.WorldPaused, _clock.Alpha);
         if (!PlaysAhead || Staged || sim.Outcome != Outcome.Running)
         {
             int before = _played?.Steps ?? 0;
@@ -73,7 +73,7 @@ public sealed partial class GameApp
         if (_scene != Scene.Play || Staged || _sim is not { Outcome: Outcome.Running } sim) return;
         NoteBefore();
         // Cards may have been chosen since the steps were asked for.
-        (_batch, _aheadOf) = (batch with { Paused = sim.AnyDecision }, sim);
+        (_batch, _aheadOf) = (batch with { Paused = sim.WorldPaused }, sim);
         _played = _batch;
         _workers.Start(_playAsked ??= () => PlaySteps(_aheadOf, _batch));
     }

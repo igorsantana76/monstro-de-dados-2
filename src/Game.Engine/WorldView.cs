@@ -97,7 +97,7 @@ public sealed partial class GameApp
             steps = shown.Steps;
             if (!shown.Paused) alpha = shown.Alpha;
         }
-        else if (sim.AnyDecision) alpha = 1;
+        else if (sim.WorldPaused) alpha = 1;
         _stepTime = (sim.StepCount - _before.Step) * Simulation.StepSeconds;
         if (sim.Player.Hp < _before.Hp - 1 && sim.StepCount - _lastHurtSound is > 20 or < 0)
         {
@@ -141,8 +141,15 @@ public sealed partial class GameApp
             FinishRun(sim);
             return;
         }
-        if (!NoHud && Choosing(sim)) DrawCards(sim, sim.Decision!);
-        else if (!NoHud && !sim.Idle && !sim.AnyDecision && !sim.Player.Downed) DrawGamepad(sim);
+        int cardSeat = ActiveCardSeat(sim);
+        if (!NoHud && cardSeat >= 0)
+        {
+            int index = InCoop ? _coop!.Slot + cardSeat : sim.Local;
+            sim.Use(index);
+            DrawCards(sim, sim.Players[index].Decision!);
+            sim.Use(sim.Local);
+        }
+        else if (!NoHud && !sim.Idle && !sim.Player.Choosing && !sim.Player.Downed) DrawGamepad(sim);
     }
 
     /// <summary>The inner walls fall at the end of the clock: a tremor, and pieces flying where the near ones stood.</summary>
@@ -211,23 +218,43 @@ public sealed partial class GameApp
         float ahead = alpha * Simulation.StepSeconds, time = sim.Time + ahead;
         foreach (PlayerState p in sim.Players) Place(sim, p, alpha);
         Vector2 focus = _looks[sim.Local].Shown;
+        float camWidth = SeenWidth(g);
+        bool shared = SharedScreen, chase = ChaseView && !shared;
+        if (shared)
+        {
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            int screen = sim.Screens[sim.Local];
+            foreach (PlayerState p in sim.Players)
+            {
+                if (sim.Screens[p.Index] != screen) continue;
+                Vector2 at = _looks[p.Index].Shown;
+                minX = MathF.Min(minX, at.X); maxX = MathF.Max(maxX, at.X);
+                minY = MathF.Min(minY, at.Y); maxY = MathF.Max(maxY, at.Y);
+            }
+            if (minX <= maxX)
+            {
+                focus = new Vector2((minX + maxX) / 2, (minY + maxY) / 2);
+                float aspect = (float)_view.Width / MathF.Max(1, _view.Height);
+                camWidth = MathF.Max(camWidth, MathF.Max(maxX - minX + 96, (maxY - minY + 96) * aspect));
+            }
+        }
         Vector3 shake = Vector3.Zero;
         if (_shake > 0 && _scene == Scene.Play)
         {
             float power = g.ShakePower * MathF.Min(1, _shake * 5);
             shake = new Vector3(MathF.Sin((float)_now * 71), 0, MathF.Sin((float)_now * 59 + 1)) * power;
         }
-        _shaken = ChaseView ? shake * 0.5f : shake;
+        _shaken = chase ? shake * 0.5f : shake;
         if (_falling) FallCamera(g, sim, focus);
         else if (_feasting) FeastCamera(g, sim, focus);
-        else if (ChaseView) ChaseCamera(g, focus, shake);
-        else _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
+        else if (chase) ChaseCamera(g, focus, shake);
+        else _stage.Camera(At(focus, 6) + shake, camWidth, g.CameraPitch, 0, g.CameraFov);
         _stage.Time = time;
         DrawEvent(sim, focus, ahead, time);
         EntranceMood(sim, ahead);
         SurvivalMood(sim, ahead);
         _particles.Limit(_quality.Particles);
-        if ((_scene == Scene.Play || _trial is not null) && (!sim.AnyDecision || Staged)) _particles.Advance(_falling ? _delta * 0.4f : _delta);
+        if ((_scene == Scene.Play || _trial is not null) && (!sim.PausedForChoice || Staged)) _particles.Advance(_falling ? _delta * 0.4f : _delta);
 
         _costs?.Mark(PartCosts.Camera);
         foreach (PlayerState p in sim.Players)
@@ -297,11 +324,23 @@ public sealed partial class GameApp
         }
         if (local && _falling) { DrawFalling(p, body, focus, aura); return; }
         if (_feasting && !p.Downed) { DrawFeasting(p, body, focus, aura); return; }
+        Color playerColor = PlayerColors[p.Index % PlayerColors.Length];
         if (sim.Coop)
         {
+            Vector2 feet = Screen(focus, 0.5f);
+            if (!_stressNoRender) _font.Center($"{p.Index + 1}", feet.X, feet.Y + 2, playerColor);
             Vector2 tag = Screen(focus, body.Height + 5);
-            if (!local && !_stressNoRender) _font.Center(p.Name, tag.X, tag.Y - 8, PlayerColors[p.Index]);
-            _stage.Ring(At(focus, 0.7f), 9, PlayerColors[p.Index], 1.2f, 0, 0.7f);
+            if (!local && !_stressNoRender) _font.Center($"{p.Index + 1} {p.Name}", tag.X, tag.Y - 8, playerColor);
+            _stage.Ring(At(focus, 0.7f), 9, playerColor, 1.2f, 0, 0.7f);
+        }
+        if (p.Choosing && !_stressNoRender)
+        {
+            Color mark = playerColor;
+            float beat = 0.5f + 0.5f * MathF.Sin((float)_now * 6);
+            _stage.Ring(At(focus, 0.7f), 14 + beat * 3, mark, 2.6f, 0, 0.9f);
+            _stage.Lamp(At(focus, 22), 48, mark, 0.4f + 0.25f * beat);
+            Vector2 tag = Screen(focus, body.Height + 13);
+            _font.Center($"{p.Index + 1} {_content.Text("choosing")}", tag.X, tag.Y - 8, mark);
         }
         if (p.Downed)
         {

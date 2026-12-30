@@ -84,6 +84,7 @@ public sealed partial class GameApp
         PixelFont.DrawBefore(value, bx + barW - 2, by + 2, barW - 3, _view.Scale, Color.White, _ui.Probe);
 
         int cx = x + hpW + 2;
+        if (sim.Coop) Chip($"{p.Index + 1}", PlayerColorsColor(p.Index), PlayerColorsColor(p.Index) with { A = 170 });
         Chip($"{_content.Text("level")}{p.TotalLevel}", Ui.Gold, Ui.Gold with { A = 170 });
         Chip($"¢{p.Bits}", Ui.Token, Ui.Token with { A = 170 });
         return y + h;
@@ -96,6 +97,12 @@ public sealed partial class GameApp
             cx += cw + 2;
         }
     }
+
+    private static Color PlayerColorsColor(int index) => index switch
+    {
+        0 => new(255, 216, 80, 255), 1 => new(110, 210, 255, 255), 2 => new(150, 235, 120, 255), 3 => new(255, 140, 190, 255),
+        4 => new(190, 140, 255, 255), 5 => new(255, 160, 70, 255), 6 => new(90, 230, 210, 255), _ => new(240, 236, 205, 255),
+    };
 
     // ---- Boss and miniboss life: one centered line (two rows of up to 3 on a tall phone) ----------------------------------
 
@@ -315,7 +322,7 @@ public sealed partial class GameApp
         if (!Bare)
         {
             FullscreenButton(w - 4, 33, 18, false);
-            if (!sim.AnyDecision && !OneHanded)
+            if (!SharedScreen && !OneHanded && !(sim.WorldPaused || sim.Player.Choosing))
             {
                 ViewButton(w - 4, 53); // the cards need the room
                 if (_input.View) { Play("tap"); SwitchView(); }
@@ -335,8 +342,8 @@ public sealed partial class GameApp
         // A message waits until the cards are gone: they need the room.
         if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
         else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
-        if (sim.Surviving && !sim.BossCalled && sim.Time < 12 && _now >= _messageUntil && !sim.AnyDecision) Heading(_content.Text("survivalHint"), w / 2, y + 2, Ui.Bright);
-        if (ByTouch && !_moved && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
+        if (sim.Surviving && !sim.BossCalled && sim.Time < 12 && _now >= _messageUntil && !(sim.WorldPaused || sim.Player.Choosing)) Heading(_content.Text("survivalHint"), w / 2, y + 2, Ui.Bright);
+        if (ByTouch && !_moved && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !(sim.WorldPaused || sim.Player.Choosing))
         {
             // Seen from behind on a wide window, the hero stands where the words would be.
             int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;
@@ -346,7 +353,7 @@ public sealed partial class GameApp
             Heading(second, w / 2, hints + 15, Ui.Soft);
             if (third != "") Heading(third, w / 2, hints + 30, Ui.Soft);
         }
-        if (Bare && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
+        if (Bare && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !(sim.WorldPaused || sim.Player.Choosing))
             Heading(_content.Text("hintPause"), w / 2, _view.Height * 2 / 3 + 22, Ui.Soft);
         DrawPointers(sim);
     }

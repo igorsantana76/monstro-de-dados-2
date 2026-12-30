@@ -235,7 +235,7 @@ public sealed partial class GameApp
         if (y > 34 + 84) StandChest(ChestOf(decision), new(_view.Width / 2f, y - 16), 1.2f, "open", 9, RarityColors[Math.Max(0, _luck)], 1.2f);
         Ui.Box(left, y, full, 18, Ui.Panel, Ui.Gold);
         string clock = InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : "";
-        _font.Center(decision.Title + clock, _view.Width / 2, y + 3, Ui.Gold);
+        _font.Center((InCoop ? $"{sim.Player.Index + 1} " : "") + decision.Title + clock, _view.Width / 2, y + 3, Ui.Gold);
         y += 22;
         if (decision != _litDecision) { _litDecision = decision; _ui.Relight(); }
         bool armed = _now - _decisionOpened > 0.35, taken = false;

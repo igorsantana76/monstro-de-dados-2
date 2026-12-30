@@ -4,6 +4,8 @@
     <ProjectReference Include="..\Game.Engine\Game.Engine.csproj" />
     <!-- Only for the controllers: raylib's window library cannot make them vibrate and stops at 4. -->
     <PackageReference Include="ppy.SDL3-CS" />
+    <!-- Native WebRTC data channels for online co-op on Windows/Linux: libdatachannel (MPL-2.0) through DataChannelDotnet (MIT). -->
+    <PackageReference Include="DataChannelDotnet" />
     <None Include="..\..\assets\**" LinkBase="assets" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\content\**" LinkBase="content" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -35,7 +35,7 @@ public static class WeaponSystem
                 for (int k = 0; k < count; k++)
                 {
                     float a = OrbitAngle(sim) + k * MathF.Tau / count;
-                    Vector2 orb = p.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * OrbitRadius(sim, slot);
+                    Vector2 orb = p.Position + new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * OrbitRadius(sim, slot);
                     int hits = sim.Grid.Query(orb, c.OrbSize, found);
                     for (int i = 0; i < hits; i++)
                     {
@@ -91,7 +91,7 @@ public static class WeaponSystem
                         {
                             var item = sim.Grid[found[i]];
                             Vector2 to = item.Position - p.Position;
-                            if ((to.Length() < 12 || Vector2.Dot(Vector2.Normalize(to), dir) > c.ArcWidth) && volley?.Takes(item.Entity, k) != false)
+                            if ((DetMath.Length(to) < 12 || Vector2.Dot(DetMath.Normalize(to), dir) > c.ArcWidth) && volley?.Takes(item.Entity, k) != false)
                                 Strike(sim, item.Entity, Damage(k), def.Id);
                         }
                     }
@@ -121,7 +121,7 @@ public static class WeaponSystem
                     {
                         float a = k * MathF.Tau / count + sim.Time;
                         int prey = Prey(sim, volley, p.Position, range);
-                        Spawning.Projectile(sim, p.Position, new Vector2(MathF.Cos(a), MathF.Sin(a)) * c.HomingSpawnSpeed * faster,
+                        Spawning.Projectile(sim, p.Position, new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * c.HomingSpawnSpeed * faster,
                             new Projectile { Kind = ProjectileKind.Homing, Damage = Damage(k), Life = c.HomingLife * longer, Source = def, Volley = volley, Shot = k,
                                 Target = prey >= 0 ? sim.Grid[prey].Entity : Entity.Null, Out = MathF.Max(120, range) });
                     }
@@ -251,7 +251,7 @@ public static class WeaponSystem
                         Vector2 from = DronePosition(sim, k, count);
                         int prey = Prey(sim, volley, p.Position, range);
                         // Those with nobody left to shoot at shoot outwards.
-                        Vector2 aim = Vector2.Normalize((prey >= 0 ? sim.Grid[prey].Position - from : from - p.Position) + new Vector2(0.01f, 0));
+                        Vector2 aim = DetMath.Normalize((prey >= 0 ? sim.Grid[prey].Position - from : from - p.Position) + new Vector2(0.01f, 0));
                         Spawning.Projectile(sim, from, aim * speed,
                             new Projectile { Kind = ProjectileKind.Bolt, Damage = Damage(k), Life = def.Seconds, Source = def, Volley = volley, Shot = k });
                     }
@@ -315,7 +315,7 @@ public static class WeaponSystem
     {
         int prey = Prey(sim, volley, sim.Player.Position, range);
         if (prey < 0) return Around(aim, k, count);
-        Vector2 dir = Vector2.Normalize(sim.Grid[prey].Position - sim.Player.Position + new Vector2(0.01f, 0));
+        Vector2 dir = DetMath.Normalize(sim.Grid[prey].Position - sim.Player.Position + new Vector2(0.01f, 0));
         if (k == 0) aim = dir;
         return dir;
     }
@@ -343,7 +343,7 @@ public static class WeaponSystem
             for (int i = 0; i < ring * 6; i++)
             {
                 float a = i * MathF.Tau / (ring * 6);
-                Vector2 at = laid[0] + new Vector2(MathF.Cos(a), MathF.Sin(a)) * apart * ring;
+                Vector2 at = laid[0] + new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * apart * ring;
                 if (Clear(laid, at, apart)) return at;
             }
         return laid[0];
@@ -355,7 +355,7 @@ public static class WeaponSystem
         int ring = 1, before = 1;
         while (k >= before + ring * 6) before += 6 * ring++;
         float a = turn + (k - before) * MathF.Tau / Math.Min(ring * 6, count - before);
-        return new Vector2(MathF.Cos(a), MathF.Sin(a)) * apart * ring;
+        return new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * apart * ring;
     }
 
     /// <summary>One wave of the firewall, which pushes whoever it reaches.</summary>
@@ -373,7 +373,7 @@ public static class WeaponSystem
             ref Position at = ref sim.World.Get<Position>(item.Entity);
             Vector2 away = at.Value - p.Position;
             if (away != Vector2.Zero && sim.World.Get<Enemy>(item.Entity).Miniboss == false)
-                at.Value = sim.Map.Move(at.Value, Vector2.Normalize(away) * sim.Combat.NovaPush * slot.Of("push") * (1 + sim.Stats["knockback"]), 4);
+                at.Value = sim.Map.Move(at.Value, DetMath.Normalize(away) * sim.Combat.NovaPush * slot.Of("push") * (1 + sim.Stats["knockback"]), 4);
         }
     }
 
@@ -422,9 +422,9 @@ public static class WeaponSystem
                 {
                     var item = sim.Grid[found[k]];
                     Vector2 to = zone.Position - item.Position;
-                    if (to.Length() < 4 || sim.World.Get<Enemy>(item.Entity).Miniboss) continue;
+                    if (DetMath.Length(to) < 4 || sim.World.Get<Enemy>(item.Entity).Miniboss) continue;
                     ref Position at = ref sim.World.Get<Position>(item.Entity);
-                    at.Value = sim.Map.Move(at.Value, Vector2.Normalize(to) * zone.Pull * Simulation.StepSeconds, 4);
+                    at.Value = sim.Map.Move(at.Value, DetMath.Normalize(to) * zone.Pull * Simulation.StepSeconds, 4);
                 }
             }
             switch (zone.Kind)
@@ -467,7 +467,7 @@ public static class WeaponSystem
     public static Vector2 DronePosition(Simulation sim, int index, int count)
     {
         float a = sim.Time * 1.4f + index * MathF.Tau / Math.Max(1, count);
-        return sim.Player.Position + new Vector2(MathF.Cos(a) * 20, MathF.Sin(a) * 12 - 10);
+        return sim.Player.Position + new Vector2(DetMath.Cos(a) * 20, DetMath.Sin(a) * 12 - 10);
     }
 
     public static void Strike(Simulation sim, Arch.Core.Entity target, float damage, string source, bool slow = false)

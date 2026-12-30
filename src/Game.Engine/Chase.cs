@@ -53,7 +53,7 @@ public sealed partial class GameApp
     private void PrepareLook()
     {
         _input.OneHand = OneHanded;
-        _input.LookMode = !OneHanded && ChaseView && _scene == Scene.Play && !Staged && _sim is { AnyDecision: false };
+        _input.LookMode = !OneHanded && !SharedScreen && ChaseView && _scene == Scene.Play && !Staged && _sim is { } lookSim && !lookSim.Player.Choosing && !lookSim.PausedForChoice;
         // The automated checks play by themselves, so they need no pointer.
         _platform.HoldMouse(_input.LookMode && _sim is { Idle: false, Player.Downed: false });
         _input.MouseHeld = _platform.MouseHeld;
@@ -78,7 +78,7 @@ public sealed partial class GameApp
     private InputSnapshot Steer(InputSnapshot input)
     {
         if (OneHanded && _scene == Scene.Play && !Staged && _sim is { } run) { _glide.Stop(); return SteerOneHand(input, run); }
-        if (_scene != Scene.Play || Staged || !ChaseView || _sim is not { } sim) { _glide.Stop(); return input; }
+        if (_scene != Scene.Play || Staged || SharedScreen || !ChaseView || _sim is not { } sim) { _glide.Stop(); return input; }
         Graphics g = _content.Graphics;
         // A finger holds the view and moves it at once; the mouse and the keys of a PC lead it, and it follows smoothly.
         Vector2 turn = _input.Look * g.ChaseTurn, led = _input.LookMouse * g.ChaseMouse;
@@ -90,7 +90,7 @@ public sealed partial class GameApp
         _glide.Add(led);
         turn += _glide.Step(_delta, g.ChaseMouseDelay) + _input.LookPad * _content.Controls.PadTurn * _delta;
         if (turn != Vector2.Zero) _lookedAt = _now;
-        else if (!_platform.MouseHeld && _now - _lookedAt > g.ChaseFollowDelay && !sim.AnyDecision)
+        else if (!_platform.MouseHeld && _now - _lookedAt > g.ChaseFollowDelay && !sim.PausedForChoice)
         {
             // With one thumb only, the camera comes round by itself towards where the hero goes. Walking back does not turn it.
             Vector2 way = sim.Player.Position - sim.Player.Previous;

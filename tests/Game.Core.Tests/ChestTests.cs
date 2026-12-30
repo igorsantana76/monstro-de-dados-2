@@ -121,7 +121,7 @@ public sealed class ChestTests
     }
 
     [Fact]
-    public void In_a_group_everyone_gets_a_share_and_two_chests_open_one_after_the_other()
+    public void A_chest_belongs_to_whoever_opens_it_and_two_chests_open_one_after_the_other()
     {
         using var sim = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules()), new Entrant(Data.Monsters[1], new RunRules())], 6);
         Spawning.Chest(sim, sim.Player.Position, 0);
@@ -131,10 +131,11 @@ public sealed class ChestTests
         {
             Step(sim);
             Assert.Equal(left, Chests(sim).Count);
-            Assert.All(sim.Players, p => Assert.True(p.Decision is { Chest: true, PickOne: true }));
-            Assert.All(sim.Players, p => Assert.Equal(Data.Drops.ChestOptions, p.Decision!.Cards.Length));
-            foreach (PlayerState p in sim.Players) { sim.Use(p.Index); sim.Choose(0); }
-            sim.Use(sim.Local);
+            PlayerState owner = Assert.Single(sim.Players, p => p.Decision is { Chest: true, PickOne: true });
+            Assert.Equal(Data.Drops.ChestOptions, owner.Decision!.Cards.Length);
+            sim.Use(owner.Index);
+            sim.Choose(0);
+            sim.Use(0);
         }
         float StatSum(PlayerState p)
         {
@@ -142,7 +143,7 @@ public sealed class ChestTests
             foreach (string stat in Stats.All) sum += p.Gained[stat];
             return sum;
         }
-        Assert.All(sim.Players, p => Assert.True(p.Modules.Count > 0 || StatSum(p) > 0));
+        Assert.Contains(sim.Players, p => p.Modules.Count > 0 || StatSum(p) > 0);
     }
 
     [Fact]

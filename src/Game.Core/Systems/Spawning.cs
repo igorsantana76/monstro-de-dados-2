@@ -67,7 +67,7 @@ public static class Spawning
         float ramp = b.ToughnessRampSeconds <= 0 ? 1 : MathF.Min(1, sim.MapClock / b.ToughnessRampSeconds);
         float mapHp = 1 + (sim.Area.EnemyHp * sim.Foes.EnemyHp - 1) * ramp;
         float mapDamage = 1 + (sim.Area.EnemyDamage * sim.Foes.EnemyDamage - 1) * ramp;
-        float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * difficulty * MathF.Pow(b.FormationDamageGrowth, over) * mapDamage;
+        float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * difficulty * DetMath.Pow(b.FormationDamageGrowth, over) * mapDamage;
         float hp;
         if (boss)
         {
@@ -86,7 +86,7 @@ public static class Spawning
         }
         else
         {
-            hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * difficulty * MathF.Pow(b.FormationHpGrowth, over) * mapHp
+            hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * difficulty * DetMath.Pow(b.FormationHpGrowth, over) * mapHp
                 * sim.PerPlayer(sim.Content.Coop.EnemyHpPerPlayer) * SurvivalSystem.Hp(sim) * FinaleSystem.Fade(sim, sim.Content.Finale.TravelHp, sim.Content.Finale.TravelHpEnd);
             damage *= FinaleSystem.Fade(sim, sim.Content.Finale.TravelDamage, sim.Content.Finale.TravelDamageEnd);
         }

@@ -13,7 +13,7 @@ public static class PickupSystem
         Drops drops = sim.Drops;
         bool magnet = false;
         PlayerState? bomber = null;
-        int chest = -1, chestLevels = 0;
+        int chest = -1, chestOwner = -1, chestLevels = 0;
         foreach (ref Chunk chunk in sim.World.Query(in Pickups))
         {
             Span<Position> positions = chunk.GetSpan<Position>();
@@ -28,15 +28,16 @@ public static class PickupSystem
                 if (item.Kind == PickupKind.Chest)
                 {
                     // It is walked up to, never pulled. One at a time: another waits until the cards of the first are gone.
-                    if (chest >= 0 || sim.AnyDecision || p.Downed || Vector2.Distance(p.Position, positions[i].Value) > drops.ChestReach) continue;
+                    if (chest >= 0 || p.Choosing || p.Downed || DetMath.Distance(p.Position, positions[i].Value) > drops.ChestReach) continue;
                     chest = item.Value;
+                    chestOwner = p.Index;
                     chestLevels = item.RewardLevels;
                     sim.Commands.Destroy(chunk.Entity(i));
                     continue;
                 }
                 float radius = sim.Balance.PickupRadius * (1 + p.Stats["pickup"]);
                 Vector2 to = p.Position - positions[i].Value;
-                float distance = to.Length();
+                float distance = DetMath.Length(to);
                 if (distance < radius) item.Pulled = true;
                 if (item.Pulled && distance > 0.01f) positions[i].Value += to / distance * MathF.Min(distance, sim.Balance.PickupPullSpeed * dt);
                 if (distance > 8) continue;
@@ -50,7 +51,7 @@ public static class PickupSystem
                         break;
                     case PickupKind.Bits:
                         foreach (PlayerState each in sim.Players)
-                            each.Bits += (int)MathF.Round(item.Value * (1 + each.Stats["bits"]) * (each.Stonks > 0 ? drops.StonksMultiplier : 1));
+                            each.Bits += (int)DetMath.Round(item.Value * (1 + each.Stats["bits"]) * (each.Stonks > 0 ? drops.StonksMultiplier : 1));
                         break;
                     case PickupKind.Overclock: foreach (PlayerState each in sim.Players) each.Overclock = drops.OverclockSeconds; sim.Messages.Add("overclockMsg"); break;
                     case PickupKind.Proxy: foreach (PlayerState each in sim.Players) each.Proxy = drops.ProxySeconds; sim.Messages.Add("proxyMsg"); break;
@@ -71,7 +72,9 @@ public static class PickupSystem
                 foreach (PlayerState each in sim.Players)
                     if (each.Level < sim.Balance.MaxLevel) each.Xp += sim.XpNeeded(each.Level);
             if (chest > 0) sim.BossChests--;
-            sim.Everyone(each => Offers.OpenChest(each, chest));
+            sim.Use(chestOwner);
+            Offers.OpenChest(sim, chest);
+            sim.Use(0);
         }
         if (bomber is not null)
         {

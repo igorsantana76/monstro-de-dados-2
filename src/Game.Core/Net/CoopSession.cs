@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
+using System.Security.Cryptography;
 using Game.Core.Systems;
 
 namespace Game.Core.Net;
@@ -12,25 +14,46 @@ public sealed record Guest(string Name, string Monster, RunRules Rules, bool Rea
 public sealed record RunSetup(ulong Seed, int Map, int Difficulty);
 
 /// <summary>
-/// A co-op room for up to four. Every phone runs the whole simulation; what travels is only what each person pressed.
-/// The host puts everyone's inputs in order, one frame per step, and never waits for anybody: a phone that lags or
-/// comes back late receives the frames it missed and catches up. All phones are connected to the host only.
+/// A co-op room for up to eight. Every device runs the whole simulation; what travels is only what each person pressed.
+/// The host orders everybody's inputs, one frame per step, and never waits for anybody: a device that lags or comes
+/// back late receives the frames it missed and catches up. One connection can carry several people (local co-op).
 /// </summary>
 public sealed class CoopSession
 {
-    public const int MaxPlayers = 4;
-    private const byte Protocol = 1;
-    private const int CheckEvery = 120, PacketBytes = 1100, QueueLimit = 4, MaxCatchUp = 5;
+    public const int MaxPlayers = 8;
+    public const int MaxLocal = MaxPlayers;
+    private const byte Protocol = 2;
+    private const int CheckEvery = 120, PacketBytes = 1100, QueueLimit = 12, MaxCatchUp = 5, MaxPending = 120;
 
-    private enum Note : byte { Hello, Refuse, Lobby, Update, Start, Command, Bye, Frames = 16, Inputs = 17 }
+    private enum Note : byte { Hello, Refuse, Lobby, Update, Start, Command, Bye, Wait, Frames = 16, Inputs = 17 }
+
+    /// <summary>A device asking to come in by code, waiting for the host's answer.</summary>
+    public sealed class PendingRequest
+    {
+        public string Name { get; internal set; } = "";
+        public int Count { get; internal set; }
+        public string Version { get; internal set; } = "";
+        internal int Peer;
+        internal ulong Device;
+        internal string Path = "";
+        internal List<Guest> Guests = [];
+    }
 
     public sealed class Member
     {
         public Guest Guest = new("", "", new RunRules(), false);
-        /// <summary>Whether the person's phone is answering now.</summary>
+        /// <summary>Whether the person's device is answering now.</summary>
         public bool Present = true;
         /// <summary>On the host, how the data gets to this person: the key of a text, or empty.</summary>
         public string Path = "";
+        /// <summary>The build the person is running, when known.</summary>
+        public string Version = "";
+        /// <summary>Which shared screen this seat belongs to; seats of the same device share one.</summary>
+        public int Screen;
+        /// <summary>Host local co-op: this seat's controller is away, so the autopilot plays it.</summary>
+        public bool LocalAway { get; internal set; }
+        /// <summary>Whether this device is the one holding this seat.</summary>
+        public bool Owned;
         internal ulong Device;
         internal int Peer = -1;
         internal double HeardAt;
@@ -40,19 +63,25 @@ public sealed class CoopSession
         internal ushort Last;
         internal int Acked = -1, Sent, Resyncs;
         internal double AckedAt;
+        internal long SentBytes, RecvBytes;
+        internal double NextSendAt;
     }
 
     private readonly ITransport _net;
     private readonly ContentStore _files;
-    private readonly uint _version;
+    private readonly uint _rulesHash;
+    private readonly string _build, _channel, _joinSecret;
     private readonly ulong _device;
+    private readonly List<PendingRequest> _requests = [];
     private readonly Dictionary<int, double> _strangers = []; // connected, but not introduced yet
     private readonly Dictionary<int, string> _paths = [];
     private readonly List<(int Player, Command Command)> _commands = [];
     private readonly List<byte[]> _frames = [];
+    private readonly Dictionary<int, byte[]> _earlyFrames = [];
     private readonly Dictionary<int, uint> _checks = [];
     private Network _network;
-    private Guest _me;
+    private List<Guest> _locals;
+    private bool[] _localAway = [false];
     private double _now = double.NaN, _heardHost, _retryAt, _startedAt, _calmSince, _stepsDue;
     private readonly Workers _workers;
     private bool _connected, _solo;
@@ -62,6 +91,15 @@ public sealed class CoopSession
 
     public bool IsHost { get; }
     public string Room { get; private set; }
+    /// <summary>The long secret that lets a link or QR join without the host's approval; only the host knows it.</summary>
+    public string Secret { get; }
+    /// <summary>Who asked for approval to enter, on the host.</summary>
+    public IReadOnlyList<PendingRequest> Pending => _requests;
+    /// <summary>The build the other side said it was running, when that matters (refusal or newer guest).</summary>
+    public string OtherVersion { get; private set; } = "";
+    /// <summary>On the host: somebody with a newer build tried to come in.</summary>
+    public bool HostOutdated { get; private set; }
+    public string NewerVersion { get; private set; } = "";
     public CoopStage Stage { get; private set; } = CoopStage.Connecting;
     /// <summary>While connecting, the key of the text that says what is being done.</summary>
     public string Step { get; private set; }
@@ -74,7 +112,10 @@ public sealed class CoopSession
     public bool Hidden { get; set; }
     /// <summary>Host first. During a run, the order is the order of the players.</summary>
     public List<Member> Members { get; } = [];
+    /// <summary>The first seat of this device.</summary>
     public int Slot { get; private set; }
+    /// <summary>How many seats this device controls; they are contiguous from <see cref="Slot"/>.</summary>
+    public int LocalCount { get; private set; } = 1;
     public RunSetup Setup { get; private set; } = new(1, 0, 0);
     /// <summary>The run, from the moment it starts. The session steps it.</summary>
     public Simulation? Sim { get; private set; }
@@ -82,7 +123,7 @@ public sealed class CoopSession
     public int Runs { get; private set; }
     /// <summary>Key of the message that explains why the room closed.</summary>
     public string Reason { get; private set; } = "";
-    /// <summary>The host is gone and this phone goes on with the others on autopilot.</summary>
+    /// <summary>The host is gone and this device goes on with the others on autopilot.</summary>
     public bool Solo => _solo;
     /// <summary>How far the present is between the last two steps, 0 to 1.</summary>
     public float Alpha { get; private set; } = 1;
@@ -91,21 +132,68 @@ public sealed class CoopSession
     /// <summary>Frames received and not played yet.</summary>
     public int Backlog => IsHost || _solo ? 0 : _frames.Count - _next;
     public int Played => _next;
+    /// <summary>Bytes sent and received for one seat since the room opened.</summary>
+    public (long Sent, long Recv) Usage(int slot) => slot >= 0 && slot < Members.Count
+        ? IsHost ? (Members[slot].SentBytes, Members[slot].RecvBytes)
+        : Members[slot].Owned && slot == Slot ? (_selfSentBytes, _selfRecvBytes) : (0, 0)
+        : (0, 0);
+    private long _selfSentBytes, _selfRecvBytes;
+    /// <summary>Whether this device controls the seat.</summary>
+    public bool Owns(int slot) => slot >= 0 && slot < Members.Count && Members[slot].Owned;
 
-    public CoopSession(ITransport net, ContentStore files, Network network, Guest me, ulong device, string? room = null, Workers? workers = null)
+    public CoopSession(ITransport net, ContentStore files, Network network, Guest me, ulong device, string? room = null, Workers? workers = null, IReadOnlyList<Guest>? locals = null,
+        string build = "dev", string channel = "main", string secret = "", string hostRoom = "")
     {
-        (_net, _files, _network, _me, _device) = (net, files, network, me, device);
+        (_net, _files, _network, _device) = (net, files, network, device);
+        (_build, _channel, _joinSecret) = (build, channel, secret);
         _workers = workers ?? Workers.None;
-        _version = files.Fingerprint();
+        _rulesHash = files.RulesFingerprint();
+        _locals = [.. locals ?? [me]];
+        if (_locals.Count == 0) _locals.Add(me);
+        LocalCount = _locals.Count;
+        if (LocalCount > MaxPlayers) { _locals.RemoveRange(MaxPlayers, LocalCount - MaxPlayers); LocalCount = MaxPlayers; }
+        _localAway = new bool[LocalCount];
         IsHost = room is null;
+        Secret = IsHost ? (secret != "" ? secret : NewSecret()) : "";
         Step = IsHost ? "opening" : "searching";
-        Room = room ?? NewRoom();
+        Room = room ?? (hostRoom != "" ? hostRoom : NewRoom());
         if (IsHost)
         {
-            Members.Add(new Member { Guest = me with { Ready = true }, Device = device });
+            for (int i = 0; i < _locals.Count; i++)
+                Members.Add(new Member { Guest = _locals[i] with { Ready = true }, Device = device, Owned = true, Present = true, Version = build, Screen = 0 });
+            Slot = 0;
             net.Host(Room, network);
         }
-        else net.Join(Room, network);
+        else
+        {
+            net.Join(Room, network);
+        }
+    }
+
+    private static string NewSecret()
+    {
+        Span<byte> bytes = stackalloc byte[18];
+        RandomNumberGenerator.Fill(bytes);
+        return Convert.ToBase64String(bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+    }
+
+    /// <summary>Compares the semantic part of two build stamps (vX.Y.Z[-...]); positive when a is newer.</summary>
+    public static int CompareVersion(string a, string b)
+    {
+        static (int, int, int) Part(string text)
+        {
+            ReadOnlySpan<char> s = text.AsSpan().Trim();
+            if (s.StartsWith("v") || s.StartsWith("V")) s = s[1..];
+            int end = 0;
+            while (end < s.Length && (char.IsAsciiDigit(s[end]) || s[end] == '.')) end++;
+            string[] bits = s[..end].ToString().Split('.');
+            int Get(int i) => i < bits.Length && int.TryParse(bits[i], NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
+            return (Get(0), Get(1), Get(2));
+        }
+        var pa = Part(a);
+        var pb = Part(b);
+        int cmp = pa.CompareTo(pb);
+        return cmp != 0 ? cmp : string.CompareOrdinal(a, b);
     }
 
     private static string NewRoom()
@@ -115,20 +203,75 @@ public sealed class CoopSession
     }
 
     /// <summary>What a person typed or pasted, as a room code; empty when it cannot be one.</summary>
-    public static string CleanRoom(string typed)
+    public static string CleanRoom(string typed) => CleanRoom(typed, 5);
+
+    public static string CleanRoom(string typed, int length)
     {
         string code = new([.. typed.Trim().ToUpperInvariant().Where(char.IsAsciiLetterUpper)]);
-        return code.Length == 5 ? code : "";
+        return code.Length == length ? code : "";
     }
 
     // ---- The room ------------------------------------------------------------------------------------------------
 
     /// <summary>Changes this person's name, monster or readiness.</summary>
-    public void Update(Guest me)
+    public void Update(Guest me) => UpdateLocal(0, me);
+
+    /// <summary>Adds a local seat on this same device (local co-op), on the host or on a guest; the seat shares this device's screen.</summary>
+    public bool AddLocal(Guest guest)
     {
-        _me = me;
-        if (IsHost) { Members[0].Guest = me with { Ready = true }; ShareLobby(); }
-        else if (_connected) _net.Send(0, Write(Note.Update, w => WriteGuest(w, me)), true);
+        if (Stage != CoopStage.Lobby || LocalCount >= MaxPlayers) return false;
+        Guest ready = guest with { Ready = true };
+        if (IsHost)
+        {
+            if (Members.Count(m => m.Owned || m.Peer >= 0) >= MaxPlayers) return false;
+            _locals.Add(ready);
+            Members.Insert(LocalCount, new Member { Guest = ready, Device = _device, Owned = true, Present = true, Version = _build, Screen = 0 });
+            LocalCount++;
+            Array.Resize(ref _localAway, LocalCount);
+            ShareLobby();
+            return true;
+        }
+        if (!_connected || Members.Count >= MaxPlayers) return false;
+        _locals.Add(ready);
+        LocalCount++;
+        Array.Resize(ref _localAway, LocalCount);
+        _net.Send(0, Write(Note.Update, w => WriteLocals(w, _locals)), true);
+        return true;
+    }
+
+    /// <summary>A local controller is gone, so the autopilot plays its seat until it presses a button again.</summary>
+    public void SetLocalAway(int localIndex, bool away)
+    {
+        if (localIndex < 0 || localIndex >= LocalCount) return;
+        if (IsHost)
+        {
+            if (localIndex < Members.Count) Members[localIndex].LocalAway = away;
+            return;
+        }
+        if (_localAway.Length < LocalCount) Array.Resize(ref _localAway, LocalCount);
+        _localAway[localIndex] = away;
+        if (Slot + localIndex < Members.Count) Members[Slot + localIndex].LocalAway = away;
+    }
+
+    /// <summary>Whether one of this device's local seats is being played by the autopilot while its controller is away.</summary>
+    public bool IsLocalAway(int localIndex) =>
+        localIndex >= 0 && localIndex < LocalCount && (IsHost ? localIndex < Members.Count && Members[localIndex].LocalAway : localIndex < _localAway.Length && _localAway[localIndex]);
+
+    /// <summary>Changes one of this device's local seats.</summary>
+    public void UpdateLocal(int localIndex, Guest me)
+    {
+        if (localIndex < 0 || localIndex >= _locals.Count) return;
+        _locals[localIndex] = me;
+        if (IsHost)
+        {
+            if (localIndex < Members.Count) Members[localIndex].Guest = me with { Ready = true };
+            ShareLobby();
+            return;
+        }
+        // The ready button of a device shows for all the people playing on it.
+        if (localIndex == 0) for (int i = 1; i < _locals.Count; i++) _locals[i] = _locals[i] with { Ready = me.Ready };
+        if (!_connected) return;
+        _net.Send(0, Write(Note.Update, w => WriteLocals(w, _locals)), true);
     }
 
     public void Choose(RunSetup setup)
@@ -149,13 +292,14 @@ public sealed class CoopSession
         {
             m.Inputs.Clear();
             (m.Queued, m.Used, m.Last, m.Acked, m.Sent, m.Resyncs) = (0, 0, 0, -1, 0, 0);
+            m.AckedAt = 0;
         }
-        foreach (Member m in Members) SendStart(m);
+        SendStartToAll();
         Begin();
     }
 
     /// <summary>Whether everyone who is still here has received the end of the run.</summary>
-    public bool CanReturn => IsHost ? Stage == CoopStage.Lobby || Members.All(m => !m.Present || m.Peer < 0 || m.Acked >= _frames.Count || _now - m.HeardAt > _network.AwaySeconds)
+    public bool CanReturn => IsHost ? Stage == CoopStage.Lobby || Members.All(m => !m.Present || m.Peer < 0 || m.Owned || Connection(m.Peer).Acked >= _frames.Count || _now - Connection(m.Peer).HeardAt > _network.AwaySeconds)
         : Stage == CoopStage.Lobby;
 
     /// <summary>After a run, the host takes everyone back to the room.</summary>
@@ -163,8 +307,9 @@ public sealed class CoopSession
     {
         if (!IsHost || Stage != CoopStage.Running) return;
         Stage = CoopStage.Lobby;
-        Members.RemoveAll(m => m.Peer < 0 && m.Device != _device);
-        foreach (Member m in Members.Skip(1)) m.Guest = m.Guest with { Ready = false };
+        // Seats of devices that are gone leave; own local seats stay.
+        Members.RemoveAll((Member m) => !m.Owned && m.Peer < 0);
+        foreach (Member m in Members) if (!m.Owned) m.Guest = m.Guest with { Ready = false };
         ShareLobby();
     }
 
@@ -172,7 +317,7 @@ public sealed class CoopSession
     {
         if (Stage == CoopStage.Closed) return;
         byte[] bye = Write(Note.Bye, _ => { });
-        if (IsHost) { foreach (Member m in Members) if (m.Peer >= 0) _net.Send(m.Peer, bye, true); }
+        if (IsHost) { foreach (int peer in Peers()) _net.Send(peer, bye, true); }
         else if (_connected) _net.Send(0, bye, true);
         Close("");
     }
@@ -190,21 +335,47 @@ public sealed class CoopSession
         Sim = null;
     }
 
+    /// <summary>The connection that carries this peer, written on its first seat.</summary>
+    private Member Connection(int peer)
+    {
+        foreach (Member m in Members) if (m.Peer == peer) return m;
+        return Members.Count > 0 ? Members[0] : new Member();
+    }
+
+    private IEnumerable<int> Peers()
+    {
+        var seen = new HashSet<int>();
+        foreach (Member m in Members) if (m.Peer >= 0 && seen.Add(m.Peer)) yield return m.Peer;
+    }
+
+    private List<Member> SeatsOf(int peer)
+    {
+        var seats = new List<Member>();
+        foreach (Member m in Members) if (m.Peer == peer) seats.Add(m);
+        return seats;
+    }
+
     private void Begin()
     {
         Content content = IsHost ? _files.Load() : _files.LoadWith(_rules);
         Sim?.Dispose();
         Entrant[] entrants = [.. Members.Select(m => new Entrant(
             content.Monsters.FirstOrDefault(d => d.Id == m.Guest.Monster) ?? content.Monsters[0], m.Guest.Rules, m.Guest.Name))];
-        Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot, _workers) { Cheers = true };
+        int[] screens = [.. Members.Select(m => m.Screen)];
+        Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot, _workers, null, screens) { Cheers = true };
         Runs++;
         _frames.Clear();
+        _earlyFrames.Clear();
         _checks.Clear();
         _commands.Clear();
-        _pending.Clear();
-        _ghost = null;
-        (_next, _lastSent, _stepsDue, _play, _extra, _sampled, _solo) = (0, 0, 0, 0, 0, 0, false);
+        _pending = [.. Enumerable.Range(0, LocalCount).Select(_ => new List<ushort>())];
+        _sampled = new uint[LocalCount];
+        _ghosts = new PlayerState?[LocalCount];
+        (_next, _stepsDue, _play, _extra, _solo) = (0, 0, 0, 0, false);
         _lastCheck = (-1, 0);
+        _nextInputSend = 0;
+        _rollLatch = new bool[LocalCount];
+        _ultLatch = new bool[LocalCount];
         Alpha = 1;
         _startedAt = _calmSince = _heardHost = _now;
         Stage = CoopStage.Running;
@@ -212,10 +383,18 @@ public sealed class CoopSession
 
     // ---- Every drawn frame ---------------------------------------------------------------------------------------
 
-    private bool _roll, _ult;
+    private bool[] _rollLatch = [false], _ultLatch = [false];
 
     /// <summary>Handles the network and moves the run forward. Returns how many steps were played.</summary>
     public int Advance(double now, in InputSnapshot input)
+    {
+        Span<InputSnapshot> one = stackalloc InputSnapshot[1];
+        one[0] = input;
+        return AdvanceMany(now, one);
+    }
+
+    /// <summary>The same with one input for each seat of this device.</summary>
+    public int AdvanceMany(double now, ReadOnlySpan<InputSnapshot> inputs)
     {
         double passed = double.IsNaN(_now) ? 0 : Math.Clamp(now - _now, 0, 0.5);
         if (double.IsNaN(_now)) _heardHost = _startedAt = _retryAt = now;
@@ -228,28 +407,33 @@ public sealed class CoopSession
         if (Stage != CoopStage.Running || Sim is null) return 0;
 
         // A press between two steps waits for the next one.
-        _roll |= input.Roll;
-        _ult |= input.Ult;
-        return IsHost || _solo ? Author(passed, input.Move) : Follow(passed, input.Move);
+        int count = Math.Min(LocalCount, inputs.Length);
+        for (int i = 0; i < count; i++) { _rollLatch[i] |= inputs[i].Roll; _ultLatch[i] |= inputs[i].Ult; }
+        Span<InputSnapshot> local = stackalloc InputSnapshot[Math.Max(1, LocalCount)];
+        for (int i = 0; i < LocalCount; i++) local[i] = i < inputs.Length ? inputs[i] : default;
+        return IsHost || _solo ? Author(passed, local) : Follow(passed, local);
     }
 
-    private ushort TakeInput(Vector2 move)
+    private ushort TakeInput(int local, Vector2 move)
     {
-        ushort packed = Wire.Pack(new InputSnapshot(move, _roll, _ult));
-        _roll = _ult = false;
+        ushort packed = Wire.Pack(new InputSnapshot(move, _rollLatch[local], _ultLatch[local]));
+        _rollLatch[local] = _ultLatch[local] = false;
         return packed;
     }
 
     /// <summary>Asks for something other than moving, at the next frame.</summary>
-    public void Do(Command command)
+    public void Do(Command command) => Do(Slot, command);
+
+    public void Do(int slot, Command command)
     {
-        if (IsHost || _solo) _commands.Add((Slot, command));
-        else if (_connected) _net.Send(0, Write(Note.Command, w => { w.Write((byte)command.Kind); w.Write(command.Value); w.Write(command.Serial); }), true);
+        if (slot < Slot || slot >= Slot + LocalCount) return;
+        if (IsHost || _solo) _commands.Add((slot, command));
+        else if (_connected) _net.Send(0, Write(Note.Command, w => { w.Write((byte)slot); w.Write((byte)command.Kind); w.Write(command.Value); w.Write(command.Serial); }), true);
     }
 
     // ---- Host: decides the frames --------------------------------------------------------------------------------
 
-    private int Author(double passed, Vector2 move)
+    private int Author(double passed, ReadOnlySpan<InputSnapshot> local)
     {
         Simulation sim = Sim!;
         int steps = 0;
@@ -264,10 +448,12 @@ public sealed class CoopSession
                 for (int i = 0; i < Members.Count; i++)
                 {
                     Member m = Members[i];
-                    if (i == Slot)
+                    if (m.Owned && i >= Slot && i < Slot + LocalCount)
                     {
-                        inputs[i] = Hidden ? Wire.Pack(default, away: true) : TakeInput(move);
-                        m.Present = !Hidden;
+                        int at = i - Slot;
+                        bool away = Hidden || m.LocalAway;
+                        inputs[i] = away ? Wire.Pack(default, away: true) : TakeInput(at, local[at].Move);
+                        m.Present = !away;
                         continue;
                     }
                     inputs[i] = NextInput(m);
@@ -299,30 +485,36 @@ public sealed class CoopSession
         if (m.Inputs.Count == 0) return m.Last = Wire.Hold(m.Last);
         ushort packed = m.Inputs.Dequeue();
         m.Used++;
-        // A queue that keeps growing would only add delay.
-        while (m.Inputs.Count > QueueLimit) { packed = Wire.Merge(packed, m.Inputs.Dequeue()); m.Used++; }
+        // A queue that keeps growing would only add delay; keep the newest direction and any button.
+        while (m.Inputs.Count > QueueLimit)
+        {
+            ushort older = m.Inputs.Dequeue();
+            packed = Wire.Merge(older, packed);
+            m.Used++;
+        }
         return m.Last = packed;
     }
-
-    private int _lastSent;
 
     private void SendFrames()
     {
         bool over = Sim!.Outcome != Outcome.Running;
-        if (!over && _frames.Count - _lastSent < 2) return;
-        _lastSent = _frames.Count;
-        foreach (Member m in Members)
+        foreach (int peer in Peers())
         {
-            // Nothing goes out before the guest says where it is.
-            if (m.Peer < 0 || m.Acked < 0 || m.Acked >= _frames.Count) continue;
+            Member device = Connection(peer);
+            // Nothing goes out before the guest says where it is, nor after it has everything.
+            if (device.Acked < 0 || device.Acked >= _frames.Count) continue;
+            double rate = device.Path == "pathRelay" ? _network.HostRateRelay : _network.HostRateDirect;
+            if (!over && _now < device.NextSendAt) continue;
             // Usually everything not confirmed is repeated, so a lost packet costs nothing. Someone far behind gets each part
             // once, and again only if no answer comes.
-            bool far = _frames.Count - m.Acked > 90;
-            if (!far || _now - m.AckedAt > 0.5 || m.Sent < m.Acked) { m.Sent = m.Acked; m.AckedAt = _now; }
-            for (int packets = 0; packets < (far ? 6 : 2) && m.Sent < _frames.Count; packets++)
+            bool far = _frames.Count - device.Acked > 90;
+            if (!far || _now - device.AckedAt > 0.5 || device.Sent < device.Acked) { device.Sent = device.Acked; device.AckedAt = _now; }
+            int maxPackets = far ? 6 : rate <= 15 ? 4 : 2;
+            bool sent = false;
+            for (int packets = 0; packets < maxPackets && device.Sent < _frames.Count; packets++)
             {
-                int first = m.Sent, bytes = 0, count = 0;
-                while (first + count < _frames.Count && count < 255 && bytes + _frames[first + count].Length <= PacketBytes || count == 0)
+                int first = device.Sent, bytes = 0, count = 0;
+                while (first + count < _frames.Count && count < 255 && (bytes + _frames[first + count].Length <= PacketBytes || count == 0))
                     bytes += _frames[first + count++].Length;
                 var packet = new byte[6 + bytes];
                 packet[0] = (byte)Note.Frames;
@@ -334,35 +526,38 @@ public sealed class CoopSession
                     _frames[first + i].CopyTo(packet, at);
                     at += _frames[first + i].Length;
                 }
-                _net.Send(m.Peer, packet, false);
-                m.Sent = first + count;
+                _net.Send(peer, packet, false);
+                device.SentBytes += packet.Length;
+                device.Sent = first + count;
+                sent = true;
             }
+            if (sent || over) device.NextSendAt = _now + 1 / Math.Max(1, rate);
         }
     }
 
     // ---- Guest: follows the frames and predicts its own body -----------------------------------------------------
 
-    private readonly List<ushort> _pending = []; // sent and not used by any played frame yet
-    private uint _sampled;                       // number of the newest input
-    private double _play;
+    private List<ushort>[] _pending = [new List<ushort>()]; // sent and not used by any played frame yet
+    private uint[] _sampled = new uint[1];                  // number of the newest input, per local seat
+    private double _play, _nextInputSend;
     private int _extra;
     private bool _starved;
     private (int Frame, uint Sum) _lastCheck = (-1, 0);
-    private PlayerState? _ghost;
+    private PlayerState?[] _ghosts = [null];
 
     /// <summary>
-    /// The guest's own body as the controls say it should be by now, ahead of the frames from the host. Null when there is
+    /// The first local hero as the controls say it should be by now, ahead of the frames from the host. Null when there is
     /// nothing to predict. Only for drawing.
     /// </summary>
-    public PlayerState? Ghost => _ghost is not null && Predicting ? _ghost : null;
+    public PlayerState? Ghost => LocalCount == 1 && _ghosts[0] is not null && Predicting ? _ghosts[0] : null;
     public float GhostAlpha => (float)Math.Clamp(_stepsDue, 0, 1);
     /// <summary>What is left of the last correction; it fades instead of jumping.</summary>
     public Vector2 GhostOffset { get; private set; }
 
-    private bool Predicting => !IsHost && !_solo && Sim is { Outcome: Outcome.Running, AnyDecision: false } sim
-        && sim.Players[Slot] is { Idle: false, Away: false, Downed: false };
+    private bool Predicting => !IsHost && !_solo && !IsLocalAway(0) && Sim is { Outcome: Outcome.Running } sim
+        && sim.Players[Slot] is { Idle: false, Away: false, Downed: false, Choosing: false };
 
-    private int Follow(double passed, Vector2 move)
+    private int Follow(double passed, ReadOnlySpan<InputSnapshot> local)
     {
         Simulation sim = Sim!;
         // Playback runs a little faster or slower to keep a small reserve of frames.
@@ -371,9 +566,11 @@ public sealed class CoopSession
         _play += passed * 60 * rate;
         long started = Stopwatch.GetTimestamp();
         bool behind = backlog > reserve + 24;
+        Span<byte> used = stackalloc byte[Math.Max(1, sim.Players.Length)];
         while (_next < _frames.Count && (_play >= 1 || behind && Backlog > reserve && Stopwatch.GetElapsedTime(started).TotalMilliseconds < 18))
         {
-            byte used = Wire.Play(sim, _frames[_next]);
+            byte[] frame = _frames[_next];
+            Wire.Play(sim, frame, used);
             _next++;
             steps++;
             _play = Math.Max(0, _play - 1);
@@ -392,54 +589,86 @@ public sealed class CoopSession
         Alpha = sim.Outcome == Outcome.Running ? (float)Math.Clamp(_play, 0, 1) : 1;
 
         // Redo the inputs the host has not used yet on top of the confirmed position.
-        PlayerState me = sim.Players[Slot];
-        bool had = Ghost is not null;
-        Vector2 before = _ghost?.Position ?? me.Position;
-        _ghost ??= new PlayerState { Monster = me.Monster, Rules = me.Rules };
-        if (steps > 0 || !had)
+        for (int l = 0; l < LocalCount; l++)
         {
-            _ghost.CopyMotion(me);
-            if (Predicting) foreach (ushort input in _pending) PlayerSystem.Walk(sim, _ghost, Wire.Unpack(input));
+            int index = Slot + l;
+            if (index >= sim.Players.Length) break;
+            PlayerState me = sim.Players[index];
+            bool had = _ghosts[l] is not null;
+            if (LocalCount == 1)
+            {
+                Vector2 before = _ghosts[l]?.Position ?? me.Position;
+                _ghosts[l] ??= new PlayerState { Monster = me.Monster, Rules = me.Rules };
+                if (steps > 0 || !had)
+                {
+                    _ghosts[l]!.CopyMotion(me);
+                    if (Predicting) foreach (ushort input in _pending[l]) PlayerSystem.Walk(sim, _ghosts[l]!, Wire.Unpack(input));
+                }
+                Vector2 offset = GhostOffset + (before - _ghosts[l]!.Position);
+                GhostOffset = !Predicting || DetMath.Length(offset) > 48 ? Vector2.Zero : offset * DetMath.Exp(-(float)passed * 12);
+            }
+            else _ghosts[l] = null;
         }
-        Vector2 offset = GhostOffset + (before - _ghost.Position);
-        GhostOffset = !Predicting || offset.Length() > 48 ? Vector2.Zero : offset * MathF.Exp(-(float)passed * 12);
 
         _stepsDue += passed * 60;
         if (_stepsDue > MaxCatchUp + 1) _stepsDue = MaxCatchUp;
         bool sampled = false;
         for (; _stepsDue >= 1; _stepsDue--)
         {
-            ushort packed = TakeInput(move);
-            _sampled++;
-            _pending.Add(packed);
-            if (_pending.Count > 60) _pending.RemoveAt(0);
-            if (Predicting) PlayerSystem.Walk(sim, _ghost, Wire.Unpack(packed));
+            for (int l = 0; l < LocalCount; l++)
+            {
+                int index = Slot + l;
+                if (index >= sim.Players.Length || _pending.Length <= l) continue;
+                bool away = l < _localAway.Length && _localAway[l];
+                if (away) _rollLatch[l] = _ultLatch[l] = false;
+                ushort packed = away ? Wire.Pack(default, away: true) : TakeInput(l, l < local.Length ? local[l].Move : default);
+                _sampled[l]++;
+                _pending[l].Add(packed);
+                while (_pending[l].Count > MaxPending) _pending[l].RemoveAt(0);
+                if (LocalCount == 1 && Predicting && _ghosts[l] is { } ghost) PlayerSystem.Walk(sim, ghost, Wire.Unpack(packed));
+            }
             sampled = true;
         }
-        if (sampled && _connected) SendInputs();
+        double inputRate = Path == "pathRelay" ? _network.GuestRateRelay : _network.GuestRateDirect;
+        if (sampled && _connected && _now >= _nextInputSend)
+        {
+            SendInputs();
+            _nextInputSend = _now + 1 / Math.Max(1, inputRate);
+        }
         return steps;
     }
 
-    /// <summary>Forgets the inputs up to the one a frame says it used. Only the last eight bits travel.</summary>
-    private void Confirm(byte used)
+    /// <summary>Forgets the inputs up to the one a frame says it used.</summary>
+    private void Confirm(ReadOnlySpan<byte> used)
     {
-        int left = (byte)((byte)_sampled - used);
-        if (left <= _pending.Count) _pending.RemoveRange(0, _pending.Count - left);
+        for (int l = 0; l < LocalCount; l++)
+        {
+            int index = Slot + l;
+            if (index >= used.Length || l >= _pending.Length) continue;
+            int left = (byte)((byte)_sampled[l] - used[index]);
+            if (left <= _pending[l].Count) _pending[l].RemoveRange(0, _pending[l].Count - left);
+        }
     }
 
     private void SendInputs()
     {
-        int count = Math.Min(_pending.Count, 40);
-        _net.Send(0, Write(Note.Inputs, w =>
+        if (LocalCount == 0) return;
+        byte[] payload = Write(Note.Inputs, w =>
         {
             w.Write(_runId);
             w.Write(_frames.Count);
             w.Write(_lastCheck.Frame);
             w.Write(_lastCheck.Sum);
-            w.Write(_sampled - (uint)count + 1);
-            w.Write((byte)count);
-            for (int i = _pending.Count - count; i < _pending.Count; i++) w.Write(_pending[i]);
-        }), false);
+            for (int l = 0; l < LocalCount; l++)
+            {
+                int count = Math.Min(_pending[l].Count, MaxPending);
+                w.Write(_sampled[l] - (uint)count + 1);
+                w.Write((byte)count);
+                for (int i = _pending[l].Count - count; i < _pending[l].Count; i++) w.Write(_pending[l][i]);
+            }
+        });
+        _net.Send(0, payload, false);
+        _selfSentBytes += payload.Length;
     }
 
     private void KeepConnected()
@@ -464,9 +693,10 @@ public sealed class CoopSession
     {
         _solo = true;
         _connected = false;
-        _ghost = null;
+        for (int i = 0; i < _ghosts.Length; i++) _ghosts[i] = null;
         _stepsDue = 0;
         _frames.RemoveRange(_next, _frames.Count - _next);
+        _earlyFrames.Clear();
         _net.Close();
     }
 
@@ -502,17 +732,21 @@ public sealed class CoopSession
                 _net.Send(0, Write(Note.Hello, w =>
                 {
                     w.Write(Protocol);
-                    w.Write(_version);
+                    w.Write(_rulesHash);
+                    w.Write(_channel);
+                    w.Write(_build);
+                    w.Write(_joinSecret);
                     w.Write(_device);
-                    WriteGuest(w, _me);
+                    WriteLocals(w, _locals);
                 }), true);
                 break;
             case NetEventKind.Left when IsHost:
                 _strangers.Remove(e.Peer);
-                if (Members.Find(m => m.Peer == e.Peer) is not { } gone) break;
-                gone.Peer = -1;
-                gone.Present = false;
-                if (Stage != CoopStage.Running) { Members.Remove(gone); ShareLobby(); }
+                _requests.RemoveAll(p => p.Peer == e.Peer);
+                List<Member> gone = SeatsOf(e.Peer);
+                if (gone.Count == 0) break;
+                foreach (Member m in gone) { m.Peer = -1; m.Present = false; }
+                if (Stage != CoopStage.Running) { Members.RemoveAll(m => gone.Contains(m)); ShareLobby(); }
                 break;
             case NetEventKind.Left:
                 _connected = false;
@@ -522,7 +756,7 @@ public sealed class CoopSession
             case NetEventKind.Path when IsHost:
                 // It may come before the guest has said who they are.
                 _paths[e.Peer] = e.Text;
-                if (Members.Find(m => m.Peer == e.Peer) is { } far) far.Path = e.Text;
+                foreach (Member m in SeatsOf(e.Peer)) m.Path = e.Text;
                 break;
             case NetEventKind.Path: Path = e.Text; break;
             case NetEventKind.Failed:
@@ -531,106 +765,243 @@ public sealed class CoopSession
                     Room = NewRoom();
                     _net.Host(Room, _network);
                 }
-                // Once inside, a failure of the meeting service does not matter: the phones talk directly.
+                // Once inside, a failure of the meeting service does not matter: the devices talk directly.
                 else if (Stage == CoopStage.Connecting) Close(e.Text);
                 break;
             case NetEventKind.Data:
                 // Whatever another device sends may be damaged or hostile; a message that does not read well is ignored.
                 try { Read(e.Peer, e.Data!); }
-                catch (Exception error) when (error is IOException or ArgumentException or FormatException or InvalidDataException or OverflowException) { }
+                catch (Exception error) when (error is IOException or ArgumentException or FormatException or InvalidDataException or OverflowException or IndexOutOfRangeException or EndOfStreamException) { }
                 break;
         }
     }
 
     private void Read(int peer, byte[] data)
     {
-        if (data.Length == 0) return;
+        if (data.Length == 0 || data.Length > 32768) return;
+        if (IsHost) { if (ConnectionOrNull(peer) is { } traffic) traffic.RecvBytes += data.Length; }
+        else _selfRecvBytes += data.Length;
         var note = (Note)data[0];
         using var r = new BinaryReader(new MemoryStream(data, 1, data.Length - 1));
         if (!IsHost) { ReadAsGuest(note, data, r); return; }
-        Member? from = Members.Find(m => m.Peer == peer);
+        Member? from = ConnectionOrNull(peer);
         if (from is null)
         {
             if (note == Note.Hello) Meet(peer, r);
             return;
         }
-        from.HeardAt = _now;
+        foreach (Member m in SeatsOf(peer)) m.HeardAt = _now;
         switch (note)
         {
             case Note.Update:
-                Guest guest = ReadGuest(r);
-                if (Stage != CoopStage.Running) { from.Guest = guest; ShareLobby(); }
+                if (Stage != CoopStage.Running)
+                {
+                    List<Guest> guests = ReadLocals(r);
+                    List<Member> seats = SeatsOf(peer);
+                    if (seats.Count > 0)
+                    {
+                        int shared = Math.Min(guests.Count, seats.Count);
+                        for (int i = 0; i < shared; i++) seats[i].Guest = guests[i];
+                        int extra = guests.Count - seats.Count;
+                        // A guest asked for more local seats on its device. The seats stay together, on its screen.
+                        if (extra > 0 && Stage == CoopStage.Lobby)
+                        {
+                            int used = Members.Count(m => m.Owned || m.Peer >= 0);
+                            int take = Math.Min(extra, MaxPlayers - used);
+                            int insertAt = Members.IndexOf(seats[^1]) + 1;
+                            for (int i = 0; i < take; i++)
+                                Members.Insert(insertAt + i, new Member
+                                {
+                                    Guest = guests[seats.Count + i], Device = seats[0].Device, Peer = peer, HeardAt = _now,
+                                    Path = seats[0].Path, Present = true, Version = seats[0].Version, Screen = seats[0].Screen,
+                                });
+                        }
+                    }
+                    ShareLobby();
+                }
                 break;
             case Note.Bye:
-                from.Peer = -1;
-                from.Present = false;
-                from.Device = 0;
+                List<Member> leaving = SeatsOf(peer);
+                foreach (Member m in leaving) { m.Peer = -1; m.Present = false; m.Device = 0; }
                 _net.Drop(peer);
-                if (Stage != CoopStage.Running) { Members.Remove(from); ShareLobby(); }
+                if (Stage != CoopStage.Running) { Members.RemoveAll(m => leaving.Contains(m)); ShareLobby(); }
                 break;
             case Note.Command:
-                if (Stage == CoopStage.Running && _commands.Count < 32) _commands.Add((Members.IndexOf(from), new Command((CommandKind)r.ReadByte(), r.ReadByte(), r.ReadByte())));
+                if (Stage == CoopStage.Running && _commands.Count < 32)
+                {
+                    int player = r.ReadByte();
+                    var command = new Command((CommandKind)r.ReadByte(), r.ReadByte(), r.ReadByte());
+                    if (player >= 0 && player < Members.Count && Members[player].Peer == peer) _commands.Add((player, command));
+                }
                 break;
-            case Note.Inputs: ReadInputs(from, r); break;
+            case Note.Inputs: ReadInputs(from, peer, r); break;
         }
+    }
+
+    private Member? ConnectionOrNull(int peer)
+    {
+        foreach (Member m in Members) if (m.Peer == peer) return m;
+        return null;
     }
 
     private void Meet(int peer, BinaryReader r)
     {
         _strangers.Remove(peer);
         byte protocol = r.ReadByte();
-        uint version = r.ReadUInt32();
+        uint rules = r.ReadUInt32();
+        string channel = r.ReadString();
+        string build = r.ReadString();
+        string secret = r.ReadString();
         ulong device = r.ReadUInt64();
-        Guest guest = ReadGuest(r);
-        void Refuse(string why) => _net.Send(peer, Write(Note.Refuse, w => w.Write(why)), true);
-        if (protocol != Protocol || version != _version) { Refuse("net_version"); return; }
+        List<Guest> guests = ReadLocals(r);
+        void Refuse(string why) => _net.Send(peer, Write(Note.Refuse, w => { w.Write(why); w.Write(_build); w.Write(_channel); }), true);
+        if (CompareVersion(build, _build) > 0 && (HostOutdated || CompareVersion(build, NewerVersion) > 0))
+        {
+            HostOutdated = true;
+            NewerVersion = build;
+        }
+        if (protocol != Protocol || channel != _channel || rules != _rulesHash) { Refuse(channel != _channel ? "net_channel" : "net_version"); return; }
+        string path = _paths.GetValueOrDefault(peer, "");
+        bool trusted = Secret.Length > 0 && string.Equals(secret, Secret, StringComparison.Ordinal);
         if (Stage == CoopStage.Running)
         {
-            // Someone who fell out of this run comes back to their own monster.
-            if (Members.Skip(1).FirstOrDefault(m => m.Device == device && m.Peer != peer && (m.Peer < 0 || _now - m.HeardAt > 1.5)) is not { } back)
+            // Someone who fell out of this run comes back to their own seats (a typed code cannot bring a new person in).
+            List<Member> back = [.. Members.Where(m => !m.Owned && m.Device == device && (m.Peer < 0 || _now - m.HeardAt > 1.5))];
+            if (back.Count == 0 || back.Count != guests.Count)
             {
                 Refuse("net_started");
                 return;
             }
-            if (back.Peer >= 0) _net.Drop(back.Peer);
-            (back.Peer, back.HeardAt, back.Acked) = (peer, _now, -1);
-            SendStart(back);
+            int oldPeer = back[0].Peer;
+            if (oldPeer >= 0 && oldPeer != peer) _net.Drop(oldPeer);
+            foreach (Member m in back) { m.Peer = peer; m.HeardAt = _now; m.Acked = -1; m.Path = path; m.Present = true; m.Version = build; }
+            SendStart(back[0], fresh: false);
             return;
         }
-        // The same phone coming back takes its old place.
-        if (Members.Skip(1).FirstOrDefault(m => m.Device == device && _now - m.HeardAt > 6) is { } stale) { _net.Drop(stale.Peer); Members.Remove(stale); }
-        if (Members.Count >= MaxPlayers) { Refuse("net_full"); return; }
-        Members.Add(new Member { Guest = guest, Device = device, Peer = peer, HeardAt = _now, Path = _paths.GetValueOrDefault(peer, "") });
+        // A device coming back takes its old seats in the lobby.
+        List<Member> stale = [.. Members.Where(m => !m.Owned && m.Device == device && m.Peer < 0)];
+        if (stale.Count > 0 && stale.Count == guests.Count)
+        {
+            Members.RemoveAll(m => stale.Contains(m));
+            Admit(peer, device, guests, build, path);
+            return;
+        }
+        if (!trusted)
+        {
+            // A typed code waits for the host to accept.
+            _requests.RemoveAll(p => p.Peer == peer || p.Device == device);
+            _requests.Add(new PendingRequest
+            {
+                Peer = peer, Device = device, Guests = guests, Path = path, Version = build, Count = guests.Count,
+                Name = string.Join(", ", guests.Select(g => g.Name)),
+            });
+            _net.Send(peer, Write(Note.Wait, _ => { }), true);
+            return;
+        }
+        Admit(peer, device, guests, build, path);
+    }
+
+    private void Admit(int peer, ulong device, List<Guest> guests, string build, string path)
+    {
+        int used = Members.Count(m => m.Owned || m.Peer >= 0);
+        if (used + guests.Count > MaxPlayers)
+        {
+            _net.Send(peer, Write(Note.Refuse, w => { w.Write("net_full"); w.Write(_build); w.Write(_channel); }), true);
+            return;
+        }
+        int screen = 1;
+        foreach (Member m in Members) if (m.Screen >= screen) screen = m.Screen + 1;
+        foreach (Guest g in guests)
+            Members.Add(new Member { Guest = g, Device = device, Peer = peer, HeardAt = _now, Path = path, Present = true, Version = build, Screen = screen });
         ShareLobby();
     }
 
-    private void ReadInputs(Member from, BinaryReader r)
+    /// <summary>Host: lets a request entered by code into the room.</summary>
+    public void AcceptPending(int index)
+    {
+        if (!IsHost || index < 0 || index >= _requests.Count) return;
+        PendingRequest request = _requests[index];
+        _requests.RemoveAt(index);
+        Admit(request.Peer, request.Device, request.Guests, request.Version, request.Path);
+    }
+
+    /// <summary>Host: says no to a request entered by code.</summary>
+    public void RejectPending(int index)
+    {
+        if (!IsHost || index < 0 || index >= _requests.Count) return;
+        PendingRequest request = _requests[index];
+        _requests.RemoveAt(index);
+        _net.Send(request.Peer, Write(Note.Refuse, w => { w.Write("net_denied"); w.Write(_build); w.Write(_channel); }), true);
+    }
+
+    /// <summary>Host: removes a person (all seats of that device from the room); in a run the seats go to the autopilot.</summary>
+    public void Kick(int slot)
+    {
+        if (!IsHost || slot < 0 || slot >= Members.Count) return;
+        Member member = Members[slot];
+        if (member.Owned) return;
+        int peer = member.Peer;
+        List<Member> seats = [.. Members.Where(m => !m.Owned && m.Device == member.Device)];
+        if (peer >= 0)
+            _net.Send(peer, Write(Note.Refuse, w => { w.Write("net_removed"); w.Write(_build); w.Write(_channel); }), true);
+        if (Stage == CoopStage.Running)
+        {
+            foreach (Member m in seats) { m.Peer = -1; m.Present = false; m.Device = 0; m.Inputs.Clear(); }
+        }
+        else
+        {
+            Members.RemoveAll(m => seats.Contains(m));
+            ShareLobby();
+        }
+    }
+
+    private void ReadInputs(Member connection, int peer, BinaryReader r)
     {
         if (Stage != CoopStage.Running || r.ReadUInt32() != _runId) return;
         int have = r.ReadInt32(), checkedAt = r.ReadInt32();
-        uint sum = r.ReadUInt32(), first = r.ReadUInt32();
-        int count = r.ReadByte();
+        uint sum = r.ReadUInt32();
         if (have < 0 || have > _frames.Count) return;
-        if (from.Acked < 0) { from.Queued = from.Used = first - 1; from.Inputs.Clear(); from.Acked = have; from.Sent = have; from.AckedAt = _now; }
-        else if (have > from.Acked) { from.Acked = have; from.AckedAt = _now; }
-        for (int i = 0; i < count; i++)
+        List<Member> seats = SeatsOf(peer);
+        if (seats.Count == 0) return;
+        Member first = seats[0];
+        bool fresh = first.Acked < 0;
+        for (int s = 0; s < seats.Count; s++)
         {
-            ushort input = r.ReadUInt16();
-            uint number = first + (uint)i;
-            if ((int)(number - from.Queued) <= 0) continue;
-            // Inputs older than the window were lost for good.
-            if (number != from.Queued + 1) from.Used += number - from.Queued - 1;
-            from.Queued = number;
-            from.Inputs.Enqueue(input);
+            uint firstNumber = r.ReadUInt32();
+            int count = r.ReadByte();
+            if (count > MaxPending) return;
+            Member seat = seats[s];
+            if (fresh)
+            {
+                seat.Used = seat.Queued = firstNumber > 0 ? firstNumber - 1 : 0;
+                seat.Inputs.Clear();
+            }
+            for (int i = 0; i < count; i++)
+            {
+                ushort input = r.ReadUInt16();
+                uint number = firstNumber + (uint)i;
+                if ((int)(number - seat.Queued) <= 0) continue;
+                if (number != seat.Queued + 1) seat.Used += number - seat.Queued - 1;
+                seat.Queued = number;
+                seat.Inputs.Enqueue(input);
+            }
+            while (seat.Inputs.Count > MaxPending)
+            {
+                // At the limit keep the newest direction and any button that was pressed on the way.
+                ushort drop = seat.Inputs.Dequeue();
+                if (seat.Inputs.Count > 0) seat.Inputs.Enqueue(Wire.Merge(drop, seat.Inputs.Dequeue()));
+                seat.Used++;
+            }
         }
-        while (from.Inputs.Count > 40) { from.Inputs.Dequeue(); from.Used++; }
-        if (_checks.TryGetValue(checkedAt, out uint mine) && mine != sum && from.Resyncs < 2)
+        if (fresh) { first.Acked = have; first.Sent = have; first.AckedAt = _now; }
+        else if (have > first.Acked) { first.Acked = have; first.AckedAt = _now; }
+        if (_checks.TryGetValue(checkedAt, out uint mine) && mine != sum && first.Resyncs < 2)
         {
-            // This phone no longer shows the same run: it plays everything again from the start.
-            from.Resyncs++;
-            from.Acked = -1;
+            // This device no longer shows the same run: it plays everything again from the start.
+            first.Resyncs++;
+            first.Acked = -1;
             _runId = _runId == 0 ? 1 : _runId;
-            SendStart(from, fresh: true);
+            SendStart(first, fresh: true);
         }
     }
 
@@ -641,7 +1012,13 @@ public sealed class CoopSession
         {
             case Note.Refuse:
                 string why = r.ReadString();
-                Close(why is "net_version" or "net_full" or "net_started" ? why : "net_unreachable");
+                try { OtherVersion = r.ReadString(); _ = r.ReadString(); }
+                catch (Exception) { /* an older refusal has only the reason */ }
+                if (why is "net_version" or "net_channel" or "net_full" or "net_started" or "net_denied" or "net_removed") Close(why);
+                else Close("net_unreachable");
+                break;
+            case Note.Wait:
+                Step = "net_waiting";
                 break;
             case Note.Lobby:
                 // The run is over for the host: show its last moments before going back.
@@ -663,12 +1040,25 @@ public sealed class CoopSession
                 else Close("net_hostLeft");
                 break;
             case Note.Frames when Stage == CoopStage.Running && Sim is not null:
-                int first = BitConverter.ToInt32(data, 1), at = 6;
-                for (int i = 0; i < data[5]; i++)
+                if (data.Length < 6) break;
+                int first = BitConverter.ToInt32(data, 1), at = 6, count = data[5];
+                if (first < 0) return;
+                for (int i = 0; i < count; i++)
                 {
+                    if (at >= data.Length) return;
                     int length = Wire.FrameLength(data[at], Sim.Players.Length);
-                    if (at + length > data.Length) return;
-                    if (first + i == _frames.Count) _frames.Add(data.AsSpan(at, length).ToArray());
+                    if (length <= 0 || at + length > data.Length) return;
+                    long number = (long)first + i;
+                    if (number >= _frames.Count && number <= _frames.Count + 600)
+                    {
+                        byte[] copy = data.AsSpan(at, length).ToArray();
+                        if (number == _frames.Count)
+                        {
+                            _frames.Add(copy);
+                            while (_earlyFrames.Remove(_frames.Count, out byte[]? next)) _frames.Add(next);
+                        }
+                        else _earlyFrames[(int)number] = copy;
+                    }
                     at += length;
                 }
                 break;
@@ -678,43 +1068,89 @@ public sealed class CoopSession
     private void SendStart(Member to, bool fresh = false)
     {
         if (to.Peer < 0) return;
+        int firstSlot = Members.IndexOf(to);
+        // All seats of this device start at once.
+        List<Member> seats = SeatsOf(to.Peer);
+        int localCount = seats.Count;
         _net.Send(to.Peer, Write(Note.Start, w =>
         {
             w.Write(_runId);
             w.Write(fresh);
             w.Write(_rules);
-            WriteLobby(w, to);
+            WriteLobby(w, firstSlot, localCount);
         }), true);
+    }
+
+    private void SendStartToAll()
+    {
+        foreach (int peer in Peers())
+        {
+            Member first = Connection(peer);
+            SendStart(first);
+        }
     }
 
     private void ShareLobby()
     {
         if (!IsHost || Stage == CoopStage.Running) return;
-        foreach (Member m in Members)
-            if (m.Peer >= 0) _net.Send(m.Peer, Write(Note.Lobby, w => WriteLobby(w, m)), true);
+        foreach (int peer in Peers())
+        {
+            List<Member> seats = SeatsOf(peer);
+            int firstSlot = Members.IndexOf(seats[0]);
+            _net.Send(peer, Write(Note.Lobby, w => WriteLobby(w, firstSlot, seats.Count)), true);
+        }
     }
 
-    private void WriteLobby(BinaryWriter w, Member to)
+    private void WriteLobby(BinaryWriter w, int slot, int localCount)
     {
-        w.Write((byte)Members.IndexOf(to));
+        w.Write((byte)slot);
+        w.Write((byte)localCount);
         w.Write(Setup.Seed);
         w.Write((byte)Setup.Map);
         w.Write((byte)Setup.Difficulty);
         w.Write((byte)Members.Count);
-        foreach (Member m in Members) WriteGuest(w, m.Guest);
+        foreach (Member m in Members) { WriteGuest(w, m.Guest); w.Write((byte)Math.Clamp(m.Screen, 0, 255)); }
     }
 
     private void ReadLobby(BinaryReader r)
     {
-        int slot = r.ReadByte();
+        int slot = r.ReadByte(), localCount = r.ReadByte();
         var setup = new RunSetup(r.ReadUInt64(), r.ReadByte(), r.ReadByte());
         int count = r.ReadByte();
-        if (count is < 1 or > MaxPlayers || slot >= count) throw new InvalidDataException("lobby");
+        if (count is < 1 or > MaxPlayers || slot >= count || localCount < 1 || slot + localCount > count) throw new InvalidDataException("lobby");
         var members = new List<Member>();
-        for (int i = 0; i < count; i++) members.Add(new Member { Guest = ReadGuest(r) });
-        (Slot, Setup) = (slot, setup);
+        for (int i = 0; i < count; i++)
+        {
+            Guest g = ReadGuest(r);
+            int screen = r.ReadByte();
+            members.Add(new Member { Guest = g, Owned = i >= slot && i < slot + localCount, Present = true, Screen = screen });
+        }
+        (Slot, LocalCount, Setup) = (slot, localCount, setup);
+        if (!IsHost)
+        {
+            if (_locals.Count > LocalCount) _locals.RemoveRange(LocalCount, _locals.Count - LocalCount);
+            for (int i = _locals.Count; i < LocalCount; i++) _locals.Add(members[slot + i].Guest);
+            for (int i = 0; i < LocalCount && i < _locals.Count; i++)
+                _locals[i] = _locals[i] with { Ready = members[slot + i].Guest.Ready };
+            if (_localAway.Length != LocalCount) Array.Resize(ref _localAway, LocalCount);
+        }
         Members.Clear();
         Members.AddRange(members);
+    }
+
+    private static List<Guest> ReadLocals(BinaryReader r)
+    {
+        int count = r.ReadByte();
+        if (count is < 1 or > MaxLocal) throw new InvalidDataException("locals");
+        var guests = new List<Guest>(count);
+        for (int i = 0; i < count; i++) guests.Add(ReadGuest(r));
+        return guests;
+    }
+
+    private static void WriteLocals(BinaryWriter w, IReadOnlyList<Guest> guests)
+    {
+        w.Write((byte)Math.Min(guests.Count, byte.MaxValue));
+        foreach (Guest g in guests) WriteGuest(w, g);
     }
 
     private static byte[] Write(Note note, Action<BinaryWriter> body)
