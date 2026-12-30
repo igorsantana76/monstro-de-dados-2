@@ -46,6 +46,7 @@ public sealed partial class GameApp
                     int member = block << 16 | i;
                     if (skeleton) app._bones.Draw(app._stage, e.Frame, this, member);
                     else app._stage.Add(body, this, member);
+                    if (e.Miniboss && (e.State == EnemySystem.Rising || e.State == 0 && e.FormerState == EnemySystem.Rising)) Rise(ref b.Enemies[i], at, b.Entities[i].Id);
                     bool frozen = e.Freeze > 0 || sim.FreezeAll > 0;
                     if (def.IsBig || frozen || e.Elite || e.Guardian || e.Cuts > 0 || e.Stun > 0 || e.Poison > 0) Around(e, def, at, ShapeOf(e, def, at, b.Entities[i].Id, body, skeleton), frozen);
                 }
@@ -66,13 +67,40 @@ public sealed partial class GameApp
             float size = (captain ? e.Scale > 0 ? e.Scale : 1 : SizeOf(_sim, boss, e.Miniboss, e.Elite)) * Skeletons.Scale(app._content.Skeletons, e.Frame), tall = skeleton ? app._bones.Height(e.Frame) : body.Height, opacity = Math.Clamp(age / g.SpawnFade, 0, 1), lift = 0;
             if (e.State == EnemySystem.Rising)
             {
-                float up = Math.Clamp(age / _sim.Combat.PopupWarning, 0, 1);
+                float rise = e.Miniboss ? _sim.Content.Survival.MinibossRiseSeconds : _sim.Combat.PopupWarning;
+                float up = Math.Clamp(age / MathF.Max(0.01f, rise), 0, 1);
                 lift = (Ease(up) - 1) * tall * size;
                 opacity = 1;
             }
             if (!def.IsBig) lift += app._afloat * (5 + 2.5f * MathF.Sin((_sim.Time + _ahead) * 1.7f + OffsetOf(id)));
             if (app.Staged) opacity *= app.FallOpacity(at, tall * size * 0.4f);
             return new Shape(size, tall, lift, opacity);
+        }
+
+        /// <summary>A miniboss of the survival: dust, a roar and a tremor as it starts rising, and a burst when it is on the floor.</summary>
+        private void Rise(ref Enemy e, Vector2 at, int id)
+        {
+            if (e.State == EnemySystem.Rising)
+            {
+                float age = e.Age + _ahead, rise = _sim.Content.Survival.MinibossRiseSeconds, up = Math.Clamp(age / MathF.Max(0.01f, rise), 0, 1);
+                if (app._riseSeen.Add(id))
+                {
+                    app._shake = MathF.Max(app._shake, 0.6f);
+                    app.Play("roar");
+                    app._particles.Burst(At(at, 2), 32, 100, Dust, 4f, 0.9f);
+                }
+                if (app._stepTime > 0 && up < 1)
+                {
+                    float a = app._particles.Random(0, MathF.Tau), around = e.Radius * app._particles.Random(0.3f, 1);
+                    app._particles.Add(At(at + new Vector2(MathF.Cos(a), MathF.Sin(a)) * around, 1),
+                        new Vector3(app._particles.Random(-24, 24), app._particles.Random(26, 68), app._particles.Random(-24, 24)), Dust, app._particles.Random(1.6f, 3.2f), 0.6f, 140);
+                }
+            }
+            else if (app._roseSeen.Add(id))
+            {
+                app._shake = MathF.Max(app._shake, 0.65f);
+                app._particles.Burst(At(at, 2), 30, 110, Dust, 4.2f, 0.8f);
+            }
         }
 
         /// <summary>Called by whichever thread poses this one: it writes nothing but the pose this enemy holds.</summary>

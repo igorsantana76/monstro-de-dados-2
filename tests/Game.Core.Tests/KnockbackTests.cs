@@ -20,6 +20,16 @@ public class KnockbackTests
     }
 
     [Fact]
+    public void Knockback_grows_with_enemy_speed_up_to_its_ceiling()
+    {
+        Combat c = Data.Combat;
+        Assert.Equal(c.KnockbackPixels, EnemySystem.KnockbackDistance(c, c.KnockbackSpeedFrom * 0.5f));
+        Assert.Equal(c.KnockbackPixels, EnemySystem.KnockbackDistance(c, c.KnockbackSpeedFrom));
+        Assert.Equal(c.KnockbackPixels * 2, EnemySystem.KnockbackDistance(c, c.KnockbackSpeedFrom * 2), 2);
+        Assert.Equal(c.KnockbackMaxPixels, EnemySystem.KnockbackDistance(c, c.KnockbackSpeedFrom * 100));
+    }
+
+    [Fact]
     public void A_blow_throws_the_hero_away_from_the_enemy()
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 5);
@@ -30,6 +40,19 @@ public class KnockbackTests
         float hp = sim.Player.Hp;
         for (int i = 0; i < 30; i++) sim.StepAll(still);
         Assert.True(sim.Player.Hp < hp);
+        Assert.InRange(sim.Player.Position.X - start.X, Data.Combat.KnockbackPixels - 1, Data.Combat.KnockbackPixels + 1);
+    }
+
+    [Fact]
+    public void Immortal_keeps_the_hero_life_from_falling_but_the_blow_still_throws()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 5) { Immortal = true };
+        Vector2 start = sim.Map.Start;
+        Spawning.At(sim, start - new Vector2(8, 0), Spawning.Make(sim, Data.EnemyIndex("tank")));
+        InputSnapshot[] still = [default];
+        float hp = sim.Player.Hp;
+        for (int i = 0; i < 30; i++) sim.StepAll(still);
+        Assert.Equal(hp, sim.Player.Hp);
         Assert.InRange(sim.Player.Position.X - start.X, Data.Combat.KnockbackPixels - 1, Data.Combat.KnockbackPixels + 1);
     }
 

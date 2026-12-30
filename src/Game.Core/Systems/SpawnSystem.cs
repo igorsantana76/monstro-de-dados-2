@@ -10,7 +10,7 @@ public static class SpawnSystem
     {
         Balance balance = sim.Balance;
         // Nobody new appears while a boss is on its way, and nothing of the timeline is lost.
-        if (EntranceSystem.Waiting(sim)) return;
+        if (sim.SpawnsPaused || EntranceSystem.Waiting(sim)) return;
         if (sim.Victorious || sim.Surviving) return; // what follows is up to SurvivalSystem
         WaveSystem.Run(sim);
         if (EntranceSystem.Waiting(sim)) return;
@@ -89,6 +89,25 @@ public static class SpawnSystem
         float more = count * sim.Quarantined * sim.World_.QuarantineMinibosses;
         int whole = (int)more;
         return more > whole && sim.Rng.NextFloat() < more - whole ? whole + 1 : whole;
+    }
+
+    /// <summary>
+    /// A miniboss of the survival rises out of the floor in sight of the hero, spread around where the hero faces,
+    /// with a warning on the ground for as long as the rise takes (the rules are in <see cref="SurvivalSystem"/>).
+    /// </summary>
+    public static void SpawnEmerging(Simulation sim, int type, int index, int count)
+    {
+        Survival rules = sim.Content.Survival;
+        sim.UseAny();
+        Vector2 facing = sim.Player.Facing;
+        float front = facing == Vector2.Zero ? 0 : MathF.Atan2(facing.Y, facing.X);
+        float side = rules.MinibossRiseAngle * MathF.PI / 180;
+        float spread = (index - (count - 1) / 2f) * rules.MinibossRiseSpread * MathF.PI / 180;
+        Vector2 at = WaveSystem.Place(sim, front + side + spread, rules.MinibossRiseDistance);
+        Enemy e = Spawning.Make(sim, type, miniboss: true);
+        e.State = EnemySystem.Rising;
+        Spawning.At(sim, at, e);
+        if (rules.MinibossRiseSeconds > 0) sim.Effect(EffectKind.Warning, at, at, MathF.Max(10, e.Radius * 1.4f), rules.MinibossRiseSeconds);
     }
 
     /// <summary>Just outside the screen; pop-ups instead appear close by, after a warning.</summary>

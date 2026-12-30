@@ -22,21 +22,15 @@ public sealed partial class GameApp
     private static readonly Color PauseLine = new(80, 80, 120, 255);
     private readonly GameFont _smallFont = new(FontPath);
     private readonly Dictionary<string, int> _pausePages = [];
-    private float _smallTimes = 1;
 
     // ---- Small letters ---------------------------------------------------------------------------------------------
 
-    /// <summary>Letters of whole pixels, and never too few of them to be read.</summary>
-    private void FitSmall()
-    {
-        float pixels = GameFont.Advance * _view.Scale, times = MathF.Round(MathF.Max(pixels * _content.Graphics.PauseText, 7)) / pixels;
-        _smallTimes = MathF.Min(1, times);
-        _smallFont.Fit(_view.Scale, _smallTimes);
-    }
+    /// <summary>The small 3x5 pixel font.</summary>
+    private void FitSmall() => _smallFont.Fit(_view.Scale, 0.6f);
 
-    private float SmallLine => MathF.Ceiling(GameFont.LineHeight * _smallTimes) + 1;
-    private float SmallWidth(string text) => GameFont.Width(text) * _smallTimes;
-    private List<string> SmallWrap(string text, float width) => GameFont.Wrap(text, (int)(width / _smallTimes));
+    private float SmallLine => GameFont.SmallLineHeight;
+    private float SmallWidth(string text) => _smallFont.Measure(text);
+    private List<string> SmallWrap(string text, float width) => _smallFont.Wrap(text, width);
 
     /// <summary>Lines of small text one under the other. Returns where the next one goes.</summary>
     private float Small(IEnumerable<string> lines, float x, float y, Color color)
@@ -104,7 +98,7 @@ public sealed partial class GameApp
         string label = _content.Text(text);
         if (GameFont.Width(label) <= w - 12) return _ui.Button(x, y, w, h, label, border);
         Ui.Box(x, y, w, h, Ui.Panel, border);
-        float line = GameFont.LineHeight * _smallTimes;
+        float line = SmallLine;
         _smallFont.Draw(label, x + (w - SmallWidth(label)) / 2, y + (h - line) / 2, Ui.Bright);
         return _ui.Hit(x, y, w, h, label);
     }

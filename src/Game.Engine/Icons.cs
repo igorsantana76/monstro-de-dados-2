@@ -57,6 +57,14 @@ public sealed partial class GameApp
         _icons.DrawSized(icon, x, y, size, tint ?? Color.White);
     }
 
+    /// <summary>A rectangular icon drawn at exactly these pixels, for the boss faces.</summary>
+    private void IconRect(string name, int x, int y, int width, int height, Color? tint = null)
+    {
+        SpriteInfo icon = _icons.Find(name) ?? _icons.Get(NoIcon);
+        _ui.Probe?.Icons.Add((new Rectangle(x, y, width, height), name));
+        _icons.DrawSized(icon, x, y, width, height, tint ?? Color.White);
+    }
+
     /// <summary>An icon in a frame of its own.</summary>
     private void IconSlot(string name, int x, int y, Color? border = null, Color? tint = null)
     {
