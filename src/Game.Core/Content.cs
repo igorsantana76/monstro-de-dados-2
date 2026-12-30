@@ -58,7 +58,7 @@ public sealed record BossDef(string Id, float Hitbox, float[][] Boxes, string[] 
 /// <summary>One event on the clock of a map: a horde, the captains that come with it, or both.</summary>
 public sealed record WaveDef(string Id, string Map, string Name, float At, string Shape, string[] Horde, int Count, float Seconds, int Alive,
     float HordeHp, float HordeDamage, float HordeSpeed, string[] Captains, string[] CaptainsHard, float CaptainHp, int Chests,
-    string[] Weak, float WeakHp, float WeakDamage, float WeakSize, bool Random = false);
+    string[] Weak, float WeakHp, float WeakDamage, float WeakSize, bool Random = false, bool Loot = true, int ChestLevels = 0);
 /// <summary>What someone living on a map offers: always a trade of one attribute for part of another. Shares, 0.1 being 10%; of the maximum health too.</summary>
 public sealed record NpcOffer(string Title, string Gives, float Value, string Takes, float Cost);
 public sealed record NpcDef(string Id, string Map, string Model, string Name, string Hello, string Thanks, NpcOffer[] Offers);
@@ -499,7 +499,7 @@ public sealed class Content
         foreach (WaveDef w in Waves)
             Check(Maps.Any(m => m.Id == w.Map) && WaveShapes.Contains(w.Shape) && w.At >= 0 && w.Count is >= 0 and <= 2000 && w.Seconds > 0 && w.Alive >= 0
                 && (w.Count == 0 || w.Horde.Length > 0) && w.Horde.All(id => EnemyIndex(id) >= 0 && !Enemies[EnemyIndex(id)].IsBig) && w.HordeHp > 0 && w.HordeDamage >= 0 && w.HordeSpeed > 0
-                && Captains(w.Captains) && Captains(w.CaptainsHard) && Captains(w.Weak) && w.CaptainHp > 0 && w.Chests >= 0 && w.WeakHp > 0 && w.WeakDamage >= 0 && w.WeakSize is >= 0.2f and <= 3,
+                && Captains(w.Captains) && Captains(w.CaptainsHard) && Captains(w.Weak) && w.CaptainHp > 0 && w.Chests >= 0 && w.WeakHp > 0 && w.WeakDamage >= 0 && w.WeakSize is >= 0.2f and <= 3 && w.ChestLevels is >= 0 and <= 10,
                 $"waves.json {w.Id}: map/shape/horde/captains/weak/values");
         foreach (DifficultyDef d in Difficulties)
             Check(d.Boss1 + d.Boss2 > 0, $"difficulties.json {d.Id}: at least one boss");

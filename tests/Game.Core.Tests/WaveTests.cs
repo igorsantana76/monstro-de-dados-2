@@ -45,7 +45,7 @@ public sealed class WaveTests
             WaveDef[] waves = [.. Data.Waves.Where(w => w.Map == map.Id).OrderBy(w => w.At)];
             Assert.Equal([90f, 150, 210, 270, 330, 360, 390], waves.Select(w => w.At));
             WaveDef thousand = waves.Single(w => w.At == 360);
-            Assert.Equal(1000, thousand.Count);
+            Assert.Equal(2000, thousand.Count);
             Assert.True(thousand.Random);
             Assert.Empty(thousand.Captains);
             Assert.Empty(thousand.Weak);
@@ -91,6 +91,64 @@ public sealed class WaveTests
             Step(sim);
             Assert.Equal(1, Chests(sim));
         }
+    }
+
+    [Fact]
+    public void The_two_thousand_horde_gives_no_loot_and_its_chest_gives_one_level()
+    {
+        WaveDef wave = Data.Waves.First(w => w.Id == "cabos_mil");
+        Assert.False(wave.Loot);
+        Assert.Equal(1, wave.ChestLevels);
+        using Simulation sim = Start("cabos");
+        sim.SpawnsPaused = true; // only the horde of the event
+        WaveSystem.Begin(sim, wave);
+        sim.Commands.Playback(sim.World);
+        sim.Waves.Left = 1001; // the next birth is the bearer at half of 2000
+        sim.Waves.Age = wave.Seconds;
+        WaveSystem.Run(sim);
+        sim.Commands.Playback(sim.World);
+        Entity? bearer = null, plain = null;
+        Each(sim, (entity, e) =>
+        {
+            if (!e.NoLoot) return;
+            if (e.Bearer) { bearer = entity; Assert.Equal(1, e.RewardLevels); }
+            else plain ??= entity;
+        });
+        Assert.NotNull(bearer);
+        Assert.NotNull(plain);
+        float xp = sim.Player.Xp;
+        int bits = sim.Player.Bits;
+        sim.AddHit(plain.Value, 1e9f, false, false);
+        Step(sim);
+        Assert.Equal(xp, sim.Player.Xp);
+        Assert.Equal(bits, sim.Player.Bits);
+        Assert.DoesNotContain(QueryPickups(sim), p => p.Kind is PickupKind.Xp or PickupKind.Bits);
+        sim.AddHit(bearer.Value, 1e9f, false, false);
+        Step(sim);
+        Pickup chest = QueryPickups(sim).Single(p => p.Kind == PickupKind.Chest);
+        Assert.Equal(1, chest.RewardLevels);
+        Assert.Equal(bits, sim.Player.Bits); // no chest bits taken yet
+        Vector2 at = QueryPickupsPositions(sim).First();
+        sim.Player.Position = sim.Player.Previous = at;
+        Step(sim);
+        Assert.Equal(2, sim.Player.TotalLevel);
+        Assert.True(sim.Decision is { Chest: true });
+    }
+
+    private static List<Pickup> QueryPickups(Simulation sim)
+    {
+        var list = new List<Pickup>();
+        foreach (ref Chunk chunk in sim.World.Query(in PickupSystem.Pickups))
+            for (int i = 0; i < chunk.Count; i++) list.Add(chunk.GetSpan<Pickup>()[i]);
+        return list;
+    }
+
+    private static List<Vector2> QueryPickupsPositions(Simulation sim)
+    {
+        var list = new List<Vector2>();
+        foreach (ref Chunk chunk in sim.World.Query(in PickupSystem.Pickups))
+            for (int i = 0; i < chunk.Count; i++) list.Add(chunk.GetSpan<Position>()[i].Value);
+        return list;
     }
 
     [Fact]

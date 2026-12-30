@@ -24,18 +24,18 @@ public static class Spawning
         sim.Commands.Set(entity, projectile);
     }
 
-    public static void Pickup(Simulation sim, Vector2 at, PickupKind kind, int value)
+    public static void Pickup(Simulation sim, Vector2 at, PickupKind kind, int value, int rewardLevels = 0)
     {
         if (kind is PickupKind.Xp or PickupKind.Bits && sim.World.CountEntities(in PickupSystem.Pickups) >= sim.Balance.PickupCap
             && PickupSystem.Merge(sim, at, kind, value)) return;
         Entity entity = sim.Commands.Create(PickupTypes);
         sim.Commands.Set(entity, new Position { Value = at });
         sim.Commands.Set(entity, new PreviousPosition { Value = at });
-        sim.Commands.Set(entity, new Pickup { Kind = kind, Value = value });
+        sim.Commands.Set(entity, new Pickup { Kind = kind, Value = value, RewardLevels = rewardLevels });
     }
 
     /// <summary>Left by a regular chest (0), a boss (1) or a miniboss (2), always where somebody can walk.</summary>
-    public static void Chest(Simulation sim, Vector2 at, int kind)
+    public static void Chest(Simulation sim, Vector2 at, int kind, int rewardLevels = 0)
     {
         (int cx, int cy) = Map.TileOf(at);
         for (int ring = 0; ring < 12; ring++)
@@ -49,10 +49,10 @@ public static class Spawning
                     if (best is null || Vector2.DistanceSquared(center, at) < Vector2.DistanceSquared(best.Value, at)) best = center;
                 }
             if (best is null) continue;
-            Pickup(sim, ring == 0 ? at : best.Value, PickupKind.Chest, kind);
+            Pickup(sim, ring == 0 ? at : best.Value, PickupKind.Chest, kind, rewardLevels);
             return;
         }
-        Pickup(sim, sim.Player.Position, PickupKind.Chest, kind);
+        Pickup(sim, sim.Player.Position, PickupKind.Chest, kind, rewardLevels);
     }
 
     public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false, Frame? body = null)
@@ -114,9 +114,9 @@ public static class Spawning
         sim.Commands.Set(entity, enemy);
     }
 
-    public static void Around(Simulation sim, int type, Vector2 center, float spread, bool tight = false)
+    public static void Around(Simulation sim, int type, Vector2 center, float spread, bool tight = false, bool noLoot = false)
     {
         Vector2 at = center + new Vector2(sim.SpawnRng.Range(-spread, spread), sim.SpawnRng.Range(-spread, spread));
-        At(sim, sim.Map.Solid(at) ? center : at, Make(sim, type) with { Tight = tight });
+        At(sim, sim.Map.Solid(at) ? center : at, Make(sim, type) with { Tight = tight, NoLoot = noLoot });
     }
 }

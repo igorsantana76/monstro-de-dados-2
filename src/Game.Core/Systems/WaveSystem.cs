@@ -64,6 +64,7 @@ public static class WaveSystem
             Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(captains[i % captains.Length]), miniboss: true);
             e.Hp = e.MaxHp = e.MaxHp * wave.CaptainHp;
             e.Poor = i >= wave.Chests;
+            e.NoLoot = !wave.Loot;
             state.CaptainHp += e.MaxHp;
             Bring(sim, e, state.Side + i * MathF.Tau / all, sim.Balance.CaptainDistance);
         }
@@ -72,6 +73,7 @@ public static class WaveSystem
         {
             Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(wave.Weak[i]));
             e.Hp = e.MaxHp = e.MaxHp * wave.WeakHp;
+            e.NoLoot = !wave.Loot;
             e.Damage *= wave.WeakDamage;
             e.Scale = wave.WeakSize;
             e.Radius *= wave.WeakSize;
@@ -143,6 +145,8 @@ public static class WaveSystem
         e.Damage *= wave.HordeDamage;
         e.Speed *= wave.HordeSpeed;
         e.Bearer = bearer;
+        e.NoLoot = !wave.Loot;
+        if (bearer) e.RewardLevels = wave.ChestLevels;
         e.Tight = wave.Shape == "clump";
         return e;
     }

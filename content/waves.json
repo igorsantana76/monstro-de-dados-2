@@ -151,7 +151,7 @@
   {
     "id": "cabos_mil", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
-    "name": "Horda de Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
+    "name": "Horda de Dois Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 360, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos simples do mapa que podem sair (aleatórios porque "random" é true)
@@ -163,7 +163,7 @@
       "tank" // 6º inimigo
     ],
     "random": true, // sorteia um dos inimigos de "horde" a cada nascimento, em vez de rodiziar
-    "count": 1000, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "count": 2000, // quantos inimigos a horda tem; um deles é elite e leva o baú
     "seconds": 30, // em quantos segundos a horda termina de chegar
     "alive": 220, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto
     "hordeHp": 0.25, // multiplicador de vida dos inimigos da horda
@@ -176,7 +176,9 @@
     "weak": [], // sem cópias fracas de minichefes
     "weakHp": 0.22, // sem cópias fracas para usar
     "weakDamage": 0.7, // sem cópias fracas para usar
-    "weakSize": 0.62 // sem cópias fracas para usar
+    "weakSize": 0.62, // sem cópias fracas para usar
+    "loot": false, // os inimigos desta horda não dão XP, Fichas, itens nem power-ups
+    "chestLevels": 1 // ao pegar o baú da horda, ganha exatamente este tanto de nível
   },
   {
     "id": "cabos_young", // identificador usado pelo código; não mude
@@ -350,7 +352,7 @@
   {
     "id": "deserto_mil", // identificador usado pelo código; não mude
     "map": "deserto", // mapa onde acontece
-    "name": "Horda de Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
+    "name": "Horda de Dois Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 360, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos simples do mapa que podem sair (aleatórios porque "random" é true)
@@ -361,7 +363,7 @@
       "thief" // 5º inimigo
     ],
     "random": true, // sorteia um dos inimigos de "horde" a cada nascimento, em vez de rodiziar
-    "count": 1000, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "count": 2000, // quantos inimigos a horda tem; um deles é elite e leva o baú
     "seconds": 30, // em quantos segundos a horda termina de chegar
     "alive": 220, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto
     "hordeHp": 0.25, // multiplicador de vida dos inimigos da horda
@@ -374,7 +376,9 @@
     "weak": [], // sem cópias fracas de minichefes
     "weakHp": 0.22, // sem cópias fracas para usar
     "weakDamage": 0.7, // sem cópias fracas para usar
-    "weakSize": 0.62 // sem cópias fracas para usar
+    "weakSize": 0.62, // sem cópias fracas para usar
+    "loot": false, // os inimigos desta horda não dão XP, Fichas, itens nem power-ups
+    "chestLevels": 1 // ao pegar o baú da horda, ganha exatamente este tanto de nível
   },
   {
     "id": "deserto_young", // identificador usado pelo código; não mude
@@ -555,7 +559,7 @@
   {
     "id": "nucleo_mil", // identificador usado pelo código; não mude
     "map": "nucleo", // mapa onde acontece
-    "name": "Horda de Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
+    "name": "Horda de Dois Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
     "at": 360, // segundo da partida em que começa (0 a 450)
     "shape": "ring", // como a horda chega: clump (um bloco grudado), ring (de todos os lados) ou sides (de dois lados opostos)
     "horde": [ // inimigos simples do mapa que podem sair (aleatórios porque "random" é true)
@@ -566,7 +570,7 @@
       "zombie" // 5º inimigo
     ],
     "random": true, // sorteia um dos inimigos de "horde" a cada nascimento, em vez de rodiziar
-    "count": 1000, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "count": 2000, // quantos inimigos a horda tem; um deles é elite e leva o baú
     "seconds": 30, // em quantos segundos a horda termina de chegar
     "alive": 220, // a horda espera do lado de fora enquanto houver mais inimigos vivos do que isto
     "hordeHp": 0.25, // multiplicador de vida dos inimigos da horda
@@ -579,7 +583,9 @@
     "weak": [], // sem cópias fracas de minichefes
     "weakHp": 0.22, // sem cópias fracas para usar
     "weakDamage": 0.7, // sem cópias fracas para usar
-    "weakSize": 0.62 // sem cópias fracas para usar
+    "weakSize": 0.62, // sem cópias fracas para usar
+    "loot": false, // os inimigos desta horda não dão XP, Fichas, itens nem power-ups
+    "chestLevels": 1 // ao pegar o baú da horda, ganha exatamente este tanto de nível
   },
   {
     "id": "nucleo_young", // identificador usado pelo código; não mude
