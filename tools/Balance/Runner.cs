@@ -18,7 +18,7 @@ public sealed class RunResult
     public int Level = 1, Level240 = -1, Level300 = -1, Level360 = -1;
     public int Kills, Bits, ZipsOpened;
     public float Damage, DamageTaken, LifestealHealed, HpMax, Xp;
-    public string Powers = "", Protocols = "", Modules = "", Stats = "", DamageBy = "";
+    public string Powers = "", Protocols = "", Modules = "", Stats = "", DamageBy = "", PowersAtBoss = "";
     public readonly Dictionary<string, int> Offered = [];
     public readonly Dictionary<string, int> Picked = [];
 }
@@ -26,7 +26,7 @@ public sealed class RunResult
 /// <summary>Plays one full run with no screen, the autopilot steering and a fixed policy answering every card.</summary>
 public static class Runner
 {
-    public const string CsvHeader = "scenario,hero,seed,map,difficulty,outcome,won,victorious,surviving,bossDefeated,time,mapClock,bossCalledAt,bossAt,bossWait,evo1At,evo1Level,evo2At,evo2Level,level,level240,level300,level360,kills,bits,zips,damage,damageTaken,lifestealHealed,hpMax,xp,powers,protocols,modules,stats,damageBy";
+    public const string CsvHeader = "scenario,hero,seed,map,difficulty,outcome,won,victorious,surviving,bossDefeated,time,mapClock,bossCalledAt,bossAt,bossWait,evo1At,evo1Level,evo2At,evo2Level,level,level240,level300,level360,kills,bits,zips,damage,damageTaken,lifestealHealed,hpMax,xp,powers,protocols,modules,stats,damageBy,powersAtBoss";
 
     public static RunResult Run(Content content, Scenario scenario, MonsterDef hero, ulong seed)
     {
@@ -80,7 +80,11 @@ public static class Runner
             if (sim.Time >= 240 && result.Level240 < 0) result.Level240 = sim.Player.Level;
             if (sim.Time >= 300 && result.Level300 < 0) result.Level300 = sim.Player.Level;
             if (sim.Time >= 360 && result.Level360 < 0) result.Level360 = sim.Player.Level;
-            if (sim.BossCalled && bossCalledAt < 0) bossCalledAt = sim.TotalTime;
+            if (sim.BossCalled && bossCalledAt < 0)
+            {
+                bossCalledAt = sim.TotalTime;
+                result.PowersAtBoss = string.Join(';', sim.Player.Powers.Select(s => $"{s.Def.Id}:{s.Level}"));
+            }
             if (sim.BossDefeated && bossAt < 0) bossAt = sim.TotalTime;
             if (sim.Victorious) break;
         }
@@ -130,7 +134,7 @@ public static class Runner
         r.Level300.ToString(CultureInfo.InvariantCulture), r.Level360.ToString(CultureInfo.InvariantCulture),
         r.Kills.ToString(CultureInfo.InvariantCulture), r.Bits.ToString(CultureInfo.InvariantCulture), r.ZipsOpened.ToString(CultureInfo.InvariantCulture),
         F(r.Damage), F(r.DamageTaken), F(r.LifestealHealed), F(r.HpMax), F(r.Xp),
-        Escape(r.Powers), Escape(r.Protocols), Escape(r.Modules), Escape(r.Stats), Escape(r.DamageBy),
+        Escape(r.Powers), Escape(r.Protocols), Escape(r.Modules), Escape(r.Stats), Escape(r.DamageBy), Escape(r.PowersAtBoss),
     });
 
     private static string F(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);

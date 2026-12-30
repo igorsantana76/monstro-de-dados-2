@@ -400,6 +400,7 @@ public sealed class Content
             "cards.json: upgradeMin, upgradeHigh, upgradeReward and upgradeRank1Share");
         Check(Cards.ModuleChances.Length == 3, "cards.json: moduleChances needs 3 entries");
         Check(Cards.NewPowerRarity is >= 0 and <= 4 && Cards.EvolutionRarity is >= 0 and <= 4, "cards.json: newPowerRarity and evolutionRarity from 0 to 4");
+        Check(Cards.NewPowerWeight is > 0 and <= 10 && Cards.PowerUpWeight is > 0 and <= 10, "cards.json: newPowerWeight and powerUpWeight from above 0 to 10");
         Check(Drops.ChestOptions is >= 1 and <= 6 && Drops.ChestMinRarity is >= 0 and <= 4 && Drops.MinibossChestMinRarity is >= 0 and <= 4
             && Drops.BossChestMinRarity is >= 0 and <= 4 && Drops.ChestReach >= 4 && Drops.BossChestWait >= 0, "drops.json: chest values");
         Check(Autopilot.Fear.Length == 3 && Autopilot.StatueMinHealth.Length == 3 && Autopilot.PortalTime.Length == 3,

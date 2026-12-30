@@ -414,7 +414,9 @@ public sealed record Cards(
     int PityChestAfter,
     int RerollBaseCost,
     int RerollStepCost,
-    int SkipBits);
+    int SkipBits,
+    float NewPowerWeight,
+    float PowerUpWeight);
 
 public sealed record Pilot(float ObjectiveValue, 
     float ChestValue,

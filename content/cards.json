@@ -7,7 +7,7 @@
   "pityRareGuarantee": 8, // sorte acumulada: neste nível seguido sem nenhuma, uma vem garantida (0 = desligado)
   "pityRareStep": 0.5, // quanto a chance sobe por nível seco (0.5 = +50% da chance base a cada um)
   "pityLegendAfter": 45, // depois de tantos níveis sem Lendária, uma vem garantida (0 = desligado)
-  "pityWeaponAfter": 3, // depois de tantos níveis sem arma nova nem melhoria de arma, o próximo traz uma (0 = desligado)
+  "pityWeaponAfter": 6, // depois de tantos níveis sem arma nova nem melhoria de arma, o próximo traz uma (0 = desligado)
   "pityChestAfter": 5, // depois de tantos baús sem módulo Épico ou Lendário, o próximo traz um (0 = desligado)
   "moduleChances": [0.19, 0.08, 0.01], // chance base de módulo Raro, Épico e Lendário
   "upgradeOne": [0.2, 0.25, 0.32, 0.45, 0], // melhoria (tomo) em 1 atributo, por raridade: quanto soma, sobre o valor sem melhorias (0.2 = +20%; 0 = não vem)
@@ -21,6 +21,8 @@
   "newPowerRarity": 2, // cor da antecipação quando vem um poder novo (0 = Comum a 4 = Lendária)
   "newPowerBoost": 1.2, // chance de vir arma nova nas cartas de nível, no começo da partida (1.2 = 20% a mais; 1 = sem aumento)
   "newPowerBoostUntil": 0.5, // até que parte da partida vale o aumento acima (0.5 = metade do tempo de cada mapa)
+  "newPowerWeight": 1, // peso das cartas de arma nova nas cartas de nível e nos baús (1 = normal, menor = aparece menos)
+  "powerUpWeight": 0.085, // peso das cartas de melhoria de arma nas cartas de nível e nos baús (1 = normal, menor = aparece menos)
   "evolutionRarity": 4, // cor da antecipação de uma evolução (0 = Comum a 4 = Lendária)
   "healCardValue": 40, // vida da carta Reparo, quando não há mais o que melhorar
   "bitsCardValue": 25, // Fichas da carta Trocado

@@ -80,6 +80,19 @@ public sealed class LevelRuleTests
     }
 
     [Fact]
+    public void At_the_weapon_and_improvement_cap_level_up_offers_items_and_attributes()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 7);
+        foreach (PowerDef def in Data.Powers.Skip(1).Take(2)) sim.Player.Powers.Add(new PowerSlot { Def = def });
+        foreach (PowerSlot slot in sim.Player.Powers) slot.Level = Data.Balance.MaxPowerLevel;
+        foreach (ProtocolDef def in Data.Protocols.Take(Data.Balance.ProtocolSlots)) sim.Player.Protocols[def] = Data.Balance.MaxProtocolLevel;
+        Decision decision = Offers.LevelUp(sim);
+        Assert.True(decision.Cards.Length >= 3);
+        Assert.DoesNotContain(decision.Cards, c => c.Kind is CardKind.PowerUp or CardKind.NewPower or CardKind.Protocol);
+        Assert.Contains(decision.Cards, c => c.Kind is CardKind.Module or CardKind.Stat);
+    }
+
+    [Fact]
     public void An_item_stops_coming_at_fifteen_copies()
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 7);

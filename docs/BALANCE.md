@@ -16,6 +16,7 @@ Working notes for balance passes after the December 2026 session. Keep this file
 ## Progression and levels (state after this session)
 
 - Caps: `maxPowerLevel` = **15**, `maxProtocolLevel` = **15**, `maxModuleCopies` = **15 copies of each item** (no cap on the total number of items). The old `maxLevel` stat is no longer used by the power cap.
+- Weapon card frequency (`content/cards.json`): `powerUpWeight` = **0.085** (was 1) and `newPowerWeight` = **1**; `pityWeaponAfter` = **6** (was 3). Both level-up cards and chest offers (`OpenChest`) use the weights. Target: at the boss, the average sum of weapon levels is around 21 (3 weapons around level 7), without hardcoding a map cap; the absolute level cap remains 15. Measured with Nevi 250 seeds (2026-12-30): Desafio raw mean 21.09 (median 20.0, IQR-trimmed 20.27), Hardcore raw mean 20.52 (median 20.5, trimmed 20.42); 3 weapons in practically every run.
 - Player-facing names: Protocolo(s) → **Melhoria(s)**, Módulo(s) → **Item/Itens**; internal files/ids stay `protocols.json`, `modules.json`.
 - XP: explicit 80-entry table `xpPerLevel` in `content/balance.json` (fixed per-level requirement, quadratic curve; currently `4 + 0.4*(level-1)^2` rounded). `XpFor` reads this table. Level cap `maxLevel` = **80** per map.
 - Internal vs visible level: `Player.Level` is per map, resets to 1 when travelling to the next map (`Journey.NextMap`); `Player.TotalLevel` keeps counting and drives HUD, passives, ult ranks, evolutions, missions and gold bonus. Passives and second passives use `TotalLevel`. Ult levels use `TotalLevel`. Level-up decisions/cards and XP use internal `Level`. At cap, XP is clamped to the bar.
@@ -67,6 +68,8 @@ Rules in `content/survival.json` and `SurvivalSystem.cs`; set 2026-12-30:
   - damage and attackSpeed (common, attributes **3 and 4**);
   - two own attributes in `upgrades` (dictionary of 2 labels) ordered in `upgradeRank`: **[0] high synergy = attribute 1 (rare)**, **[1] medium synergy = attribute 2 (uncommon)**.
   - New own stat `count` is used for extra arcs/jumps/orbs/packets/beams/drops/mines (labels in `upgrades`); total count added by upgrades per weapon is capped by `upgradeQuantityMax` = 3. `cache_hole` keeps only `speed` and `range` to stay at 4.
+- Offer weights: `powerUpWeight` and `newPowerWeight` in `cards.json` are used by `UpgradePool` and respected by `Deal` (level-ups and chests). With `powerUpWeight` much lower than 1, the three weapon upgrades compete with protocols less often; the pity (`pityWeaponAfter`) keeps a minimum pace.
+- If `UpgradePool` has fewer than 3 cards (all powers at their cap, protocols maxed/capped), `LevelUp` fills the offering with **items (`ModuleCard`) and attributes (`StatCard`)**, then Heal/Bits as last resort. It never returns an empty choice.
 - Weapon card rarity is derived from the composition (not rolled independently):
   - only common attributes 3/4 with minimum amount → **Comum**
   - attribute 1 or 2 alone with minimum amount → **Semi-raro** ("incomum")

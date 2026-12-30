@@ -42,7 +42,7 @@ dotnet run -c Release --project tools/Balance -- report artifacts/balance/baseli
 - `evo1At`, `evo1Level`, `evo2At`, `evo2Level`: when and at which level each evolution appeared.
 - `level240`, `level300`, `level360`: level at 4:00, 5:00 and 6:00 of the map clock (the clock ends at 6:00).
 - `damage`, `damageTaken`, `lifestealHealed`: damage dealt, damage taken and health healed by lifesteal.
-- `powers`, `protocols`, `modules`: final build (`id:level` / `id:copies`).
+- `powers`, `protocols`, `modules`: final build (`id:level` / `id:copies`). `powersAtBoss`: weapon levels when the boss was first called.
 - `stats`, `damageBy`: final stats and damage per power/ult.
 
 A win is the map boss falling (with the objective when the difficulty requires it). The run stops at that moment;

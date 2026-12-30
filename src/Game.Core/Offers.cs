@@ -79,9 +79,9 @@ public static class Offers
         !sim.Surviving && sim.Time < sim.RunLength * sim.CardRules.NewPowerBoostUntil ? sim.CardRules.NewPowerBoost : 1;
 
     /// <summary>Shuffles the first cards to the front; each is a new power as often as an even draw would make it, times the boost.</summary>
-    private static void Deal(Simulation sim, List<Card> pool, int take)
+    private static void Deal(Simulation sim, List<Card> pool, int take, bool boostPowers = true)
     {
-        float boost = NewPowerBoost(sim);
+        float boost = boostPowers ? NewPowerBoost(sim) : 1;
         if (pool.Any(card => card.Weight != 1))
         {
             // Weighted draw without replacement; the early boost of new powers raises their chance as before.
@@ -127,11 +127,11 @@ public static class Offers
         var pool = new List<Card>();
         foreach (PowerSlot slot in p.Powers)
             if (slot.Level < MaxPowerLevel(sim) && !sim.Banned.Contains(slot.Def.Id))
-                pool.Add(new Card(CardKind.PowerUp, slot.Def.Name, slot.Def.Text, 0, slot.Def.Id));
+                pool.Add(new Card(CardKind.PowerUp, slot.Def.Name, slot.Def.Text, 0, slot.Def.Id) { Weight = sim.CardRules.PowerUpWeight });
         if (p.Powers.Count < sim.PowerSlots)
             foreach (PowerDef def in c.Powers)
                 if (p.Powers.All(s => s.Def != def) && !sim.Banned.Contains(def.Id))
-                    pool.Add(new Card(CardKind.NewPower, def.Name, def.Text, -1, def.Id));
+                    pool.Add(new Card(CardKind.NewPower, def.Name, def.Text, -1, def.Id) { Weight = sim.CardRules.NewPowerWeight });
         foreach (ProtocolDef def in c.Protocols)
         {
             bool owned = p.Protocols.TryGetValue(def, out int level);
@@ -191,6 +191,24 @@ public static class Offers
         var cards = pool.Take(show).ToList();
         KeepWeaponsComing(sim, cards, pool);
         RateCards(sim, cards);
+        // At the weapon/improvement cap: items and attributes fill the offer instead of empty or only two cards.
+        if (cards.Count < 3)
+        {
+            var items = new List<int>();
+            var taken = new HashSet<string>();
+            while (cards.Count < 3)
+            {
+                Card? extra = null;
+                if (cards.Count % 2 == 0)
+                {
+                    Card item = ModuleCard(sim, items);
+                    if (item.Kind == CardKind.Module) extra = item;
+                }
+                extra ??= StatCard(sim, taken, 0);
+                if (extra is null) break;
+                cards.Add(extra);
+            }
+        }
         if (cards.Count < 3) cards.Add(new Card(CardKind.Heal, c.Text("heal"), c.Text("healText")));
         if (cards.Count < 3) cards.Add(new Card(CardKind.Bits, c.Text("bitsCard"), c.Text("bitsText")));
         return new Decision(c.Text("levelUp", p.TotalLevel), [.. cards], LevelUp: true);
@@ -458,7 +476,7 @@ public static class Offers
         else
         {
             var pool = UpgradePool(sim);
-            Shuffle(sim, pool, Math.Min(drops.ChestOptions, pool.Count));
+            Deal(sim, pool, Math.Min(drops.ChestOptions, pool.Count), boostPowers: false);
             var chosen = pool.Take(Math.Min(drops.ChestOptions, pool.Count)).ToList();
             if (chosen.Count > 0) RateCards(sim, chosen, least);
             cards.AddRange(chosen);
