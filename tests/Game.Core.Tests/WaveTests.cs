@@ -4,7 +4,7 @@ using Game.Core.Systems;
 
 namespace Game.Core.Tests;
 
-/// <summary>Asked for by Igor: something new every minute of a 6:00 run, added to the normal hordes, and a chest from every horde.</summary>
+/// <summary>Asked for by Igor: something new every minute of a 7:30 run, added to the normal hordes, and a chest from every horde.</summary>
 public sealed class WaveTests
 {
     private static readonly Content Data = Content.Load(SimulationTests.FindContent());
@@ -37,17 +37,23 @@ public sealed class WaveTests
     }
 
     [Fact]
-    public void Every_map_has_its_own_order_of_six_events()
+    public void Every_map_has_its_own_order_of_seven_events_including_the_thousand_horde()
     {
         var orders = new HashSet<string>();
         foreach (MapDef map in Data.Maps)
         {
             WaveDef[] waves = [.. Data.Waves.Where(w => w.Map == map.Id).OrderBy(w => w.At)];
-            Assert.Equal([90f, 150, 210, 270, 330, 345], waves.Select(w => w.At));
+            Assert.Equal([90f, 150, 210, 270, 330, 360, 390], waves.Select(w => w.At));
+            WaveDef thousand = waves.Single(w => w.At == 360);
+            Assert.Equal(1000, thousand.Count);
+            Assert.True(thousand.Random);
+            Assert.Empty(thousand.Captains);
+            Assert.Empty(thousand.Weak);
+            Assert.All(thousand.Horde, id => Assert.Contains(id, map.Enemies));
             orders.Add(string.Join(' ', waves.Select(w => w.Id[(map.Id.Length + 1)..])));
         }
         Assert.Equal(Data.Maps.Length, orders.Count);
-        Assert.Equal(360, Data.Balance.RunSeconds);
+        Assert.Equal(450, Data.Balance.RunSeconds);
         // The normal hordes stay, and never at the same time as an event.
         Assert.NotEmpty(Data.Balance.HordeTimes);
         Assert.All(Data.Balance.HordeTimes, at => Assert.DoesNotContain(Data.Waves, w => MathF.Abs(w.At - at) < 25));

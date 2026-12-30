@@ -19,6 +19,8 @@
   "spawnStart": 8, // inimigos por segundo no primeiro minuto
   "spawnPerMinute": 1.5, // inimigos por segundo a mais a cada minuto
   "spawnMax": 22, // máximo de inimigos por segundo
+  "blockColumns": 5, // sobrevivência: os inimigos surgem em bloco, em fileiras de quantas colunas lado a lado
+  "blockGap": 12, // sobrevivência: distância entre as colunas do bloco, em pixels
   "eliteStart": 0.05, // chance de um inimigo ser elite no primeiro minuto (0.05 = 5%)
   "elitePerMinute": 0.03, // chance de elite a mais a cada minuto
   "eliteMax": 0.4, // maior chance de elite

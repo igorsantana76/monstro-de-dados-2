@@ -106,6 +106,31 @@ public class JourneyTests
     }
 
     [Fact]
+    public void Survival_enemies_come_in_one_tight_block_from_the_same_side()
+    {
+        using Simulation sim = Beaten(1, 0);
+        sim.Player.Invulnerable = 1e9f;
+        sim.CheatKillAll();
+        Run(sim, 0.1f);
+        Run(sim, 1);
+        Vector2 dir = new(MathF.Cos(sim.SurvivalSide), MathF.Sin(sim.SurvivalSide));
+        int found = 0;
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+        {
+            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
+            Span<Position> positions = chunk.GetSpan<Position>();
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                if (enemies[i].Miniboss) continue;
+                Assert.True(enemies[i].Tight);
+                Assert.True(Vector2.Dot(positions[i].Value - sim.Player.Position, dir) > 0);
+                found++;
+            }
+        }
+        Assert.True(found >= 2);
+    }
+
+    [Fact]
     public void Survival_grows_with_the_cube_of_its_steps_and_rises_in_speed_every_minute_to_its_floor()
     {
         using Simulation sim = Beaten(0, 0);
@@ -254,17 +279,18 @@ public class JourneyTests
     public void The_life_of_a_boss_is_its_base_times_the_moment_and_the_difficulty(int map, int difficulty, float factor, int bosses)
     {
         using var sim = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules())], 5, map, difficulty) { Immortal = true };
-        Assert.Equal(35, FinaleSystem.Moment(sim, 0));
-        Assert.Equal(35, FinaleSystem.Moment(sim, 29.9f));
-        Assert.Equal(50, FinaleSystem.Moment(sim, sim.RunLength));
-        Assert.Equal(50, FinaleSystem.Moment(sim, sim.RunLength + 600));
+        Assert.Equal(40, FinaleSystem.Moment(sim, 0));
+        Assert.Equal(40, FinaleSystem.Moment(sim, 29.9f));
+        Assert.Equal(60, FinaleSystem.Moment(sim, 360));
+        Assert.Equal(60, FinaleSystem.Moment(sim, sim.RunLength));
+        Assert.Equal(60, FinaleSystem.Moment(sim, sim.RunLength + 600));
         sim.CheatSkipTime(120);
         SpawnSystem.CallBoss(sim, sim.Map.Start, now: true);
         Assert.Equal(bosses, sim.Bosses.Count);
         foreach (Entity boss in sim.Bosses)
         {
             Enemy e = sim.World.Get<Enemy>(boss);
-            float expected = Data.Enemies[e.Type].Hp * (35 + 15f * 4 / 12) * factor;
+            float expected = Data.Enemies[e.Type].Hp * (40 + 20f * 4 / 12) * factor;
             Assert.InRange(e.MaxHp, expected * 0.999f, expected * 1.001f);
         }
     }

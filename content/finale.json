@@ -3,9 +3,10 @@
 // Vida do mini-chefe = vida base × (momento / minibossMomentDivisor) × dificuldade × viagem × jogadores.
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
-  "bossMomentStart": 35, // momento da vida do chefe chamado em 0:00
-  "bossMomentEnd": 50, // momento da vida do chefe no fim do relógio, 6:00 (nunca passa disto)
+  "bossMomentStart": 40, // momento da vida do chefe chamado em 0:00
+  "bossMomentEnd": 60, // momento da vida do chefe quando a escalada chega ao máximo, 6:00 (nunca passa disto)
   "bossMomentStep": 30, // o momento sobe um degrau a cada tantos segundos completos
+  "bossMomentRampSeconds": 360, // segundo da partida em que a escalada do momento termina (6:00); depois fica no valor máximo até o fim do relógio (7:30)
   "minibossMomentDivisor": 6, // mini-chefes usam o momento dividido por isto
   "siegeBossHp": 1.25, // o chefe que chega sozinho no fim do relógio vem fortalecido: vida multiplicada por isto
   "siegeWarningSeconds": 2, // aviso antes do fim do relógio, em segundos

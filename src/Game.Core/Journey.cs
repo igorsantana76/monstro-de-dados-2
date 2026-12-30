@@ -30,6 +30,9 @@ public sealed partial class Simulation
     public bool SurvivalBossAtStart;
     /// <summary>Seconds of survival when the last boss fell, or -1 while none has.</summary>
     public float SurvivalBossFellAt = -1;
+    /// <summary>Direction from the hero where the survival block comes from, and the slot of the next enemy in it.</summary>
+    public float SurvivalSide;
+    public int SurvivalSpawn;
     /// <summary>Minibosses of the hordes so far, which gives each the next name.</summary>
     public int NanoBosses;
     private bool _settled;
@@ -121,6 +124,8 @@ public sealed partial class Simulation
         SurvivedMinutes = 0;
         SurvivalBossAtStart = keepBoss && BossCalled && !BossDefeated;
         SurvivalBossFellAt = -1;
+        SurvivalSide = SpawnRng.Range(0, MathF.Tau);
+        SurvivalSpawn = 0;
         StartClock();
         FormatStart = float.MaxValue;
         if (!keepBoss)
@@ -160,7 +165,7 @@ public sealed partial class Simulation
         MapIndex++;
         Travels++;
         _arrived = TotalTime;
-        (Surviving, SurvivedMinutes, BossMoment, SurvivalBossAtStart, SurvivalBossFellAt) = (false, 0, 0, false, -1);
+        (Surviving, SurvivedMinutes, BossMoment, SurvivalBossAtStart, SurvivalBossFellAt, SurvivalSide, SurvivalSpawn) = (false, 0, 0, false, -1, 0, 0);
         Hits.Clear();
         Effects.Clear();
         Zones.Clear();

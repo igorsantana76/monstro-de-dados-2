@@ -114,9 +114,9 @@ public static class Spawning
         sim.Commands.Set(entity, enemy);
     }
 
-    public static void Around(Simulation sim, int type, Vector2 center, float spread)
+    public static void Around(Simulation sim, int type, Vector2 center, float spread, bool tight = false)
     {
         Vector2 at = center + new Vector2(sim.SpawnRng.Range(-spread, spread), sim.SpawnRng.Range(-spread, spread));
-        At(sim, sim.Map.Solid(at) ? center : at, Make(sim, type));
+        At(sim, sim.Map.Solid(at) ? center : at, Make(sim, type) with { Tight = tight });
     }
 }

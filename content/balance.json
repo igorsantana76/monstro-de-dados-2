@@ -24,7 +24,7 @@
     1004, 1044, 1086, 1128, 1170, 1214, 1258, 1304, 1350, 1396, // níveis 51 a 60
     1444, 1492, 1542, 1592, 1642, 1694, 1746, 1800, 1854, 1908, // níveis 61 a 70
     1964, 2020, 2078, 2136, 2194, 2254, 2314, 2376, 2438, 2500 // níveis 71 a 80
-  ], // fragmentos para subir de cada nível (índice 0 = nível 1 para 2); tabela fixa com curva quadrática (calibrada antes do relógio de 6:00)
+  ], // fragmentos para subir de cada nível (índice 0 = nível 1 para 2); tabela fixa com curva quadrática, calibrada para o nível 40 aos 7:00
   "evolutionLevels": [25, 35], // níveis visuais em que o monstro evolui (1ª e 2ª vez)
   "enemyCap": 1000, // teto de seguranca de inimigos vivos ao mesmo tempo; o ritmo das ondas decide quantos aparecem
   "pickupCap": 350, // com tantos itens no chão, XP e Fichas novos se juntam aos próximos (poupa o celular)
@@ -64,7 +64,7 @@
   "clumpGap": 6.5, // distância entre os inimigos de uma horda grudada, em pixels
   "zipPrices": [30, 72, 120, 180, 256, 320, 390, 450, 510, 569, 952], // preço do Arquivo Zip conforme quantos já foram abertos
   "toughnessRampSeconds": 180, // segundos até a vida e o dano extras do mapa e da dificuldade valerem por inteiro
-  "runSeconds": 360, // duração do relógio de uma partida, em segundos (360 = 6:00); quando acaba, o chefe vem sozinho
+  "runSeconds": 450, // duração do relógio de uma partida, em segundos (450 = 7:30); quando acaba, o chefe vem sozinho
   "bossGraceSeconds": 90, // segundos depois do fim do relógio até a Formatação começar, se o chefe ainda estiver vivo
   "rollDistance": 52, // distância do Rolar, em pixels
   "rollSeconds": 0.3, // duração do Rolar, em segundos

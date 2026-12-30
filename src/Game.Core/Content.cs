@@ -58,7 +58,7 @@ public sealed record BossDef(string Id, float Hitbox, float[][] Boxes, string[] 
 /// <summary>One event on the clock of a map: a horde, the captains that come with it, or both.</summary>
 public sealed record WaveDef(string Id, string Map, string Name, float At, string Shape, string[] Horde, int Count, float Seconds, int Alive,
     float HordeHp, float HordeDamage, float HordeSpeed, string[] Captains, string[] CaptainsHard, float CaptainHp, int Chests,
-    string[] Weak, float WeakHp, float WeakDamage, float WeakSize);
+    string[] Weak, float WeakHp, float WeakDamage, float WeakSize, bool Random = false);
 /// <summary>What someone living on a map offers: always a trade of one attribute for part of another. Shares, 0.1 being 10%; of the maximum health too.</summary>
 public sealed record NpcOffer(string Title, string Gives, float Value, string Takes, float Cost);
 public sealed record NpcDef(string Id, string Map, string Model, string Name, string Hello, string Thanks, NpcOffer[] Offers);
@@ -472,14 +472,14 @@ public sealed class Content
                 && e.Gifts is >= 0 and <= 20 && e.EnemySpeed >= 0 && e.PlayerSpeed > 0 && e.Radius > 0, $"events.json {e.Id}: map/look/values");
         Survival v = Survival;
         Finale f = Finale;
-        Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.MinibossMomentDivisor > 0
+        Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.BossMomentRampSeconds >= f.BossMomentStep && f.MinibossMomentDivisor > 0
             && f.SiegeBossHp > 0 && f.SiegeWarningSeconds >= 0
             && f.SiegeDistance is >= 20 and <= 500 && f.TravelFadeSeconds >= 0
             && new[] { f.TravelHp, f.TravelHpEnd, f.TravelDamage, f.TravelDamageEnd, f.TravelBossHp }.All(l => l.Length >= 1 && l.All(x => x > 0)), "finale.json: values");
         Check(v.Kinds >= 1 && v.StepSeconds >= 1 && v.FreezeSeconds >= 0 && v.BossFreezeSeconds >= 0 && v.HpStart > 0 && v.BossHpStart > 0 && v.HpCurve > 0 && v.DamageStart > 0 && v.BossDamageStart > 0 && v.DamageCurve > 0
             && v.SpeedSecondsStart > 0 && v.SpeedSecondsEnd > 0 && v.SpeedSecondsEnd <= v.SpeedSecondsStart
             && v.SpeedStepSeconds >= 1 && v.SpeedRampSeconds >= v.SpeedStepSeconds && v.SpeedRampSeconds <= 3600
-            && v.SpawnStart >= 0 && v.SpawnPerMinute >= 0 && v.SpawnMax is >= 0 and <= 60 && Share(v.EliteStart) && v.ElitePerMinute >= 0 && Share(v.EliteMax)
+            && v.SpawnStart >= 0 && v.SpawnPerMinute >= 0 && v.SpawnMax is >= 0 and <= 60 && v.BlockColumns is >= 1 and <= 12 && v.BlockGap > 0 && Share(v.EliteStart) && v.ElitePerMinute >= 0 && Share(v.EliteMax)
             && v.MinibossMinutes >= 0 && v.MinibossMax is >= 0 and <= 12 && v.MinibossRiseSeconds is >= 0 and <= 5 && v.MinibossRiseDistance is >= 20 and <= 150
             && v.MinibossRiseAngle is >= -180 and <= 180 && v.MinibossRiseSpread is >= 0 and <= 120
             && v.TravelSeconds is >= 0 and <= 60 && v.ArriveSafety is >= 0 and <= 30 && v.CheerSlow is >= 0.05f and <= 2 && v.CheerSafety is >= 0 and <= 30 && Coop.CheerSeconds is >= 1 and <= 120, "survival.json: values");

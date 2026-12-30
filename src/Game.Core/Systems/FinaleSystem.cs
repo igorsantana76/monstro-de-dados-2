@@ -13,7 +13,7 @@ public static class FinaleSystem
     public static float Moment(Simulation sim, float clock)
     {
         Finale f = sim.Content.Finale;
-        int steps = Math.Max(1, (int)(sim.RunLength / f.BossMomentStep));
+        int steps = Math.Max(1, (int)(f.BossMomentRampSeconds / f.BossMomentStep));
         int done = Math.Clamp((int)((clock + 0.001f) / f.BossMomentStep), 0, steps);
         return f.BossMomentStart + (f.BossMomentEnd - f.BossMomentStart) * done / steps;
     }

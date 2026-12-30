@@ -20,14 +20,15 @@ Working notes for balance passes after the December 2026 session. Keep this file
 - XP: explicit 80-entry table `xpPerLevel` in `content/balance.json` (fixed per-level requirement, quadratic curve; currently `4 + 0.4*(level-1)^2` rounded). `XpFor` reads this table. Level cap `maxLevel` = **80** per map.
 - Internal vs visible level: `Player.Level` is per map, resets to 1 when travelling to the next map (`Journey.NextMap`); `Player.TotalLevel` keeps counting and drives HUD, passives, ult ranks, evolutions, missions and gold bonus. Passives and second passives use `TotalLevel`. Ult levels use `TotalLevel`. Level-up decisions/cards and XP use internal `Level`. At cap, XP is clamped to the bar.
 - Evolutions: `evolutionLevels` = **[25, 35]** (checked against `TotalLevel`), still only two per run; `Stage` persists across maps.
-- Run clock: `runSeconds` = **360** (6:00); the boss comes by itself at 6:00. Events in `waves.json` are at 1:30, 2:30, 3:30, 4:30, 5:30 and 5:45 (the old 6:30 event was moved to 5:45).
-- Level pacing: the old 1000-run snapshot (7:30 clock) had level ~27 at 4:00, ~35 at 6:00, ~40 at 7:00–7:30; with the 6:00 clock and the new rules an interim 100-seed run reached ~27–30 at 4:00 and ~35–39 at 6:00, with the 1st evolution around 3:00–3:40 and the 2nd around 5:00–5:50 (see `docs/BALANCE_RESULTS.md`). The XP table was not changed in the 2026-12-30 pass; recalibrate it if pacing drifts.
+- Run clock: `runSeconds` = **450** (7:30); the boss comes by itself at 7:30 (survival/siege). The boss/miniboss moment scales **40 → 60** from 0:00 to **6:00** (`bossMomentRampSeconds` 360) and then stays at 60 until 7:30. Events in `waves.json` are at 1:30, 2:30, 3:30, 4:30, 5:30, **6:00** and 6:30 (7 events per map).
+- The 6:00 event (`*_mil`) is a simple horde of **1000** random simple enemies of that map (`random: true` picks one from `horde` on each birth; no captains/weak copies; one elite carries the chest; `alive` 220, `seconds` 30, `hordeHp` 0.25, `hordeDamage` 0.8, `hordeSpeed` 1.1).
+- Level pacing: the old 1000-run snapshot (7:30 clock) had level ~27 at 4:00, ~35 at 6:00, ~40 at 7:00–7:30; the 2026-12-30 interim 100-seed run with the new 6:00 horde reached ~27–30 at 4:00, ~31–33 at 5:00 and ~34–39 at 6:00, with the 1st evolution around 3:00–3:45 and the 2nd around 5:15–6:00 (see `docs/BALANCE_RESULTS.md`). The XP table was not changed; the 1000-enemy horde adds a large amount of XP/levels, so check pacing before tuning XP.
 - Travel enemy scaling still comes from `finale.json` `travel*` multipliers; it was not recalibrated after the level reset/balance changes. This is an open task.
 
 ## Bosses, minibosses and difficulty
 
-- `finale.json`: boss moment starts at **35** (0:00) and ends at **50** at the end of the clock, 6:00 (`bossMomentStart`, `bossMomentEnd`, step 30 s; 12 steps of 1.25 each).
-- The boss comes by itself when the clock ends at **6:00** (`runSeconds` = 360). At that moment with no boss called, `FinaleSystem.Siege` still brings the boss (×`siegeBossHp` 1.25) plus every miniboss of the map and starts survival.
+- `finale.json`: boss moment starts at **40** (0:00) and rises to **60** at **6:00** (`bossMomentStart`, `bossMomentEnd`, `bossMomentStep` 30 s, `bossMomentRampSeconds` 360; 12 steps of 20/12 each), then stays at 60 until the clock ends at 7:30.
+- The boss comes by itself when the clock ends at **7:30** (`runSeconds` = 450). At that moment with no boss called, `FinaleSystem.Siege` still brings the boss (×`siegeBossHp` 1.25) plus every miniboss of the map and starts survival. A boss called earlier keeps its fixed moment until then.
 - Minibosses use the **same boss moment formula** while not in survival:
   - HP = base × `moment / minibossMomentDivisor` (**6**) × difficulty boss multiplier × trial/travel multipliers × Malware difficulty × co-op share.
   - **No band rule** (removed 2026-12-30): each miniboss uses the full `moment / 6` on its own; `minibossGroupBonus`, `Enemy.Band` and the group split are gone. Multiple minibosses of the same event/siege are each as tough as a single one.
@@ -48,7 +49,7 @@ Working notes for balance passes after the December 2026 session. Keep this file
   - Chest pool is valid-only: owned powers/improvements below cap are offered even when slots are full; maxed/banned/unusable entries never appear; if no power/improvement option exists it falls back to status options (then Heal). Chest pity (`DryChest` / `pityChestAfter` = 5) forces at least one Épico+ option on the next chest.
 - `drops.json` fields: `chestOptions` 3, `chestMinRarity` 1, `minibossChestMinRarity` 1, `bossChestMinRarity` 2, `chestBits` 60, `bossChestBits` 300. Old take-all chest UI path remains for backwards compatibility (`Decision.Chest && !PickOne`), but `Offers.OpenChest` always creates PickOne chests.
 
-## Survival (after the 6:00 clock or the boss)
+## Survival (after the 7:30 clock or the boss)
 
 Rules in `content/survival.json` and `SurvivalSystem.cs`; set 2026-12-30:
 
@@ -57,6 +58,7 @@ Rules in `content/survival.json` and `SurvivalSystem.cs`; set 2026-12-30:
   - A boss is alive when survival begins (called earlier or brought by `Siege`): the bonus is reduced to the base multipliers `bossHpStart` **1.0** and `bossDamageStart` **1.0**, and the multiplier freeze lasts until **all bosses of the map are defeated**, capped at `bossFreezeSeconds` **180 s** (3:00), whichever comes first. The first level applies when the freeze ends, then one every 60 s. `SurvivalBossAtStart` and `SurvivalBossFellAt` track this and are part of the checksum.
 - Only the multipliers are frozen: spawn rate, elite chance, the `survivalUp` message and survival minibosses still follow whole minutes of survival (`Minutes(sim)` unchanged).
 - `SurvivalSystem.Run` still spawns minibosses and raises spawn/elite rates by survival minute; `SurvivalSystem.Hp/Damage/Speed` use the frozen/levelled clock above.
+- **Survival horde comes in one block from one side:** `Survive` picks a fixed `SurvivalSide`; every normal survival enemy spawns at the ring on that side, spread in `blockColumns` 5 lanes of `blockGap` 12 px side by side and queued one behind another (`SurvivalSpawn` cycles the lanes), with `Tight = true`. Tight enemies follow the hero's flow field at the same pace, so they arrive as a marching block/queue instead of from every corner. Splitter children in survival also become tight; survival minibosses keep their `SpawnEmerging` rise near the hero. `SurvivalSide`/`SurvivalSpawn` are in the checksum.
 - Speed ramp and level math are covered by `JourneyTests`; a multi-volley captain keeps its place in the floor queue (`EnemySystem`) so another captain cannot take the floor forever.
 
 ## Weapon upgrade cards (4 attributes, rarity from composition)
@@ -103,12 +105,12 @@ These were tuned iteratively against 100-seed lab runs (values in `content/monst
 
 ## Open tasks (next balance passes)
 
-1. **Rebalance the 2026-12-30 rule changes** (boss moment 35→50 and 6:00 clock, event 5:45, no band miniboss rule, evolution 2 at 35, survival freeze): the 100-seed interim lab jumped to **63.7%** overall (Marombyte 92%, Nevi 71%, Brasito 64%, Glub 59%, Voltik 50%, Zunzo 46%). Bring every hero back toward the 45–50% target with balanced changes, leaving Marombyte untouched unless asked; confirm with 1000 seeds when stable. Previous 1000-run snapshot (before these rules): overall 13.0%, Voltik 9.0%, Nevi 11.7%, Glub 15.8%, Brasito 14.2%, Zunzo 13.4%, Marombyte 13.9%.
+1. **Rebalance the 2026-12-30 rule changes** (boss moment 40→60 maxing at 6:00 with 7:30 clock, 1000-enemy random horde at 6:00 + 6:30 event, no band miniboss rule, evolution 2 at 35, survival freeze and block horde): the 100-seed lab is at **82.3%** overall (Marombyte 89%, Nevi 93%, Brasito 87%, Voltik 73%, Glub 76%, Zunzo 76%). Most wins now happen after 7:30 during survival; the 1000 horde also adds many levels/bits. Bring every hero back toward the 45–50% target with balanced changes, leaving Marombyte untouched unless asked; confirm with 1000 seeds when stable. Previous 1000-run snapshot (before these rules): overall 13.0%, Voltik 9.0%, Nevi 11.7%, Glub 15.8%, Brasito 14.2%, Zunzo 13.4%, Marombyte 13.9%.
 2. **Long-term target 45–50% per hero** on map 1 Normal with autopilot. Use lab layers to find outliers: weapons/pairs, protocols, items, synergies; examine offer frequencies and card rarity distribution. Chest option strength (one of three) may need buffing if raising the overall level.
 3. **Test Persistência (duration)** effect; only touch its weight/value if it shows up as an outlier. Also monitor quantity (`combat.json` `quantityMax` 5, `quantityDamage` 1) and lifesteal after rarity/chance changes.
 4. **Recalibrate travel maps (2 and 3)**: internal level reset to 1, visible level kept; enemy HP/damage multipliers (`finale.json` travel*) need lab measurement with journey scenarios.
-5. **Recalibrate XP table** if pacing drifts: the clock now ends at 6:00 (`runSeconds` 360); the old table was calibrated for level 40 at 7:00. Re-check the target level at 6:00 after balance tuning.
-6. **Full screen test suite**: run `tools/test.sh` (rules + menus + graphics + run + rest); rules now have **491** tests passing. Screen groups need a display (this environment has one at `:0`).
+5. **Recalibrate XP table** if pacing drifts: the clock ends at 7:30 (`runSeconds` 450) and the table targets level 40 around 7:00; the 1000-enemy horde at 6:00 adds many levels (see results). Re-check pacing after tuning the event.
+6. **Full screen test suite**: run `tools/test.sh` (rules + menus + graphics + run + rest); rules now have **495** tests passing. Screen groups need a display (this environment has one at `:0`).
 7. **V1.0.0** (not part of 0.5 balance): mythic rarity, item distribution 8 common / 5 rare / 4 epic / 3 legendary / 2 mythic, mythic total-item cap 10 with random removal (legendaries/mythics kept preferentially), Kernel Aberto mythic cap 5 game-breaker, random passives. See `docs/V1.0.0.md`.
 
 ## Key files touched in the session

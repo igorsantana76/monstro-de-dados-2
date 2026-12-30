@@ -48,7 +48,7 @@ public sealed class LevelRuleTests
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 7);
         sim.CheatSkipTime(120);
-        float moment = 35 + 15f * 4 / 12;
+        float moment = 40 + 20f * 4 / 12;
         int type = Data.EnemyIndex(sim.Area.Miniboss);
         Enemy one = Spawning.Make(sim, type, miniboss: true);
         Enemy another = Spawning.Make(sim, type, miniboss: true);

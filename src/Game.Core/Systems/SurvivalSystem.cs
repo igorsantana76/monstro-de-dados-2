@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Game.Core.Systems;
 
 /// <summary>What comes after the bosses of the last map of a run: only the strongest enemies of the map, stronger with each minute.</summary>
@@ -79,9 +81,36 @@ public static class SurvivalSystem
         {
             if ((roll -= Weight(sim, id)) >= 0) continue;
             float elite = MathF.Min(rules.EliteMax, rules.EliteStart + rules.ElitePerMinute * minutes);
-            SpawnSystem.SpawnNear(sim, sim.Content.EnemyIndex(id), elite: sim.SpawnRng.NextFloat() < elite);
+            Spawn(sim, sim.Content.EnemyIndex(id), sim.SpawnRng.NextFloat() < elite);
             return;
         }
+    }
+
+    /// <summary>Every enemy rises from the same side, in a block of lanes and one behind the other, and walks together.</summary>
+    private static void Spawn(Simulation sim, int type, bool elite)
+    {
+        Survival rules = sim.Content.Survival;
+        int columns = Math.Max(1, rules.BlockColumns), slot = sim.SurvivalSpawn++;
+        int column = slot % columns;
+        float lateral = (column - (columns - 1) / 2f) * rules.BlockGap;
+        float distance = (sim.Balance.SpawnMinDistance + sim.Balance.SpawnMaxDistance) / 2;
+        Vector2 dir = new(MathF.Cos(sim.SurvivalSide), MathF.Sin(sim.SurvivalSide)), perp = new(-dir.Y, dir.X);
+        Vector2 at = sim.Player.Position + dir * distance + perp * lateral;
+        for (int k = 0; k < 24; k++)
+        {
+            if (k > 0)
+            {
+                float shift = (k + 1) / 2 * (k % 2 == 0 ? -1 : 1);
+                at = sim.Player.Position + dir * distance + perp * (lateral + shift * rules.BlockGap);
+            }
+            (int x, int y) = Map.TileOf(at);
+            if (sim.Map[x, y] != Tile.Cable && sim.Player.Field.Reaches(x, y)) break;
+            if (k == 23) at = WaveSystem.Place(sim, sim.SurvivalSide, distance);
+        }
+        sim.UseAny();
+        Enemy spawned = Spawning.Make(sim, type, elite: elite) with { Tight = true };
+        Spawning.At(sim, at, spawned);
+        if (spawned.State == EnemySystem.Rising) sim.Effect(EffectKind.Warning, at, at, 7, sim.Combat.PopupWarning);
     }
 
     /// <summary>How often a kind of the map comes: as always, but only the ones with the most life.</summary>

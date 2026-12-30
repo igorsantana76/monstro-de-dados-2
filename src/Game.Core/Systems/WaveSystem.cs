@@ -136,7 +136,7 @@ public static class WaveSystem
     /// <param name="bearer">Every horde has one that carries its chest: an elite, so it shows.</param>
     private static Enemy Soldier(Simulation sim, WaveDef wave, int i, bool bearer)
     {
-        int type = sim.Content.EnemyIndex(wave.Horde[i % wave.Horde.Length]);
+        int type = sim.Content.EnemyIndex(wave.Random ? wave.Horde[sim.SpawnRng.Range(0, wave.Horde.Length)] : wave.Horde[i % wave.Horde.Length]);
         // A pack stays together only if everybody has two legs.
         Enemy e = Spawning.Make(sim, type, elite: bearer, body: wave.Shape == "clump" && sim.Content.Enemies[type].Behavior == Skeletons.Behavior ? new Frame { Size = 2 } : null);
         e.Hp = e.MaxHp = e.MaxHp * wave.HordeHp;

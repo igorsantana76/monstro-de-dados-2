@@ -439,6 +439,8 @@ public sealed partial class Simulation : IDisposable
         Mix(BitConverter.SingleToUInt32Bits(BossMoment));
         Mix((uint)(SurvivalBossAtStart ? 1 : 0));
         Mix(BitConverter.SingleToUInt32Bits(SurvivalBossFellAt));
+        Mix(BitConverter.SingleToUInt32Bits(SurvivalSide));
+        Mix((uint)SurvivalSpawn);
         Mix(BitConverter.SingleToUInt32Bits(Time));
         Mix(BitConverter.SingleToUInt32Bits(TravelLeft));
         Mix((uint)Waves.Left);

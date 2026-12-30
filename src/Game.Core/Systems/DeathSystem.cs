@@ -101,7 +101,7 @@ public static class DeathSystem
             else if ((roll -= drops.StonksChance) < 0) Spawning.Pickup(sim, at, PickupKind.Stonks, 0);
 
             if (def.Behavior == "split")
-                for (int i = 0; i < 2; i++) Spawning.Around(sim, sim.Content.EnemyIndex("swarm"), at, 8);
+                for (int i = 0; i < 2; i++) Spawning.Around(sim, sim.Content.EnemyIndex("swarm"), at, 8, tight: sim.Surviving);
 
             if (sim.Stats["deathBlast"] > 0 && sim.CombatRng.NextFloat() < sim.Stats["deathBlast"])
             {
