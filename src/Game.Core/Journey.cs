@@ -178,16 +178,16 @@ public sealed partial class Simulation
             p.Xp = 0;
             p.Land(Content.Survival.ArriveSafety);
         }
-        Use(Local);
+        Use(0);
         GridSystem.Run(this);
         Messages.Add("arrived");
     }
 
-    /// <summary>Whether everybody who can still walk is at a place. Those on the autopilot are not waited for.</summary>
+    /// <summary>Whether everybody who can still walk is at a place. Those on the autopilot are not waited for; somebody choosing waits for their choice first.</summary>
     public bool GroupAt(Vector2 at, float reach)
     {
         foreach (PlayerState p in Players)
-            if (!p.Downed && !p.Away && Vector2.Distance(at, p.Position) > reach) return false;
+            if (!p.Downed && !p.Away && (p.Choosing || Vector2.Distance(at, p.Position) > reach)) return false;
         return true;
     }
 }

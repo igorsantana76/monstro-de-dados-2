@@ -225,20 +225,20 @@ public sealed partial class Simulation : IDisposable
         float best = float.MaxValue;
         foreach (PlayerState p in Players)
         {
-            float d = p.Downed ? float.MaxValue : Vector2.DistanceSquared(at, p.Position);
+            float d = p.Downed || p.Choosing ? float.MaxValue : Vector2.DistanceSquared(at, p.Position);
             if (d < best) (Player, best) = (p, d);
         }
     }
 
-    /// <summary>Any player still standing, drawn at random.</summary>
+    /// <summary>Any player still standing and not choosing, drawn at random.</summary>
     public void UseAny()
     {
         if (!Coop) return;
-        int standing = Players.Count(p => !p.Downed);
+        int standing = Players.Count(p => !p.Downed && !p.Choosing);
         if (standing == 0) return;
         int pick = Rng.Range(0, standing);
         foreach (PlayerState p in Players)
-            if (!p.Downed && pick-- == 0) { Player = p; return; }
+            if (!p.Downed && !p.Choosing && pick-- == 0) { Player = p; return; }
     }
 
     /// <summary>Runs something once per player.</summary>
@@ -268,6 +268,49 @@ public sealed partial class Simulation : IDisposable
         {
             if (Cheering) return true;
             foreach (PlayerState p in Players) if (p.Decision is not null) return true;
+            return false;
+        }
+    }
+
+    /// <summary>Somebody in the group is choosing a card.</summary>
+    public bool SomeoneChoosing
+    {
+        get
+        {
+            foreach (PlayerState p in Players) if (p.Decision is not null) return true;
+            return false;
+        }
+    }
+
+    /// <summary>Every player still on their feet is choosing at the same time: the world may stand still.</summary>
+    public bool EveryoneChoosing
+    {
+        get
+        {
+            if (!Coop) return Player.Choosing;
+            bool any = false;
+            foreach (PlayerState p in Players)
+            {
+                if (p.Downed) continue;
+                any = true;
+                if (p.Decision is null) return false;
+            }
+            return any;
+        }
+    }
+
+    /// <summary>The world does not advance for the choices of this step.</summary>
+    public bool PausedForChoice => Coop ? EveryoneChoosing : Player.Choosing;
+
+    /// <summary>The world stands still for cards or for the scene of a beaten map.</summary>
+    public bool WorldPaused => Cheering || PausedForChoice;
+
+    /// <summary>A decision shared by everybody is open.</summary>
+    public bool GroupDecisionOpen
+    {
+        get
+        {
+            foreach (PlayerState p in Players) if (!p.Downed && p.Decision is { Group: true }) return true;
             return false;
         }
     }
@@ -329,12 +372,16 @@ public sealed partial class Simulation : IDisposable
     public void StepAll(ReadOnlySpan<InputSnapshot> inputs)
     {
         if (Outcome != Outcome.Running) return;
-        if (Cheering) { Cheer(); return; }
-        if (AnyDecision)
+        // The rules never read which player this device shows; make the starting player the same everywhere.
+        Use(0);
+        if (Cheering) { Cheer(); Use(Local); return; }
+        if (Coop)
         {
-            if (Coop) HurryDecisions();
-            return;
+            TickDecisions();
+            if (Outcome != Outcome.Running) { Use(Local); return; }
+            if (EveryoneChoosing) { Use(Local); return; }
         }
+        else if (Player.Choosing) { Use(Local); return; }
         if (ProfileSteps) _profileMark = Stopwatch.GetTimestamp();
         bool wasFormatting = Formatting;
         Time += StepSeconds;
@@ -342,6 +389,7 @@ public sealed partial class Simulation : IDisposable
         StepCount++;
         if (Formatting && !wasFormatting) Messages.Add("format");
         FreezeAll = MathF.Max(0, FreezeAll - StepSeconds);
+        foreach (PlayerState p in Players) if (p.DecisionSafety > 0) p.DecisionSafety = MathF.Max(0, p.DecisionSafety - StepSeconds);
         EventSystem.Watch(this);
         Lap(0);
 
@@ -349,6 +397,7 @@ public sealed partial class Simulation : IDisposable
         foreach (PlayerState p in Players)
         {
             Player = p;
+            if (p.Choosing) { p.Previous = p.Position; p.PreviousYaw = p.Yaw; continue; }
             if (p.Downed) { p.Previous = p.Position; p.PreviousYaw = p.Yaw; continue; }
             InputSnapshot act = p.Idle || p.Away ? p.Autopilot.Steer(this) : inputs[p.Index];
             PlayerSystem.Run(this, act);
@@ -358,11 +407,11 @@ public sealed partial class Simulation : IDisposable
         Lap(1);
         GridSystem.Run(this);
         Lap(2);
-        foreach (PlayerState p in Players) if (casts[p.Index]) { Player = p; UltSystem.Cast(this); }
+        foreach (PlayerState p in Players) if (casts[p.Index] && !p.Choosing) { Player = p; UltSystem.Cast(this); }
         Lap(3);
         EnemySystem.Run(this);
         Lap(4);
-        foreach (PlayerState p in Players) if (!p.Downed) { Player = p; WeaponSystem.Run(this); }
+        foreach (PlayerState p in Players) if (!p.Downed && !p.Choosing) { Player = p; WeaponSystem.Run(this); }
         Lap(5);
         WeaponSystem.RunZones(this);
         Lap(6);
@@ -370,7 +419,7 @@ public sealed partial class Simulation : IDisposable
         Lap(7);
         AreaSystem.Run(this);
         Lap(8);
-        foreach (PlayerState p in Players) if (!p.Downed) { Player = p; UltSystem.Run(this); }
+        foreach (PlayerState p in Players) if (!p.Downed && !p.Choosing) { Player = p; UltSystem.Run(this); }
         Lap(9);
         DamageSystem.Run(this);
         Lap(10);
@@ -409,19 +458,42 @@ public sealed partial class Simulation : IDisposable
         Lap(24);
     }
 
-    /// <summary>Co-op waits for everyone's choice, but not forever.</summary>
-    private void HurryDecisions()
+    /// <summary>Co-op waits for each choice, but not forever; the timer runs every step, moving or not.</summary>
+    private void TickDecisions()
     {
         foreach (PlayerState p in Players)
         {
             if (p.Decision is not { } decision) continue;
             p.DecisionAge += StepSeconds;
             if (p.DecisionAge < (p.Away || p.Idle ? Content.Coop.IdleDecisionSeconds : Content.Coop.DecisionSeconds)) continue;
-            Player = p;
-            int leave = Array.FindIndex(decision.Cards, c => c.Kind is CardKind.Leave or CardKind.Stay);
-            Choose(Math.Max(0, leave));
+            if (p.DecisionVoted) continue;
+            Use(p.Index);
+            AutoChoose(decision);
         }
-        Use(Local);
+        Use(0);
+    }
+
+    /// <summary>The option nobody has to pay for, or the first card the player can pay for; -1 when none fits.</summary>
+    private static int AutoPick(PlayerState p, Decision decision)
+    {
+        int safe = Array.FindIndex(decision.Cards, c => c.Kind is CardKind.Leave or CardKind.Stay);
+        if (safe >= 0) return safe;
+        for (int i = 0; i < decision.Cards.Length; i++) if (decision.Cards[i].Price <= p.Bits) return i;
+        return -1;
+    }
+
+    private void AutoChoose(Decision decision)
+    {
+        PlayerState p = Player;
+        if (p.Decision != decision) return;
+        int pick = AutoPick(p, decision);
+        if (pick < 0)
+        {
+            if (decision.LevelUp && p.Rules.CanSkip) { Skip(); return; }
+            CloseDecision(p, decision, -1);
+            return;
+        }
+        Choose(pick);
     }
 
     /// <summary>A number that two devices share only while their runs are identical.</summary>
@@ -469,6 +541,10 @@ public sealed partial class Simulation : IDisposable
             Mix((uint)(p.DryRare + p.DryLegend * 64 + p.DryWeapon * 4096 + p.DryChest * 65536));
             Mix(BitConverter.SingleToUInt32Bits(p.Shove.X) ^ BitConverter.SingleToUInt32Bits(p.Shove.Y) * 31);
             Mix(BitConverter.SingleToUInt32Bits(p.Knock.X) ^ BitConverter.SingleToUInt32Bits(p.KnockLeft) * 31);
+            Mix((uint)(p.DecisionSerial * 31 + (p.Choosing ? 1 : 0) + (p.DecisionVoted ? 2 : 0) + (p.Downed ? 4 : 0)));
+            Mix(BitConverter.SingleToUInt32Bits(p.DecisionAge));
+            Mix(BitConverter.SingleToUInt32Bits(p.DecisionSafety));
+            Mix((uint)(p.DecisionVote + 2) ^ (uint)p.PendingLevels * 65537);
         }
         foreach (ref Chunk chunk in World.Query(in GridSystem.Enemies))
         {
@@ -515,12 +591,61 @@ public sealed partial class Simulation : IDisposable
 
     public void Choose(int index)
     {
-        if (Decision is not { } decision || index < 0 || index >= decision.Cards.Length || decision.Cards[index].Price > Player.Bits) return;
-        Decision = null;
+        PlayerState p = Player;
+        if (p.Decision is not { } decision || index < 0 || index >= decision.Cards.Length || decision.Cards[index].Price > p.Bits) return;
+        if (decision.Group)
+        {
+            if (p.DecisionVoted) return;
+            (p.DecisionVote, p.DecisionVoted) = (index, true);
+            if (Players.All(q => q.Downed || q.Decision == decision && q.DecisionVoted)) ResolveGroup(decision, p);
+            return;
+        }
+        CloseDecision(p, decision, index);
+    }
+
+    /// <summary>Closes one player's decision and applies the card, with the short protection afterwards.</summary>
+    private void CloseDecision(PlayerState p, Decision decision, int index)
+    {
+        PlayerState caller = Player;
+        Use(p.Index);
+        p.Decision = null;
         Offers.Settle(this, decision);
         if (decision.Chest && !decision.PickOne) foreach (Card card in decision.Cards) Offers.Apply(this, decision, card);
-        else Offers.Apply(this, decision, decision.Cards[index]);
-        Autopilot.Forget();
+        else if (index >= 0) Offers.Apply(this, decision, decision.Cards[index]);
+        if (Coop && p.Decision is null) p.DecisionSafety = Content.Coop.DecisionSafetySeconds;
+        p.Autopilot.Forget();
+        Player = caller;
+    }
+
+    /// <summary>The group voted; the same option wins by unanimity, otherwise the safe option does nothing.</summary>
+    private void ResolveGroup(Decision decision, PlayerState caller)
+    {
+        PlayerState[] active = [.. Players.Where(p => !p.Downed && p.Decision == decision)];
+        if (active.Length == 0) return;
+        int choose = active[0].DecisionVote;
+        bool unanimous = choose >= 0 && active.All(p => p.DecisionVote == choose && decision.Cards[choose].Price <= p.Bits);
+        if (!unanimous)
+        {
+            choose = Array.FindIndex(decision.Cards, c => c.Kind is CardKind.Leave or CardKind.Stay);
+            if (choose < 0) choose = 0;
+        }
+        PlayerState before = Player;
+        Use(active[0].Index);
+        foreach (PlayerState p in active) p.Decision = null;
+        Offers.Settle(this, decision);
+        Card card = decision.Cards[choose];
+        Offers.Apply(this, decision, card);
+        if (card.Kind == CardKind.Leave && decision.Source is { } source) foreach (PlayerState p in active) source.Decline(p);
+        if (Coop) foreach (PlayerState p in active) p.DecisionSafety = Content.Coop.DecisionSafetySeconds;
+        foreach (PlayerState p in active) p.Autopilot.Forget();
+        Player = before;
+    }
+
+    /// <summary>Opens the same choice for every player still standing: the portal is a decision of the group.</summary>
+    public void OpenGroupDecision(Decision decision)
+    {
+        if (!Coop) { Player.Decision = decision with { Group = false }; return; }
+        foreach (PlayerState p in Players) if (!p.Downed) p.Decision = decision with { Group = true };
     }
 
     public int RerollCost => CardRules.RerollBaseCost + Rerolls * CardRules.RerollStepCost;
@@ -536,10 +661,16 @@ public sealed partial class Simulation : IDisposable
 
     public void Skip()
     {
-        if (Decision is not { LevelUp: true } decision || !Rules.CanSkip) return;
+        PlayerState p = Player;
+        if (p.Decision is not { LevelUp: true } decision || !p.Rules.CanSkip) return;
+        PlayerState caller = Player;
+        Use(p.Index);
         Offers.Settle(this, decision);
-        Player.Bits += CardRules.SkipBits;
-        Decision = null;
+        p.Bits += CardRules.SkipBits;
+        p.Decision = null;
+        if (Coop) p.DecisionSafety = Content.Coop.DecisionSafetySeconds;
+        p.Autopilot.Forget();
+        Player = caller;
     }
 
     public void Ban(int index)

@@ -13,7 +13,7 @@ public static class ReviveSystem
             if (!fallen.Downed) continue;
             int helpers = 0;
             foreach (PlayerState p in sim.Players)
-                if (!p.Downed && p.Hp > 0 && Vector2.Distance(p.Position, fallen.Position) <= rules.ReviveRadius) helpers++;
+                if (!p.Downed && !p.Choosing && p.Hp > 0 && Vector2.Distance(p.Position, fallen.Position) <= rules.ReviveRadius) helpers++;
             fallen.Rescue = helpers > 0 ? fallen.Rescue + helpers * Simulation.StepSeconds : MathF.Max(0, fallen.Rescue - Simulation.StepSeconds);
             if (fallen.Rescue < rules.ReviveSeconds) continue;
             sim.Use(fallen.Index);

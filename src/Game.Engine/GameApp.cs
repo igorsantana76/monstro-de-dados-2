@@ -401,7 +401,7 @@ public sealed partial class GameApp : IDisposable
         _stepTime = 0;
         UpdateViewport();
         WatchFiles();
-        _input.Gamepad = _scene == Scene.Play && !Staged && _sim is { AnyDecision: false, Idle: false, Player.Downed: false } ? Layout() : null;
+        _input.Gamepad = _scene == Scene.Play && !Staged && _sim is { } padSim && !padSim.WorldPaused && !padSim.Idle && !padSim.Player.Downed && !padSim.Player.Choosing ? Layout() : null;
         _input.Expect(_platform.Touch);
         PrepareLook();
         InputSnapshot input = Steer(_input.Read(_view, nowSeconds, _platform, _profile, _content.Controls));

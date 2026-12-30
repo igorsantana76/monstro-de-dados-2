@@ -374,7 +374,7 @@ public static class EnemySystem
                     PlayerState hunted = sim.Player;
                     foreach (PlayerState p in sim.Players)
                     {
-                        if (p.Downed || body.Gap(p.Position) >= sim.Balance.PlayerRadius - 1) continue;
+                        if (p.Downed || p.Choosing || body.Gap(p.Position) >= sim.Balance.PlayerRadius - 1) continue;
                         sim.Use(p.Index);
                         Vector2 off = p.Position - position;
                         Touched(chunk.Entity(i), ref e, off == Vector2.Zero ? Vector2.Zero : Vector2.Normalize(off), true, speed);

@@ -59,7 +59,7 @@ public static class ProjectileSystem
                 {
                     foreach (PlayerState p in sim.Players)
                     {
-                        if (p.Downed || Vector2.Distance(positions[i].Value, p.Position) >= sim.Balance.PlayerRadius + 2) continue;
+                        if (p.Downed || p.Choosing || Vector2.Distance(positions[i].Value, p.Position) >= sim.Balance.PlayerRadius + 2) continue;
                         sim.Use(p.Index);
                         DamageSystem.HurtPlayer(sim, shot.Damage);
                         spent = true;

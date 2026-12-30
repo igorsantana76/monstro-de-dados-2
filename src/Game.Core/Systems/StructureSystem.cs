@@ -67,7 +67,7 @@ public static class StructureSystem
             if (!someone) { (s.Charge, s.Told) = (MathF.Max(0, s.Charge - dt), false); continue; }
             if (user is null) continue;
             // Leaving ends the run for everybody, so everybody has to be there.
-            if (s.Kind == StructureKind.Portal && sim.Surviving && !sim.GroupAt(s.Position, reach))
+            if (s.Kind == StructureKind.Portal && !sim.GroupAt(s.Position, reach))
             {
                 if (!s.Told) sim.Messages.Add("waitGroup");
                 s.Told = true;
@@ -138,7 +138,7 @@ public static class StructureSystem
             case StructureKind.Npc: sim.Decision = Offers.Npc(sim, s); break;
             case StructureKind.Seller: sim.Decision = Offers.Seller(sim, s); break;
             case StructureKind.Portal:
-                if (!sim.BossCalled) sim.Decision = sim.Surviving ? Offers.WayOut(sim, s) : Offers.Portal(sim, s);
+                if (!sim.BossCalled) sim.OpenGroupDecision(sim.Surviving ? Offers.WayOut(sim, s) : Offers.Portal(sim, s));
                 break;
         }
     }

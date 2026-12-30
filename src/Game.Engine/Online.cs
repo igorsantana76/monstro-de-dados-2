@@ -308,9 +308,9 @@ public sealed partial class GameApp
         if (_coop!.Silence > 1.2) { Panel(_content.Text("waitSignal"), $"{Math.Max(0, (int)(_content.Network.LostSeconds - _coop.Silence))} s"); return; }
         if (_coop.Backlog > 150) { Panel(_content.Text("catchingUp"), $"{100L * _coop.Played / (_coop.Played + _coop.Backlog)}%"); return; }
         if (sim.Cheering) return;
-        if (sim.AnyDecision && !Choosing(sim))
+        if (sim.GroupDecisionOpen && !Choosing(sim))
         {
-            PlayerState[] slow = [.. sim.Players.Where(p => p.Decision is not null && (p.Index != sim.Local || Choosing(sim)))];
+            PlayerState[] slow = [.. sim.Players.Where(p => !p.Downed && p.Decision is { Group: true } && !p.DecisionVoted)];
             if (slow.Length == 0) return;
             float left = slow.Max(p => (p.Away || p.Idle ? sim.Content.Coop.IdleDecisionSeconds : sim.Content.Coop.DecisionSeconds) - p.DecisionAge);
             Panel([_content.Text("waitChoice"), .. GameFont.Wrap(string.Join(", ", slow.Select(p => p.Name)), Math.Min(_view.Width - 40, 250)), $"{Math.Max(0, (int)MathF.Ceiling(left))} s"]);

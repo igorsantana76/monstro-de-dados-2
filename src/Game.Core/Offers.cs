@@ -532,7 +532,7 @@ public static class Offers
     [
         new Card(CardKind.CallBoss, sim.Content.Text("call"), sim.Content.Text("callText")),
         new Card(CardKind.Leave, sim.Content.Text("leave"), ""),
-    ], source);
+    ], source, Group: true);
 
     public static void Apply(Simulation sim, Decision decision, Card card)
     {
@@ -633,7 +633,7 @@ public static class Offers
     public static Decision WayOut(Simulation sim, Structure source)
     {
         Content c = sim.Content;
-        return new Decision(c.Text("portal"), [new Card(CardKind.LeaveWin, c.Text("leaveWin"), c.Text("leaveWinText")), new Card(CardKind.Stay, c.Text("stay"), c.Text("stayText"))], source);
+        return new Decision(c.Text("portal"), [new Card(CardKind.LeaveWin, c.Text("leaveWin"), c.Text("leaveWinText")), new Card(CardKind.Stay, c.Text("stay"), c.Text("stayText"))], source, Group: true);
     }
 
     public static Decision Pirate(Simulation sim, Structure source) => new(sim.Content.Text("pirate"),

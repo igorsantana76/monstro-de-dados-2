@@ -66,17 +66,30 @@ public static class Wire
     /// <summary>Plays one frame. Returns the last input of the local player that it used.</summary>
     public static byte Play(Simulation sim, byte[] frame)
     {
-        int players = sim.Players.Length, at = 1 + players * 3;
-        for (int i = 0; i < frame[0]; i++, at += 4) Apply(sim, frame[at], new Command((CommandKind)frame[at + 1], frame[at + 2], frame[at + 3]));
+        Span<byte> used = stackalloc byte[sim.Players.Length];
+        Play(sim, frame, used);
+        return used[sim.Local];
+    }
+
+    /// <summary>Plays one frame and writes, for each player, the last input number the host used.</summary>
+    public static void Play(Simulation sim, byte[] frame, Span<byte> used)
+    {
+        int players = sim.Players.Length;
+        if (frame.Length < 1 + players * 3) throw new InvalidDataException("frame");
+        int commands = frame[0];
+        if (frame.Length < 1 + players * 3 + commands * 4) throw new InvalidDataException("frame");
+        int at = 1 + players * 3;
+        for (int i = 0; i < commands; i++, at += 4)
+            Apply(sim, frame[at], new Command((CommandKind)frame[at + 1], frame[at + 2], frame[at + 3]));
         Span<InputSnapshot> inputs = stackalloc InputSnapshot[players];
         for (int i = 0; i < players; i++)
         {
             ushort packed = (ushort)(frame[1 + i * 3] | frame[2 + i * 3] << 8);
             inputs[i] = Unpack(packed);
             sim.Players[i].Away = IsAway(packed);
+            if (i < used.Length) used[i] = frame[3 + i * 3];
         }
         sim.StepAll(inputs);
-        return frame[3 + sim.Local * 3];
     }
 
     private static void Apply(Simulation sim, int player, Command command)
@@ -94,6 +107,6 @@ public static class Wire
             case CommandKind.Skip: if (current) sim.Skip(); break;
             case CommandKind.GoOn: sim.GoOnPlaying(); break;
         }
-        sim.Use(sim.Local);
+        sim.Use(0);
     }
 }

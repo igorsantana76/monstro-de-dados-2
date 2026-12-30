@@ -349,16 +349,16 @@ public sealed class CoopTests
     }
 
     [Fact]
-    public void The_room_refuses_a_fifth_player_a_late_one_and_another_version()
+    public void The_room_holds_eight_and_refuses_a_ninth_a_late_one_and_another_version()
     {
-        using (var table = new Table(4))
+        using (var table = new Table(8))
         {
-            CoopSession fifth = table.Add(4);
+            CoopSession ninth = table.Add(8);
             table.Play(1);
-            Assert.Equal((CoopStage.Closed, "net_full"), (fifth.Stage, fifth.Reason));
+            Assert.Equal((CoopStage.Closed, "net_full"), (ninth.Stage, ninth.Reason));
             table.Phones[0].Start();
             table.Play(1);
-            CoopSession late = table.Add(5);
+            CoopSession late = table.Add(9);
             table.Play(1);
             Assert.Equal("net_started", late.Reason);
         }
@@ -428,7 +428,7 @@ public sealed class CoopTests
     }
 
     [Fact]
-    public void Everyone_levels_up_together()
+    public void One_choice_does_not_stop_the_other_player_and_only_all_choices_pause_the_world()
     {
         using Simulation sim = Pair();
         var still = new InputSnapshot[2];
@@ -436,11 +436,37 @@ public sealed class CoopTests
         for (int i = 0; i < 30 && !sim.AnyDecision; i++) sim.StepAll(still);
         Assert.All(sim.Players, p => Assert.NotNull(p.Decision));
         Assert.Equal(sim.Players[0].Level, sim.Players[1].Level);
-        float time = sim.Time;
+        // Both choosing: the world waits, and the timers still run.
+        float frozen = sim.Time, age = sim.Players[0].DecisionAge;
+        sim.StepAll(still);
+        Assert.Equal(frozen, sim.Time);
+        Assert.True(sim.Players[0].DecisionAge > age);
+        // One answers: the run goes on for the other one, and the one who chose is protected.
         sim.Use(0);
         sim.Choose(0);
+        Assert.NotNull(sim.Players[0].DecisionSafety > 0 ? sim.Players[0] : null);
         sim.StepAll(still);
-        Assert.Equal(time, sim.Time); // the other one is still choosing
+        Assert.True(sim.Time > frozen);
+        Assert.NotNull(sim.Players[1].Decision);
+        Assert.True(sim.Players[0].DecisionSafety > 0);
+    }
+
+    [Fact]
+    public void A_choosing_player_does_not_take_damage_and_comes_back_with_protection()
+    {
+        using Simulation sim = Pair();
+        var still = new InputSnapshot[2];
+        for (int i = 0; i < 60; i++) sim.StepAll(still);
+        sim.Use(1);
+        sim.Decision = new Decision("teste", [new Card(CardKind.Heal, "curar", "")]);
+        float hp = sim.Players[1].Hp;
+        sim.Use(1);
+        Assert.False(Systems.DamageSystem.HurtPlayer(sim, 9999));
+        Assert.Equal(hp, sim.Players[1].Hp);
+        sim.Choose(0);
+        Assert.True(sim.Players[1].DecisionSafety > 0);
+        Assert.False(Systems.DamageSystem.HurtPlayer(sim, 9999));
+        Assert.Equal(hp, sim.Players[1].Hp);
     }
 
     private static void Spawning(Simulation sim, Vector2 at, int xp)

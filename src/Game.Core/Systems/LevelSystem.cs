@@ -36,17 +36,16 @@ public static class LevelSystem
                 p.UltCooldown = 0;
             }
         }
-        if (sim.AnyDecision) return;
-        if (sim.ArenaReward)
+        if (sim.ArenaReward && !sim.SomeoneChoosing)
         {
             sim.ArenaReward = false;
             sim.Quarantined++;
             sim.Messages.Add("cleared");
             sim.Everyone(Offers.FreeModule);
-            return;
         }
         foreach (PlayerState p in sim.Players)
         {
+            if (p.Downed || p.Choosing) continue;
             sim.Use(p.Index);
             // Evolution comes before the ordinary cards of the same level.
             if (p.Stage < 2 && p.TotalLevel >= sim.Balance.EvolutionLevels[p.Stage]) p.Decision = Offers.Evolution(sim);
@@ -56,5 +55,6 @@ public static class LevelSystem
                 p.Decision = Offers.LevelUp(sim);
             }
         }
+        sim.Use(0);
     }
 }

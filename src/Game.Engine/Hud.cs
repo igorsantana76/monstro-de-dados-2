@@ -315,7 +315,7 @@ public sealed partial class GameApp
         if (!Bare)
         {
             FullscreenButton(w - 4, 33, 18, false);
-            if (!sim.AnyDecision && !OneHanded)
+            if (!sim.WorldPaused || sim.Player.Choosing && !OneHanded)
             {
                 ViewButton(w - 4, 53); // the cards need the room
                 if (_input.View) { Play("tap"); SwitchView(); }
@@ -335,8 +335,8 @@ public sealed partial class GameApp
         // A message waits until the cards are gone: they need the room.
         if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
         else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
-        if (sim.Surviving && !sim.BossCalled && sim.Time < 12 && _now >= _messageUntil && !sim.AnyDecision) Heading(_content.Text("survivalHint"), w / 2, y + 2, Ui.Bright);
-        if (ByTouch && !_moved && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
+        if (sim.Surviving && !sim.BossCalled && sim.Time < 12 && _now >= _messageUntil && !sim.WorldPaused || sim.Player.Choosing) Heading(_content.Text("survivalHint"), w / 2, y + 2, Ui.Bright);
+        if (ByTouch && !_moved && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.WorldPaused || sim.Player.Choosing)
         {
             // Seen from behind on a wide window, the hero stands where the words would be.
             int hints = ChaseView && _view.Wide ? _view.Height * 3 / 10 : _view.Height * 2 / 3 - 23;
@@ -346,7 +346,7 @@ public sealed partial class GameApp
             Heading(second, w / 2, hints + 15, Ui.Soft);
             if (third != "") Heading(third, w / 2, hints + 30, Ui.Soft);
         }
-        if (Bare && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.AnyDecision)
+        if (Bare && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !sim.WorldPaused || sim.Player.Choosing)
             Heading(_content.Text("hintPause"), w / 2, _view.Height * 2 / 3 + 22, Ui.Soft);
         DrawPointers(sim);
     }

@@ -30,7 +30,7 @@ public sealed partial class GameApp
     private bool EntranceOn(Simulation sim, float ahead, out Entrance entrance, out float t)
     {
         entrance = sim.Entrance!;
-        t = entrance is null ? 0 : entrance.Age + (sim.AnyDecision ? 0 : ahead);
+        t = entrance is null ? 0 : entrance.Age + (sim.WorldPaused ? 0 : ahead);
         return entrance is not null && !Staged && t < entrance.Last + ClearSeconds;
     }
 
@@ -320,7 +320,7 @@ public sealed partial class GameApp
     /// <summary>Who is coming and how long it takes, under the clock and the life of the bosses that are already here. Gives where it ends.</summary>
     private int DrawEntranceName(Simulation sim, int y)
     {
-        if (sim.AnyDecision || !EntranceOn(sim, 0, out Entrance entrance, out float t) || !entrance.Waiting) return y;
+        if (sim.WorldPaused || !EntranceOn(sim, 0, out Entrance entrance, out float t) || !entrance.Waiting) return y;
         int w = _view.Width;
         float beat = Beat(MathF.Min(t, entrance.Last), entrance.Seconds, out _), all = Math.Clamp(t / entrance.Last, 0, 1);
         Vector2 hero = _looks[sim.Local].Shown;

@@ -55,7 +55,7 @@ public sealed partial class GameApp
             ResetChase();
             ResetTrail();
         }
-        if (!sim.Surviving || sim.AnyDecision || _stepTime <= 0) return;
+        if (!sim.Surviving || sim.WorldPaused || _stepTime <= 0) return;
 
         // The last seconds of each minute beat like a heart.
         float left = 60 - sim.Time % 60;
@@ -81,7 +81,7 @@ public sealed partial class GameApp
     /// <summary>One achievement at a time, under the clock, with what it paid. It waits for cards, messages and the name of a new map.</summary>
     private int DrawAchievement(Simulation sim, int y)
     {
-        if (sim.AnyDecision || _now < _messageUntil || _now - _arrivedAt <= TitleSeconds) return y;
+        if (sim.WorldPaused || _now < _messageUntil || _now - _arrivedAt <= TitleSeconds) return y;
         if (_achievedLeft <= 0)
         {
             if (_profile.Fresh.Count == 0) return y;
@@ -166,7 +166,7 @@ public sealed partial class GameApp
         int w = _view.Width, h = _view.Height;
         float since = (float)(_now - _arrivedAt), dark = sim.TravelLeft > 0 ? 1 - sim.TravelLeft / FadeOut : 1 - since / FadeIn;
         if (dark > 0) Raylib.DrawRectangle(0, 0, w, h, Color.Black with { A = (byte)(255 * Ease(Math.Clamp(dark, 0, 1))) });
-        if (since > TitleSeconds || sim.AnyDecision) return;
+        if (since > TitleSeconds || sim.WorldPaused) return;
         string name = sim.Area.Name;
         float shown = Part(since, 0.1f, 0.5f) * (1 - Part(since, TitleSeconds - 0.5f, TitleSeconds)), times = MathF.Min(_view.Wide ? 2.4f : 1.9f, (w - 24f) / GameFont.Width(name)), middle = h * 0.3f;
         _titleFont.Fit(_view.Scale, times);

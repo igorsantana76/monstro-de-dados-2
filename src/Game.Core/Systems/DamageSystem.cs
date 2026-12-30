@@ -9,7 +9,7 @@ public static class DamageSystem
     public static bool HurtPlayer(Simulation sim, float damage, bool boss = false)
     {
         PlayerState p = sim.Player;
-        if (sim.TravelLeft > 0 || p.Downed || p.Invulnerable > 0 || p.Proxy > 0) return false;
+        if (sim.TravelLeft > 0 || p.Downed || p.Choosing || p.DecisionSafety > 0 || p.Invulnerable > 0 || p.Proxy > 0) return false;
         float evasion = sim.Stats["evasion"];
         Combat rules = sim.Combat;
         if (evasion > 0 && sim.CombatRng.NextFloat() < evasion / (evasion + rules.EvasionConstant)) { p.Invulnerable = sim.Balance.DodgeSafetySeconds; return false; }
