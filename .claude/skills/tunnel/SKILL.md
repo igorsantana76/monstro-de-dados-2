@@ -51,7 +51,7 @@ Opções:
 
 ## Comportamento
 
-1. Detecta um IP Tailscale (`tailscale ip -4` ou uma interface em `100.64.0.0/10`). No padrão (`--via tailscale`), se não houver Tailscale o script falha em vez de abrir um link público. Escolhe uma porta livre e sobe o servidor HTTP Python **somente nesse IP Tailscale**, servindo a pasta escolhida (para um arquivo, cria uma pasta temporária e serve apenas ele). O link fica `http://<ip-tailscale>:<porta>/`.
+1. Detecta um IP Tailscale (`tailscale ip -4` ou uma interface em `100.64.0.0/10`). No padrão (`--via tailscale`), se não houver Tailscale o script falha em vez de abrir um link público. Escolhe uma porta livre e sobe o servidor HTTP Python **somente nesse IP Tailscale**, servindo a pasta escolhida (para um arquivo, cria uma pasta temporária e serve apenas ele). O servidor embutido (`serve.py`) compacta wasm, js, json, html, css, texto e fontes com gzip e manda `Cache-Control: no-store`, para o celular não pegar um build antigo do cache. O link fica `http://<ip-tailscale>:<porta>/`.
 2. Somente com `--via tunnel` (ou `--via auto` sem Tailscale), sobe o servidor somente em `127.0.0.1` e um túnel SSH para `localhost.run`, que devolve uma URL pública `https://<id>.app.lhr.life`.
 3. O script imprime a URL, o horário de expiração e o caminho dos logs e termina; servidor (e túnel, se houver) ficam em segundo plano com `timeout`.
 4. Ao fim do tempo, servidor e túnel são encerrados automaticamente. Nada fica exposto depois disso.
