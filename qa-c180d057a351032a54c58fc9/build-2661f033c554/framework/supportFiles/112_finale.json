@@ -1,0 +1,20 @@
+// FIM DO TEMPO: a vida dos chefes, o que acontece quando o relógio acaba e a força dos inimigos depois de uma viagem.
+// Vida do chefe = vida base × momento × dificuldade (difficulties.json, bossHp) × viagem × jogadores × Torre Pirata.
+// Vida do mini-chefe = vida base × (momento / minibossMomentDivisor) × dificuldade × viagem × jogadores.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "bossMomentStart": 40, // momento da vida do chefe chamado em 0:00
+  "bossMomentEnd": 60, // momento da vida do chefe quando a escalada chega ao máximo, 6:00 (nunca passa disto)
+  "bossMomentStep": 30, // o momento sobe um degrau a cada tantos segundos completos
+  "bossMomentRampSeconds": 360, // segundo da partida em que a escalada do momento termina (6:00); depois fica no valor máximo até o fim do relógio (7:30)
+  "minibossMomentDivisor": 6, // mini-chefes usam o momento dividido por isto
+  "siegeBossHp": 1.25, // o chefe que chega sozinho no fim do relógio vem fortalecido: vida multiplicada por isto
+  "siegeWarningSeconds": 2, // aviso antes do fim do relógio, em segundos
+  "siegeDistance": 140, // distância do jogador em que surgem os minichefes no fim do relógio, em pixels
+  "travelHp": [60, 200], // vida dos inimigos ao chegar, sobre o Fácil: na 1ª viagem e na 2ª
+  "travelHpEnd": [6, 20], // vida dos inimigos depois de travelFadeSeconds: na 1ª viagem e na 2ª
+  "travelDamage": [14, 25], // dano dos inimigos ao chegar, sobre o Fácil: na 1ª viagem e na 2ª
+  "travelDamageEnd": [2, 4], // dano dos inimigos depois de travelFadeSeconds: na 1ª viagem e na 2ª
+  "travelBossHp": [30, 400], // vida dos chefes no mapa de chegada: na 1ª viagem e na 2ª
+  "travelFadeSeconds": 240 // segundos para a força da viagem cair do valor de chegada ao final
+}
