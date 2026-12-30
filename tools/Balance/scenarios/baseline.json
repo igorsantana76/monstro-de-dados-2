@@ -1,0 +1,13 @@
+// Linha de base: todos os heróis, mapa 1 no Normal, piloto automático equilibrado,
+// nenhuma build forçada (a política escolhe o que aparecer). 20 sementes por herói.
+{
+  "name": "baseline",
+  "map": 0,
+  "difficulty": 0,
+  "heroes": [],
+  "seedStart": 1,
+  "seedCount": 20,
+  "autopilot": 1,
+  "maxSeconds": 900,
+  "separateStreams": true
+}

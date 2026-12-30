@@ -208,7 +208,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(2);
         Fits(p);
         string[] words = [.. p.Seen.Text.Select(t => t.Text)];
-        foreach ((string title, string count) in new[] { ("Poderes", "1/3"), ("Protocolos", "0/4"), ("Módulos", "Nada ainda"), ("Status", "Nada ainda") })
+        foreach ((string title, string count) in new[] { ("Poderes", "1/3"), ("Melhorias", "0/4"), ("Itens", "Nada ainda"), ("Status", "Nada ainda") })
             Assert.Equal(count, words[Array.IndexOf(words, title) + 1]);
 
         // With everything there is, what does not fit is on further pages, all of it can be reached, and each text is there to its last word.
@@ -234,7 +234,7 @@ public sealed class ScreenTests(GameWindow window)
             gained.UnionWith(p.Seen.Text.Select(t => t.Text).Where(t => t.StartsWith('-')));
             // The last cell of the modules and the list of attributes turn their pages.
             foreach (string mark in p.Seen.Text.Select(t => t.Text).Where(t => t.EndsWith(" >", StringComparison.Ordinal) || t.Length == 3 && t[1] == '/').ToArray())
-                if (p.Seen.Text.LastOrDefault(t => t.Text == mark) is { Text: not null } next && next.At.Y > p.Seen.Text.First(t => t.Text == "Módulos").At.Y + 5) p.Tap(next.At + new Vector2(2, 3));
+                if (p.Seen.Text.LastOrDefault(t => t.Text == mark) is { Text: not null } next && next.At.Y > p.Seen.Text.First(t => t.Text == "Itens").At.Y + 5) p.Tap(next.At + new Vector2(2, 3));
             p.Frames(2);
         }
         Assert.All(sim.Content.Modules, m => Assert.Contains("module_" + m.Id, told));
@@ -308,12 +308,8 @@ public sealed class ScreenTests(GameWindow window)
                 p.Tap(middle); // too soon
                 Assert.True(p.App.CardsShown, kind);
                 p.Frames(30);
-                if (kind is "chest" or "boss") p.Tap("Pegar tudo");
-                else
-                {
-                    Rectangle card = p.Seen.Touch.First(t => t.Label == "" && t.Area.Height >= 30).Area;
-                    p.Tap(new Vector2(card.X + card.Width / 2, card.Y + card.Height / 2));
-                }
+                Rectangle card = p.Seen.Touch.First(t => t.Label == "" && t.Area.Height >= 30).Area;
+                p.Tap(new Vector2(card.X + card.Width / 2, card.Y + card.Height / 2));
                 p.Frames(2);
                 Assert.False(p.App.CardsShown, kind);
             }
@@ -324,7 +320,7 @@ public sealed class ScreenTests(GameWindow window)
     [Trait("Group", "run")]
     public void EveryChestFits(int width, int height) => window.Play(width, height, p =>
     {
-        int most = Game.Core.Content.Load("content").Drops.ChestMaxItems + 1, seen = 0;
+        int most = Game.Core.Content.Load("content").Drops.ChestOptions, seen = 0;
         p.App.AutoStart(0, autopilot: false);
         p.Frames(2);
         for (int i = 0; i < 60; i++)
@@ -332,7 +328,8 @@ public sealed class ScreenTests(GameWindow window)
             p.App.Deal(i % 6 == 0 ? "chest" : "boss", 9);
             p.Frames();
             Fits(p);
-            seen = Math.Max(seen, p.Seen.Icons.Count(i => i.Name == "card_bits" || i.Name.StartsWith("module_", StringComparison.Ordinal)));
+            seen = Math.Max(seen, p.Seen.Icons.Count(i => i.Name.StartsWith("module_", StringComparison.Ordinal) || i.Name.StartsWith("power_", StringComparison.Ordinal)
+                || i.Name.StartsWith("protocol_", StringComparison.Ordinal) || i.Name.StartsWith("stat_", StringComparison.Ordinal)));
         }
         Assert.True(seen >= most, $"only {seen} things at once");
     });
@@ -514,8 +511,12 @@ public sealed class ScreenTests(GameWindow window)
                 p.App.AutoStart(0, autopilot: true);
                 p.App.FastForward(60);
                 p.App.Probe = new ScreenProbe { FlatOnly = false };
-                p.Frames(30); // long enough for something to throw particles
+                p.Frames(30);
                 Assert.Equal(Scene.Play, p.Seen.Scene);
+                // A fresh blast always throws particles, even if the hero happened to be standing still.
+                var at = p.App.Run!.Player.Position + new System.Numerics.Vector2(30, 0);
+                p.App.Run.Effect(Game.Core.EffectKind.Blast, at, at, 30, 1f);
+                p.Frames(4); // lets the cubes spread beside the hero, clear of its body
                 result = Pixels(p.Seen.World);
             }, $$"""{"version":2,"quality":4,"topView":{{(above ? "true" : "false")}}{{options}}}""");
             return result;
@@ -1088,6 +1089,35 @@ public sealed class ScreenTests(GameWindow window)
         p.Tap("Voltar");
         Assert.Equal(Scene.Others, p.Seen.Scene);
     });
+
+    /// <summary>The test panel cycles through x1, x2, x4, x8 and x16, and skips a minute taking the first card of every level.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    public void TheTestPanelHasEverySpeedAndSkipsAMinute(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.AutoStart(0, autopilot: true);
+        p.Frames(3);
+        p.App.Run!.Immortal = true;
+        p.Tap("Teste");
+        Assert.Equal(Scene.Tools, p.Seen.Scene);
+        Fits(p);
+        foreach (string next in (string[])["x2", "x4", "x8", "x16", "x1"])
+        {
+            string speed = p.Seen.Touch.Single(t => t.Label.StartsWith("Tempo ", StringComparison.Ordinal)).Label[6..];
+            p.Tap($"Tempo {speed}");
+            Assert.Contains(p.Seen.Touch, t => t.Label == $"Tempo {next}");
+            Fits(p);
+        }
+        long before = p.App.Run.StepCount;
+        int level = p.App.Run.Player.TotalLevel;
+        p.Tap("Pular 1 min");
+        Assert.Equal(Scene.Play, p.Seen.Scene);
+        Assert.True(p.App.Skipping);
+        for (int i = 0; i < 240 && p.App.Skipping; i++) p.Frames();
+        Assert.False(p.App.Skipping);
+        Assert.Equal(before + 3600, p.App.Run.StepCount);
+        Assert.True(p.App.Run.Player.TotalLevel > level);
+        Assert.Null(p.App.Run.Decision);
+    }, """{"version":2,"testTools":true}""");
 
     /// <summary>The bar under the hero stands still while the hero walks, the camera turns and the screen shakes, in both views.</summary>
     [Theory, MemberData(nameof(OneOfEach))]

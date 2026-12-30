@@ -50,6 +50,13 @@ public sealed partial class Simulation : IDisposable
     public MonsterDef Monster => Player.Monster;
     public ulong Seed { get; }
     public Rng Rng { get; private set; } = null!;
+    /// <summary>Lab only: each part of a run draws from a stream of its own, so two builds meet the same hordes.</summary>
+    public bool SeparateStreams { get; init; }
+    private Rng? _spawn, _cards, _loot, _combat;
+    public Rng SpawnRng => SeparateStreams ? _spawn ??= new Rng(Seed ^ 0x535041574EUL) : Rng;
+    public Rng CardRng => SeparateStreams ? _cards ??= new Rng(Seed ^ 0x4341524453UL) : Rng;
+    public Rng LootRng => SeparateStreams ? _loot ??= new Rng(Seed ^ 0x4C4F4F5453UL) : Rng;
+    public Rng CombatRng => SeparateStreams ? _combat ??= new Rng(Seed ^ 0x434F4D4241UL) : Rng;
     public Map Map { get; private set; } = null!;
     public PlayerState[] Players { get; }
     /// <summary>The player in use. Between steps it is the one on this device.</summary>
@@ -287,7 +294,15 @@ public sealed partial class Simulation : IDisposable
         foreach (string name in Stats.All)
             s.Add(name, Bonus[name]);
         foreach ((string stat, float value) in Monster.BaseStats) s.Add(stat, value);
-        s.Add(Monster.PassiveStat, Monster.PassivePerLevel * (Player.Level - 1));
+        float first = Monster.PassivePerLevel * (Player.TotalLevel - 1);
+        if (Monster.PassiveCap > 0) first = MathF.Min(first, Monster.PassiveCap);
+        s.Add(Monster.PassiveStat, first);
+        if (Monster.PassiveStat2 != "")
+        {
+            float second = Monster.PassivePerLevel2 * (Player.TotalLevel - 1);
+            if (Monster.PassiveCap2 > 0) second = MathF.Min(second, Monster.PassiveCap2);
+            s.Add(Monster.PassiveStat2, second);
+        }
         foreach ((ProtocolDef p, int level) in Player.Protocols)
             if (p.Stat != "random") s.Add(p.Stat, p.Value * level); // random rolls are added to Bonus when picked
         foreach (ModuleDef m in Player.Modules)
@@ -308,6 +323,8 @@ public sealed partial class Simulation : IDisposable
         if (Player.Coin == CoinSide.Machine) { s.Add("damage", Combat.CoinDamage); s.Add("area", Combat.CoinArea); }
         // Voltik's extra speed turns into damage.
         if (Monster.SpeedToDamage > 0) s.Add("damage", s["moveSpeed"] * Monster.SpeedToDamage);
+        // Raising the difficulty always raises luck by the same amount (Malware, Mining and anything else).
+        s.Add("luck", s["difficulty"]);
         Player.Stats = s;
         if (s["maxHp"] > before) Player.Hp = MathF.Min(MaxHp, Player.Hp + s["maxHp"] - before);
         Player.Hp = MathF.Min(Player.Hp, MaxHp);
@@ -427,6 +444,10 @@ public sealed partial class Simulation : IDisposable
         Mix((uint)(MapIndex * 4 + (Surviving ? 1 : 0)));
         Mix((uint)(Travels * 31 + Map.Rubble.Count));
         Mix(BitConverter.SingleToUInt32Bits(BossMoment));
+        Mix((uint)(SurvivalBossAtStart ? 1 : 0));
+        Mix(BitConverter.SingleToUInt32Bits(SurvivalBossFellAt));
+        Mix(BitConverter.SingleToUInt32Bits(SurvivalSide));
+        Mix((uint)SurvivalSpawn);
         Mix(BitConverter.SingleToUInt32Bits(Time));
         Mix(BitConverter.SingleToUInt32Bits(TravelLeft));
         Mix((uint)Waves.Left);
@@ -450,6 +471,7 @@ public sealed partial class Simulation : IDisposable
             Mix(BitConverter.SingleToUInt32Bits(p.Yaw));
             Mix(BitConverter.SingleToUInt32Bits(p.Hp));
             Mix((uint)(p.Bits * 31 + p.Xp));
+            Mix((uint)(p.Level + p.TotalLevel * 256));
             Mix((uint)(p.Poses * 31 + (int)p.Coin * 7 + p.Leaps));
             Mix(BitConverter.SingleToUInt32Bits(p.PoseCooldown));
             Mix(BitConverter.SingleToUInt32Bits(p.LeapTime));
@@ -507,7 +529,7 @@ public sealed partial class Simulation : IDisposable
         if (Decision is not { } decision || index < 0 || index >= decision.Cards.Length || decision.Cards[index].Price > Player.Bits) return;
         Decision = null;
         Offers.Settle(this, decision);
-        if (decision.Chest) foreach (Card card in decision.Cards) Offers.Apply(this, decision, card);
+        if (decision.Chest && !decision.PickOne) foreach (Card card in decision.Cards) Offers.Apply(this, decision, card);
         else Offers.Apply(this, decision, decision.Cards[index]);
         Autopilot.Forget();
     }

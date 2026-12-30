@@ -199,7 +199,8 @@ public sealed class OneHandTests(GameWindow window)
         Assert.False(p.App.Revealing);
         p.Tap(Glass(p)); // too soon for the cards
         p.Frames(30);
-        p.Tap("Pegar tudo");
+        Rectangle card = p.Seen.Touch.First(t => t.Label == "" && t.Area.Height >= 30).Area;
+        p.Tap(new Vector2(card.X + card.Width / 2, card.Y + card.Height / 2));
         p.Frames(5);
         Assert.Equal(Vector2.Zero, Walked(p));
         Assert.True(SlideAndLift(p, new Vector2(0, -20)).Length() > 5);

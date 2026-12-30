@@ -28,8 +28,10 @@ public sealed class Autopilot
         _smooth = Vector2.Lerp(_smooth, _heading, sim.Content.Autopilot.Smoothing);
         bool roll = _roll;
         _roll = false;
-        // The ult goes off when there is something worth hitting.
-        bool ult = Systems.UltSystem.Ready(sim) && (sim.BossesLeft > 0 || Crowd(sim, sim.Player.Position, stackalloc int[48]) > 0.6f ||
+        // The ult goes off when there is something worth hitting; a leaping ult waits while charging an objective.
+        bool charging = _goal is { Used: false } goal && sim.Player.TotalLevel >= 8 && goal.Kind is StructureKind.Node or StructureKind.Backup or StructureKind.Guardian
+            && Vector2.Distance(sim.Player.Position, goal.Position) <= StructureSystem.ReachOf(sim.World_, goal.Kind) * 0.7f;
+        bool ult = Systems.UltSystem.Ready(sim) && !(charging && sim.Ult.Kind == "guillotine") && (sim.BossesLeft > 0 || Crowd(sim, sim.Player.Position, stackalloc int[48]) > 0.6f ||
                                                    sim.Grid.Count > 45);
         return new InputSnapshot(_smooth.Length() > 0.2f ? Vector2.Normalize(_smooth) : Vector2.Zero, roll, ult);
     }
@@ -58,7 +60,7 @@ public sealed class Autopilot
                 StructureKind.Sync => sim.World.CountEntities(in PickupSystem.Pickups) > pilot.SyncMinPickups ? pilot.SyncValue : 0,
                 StructureKind.Portal => !sim.BossCalled && !sim.Surviving && sim.Time > sim.RunLength * pilot.PortalTime[Style] ? pilot.PortalValue : 0,
                 // The objective matters more than anything once the monster has grown a little.
-                StructureKind.Node or StructureKind.Backup or StructureKind.Guardian => sim.Player.Level >= 8 ? pilot.ObjectiveValue : 0,
+                StructureKind.Node or StructureKind.Backup or StructureKind.Guardian => sim.Player.TotalLevel >= 8 ? pilot.ObjectiveValue : 0,
                 _ => 0,
             };
             float score = value / (100 + Vector2.Distance(me, s.Position));

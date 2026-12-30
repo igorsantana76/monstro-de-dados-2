@@ -52,9 +52,10 @@ public static class WaveSystem
         WaveState state = sim.Waves;
         (state.Now, state.Age, state.CaptainHp) = (wave, 0, 0);
         state.Left = (int)MathF.Round(wave.Count * sim.PerPlayer(sim.Content.Coop.SpawnPerPlayer));
-        state.Side = sim.Rng.Range(0, MathF.Tau);
+        state.Side = sim.SpawnRng.Range(0, MathF.Tau);
         sim.Messages.Add("challenge");
         if (wave.Shape == "clump") Clump(sim, wave);
+        else if (wave.Shape == "circle") Circle(sim, wave);
 
         // The harder difficulties bring the second boss of the map, so other captains come before him.
         string[] captains = Captains(sim, wave);
@@ -64,6 +65,7 @@ public static class WaveSystem
             Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(captains[i % captains.Length]), miniboss: true);
             e.Hp = e.MaxHp = e.MaxHp * wave.CaptainHp;
             e.Poor = i >= wave.Chests;
+            e.NoLoot = !wave.Loot;
             state.CaptainHp += e.MaxHp;
             Bring(sim, e, state.Side + i * MathF.Tau / all, sim.Balance.CaptainDistance);
         }
@@ -72,6 +74,7 @@ public static class WaveSystem
         {
             Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(wave.Weak[i]));
             e.Hp = e.MaxHp = e.MaxHp * wave.WeakHp;
+            e.NoLoot = !wave.Loot;
             e.Damage *= wave.WeakDamage;
             e.Scale = wave.WeakSize;
             e.Radius *= wave.WeakSize;
@@ -83,23 +86,106 @@ public static class WaveSystem
     public static string[] Captains(Simulation sim, WaveDef wave) =>
         sim.Foes.Boss2 != 0 && wave.CaptainsHard.Length > 0 ? wave.CaptainsHard : wave.Captains;
 
-    /// <summary>One tight pack that walks together, all at the same pace.</summary>
+    /// <summary>One tight pack that arrives whole and walks together, all at the same pace.</summary>
     private static void Clump(Simulation sim, WaveDef wave)
     {
         WaveState state = sim.Waves;
+        int total = state.Left;
+        if (total <= 0) return;
         sim.UseAny();
-        Vector2 center = Place(sim, state.Side, sim.Balance.SpawnMinDistance);
-        int room = Room(sim, wave);
-        for (int i = 0; i < state.Left && i < room; i++)
+        float gap = wave.ClumpGap > 0 ? wave.ClumpGap : sim.Balance.ClumpGap;
+        float radius = gap * MathF.Sqrt(total - 1);
+        // Far enough that the front of the block starts outside the hero, even for a horde of thousands.
+        Vector2 center = Place(sim, state.Side, sim.Balance.SpawnMinDistance + radius);
+        float pace = CommonPace(sim, wave);
+        for (int i = 0; i < total; i++)
         {
-            // A sunflower: evenly packed from the middle out.
-            float a = i * 2.39996f, far = sim.Balance.ClumpGap * MathF.Sqrt(i);
+            // A sunflower: evenly packed from the middle out, every kind at the same pace.
+            float a = i * 2.39996f, far = gap * MathF.Sqrt(i);
             Vector2 at = center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * far;
             Enemy e = Soldier(sim, wave, i, bearer: i == 0);
-            e.Speed = sim.Content.Enemies[e.Type].Speed * wave.HordeSpeed * sim.Foes.EnemySpeed;
-            Spawning.At(sim, sim.Map.Blocked(at, e.Radius * 0.7f) ? center : at, e);
+            e.Speed = pace;
+            Spawning.At(sim, InsideBlock(sim, center, at, e.Radius * 0.7f), e);
         }
         state.Left = 0;
+    }
+
+    /// <summary>The whole horde arrives at once in tight rings all around the hero, closing in from every side.</summary>
+    private static void Circle(Simulation sim, WaveDef wave)
+    {
+        WaveState state = sim.Waves;
+        int total = state.Left;
+        if (total <= 0) return;
+        sim.UseAny();
+        float gap = wave.ClumpGap > 0 ? wave.ClumpGap : sim.Balance.ClumpGap;
+        float outer = sim.Balance.SpawnMinDistance;
+        // How many rings fit around the hero at this spacing.
+        var capacities = new List<int>();
+        long capacity = 0;
+        for (float radius = outer; capacity < total && radius > gap; radius -= gap)
+        {
+            int fits = Math.Max(1, (int)MathF.Floor(MathF.Tau * radius / gap));
+            capacities.Add(fits);
+            capacity += fits;
+        }
+        if (capacity <= 0) { capacities.Add(total); capacity = total; }
+        int[] perRing = new int[capacities.Count];
+        int assigned = 0;
+        for (int k = 0; k < capacities.Count; k++)
+        {
+            perRing[k] = (int)((long)total * capacities[k] / capacity);
+            assigned += perRing[k];
+        }
+        for (int k = 0; assigned < total; k = (k + 1) % perRing.Length, assigned++) perRing[k]++;
+        float pace = CommonPace(sim, wave);
+        int at = 0;
+        for (int k = 0; k < perRing.Length; k++)
+        {
+            int count = perRing[k];
+            if (count <= 0) continue;
+            float radius = outer - k * gap;
+            float turn = state.Side + k * MathF.PI / count;
+            for (int j = 0; j < count; j++, at++)
+            {
+                float angle = turn + j * MathF.Tau / count;
+                Enemy e = Soldier(sim, wave, at, bearer: at == 0);
+                e.Speed = pace;
+                Spawning.At(sim, CircleSpot(sim, sim.Player.Position, angle, radius, e.Radius * 0.7f), e);
+            }
+        }
+        state.Left = 0;
+    }
+
+    private static float CommonPace(Simulation sim, WaveDef wave)
+    {
+        float pace = 0;
+        foreach (string id in wave.Horde) pace += sim.Content.Enemies[sim.Content.EnemyIndex(id)].Speed;
+        pace /= MathF.Max(1, wave.Horde.Length);
+        return pace * wave.HordeSpeed * sim.Foes.EnemySpeed * (1 + sim.TeamStat("difficulty") * sim.Balance.DifficultySpeed);
+    }
+
+    /// <summary>A point of the circle, kept inside the floor: a wall pulls that enemy inward along its ray.</summary>
+    private static Vector2 CircleSpot(Simulation sim, Vector2 center, float angle, float radius, float body)
+    {
+        Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
+        for (float far = radius; far >= body + 1; far -= 2)
+        {
+            Vector2 at = center + dir * far;
+            if (!sim.Map.Blocked(at, body)) return at;
+        }
+        return center + dir * (body + 1);
+    }
+
+    /// <summary>Pulls a point of the block towards its middle when a wall would be inside the body.</summary>
+    private static Vector2 InsideBlock(Simulation sim, Vector2 center, Vector2 at, float radius)
+    {
+        if (!sim.Map.Blocked(at, radius)) return at;
+        for (int step = 1; step <= 8; step++)
+        {
+            Vector2 inside = Vector2.Lerp(at, center, step / 8f);
+            if (!sim.Map.Blocked(inside, radius)) return inside;
+        }
+        return center;
     }
 
     /// <summary>The horde comes in little by little, and waits outside while too many are alive.</summary>
@@ -115,18 +201,18 @@ public static class WaveSystem
             state.Left--;
             float angle = wave.Shape switch
             {
-                "sides" => state.Side + state.Left % 2 * MathF.PI + sim.Rng.Range(-0.5f, 0.5f),
+                "sides" => state.Side + state.Left % 2 * MathF.PI + sim.SpawnRng.Range(-0.5f, 0.5f),
                 _ => state.Side + state.Left * 2.39996f,
             };
             sim.UseAny();
             // Whoever jumps out of the ground does it near the player, after its warning.
             if (e.State == EnemySystem.Rising)
             {
-                Vector2 at = Place(sim, angle, sim.Rng.Range(sim.Combat.PopupMinDistance, sim.Combat.PopupMaxDistance));
+                Vector2 at = Place(sim, angle, sim.SpawnRng.Range(sim.Combat.PopupMinDistance, sim.Combat.PopupMaxDistance));
                 sim.Effect(EffectKind.Warning, at, at, 7, sim.Combat.PopupWarning);
                 Spawning.At(sim, at, e);
             }
-            else Bring(sim, e, angle, sim.Rng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance));
+            else Bring(sim, e, angle, sim.SpawnRng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance));
         }
     }
 
@@ -136,14 +222,17 @@ public static class WaveSystem
     /// <param name="bearer">Every horde has one that carries its chest: an elite, so it shows.</param>
     private static Enemy Soldier(Simulation sim, WaveDef wave, int i, bool bearer)
     {
-        int type = sim.Content.EnemyIndex(wave.Horde[i % wave.Horde.Length]);
+        int type = sim.Content.EnemyIndex(wave.Random ? wave.Horde[sim.SpawnRng.Range(0, wave.Horde.Length)] : wave.Horde[i % wave.Horde.Length]);
+        bool pack = wave.Shape is "clump" or "circle";
         // A pack stays together only if everybody has two legs.
-        Enemy e = Spawning.Make(sim, type, elite: bearer, body: wave.Shape == "clump" && sim.Content.Enemies[type].Behavior == Skeletons.Behavior ? new Frame { Size = 2 } : null);
+        Enemy e = Spawning.Make(sim, type, elite: bearer, body: pack && sim.Content.Enemies[type].Behavior == Skeletons.Behavior ? new Frame { Size = 2 } : null);
         e.Hp = e.MaxHp = e.MaxHp * wave.HordeHp;
         e.Damage *= wave.HordeDamage;
         e.Speed *= wave.HordeSpeed;
         e.Bearer = bearer;
-        e.Tight = wave.Shape == "clump";
+        e.NoLoot = !wave.Loot;
+        if (bearer) e.RewardLevels = wave.ChestLevels;
+        e.Tight = pack;
         return e;
     }
 

@@ -24,18 +24,18 @@ public static class Spawning
         sim.Commands.Set(entity, projectile);
     }
 
-    public static void Pickup(Simulation sim, Vector2 at, PickupKind kind, int value)
+    public static void Pickup(Simulation sim, Vector2 at, PickupKind kind, int value, int rewardLevels = 0)
     {
         if (kind is PickupKind.Xp or PickupKind.Bits && sim.World.CountEntities(in PickupSystem.Pickups) >= sim.Balance.PickupCap
             && PickupSystem.Merge(sim, at, kind, value)) return;
         Entity entity = sim.Commands.Create(PickupTypes);
         sim.Commands.Set(entity, new Position { Value = at });
         sim.Commands.Set(entity, new PreviousPosition { Value = at });
-        sim.Commands.Set(entity, new Pickup { Kind = kind, Value = value });
+        sim.Commands.Set(entity, new Pickup { Kind = kind, Value = value, RewardLevels = rewardLevels });
     }
 
-    /// <summary>Left by a miniboss (0) or a boss (1), always where somebody can walk.</summary>
-    public static void Chest(Simulation sim, Vector2 at, int kind)
+    /// <summary>Left by a regular chest (0), a boss (1) or a miniboss (2), always where somebody can walk.</summary>
+    public static void Chest(Simulation sim, Vector2 at, int kind, int rewardLevels = 0)
     {
         (int cx, int cy) = Map.TileOf(at);
         for (int ring = 0; ring < 12; ring++)
@@ -49,10 +49,10 @@ public static class Spawning
                     if (best is null || Vector2.DistanceSquared(center, at) < Vector2.DistanceSquared(best.Value, at)) best = center;
                 }
             if (best is null) continue;
-            Pickup(sim, ring == 0 ? at : best.Value, PickupKind.Chest, kind);
+            Pickup(sim, ring == 0 ? at : best.Value, PickupKind.Chest, kind, rewardLevels);
             return;
         }
-        Pickup(sim, sim.Player.Position, PickupKind.Chest, kind);
+        Pickup(sim, sim.Player.Position, PickupKind.Chest, kind, rewardLevels);
     }
 
     public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false, Frame? body = null)
@@ -76,6 +76,14 @@ public static class Spawning
             hp = def.Hp * moment * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, sim.Content.Finale.TravelBossHp) : 1)
                 * difficulty * sim.PerPlayer(sim.Content.Coop.BossHpPerPlayer);
         }
+        else if (miniboss && !sim.Surviving)
+        {
+            // Minibosses use the boss moment divided by the divisor, each on its own.
+            Finale rules = sim.Content.Finale;
+            float moment = sim.BossMoment > 0 ? sim.BossMoment : FinaleSystem.Moment(sim, sim.Time - sim.WaitedForBoss);
+            hp = def.Hp * (moment / rules.MinibossMomentDivisor) * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, rules.TravelBossHp) : 1)
+                * difficulty * sim.PerPlayer(sim.Content.Coop.BossHpPerPlayer);
+        }
         else
         {
             hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * difficulty * MathF.Pow(b.FormationHpGrowth, over) * mapHp
@@ -93,8 +101,8 @@ public static class Spawning
         return new Enemy
         {
             Nick = nick, Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
-            Speed = def.Speed * sim.Rng.Range(0.9f, 1.1f) * sim.Foes.EnemySpeed * (1 + (difficulty - 1) * b.DifficultySpeed) * Skeletons.Speed(bones, frame), Radius = def.Radius * (captain ? 1 : miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
-            Elite = elite, Miniboss = miniboss, Lane = boss ? 0 : sim.Rng.Range(-1f, 1f), State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
+            Speed = def.Speed * sim.SpawnRng.Range(0.9f, 1.1f) * sim.Foes.EnemySpeed * (1 + (difficulty - 1) * b.DifficultySpeed) * Skeletons.Speed(bones, frame), Radius = def.Radius * (captain ? 1 : miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
+            Elite = elite, Miniboss = miniboss, Lane = boss ? 0 : sim.SpawnRng.Range(-1f, 1f), State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };
     }
 
@@ -106,9 +114,9 @@ public static class Spawning
         sim.Commands.Set(entity, enemy);
     }
 
-    public static void Around(Simulation sim, int type, Vector2 center, float spread)
+    public static void Around(Simulation sim, int type, Vector2 center, float spread, bool tight = false, bool noLoot = false)
     {
-        Vector2 at = center + new Vector2(sim.Rng.Range(-spread, spread), sim.Rng.Range(-spread, spread));
-        At(sim, sim.Map.Solid(at) ? center : at, Make(sim, type));
+        Vector2 at = center + new Vector2(sim.SpawnRng.Range(-spread, spread), sim.SpawnRng.Range(-spread, spread));
+        At(sim, sim.Map.Solid(at) ? center : at, Make(sim, type) with { Tight = tight, NoLoot = noLoot });
     }
 }

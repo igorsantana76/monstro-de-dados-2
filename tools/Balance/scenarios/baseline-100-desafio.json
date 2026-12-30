@@ -1,0 +1,13 @@
+// Linha de base no Desafio (dificuldade 1): todos os heróis, mapa 1, piloto equilibrado, 100 sementes por herói.
+// Mesmas condições do baseline-100, mudando só a dificuldade.
+{
+  "name": "baseline-100-desafio",
+  "map": 0,
+  "difficulty": 1,
+  "heroes": [],
+  "seedStart": 1,
+  "seedCount": 100,
+  "autopilot": 1,
+  "maxSeconds": 900,
+  "separateStreams": true
+}

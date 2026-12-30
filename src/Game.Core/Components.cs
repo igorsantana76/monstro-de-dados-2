@@ -81,6 +81,10 @@ public struct Enemy
     public bool Poor;
     /// <summary>Carries the chest of its horde.</summary>
     public bool Bearer;
+    /// <summary>Part of a special horde: gives no XP, Fichas, items or power-ups when it falls.</summary>
+    public bool NoLoot;
+    /// <summary>Levels granted when the chest this enemy carries is picked up.</summary>
+    public int RewardLevels;
     /// <summary>How big a weak copy of a miniboss is; 0 is the size of its kind.</summary>
     public float Scale;
     /// <summary>For the renderer: which way the body faces (radians, 0 = down the screen), now and one step ago.</summary>
@@ -121,4 +125,6 @@ public struct Pickup
     /// <summary>How much it is worth. A chest: 0 from a miniboss, 1 from a boss.</summary>
     public int Value;
     public bool Pulled;
+    /// <summary>For a chest: levels granted to every player when it is picked up.</summary>
+    public int RewardLevels;
 }

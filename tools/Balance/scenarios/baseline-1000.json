@@ -1,0 +1,13 @@
+// High-confidence baseline: every hero, map 1 Normal, balanced autopilot, 1000 seeds per hero.
+// No forced build: the policy picks what appears and the best chest option. 6000 runs in all.
+{
+  "name": "baseline-1000",
+  "map": 0,
+  "difficulty": 0,
+  "heroes": [],
+  "seedStart": 1,
+  "seedCount": 1000,
+  "autopilot": 1,
+  "maxSeconds": 900,
+  "separateStreams": true
+}

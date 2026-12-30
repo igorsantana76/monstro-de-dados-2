@@ -13,7 +13,7 @@ public static class FinaleSystem
     public static float Moment(Simulation sim, float clock)
     {
         Finale f = sim.Content.Finale;
-        int steps = Math.Max(1, (int)(sim.RunLength / f.BossMomentStep));
+        int steps = Math.Max(1, (int)(f.BossMomentRampSeconds / f.BossMomentStep));
         int done = Math.Clamp((int)((clock + 0.001f) / f.BossMomentStep), 0, steps);
         return f.BossMomentStart + (f.BossMomentEnd - f.BossMomentStart) * done / steps;
     }
@@ -48,7 +48,7 @@ public static class FinaleSystem
         Finale rules = sim.Content.Finale;
         sim.Shatter();
         sim.UseAny();
-        float side = sim.Rng.Range(0, MathF.Tau);
+        float side = sim.SpawnRng.Range(0, MathF.Tau);
         SpawnSystem.CallBoss(sim, WaveSystem.Place(sim, side, sim.Combat.BossEntranceSafe + 30), now: true);
         foreach (Entity boss in sim.Bosses)
         {
@@ -57,7 +57,7 @@ public static class FinaleSystem
         }
 
         // Every captain of the map's events, each once, and one of the hordes' minibosses.
-        var coming = new List<Enemy>();
+        var types = new List<(int Type, float HpMul, bool Poor)>();
         var seen = new HashSet<string>();
         foreach (WaveDef wave in sim.Content.Waves)
         {
@@ -66,13 +66,18 @@ public static class FinaleSystem
             for (int i = 0; i < captains.Length; i++)
             {
                 if (!seen.Add(captains[i])) continue;
-                Enemy e = Spawning.Make(sim, sim.Content.EnemyIndex(captains[i]), miniboss: true);
-                e.Hp = e.MaxHp = e.MaxHp * wave.CaptainHp;
-                e.Poor = i >= wave.Chests;
-                coming.Add(e);
+                types.Add((sim.Content.EnemyIndex(captains[i]), wave.CaptainHp, i >= wave.Chests));
             }
         }
-        coming.Add(Spawning.Make(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true));
+        types.Add((sim.Content.EnemyIndex(sim.Area.Miniboss), 1f, false));
+        var coming = new List<Enemy>();
+        foreach ((int type, float hpMul, bool poor) in types)
+        {
+            Enemy e = Spawning.Make(sim, type, miniboss: true);
+            e.Hp = e.MaxHp = e.MaxHp * hpMul;
+            e.Poor = poor;
+            coming.Add(e);
+        }
         for (int i = 0; i < coming.Count; i++)
             WaveSystem.Bring(sim, coming[i], side + (i + 0.5f) * MathF.Tau / coming.Count, rules.SiegeDistance);
     }

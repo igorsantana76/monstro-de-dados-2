@@ -6,13 +6,14 @@ namespace Game.Core;
 public sealed record Branch(string Name, string Text, string Stat, float Value, string Stat2, float Value2);
 public sealed record MonsterDef(string Id, string Name, string Text, string Power, float MaxHp, string PassiveStat,
     float PassivePerLevel, float SpeedToDamage, Dictionary<string, float> BaseStats, Branch[] Branches, string Unlock,
-    float PoseSeconds = 0, float CoinSeconds = 0);
+    float PoseSeconds = 0, float CoinSeconds = 0, string PassiveStat2 = "", float PassivePerLevel2 = 0, float PassiveCap = 0, float PassiveCap2 = 0);
 public sealed record StatueDef(string Stat, float Value);
-/// <param name="Upgrades">What only this power can improve (range, seconds, speed or push), with the name its card shows.</param>
+/// <param name="Upgrades">The two own attributes this power can improve, with the names its card shows. Together with damage and attack speed they make the four attributes of its upgrade cards.</param>
+/// <param name="UpgradeRank">Those two attributes in synergy order: high synergy (rare) first, medium synergy (uncommon) second.</param>
 public sealed record PowerDef(string Id, string Name, string Text, string Behavior, float Damage,
-    float Cooldown, float Range, int Count, float Seconds, float Speed, Dictionary<string, string> Upgrades)
+    float Cooldown, float Range, int Count, float Seconds, float Speed, Dictionary<string, string> Upgrades, string[] UpgradeRank)
 {
-    public static readonly string[] Own = ["range", "seconds", "speed", "push"];
+    public static readonly string[] Own = ["range", "seconds", "speed", "push", "count"];
 }
 internal enum EnemyKind : byte { Walk, Rage, Shoot, Explode, Charger, Thief, Big }
 
@@ -29,7 +30,7 @@ public sealed record EnemyDef(string Id, string Name, string Sprite, float Hp, f
     };
 }
 /// <param name="Family">Those of the same family may come along on its cards; empty = always alone.</param>
-public sealed record ProtocolDef(string Id, string Name, string Stat, float Value, string Text, string Family = "");
+public sealed record ProtocolDef(string Id, string Name, string Stat, float Value, string Text, string Family = "", float Weight = 1);
 public sealed record ModuleDef(string Id, string Name, int Rarity, string Stat, float Value, string Text,
     string? Stat2 = null, float Value2 = 0);
 
@@ -57,7 +58,7 @@ public sealed record BossDef(string Id, float Hitbox, float[][] Boxes, string[] 
 /// <summary>One event on the clock of a map: a horde, the captains that come with it, or both.</summary>
 public sealed record WaveDef(string Id, string Map, string Name, float At, string Shape, string[] Horde, int Count, float Seconds, int Alive,
     float HordeHp, float HordeDamage, float HordeSpeed, string[] Captains, string[] CaptainsHard, float CaptainHp, int Chests,
-    string[] Weak, float WeakHp, float WeakDamage, float WeakSize);
+    string[] Weak, float WeakHp, float WeakDamage, float WeakSize, bool Random = false, bool Loot = true, int ChestLevels = 0, float ClumpGap = 0);
 /// <summary>What someone living on a map offers: always a trade of one attribute for part of another. Shares, 0.1 being 10%; of the maximum health too.</summary>
 public sealed record NpcOffer(string Title, string Gives, float Value, string Takes, float Cost);
 public sealed record NpcDef(string Id, string Map, string Model, string Name, string Hello, string Thanks, NpcOffer[] Offers);
@@ -81,6 +82,8 @@ public sealed record SoundDef(string Id, float Volume, float Pitch, float Gap)
 public sealed record AudioDef(float Music, float Sounds, float Low, float Fade);
 public sealed record UltDef(string Id, string Name, string Text, string Kind, float Damage, float DamagePerRank, float Radius, int Count,
     int CountPerRank, float Seconds, float Cooldown, float SecondsPerKill);
+/// <summary>Atalhos do painel Teste: velocidades do botão Tempo e o pulo acelerado de alguns minutos.</summary>
+public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int SkipFps);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, RespectRequiredConstructorParameters = true,
     // Comments document every value; an unknown field is a typo and is reported.
@@ -119,6 +122,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(VibrationDef[]))]
 [JsonSerializable(typeof(Beats))]
 [JsonSerializable(typeof(Graphics))]
+[JsonSerializable(typeof(ToolsDef))]
 [JsonSerializable(typeof(QualityDef[]))]
 [JsonSerializable(typeof(ThemeDef[]))]
 [JsonSerializable(typeof(StartDef[]))]
@@ -133,7 +137,7 @@ public sealed class Content
         ["arc", "chain", "orbit", "homing", "zone", "beam", "boomerang", "saw", "nova", "trail", "rain", "vortex", "mines", "virus", "drone", "compress", "cleave"];
     public static readonly string[] BossAttacks = ["ring", "charge", "strikes", "summon", "spiral", "cross", "cone", "slam", "halo", "petals", "square", "plus", "spears", "fan", "rain"];
     /// <summary>How a horde arrives: packed together, from all around, or from two opposite sides.</summary>
-    public static readonly string[] WaveShapes = ["clump", "ring", "sides"];
+    public static readonly string[] WaveShapes = ["clump", "ring", "sides", "circle"];
     public static readonly string[] ElementNames = ["none", "fire", "water", "earth", "air"];
     /// <summary>How the bosses of a map come in: from the sky, from under the ground, or in the dark.</summary>
     public static readonly string[] Entrances = ["fall", "dig", "dark"];
@@ -178,6 +182,7 @@ public sealed class Content
     public required Beats[] Beats { get; init; }
     public VibrationDef Vibration(string id) => Vibrations.First(v => v.Id == id);
     public required Graphics Graphics { get; init; }
+    public required ToolsDef Tools { get; init; }
     public required QualityDef[] Quality { get; init; }
     public required ThemeDef[] Themes { get; init; }
     public required StartDef[] Starts { get; init; }
@@ -204,7 +209,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "statue.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
+        "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "tools.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
         "beats_cabos.json", "beats_deserto.json", "beats_nucleo.json",
     ];
 
@@ -257,6 +262,7 @@ public sealed class Content
             Vibrations = Read("vibration.json", ContentJson.Default.VibrationDefArray),
             Beats = [.. Files.Where(f => f.StartsWith("beats_", StringComparison.Ordinal)).Select(f => Read(f, ContentJson.Default.Beats))],
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
+            Tools = Read("tools.json", ContentJson.Default.ToolsDef),
             Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
             Starts = Read("starts.json", ContentJson.Default.StartDefArray),
@@ -293,6 +299,11 @@ public sealed class Content
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
         Check(g.AirAmount is >= 0 and <= 1 && g.AirOpacity is >= 0 and <= 1 && g.AirSize is >= 0.1f and <= 3, "graphics.json: air values");
         Check(g.Threads is >= 0 and <= 8 && g.ThreadsMinPoses is >= 0 and <= 100000 && g.ThreadsMinEnemies is >= 0 and <= 100000, "graphics.json: threads values");
+        ToolsDef tools = Tools;
+        Check(tools.Speeds.Length > 0 && tools.Speeds[0] == 1 && tools.Speeds.All(s => s is >= 1 and <= 200) && tools.Speeds.Zip(tools.Speeds.Skip(1)).All(pair => pair.First < pair.Second),
+            "tools.json: speeds must start at 1 and only go up (1 to 200)");
+        Check(tools.SkipMinutes is >= 1 and <= 60 && tools.SkipSpeed is >= 1 and <= 200 && tools.SkipFps is >= 5 and <= 60,
+            "tools.json: skipMinutes (1 to 60), skipSpeed (1 to 200) and skipFps (5 to 60)");
         Check(Quality.Length > 0, "quality.json: no levels");
         foreach (QualityDef q in Quality)
             Check(q.Shadows is >= 512 and <= 4096 && q.Lights is >= 0 and <= 6
@@ -330,7 +341,8 @@ public sealed class Content
         {
             Check(Behaviors.Contains(p.Behavior), $"powers.json {p.Id}: behavior");
             Check(p.Cooldown > 0, $"powers.json {p.Id}: cooldown");
-            Check(p.Upgrades.Count > 0 && p.Upgrades.Keys.All(PowerDef.Own.Contains), $"powers.json {p.Id}: upgrades must be some of {string.Join(", ", PowerDef.Own)}");
+            Check(p.Upgrades.Count == 2 && p.Upgrades.Keys.All(PowerDef.Own.Contains), $"powers.json {p.Id}: upgrades must be 2 of {string.Join(", ", PowerDef.Own)}");
+            Check(p.UpgradeRank.Length == 2 && p.UpgradeRank.Distinct().Count() == 2 && p.UpgradeRank.All(p.Upgrades.ContainsKey), $"powers.json {p.Id}: upgradeRank must name both upgrades in synergy order");
         }
         foreach (MonsterDef m in Monsters)
         {
@@ -338,6 +350,10 @@ public sealed class Content
             Check(m.Branches.Length == 4, $"monsters.json {m.Id}: branches must have 4 entries");
             Check(m.PoseSeconds >= 0 && m.CoinSeconds >= 0, $"monsters.json {m.Id}: poseSeconds/coinSeconds");
             Stat(m.PassiveStat, $"monsters.json {m.Id}");
+            Check(m.PassivePerLevel2 >= 0 && (m.PassiveStat2 == "" ? m.PassivePerLevel2 == 0 : m.PassivePerLevel2 > 0)
+                && m.PassiveCap >= 0 && m.PassiveCap2 >= 0 && (m.PassiveCap == 0 || m.PassiveCap >= m.PassivePerLevel)
+                && (m.PassiveCap2 == 0 || m.PassiveCap2 >= m.PassivePerLevel2), $"monsters.json {m.Id}: passiveStat2/passivePerLevel2/passiveCap");
+            if (m.PassiveStat2 != "") Stat(m.PassiveStat2, $"monsters.json {m.Id}");
             foreach (Branch b in m.Branches) { Stat(b.Stat, $"monsters.json {m.Id}"); Stat(b.Stat2, $"monsters.json {m.Id}"); }
         }
         foreach (EnemyDef e in Enemies)
@@ -355,7 +371,11 @@ public sealed class Content
         Check(k.LevelFrom.Length == 3 && k.LevelWeights.Length == 3 && k.LevelHp.Length == 3 && Weights(k.LevelWeights) && k.LevelHp.All(v => v >= 0), "skeletons.json: levelFrom, levelWeights and levelHp need 3 entries");
         Check(k.SizeWeights.Length == 3 && k.SizeScale.Length == 3 && k.SizeHp.Length == 3 && Weights(k.SizeWeights) && k.SizeScale.All(v => v is >= 0.3f and <= 3) && k.SizeHp.All(v => v > 0),
             "skeletons.json: sizeWeights, sizeScale (0.3 to 3) and sizeHp need 3 entries");
-        foreach (ProtocolDef p in Protocols) if (p.Stat != "random") Stat(p.Stat, $"protocols.json {p.Id}");
+        foreach (ProtocolDef p in Protocols)
+        {
+            if (p.Stat != "random") Stat(p.Stat, $"protocols.json {p.Id}");
+            Check(p.Weight > 0, $"protocols.json {p.Id}: weight must be above 0");
+        }
         foreach (ModuleDef m in Modules)
         {
             Stat(m.Stat, $"modules.json {m.Id}");
@@ -363,9 +383,12 @@ public sealed class Content
             Check(m.Rarity is >= 0 and <= 3, $"modules.json {m.Id}: rarity");
         }
         Check(Balance.ZipPrices.Length > 0, "balance.json: zipPrices");
-        Check(Balance.XpEarly >= 0 && Balance.XpEarlyLevels >= 1, "balance.json: xpEarly must be at least 0 and xpEarlyLevels at least 1");
-        Check(Balance.XpBase >= 1 && Balance.XpStep >= 0, "balance.json: xpBase must be at least 1 and xpStep at least 0");
-        Check(Balance.EvolutionLevels.Length == 2, "balance.json: evolutionLevels needs 2 entries");
+        Check(Balance.MaxPowerLevel >= 1 && Balance.MaxProtocolLevel >= 1 && Balance.MaxModuleCopies >= 1, "balance.json: maxPowerLevel, maxProtocolLevel and maxModuleCopies must be at least 1");
+        Check(Balance.MaxLevel >= 2 && Balance.XpPerLevel.Length == Balance.MaxLevel, "balance.json: xpPerLevel needs one entry for each level up to maxLevel");
+        Check(Balance.XpPerLevel.All(v => v >= 1) && Enumerable.Range(1, Balance.XpPerLevel.Length - 1).All(i => Balance.XpPerLevel[i] >= Balance.XpPerLevel[i - 1]),
+            "balance.json: xpPerLevel must be positive and never go down");
+        Check(Balance.EvolutionLevels.Length == 2 && Balance.EvolutionLevels[0] >= 1 && Balance.EvolutionLevels[0] < Balance.EvolutionLevels[1] && Balance.EvolutionLevels[1] <= Balance.MaxLevel,
+            "balance.json: evolutionLevels needs 2 levels inside the cap, the first before the second");
         Check(Balance.RunSeconds > 0 && Balance.BossGraceSeconds >= 0, "balance.json: runSeconds/bossGraceSeconds");
         Check(Combat.EnemyLane is >= 0 and <= 40 && Combat.EnemySeparation is >= 0 and <= 2 && Combat.EnemySpace is >= 0 and <= 3 && Combat.EnemyLookSteps is >= 1 and <= 60 && Combat.EnemySight is >= 0 and <= 600,
             "combat.json: enemyLane (0 to 40), enemySeparation (0 to 2), enemySpace (0 to 3), enemyLookSteps (1 to 60), enemySight (0 to 600)");
@@ -383,12 +406,15 @@ public sealed class Content
             && Combat.BossHaloInner >= 0 && Combat.BossHaloReach > Combat.BossHaloInner && Combat.BossPetalReach > 0 && Combat.BossPetals is >= 1 and <= 12
             && Combat.BossPetalAngle > 0 && Combat.BossPetalAngle * Combat.BossPetals < 360 && Combat.BossPetalVolleys >= 1, "combat.json: marked attacks of the bosses");
         Check(Cards.RarityScale.Length == 5 && Cards.RarityChances.Length == 4, "cards.json: rarityScale needs 5 and rarityChances 4 entries");
-        Check(Cards.UpgradeOne.Length == 5 && Cards.UpgradeTwo.Length == 5 && Cards.UpgradeThree.Length == 5 && Cards.UpgradeQuantity.Length == 5, "cards.json: upgradeOne, upgradeTwo, upgradeThree and upgradeQuantity need 5 entries");
+        Check(Cards.UpgradeOne.Length == 5 && Cards.UpgradeTwo.Length == 5 && Cards.UpgradeThree.Length == 5, "cards.json: upgradeOne, upgradeTwo and upgradeThree need 5 entries");
         Check(Cards.UpgradeOne[0] > 0 && Cards.UpgradeTwo.All(v => v > 0) && Cards.UpgradeOne.Concat(Cards.UpgradeThree).All(v => v >= 0), "cards.json: upgradeOne must start above 0, upgradeTwo is always above 0 and nothing is negative");
+        Check(Cards.UpgradeMin > 0 && Cards.UpgradeHigh > Cards.UpgradeMin && Cards.UpgradeReward.Length == 5 && Cards.UpgradeReward.All(v => v > 0) && Cards.UpgradeRank1Share is > 0 and <= 1,
+            "cards.json: upgradeMin, upgradeHigh, upgradeReward and upgradeRank1Share");
         Check(Cards.ModuleChances.Length == 3, "cards.json: moduleChances needs 3 entries");
         Check(Cards.NewPowerRarity is >= 0 and <= 4 && Cards.EvolutionRarity is >= 0 and <= 4, "cards.json: newPowerRarity and evolutionRarity from 0 to 4");
-        Check(Drops.ChestMaxItems is >= 1 and <= 4 && Drops.ChestItems >= 1 && Drops.ChestItems <= Drops.ChestMaxItems && Drops.BossChestItems >= 1 && Drops.BossChestItems <= Drops.ChestMaxItems
-            && Drops.BossChestRarity is >= 0 and <= 3 && Drops.ChestReach >= 4 && Drops.BossChestWait >= 0, "drops.json: chest values");
+        Check(Cards.NewPowerWeight is > 0 and <= 10 && Cards.PowerUpWeight is > 0 and <= 10, "cards.json: newPowerWeight and powerUpWeight from above 0 to 10");
+        Check(Drops.ChestOptions is >= 1 and <= 6 && Drops.ChestMinRarity is >= 0 and <= 4 && Drops.MinibossChestMinRarity is >= 0 and <= 4
+            && Drops.BossChestMinRarity is >= 0 and <= 4 && Drops.ChestReach >= 4 && Drops.BossChestWait >= 0, "drops.json: chest values");
         Check(Autopilot.Fear.Length == 3 && Autopilot.StatueMinHealth.Length == 3 && Autopilot.PortalTime.Length == 3,
             "autopilot.json: fear, statueMinHealth and portalTime need 3 entries");
         Check(Economy is { LossMinutesPerGold: > 0, KillsPerGold: > 0, LevelsPerGold: > 0, MaxRunGold: >= 0 }, "economy.json: gold values");
@@ -459,13 +485,14 @@ public sealed class Content
                 && e.Gifts is >= 0 and <= 20 && e.EnemySpeed >= 0 && e.PlayerSpeed > 0 && e.Radius > 0, $"events.json {e.Id}: map/look/values");
         Survival v = Survival;
         Finale f = Finale;
-        Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.SiegeBossHp > 0 && f.SiegeWarningSeconds >= 0
+        Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.BossMomentRampSeconds >= f.BossMomentStep && f.MinibossMomentDivisor > 0
+            && f.SiegeBossHp > 0 && f.SiegeWarningSeconds >= 0
             && f.SiegeDistance is >= 20 and <= 500 && f.TravelFadeSeconds >= 0
             && new[] { f.TravelHp, f.TravelHpEnd, f.TravelDamage, f.TravelDamageEnd, f.TravelBossHp }.All(l => l.Length >= 1 && l.All(x => x > 0)), "finale.json: values");
-        Check(v.Kinds >= 1 && v.StepSeconds >= 1 && v.HpStart > 0 && v.HpCurve > 0 && v.DamageStart > 0 && v.DamageCurve > 0
+        Check(v.Kinds >= 1 && v.StepSeconds >= 1 && v.FreezeSeconds >= 0 && v.BossFreezeSeconds >= 0 && v.HpStart > 0 && v.BossHpStart > 0 && v.HpCurve > 0 && v.DamageStart > 0 && v.BossDamageStart > 0 && v.DamageCurve > 0
             && v.SpeedSecondsStart > 0 && v.SpeedSecondsEnd > 0 && v.SpeedSecondsEnd <= v.SpeedSecondsStart
             && v.SpeedStepSeconds >= 1 && v.SpeedRampSeconds >= v.SpeedStepSeconds && v.SpeedRampSeconds <= 3600
-            && v.SpawnStart >= 0 && v.SpawnPerMinute >= 0 && v.SpawnMax is >= 0 and <= 60 && Share(v.EliteStart) && v.ElitePerMinute >= 0 && Share(v.EliteMax)
+            && v.SpawnStart >= 0 && v.SpawnPerMinute >= 0 && v.SpawnMax is >= 0 and <= 60 && v.BlockColumns is >= 1 and <= 12 && v.BlockGap > 0 && Share(v.EliteStart) && v.ElitePerMinute >= 0 && Share(v.EliteMax)
             && v.MinibossMinutes >= 0 && v.MinibossMax is >= 0 and <= 12 && v.MinibossRiseSeconds is >= 0 and <= 5 && v.MinibossRiseDistance is >= 20 and <= 150
             && v.MinibossRiseAngle is >= -180 and <= 180 && v.MinibossRiseSpread is >= 0 and <= 120
             && v.TravelSeconds is >= 0 and <= 60 && v.ArriveSafety is >= 0 and <= 30 && v.CheerSlow is >= 0.05f and <= 2 && v.CheerSafety is >= 0 and <= 30 && Coop.CheerSeconds is >= 1 and <= 120, "survival.json: values");
@@ -484,7 +511,8 @@ public sealed class Content
         foreach (WaveDef w in Waves)
             Check(Maps.Any(m => m.Id == w.Map) && WaveShapes.Contains(w.Shape) && w.At >= 0 && w.Count is >= 0 and <= 2000 && w.Seconds > 0 && w.Alive >= 0
                 && (w.Count == 0 || w.Horde.Length > 0) && w.Horde.All(id => EnemyIndex(id) >= 0 && !Enemies[EnemyIndex(id)].IsBig) && w.HordeHp > 0 && w.HordeDamage >= 0 && w.HordeSpeed > 0
-                && Captains(w.Captains) && Captains(w.CaptainsHard) && Captains(w.Weak) && w.CaptainHp > 0 && w.Chests >= 0 && w.WeakHp > 0 && w.WeakDamage >= 0 && w.WeakSize is >= 0.2f and <= 3,
+                && Captains(w.Captains) && Captains(w.CaptainsHard) && Captains(w.Weak) && w.CaptainHp > 0 && w.Chests >= 0 && w.WeakHp > 0 && w.WeakDamage >= 0 && w.WeakSize is >= 0.2f and <= 3 && w.ChestLevels is >= 0 and <= 10
+                && w.ClumpGap is >= 0 and <= 50,
                 $"waves.json {w.Id}: map/shape/horde/captains/weak/values");
         foreach (DifficultyDef d in Difficulties)
             Check(d.Boss1 + d.Boss2 > 0, $"difficulties.json {d.Id}: at least one boss");

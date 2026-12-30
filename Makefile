@@ -17,14 +17,16 @@ ifneq ($(strip $(PRESET)),)
 include presets/$(PRESET).mk
 endif
 QUERY ?= $(PRESET_QUERY)
+SCENARIO ?= baseline
 
-.PHONY: all help web windows windows-qa linux linux-qa switch switch-qa test clean preset-list preset-web
+.PHONY: all help web web-qa windows windows-qa linux linux-qa switch switch-qa test clean preset-list preset-web balance balance-report
 
 all: web windows linux switch
 
 help:
 	@echo "Alvos:"
 	@echo "  make web      - jogo web em $(WEB_DIR)/app e zip $(WEB_DIR)/monstro-de-dados-2-web.zip"
+	@echo "  make web-qa   - jogo web em modo QA (mapas abertos, Debug e Ajustes) na mesma pasta $(WEB_DIR)/app"
 	@echo "  make windows  - jogo Windows x64 em $(WIN_DIR)/app e zip $(WIN_DIR)/monstro-de-dados-2-windows-x64.zip"
 	@echo "  make windows-qa - jogo Windows x64 de QA (mapas abertos) em $(WIN_DIR)/qa/app e zip $(WIN_DIR)/monstro-de-dados-2-windows-x64-qa.zip"
 	@echo "  make linux    - jogo Linux x64 em $(LINUX_DIR)/app e zip $(LINUX_DIR)/monstro-de-dados-2-linux-x64.zip"
@@ -33,6 +35,8 @@ help:
 	@echo "  make switch-qa - .nro de QA do Switch (mapas abertos, Debug e Ajustes) em $(SWITCH_DIR)/monstro-de-dados-2-qa.nro"
 	@echo "  make all      - os quatro builds"
 	@echo "  make test     - todos os testes (tools/test.sh)"
+	@echo "  make balance SCENARIO=<nome> - laboratório de equilíbrio: roda tools/Balance/scenarios/<nome>.json e grava artifacts/balance/<nome>.csv"
+	@echo "  make balance-report SCENARIO=<nome> - gera artifacts/balance/<nome>.html a partir do CSV"
 	@echo "  make preset-list - catálogo de inícios personalizados em presets/*.mk"
 	@echo "  make preset-web PRESET=<nome> - build web do preset em $(PREVIEW_DIR); use a skill inicio-personalizado"
 	@echo "  make preset-web QUERY=<consulta> PRESET_NAME=<nome> - build de um preset sem salvar no catálogo"
@@ -70,6 +74,13 @@ web:
 	sed -i 's|<body>|<body data-version="$(BUILD_VERSION)">|' $(WEB_DIR)/app/index.html
 	python3 tools/package.py $(WEB_DIR)/app $(WEB_DIR)/monstro-de-dados-2-web.zip web
 	@echo "Web: $(WEB_DIR)/app e $(WEB_DIR)/monstro-de-dados-2-web.zip"
+
+web-qa: web
+	@qa_ver=$$(printf '%s\n' "$(BUILD_VERSION)" | sed -E 's/^(v[0-9]+\.[0-9]+\.[0-9]+)-/\1-qa-/'); \
+	sed -i "s|<title>|<title>QA - |; s|<body data-version=\"[^\"]*\">|<body data-channel=\"qa\" data-version=\"$$qa_ver\">|" $(WEB_DIR)/app/index.html; \
+	grep -q 'data-channel="qa"' $(WEB_DIR)/app/index.html || (echo "erro: index.html sem data-channel qa" >&2; exit 1); \
+	python3 tools/package.py $(WEB_DIR)/app $(WEB_DIR)/monstro-de-dados-2-web.zip web
+	@echo "Web QA: $(WEB_DIR)/app (data-channel=qa)"
 
 windows:
 	rm -rf $(WIN_DIR)
@@ -110,6 +121,12 @@ switch-qa:
 
 test:
 	tools/test.sh
+
+balance:
+	$(DOTNET) run -c Release --project tools/Balance -- run tools/Balance/scenarios/$(SCENARIO).json artifacts/balance/$(SCENARIO).csv
+
+balance-report:
+	$(DOTNET) run -c Release --project tools/Balance -- report artifacts/balance/$(SCENARIO).csv artifacts/balance/$(SCENARIO).html
 
 clean:
 	rm -rf $(WEB_DIR) $(WIN_DIR) $(LINUX_DIR)

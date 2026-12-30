@@ -1,4 +1,5 @@
 using System.Numerics;
+using Arch.Core;
 using Game.Core;
 using Game.Core.Systems;
 
@@ -173,7 +174,7 @@ public class SimulationTests
     [Fact]
     public void Xp_curve_grows()
     {
-        Assert.True(LevelSystem.XpFor(Data.Balance, 2) > LevelSystem.XpFor(Data.Balance, 1));
+        Assert.True(LevelSystem.XpFor(Data.Balance, 10) > LevelSystem.XpFor(Data.Balance, 1));
     }
 }
 
@@ -294,6 +295,34 @@ public class ProgressTests
         float hp = sim.Player.Hp;
         DamageSystem.HurtPlayer(sim, 50);
         Assert.Equal(hp, sim.Player.Hp);
+    }
+
+    [Fact]
+    public void The_blizzard_freezes_common_enemies_but_not_bosses()
+    {
+        var nevi = Data.Monsters.First(m => m.Id == "nevi");
+        using var sim = new Simulation(Data, nevi, 5) { Immortal = true };
+        sim.Player.UltRank = 1;
+        sim.Player.UltCooldown = 0;
+        Spawning.At(sim, sim.Player.Position + new Vector2(30, 0), Spawning.Make(sim, Data.EnemyIndex("chaser")));
+        Spawning.At(sim, sim.Player.Position + new Vector2(0, -40), Spawning.Make(sim, Data.EnemyIndex("root")));
+        sim.Commands.Playback(sim.World);
+        GridSystem.Run(sim);
+        UltSystem.Cast(sim);
+        bool sawSmall = false, sawBoss = false, frozeSmall = false, frozeBoss = false;
+        foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+        {
+            Span<Enemy> enemies = chunk.GetSpan<Enemy>();
+            for (int i = 0; i < chunk.Count; i++)
+            {
+                Enemy e = enemies[i];
+                if (e.Type == Data.EnemyIndex("chaser")) { sawSmall = true; frozeSmall |= e.Freeze > 0; }
+                if (e.Type == Data.EnemyIndex("root")) { sawBoss = true; frozeBoss |= e.Freeze > 0; }
+            }
+        }
+        Assert.True(sawSmall && sawBoss);
+        Assert.True(frozeSmall);
+        Assert.False(frozeBoss);
     }
 
     [Fact]

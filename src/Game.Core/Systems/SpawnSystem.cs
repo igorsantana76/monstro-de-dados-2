@@ -23,8 +23,9 @@ public static class SpawnSystem
             if (time >= at && time - dt < at && !sim.BossCalled)
             {
                 // Each horde has a nano boss in it, and with it a chest.
+                int more = More(sim, 1);
                 SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true);
-                for (int more = More(sim, 1); more > 0; more--) SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true, poor: true);
+                for (int extra = 0; extra < more; extra++) SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true, poor: true);
                 sim.Messages.Add("challenge");
             }
             horde |= time >= at && time < at + balance.HordeSeconds;
@@ -40,7 +41,7 @@ public static class SpawnSystem
         // A burst and then a breather of the same length: as many in all.
         if (state.Style == HordeStyle.Rhythm) rate *= 1 + ((int)(state.StyleAge / balance.RhythmSeconds) % 2 == 0 ? balance.RhythmSwing : -balance.RhythmSwing);
 
-        if (sim.Rng.NextFloat() >= rate * dt || sim.World.CountEntities(in GridSystem.Enemies) >= balance.EnemyCap * sim.PerPlayer(sim.Content.Coop.EnemyCapPerPlayer)) return;
+        if (sim.SpawnRng.NextFloat() >= rate * dt || sim.World.CountEntities(in GridSystem.Enemies) >= balance.EnemyCap * sim.PerPlayer(sim.Content.Coop.EnemyCapPerPlayer)) return;
         int Weight(int i)
         {
             EnemyDef def = sim.Content.Enemies[i];
@@ -50,15 +51,15 @@ public static class SpawnSystem
         int total = 0;
         foreach (string id in sim.Area.Enemies) total += Weight(sim.Content.EnemyIndex(id));
         if (total <= 0) return;
-        int roll = sim.Rng.Range(0, total);
+        int roll = sim.SpawnRng.Range(0, total);
         foreach (string id in sim.Area.Enemies)
         {
             int i = sim.Content.EnemyIndex(id);
             if ((roll -= Weight(i)) >= 0) continue;
             float? from = null;
-            if (state.Style == HordeStyle.Sides && sim.Rng.NextFloat() < balance.SideShare)
-                from = state.StyleSide + (state.StyleBoth && sim.Rng.NextFloat() < 0.5f ? MathF.PI : 0) + sim.Rng.Range(-balance.SideArc, balance.SideArc) * MathF.PI / 180;
-            SpawnNear(sim, i, elite: time > balance.EliteFromSeconds && sim.Rng.NextFloat() < balance.EliteChance, from: from);
+            if (state.Style == HordeStyle.Sides && sim.SpawnRng.NextFloat() < balance.SideShare)
+                from = state.StyleSide + (state.StyleBoth && sim.SpawnRng.NextFloat() < 0.5f ? MathF.PI : 0) + sim.SpawnRng.Range(-balance.SideArc, balance.SideArc) * MathF.PI / 180;
+            SpawnNear(sim, i, elite: time > balance.EliteFromSeconds && sim.SpawnRng.NextFloat() < balance.EliteChance, from: from);
             return;
         }
     }
@@ -88,7 +89,7 @@ public static class SpawnSystem
     {
         float more = count * sim.Quarantined * sim.World_.QuarantineMinibosses;
         int whole = (int)more;
-        return more > whole && sim.Rng.NextFloat() < more - whole ? whole + 1 : whole;
+        return more > whole && sim.SpawnRng.NextFloat() < more - whole ? whole + 1 : whole;
     }
 
     /// <summary>
@@ -117,9 +118,9 @@ public static class SpawnSystem
         bool popup = sim.Content.Enemies[type].Behavior == "popup";
         for (int attempt = 0; attempt < 12; attempt++)
         {
-            float angle = from is { } side && attempt < 8 ? side + sim.Rng.Range(-0.2f, 0.2f) : sim.Rng.Range(0, MathF.Tau);
-            float distance = popup ? sim.Rng.Range(sim.Combat.PopupMinDistance, sim.Combat.PopupMaxDistance)
-                : sim.Rng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance);
+            float angle = from is { } side && attempt < 8 ? side + sim.SpawnRng.Range(-0.2f, 0.2f) : sim.SpawnRng.Range(0, MathF.Tau);
+            float distance = popup ? sim.SpawnRng.Range(sim.Combat.PopupMinDistance, sim.Combat.PopupMaxDistance)
+                : sim.SpawnRng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance);
             Vector2 at = sim.Player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
             (int x, int y) = Map.TileOf(at);
             if (sim.Map[x, y] == Tile.Cable || !sim.Player.Field.Reaches(x, y)) continue;

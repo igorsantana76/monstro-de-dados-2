@@ -13,7 +13,7 @@ public static class PickupSystem
         Drops drops = sim.Drops;
         bool magnet = false;
         PlayerState? bomber = null;
-        int chest = -1;
+        int chest = -1, chestLevels = 0;
         foreach (ref Chunk chunk in sim.World.Query(in Pickups))
         {
             Span<Position> positions = chunk.GetSpan<Position>();
@@ -30,6 +30,7 @@ public static class PickupSystem
                     // It is walked up to, never pulled. One at a time: another waits until the cards of the first are gone.
                     if (chest >= 0 || sim.AnyDecision || p.Downed || Vector2.Distance(p.Position, positions[i].Value) > drops.ChestReach) continue;
                     chest = item.Value;
+                    chestLevels = item.RewardLevels;
                     sim.Commands.Destroy(chunk.Entity(i));
                     continue;
                 }
@@ -66,8 +67,11 @@ public static class PickupSystem
         if (magnet) PullAll(sim);
         if (chest >= 0)
         {
+            if (chestLevels > 0)
+                foreach (PlayerState each in sim.Players)
+                    if (each.Level < sim.Balance.MaxLevel) each.Xp += sim.XpNeeded(each.Level);
             if (chest > 0) sim.BossChests--;
-            sim.Everyone(each => Offers.OpenChest(each, chest > 0));
+            sim.Everyone(each => Offers.OpenChest(each, chest));
         }
         if (bomber is not null)
         {

@@ -355,7 +355,8 @@ public static class EnemySystem
                         // A captain attacks only who is within reach, and leaves the floor to the boss of the map once it is there.
                         if (def.Behavior == "captain" && e.Wind <= 0 && e.Volley == 0 && (sim.BossCalled || distance > Range(c, boss, e))) { e.Timer = MathF.Min(e.Timer + dt * boss.Tempo, c.BossRest); break; }
                         // The floor holds one warning at a time: whoever has waited the longest goes first.
-                        if (def.Behavior == "captain" && e.Wind <= 0 && e.Volley == 0 && e.Timer >= c.BossRest && boss.Attacks[e.State % boss.Attacks.Length] is not ("ring" or "spiral" or "summon" or "cross"))
+                        // A captain between volleys keeps its place in the queue, or another one could take the floor forever.
+                        if (def.Behavior == "captain" && e.Wind <= 0 && e.Timer >= c.BossRest && boss.Attacks[e.State % boss.Attacks.Length] is not ("ring" or "spiral" or "summon" or "cross"))
                         {
                             sim.Waves.Waiting = MathF.Max(sim.Waves.Waiting, e.Timer);
                             if (e.Timer < sim.Waves.Longest - 0.01f) { e.Timer += dt * boss.Tempo; break; }
@@ -475,7 +476,7 @@ public static class EnemySystem
                 if (e.Timer < c.BossStrikeCooldown || AreaSystem.Busy(sim)) return;
                 for (int k = 0; k < c.BossStrikes; k++)
                 {
-                    Vector2 at = sim.Player.Position + new Vector2(sim.Rng.Range(-c.BossStrikeSpread, c.BossStrikeSpread), sim.Rng.Range(-c.BossStrikeSpread, c.BossStrikeSpread));
+                    Vector2 at = sim.Player.Position + new Vector2(sim.CombatRng.Range(-c.BossStrikeSpread, c.BossStrikeSpread), sim.CombatRng.Range(-c.BossStrikeSpread, c.BossStrikeSpread));
                     if (k == 0) at = sim.Player.Position;
                     sim.Strikes.Add(new Zone { Position = at, Radius = c.BossStrikeRadius, Life = c.BossStrikeDelay, Damage = e.Damage });
                 }

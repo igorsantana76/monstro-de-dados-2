@@ -103,7 +103,13 @@ public sealed class PlayerState
     public bool FacingLeft;
     /// <summary>Body direction (radians, 0 = down the screen), which holds back the walk while it turns, and for the renderer seconds since the main power fired.</summary>
     public float Yaw, PreviousYaw, AttackAge = 9, UltAge = 9;
-    public int Level = 1, Xp, Bits, Kills, ZipsOpened;
+    /// <summary>Level inside this map: what asks for XP and makes the level-up cards; back to 1 when the map changes.</summary>
+    public int Level = 1;
+    /// <summary>The level the player sees: never goes back when a map changes, and drives passives, ults and evolutions.</summary>
+    public int TotalLevel = 1;
+    public int Xp, Bits, Kills, ZipsOpened;
+    /// <summary>What the hero has lost to blows, and what lifesteal gave back. Kept for the lab and the results, never for the rules.</summary>
+    public float DamageTaken, LifestealHealed;
     public int Stage;          // 0, then 1 and 2 after evolving
     public int First, Second;  // indexes of the chosen branches
     public int UltRank;
@@ -224,11 +230,14 @@ public sealed record Card(CardKind Kind, string Title, string Text, int Rarity =
     public string Cost { get; init; } = "";
     /// <summary>In Fichas. Without enough of them the card can be read, not taken.</summary>
     public int Price { get; init; }
+    /// <summary>How often it shows up in a level-up compared with the other cards; 1 is the normal weight.</summary>
+    public float Weight { get; init; } = 1;
 }
 
 /// <summary>While one is open the whole run is paused; there is no timeout.</summary>
-/// <param name="Chest">What came out of a chest: any answer takes everything.</param>
-public sealed record Decision(string Title, Card[] Cards, Structure? Source = null, bool LevelUp = false, bool Chest = false)
+/// <param name="Chest">What came out of a chest: it opens with the chest scene.</param>
+/// <param name="PickOne">A chest now shows options and takes only the chosen one; old chests took everything.</param>
+public sealed record Decision(string Title, Card[] Cards, Structure? Source = null, bool LevelUp = false, bool Chest = false, bool PickOne = false)
 {
     /// <summary>The best rarity among what was drawn by chance, from 0 to 4; -1 when nothing was, as in a shop or a question.</summary>
     public int Luck(Cards rules)

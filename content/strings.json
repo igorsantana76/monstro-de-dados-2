@@ -17,12 +17,12 @@
   "download": "TORRE DE DOWNLOAD", // texto "download"
   "zip": "ARQUIVO ZIP", // texto "zip"
   "portal": "PORTAL", // texto "portal"
-  "zipGot": "MÓDULO EXTRAÍDO", // texto "zipGot"
+  "zipGot": "ITEM EXTRAÍDO", // texto "zipGot"
   "mine": "Minerar", // texto "mine"
   "mineText": "¢+{0}", // Mineração: o que dá; o status sorteado vem na linha de baixo
-  "mineCost": "+{0}% de Dificuldade: a partida fica mais difícil", // Mineração: aviso em vermelho antes de aceitar
+  "mineCost": "+{0}% de Dificuldade e Sorte: a partida fica mais difícil", // Mineração: aviso em vermelho antes de aceitar
   "open": "Extrair ({0})", // Arquivo Zip: {0} é o preço
-  "openText": "Um módulo aleatório", // texto "openText"
+  "openText": "Um item aleatório", // texto "openText"
   "leave": "Agora não", // texto "leave"
   "call": "Chamar o chefe", // texto "call"
   "callText": "O chefe do mapa vai surgir", // texto "callText"
@@ -106,7 +106,7 @@
   "pirateText": "Um desafio agora, mais 1 chefe no final", // texto "pirateText"
   "quarantine": "QUARENTENA", // texto "quarantine"
   "quarantineDo": "Entrar", // texto "quarantineDo"
-  "quarantineText": "Vença a arena e ganhe um módulo", // texto "quarantineText"
+  "quarantineText": "Vença a arena e ganhe um item", // texto "quarantineText"
   "quarantineCost": "Depois, +{0}% de minichefes nas hordas", // Quarentena: aviso em vermelho
   "cleared": "Arena limpa!", // texto "cleared"
   "copier": "COPIADORA", // texto "copier"
@@ -137,6 +137,8 @@
   "cheatBits": "¢+100", // texto "cheatBits"
   "cheatBoss": "Chefe", // texto "cheatBoss"
   "cheatTime": "+1 minuto", // texto "cheatTime"
+  "cheatSkip": "Pular {0} min", // painel Teste: inicia o pulo acelerado pelos minutos configurados em tools.json
+  "skipping": "Pulando...", // aviso na tela de jogo enquanto o pulo acelerado corre
   "cheatKill": "Matar tudo", // texto "cheatKill"
   "immortal": "Imortal", // texto "immortal"
   "speed": "Tempo", // texto "speed"
@@ -225,8 +227,8 @@
   "file_powers": "Poderes", // texto "file_powers"
   "file_enemies": "Inimigos", // texto "file_enemies"
   "file_skeletons": "Esqueletos", // texto "file_skeletons"
-  "file_protocols": "Protocolos", // texto "file_protocols"
-  "file_modules": "Módulos", // texto "file_modules"
+  "file_protocols": "Melhorias", // texto "file_protocols"
+  "file_modules": "Itens", // texto "file_modules"
   "file_shop": "Loja", // texto "file_shop"
   "file_missions": "Missões", // texto "file_missions"
   "file_strings": "Textos", // texto "file_strings"
@@ -299,6 +301,7 @@
   "file_bosses": "Chefes", // texto "file_bosses"
   "file_ults": "Ults", // texto "file_ults"
   "file_graphics": "Gráficos 3D", // texto "file_graphics"
+  "file_tools": "Ferramentas", // texto "file_tools": ajustes do painel Teste
   "file_audio": "Volumes", // texto "file_audio"
   "file_sounds": "Sons", // texto "file_sounds"
   "file_themes": "Luz do mapa", // texto "file_themes"
@@ -386,14 +389,14 @@
   "up_attackSpeed": "Velocidade de ataque", // carta de arma: nome do atributo
   "up_count": "Quantidade", // carta de arma: nome do atributo
   "perLevel": "por nível", // texto "perLevel"
-  "st_difficulty": "+{0}% de Dificuldade", // texto "st_difficulty"
+  "st_difficulty": "+{0}% de Dificuldade e Sorte", // texto "st_difficulty"
   "shopNeeds": "Vença a fase {0} no {1}", // compra ainda fechada na loja
   "shopNeedsShort": "Fase {0} no {1}", // o mesmo, onde há pouco espaço
   "groupStatus": "Status", // título do grupo de atributos na pausa
   "noneYet": "Nada ainda", // grupo vazio na pausa
   "kindPower": "Poder", // pausa: tipo do item escolhido
-  "kindProtocol": "Protocolo", // pausa: tipo do item escolhido
-  "kindModule": "Módulo", // pausa: tipo do item escolhido
+  "kindProtocol": "Melhoria", // pausa: tipo do item escolhido
+  "kindModule": "Item", // pausa: tipo do item escolhido
   "st_random": "+{0}% aleatório", // texto "st_random"
   "ultName": "Ult", // texto "ultName"
   "cheatUlt": "Ult +1", // texto "cheatUlt"

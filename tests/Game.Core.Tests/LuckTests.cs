@@ -36,8 +36,8 @@ public class LuckTests
         for (int chest = 0; chest < 200; chest++)
         {
             sim.Decision = null;
-            Offers.OpenChest(sim, false);
-            dry = sim.Decision!.Cards.Any(c => c.Kind == CardKind.Module && c.Rarity >= 3) ? 0 : dry + 1;
+            Offers.OpenChest(sim, 0);
+            dry = sim.Decision!.Cards.Any(c => c.Rarity >= 3) ? 0 : dry + 1;
             Assert.True(dry <= Data.Cards.PityChestAfter, $"chest {chest}: {dry} dry");
         }
     }

@@ -344,13 +344,15 @@ public sealed partial class GameApp : IDisposable
         ResetTrail();
         _looks = [.. sim.Players.Select(_ => new HeroLook())];
         _clock.Reset();
+        StopSkip();
     }
 
     private readonly FramePacer _pacer = new();
     private int _limit = -1;
 
     /// <summary>The chosen frame rate; the speed test and the trial of graphics run without one.</summary>
-    private int Rate => _speedTest.Running ? _speedTest.Fps ?? FramePacer.Unlimited : _pilot.Testing ? FramePacer.Unlimited : _profile.MaxFps;
+    private int Rate => _speedTest.Running ? _speedTest.Fps ?? FramePacer.Unlimited : _pilot.Testing ? FramePacer.Unlimited
+        : Skipping && _scene == Scene.Play ? Math.Clamp(_content.Tools.SkipFps, 5, 60) : _profile.MaxFps;
     private readonly ClockGuard _guard = new();
 
     /// <summary>Someone chose a frame rate, or a test did.</summary>
@@ -364,7 +366,7 @@ public sealed partial class GameApp : IDisposable
     /// <summary>A clock that does worse than the usual one gives way to it (decision 84).</summary>
     private void WatchClock(float seconds)
     {
-        if (_scene != Scene.Play || Staged || _speedTest.Running || _pilot.Testing || !_guard.Trying && Pace == ClockKind.Page) return;
+        if (_scene != Scene.Play || Staged || _speedTest.Running || _pilot.Testing || Skipping || !_guard.Trying && Pace == ClockKind.Page) return;
         int choice = _profile.MaxFps;
         if (!_guard.Update(seconds, FramePacer.Limit(choice, Refresh) is var most && most < 60 ? most : 60)) return;
         _profile.MaxFps = 60;
@@ -409,7 +411,14 @@ public sealed partial class GameApp : IDisposable
         _tapHeard = false;
 
         AdvanceCoop(input);
-        int steps = _clock.Advance(nowSeconds) * (_scene == Scene.Play ? _speed : 1);
+        int elapsed = _clock.Advance(nowSeconds);
+        int steps = elapsed * (_scene == Scene.Play ? _speed : 1);
+        if (_scene == Scene.Play && Skipping && _sim is { } skipping)
+        {
+            long left = _skipUntil - skipping.StepCount;
+            if (left <= 0) { StopSkip(); steps = elapsed * _speed; }
+            else steps = (int)Math.Min(left, (long)elapsed * Math.Clamp(_content.Tools.SkipSpeed, 1, 200));
+        }
         if (InCoop) steps = _coopSteps;
         _stage.AnimationStep = AnimationStep;
         CalibrateGraphics();

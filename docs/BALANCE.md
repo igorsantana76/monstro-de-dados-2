@@ -1,0 +1,121 @@
+# Balance guide
+
+Working notes for balance passes after the December 2026 session. Keep this file focused on **rules, decisions and what is left to do**; raw numbers and comparison tables live in `docs/BALANCE_RESULTS.md` so they only load when needed. The short operational skill is `.claude/skills/balance-lab/SKILL.md`.
+
+## How balance must be done
+
+- Every gameplay number lives in `content/*.json`, with a comment on its own line or after it (a test enforces comments). Prefer tuning JSON; change C# only when adding a mechanic.
+- Measure every change with the balance lab before and after. Iteration: 100 seeds per hero (~1 min on 16 threads). Documented snapshot: **1000 seeds per hero** (~9 min; run it in two halves if needed). Seeds are fixed and deterministic.
+- The lab runs without luck: separate RNG streams for spawns, cards, loot and combat (`Simulation.SeparateStreams`, lab only), a deterministic card/chest policy, autopilot movement. Normal play is unchanged (same single RNG stream).
+- Long-term target (Igor): **45–50% win rate per hero** with the autopilot on map 1 Normal. Current milestone of this session was to bring every hero near **15%** without touching Marombyte; that was not fully reached yet (see open tasks).
+- Do not touch Marombyte unless explicitly asked for that pass. Keep internal file names and ids (`protocols`, `modules`, etc.) unchanged even when names shown to players change, so saves and links keep working.
+- Balance changes are made in small commits. Run `tools/test.sh rules` after changes; the full `tools/test.sh` (including screen tests) needs a display or `xvfb-run`. Never push unless the user explicitly asks in that conversation.
+- The autopilot is not a human. Use the lab to flag outliers, then replay/play before big conclusions.
+- Every future change must be considered in terms of balance: check effect on all heroes and on the full progression, not just the affected card or enemy.
+
+## Progression and levels (state after this session)
+
+- Caps: `maxPowerLevel` = **15**, `maxProtocolLevel` = **15**, `maxModuleCopies` = **15 copies of each item** (no cap on the total number of items). The old `maxLevel` stat is no longer used by the power cap.
+- Weapon card frequency (`content/cards.json`): `powerUpWeight` = **0.085** (was 1) and `newPowerWeight` = **1**; `pityWeaponAfter` = **6** (was 3). Both level-up cards and chest offers (`OpenChest`) use the weights. Target: at the boss, the average sum of weapon levels is around 21 (3 weapons around level 7), without hardcoding a map cap; the absolute level cap remains 15. Measured with Nevi 250 seeds (2026-12-30): Desafio raw mean 21.09 (median 20.0, IQR-trimmed 20.27), Hardcore raw mean 20.52 (median 20.5, trimmed 20.42); 3 weapons in practically every run.
+- Player-facing names: Protocolo(s) → **Melhoria(s)**, Módulo(s) → **Item/Itens**; internal files/ids stay `protocols.json`, `modules.json`.
+- XP: explicit 80-entry table `xpPerLevel` in `content/balance.json` (fixed per-level requirement, quadratic curve; currently `4 + 0.4*(level-1)^2` rounded). `XpFor` reads this table. Level cap `maxLevel` = **80** per map.
+- Internal vs visible level: `Player.Level` is per map, resets to 1 when travelling to the next map (`Journey.NextMap`); `Player.TotalLevel` keeps counting and drives HUD, passives, ult ranks, evolutions, missions and gold bonus. Passives and second passives use `TotalLevel`. Ult levels use `TotalLevel`. Level-up decisions/cards and XP use internal `Level`. At cap, XP is clamped to the bar.
+- Evolutions: `evolutionLevels` = **[25, 35]** (checked against `TotalLevel`), still only two per run; `Stage` persists across maps.
+- Run clock: `runSeconds` = **450** (7:30); the boss comes by itself at 7:30 (survival/siege). The boss/miniboss moment scales **40 → 60** from 0:00 to **6:00** (`bossMomentRampSeconds` 360) and then stays at 60 until 7:30. Events in `waves.json` are at 1:30, 2:30, 3:30, 4:30, 5:30, **6:00** and 6:30 (7 events per map).
+- The 6:00 event (`*_mil`) is a simple horde of **2000** random simple enemies of that map (`random: true` picks one from `horde` on each birth; no captains/weak copies; one elite carries the chest). It arrives **all at once in tight rings forming a closed circle around the hero** (`shape: circle`; `clumpGap` 4 px, tighter than the global 6.5; `alive` 2000, `seconds` 1), closing in from every side, all kinds at the same faster pace (`hordeSpeed` 1.5; `hordeHp` **2**, 8× the old 0.25 so at 6:00 common enemies take a few 30–115 hits instead of one, elites ~2,000+ HP; `hordeDamage` 0.8). Pack shapes (`clump`/`circle`) bypass the normal `enemyCap` 1000 spawning ceiling so the whole 2000 are present; wall points of a circle are pulled inward along their ray. It has its own reward system: `loot: false` means its enemies give **no XP, Bits, items or power-ups** (no loot drops at all; `NoLoot` on the enemy, inherited by splitter children), and `chestLevels: 1` means its bearer chest grants **exactly +1 level** to every player when picked up (in `PickupSystem`, adding one level's XP before opening the normal kind-0 chest options). Previously 1000 enemies with normal loot gave ~4 levels on average; the new 2000 horde gives only the fixed +1 from the chest.
+- Level pacing: the old 1000-run snapshot (7:30 clock) had level ~27 at 4:00, ~35 at 6:00, ~40 at 7:00–7:30; the 2026-12-30 interim 100-seed run with the old 6:00 horde reached ~27–30 at 4:00, ~31–33 at 5:00 and ~34–39 at 6:00, with the 1st evolution around 3:00–3:45 and the 2nd around 5:15–6:00 (see `docs/BALANCE_RESULTS.md`). The new 2000 horde no longer injects XP; re-check pacing after the change.
+- Travel enemy scaling still comes from `finale.json` `travel*` multipliers; it was not recalibrated after the level reset/balance changes. This is an open task.
+
+## Bosses, minibosses and difficulty
+
+- `finale.json`: boss moment starts at **40** (0:00) and rises to **60** at **6:00** (`bossMomentStart`, `bossMomentEnd`, `bossMomentStep` 30 s, `bossMomentRampSeconds` 360; 12 steps of 20/12 each), then stays at 60 until the clock ends at 7:30.
+- The boss comes by itself when the clock ends at **7:30** (`runSeconds` = 450). At that moment with no boss called, `FinaleSystem.Siege` still brings the boss (×`siegeBossHp` 1.25) plus every miniboss of the map and starts survival. A boss called earlier keeps its fixed moment until then.
+- Minibosses use the **same boss moment formula** while not in survival:
+  - HP = base × `moment / minibossMomentDivisor` (**6**) × difficulty boss multiplier × trial/travel multipliers × Malware difficulty × co-op share.
+  - **No band rule** (removed 2026-12-30): each miniboss uses the full `moment / 6` on its own; `minibossGroupBonus`, `Enemy.Band` and the group split are gone. Multiple minibosses of the same event/siege are each as tough as a single one.
+  - Applies to both nanochefes and captains. Survival keeps its own scaling (`SurvivalSystem.Hp`).
+  - Every non-poor miniboss leaves a chest of kind 2 (powers/improvements, minimum Semi-raro), whether it came alone or with others.
+- Any source of the `difficulty` stat also adds the same amount to `luck` in `Simulation.RecomputeStats` (Malware, Mining, etc.). Text updated for Malware/Mining. Risk = reward.
+
+## Offers, rarity and chests
+
+- Protocol appearance weights in `content/protocols.json` (`weight`): **Multitarefa 0.2**, **Drenagem 0.2**, **Resolução 0.35**, others 1.0. Weighted deal in `Offers.Deal` keeps the early new-power boost behaviour. Drenagem value = **0.05** (was 0.1). Persistência/duration was left untouched; test it before changing.
+- `cards.json`: `rarityChances` = `[0.25, 0.125, 0.06, 0.005]` (legendary 0.5%), `pityLegendAfter` = 45; `moduleChances` = `[0.19, 0.08, 0.01]` (item legendary 1%). Statues use the same `RarityChances`; `Roll` already boosts rarities with `luck`.
+- Item classification: current 17 items are **4 common, 4 rare, 5 epic, 4 legendary** (at least 1–2 per tier, as asked). Kernel Aberto is temporarily legendary **+10% damage**; its mythic/game-breaking version is planned for V1.0.0 in `docs/V1.0.0.md`.
+- Chests: every chest now shows **3 options and the player picks 1** (`Decision.PickOne`), while chest bits are granted immediately. Titles/kind:
+  - kind **0** regular chest (horde bearer or other regular drop): options of **items (modules) and status (statue attributes)**; minimum rarity `chestMinRarity` = 1 (Semi-raro; items jump to Rara).
+  - kind **1** boss chest: options of **powers and improvements**, minimum `bossChestMinRarity` = 2 (Raro), `bossChestBits` = 300.
+  - kind **2** miniboss chest (every non-poor miniboss, alone or in a group; the band chest rule was removed): options of **powers and improvements**, minimum `minibossChestMinRarity` = 1 (Semi-raro), `chestBits` = 60.
+  - All chests have options **always above Comum**; rarity scales with luck through the normal rolls. Horde bearer (elite, not a miniboss) treated as kind 0.
+  - Chest pool is valid-only: owned powers/improvements below cap are offered even when slots are full; maxed/banned/unusable entries never appear; if no power/improvement option exists it falls back to status options (then Heal). Chest pity (`DryChest` / `pityChestAfter` = 5) forces at least one Épico+ option on the next chest.
+- `drops.json` fields: `chestOptions` 3, `chestMinRarity` 1, `minibossChestMinRarity` 1, `bossChestMinRarity` 2, `chestBits` 60, `bossChestBits` 300. Old take-all chest UI path remains for backwards compatibility (`Decision.Chest && !PickOne`), but `Offers.OpenChest` always creates PickOne chests.
+
+## Survival (after the 7:30 clock or the boss)
+
+Rules in `content/survival.json` and `SurvivalSystem.cs`; set 2026-12-30:
+
+- Enemy **status multipliers** (HP, damage, speed) are frozen for a grace period, then grow in levels:
+  - No boss alive when survival begins (boss beaten before survival / map already won): multipliers start at `hpStart` **1.3** and `damageStart` **1.1**, frozen for `freezeSeconds` **120 s** (2:00). At the end of the freeze the first level applies; then one more level every `stepSeconds` **60 s** (HP × `(1 + levels / hpCurve)^3`, damage with `damageCurve`; speed steps `speedStepSeconds` **60 s** over `speedRampSeconds` **300**, so 5 steps).
+  - A boss is alive when survival begins (called earlier or brought by `Siege`): the bonus is reduced to the base multipliers `bossHpStart` **1.0** and `bossDamageStart` **1.0**, and the multiplier freeze lasts until **all bosses of the map are defeated**, capped at `bossFreezeSeconds` **180 s** (3:00), whichever comes first. The first level applies when the freeze ends, then one every 60 s. `SurvivalBossAtStart` and `SurvivalBossFellAt` track this and are part of the checksum.
+- Only the multipliers are frozen: spawn rate, elite chance, the `survivalUp` message and survival minibosses still follow whole minutes of survival (`Minutes(sim)` unchanged).
+- `SurvivalSystem.Run` still spawns minibosses and raises spawn/elite rates by survival minute; `SurvivalSystem.Hp/Damage/Speed` use the frozen/levelled clock above.
+- **Survival horde comes in one block from one side:** `Survive` picks a fixed `SurvivalSide`; every normal survival enemy spawns at the ring on that side, spread in `blockColumns` 5 lanes of `blockGap` 12 px side by side and queued one behind another (`SurvivalSpawn` cycles the lanes), with `Tight = true`. Tight enemies follow the hero's flow field at the same pace, so they arrive as a marching block/queue instead of from every corner. Splitter children in survival also become tight; survival minibosses keep their `SpawnEmerging` rise near the hero. `SurvivalSide`/`SurvivalSpawn` are in the checksum.
+- Speed ramp and level math are covered by `JourneyTests`; a multi-volley captain keeps its place in the floor queue (`EnemySystem`) so another captain cannot take the floor forever.
+
+## Weapon upgrade cards (4 attributes, rarity from composition)
+
+- Every power in `content/powers.json` has exactly **4 upgradeable attributes**:
+  - damage and attackSpeed (common, attributes **3 and 4**);
+  - two own attributes in `upgrades` (dictionary of 2 labels) ordered in `upgradeRank`: **[0] high synergy = attribute 1 (rare)**, **[1] medium synergy = attribute 2 (uncommon)**.
+  - New own stat `count` is used for extra arcs/jumps/orbs/packets/beams/drops/mines (labels in `upgrades`); total count added by upgrades per weapon is capped by `upgradeQuantityMax` = 3. `cache_hole` keeps only `speed` and `range` to stay at 4.
+- Offer weights: `powerUpWeight` and `newPowerWeight` in `cards.json` are used by `UpgradePool` and respected by `Deal` (level-ups and chests). With `powerUpWeight` much lower than 1, the three weapon upgrades compete with protocols less often; the pity (`pityWeaponAfter`) keeps a minimum pace.
+- If `UpgradePool` has fewer than 3 cards (all powers at their cap, protocols maxed/capped), `LevelUp` fills the offering with **items (`ModuleCard`) and attributes (`StatCard`)**, then Heal/Bits as last resort. It never returns an empty choice.
+- Weapon card rarity is derived from the composition (not rolled independently):
+  - only common attributes 3/4 with minimum amount → **Comum**
+  - attribute 1 or 2 alone with minimum amount → **Semi-raro** ("incomum")
+  - amount above minimum → **Raro** (single stat, high amount)
+  - one of 1/2 plus 3 and/or 4 → **Épico**
+  - both 1 and 2 (optionally + 3/4) → **Lendário**
+- `cards.json` weapon numbers: `upgradeMin` 0.18, `upgradeHigh` 0.25 (before reward), `upgradeReward` `[1, 1.1, 1.2, 1.3, 1.5]` by rarity, `upgradeRank1Share` 0.35 (chance rank 1 instead of rank 2, increased by luck up to 0.85), `upgradeQuantityMax` 3. Each selected gain is `(min or high) * upgradeReward[rarity]`. `Offers.Improve` returns `(gains, actualRarity)`; if a count stat is capped, rarity may downgrade (e.g. Lendário needing a capped special falls back to Épico).
+- Old `upgradeOne/Two/Three` tables are still used for **protocol/improvement** cards (`Widen`/`Spread`), not weapons. `upgradeQuantity` was removed.
+- Tests: `tests/Game.Core.Tests/UpgradeRuleTests.cs` checks 4 attributes per weapon and that card gains match the rarity composition.
+
+## Heroes: final state
+
+Every hero has two per-level passives in `monsters.json` (`passiveStat`/`passivePerLevel` and `passiveStat2`/`passivePerLevel2`), each with a **cap** (`passiveCap`/`passiveCap2`, 0 = uncapped) applied in `Simulation.RecomputeStats`. Marombyte now also has a second passive (damage). Current values after the 2026-12-30 cap pass (base starter damage is in `content/powers.json`):
+
+| Hero | Starter | First passive / level | Cap 1 | Second passive / level | Cap 2 |
+|---|---|---:|---:|---|---:|
+| Brasito | fire_arc (27) | damage +0.015 | 0.70 | crit +0.017 (Chama Crítica) | 0.68 |
+| Voltik | chain (27) | moveSpeed +0.007, speedToDamage 0.5 | 0.30 | shock +0.026 (Cadeia Condutora) | 0.90 |
+| Nevi | ice_orbit (13.5) | maxHp +0.6 | 25 | freeze +0.00015 (Toque Congelante) | 0.003 |
+| Glub | boomerang (25) | pickup +0.02 | 0.825 | doubleAttack +0.016 (Bumerangue Duplo) | 0.60 |
+| Zunzo | drone (14) | attackSpeed +0.024 | 0.80 | killCooldown +0.004 (Abate Acelera) | 0.18 |
+| Marombyte | axe (11) | armor +0.02 | 0.80 | damage +0.015 (Dano de Guerra) | 0.50 |
+
+These were tuned on 100-seed lab runs toward the 45% Desafio / 25% Hardcore targets (values in `content/monsters.json` are authoritative). Two Nevi/Marombyte-specific fixes in the last pass: the blizzard ult no longer freezes bosses/captains (`UltSystem` respects `EnemyDef.IsBig`, as normal freeze does), reducing Nevi Hardcore from 30% to 21% without lowering Desafio (41%); the autopilot does not cast Marombyte's leaping guillotine while charging an objective, which raised Marombyte with the adjusted passives to 43%/22%. With the 2000 horde arriving whole in a tight faster closed circle around the hero and hordeHp 2, final 100-seed rates: Desafio overall 43.7% (Brasito 51, Voltik 46, Nevi 45, Glub 42, Zunzo 45, Marombyte 33); Hardcore overall 21.2% (16, 26, 19, 21, 19, 26). See `docs/BALANCE_RESULTS.md`.
+
+## Balance lab (`tools/Balance`)
+
+- Commands:
+  - `make balance SCENARIO=baseline` → `artifacts/balance/baseline.csv` + `.offers.csv`; add `BALANCE_THREADS=N` to limit threads.
+  - `make balance-report SCENARIO=baseline` → HTML report from CSV.
+  - Scenarios in `tools/Balance/scenarios/`: `baseline.json` (20 seeds, ~20 s), `baseline-100.json` (100 seeds, Normal), `baseline-100-desafio.json` (100 seeds, difficulty 1), `baseline-100-hardcore.json` (100 seeds, difficulty 2), `baseline-1000.json` (1000 seeds per hero, ~9 min; can split by hero in temporary scenario files).
+  - Full field documentation: `tools/Balance/README.md`.
+- Deterministic: same seed + scenario gives identical CSV (verify after changes). Separate RNG streams are enabled via scenario `"separateStreams": true` (default).
+- Policy (tools/Balance/Policy.cs): picks power/protocol upgrades by level priority, scores chest options, visits structures, uses chest options, answers evolution with branches `[0,0]`, buys from download tower etc. It is a fixed scripted player, not a human. Keep it in sync when adding new card/chest kinds.
+- Metrics per run: outcome/win (boss defeated + objective; stops at first `Victorious`), time, level at 240/360/450, evolution time/level, damage, damage taken, lifesteal healed, boss call/defeat times, final powers/protocols/modules/stats/damageBy; offers and picked counts aggregated in `.offers.csv`.
+
+## Open tasks (next balance passes)
+
+1. **Rebalance the 2026-12-30 rule changes** (boss moment 40→60 maxing at 6:00 with 7:30 clock, 2000-enemy lootless random horde at 6:00 (+1 level chest) + 6:30 event, no band miniboss rule, evolution 2 at 35, survival freeze and block horde): the 100-seed lab is at **82.3%** on Normal, **40.2%** on Desafio and **22.5%** on Hardcore overall (Hardcore: Nevi 53%, Glub 26%, Brasito 18%, Marombyte 14%, Voltik 13%, Zunzo 11%). Most wins now happen after 7:30 during survival; the 1000 horde then added many levels/bits (later replaced by the 2000 lootless horde with a fixed +1 level chest). Bring every hero back toward the 45–50% target with balanced changes, leaving Marombyte untouched unless asked; confirm with 1000 seeds when stable. Previous 1000-run snapshot (before these rules): overall 13.0%, Voltik 9.0%, Nevi 11.7%, Glub 15.8%, Brasito 14.2%, Zunzo 13.4%, Marombyte 13.9%.
+2. **Long-term target 45–50% per hero** on map 1 Normal with autopilot. Use lab layers to find outliers: weapons/pairs, protocols, items, synergies; examine offer frequencies and card rarity distribution. Chest option strength (one of three) may need buffing if raising the overall level.
+3. **Test Persistência (duration)** effect; only touch its weight/value if it shows up as an outlier. Also monitor quantity (`combat.json` `quantityMax` 5, `quantityDamage` 1) and lifesteal after rarity/chance changes.
+4. **Recalibrate travel maps (2 and 3)**: internal level reset to 1, visible level kept; enemy HP/damage multipliers (`finale.json` travel*) need lab measurement with journey scenarios.
+5. **Recalibrate XP table** if pacing drifts: the clock ends at 7:30 (`runSeconds` 450) and the table targets level 40 around 7:00; the old 1000-enemy horde added many levels; the current 2000-enemy horde gives no XP and only +1 level at its chest. Re-check pacing after tuning the event.
+6. **Full screen test suite**: run `tools/test.sh` (rules + menus + graphics + run + rest); rules now have **495** tests passing. Screen groups need a display (this environment has one at `:0`).
+7. **V1.0.0** (not part of 0.5 balance): mythic rarity, item distribution 8 common / 5 rare / 4 epic / 3 legendary / 2 mythic, mythic total-item cap 10 with random removal (legendaries/mythics kept preferentially), Kernel Aberto mythic cap 5 game-breaker, random passives. See `docs/V1.0.0.md`.
+
+## Key files touched in the session
+
+`content/balance.json`, `content/cards.json`, `content/combat.json`, `content/drops.json`, `content/finale.json`, `content/monsters.json`, `content/modules.json`, `content/powers.json`, `content/protocols.json`, `content/strings.json`, `content/shop.json`, `content/deals.json`; `src/Game.Core/{Simulation,State,Offers,Content,Tuning,Journey,Profile,Cheats,Deals}.cs`, `src/Game.Core/Systems/{LevelSystem,Spawning,SpawnSystem,WaveSystem,FinaleSystem,DeathSystem,PickupSystem,StructureSystem,DamageSystem,SurvivalSystem,WeaponSystem,UltSystem,EnemySystem,PlayerSystem,Skeletons,EventSystem}.cs`; `src/Game.Engine/{Hud,Reveal,Screens,WorldView}.cs`; `tests/Game.Core.Tests/{UpgradeRuleTests,LevelRuleTests,ChestTests,LuckTests,JourneyTests,SettingsTests,SimulationTests,WaveTests,BossAreaTests}.cs`, `tests/Game.Screen.Tests/ScreenTests.cs`; `tools/Balance/**`; `docs/V1.0.0.md`, `docs/BALANCE_RESULTS.md`.

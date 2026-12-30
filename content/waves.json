@@ -149,6 +149,39 @@
     "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
   },
   {
+    "id": "cabos_mil", // identificador usado pelo código; não mude
+    "map": "cabos", // mapa onde acontece
+    "name": "Horda de Dois Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
+    "at": 360, // segundo da partida em que começa (0 a 450)
+    "shape": "circle", // como a horda chega: círculo fechado ao redor do jogador
+    "horde": [ // inimigos simples do mapa que podem sair (aleatórios porque "random" é true)
+      "chaser", // 1º inimigo
+      "swarm", // 2º inimigo
+      "exploder", // 3º inimigo
+      "splitter", // 4º inimigo
+      "popup", // 5º inimigo
+      "tank" // 6º inimigo
+    ],
+    "random": true, // sorteia um dos inimigos de "horde" a cada nascimento, em vez de rodiziar
+    "count": 2000, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 2000, // a horda de 2000 chega inteira de uma vez (clump)
+    "hordeHp": 2, // multiplicador de vida dos inimigos da horda: aguentam vários golpes aos 6:00
+    "hordeDamage": 0.8, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.5, // multiplicador de velocidade dos inimigos da horda (bloco mais rápido)
+    "captains": [], // sem minichefes: evento simples
+    "captainsHard": [], // sem minichefes no Desafio e no Hardcore
+    "captainHp": 1, // sem minichefes para multiplicar
+    "chests": 0, // quem dá o baú é o elite da horda, não um minichefe
+    "weak": [], // sem cópias fracas de minichefes
+    "weakHp": 0.22, // sem cópias fracas para usar
+    "weakDamage": 0.7, // sem cópias fracas para usar
+    "weakSize": 0.62, // sem cópias fracas para usar
+    "clumpGap": 4, // distância entre os inimigos no círculo, em pixels (menor = mais apertado)
+    "loot": false, // os inimigos desta horda não dão XP, Fichas, itens nem power-ups
+    "chestLevels": 1 // ao pegar o baú da horda, ganha exatamente este tanto de nível
+  },
+  {
     "id": "cabos_young", // identificador usado pelo código; não mude
     "map": "cabos", // mapa onde acontece
     "name": "Krakeninho chegou!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
@@ -316,6 +349,38 @@
     "weakHp": 0.22, // multiplicador de vida das cópias fracas
     "weakDamage": 0.7, // multiplicador de dano das cópias fracas
     "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "deserto_mil", // identificador usado pelo código; não mude
+    "map": "deserto", // mapa onde acontece
+    "name": "Horda de Dois Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
+    "at": 360, // segundo da partida em que começa (0 a 450)
+    "shape": "circle", // como a horda chega: círculo fechado ao redor do jogador
+    "horde": [ // inimigos simples do mapa que podem sair (aleatórios porque "random" é true)
+      "chaser", // 1º inimigo
+      "swarm", // 2º inimigo
+      "shooter", // 3º inimigo
+      "charger", // 4º inimigo
+      "thief" // 5º inimigo
+    ],
+    "random": true, // sorteia um dos inimigos de "horde" a cada nascimento, em vez de rodiziar
+    "count": 2000, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 2000, // a horda de 2000 chega inteira de uma vez (clump)
+    "hordeHp": 2, // multiplicador de vida dos inimigos da horda: aguentam vários golpes aos 6:00
+    "hordeDamage": 0.8, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.5, // multiplicador de velocidade dos inimigos da horda (bloco mais rápido)
+    "captains": [], // sem minichefes: evento simples
+    "captainsHard": [], // sem minichefes no Desafio e no Hardcore
+    "captainHp": 1, // sem minichefes para multiplicar
+    "chests": 0, // quem dá o baú é o elite da horda, não um minichefe
+    "weak": [], // sem cópias fracas de minichefes
+    "weakHp": 0.22, // sem cópias fracas para usar
+    "weakDamage": 0.7, // sem cópias fracas para usar
+    "weakSize": 0.62, // sem cópias fracas para usar
+    "clumpGap": 4, // distância entre os inimigos no círculo, em pixels (menor = mais apertado)
+    "loot": false, // os inimigos desta horda não dão XP, Fichas, itens nem power-ups
+    "chestLevels": 1 // ao pegar o baú da horda, ganha exatamente este tanto de nível
   },
   {
     "id": "deserto_young", // identificador usado pelo código; não mude
@@ -492,6 +557,38 @@
     "weakHp": 0.22, // multiplicador de vida das cópias fracas
     "weakDamage": 0.7, // multiplicador de dano das cópias fracas
     "weakSize": 0.62 // tamanho e alcance das cópias fracas (1 = igual ao original)
+  },
+  {
+    "id": "nucleo_mil", // identificador usado pelo código; não mude
+    "map": "nucleo", // mapa onde acontece
+    "name": "Horda de Dois Mil!", // nome do evento, só para achá-lo aqui e nos Ajustes; o aviso do jogo é sempre "challenge", em strings.json
+    "at": 360, // segundo da partida em que começa (0 a 450)
+    "shape": "circle", // como a horda chega: círculo fechado ao redor do jogador
+    "horde": [ // inimigos simples do mapa que podem sair (aleatórios porque "random" é true)
+      "chaser", // 1º inimigo
+      "swarm", // 2º inimigo
+      "tank", // 3º inimigo
+      "rage", // 4º inimigo
+      "zombie" // 5º inimigo
+    ],
+    "random": true, // sorteia um dos inimigos de "horde" a cada nascimento, em vez de rodiziar
+    "count": 2000, // quantos inimigos a horda tem; um deles é elite e leva o baú
+    "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
+    "alive": 2000, // a horda de 2000 chega inteira de uma vez (clump)
+    "hordeHp": 2, // multiplicador de vida dos inimigos da horda: aguentam vários golpes aos 6:00
+    "hordeDamage": 0.8, // multiplicador de dano dos inimigos da horda
+    "hordeSpeed": 1.5, // multiplicador de velocidade dos inimigos da horda (bloco mais rápido)
+    "captains": [], // sem minichefes: evento simples
+    "captainsHard": [], // sem minichefes no Desafio e no Hardcore
+    "captainHp": 1, // sem minichefes para multiplicar
+    "chests": 0, // quem dá o baú é o elite da horda, não um minichefe
+    "weak": [], // sem cópias fracas de minichefes
+    "weakHp": 0.22, // sem cópias fracas para usar
+    "weakDamage": 0.7, // sem cópias fracas para usar
+    "weakSize": 0.62, // sem cópias fracas para usar
+    "clumpGap": 4, // distância entre os inimigos no círculo, em pixels (menor = mais apertado)
+    "loot": false, // os inimigos desta horda não dão XP, Fichas, itens nem power-ups
+    "chestLevels": 1 // ao pegar o baú da horda, ganha exatamente este tanto de nível
   },
   {
     "id": "nucleo_young", // identificador usado pelo código; não mude

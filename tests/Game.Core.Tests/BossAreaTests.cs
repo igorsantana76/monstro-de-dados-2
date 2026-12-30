@@ -22,7 +22,7 @@ public class BossAreaTests
     {
         if (!OfMap(Data.Bosses.First(b => b.Id == id))) return FightCaptain(id, away, seed);
         int map = Array.FindIndex(Data.Maps, m => m.Boss1 == id || m.Boss2 == id), difficulty = Data.Maps[map].Boss1 == id ? 0 : 1;
-        var sim = new Simulation(Data, Data.Monsters[0], seed, map: map, difficulty: difficulty) { Immortal = true };
+        var sim = new Simulation(Data, Data.Monsters[0], seed, map: map, difficulty: difficulty) { Immortal = true, SpawnsPaused = true };
         SpawnSystem.CallBoss(sim, sim.Player.Position + new Vector2(0, -away), now: true);
         return (sim, sim.Bosses[0]);
     }
@@ -30,7 +30,7 @@ public class BossAreaTests
     private static (Simulation Sim, Entity Boss) FightCaptain(string id, float away, ulong seed)
     {
         WaveDef wave = Data.Waves.First(w => w.Captains.Contains(id) || w.CaptainsHard.Contains(id));
-        var sim = new Simulation(Data, Data.Monsters[0], seed, map: Array.FindIndex(Data.Maps, m => m.Id == wave.Map)) { Immortal = true };
+        var sim = new Simulation(Data, Data.Monsters[0], seed, map: Array.FindIndex(Data.Maps, m => m.Id == wave.Map)) { Immortal = true, SpawnsPaused = true };
         Spawning.At(sim, sim.Player.Position + new Vector2(0, -away), Spawning.Make(sim, Data.EnemyIndex(id), miniboss: true));
         sim.Commands.Playback(sim.World);
         foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))

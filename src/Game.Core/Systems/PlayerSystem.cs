@@ -16,7 +16,7 @@ public static class PlayerSystem
         if (p.Monster.CoinSeconds > 0 && (p.CoinTime -= dt) <= 0)
         {
             p.CoinTime += p.Monster.CoinSeconds;
-            p.Coin = sim.Rng.NextFloat() < 0.5f ? CoinSide.Human : CoinSide.Machine;
+            p.Coin = sim.SpawnRng.NextFloat() < 0.5f ? CoinSide.Human : CoinSide.Machine;
             sim.RecomputeStats();
         }
         p.Flash = MathF.Max(0, p.Flash - dt);

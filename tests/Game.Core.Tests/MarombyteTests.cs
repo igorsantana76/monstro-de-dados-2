@@ -122,6 +122,21 @@ public sealed class MarombyteTests
     }
 
     [Fact]
+    public void The_autopilot_does_not_leap_while_charging_an_objective()
+    {
+        using var sim = new Simulation(Data, Data.Monsters.First(m => m.Id == "marombyte"), 3, null, 0, 1) { Idle = true, Immortal = true };
+        sim.Player.TotalLevel = 10;
+        Structure node = sim.Map.Structures.First(s => s.Kind == StructureKind.Node);
+        foreach (Structure s in sim.Map.Structures) if (s != node) s.Used = true;
+        sim.Player.Position = sim.Player.Previous = node.Position + new Vector2(2, 0);
+        sim.Player.UltRank = 1;
+        sim.Player.UltCooldown = 0;
+        sim.CheatBoss(now: true);
+        Assert.True(UltSystem.Ready(sim));
+        for (int i = 0; i < 40; i++) Assert.False(sim.Autopilot.Steer(sim).Ult);
+    }
+
+    [Fact]
     public void No_leap_ends_in_a_wall()
     {
         int landed = 0;

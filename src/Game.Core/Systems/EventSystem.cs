@@ -43,7 +43,7 @@ public static class EventSystem
             sim.UseAny();
             for (int attempt = 0; attempt < 8; attempt++)
             {
-                float angle = sim.Rng.Range(0, MathF.Tau), far = sim.Rng.Range(gifts > 0 ? e.Spread * 0.4f : 0, e.Spread);
+                float angle = sim.SpawnRng.Range(0, MathF.Tau), far = sim.SpawnRng.Range(gifts > 0 ? e.Spread * 0.4f : 0, e.Spread);
                 Vector2 at = sim.Player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * far;
                 (int x, int y) = Map.TileOf(at);
                 if (sim.Map[x, y] == Tile.Cable || !sim.Player.Field.Reaches(x, y)) continue;

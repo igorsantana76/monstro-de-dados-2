@@ -58,9 +58,9 @@
   {
     "id": "closedBox", // identificador usado pelo código; não mude
     "name": "Caixa Fechada", // nome mostrado no jogo
-    "text": "3 em 4 trazem um módulo Lendário. 1 em 4 traz uma maldição", // explicação da carta (atualize se mudar value)
+    "text": "3 em 4 trazem um item Lendário. 1 em 4 traz uma maldição", // explicação da carta (atualize se mudar value)
     "price": 1, // preço, em Arquivos Zip (metade do dos outros)
-    "value": 0.75, // chance de vir um módulo Lendário
+    "value": 0.75, // chance de vir um item Lendário
     "value2": 0.15, // tamanho da maldição: quanto perde de um status sorteado (0.15 = 15%)
     "seconds": 0 // não usa
   }

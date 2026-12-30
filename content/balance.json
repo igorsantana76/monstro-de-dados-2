@@ -10,15 +10,23 @@
   "hurtSafetySeconds": 0.7, // tempo sem levar dano depois de um golpe
   "dodgeSafetySeconds": 0.3, // tempo sem levar dano depois de uma esquiva
   "powerSlots": 3, // slots de poder sem compras na loja
-  "protocolSlots": 3, // slots de protocolo sem compras na loja
-  "maxPowerLevel": 40, // nível máximo de um poder
-  "maxProtocolLevel": 99, // nível máximo de um protocolo
-  "xpBase": 4, // fragmentos para sair do nível 1
-  "xpStep": 6, // fragmentos a mais exigidos a cada nível
-  "xpEarly": 0.5, // XP a mais pedida no nível 1 (0.5 = +50%); diminui a cada nível até sumir
-  "xpEarlyLevels": 12, // nível em que essa XP a mais acaba
-  "evolutionLevels": [10, 20], // níveis em que o monstro evolui (1ª e 2ª vez)
-  "enemyCap": 1000, // teto de seguranca de inimigos vivos ao mesmo tempo; o ritmo das ondas decide quantos aparecem
+  "protocolSlots": 3, // slots de melhoria sem compras na loja
+  "maxPowerLevel": 15, // nível máximo de um poder
+  "maxProtocolLevel": 15, // nível máximo de uma melhoria
+  "maxModuleCopies": 15, // cópias (nível) máximas de cada item; não há máximo no total
+  "maxLevel": 80, // teto de nível interno em cada mapa; ao viajar para outro mapa o interno volta ao 1 e o visual continua somando
+  "xpPerLevel": [
+    4, 4, 6, 8, 10, 14, 18, 24, 30, 36, // níveis 1 a 10
+    44, 52, 62, 72, 82, 94, 106, 120, 134, 148, // níveis 11 a 20
+    164, 180, 198, 216, 234, 254, 274, 296, 318, 340, // níveis 21 a 30
+    364, 388, 414, 440, 466, 494, 522, 552, 582, 612, // níveis 31 a 40
+    644, 676, 710, 744, 778, 814, 850, 888, 926, 964, // níveis 41 a 50
+    1004, 1044, 1086, 1128, 1170, 1214, 1258, 1304, 1350, 1396, // níveis 51 a 60
+    1444, 1492, 1542, 1592, 1642, 1694, 1746, 1800, 1854, 1908, // níveis 61 a 70
+    1964, 2020, 2078, 2136, 2194, 2254, 2314, 2376, 2438, 2500 // níveis 71 a 80
+  ], // fragmentos para subir de cada nível (índice 0 = nível 1 para 2); tabela fixa com curva quadrática, calibrada para o nível 40 aos 7:00
+  "evolutionLevels": [25, 35], // níveis visuais em que o monstro evolui (1ª e 2ª vez)
+  "enemyCap": 1000, // teto do surgimento normal de inimigos vivos; hordas clump chegam inteiras (milhares no bloco de 2000)
   "pickupCap": 350, // com tantos itens no chão, XP e Fichas novos se juntam aos próximos (poupa o celular)
   "spawnStart": 5, // inimigos por segundo no começo da partida
   "spawnEnd": 11, // inimigos por segundo no fim do relógio

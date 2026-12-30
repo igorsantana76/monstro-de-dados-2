@@ -429,7 +429,11 @@ public sealed partial class GameApp
         if (Tool(_content.Text("cheatTime"))) { sim.CheatSkipTime(60); Back(); }
         if (Tool(_content.Text("cheatKill"))) { sim.CheatKillAll(); Back(); }
         if (Tool(_content.Text("immortal"), sim.Immortal)) sim.Immortal = !sim.Immortal;
-        if (Tool($"{_content.Text("speed")} x{_speed}", _speed > 1)) _speed = _speed >= 4 ? 1 : _speed * 2;
+        int[] speeds = _content.Tools.Speeds;
+        int speedAt = Math.Max(0, Array.IndexOf(speeds, _speed));
+        _speed = speeds[speedAt];
+        if (Tool($"{_content.Text("speed")} x{_speed}", _speed > 1)) _speed = speeds[(speedAt + 1) % speeds.Length];
+        if (Tool(_content.Text("cheatSkip", _content.Tools.SkipMinutes))) { StartSkip(); return; }
         if (Tool(_content.Text("showHitbox"), _showBodies)) _showBodies = !_showBodies;
         if (Tool(_content.Text("tune"), true)) OpenTune(Scene.Tools);
         if (Tool(_content.Text("restart"))) StartRun();

@@ -9,7 +9,7 @@ public static class Offers
     /// <summary>Highest step whose chance, counted from the rarest down, covers the roll.</summary>
     private static int Roll(Simulation sim, float[] chances)
     {
-        float roll = sim.Rng.NextFloat() / (1 + sim.Stats["luck"]);
+        float roll = sim.CardRng.NextFloat() / (1 + sim.Stats["luck"]);
         float covered = 0;
         for (int rarity = chances.Length; rarity >= 1; rarity--)
             if (roll < (covered += chances[rarity - 1])) return rarity;
@@ -39,7 +39,7 @@ public static class Offers
         if (legend || epic)
         {
             int[] can = [.. Enumerable.Range(0, rarities.Length).Where(i => rarities[i] >= 0)];
-            if (can.Length > 0) rarities[can[sim.Rng.Range(0, can.Length)]] = legend ? Legendary : Epic;
+            if (can.Length > 0) rarities[can[sim.CardRng.Range(0, can.Length)]] = legend ? Legendary : Epic;
         }
         return rarities;
     }
@@ -51,7 +51,7 @@ public static class Offers
         static bool Weapon(Card c) => c.Kind is CardKind.NewPower or CardKind.PowerUp;
         if (after <= 0 || sim.Player.DryWeapon < after || cards.Count == 0 || cards.Any(Weapon)) return;
         Card[] weapons = [.. pool.Where(Weapon)];
-        if (weapons.Length > 0) cards[sim.Rng.Range(0, cards.Count)] = weapons[sim.Rng.Range(0, weapons.Length)];
+        if (weapons.Length > 0) cards[sim.CardRng.Range(0, cards.Count)] = weapons[sim.CardRng.Range(0, weapons.Length)];
     }
 
     /// <summary>A level is decided: what it showed counts for or against the next ones.</summary>
@@ -69,7 +69,7 @@ public static class Offers
     {
         for (int i = 0; i < Math.Min(take, list.Count); i++)
         {
-            int j = sim.Rng.Range(i, list.Count);
+            int j = sim.CardRng.Range(i, list.Count);
             (list[i], list[j]) = (list[j], list[i]);
         }
     }
@@ -79,56 +79,85 @@ public static class Offers
         !sim.Surviving && sim.Time < sim.RunLength * sim.CardRules.NewPowerBoostUntil ? sim.CardRules.NewPowerBoost : 1;
 
     /// <summary>Shuffles the first cards to the front; each is a new power as often as an even draw would make it, times the boost.</summary>
-    private static void Deal(Simulation sim, List<Card> pool, int take)
+    private static void Deal(Simulation sim, List<Card> pool, int take, bool boostPowers = true)
     {
-        float boost = NewPowerBoost(sim);
+        float boost = boostPowers ? NewPowerBoost(sim) : 1;
+        if (pool.Any(card => card.Weight != 1))
+        {
+            // Weighted draw without replacement; the early boost of new powers raises their chance as before.
+            for (int i = 0; i < Math.Min(take, pool.Count); i++)
+            {
+                float total = 0, powers = 0;
+                for (int j = i; j < pool.Count; j++)
+                {
+                    float weight = pool[j].Weight;
+                    total += weight;
+                    if (pool[j].Kind == CardKind.NewPower) powers += weight;
+                }
+                bool pickPower = powers > 0 && sim.CardRng.NextFloat() < boost * powers / total;
+                float roll = sim.CardRng.NextFloat() * (pickPower ? powers : total - powers);
+                int at = pool.Count - 1;
+                for (int j = i; j < pool.Count; j++)
+                {
+                    if (pool[j].Kind == CardKind.NewPower != pickPower) continue;
+                    roll -= pool[j].Weight;
+                    if (roll < 0) { at = j; break; }
+                }
+                (pool[i], pool[at]) = (pool[at], pool[i]);
+            }
+            return;
+        }
         if (boost == 1) { Shuffle(sim, pool, take); return; }
         for (int i = 0; i < Math.Min(take, pool.Count); i++)
         {
             int left = pool.Count - i, powers = 0;
             for (int j = i; j < pool.Count; j++) if (pool[j].Kind == CardKind.NewPower) powers++;
-            bool power = powers == left || powers > 0 && sim.Rng.NextFloat() < boost * powers / left;
-            int skip = sim.Rng.Range(0, power ? powers : left - powers), at = i;
+            bool power = powers == left || powers > 0 && sim.CardRng.NextFloat() < boost * powers / left;
+            int skip = sim.CardRng.Range(0, power ? powers : left - powers), at = i;
             while (pool[at].Kind == CardKind.NewPower != power || skip-- > 0) at++;
             (pool[i], pool[at]) = (pool[at], pool[i]);
         }
     }
 
-    public static Decision LevelUp(Simulation sim)
+    /// <summary>Every power or improvement that can still be taken: owned below their ceiling, or new while a slot is free.</summary>
+    private static List<Card> UpgradePool(Simulation sim)
     {
         Content c = sim.Content;
         PlayerState p = sim.Player;
         var pool = new List<Card>();
         foreach (PowerSlot slot in p.Powers)
             if (slot.Level < MaxPowerLevel(sim) && !sim.Banned.Contains(slot.Def.Id))
-                pool.Add(new Card(CardKind.PowerUp, slot.Def.Name, slot.Def.Text, 0, slot.Def.Id));
+                pool.Add(new Card(CardKind.PowerUp, slot.Def.Name, slot.Def.Text, 0, slot.Def.Id) { Weight = sim.CardRules.PowerUpWeight });
         if (p.Powers.Count < sim.PowerSlots)
             foreach (PowerDef def in c.Powers)
                 if (p.Powers.All(s => s.Def != def) && !sim.Banned.Contains(def.Id))
-                    pool.Add(new Card(CardKind.NewPower, def.Name, def.Text, -1, def.Id));
+                    pool.Add(new Card(CardKind.NewPower, def.Name, def.Text, -1, def.Id) { Weight = sim.CardRules.NewPowerWeight });
         foreach (ProtocolDef def in c.Protocols)
         {
             bool owned = p.Protocols.TryGetValue(def, out int level);
             if (!sim.Banned.Contains(def.Id) && Fits(sim, def.Stat) &&
                 (owned ? level < sim.Balance.MaxProtocolLevel : p.Protocols.Count < sim.ProtocolSlots))
-                pool.Add(new Card(CardKind.Protocol, def.Name, def.Text, 0, def.Id));
+                pool.Add(new Card(CardKind.Protocol, def.Name, def.Text, 0, def.Id) { Weight = def.Weight });
         }
-        // The loaded die shows one more.
-        int show = 3 + (Deals.Of(sim, "loadedDie") is { } die ? Math.Clamp((int)die.Value, 0, 1) : 0);
-        Deal(sim, pool, show);
-        var cards = pool.Take(show).ToList();
-        KeepWeaponsComing(sim, cards, pool);
+        return pool;
+    }
+
+    /// <summary>Rolls a rarity for each power or improvement card and fills what it gives and its words.</summary>
+    private static void RateCards(Simulation sim, List<Card> cards, int least = 0)
+    {
+        Content c = sim.Content;
+        PlayerState p = sim.Player;
         int[] rarities = Rarities(sim, cards);
         for (int i = 0; i < cards.Count; i++)
         {
             Card card = cards[i];
-            if (card.Kind == CardKind.NewPower) continue;
-            int rarity = rarities[i];
+            if (card.Kind is not (CardKind.PowerUp or CardKind.Protocol)) continue;
+            int rarity = Math.Max(least, rarities[i]);
             if (card.Kind == CardKind.PowerUp)
             {
                 PowerSlot slot = p.Powers.First(s => s.Def.Id == card.Id);
-                (string Stat, float Value)[] gains = Improve(sim, slot, rarity);
-                cards[i] = card with { Rarity = rarity, Gains = gains, Text = string.Join('\n', gains.Select(g => Told(c, slot, g.Stat, g.Value))) };
+                var (gains, actual) = Improve(sim, slot, rarity);
+                cards[i] = card with { Rarity = actual, Gains = gains, Text = string.Join('\n', gains.Select(g => Told(c, slot, g.Stat, g.Value))) };
             }
             else
             {
@@ -138,7 +167,7 @@ public static class Offers
                 {
                     // Número Aleatório: the attribute is drawn when the card is dealt.
                     StatueDef[] pool_ = [.. c.Statues.Where(u => Fits(sim, u.Stat))];
-                    string stat = pool_[sim.Rng.Range(0, pool_.Length)].Stat;
+                    string stat = pool_[sim.CardRng.Range(0, pool_.Length)].Stat;
                     StatueDef picked = pool_.First(u => u.Stat == stat);
                     float amount = Amount(sim, stat, picked.Value * (def.Value / 0.1f) * levels);
                     cards[i] = card with { Rarity = rarity, Value = amount, Id = def.Id + "|" + stat,
@@ -149,9 +178,40 @@ public static class Offers
                 cards[i] = card with { Rarity = rarity, Gains = gains, Text = string.Join('\n', gains.Select(g => Told(sim, g.Stat, g.Value))) };
             }
         }
+    }
+
+    public static Decision LevelUp(Simulation sim)
+    {
+        Content c = sim.Content;
+        PlayerState p = sim.Player;
+        var pool = UpgradePool(sim);
+        // The loaded die shows one more.
+        int show = 3 + (Deals.Of(sim, "loadedDie") is { } die ? Math.Clamp((int)die.Value, 0, 1) : 0);
+        Deal(sim, pool, show);
+        var cards = pool.Take(show).ToList();
+        KeepWeaponsComing(sim, cards, pool);
+        RateCards(sim, cards);
+        // At the weapon/improvement cap: items and attributes fill the offer instead of empty or only two cards.
+        if (cards.Count < 3)
+        {
+            var items = new List<int>();
+            var taken = new HashSet<string>();
+            while (cards.Count < 3)
+            {
+                Card? extra = null;
+                if (cards.Count % 2 == 0)
+                {
+                    Card item = ModuleCard(sim, items);
+                    if (item.Kind == CardKind.Module) extra = item;
+                }
+                extra ??= StatCard(sim, taken, 0);
+                if (extra is null) break;
+                cards.Add(extra);
+            }
+        }
         if (cards.Count < 3) cards.Add(new Card(CardKind.Heal, c.Text("heal"), c.Text("healText")));
         if (cards.Count < 3) cards.Add(new Card(CardKind.Bits, c.Text("bitsCard"), c.Text("bitsText")));
-        return new Decision(c.Text("levelUp", p.Level), [.. cards], LevelUp: true);
+        return new Decision(c.Text("levelUp", p.TotalLevel), [.. cards], LevelUp: true);
     }
 
     // ---- What an improvement gives (Igor's table): a rarer card gives more, in one, two or three attributes. ----
@@ -163,21 +223,83 @@ public static class Offers
         float[][] tables = [rules.UpgradeOne, rules.UpgradeTwo, rules.UpgradeThree];
         int[] can = [.. Enumerable.Range(0, Math.Min(most, 3)).Where(n => tables[n][rarity] > 0)];
         if (can.Length == 0) return (1, rules.UpgradeTwo[rarity]);
-        int n = can[sim.Rng.Range(0, can.Length)];
+        int n = can[sim.CardRng.Range(0, can.Length)];
         return (n + 1, tables[n][rarity]);
     }
 
-    private static (string, float)[] Improve(Simulation sim, PowerSlot slot, int rarity)
+    /// <summary>
+    /// A weapon card has four attributes: damage and attack speed (common, 3 and 4), the power's own medium-synergy
+    /// attribute (2) and its high-synergy one (1). The composition decides the rarity: common attributes only = Comum;
+    /// attribute 1 or 2 alone = Semi-raro; an amount above the minimum = Raro; 1 or 2 with 3 and/or 4 = Épico;
+    /// 1 and 2 (with or without 3/4) = Lendário. The rarer the card, the bigger the reward.
+    /// </summary>
+    private static ((string Stat, float Value)[] Gains, int Rarity) Improve(Simulation sim, PowerSlot slot, int requestedRarity)
     {
-        var all = new List<string> { "damage", "attackSpeed" };
-        all.AddRange(slot.Def.Upgrades.Keys);
-        (int count, float share) = Spread(sim, rarity, all.Count);
-        var picks = Enumerable.Range(0, all.Count).ToList();
-        Shuffle(sim, picks, count);
-        // On the card they always come in the same order.
-        var gains = picks.Take(count).Order().Select(i => (all[i], share)).ToList();
-        if (slot.More < sim.CardRules.UpgradeQuantityMax && sim.Rng.NextFloat() < sim.CardRules.UpgradeQuantity[rarity]) gains[^1] = ("count", 1);
-        return [.. gains];
+        Cards rules = sim.CardRules;
+        string rank1 = slot.Def.UpgradeRank[0], rank2 = slot.Def.UpgradeRank[1];
+        bool Can(string stat, bool high) => stat != "count" || (rules.UpgradeQuantityMax - slot.More) >= (high ? 2 : 1);
+        string Special()
+        {
+            bool one = Can(rank1, false), two = Can(rank2, false);
+            if (!one && !two) return "";
+            if (!one) return rank2;
+            if (!two) return rank1;
+            float chance = Math.Min(0.85f, rules.UpgradeRank1Share * (1 + sim.Stats["luck"]));
+            return sim.CardRng.NextFloat() < chance ? rank1 : rank2;
+        }
+        var picks = new List<(string Stat, bool High)>();
+        int rarity = requestedRarity;
+        void Common()
+        {
+            picks.Add((sim.CardRng.Range(0, 2) == 0 ? "damage" : "attackSpeed", false));
+        }
+        void HighSingle()
+        {
+            string[] all = [.. new[] { rank1, rank2, "damage", "attackSpeed" }.Where(s => Can(s, true))];
+            picks.Add((all[sim.CardRng.Range(0, all.Length)], true));
+        }
+        void Epic()
+        {
+            string special = Special();
+            if (special == "") { rarity = 2; HighSingle(); return; }
+            picks.Add((special, false));
+            int sub = sim.CardRng.Range(0, 3);
+            if (sub != 1) picks.Add(("damage", false));
+            if (sub != 0) picks.Add(("attackSpeed", false));
+        }
+        switch (requestedRarity)
+        {
+            case 0: Common(); break;
+            case 1:
+                string special = Special();
+                if (special == "") { rarity = 0; Common(); }
+                else picks.Add((special, false));
+                break;
+            case 2: HighSingle(); rarity = 2; break;
+            case 3: Epic(); rarity = 3; break;
+            default:
+                if (!Can(rank1, false) || !Can(rank2, false)) { rarity = 3; Epic(); break; }
+                picks.Add((rank1, false));
+                picks.Add((rank2, false));
+                int extra = sim.CardRng.Range(0, 4);
+                if (extra is 1 or 3) picks.Add(("damage", false));
+                if (extra is 2 or 3) picks.Add(("attackSpeed", false));
+                rarity = 4;
+                break;
+        }
+        string[] order = ["damage", "attackSpeed", rank1, rank2];
+        var gains = picks
+            .OrderBy(p => Array.IndexOf(order, p.Stat))
+            .Select(p =>
+            {
+                float value = p.Stat == "count"
+                    ? Math.Min(p.High ? 2 : 1, rules.UpgradeQuantityMax - slot.More)
+                    : (p.High ? rules.UpgradeHigh : rules.UpgradeMin) * rules.UpgradeReward[rarity];
+                return (p.Stat, value);
+            })
+            .Where(g => g.value > 0)
+            .ToArray();
+        return (gains, rarity);
     }
 
     /// <summary>A tome always gives its own attribute; the others of the card come from its family.</summary>
@@ -278,12 +400,18 @@ public static class Offers
         int rarity = Math.Max(least, Roll(sim, sim.CardRules.ModuleChances));
         var pool = new List<int>();
         ModuleDef[] modules = sim.Content.Modules;
+        bool Open(int i) => !taken.Contains(i) && !ModuleAtCap(sim, modules[i].Id);
         for (int i = 0; i < modules.Length; i++)
-            if (modules[i].Rarity == rarity && !taken.Contains(i) && (modules[i].Stat != "revive" || sim.Stats["revive"] == 0) && Fits(sim, modules[i].Stat)) pool.Add(i);
+            if (modules[i].Rarity == rarity && Open(i) && (modules[i].Stat != "revive" || sim.Stats["revive"] == 0) && Fits(sim, modules[i].Stat)) pool.Add(i);
         if (pool.Count == 0)
             for (int i = 0; i < modules.Length; i++)
-                if (modules[i].Rarity == 0 && !taken.Contains(i)) pool.Add(i);
-        int pick = pool[sim.Rng.Range(0, pool.Count)];
+                if (modules[i].Rarity == 0 && Open(i)) pool.Add(i);
+        if (pool.Count == 0)
+            for (int i = 0; i < modules.Length; i++)
+                if (Open(i)) pool.Add(i);
+        if (pool.Count == 0)
+            return new Card(CardKind.Bits, sim.Content.Text("chestBits"), sim.Content.Text("chestBitsText", sim.CardRules.BitsCardValue), -1, "", sim.CardRules.BitsCardValue);
+        int pick = pool[sim.CardRng.Range(0, pool.Count)];
         taken.Add(pick);
         return new Card(CardKind.Module, modules[pick].Name, modules[pick].Text, RarityOf(modules[pick]), modules[pick].Id);
     }
@@ -299,28 +427,84 @@ public static class Offers
         for (int i = 0; i < 3; i++)
         {
             Card module = ModuleCard(sim, taken);
+            if (module.Kind == CardKind.Bits) break; // every item already at its copy cap
             cards.Add(module with { Kind = CardKind.Buy, Price = DownloadPrice(sim, sim.Content.Modules[taken[^1]].Rarity) });
         }
         cards.Add(Leave(sim));
         return new Decision(sim.Content.Text("download"), [.. cards], source);
     }
 
-    /// <summary>What is inside a chest. The one of a boss has more, and its first module is never common.</summary>
-    public static void OpenChest(Simulation sim, bool boss)
+    /// <summary>
+    /// Opens a chest with a choice of options: 0 regular/band (items and attributes), 1 boss and 2 alone miniboss (powers
+    /// and improvements). The Fichas of the chest come at once.
+    /// </summary>
+    public static void OpenChest(Simulation sim, int kind)
     {
         if (sim.Player.Downed || sim.Decision is not null) return;
         Drops drops = sim.Drops;
-        int count = boss ? drops.BossChestItems : drops.ChestItems;
-        while (count < drops.ChestMaxItems && sim.Rng.NextFloat() < drops.ChestMoreChance * (1 + sim.Stats["luck"])) count++;
-        var taken = new List<int>();
-        var cards = new List<Card>();
-        // Too many chests with nothing above rare: this one brings an epic module at least.
-        bool owed = sim.CardRules.PityChestAfter > 0 && sim.Player.DryChest >= sim.CardRules.PityChestAfter;
-        for (int i = 0; i < count; i++) cards.Add(ModuleCard(sim, taken, i > 0 ? 0 : Math.Max(owed ? 2 : 0, boss ? drops.BossChestRarity : 0)));
-        sim.Player.DryChest = cards.Any(c => c.Rarity >= Epic) ? 0 : sim.Player.DryChest + 1;
+        PlayerState p = sim.Player;
+        bool boss = kind == 1;
         int bits = boss ? drops.BossChestBits : drops.ChestBits;
-        if (bits > 0) cards.Add(new Card(CardKind.Bits, sim.Content.Text("chestBits"), sim.Content.Text("chestBitsText", bits), -1, "", bits));
-        sim.Decision = new Decision(sim.Content.Text(boss ? "bossChest" : "chest"), [.. cards], Chest: true);
+        if (bits > 0) p.Bits += bits;
+        // Too many chests without anything above rare: this one brings an epic option at least.
+        bool owed = sim.CardRules.PityChestAfter > 0 && p.DryChest >= sim.CardRules.PityChestAfter;
+        int least = Math.Max(boss ? drops.BossChestMinRarity : kind == 2 ? drops.MinibossChestMinRarity : drops.ChestMinRarity, owed ? Epic : 0);
+        var cards = new List<Card>();
+        if (kind == 0)
+        {
+            var taken = new List<int>();
+            var stats = new HashSet<string>();
+            while (cards.Count < drops.ChestOptions)
+            {
+                bool wantItem = cards.Count % 2 == 0;
+                Card? added = null;
+                if (wantItem)
+                {
+                    Card module = ModuleCard(sim, taken, ModuleLeast(least));
+                    if (module.Kind == CardKind.Module) added = module;
+                }
+                added ??= StatCard(sim, stats, least);
+                if (added is null && !wantItem)
+                {
+                    Card module = ModuleCard(sim, taken, ModuleLeast(least));
+                    if (module.Kind == CardKind.Module) added = module;
+                }
+                if (added is null) break;
+                cards.Add(added);
+            }
+        }
+        else
+        {
+            var pool = UpgradePool(sim);
+            Deal(sim, pool, Math.Min(drops.ChestOptions, pool.Count), boostPowers: false);
+            var chosen = pool.Take(Math.Min(drops.ChestOptions, pool.Count)).ToList();
+            if (chosen.Count > 0) RateCards(sim, chosen, least);
+            cards.AddRange(chosen);
+            var stats = new HashSet<string>();
+            while (cards.Count < drops.ChestOptions)
+            {
+                Card? stat = StatCard(sim, stats, least);
+                if (stat is null) break;
+                cards.Add(stat);
+            }
+        }
+        if (cards.Count == 0) cards.Add(new Card(CardKind.Heal, sim.Content.Text("heal"), sim.Content.Text("healText")));
+        p.DryChest = cards.Any(c => c.Rarity >= Epic) ? 0 : p.DryChest + 1;
+        sim.Decision = new Decision(sim.Content.Text(boss ? "bossChest" : "chest"), [.. cards], Chest: true, PickOne: true);
+    }
+
+    /// <summary>Modules skip the Semi-raro step: Raro is index 1 of modules and 2 of cards.</summary>
+    private static int ModuleLeast(int cardLeast) => cardLeast <= 0 ? 0 : cardLeast <= 2 ? 1 : cardLeast == 3 ? 2 : 3;
+
+    private static Card? StatCard(Simulation sim, HashSet<string> taken, int least)
+    {
+        StatueDef[] all = [.. sim.Content.Statues.Where(u => Fits(sim, u.Stat) && !taken.Contains(u.Stat))];
+        if (all.Length == 0) return null;
+        StatueDef picked = all[sim.CardRng.Range(0, all.Length)];
+        taken.Add(picked.Stat);
+        int rarity = Math.Max(least, Rarity(sim));
+        float value = Amount(sim, picked.Stat, picked.Value * sim.CardRules.RarityScale[rarity]);
+        return new Card(CardKind.Stat, sim.Content.Text("r" + rarity), sim.Content.Text("st_" + picked.Stat, Format(picked.Stat, value)), rarity, picked.Stat, value);
     }
 
     /// <summary>A module for free, for example from an arena.</summary>
@@ -339,7 +523,7 @@ public static class Offers
     {
         Content c = sim.Content;
         StatueDef[] all = [.. c.Statues.Where(u => u.Stat != "count")];
-        StatueDef gift = all[sim.Rng.Range(0, all.Length)];
+        StatueDef gift = all[sim.CardRng.Range(0, all.Length)];
         float value = gift.Value * sim.CardRules.RarityScale[Rarity(sim)];
         return new(c.Text("mining"),
         [
@@ -456,7 +640,11 @@ public static class Offers
         sim.RecomputeStats();
     }
 
-    public static int MaxPowerLevel(Simulation sim) => sim.Balance.MaxPowerLevel + (int)sim.Stats["maxLevel"];
+    public static int MaxPowerLevel(Simulation sim) => sim.Balance.MaxPowerLevel;
+
+    /// <summary>An item stops coming when it has as many copies as balance.json allows.</summary>
+    public static bool ModuleAtCap(Simulation sim, string id) =>
+        sim.Player.Modules.Count(m => m.Id == id) >= sim.Balance.MaxModuleCopies;
 
     private static Card Leave(Simulation sim) => new(CardKind.Leave, sim.Content.Text("leave"), "");
 
@@ -505,14 +693,14 @@ public static class Offers
         var cards = new List<Card>();
         foreach (var rarity in p.Modules.GroupBy(m => m.Rarity))
         {
-            List<ModuleDef> can = [.. rarity.Where(m => m.Stat != "revive" && Fits(sim, m.Stat)).Distinct()];
+            List<ModuleDef> can = [.. rarity.Where(m => m.Stat != "revive" && Fits(sim, m.Stat) && !ModuleAtCap(sim, m.Id)).Distinct()];
             List<ModuleDef> spare = [.. rarity.Where(m => m.Stat != "revive" && !p.Copied.Contains(m.Id)).Distinct()];
             Shuffle(sim, can, can.Count);
             foreach (ModuleDef copy in can)
             {
                 ModuleDef[] lose = [.. spare.Where(m => m != copy)];
                 if (lose.Length == 0 || cards.Count >= 2) continue;
-                ModuleDef lost = lose[sim.Rng.Range(0, lose.Length)];
+                ModuleDef lost = lose[sim.CardRng.Range(0, lose.Length)];
                 cards.Add(new Card(CardKind.Copy, copy.Name, copy.Text, RarityOf(copy), copy.Id + "|" + lost.Id) { Cost = lost.Name, Price = ZipPrice(sim) });
                 break;
             }
@@ -560,7 +748,7 @@ public static class Offers
     public static Decision Curse(Simulation sim, float share)
     {
         StatueDef[] all = [.. sim.Content.Statues.Where(u => u.Stat != "count")];
-        string stat = all[sim.Rng.Range(0, all.Length)].Stat;
+        string stat = all[sim.CardRng.Range(0, all.Length)].Stat;
         float loss = stat == "maxHp" ? MathF.Round(sim.MaxHp * share) : share;
         return new Decision(sim.Content.Text("curse"), [new Card(CardKind.Curse, sim.Content.Text("curseTake"), "")
             { Cost = "-" + sim.Content.Text("st_" + stat, Format(stat, loss)).TrimStart('+'), Gains = [(stat, -loss)] }]);

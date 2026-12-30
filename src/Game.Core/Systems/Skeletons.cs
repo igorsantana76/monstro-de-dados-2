@@ -8,7 +8,7 @@ public static class Skeletons
     public static Frame Roll(Simulation sim)
     {
         SkeletonRules r = sim.Content.Skeletons;
-        Rng rng = sim.Rng;
+        Rng rng = sim.SpawnRng;
         Lost lost = Lost.None;
         bool left = rng.NextFloat() < 0.5f;
         int legs = 2 - Pick(rng, r.TwoLegsWeight, r.OneLegWeight, r.CrawlerWeight);
