@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
+using System.Security.Cryptography;
 using Game.Core.Systems;
 
 namespace Game.Core.Net;
@@ -23,7 +25,19 @@ public sealed class CoopSession
     private const byte Protocol = 2;
     private const int CheckEvery = 120, PacketBytes = 1100, QueueLimit = 12, MaxCatchUp = 5, MaxPending = 120;
 
-    private enum Note : byte { Hello, Refuse, Lobby, Update, Start, Command, Bye, Frames = 16, Inputs = 17 }
+    private enum Note : byte { Hello, Refuse, Lobby, Update, Start, Command, Bye, Wait, Frames = 16, Inputs = 17 }
+
+    /// <summary>A device asking to come in by code, waiting for the host's answer.</summary>
+    public sealed class PendingRequest
+    {
+        public string Name { get; internal set; } = "";
+        public int Count { get; internal set; }
+        public string Version { get; internal set; } = "";
+        internal int Peer;
+        internal ulong Device;
+        internal string Path = "";
+        internal List<Guest> Guests = [];
+    }
 
     public sealed class Member
     {
@@ -32,6 +46,8 @@ public sealed class CoopSession
         public bool Present = true;
         /// <summary>On the host, how the data gets to this person: the key of a text, or empty.</summary>
         public string Path = "";
+        /// <summary>The build the person is running, when known.</summary>
+        public string Version = "";
         /// <summary>Whether this device is the one holding this seat.</summary>
         public bool Owned;
         internal ulong Device;
@@ -49,8 +65,10 @@ public sealed class CoopSession
 
     private readonly ITransport _net;
     private readonly ContentStore _files;
-    private readonly uint _version;
+    private readonly uint _rulesHash;
+    private readonly string _build, _channel, _joinSecret;
     private readonly ulong _device;
+    private readonly List<PendingRequest> _requests = [];
     private readonly Dictionary<int, double> _strangers = []; // connected, but not introduced yet
     private readonly Dictionary<int, string> _paths = [];
     private readonly List<(int Player, Command Command)> _commands = [];
@@ -68,6 +86,15 @@ public sealed class CoopSession
 
     public bool IsHost { get; }
     public string Room { get; private set; }
+    /// <summary>The long secret that lets a link or QR join without the host's approval; only the host knows it.</summary>
+    public string Secret { get; }
+    /// <summary>Who asked for approval to enter, on the host.</summary>
+    public IReadOnlyList<PendingRequest> Pending => _requests;
+    /// <summary>The build the other side said it was running, when that matters (refusal or newer guest).</summary>
+    public string OtherVersion { get; private set; } = "";
+    /// <summary>On the host: somebody with a newer build tried to come in.</summary>
+    public bool HostOutdated { get; private set; }
+    public string NewerVersion { get; private set; } = "";
     public CoopStage Stage { get; private set; } = CoopStage.Connecting;
     /// <summary>While connecting, the key of the text that says what is being done.</summary>
     public string Step { get; private set; }
@@ -109,22 +136,25 @@ public sealed class CoopSession
     /// <summary>Whether this device controls the seat.</summary>
     public bool Owns(int slot) => slot >= 0 && slot < Members.Count && Members[slot].Owned;
 
-    public CoopSession(ITransport net, ContentStore files, Network network, Guest me, ulong device, string? room = null, Workers? workers = null, IReadOnlyList<Guest>? locals = null)
+    public CoopSession(ITransport net, ContentStore files, Network network, Guest me, ulong device, string? room = null, Workers? workers = null, IReadOnlyList<Guest>? locals = null,
+        string build = "dev", string channel = "main", string secret = "", string hostRoom = "")
     {
         (_net, _files, _network, _device) = (net, files, network, device);
+        (_build, _channel, _joinSecret) = (build, channel, secret);
         _workers = workers ?? Workers.None;
-        _version = files.Fingerprint();
+        _rulesHash = files.RulesFingerprint();
         _locals = [.. locals ?? [me]];
         if (_locals.Count == 0) _locals.Add(me);
         LocalCount = _locals.Count;
         if (LocalCount > MaxPlayers) { _locals.RemoveRange(MaxPlayers, LocalCount - MaxPlayers); LocalCount = MaxPlayers; }
         IsHost = room is null;
+        Secret = IsHost ? (secret != "" ? secret : NewSecret()) : "";
         Step = IsHost ? "opening" : "searching";
-        Room = room ?? NewRoom();
+        Room = room ?? (hostRoom != "" ? hostRoom : NewRoom());
         if (IsHost)
         {
             for (int i = 0; i < _locals.Count; i++)
-                Members.Add(new Member { Guest = _locals[i] with { Ready = true }, Device = device, Owned = true, Present = true });
+                Members.Add(new Member { Guest = _locals[i] with { Ready = true }, Device = device, Owned = true, Present = true, Version = build });
             Slot = 0;
             net.Host(Room, network);
         }
@@ -132,6 +162,32 @@ public sealed class CoopSession
         {
             net.Join(Room, network);
         }
+    }
+
+    private static string NewSecret()
+    {
+        Span<byte> bytes = stackalloc byte[18];
+        RandomNumberGenerator.Fill(bytes);
+        return Convert.ToBase64String(bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+    }
+
+    /// <summary>Compares the semantic part of two build stamps (vX.Y.Z[-...]); positive when a is newer.</summary>
+    public static int CompareVersion(string a, string b)
+    {
+        static (int, int, int) Part(string text)
+        {
+            ReadOnlySpan<char> s = text.AsSpan().Trim();
+            if (s.StartsWith("v") || s.StartsWith("V")) s = s[1..];
+            int end = 0;
+            while (end < s.Length && (char.IsAsciiDigit(s[end]) || s[end] == '.')) end++;
+            string[] bits = s[..end].ToString().Split('.');
+            int Get(int i) => i < bits.Length && int.TryParse(bits[i], NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
+            return (Get(0), Get(1), Get(2));
+        }
+        var pa = Part(a);
+        var pb = Part(b);
+        int cmp = pa.CompareTo(pb);
+        return cmp != 0 ? cmp : string.CompareOrdinal(a, b);
     }
 
     private static string NewRoom()
@@ -623,13 +679,17 @@ public sealed class CoopSession
                 _net.Send(0, Write(Note.Hello, w =>
                 {
                     w.Write(Protocol);
-                    w.Write(_version);
+                    w.Write(_rulesHash);
+                    w.Write(_channel);
+                    w.Write(_build);
+                    w.Write(_joinSecret);
                     w.Write(_device);
                     WriteLocals(w, _locals);
                 }), true);
                 break;
             case NetEventKind.Left when IsHost:
                 _strangers.Remove(e.Peer);
+                _requests.RemoveAll(p => p.Peer == e.Peer);
                 List<Member> gone = SeatsOf(e.Peer);
                 if (gone.Count == 0) break;
                 foreach (Member m in gone) { m.Peer = -1; m.Present = false; }
@@ -718,15 +778,24 @@ public sealed class CoopSession
     {
         _strangers.Remove(peer);
         byte protocol = r.ReadByte();
-        uint version = r.ReadUInt32();
+        uint rules = r.ReadUInt32();
+        string channel = r.ReadString();
+        string build = r.ReadString();
+        string secret = r.ReadString();
         ulong device = r.ReadUInt64();
         List<Guest> guests = ReadLocals(r);
-        void Refuse(string why) => _net.Send(peer, Write(Note.Refuse, w => w.Write(why)), true);
-        if (protocol != Protocol || version != _version) { Refuse("net_version"); return; }
+        void Refuse(string why) => _net.Send(peer, Write(Note.Refuse, w => { w.Write(why); w.Write(_build); w.Write(_channel); }), true);
+        if (CompareVersion(build, _build) > 0 && (HostOutdated || CompareVersion(build, NewerVersion) > 0))
+        {
+            HostOutdated = true;
+            NewerVersion = build;
+        }
+        if (protocol != Protocol || channel != _channel || rules != _rulesHash) { Refuse(channel != _channel ? "net_channel" : "net_version"); return; }
         string path = _paths.GetValueOrDefault(peer, "");
+        bool trusted = Secret.Length > 0 && string.Equals(secret, Secret, StringComparison.Ordinal);
         if (Stage == CoopStage.Running)
         {
-            // Someone who fell out of this run comes back to their own seats.
+            // Someone who fell out of this run comes back to their own seats (a typed code cannot bring a new person in).
             List<Member> back = [.. Members.Where(m => !m.Owned && m.Device == device && (m.Peer < 0 || _now - m.HeardAt > 1.5))];
             if (back.Count == 0 || back.Count != guests.Count)
             {
@@ -735,19 +804,83 @@ public sealed class CoopSession
             }
             int oldPeer = back[0].Peer;
             if (oldPeer >= 0 && oldPeer != peer) _net.Drop(oldPeer);
-            foreach (Member m in back) { m.Peer = peer; m.HeardAt = _now; m.Acked = -1; m.Path = path; m.Present = true; }
+            foreach (Member m in back) { m.Peer = peer; m.HeardAt = _now; m.Acked = -1; m.Path = path; m.Present = true; m.Version = build; }
             SendStart(back[0], fresh: false);
             return;
         }
         // A device coming back takes its old seats in the lobby.
         List<Member> stale = [.. Members.Where(m => !m.Owned && m.Device == device && m.Peer < 0)];
-        Members.RemoveAll(m => stale.Contains(m));
+        if (stale.Count > 0 && stale.Count == guests.Count)
+        {
+            Members.RemoveAll(m => stale.Contains(m));
+            Admit(peer, device, guests, build, path);
+            return;
+        }
+        if (!trusted)
+        {
+            // A typed code waits for the host to accept.
+            _requests.RemoveAll(p => p.Peer == peer || p.Device == device);
+            _requests.Add(new PendingRequest
+            {
+                Peer = peer, Device = device, Guests = guests, Path = path, Version = build, Count = guests.Count,
+                Name = string.Join(", ", guests.Select(g => g.Name)),
+            });
+            _net.Send(peer, Write(Note.Wait, _ => { }), true);
+            return;
+        }
+        Admit(peer, device, guests, build, path);
+    }
+
+    private void Admit(int peer, ulong device, List<Guest> guests, string build, string path)
+    {
         int used = Members.Count(m => m.Owned || m.Peer >= 0);
-        if (used + guests.Count > MaxPlayers) { Refuse("net_full"); return; }
+        if (used + guests.Count > MaxPlayers)
+        {
+            _net.Send(peer, Write(Note.Refuse, w => { w.Write("net_full"); w.Write(_build); w.Write(_channel); }), true);
+            return;
+        }
         foreach (Guest g in guests)
-            Members.Add(new Member { Guest = g, Device = device, Peer = peer, HeardAt = _now, Path = path, Present = true });
+            Members.Add(new Member { Guest = g, Device = device, Peer = peer, HeardAt = _now, Path = path, Present = true, Version = build });
         ShareLobby();
-        // Announce the room to the newcomer right away (ShareLobby already did to all remote peers).
+    }
+
+    /// <summary>Host: lets a request entered by code into the room.</summary>
+    public void AcceptPending(int index)
+    {
+        if (!IsHost || index < 0 || index >= _requests.Count) return;
+        PendingRequest request = _requests[index];
+        _requests.RemoveAt(index);
+        Admit(request.Peer, request.Device, request.Guests, request.Version, request.Path);
+    }
+
+    /// <summary>Host: says no to a request entered by code.</summary>
+    public void RejectPending(int index)
+    {
+        if (!IsHost || index < 0 || index >= _requests.Count) return;
+        PendingRequest request = _requests[index];
+        _requests.RemoveAt(index);
+        _net.Send(request.Peer, Write(Note.Refuse, w => { w.Write("net_denied"); w.Write(_build); w.Write(_channel); }), true);
+    }
+
+    /// <summary>Host: removes a person (all seats of that device from the room); in a run the seats go to the autopilot.</summary>
+    public void Kick(int slot)
+    {
+        if (!IsHost || slot < 0 || slot >= Members.Count) return;
+        Member member = Members[slot];
+        if (member.Owned) return;
+        int peer = member.Peer;
+        List<Member> seats = [.. Members.Where(m => !m.Owned && m.Device == member.Device)];
+        if (peer >= 0)
+            _net.Send(peer, Write(Note.Refuse, w => { w.Write("net_removed"); w.Write(_build); w.Write(_channel); }), true);
+        if (Stage == CoopStage.Running)
+        {
+            foreach (Member m in seats) { m.Peer = -1; m.Present = false; m.Device = 0; m.Inputs.Clear(); }
+        }
+        else
+        {
+            Members.RemoveAll(m => seats.Contains(m));
+            ShareLobby();
+        }
     }
 
     private void ReadInputs(Member connection, int peer, BinaryReader r)
@@ -807,7 +940,13 @@ public sealed class CoopSession
         {
             case Note.Refuse:
                 string why = r.ReadString();
-                Close(why is "net_version" or "net_full" or "net_started" ? why : "net_unreachable");
+                try { OtherVersion = r.ReadString(); _ = r.ReadString(); }
+                catch (Exception) { /* an older refusal has only the reason */ }
+                if (why is "net_version" or "net_channel" or "net_full" or "net_started" or "net_denied" or "net_removed") Close(why);
+                else Close("net_unreachable");
+                break;
+            case Note.Wait:
+                Step = "net_waiting";
                 break;
             case Note.Lobby:
                 // The run is over for the host: show its last moments before going back.

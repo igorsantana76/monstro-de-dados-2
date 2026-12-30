@@ -102,7 +102,14 @@ public sealed partial class GameApp : IDisposable
         UpdateViewport();
         ChooseQuality();
         _invited = _platform.Transport is null ? "" : _platform.InvitedRoom;
-        if (_invited != "") _scene = Scene.Online;
+        _invitedSecret = _platform.Transport is null ? "" : _platform.InvitedSecret;
+        if (_invited == "" && _platform.Transport is not null && _platform.RememberedRoom(out string keptRoom, out string keptSecret, out bool keptHost))
+        {
+            _pendingRoom = keptRoom;
+            _pendingSecret = keptSecret;
+            _pendingHost = keptHost;
+        }
+        if (_invited != "" || _pendingRoom != "") _scene = Scene.Online;
         // Before anything else, also before the room of an invitation.
         if (SetupDue) OpenSetup(_scene);
         _input.Expect(_platform.Touch);

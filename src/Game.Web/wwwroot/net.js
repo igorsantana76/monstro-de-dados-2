@@ -346,6 +346,10 @@ function join(code, config) {
 /** @param {(kind: number, peer: number, data: Uint8Array | null, text: string) => void} deliver */
 export function startNet(deliver) { emit = deliver; }
 
+const roomCode = text => /^[a-z]{5}$/i.test(text ?? '') ? text.toUpperCase() : '';
+const pendingKey = () => `monstro-de-dados-2-pending-room${globalThis.gameChannel?.isQa?.() ? '-qa' : ''}`;
+let latestVersion = '';
+
 globalThis.gameNet = {
     // A page inside Claude may not open connections.
     can: () => typeof RTCPeerConnection === 'function' && typeof WebSocket === 'function' && !globalThis.claude
@@ -355,14 +359,40 @@ globalThis.gameNet = {
     send: (peer, data, reliable) => current?.lines.get(peer)?.send(new Uint8Array(data), reliable),
     drop: peer => current?.lines.get(peer)?.end(true),
     close,
-    /** The room named in the link that opened the page. */
-    invited: () => /^#sala-([a-z]{5})$/i.exec(location.hash)?.[1].toUpperCase() ?? '',
+    /** The room named in the link that opened the page: ?sala=XXXXX or the old #sala-XXXXX. */
+    invited: () => roomCode(new URLSearchParams(location.search).get('sala')) || roomCode(/^#sala-([a-z]{5})$/i.exec(location.hash)?.[1]),
+    /** The secret after # in a new link; empty for a typed code or an old link. */
+    invitedSecret: () => {
+        const asked = roomCode(new URLSearchParams(location.search).get('sala'));
+        if (!asked || /^#sala-[a-z]{5}$/i.test(location.hash)) return '';
+        const secret = location.hash.slice(1);
+        return /^[A-Za-z0-9_-]{16,64}$/.test(secret) ? secret : '';
+    },
+    /** The full invitation for this address. */
+    inviteUrl: (code, secret) => `${location.href.split(/[?#]/)[0]}?sala=${encodeURIComponent(code)}#${encodeURIComponent(secret)}`,
     /** Hands the invitation over; true when it went to the clipboard instead of a share sheet. */
-    share: (code, text) => {
-        const url = `${location.href.split('#')[0]}#sala-${code}`;
+    share: (code, secret, text) => {
+        const url = `${location.href.split(/[?#]/)[0]}?sala=${encodeURIComponent(code)}#${encodeURIComponent(secret)}`;
         if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ text, url }).catch(() => {}); return false; }
         navigator.clipboard?.writeText(`${text} ${url}`).catch(() => {});
         return true;
     },
+    /** Asks the site which build is the newest one, for the online screen. */
+    refreshVersion: async () => {
+        try {
+            const answer = await fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' });
+            if (!answer.ok) return;
+            const data = await answer.json();
+            latestVersion = typeof data.version === 'string' ? data.version : '';
+        } catch { /* offline or no file */ }
+    },
+    version: () => latestVersion,
+    /** Remembers the room through a reload, for updating and coming back. */
+    rememberRoom: (code, secret, isHost) => {
+        try { sessionStorage.setItem(pendingKey(), `${code}|${secret}|${isHost ? 1 : 0}`); } catch { /* not kept */ }
+    },
+    rememberedRoom: () => { try { return sessionStorage.getItem(pendingKey()) ?? ''; } catch { return ''; } },
+    forgetRoom: () => { try { sessionStorage.removeItem(pendingKey()); } catch { /* nothing kept */ } },
+    reload: () => location.reload(),
 };
 addEventListener('hashchange', () => { if (globalThis.gameNet.invited()) location.reload(); });

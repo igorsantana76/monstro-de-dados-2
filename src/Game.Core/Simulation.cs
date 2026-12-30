@@ -16,6 +16,8 @@ public sealed record Entrant(MonsterDef Monster, RunRules Rules, string Name = "
 public sealed partial class Simulation : IDisposable
 {
     public const float StepSeconds = 1f / 60f;
+    /// <summary>Bump whenever a rule changes the run, so builds of the same game version only play together when the rules match.</summary>
+    public const int RulesVersion = 1;
 
     /// <summary>Names of the slots of <see cref="StepProfileSeconds"/>, in the order of the systems in <see cref="StepAll"/>.</summary>
     public static readonly string[] StepProfileNames =

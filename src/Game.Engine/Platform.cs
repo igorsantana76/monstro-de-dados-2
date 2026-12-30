@@ -123,8 +123,26 @@ public class Platform
     /// <summary>The room in the link that opened the game, or empty.</summary>
     public virtual string InvitedRoom => "";
 
+    /// <summary>The secret after # in a link that opened the game, or empty.</summary>
+    public virtual string InvitedSecret => "";
+
+    /// <summary>Whether this build is QA or main; the two never meet in the same room.</summary>
+    public virtual string Channel => "main";
+
+    /// <summary>The full address of an invitation, on the address the game is served from.</summary>
+    public virtual string InviteUrl(string room, string secret) => $"?sala={room}#{secret}";
+
     /// <summary>Sends an invitation to a room. True when it was copied, for the person to paste somewhere.</summary>
-    public virtual bool Invite(string room, string text) => false;
+    public virtual bool Invite(string room, string secret, string text) => false;
+
+    /// <summary>Asks the site or update service which build is the newest one.</summary>
+    public virtual void RefreshVersion() { }
+    public virtual string LatestVersion() => "";
+    /// <summary>Keeps the room to come back to after an update and reload.</summary>
+    public virtual void RememberRoom(string room, string secret, bool host) { }
+    public virtual bool RememberedRoom(out string room, out string secret, out bool host) { room = secret = ""; host = false; return false; }
+    public virtual void ForgetRoom() { }
+    public virtual void ReloadForUpdate() { }
 
     /// <summary>True when <see cref="Ask"/> and <see cref="Show"/> do something.</summary>
     public virtual bool HasText => false;

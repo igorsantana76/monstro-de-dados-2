@@ -14,14 +14,16 @@ public sealed partial class GameApp
     private CoopSession? _coop;
     private int _coopRun, _coopSteps, _roomSize, _answered = -1;
     private bool _coopDone, _toldSolo;
-    private string _invited = "", _onlineNote = "";
+    private string _invited = "", _invitedSecret = "", _onlineNote = "", _latestVersion = "", _refusedVersion = "";
+    private string _pendingRoom = "", _pendingSecret = "", _rejoinRoom = "", _rejoinSecret = "";
+    private bool _pendingHost, _autoJoinTried, _showQr, _versionAsked;
 
     /// <summary>The run on the screen belongs to the co-op room.</summary>
     private bool InCoop => _coop is not null && _sim is not null && _sim == _coop.Sim;
 
     private Guest Me(bool ready) => new(_profile.Name, _content.Monsters[_monster].Id, _profile.Rules(_content), ready);
 
-    private void EnterRoom(string? room)
+    private void EnterRoom(string? room, string secret = "", string hostRoom = "")
     {
         if (_platform.Transport is not { } transport) return;
         LeaveRoom();
@@ -32,12 +34,17 @@ public sealed partial class GameApp
         _onlineNote = "";
         _roomSize = 1;
         _coopRun = 0;
-        _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, room, _workers);
+        _showQr = false;
+        _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, room, _workers, null,
+            BuildStamp.Version, _platform.Channel, secret, hostRoom);
+        _rejoinRoom = _coop.Room;
+        _rejoinSecret = _coop.Secret != "" ? _coop.Secret : secret;
         if (room is null)
         {
             if (!_profile.DifficultyOpen(_content, _map, _difficulty)) (_map, _difficulty) = (0, 0);
             _coop.Choose(new RunSetup(_seed, _map, _difficulty));
         }
+        _platform.RememberRoom(_rejoinRoom, _rejoinSecret, room is null);
         _scene = Scene.Room;
     }
 
@@ -48,7 +55,22 @@ public sealed partial class GameApp
         if (InCoop) _sim = null;
         _coop.DisposeRun();
         _coop = null;
+        _rejoinRoom = _rejoinSecret = "";
+        _platform.ForgetRoom();
+        _versionAsked = false;
         _content = _files.Load();
+    }
+
+    private void AskUpdate()
+    {
+        if (_rejoinRoom != "")
+        {
+            _platform.RememberRoom(_rejoinRoom, _rejoinSecret, _rejoinRoom == (_coop?.Room ?? ""));
+            // A host reopens the same code; a guest returns to the same room.
+            bool host = _rejoinRoom == (_coop?.Room ?? "") && _coop is { IsHost: true };
+            _platform.RememberRoom(_rejoinRoom, _rejoinSecret, host);
+        }
+        _platform.ReloadForUpdate();
     }
 
     /// <summary>
@@ -125,7 +147,24 @@ public sealed partial class GameApp
 
     private void DrawOnline()
     {
+        if (!_autoJoinTried)
+        {
+            _autoJoinTried = true;
+            if (_platform.Transport is not null && (_invited != "" || _pendingRoom != ""))
+            {
+                string room = _invited != "" ? _invited : _pendingRoom;
+                string secret = _invited != "" ? _invitedSecret : _pendingSecret;
+                bool host = _invited == "" && _pendingHost;
+                _invited = ""; _pendingRoom = "";
+                EnterRoom(host ? null : room, secret, host ? room : "");
+                return;
+            }
+        }
         Backdrop();
+        if (!_versionAsked) { _versionAsked = true; _platform.RefreshVersion(); }
+        _latestVersion = _platform.LatestVersion();
+        bool update = _latestVersion != "" && CoopSession.CompareVersion(BuildStamp.Version, _latestVersion) < 0
+            || _refusedVersion != "" && CoopSession.CompareVersion(BuildStamp.Version, _refusedVersion) < 0;
         bool wide = _view.Wide;
         int mid = _view.Width / 2, w = Math.Min(_view.Width - 24, wide ? 340 : int.MaxValue), left = (_view.Width - w) / 2, y = wide ? 8 : 14;
         Heading(_content.Text("online"), mid, y);
@@ -135,8 +174,16 @@ public sealed partial class GameApp
         y += 8;
         if (_onlineNote != "")
         {
-            foreach (string line in GameFont.Wrap(_content.Text(_onlineNote), w)) { _font.Draw(line, left, y, Ui.Gold); y += 10; }
+            string note = _onlineNote == "net_version" && _refusedVersion != "" && CoopSession.CompareVersion(BuildStamp.Version, _refusedVersion) < 0
+                ? "net_youOutdated" : _onlineNote;
+            foreach (string line in GameFont.Wrap(_content.Text(note), w)) { _font.Draw(line, left, y, Ui.Gold); y += 10; }
             y += 8;
+        }
+        if (update)
+        {
+            foreach (string line in GameFont.Wrap(_content.Text("net_updateHint"), w)) { _font.Draw(line, left, y, Ui.Gold); y += 10; }
+            if (_ui.Button(left, y, w, 24, _content.Text("net_update"), Ui.Gold)) { Play("tap"); AskUpdate(); return; }
+            y += 28;
         }
         if (can)
         {
@@ -144,7 +191,7 @@ public sealed partial class GameApp
             y += wide ? 28 : 34;
             if (_invited != "")
             {
-                if (_ui.Button(left, y, w, 30, $"{_content.Text("enterRoom")} {_invited}", Ui.Gold)) { Play("tap"); string room = _invited; _invited = ""; EnterRoom(room); return; }
+                if (_ui.Button(left, y, w, 30, $"{_content.Text("enterRoom")} {_invited}", Ui.Gold)) { Play("tap"); string room = _invited, secret = _invitedSecret; _invited = _invitedSecret = ""; EnterRoom(room, secret); return; }
                 y += 36;
             }
             int part = wide ? (w - 4) / 2 : w;
@@ -178,7 +225,14 @@ public sealed partial class GameApp
         if (room.Stage == CoopStage.Closed)
         {
             string why = room.Reason;
+            string other = room.OtherVersion;
+            string keepRoom = _rejoinRoom, keepSecret = _rejoinSecret;
+            bool wasHost = room.IsHost;
             LeaveRoom();
+            _rejoinRoom = keepRoom;
+            _rejoinSecret = keepSecret;
+            _platform.RememberRoom(keepRoom, keepSecret, wasHost);
+            _refusedVersion = other;
             _onlineNote = why;
             _scene = Scene.Online;
             return;
@@ -197,11 +251,13 @@ public sealed partial class GameApp
             _font.Center(_content.Text(room.Step) + new string('.', (int)(_now * 2) % 4), mid, h / 2, Ui.Bright);
             return;
         }
-        if (_ui.Button(from + 8, 40, w - 16, 22, _content.Text("invite"), room.IsHost && room.Members.Count == 1 ? Ui.Gold : null))
+        int inviteW = room.IsHost ? (w - 28) / 2 : w - 16;
+        if (_ui.Button(from + 8, 40, inviteW, 22, _content.Text("invite"), room.IsHost && room.Members.Count == 1 ? Ui.Gold : null))
         {
             Play("tap");
-            if (_platform.Invite(room.Room, _content.Text("inviteText"))) Say(_content.Text("inviteCopied"));
+            if (_platform.Invite(room.Room, room.Secret, _content.Text("inviteText"))) Say(_content.Text("inviteCopied"));
         }
+        if (room.IsHost && _ui.Button(from + 12 + inviteW, 40, inviteW, 22, _content.Text("net_qr"))) { Play("tap"); _showQr = true; }
 
         int top = wide ? 40 : 67, row = Math.Clamp((h - 28 - (wide ? 8 : 96) - top) / CoopSession.MaxPlayers, 27, 44);
         for (int i = 0; i < CoopSession.MaxPlayers; i++)
@@ -219,7 +275,9 @@ public sealed partial class GameApp
             string state = _content.Text(i == 0 ? "hostName" : guest.Ready ? "ready" : "choosing");
             string path = i == room.Slot ? room.Path : room.Members[i].Path;
             if (path != "" && row >= 38) _font.Draw(_content.Text(path), 50, y + row - 14, Ui.Soft);
-            _font.Draw(state, w - 12 - GameFont.Width(state), y + row - 14, guest.Ready ? Ui.Gold : Ui.Soft);
+            bool canKick = room.IsHost && !room.Owns(i);
+            _font.Draw(state, w - (canKick ? 28 : 12) - GameFont.Width(state), y + row - 14, guest.Ready ? Ui.Gold : Ui.Soft);
+            if (canKick && _ui.Button(w - 26, y + 2, 18, 18, _content.Text("net_kick"))) { Play("back"); room.Kick(i); return; }
         }
 
         int at = wide ? 66 : top + CoopSession.MaxPlayers * row + 2;
@@ -263,6 +321,17 @@ public sealed partial class GameApp
             if (_ui.Button(from + (wide ? 8 : 64), h - 28, w - (wide ? 16 : 72), 24, _content.Text(ready ? "notReady" : "ready"), ready ? null : Ui.Gold)) { PlaySwitch(!ready); room.Update(Me(!ready)); }
         }
         if (_now < _messageUntil) _font.Center(_message, from + w / 2, h - 42, Ui.Gold);
+        if (room.Pending.Count > 0) DrawPending(room, mid, h);
+        if (_showQr) DrawQr(room, mid, h);
+        bool hostOutdated = room.IsHost && (room.HostOutdated || _latestVersion != "" && CoopSession.CompareVersion(BuildStamp.Version, _latestVersion) < 0);
+        if (hostOutdated)
+        {
+            int bw = Math.Min(w - 16, 260), bh = 34;
+            int bx = _view.Width / 2 - bw / 2, by = h - 66;
+            Ui.Box(bx, by, bw, bh, Ui.Panel with { A = 235 }, Ui.Gold);
+            _font.Center(GameFont.Clip(_content.Text("net_newerGuest"), bw - 8), _view.Width / 2, by + 3, Ui.Gold);
+            if (_ui.Button(bx + 4, by + 15, bw - 8, 16, _content.Text("net_update"), Ui.Gold)) { Play("tap"); AskUpdate(); return; }
+        }
 
         int Picker(int y, string label)
         {
@@ -289,6 +358,42 @@ public sealed partial class GameApp
         }
     }
 
+    private void DrawPending(CoopSession room, int mid, int h)
+    {
+        int count = Math.Min(room.Pending.Count, 4);
+        int width = Math.Min(_view.Width - 16, 280), x = _view.Width / 2 - width / 2;
+        int height = 22 + count * 24;
+        int y = Math.Max(8, h / 2 - height / 2);
+        Ui.Box(x, y, width, height, Ui.Panel with { A = 250 }, Ui.Gold);
+        _font.Center(_content.Text("net_pending", room.Pending.Count), _view.Width / 2, y + 4, Ui.Gold);
+        for (int i = 0; i < count; i++)
+        {
+            var p = room.Pending[i];
+            int row = y + 18 + i * 24;
+            _font.Draw(GameFont.Clip(p.Name, width - 118), x + 6, row + 4, Ui.Bright);
+            if (_ui.Button(x + width - 112, row, 52, 18, _content.Text("net_accept"), Ui.Gold)) { Play("tap"); room.AcceptPending(i); return; }
+            if (_ui.Button(x + width - 56, row, 52, 18, _content.Text("net_reject"))) { Play("back"); room.RejectPending(i); return; }
+        }
+    }
+
+    private void DrawQr(CoopSession room, int mid, int h)
+    {
+        string url = _platform.InviteUrl(room.Room, room.Secret);
+        bool[,] modules;
+        try { modules = Game.Core.Net.Qr.Encode(url); }
+        catch (ArgumentException) { _showQr = false; return; }
+        int size = modules.GetLength(0), pad = 4, max = Math.Min(_view.Width - 24, _view.Height - 80);
+        int scale = Math.Max(1, (max - pad * 2) / size);
+        int side = size * scale + pad * 2, left = _view.Width / 2 - side / 2, top = Math.Max(8, (_view.Height - side) / 2 - 10);
+        Ui.Box(left - 4, top - 4, side + 8, side + 34, Ui.Panel, Ui.Gold);
+        Raylib.DrawRectangle(left, top, side, side, Color.White);
+        for (int r = 0; r < size; r++)
+        for (int c = 0; c < size; c++)
+            if (modules[r, c]) Raylib.DrawRectangle(left + pad + c * scale, top + pad + r * scale, scale, scale, new Color(12, 14, 34, 255));
+        _font.Center(_content.Text("net_scan"), _view.Width / 2, top + side + 6, Ui.Gold);
+        _font.Center(room.Room, _view.Width / 2, top + side + 16, Ui.Bright);
+        if (_ui.Button(_view.Width / 2 - 40, top + side + 26, 80, 18, _content.Text("back"))) { Play("back"); _showQr = false; }
+    }
     // ---- During the run ------------------------------------------------------------------------------------------
 
     /// <summary>The friends: name, health and state, under the level and the bits. Returns where the next line can go.</summary>

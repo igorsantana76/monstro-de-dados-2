@@ -276,14 +276,23 @@ public sealed class ContentStore
         return mixed.Load();
     }
 
-    /// <summary>Tells whether two devices have the same version of the game: the code and the files that make the rules.</summary>
-    public uint Fingerprint()
+    /// <summary>The files that make the rules and the rules code version, shared by every build of the same game version.</summary>
+    public uint RulesFingerprint()
     {
         uint hash = 2166136261;
         void Mix(ReadOnlySpan<byte> bytes) { foreach (byte b in bytes) hash = (hash ^ b) * 16777619; }
-        Mix(typeof(Simulation).Module.ModuleVersionId.ToByteArray());
+        Mix(BitConverter.GetBytes(Simulation.RulesVersion));
         foreach (string file in Content.Files)
             if (!Personal.Contains(file)) Mix(Encoding.UTF8.GetBytes(_read(file)));
+        return hash;
+    }
+
+    /// <summary>Tells whether two devices have the same version of the game: the code and the files that make the rules.</summary>
+    public uint Fingerprint()
+    {
+        uint hash = RulesFingerprint();
+        void Mix(ReadOnlySpan<byte> bytes) { foreach (byte b in bytes) hash = (hash ^ b) * 16777619; }
+        Mix(typeof(Simulation).Module.ModuleVersionId.ToByteArray());
         return hash;
     }
 

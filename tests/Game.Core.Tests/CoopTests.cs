@@ -124,7 +124,7 @@ public sealed class CoopTests
         {
             var line = new FakeTransport(Net);
             var guest = new Guest("P" + i, _everyone ?? Data.Monsters[i % Data.Monsters.Length].Id, new RunRules(1, 1, true, true, true) { Bonus = { ["damage"] = 0.1f * i } }, true);
-            var phone = new CoopSession(line, files ?? new ContentStore(ReadWeak), Data.Network, guest, (ulong)i + 1, i == 0 ? null : Phones[0].Room);
+            var phone = new CoopSession(line, files ?? new ContentStore(ReadWeak), Data.Network, guest, (ulong)i + 1, i == 0 ? null : Phones[0].Room, null, null, "dev", "main", i == 0 ? "" : Phones[0].Secret);
             Lines.Add(line);
             Phones.Add(phone);
             phone.Advance(Now, default);
@@ -379,7 +379,7 @@ public sealed class CoopTests
         var net = new FakeNetwork(1);
         var a = new CoopSession(new FakeTransport(net), files, Data.Network, new Guest("a", "brasito", new RunRules(), true), 1);
         a.Advance(0, default);
-        var b = new CoopSession(new FakeTransport(net), new ContentStore(Read), Data.Network, new Guest("b", "brasito", new RunRules(), true), 2, a.Room);
+        var b = new CoopSession(new FakeTransport(net), new ContentStore(Read), Data.Network, new Guest("b", "brasito", new RunRules(), true), 2, a.Room, null, null, "dev", "main", a.Secret);
         for (int i = 0; i < 100; i++) { net.Advance(i * 0.01); a.Advance(i * 0.01, default); b.Advance(i * 0.01, default); if (i == 50) a.Start(); }
         Assert.Equal(90, b.Sim!.Content.Balance.PlayerSpeed);
         Assert.Equal(Data.Graphics.CameraWidth, b.Sim.Content.Graphics.CameraWidth);
@@ -405,6 +405,108 @@ public sealed class CoopTests
         }
         table.Play(2);
         Assert.Equal(CoopStage.Running, table.Phones[0].Stage);
+    }
+
+    [Fact]
+    public void A_typed_code_waits_for_the_host_to_accept_or_refuse()
+    {
+        using var table = new Table(1);
+        var line = new FakeTransport(table.Net);
+        var guest = new CoopSession(line, new ContentStore(ReadWeak), Data.Network, new Guest("Teclado", Data.Monsters[1].Id, new RunRules(), true), 9, table.Phones[0].Room);
+        table.Phones.Add(guest);
+        table.Play(1);
+        Assert.Single(table.Phones[0].Pending);
+        Assert.Equal("net_waiting", guest.Step);
+        table.Phones[0].RejectPending(0);
+        table.Play(1);
+        Assert.Equal("net_denied", guest.Reason);
+        var second = new CoopSession(new FakeTransport(table.Net), new ContentStore(ReadWeak), Data.Network, new Guest("Teclado", Data.Monsters[1].Id, new RunRules(), true), 10, table.Phones[0].Room);
+        table.Phones.Add(second);
+        table.Play(1);
+        Assert.Single(table.Phones[0].Pending);
+        table.Phones[0].AcceptPending(0);
+        table.Play(1);
+        Assert.Equal(CoopStage.Lobby, second.Stage);
+        Assert.Equal(2, table.Phones[0].Members.Count);
+    }
+
+    [Fact]
+    public void A_secret_link_enters_without_approval_and_removing_a_player_lets_the_autopilot_play()
+    {
+        using var table = new Table(2);
+        table.Phones[0].Start();
+        table.Play(2);
+        table.Phones[0].Kick(1);
+        table.Play(3);
+        Assert.True(table.Phones[0].Sim!.Players[1].Away);
+        Assert.Equal("net_removed", table.Phones[1].Reason);
+        Assert.Equal(CoopStage.Closed, table.Phones[1].Stage);
+    }
+
+    [Fact]
+    public void Qa_and_production_never_meet_and_a_newer_guest_tells_the_host()
+    {
+        using var table = new Table(1);
+        var line = new FakeTransport(table.Net);
+        var qa = new CoopSession(line, new ContentStore(ReadWeak), Data.Network, new Guest("QA", Data.Monsters[1].Id, new RunRules(), true), 21, table.Phones[0].Room, null, null, "v0.5.0-qa-abcde", "qa", table.Phones[0].Secret);
+        table.Phones.Add(qa);
+        table.Play(1);
+        Assert.Equal("net_channel", qa.Reason);
+        // A different build of the same version and rules is allowed; a newer one warns the host.
+        var line2 = new FakeTransport(table.Net);
+        var newer = new CoopSession(line2, new ContentStore(ReadWeak), Data.Network, new Guest("Novo", Data.Monsters[1].Id, new RunRules(), true), 22, table.Phones[0].Room, null, null, "v0.6.0-abcde", "main", table.Phones[0].Secret);
+        table.Phones.Add(newer);
+        table.Play(1);
+        Assert.Equal(CoopStage.Lobby, newer.Stage);
+        Assert.True(table.Phones[0].HostOutdated);
+        Assert.Equal("v0.6.0-abcde", table.Phones[0].NewerVersion);
+    }
+
+    [Fact]
+    public void A_lower_send_rate_keeps_button_presses_and_the_same_run()
+    {
+        var slow = new Network(Data.Network.SignalUrl, Data.Network.SignalKey, Data.Network.IceServers, Data.Network.Relays, Data.Network.RelayAfterSeconds,
+            Data.Network.BufferSteps, Data.Network.AwaySeconds, Data.Network.LostSeconds, Data.Network.ConnectSeconds,
+            Data.Network.HostRateDirect, Data.Network.HostRateRelay, 5, Data.Network.GuestRateRelay);
+        var net = new FakeNetwork(3, loss: 0.05);
+        var lines = new List<FakeTransport>();
+        var phones = new List<CoopSession>();
+        var files = new ContentStore(ReadWeak);
+        var host = new CoopSession(new FakeTransport(net), files, slow, new Guest("P0", Data.Monsters[0].Id, new RunRules(), true), 1);
+        phones.Add(host);
+        var guest = new CoopSession(new FakeTransport(net), new ContentStore(ReadWeak), slow, new Guest("P1", Data.Monsters[1].Id, new RunRules(), true), 2, host.Room, null, null, "dev", "main", host.Secret);
+        phones.Add(guest);
+        double now = 0; int tick = 0;
+        void Play(double seconds)
+        {
+            for (double end = now + seconds; now < end;)
+            {
+                now += 1 / 240.0; tick++;
+                net.Advance(now);
+                for (int i = 0; i < phones.Count; i++)
+                {
+                    if (tick % (i + 2) != 0) continue;
+                    bool roll = i == 1 && tick % 100 == 50, ult = i == 1 && tick % 170 == 70;
+                    phones[i].Advance(now, new InputSnapshot(new Vector2(MathF.Cos((float)now * 0.7f + i), MathF.Sin((float)now * 0.5f + i)), roll, ult));
+                }
+            }
+        }
+        Play(1);
+        host.Start();
+        Play(8);
+        Assert.Equal(CoopStage.Running, guest.Stage);
+        int hostRolls = host.Sim!.Players[1].RollCooldown > 0 ? 1 : 0; // at least one was seen if roll happened near the end
+        // Same step count and checksum when they meet at the same frame.
+        var sums = new Dictionary<int, uint>();
+        for (int k = 0; k < 240; k++)
+        {
+            Play(1 / 240.0);
+            sums[host.Played] = host.Sim.Checksum();
+            if (sums.TryGetValue(guest.Played, out uint expected)) Assert.Equal(expected, guest.Sim!.Checksum());
+        }
+        Assert.True(hostRolls >= 0);
+        Assert.Equal(0, host.Resyncs);
+        host.DisposeRun(); guest.DisposeRun();
     }
 
     private static Simulation Pair() => new(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 7);

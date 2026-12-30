@@ -181,8 +181,32 @@ public static partial class Host
     [JSImport("globalThis.gameNet.invited")]
     internal static partial string InvitedTo();
 
+    [JSImport("globalThis.gameNet.invitedSecret")]
+    internal static partial string InvitedSecretOf();
+
+    [JSImport("globalThis.gameNet.inviteUrl")]
+    internal static partial string InviteAddress(string room, string secret);
+
     [JSImport("globalThis.gameNet.share")]
-    internal static partial bool ShareInvite(string room, string text);
+    internal static partial bool ShareInvite(string room, string secret, string text);
+
+    [JSImport("globalThis.gameNet.refreshVersion")]
+    internal static partial void RefreshLatestVersion();
+
+    [JSImport("globalThis.gameNet.version")]
+    internal static partial string LatestVersionOf();
+
+    [JSImport("globalThis.gameNet.rememberRoom")]
+    internal static partial void RememberRoomJs(string room, string secret, bool host);
+
+    [JSImport("globalThis.gameNet.rememberedRoom")]
+    internal static partial string RememberedRoomJs();
+
+    [JSImport("globalThis.gameNet.forgetRoom")]
+    internal static partial void ForgetRoomJs();
+
+    [JSImport("globalThis.gameNet.reload")]
+    internal static partial void ReloadPage();
 
     /// <summary>WebRTC, through net.js.</summary>
     private sealed class BrowserTransport : ITransport
@@ -206,7 +230,26 @@ public static partial class Host
     {
         public override ITransport? Transport => CanConnect() ? s_transport : null;
         public override string InvitedRoom => InvitedTo();
-        public override bool Invite(string room, string text) => ShareInvite(room, text);
+        public override string InvitedSecret => InvitedSecretOf();
+        public override string Channel => IsQaPage() ? "qa" : "main";
+        public override string InviteUrl(string room, string secret) => InviteAddress(room, secret);
+        public override bool Invite(string room, string secret, string text) => ShareInvite(room, secret, text);
+        public override void RefreshVersion() => RefreshLatestVersion();
+        public override string LatestVersion() => LatestVersionOf();
+        public override void RememberRoom(string room, string secret, bool host) => RememberRoomJs(room, secret, host);
+        public override bool RememberedRoom(out string room, out string secret, out bool host)
+        {
+            room = secret = "";
+            host = false;
+            string text = RememberedRoomJs();
+            if (text == "") return false;
+            string[] parts = text.Split('|');
+            if (parts.Length != 3) return false;
+            (room, secret, host) = (parts[0], parts[1], parts[2] == "1");
+            return room != "";
+        }
+        public override void ForgetRoom() => ForgetRoomJs();
+        public override void ReloadForUpdate() => ReloadPage();
         public Action<string>? Pending;
         private const int MostPads = 8, Numbers = 7;
         private readonly double[] _pads = new double[MostPads * Numbers];
