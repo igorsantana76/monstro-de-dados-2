@@ -85,23 +85,43 @@ public static class WaveSystem
     public static string[] Captains(Simulation sim, WaveDef wave) =>
         sim.Foes.Boss2 != 0 && wave.CaptainsHard.Length > 0 ? wave.CaptainsHard : wave.Captains;
 
-    /// <summary>One tight pack that walks together, all at the same pace.</summary>
+    /// <summary>One tight pack that arrives whole and walks together, all at the same pace.</summary>
     private static void Clump(Simulation sim, WaveDef wave)
     {
         WaveState state = sim.Waves;
+        int total = state.Left;
+        if (total <= 0) return;
         sim.UseAny();
-        Vector2 center = Place(sim, state.Side, sim.Balance.SpawnMinDistance);
-        int room = Room(sim, wave);
-        for (int i = 0; i < state.Left && i < room; i++)
+        float gap = wave.ClumpGap > 0 ? wave.ClumpGap : sim.Balance.ClumpGap;
+        float radius = gap * MathF.Sqrt(total - 1);
+        // Far enough that the front of the block starts outside the hero, even for a horde of thousands.
+        Vector2 center = Place(sim, state.Side, sim.Balance.SpawnMinDistance + radius);
+        float pace = 0;
+        foreach (string id in wave.Horde) pace += sim.Content.Enemies[sim.Content.EnemyIndex(id)].Speed;
+        pace /= MathF.Max(1, wave.Horde.Length);
+        pace *= wave.HordeSpeed * sim.Foes.EnemySpeed * (1 + sim.TeamStat("difficulty") * sim.Balance.DifficultySpeed);
+        for (int i = 0; i < total; i++)
         {
-            // A sunflower: evenly packed from the middle out.
-            float a = i * 2.39996f, far = sim.Balance.ClumpGap * MathF.Sqrt(i);
+            // A sunflower: evenly packed from the middle out, every kind at the same pace.
+            float a = i * 2.39996f, far = gap * MathF.Sqrt(i);
             Vector2 at = center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * far;
             Enemy e = Soldier(sim, wave, i, bearer: i == 0);
-            e.Speed = sim.Content.Enemies[e.Type].Speed * wave.HordeSpeed * sim.Foes.EnemySpeed;
-            Spawning.At(sim, sim.Map.Blocked(at, e.Radius * 0.7f) ? center : at, e);
+            e.Speed = pace;
+            Spawning.At(sim, InsideBlock(sim, center, at, e.Radius * 0.7f), e);
         }
         state.Left = 0;
+    }
+
+    /// <summary>Pulls a point of the block towards its middle when a wall would be inside the body.</summary>
+    private static Vector2 InsideBlock(Simulation sim, Vector2 center, Vector2 at, float radius)
+    {
+        if (!sim.Map.Blocked(at, radius)) return at;
+        for (int step = 1; step <= 8; step++)
+        {
+            Vector2 inside = Vector2.Lerp(at, center, step / 8f);
+            if (!sim.Map.Blocked(inside, radius)) return inside;
+        }
+        return center;
     }
 
     /// <summary>The horde comes in little by little, and waits outside while too many are alive.</summary>

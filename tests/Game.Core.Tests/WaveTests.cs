@@ -103,10 +103,6 @@ public sealed class WaveTests
         sim.SpawnsPaused = true; // only the horde of the event
         WaveSystem.Begin(sim, wave);
         sim.Commands.Playback(sim.World);
-        sim.Waves.Left = 1001; // the next birth is the bearer at half of 2000
-        sim.Waves.Age = wave.Seconds;
-        WaveSystem.Run(sim);
-        sim.Commands.Playback(sim.World);
         Entity? bearer = null, plain = null;
         Each(sim, (entity, e) =>
         {
@@ -152,9 +148,50 @@ public sealed class WaveTests
     }
 
     [Fact]
+    public void The_two_thousand_horde_comes_whole_in_one_tight_faster_block()
+    {
+        foreach (WaveDef wave in Data.Waves.Where(w => w.Count == 2000))
+        {
+            Assert.Equal("clump", wave.Shape);
+            Assert.True(wave.ClumpGap > 0 && wave.ClumpGap < Data.Balance.ClumpGap);
+            Assert.True(wave.HordeSpeed > 1.2f);
+            using Simulation sim = Start(wave.Map);
+            sim.SpawnsPaused = true; // only the horde of the event
+            sim.Player.Invulnerable = 1e9f;
+            WaveSystem.Begin(sim, wave);
+            sim.Commands.Playback(sim.World);
+            var points = new List<Vector2>();
+            float speed = 0;
+            foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
+            {
+                Span<Position> positions = chunk.GetSpan<Position>();
+                Span<Enemy> enemies = chunk.GetSpan<Enemy>();
+                for (int i = 0; i < chunk.Count; i++)
+                {
+                    Assert.True(enemies[i].Tight);
+                    Assert.True(enemies[i].NoLoot);
+                    if (speed == 0) speed = enemies[i].Speed;
+                    else Assert.Equal(speed, enemies[i].Speed, 3);
+                    points.Add(positions[i].Value);
+                }
+            }
+            Assert.Equal(wave.Count, points.Count);
+            // The whole pack sits compactly on one side, not spread around the hero.
+            float minX = points.Min(p => p.X), maxX = points.Max(p => p.X), minY = points.Min(p => p.Y), maxY = points.Max(p => p.Y);
+            float reach = wave.ClumpGap * MathF.Sqrt(wave.Count);
+            Assert.True(MathF.Sqrt((maxX - minX) * (maxX - minX) + (maxY - minY) * (maxY - minY)) <= 2.9f * reach + 24, wave.Id);
+            Vector2 middle = new((minX + maxX) / 2, (minY + maxY) / 2);
+            Assert.True(Vector2.Distance(middle, sim.Player.Position) > 100, wave.Id);
+            // Every kind shares the faster pace.
+            float basePace = wave.Horde.Average(id => Data.Enemies[Data.EnemyIndex(id)].Speed);
+            Assert.True(speed > basePace * 1.3f, $"{wave.Id}: speed {speed} not faster than {basePace * 1.3f}");
+        }
+    }
+
+    [Fact]
     public void The_super_horde_waits_outside_while_too_many_are_alive()
     {
-        foreach (WaveDef wave in Data.Waves.Where(w => w.Count >= 200))
+        foreach (WaveDef wave in Data.Waves.Where(w => w.Count >= 200 && w.Shape != "clump"))
         {
             using Simulation sim = Start(wave.Map);
             WaveSystem.Begin(sim, wave);
