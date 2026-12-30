@@ -467,7 +467,7 @@ public sealed class CoopTests
     {
         var slow = new Network(Data.Network.SignalUrl, Data.Network.SignalKey, Data.Network.IceServers, Data.Network.Relays, Data.Network.RelayAfterSeconds,
             Data.Network.BufferSteps, Data.Network.AwaySeconds, Data.Network.LostSeconds, Data.Network.ConnectSeconds,
-            Data.Network.HostRateDirect, Data.Network.HostRateRelay, 5, Data.Network.GuestRateRelay);
+            Data.Network.HostRateDirect, Data.Network.HostRateRelay, 5, Data.Network.GuestRateRelay, Data.Network.TurnEndpoint);
         var net = new FakeNetwork(3, loss: 0.05);
         var lines = new List<FakeTransport>();
         var phones = new List<CoopSession>();
@@ -540,6 +540,54 @@ public sealed class CoopTests
         // Two devices on separate screens are not a shared group.
         using var apart = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 13, 0, 0, 0, null, null, [0, 1]);
         Assert.False(apart.TeamSpawnBlocked(center));
+    }
+
+    [Fact]
+    public void A_local_room_adds_seats_and_advances_every_seat_each_step()
+    {
+        var net = new LocalTransport();
+        var files = new ContentStore(ReadWeak);
+        var host = new CoopSession(net, files, Data.Network, new Guest("Um", Data.Monsters[0].Id, new RunRules(), true), 1);
+        host.Advance(0, default);
+        Assert.Equal(CoopStage.Lobby, host.Stage);
+        Assert.True(host.AddLocal(new Guest("Dois", Data.Monsters[1].Id, new RunRules(), true)));
+        Assert.Equal(2, host.Members.Count);
+        Assert.Equal(2, host.LocalCount);
+        Assert.True(host.CanStart);
+        host.Start();
+        Assert.NotNull(host.Sim);
+        Assert.Equal(2, host.Sim.Players.Length);
+        Assert.Equal(host.Sim.Screens[0], host.Sim.Screens[1]);
+        Vector2 before0 = host.Sim.Players[0].Position, before1 = host.Sim.Players[1].Position;
+        Span<InputSnapshot> inputs = stackalloc InputSnapshot[2];
+        inputs[0] = new InputSnapshot(Vector2.UnitX, false, false);
+        inputs[1] = new InputSnapshot(-Vector2.UnitX, false, false);
+        for (int i = 0; i < 120; i++) host.AdvanceMany(0.2 + i / 60.0, inputs);
+        Assert.True(host.Sim.Players[0].Position.X > before0.X + 5, "seat 0 walks");
+        Assert.True(host.Sim.Players[1].Position.X < before1.X - 5, "seat 1 walks");
+        // A seat whose controller is gone is driven by the autopilot.
+        host.SetLocalAway(1, true);
+        host.AdvanceMany(0.2 + 120 / 60.0, inputs);
+        Assert.True(host.Sim.Players[1].Away);
+        host.SetLocalAway(1, false);
+        host.AdvanceMany(0.2 + 121 / 60.0, inputs);
+        Assert.False(host.Sim.Players[1].Away);
+        host.DisposeRun();
+    }
+
+    [Fact]
+    public void A_local_seat_can_join_an_online_room_and_the_steps_stay_equal()
+    {
+        using var table = new Table(2);
+        Assert.True(table.Phones[0].AddLocal(new Guest("Local2", Data.Monsters[2].Id, new RunRules(), true)));
+        table.Play(1);
+        Assert.Equal(3, table.Phones[1].Members.Count);
+        table.Phones[1].Update(table.Phones[1].Members[table.Phones[1].Slot].Guest with { Ready = true });
+        table.Phones[0].Start();
+        // Seat 1 is local: answer it from the host side; the two phones still reach the same checksum.
+        table.Play(5);
+        Assert.All(table.Phones, p => Assert.Equal(CoopStage.Running, p.Stage));
+        Assert.Equal(3, table.Phones[0].Sim!.Players.Length);
     }
 
     private static Simulation Pair() => new(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 7);

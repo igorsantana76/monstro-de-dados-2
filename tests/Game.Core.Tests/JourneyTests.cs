@@ -21,7 +21,12 @@ public class JourneyTests
 
     private static void Step(Simulation sim)
     {
-        foreach (PlayerState p in sim.Players) while (p.Decision is not null) { sim.Use(p.Index); sim.Answer(); }
+        foreach (PlayerState p in sim.Players)
+        {
+            if (p.Decision is null || p.DecisionVoted) continue;
+            sim.Use(p.Index);
+            if (p.Decision.Group) sim.Choose(0); else sim.Answer();
+        }
         sim.Use(sim.Local);
         sim.StepAll(Still.AsSpan(0, sim.Players.Length));
     }

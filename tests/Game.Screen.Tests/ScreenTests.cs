@@ -889,6 +889,8 @@ public sealed class ScreenTests(GameWindow window)
             guest.Platform.Typed = "ABCDE";
             guest.Tap("Entrar");
             Both(30);
+            host.Tap("Aceitar");
+            Both(20);
             guest.Tap("Pronto");
             Both(10);
             host.Tap("Jogar");
@@ -900,7 +902,11 @@ public sealed class ScreenTests(GameWindow window)
                 Both(1);
                 alone |= host.App.Fallen == 1 && host.App.Falling is null && guest.App.Falling is null;
                 foreach (Player p in (Player[])[host, guest])
-                    if (p.App.CardsShown && p.Seen.Touch.Count > 0 && i % 60 == 0) p.Tap(new Vector2(p.Seen.Touch[^1].Area.X + 5, p.Seen.Touch[^1].Area.Y + 5));
+                    if (p.App.CardsShown && p.Seen.Touch.Count > 0 && i % 60 == 0)
+                    {
+                        var card = p.Seen.Touch.LastOrDefault(t => t.Label == "" && t.Area.Width >= 60 && t.Area.Height >= 30);
+                        if (card.Area.Width > 0) p.Tap(new Vector2(card.Area.X + card.Area.Width / 2, card.Area.Y + card.Area.Height / 2));
+                    }
             }
             Assert.NotNull(host.App.Falling);
             Assert.True(alone, "nobody was seen down with a friend standing");

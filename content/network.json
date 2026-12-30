@@ -25,5 +25,6 @@
   "hostRateDirect": 30, // pacotes por segundo que o anfitrião envia por conexão direta
   "hostRateRelay": 30, // pacotes por segundo que o anfitrião envia por conexão repassada (TURN ou relay público)
   "guestRateDirect": 60, // pacotes por segundo que um convidado envia por conexão direta
-  "guestRateRelay": 60 // pacotes por segundo que um convidado envia por conexão repassada
+  "guestRateRelay": 60, // pacotes por segundo que um convidado envia por conexão repassada
+  "turnEndpoint": "" // endereço do serviço que entrega credenciais curtas do TURN próprio (ex.: /turn); vazio = só os repasses públicos e os iceServers acima
 }

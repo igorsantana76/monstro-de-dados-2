@@ -3,7 +3,7 @@
 
 import { idLength, RelayLine, Relays } from './relay.js';
 
-const prefix = 'monstro-de-dados-2-', hostTopic = 'host';
+const prefix = () => 'monstro-de-dados-2-' + (globalThis.gameChannel?.isQa?.() ? 'qa-' : ''), hostTopic = 'host';
 const Kind = { open: 0, joined: 1, left: 2, data: 3, failed: 4, step: 5, path: 6 };
 let emit = () => {};
 let current = null; // the room being hosted or joined
@@ -17,6 +17,13 @@ function iceServers(config) {
         const urls = s.urls.split(',').map(u => u.trim());
         return s.username ? { urls, username: s.username, credential: s.credential } : { urls };
     });
+}
+
+function addServer(list, server) {
+    if (!server?.urls) return;
+    const urls = Array.isArray(server.urls) ? server.urls : String(server.urls).split(',').map(u => u.trim()).filter(Boolean);
+    if (urls.length === 0) return;
+    list.push(server.username ? { urls, username: server.username, credential: server.credential } : { urls });
 }
 
 /** Which way the data takes: 'pathLocal', 'pathInternet' or 'pathRelay'. */
@@ -197,7 +204,14 @@ class Line {
 /** A room, hosted or joined, with every way to meet: the meeting service and all the relays, used at the same time. */
 class Room {
     constructor(isHost, code, config) {
-        Object.assign(this, { isHost, code, config, target: prefix + code, lines: new Map(), servers: iceServers(config), expired: 0, expiredAt: 0 });
+        Object.assign(this, { isHost, code, config, target: prefix() + code, lines: new Map(), servers: iceServers(config), expired: 0, expiredAt: 0 });
+        // Short-lived TURN credentials from our own endpoint; public servers stay as fallback.
+        this.serversReady = config.turnEndpoint
+            ? fetch(config.turnEndpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"ttl":900}' })
+                .then(answer => answer.ok ? answer.json() : null)
+                .then(data => { const s = data?.iceServers; if (Array.isArray(s)) s.forEach(one => addServer(this.servers, one)); else addServer(this.servers, s); })
+                .catch(() => {})
+            : Promise.resolve();
         this.id = isHost ? this.target : random().padEnd(idLength, '0');
         this.signal = new Signal(this.id, config, {
             open: () => this.met(),
@@ -250,6 +264,7 @@ class Room {
         const link = payload?.connectionId;
         if (typeof src !== 'string' || typeof link !== 'string') return;
         if (type === 'OFFER' || type === 'KNOCK') {
+            await this.serversReady;
             const line = this.lineOf(src, link);
             if (!line) return;
             if (type === 'KNOCK') { this.relays.note(way, src, { type: 'HERE', payload: { connectionId: link } }); return; }
@@ -292,6 +307,7 @@ class Room {
     }
     /** A guest calls the host by every way at once. */
     async call() {
+        await this.serversReady;
         this.lines.get(0)?.end(true);
         this.answered = false;
         try {

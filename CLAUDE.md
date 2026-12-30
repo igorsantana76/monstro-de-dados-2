@@ -156,12 +156,15 @@ Rules:
 - Adding, changing or removing a **monster or a map** also changes the first screen: follow `docs/START_SCREEN.md` in the same commit (asked for by Igor).
 - Adding an enemy, weapon or upgrade that reuses existing behaviors must require only JSON, a model in `tools/ModelGen` and an icon in `tools/IconGen`.
 
-Co-op (up to 4 players, decisions 24-26):
+Co-op (up to 8 seats, decisions 24-26 and 113-120):
 
-- Every phone runs the whole simulation; only inputs travel. Anything that changes the run must come from `InputSnapshot` or a `Command`,
-  and must not depend on time, drawing, or who is looking (`sim.Local` is for the screen only).
-- Systems act on "the player in use" (`sim.Player`, switched by `sim.Use(i)`). A loop over players must leave it at `sim.Local` after the step.
+- Every device runs the whole simulation; only inputs and commands travel. Anything that changes the run must come from `InputSnapshot` or a `Command`,
+  and must not depend on time, drawing, or which device/player is local (`sim.Local` is for the screen only; rules start each step with player 0 in use).
+- Systems act on "the player in use" (`sim.Player`, switched by `sim.Use(i)`). A loop over players must leave it at `Local` for the screen.
 - New state that affects the run belongs in `Checksum`. New rule files must be listed in `Settings.ExportRules`, so guests get the host's values.
+- A room has 8 seats; a device may own several (local co-op uses `LocalTransport` and `Simulation.Screens` to tell which seats share a screen). One device's packets carry all its seats, and the host approves typed-code joins; secret links and QR enter directly.
+- Rule maths in `Game.Core` uses `DetMath`, never `MathF`/`Vector2` transcendental or length helpers, so the same run gives the same checksum on every runtime and thread count.
+- Choices are per player; the world stops only when every standing player is choosing. Network send rates are in `content/network.json`; changing them never changes the 60 Hz simulation.
 - Test connection changes against the real services too: `tools/net-check/check.mjs`, run by the workflow "Check the co-op services".
 
 **System order:** Input or Autopilot -> Movement -> Spatial grid -> Enemy steering -> Weapons -> Projectiles -> Marked areas -> Collision -> Damage -> Death and drops -> Pickup -> XP and level-up -> Spawner -> Animation -> Cleanup.

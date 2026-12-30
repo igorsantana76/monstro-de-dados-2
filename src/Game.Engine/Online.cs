@@ -53,7 +53,7 @@ public sealed partial class GameApp
         _localSources.Clear();
         _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, local ? null : room, _workers, null,
             BuildStamp.Version, _platform.Channel, secret, hostRoom);
-        if (local) _localSources.Add(-1);
+        if (_coop.IsHost) _localSources.Add(-1);
         _rejoinRoom = _coop.Room;
         _rejoinSecret = _coop.Secret != "" ? _coop.Secret : secret;
         if (room is null)
@@ -112,7 +112,7 @@ public sealed partial class GameApp
         _coopSteps = 0;
         if (_coop is null) return;
         NoteBefore();
-        if (_localMode) SyncLocalRoom(_coop);
+        if (_coop.IsHost) SyncLocalRoom(_coop);
         Span<InputSnapshot> many = stackalloc InputSnapshot[CoopSession.MaxPlayers];
         for (int i = 0; i < _coop.LocalCount && i < many.Length; i++) many[i] = LocalSeatInput(i, _scene == Scene.Play ? input : default);
         _coopSteps = _coop.AdvanceMany(_now, many[..Math.Max(1, Math.Min(_coop.LocalCount, many.Length))]);
@@ -175,17 +175,17 @@ public sealed partial class GameApp
 
     private InputSnapshot LocalSeatInput(int seat, InputSnapshot fallback)
     {
-        if (!_localMode) return seat == 0 ? fallback : default;
-        int source = seat < _localSources.Count ? _localSources[seat] : -1;
-        if (source < 0) return _input.LocalInput;
+        if (_coop is not { IsHost: true } || seat >= _localSources.Count) return seat == 0 ? fallback : default;
+        int source = _localSources[seat];
+        if (source < 0) return SharedScreen || _localMode ? _input.LocalInput : fallback;
         PadReader? pad = PadFor(source);
         return pad is null ? default : new InputSnapshot(pad.Asked.Move, pad.Asked.Roll, pad.Asked.Ult);
     }
 
-    /// <summary>Local co-op: controllers claim seats in the room and take over their seat again after a drop.</summary>
+    /// <summary>Local seats: controllers on the host claim seats in the room (local or mixed online) and take their seat again after a drop.</summary>
     private void SyncLocalRoom(CoopSession room)
     {
-        if (!_localMode || !room.IsHost) return;
+        if (!room.IsHost) return;
         if (_input.MainUsed) _localMainClaimed = true;
         if (room.Stage is not (CoopStage.Lobby or CoopStage.Running)) return;
         foreach (PadReader pad in _input.Pads)
@@ -281,8 +281,6 @@ public sealed partial class GameApp
             if (_ui.Button(left, y, w, 24, _content.Text("net_update"), Ui.Gold)) { Play("tap"); AskUpdate(); return; }
             y += 28;
         }
-        if (_ui.Button(left, y, w, 24, _content.Text("localPlay"), Ui.Gold)) { Play("tap"); EnterRoom(null, local: true); return; }
-        y += wide ? 28 : 34;
         if (can)
         {
             if (_ui.Button(left, y, w, 24, $"{_content.Text("yourName")}: {(_profile.Name == "" ? "-" : _profile.Name)}")) AskName();
@@ -305,6 +303,8 @@ public sealed partial class GameApp
                 });
             }
         }
+        int localY = can ? y + (wide ? 38 : 72) : y;
+        if (_ui.Button(left, localY, w, 26, _content.Text("localPlay"), Ui.Gold)) { Play("tap"); EnterRoom(null, local: true); return; }
         if (BackButton()) _onlineNote = "";
     }
 
@@ -335,7 +335,7 @@ public sealed partial class GameApp
             _scene = Scene.Online;
             return;
         }
-        if (_localMode) SyncLocalRoom(room);
+        if (room.IsHost) SyncLocalRoom(room);
         // Wide: the people on the left, the choices on the right.
         bool wide = _view.Wide;
         int h = _view.Height, mid = _view.Width / 2, w = wide ? mid : _view.Width, from = wide ? mid : 0;

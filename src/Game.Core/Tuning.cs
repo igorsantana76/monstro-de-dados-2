@@ -514,7 +514,8 @@ public sealed record Network(
     float HostRateDirect,
     float HostRateRelay,
     float GuestRateDirect,
-    float GuestRateRelay)
+    float GuestRateRelay,
+    string TurnEndpoint)
 {
     public string Serialize() => System.Text.Json.JsonSerializer.Serialize(this, ContentJson.Default.Network);
 }
