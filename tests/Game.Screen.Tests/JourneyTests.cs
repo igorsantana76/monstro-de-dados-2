@@ -20,7 +20,7 @@ public sealed class JourneyTests(GameWindow window)
         {
             p.Frames(5);
             ScreenTests.Fits(p);
-            Assert.DoesNotContain(p.Seen.Text, t => t.Text.StartsWith("Sobrevivência", StringComparison.Ordinal));
+            Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Sobrevivência", StringComparison.Ordinal));
             p.App.FastForward(3);
         }
         Assert.Contains("cabos:1", p.App.Saved.Cleared); // kept while the run goes on

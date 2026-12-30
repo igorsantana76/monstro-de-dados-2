@@ -559,153 +559,49 @@ public sealed partial class GameApp
     private void DrawResult()
     {
         if (_sim is not { } sim) { _scene = Scene.Title; return; }
-        FitSmall();
         Backdrop(0, sim.MapIndex);
         bool won = sim.Victorious || sim.Outcome == Outcome.Won, wide = _view.Wide;
-        int w = _view.Width, h = _view.Height, menuY = h - 30;
-        int? nextStep = !InCoop ? NextStep(sim.MapIndex) : null;
-        bool showNext = nextStep is not null;
-        string nextText = showNext ? _content.Text("nextStep", _content.Difficulties[1].Name).Replace("{1}", _content.Maps[nextStep!.Value + 1].Name) : "";
-        int nextWidth = wide ? w / 2 - 10 : w - 28, nextHeight = showNext ? Math.Max(28, GameFont.Wrap(nextText, nextWidth - 12).Count * 10 + 8) : 28;
-        int nextY = wide ? h - 6 - nextHeight : menuY - 6 - nextHeight;
-        int panelBottom = wide ? h - 38 : InCoop ? h - 68 : showNext ? nextY - 6 : h - 38;
-
-        string titleText = !won && _ending != "" ? _ending : _content.Text(won ? "win" : "lose");
-        Color titleColor = won ? Ui.Gold : _ending != "" ? Danger : Ui.Bright;
-        string place = $"{sim.Area.Name} - {sim.Difficulty.Name}";
-
-        // A header box on its own, with the title and where it happened, fitted by the pixel measures.
-        (int X, int Y, int W, int H) Header(int x, int y, int width)
-        {
-            int inner = width - 12;
-            var titles = GameFont.Wrap(titleText, inner);
-            var places = SmallWrap(place, inner);
-            int height = 3 + titles.Count * 10 + 2 + places.Count * 8 + 3;
-            Ui.Box(x, y, width, height, Ui.Panel with { A = 225 }, won ? Ui.Gold : Ui.Border);
-            int ty = y + 3;
-            foreach (string line in titles) { _font.Center(line, x + width / 2f, ty, titleColor); ty += 10; }
-            ty += 2;
-            foreach (string line in places)
-            {
-                _smallFont.Draw(line, x + (width - SmallWidth(line)) / 2f, ty, Ui.Soft);
-                ty += 8;
-            }
-            return (x, y, width, height);
-        }
-
-        int panelX, panelY, panelW;
-        if (wide)
-        {
-            int from = Math.Max(116, w / 3);
-            var head = Header(4, 8, from - 8);
-            Show(_monsters[KindOf(sim)][FormOf(sim)], new(from / 2f, h - 50), 1.9f, won ? "win" : "lose", MathF.Sin((float)_now) * 0.4f);
-            (panelX, panelY, panelW) = (from, 10, w - from - 8);
-        }
-        else
-        {
-            var head = Header(8, 6, w - 16);
-            int panelTop = (int)MathF.Max(86, head.Y + head.H + 48);
-            Show(_monsters[KindOf(sim)][FormOf(sim)], new Vector2(w / 2f, panelTop - 2), 1.15f, won ? "win" : "lose", MathF.Sin((float)_now) * 0.4f);
-            (panelX, panelY, panelW) = (8, panelTop, w - 16);
-        }
-        int innerX = panelX + 6, innerW = panelW - 12, top = panelY + 6, maxBottom = panelBottom - 6;
-        int cellH = 15, gap = 2;
+        // Tall: monster, numbers and damage one under the other. Wide: the monster on the left, the rest on the right.
+        int w = _view.Width, h = _view.Height, from = wide ? Math.Max(116, w / 3) : 8, mid = wide ? from / 2 : w / 2, top = 16;
+        int panel = wide ? 12 : 87, y = panel + 3;
+        Ui.Box(from, panel, w - from - 8, wide ? h - 48 : h - 157, Ui.Panel, won ? Ui.Gold : Ui.Border);
+        if (wide) Plate(4, 10, from - 8, 48); else Plate(20, 10, w - 40, 32);
+        // A defeat says again what its scene said.
+        var ending = !won && _ending != "" ? GameFont.Wrap(_ending, wide ? from - 14 : w - 44) : [_content.Text(won ? "win" : "lose")];
+        if (ending.Count > 1) top -= 4;
+        foreach (string line_ in ending) { _font.Center(line_, mid, top, won ? Ui.Gold : _ending != "" ? Danger : Ui.Bright); top += 10; }
+        top -= 10;
+        foreach (string part in wide ? new[] { sim.Area.Name, sim.Difficulty.Name } : [$"{sim.Area.Name} - {sim.Difficulty.Name}"]) _font.Center(part, mid, top += 12, Ui.Soft);
+        Show(_monsters[KindOf(sim)][FormOf(sim)], new(mid, wide ? h - 50 : 85), wide ? 1.9f : 1.15f, won ? "win" : "lose", MathF.Sin((float)_now) * 0.4f);
         string goal = sim.ObjectiveRequired ? $"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}" : "";
         if (sim.Beaten.Count > 0 && sim.Difficulty.NextMap != 0) goal = $"{_content.Text("mapsBeaten")} {sim.Beaten.Count}";
-        string[] facts =
-        [
-            $"{_content.Text("time")} {Clock(sim.TotalTime)}", $"{_content.Text("kills")} {sim.Player.Kills}",
-            $"{_content.Text("levelLabel")} {sim.Player.Level}", $"{_content.Text("seed")} {sim.Seed}",
-        ];
-        int cellW = (innerW - gap) / 2;
-        const int rowH = 15, rowGap = 1;
-        int y = top + 2 * (cellH + gap) + (goal != "" ? cellH + gap : 0) + 2;
-        bool goldFits = y + 24 <= maxBottom;
-        if (goldFits) y += 24 + 4;
-        string listTitle = sim.Coop ? _content.Text("team") : _content.Text("damageBy");
-        int listCount = sim.Coop ? sim.Players.Length : sim.DamageBy.Count;
-        int rows = 0;
-        if (listCount > 0)
-        {
-            int room = Math.Max(0, (maxBottom - (y + 9) + 1) / (rowH + rowGap));
-            rows = Math.Min(listCount, room);
-            if (rows > 0) y += 9 + rows * rowH + (rows - 1) * rowGap;
-        }
-        // The panel shrinks to fit what it holds; the buttons below stay put.
-        int panelEnd = Math.Min(panelBottom, y + 6), panelH = Math.Max(0, panelEnd - panelY);
-        if (panelH > 8) Ui.Box(panelX, panelY, panelW, panelH, Ui.Panel with { A = 225 }, won ? Ui.Gold : Ui.Border);
-        y = top;
+        Fact(0, 0, $"{_content.Text("time")} {Clock(sim.TotalTime)}", Ui.Bright);
+        Fact(1, 12, $"{_content.Text("kills")} {sim.Player.Kills}", Ui.Bright);
+        Fact(2, 24, $"{_content.Text("levelLabel")} {sim.Player.Level}", Ui.Bright);
+        Fact(4, 36, goal, sim.ObjectiveMet || sim.Beaten.Count > 0 ? Ui.Gold : Ui.Soft);
+        Fact(3, 48, $"{_content.Text("seed")} {sim.Seed}", Ui.Soft);
+        Fact(5, 62, $"$+{_earned} {_content.Text("gold")}", Ui.Gold);
+        // Where the Ouro came from, in a line of its own.
+        _font.Center(_content.Text("goldFrom", _runGold).Replace("{1}", (_earned - _runGold).ToString()), wide ? (from + w - 8) / 2 : mid, y + (wide ? 38 : 74), Ui.Soft);
+        int start = wide ? from + 8 : 16, line = y + (wide ? 54 : 90), last = wide ? h - 40 : h - 80;
 
-        // Everything inside the panel as boxed rows, like the pause page.
-        for (int i = 0; i < facts.Length; i++)
+        // One under the other, or in two columns.
+        void Fact(int cell, int under, string text, Color color)
         {
-            int cx = innerX + i % 2 * (cellW + gap), cy = y + i / 2 * (cellH + gap);
-            Cell(cx, cy, cellW, cellH, facts[i], Ui.Bright);
-        }
-        y += 2 * (cellH + gap);
-        if (goal != "")
-        {
-            Cell(innerX, y, innerW, cellH, goal, sim.ObjectiveMet || sim.Beaten.Count > 0 ? Ui.Gold : Ui.Soft);
-            y += cellH + gap;
-        }
-        y += 2;
-        // Ouro ganho e de onde veio, num quadro próprio.
-        if (goldFits)
-        {
-            Ui.Box(innerX, y, innerW, 24, Ui.Panel with { A = 185 }, Ui.Gold with { A = 170 });
-            string earned = $"+{_earned} {_content.Text("gold")}";
-            _font.Center(GameFont.Clip($"${earned}", innerW - 8), innerX + innerW / 2f, y + 2, Ui.Gold);
-            string from = _content.Text("goldFrom", _runGold).Replace("{1}", (_earned - _runGold).ToString());
-            from = SmallClip(from, innerW - 8);
-            _smallFont.Draw(from, innerX + (innerW - SmallWidth(from)) / 2f, y + 13, Ui.Soft);
-            y += 24 + 4;
+            int half = (w - from - 8) / 2;
+            _font.Center(text, wide ? from + half * (cell % 2) + half / 2 : mid, y + (wide ? 2 + cell / 2 * 12 : under), color);
         }
 
-        // Dano por poder ou a equipe, em linhas de 15 pixels.
-        if (rows > 0)
+        if (sim.Coop) DrawTeamResult(sim, start, line);
+        else _font.Center(_content.Text("damageBy"), (start + w - 16) / 2, line, Ui.Soft);
+        line--;
+        if (!sim.Coop) foreach ((string id, float damage) in sim.DamageBy.OrderByDescending(d => d.Value).Take(Math.Max(0, (last - line) / 13 - 1)))
         {
-            _smallFont.Draw(listTitle, innerX + (innerW - SmallWidth(listTitle)) / 2f, y, Ui.Soft);
-            y += 9;
-            if (sim.Coop)
-            {
-                foreach (PlayerState p in sim.Players)
-                {
-                    if (rows-- <= 0) break;
-                    Ui.Box(innerX, y, innerW, rowH, Ui.Panel with { A = 175 }, Ui.Border with { A = 135 });
-                    Raylib.DrawRectangle(innerX + 5, y + 5, 5, 5, PlayerColors[p.Index]);
-                    string score = $"{p.Kills} {_content.Text("killsShort")}  {(int)p.DamageBy.Values.Sum()}";
-                    float scoreW = SmallWidth(score);
-                    _smallFont.Draw(score, innerX + innerW - 4 - scoreW, y + 3, Ui.Bright);
-                    string name = SmallClip(p.Name, innerW - 4 - scoreW - 4 - 14);
-                    _smallFont.Draw(name, innerX + 14, y + 3, PlayerColors[p.Index]);
-                    y += rowH + rowGap;
-                }
-            }
-            else
-            {
-                foreach ((string id, float damage) in sim.DamageBy.OrderByDescending(d => d.Value))
-                {
-                    if (rows-- <= 0) break;
-                    string name = id == "ult" ? sim.Ult.Name : _content.Powers.FirstOrDefault(p => p.Id == id)?.Name ?? id;
-                    Ui.Box(innerX, y, innerW, rowH, Ui.Panel with { A = 175 }, Ui.Border with { A = 135 });
-                    Icon(id == "ult" ? "ult_" + sim.Ult.Id : "power_" + id, innerX + 2, y + 1, half: true);
-                    string value = $"{(int)damage}";
-                    float valueW = SmallWidth(value);
-                    _smallFont.Draw(value, innerX + innerW - 4 - valueW, y + 3, Ui.Gold);
-                    float nameRoom = innerW - 4 - valueW - 4 - 17;
-                    if (nameRoom >= 12) _smallFont.Draw(SmallClip(name, nameRoom), innerX + 17, y + 3, Ui.Bright);
-                    y += rowH + rowGap;
-                }
-            }
+            string name = id == "ult" ? sim.Ult.Name : _content.Powers.FirstOrDefault(p => p.Id == id)?.Name ?? id;
+            line += 13;
+            Icon(id == "ult" ? "ult_" + sim.Ult.Id : "power_" + id, start, line - 1, half: true);
+            _font.Draw($"{name} {(int)damage}", start + 16, line, Ui.Bright);
         }
-
-        void Cell(int bx, int by, int bw, int bh, string text, Color color)
-        {
-            Ui.Box(bx, by, bw, bh, Ui.Panel with { A = 175 }, Ui.Border with { A = 135 });
-            string shown = SmallClip(text, bw - 6);
-            _smallFont.Draw(shown, bx + (bw - SmallWidth(shown)) / 2f, by + 3, color);
-        }
-
         // Tall: the way on above the way out. Wide: side by side.
         (int X, int Y, int W, int H) next = wide ? (w / 2 + 2, h - 30, w / 2 - 10, 24) : (InCoop ? 14 : 30, h - 62, w - (InCoop ? 28 : 60), 28);
         (int X, int Y, int W) menu = wide ? (8, h - 30, w / 2 - 10) : (30, h - 30, w - 60);
@@ -724,7 +620,7 @@ public sealed partial class GameApp
                 return;
             }
         }
-        else if (showNext) NextStepCard(nextStep!.Value, wide ? next.X : 14, nextY, wide ? next.W : w - 28);
+        else if (NextStep(sim.MapIndex) is { } step) NextStepCard(step, wide ? next.X : 14, wide ? next.Y - 4 : next.Y - 4, wide ? next.W : w - 28);
         else menu = wide ? (w / 4, h - 30, w / 2) : menu;
         if (_ui.Button(menu.X, menu.Y, menu.W, 24, _content.Text("menu"), InCoop ? null : Ui.Gold)) { LeaveRoom(); _scene = Scene.Title; }
     }

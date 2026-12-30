@@ -73,12 +73,6 @@ using (var app = new GameApp(seed: 1, saves, platform))
             if (Option("--deal", "") is { Length: > 0 } draw) app.Deal(draw, float.Parse(Option("--deal-at", "9"), CultureInfo.InvariantCulture)); // level, tower, module, chest or boss, this far into the draw
             if (Option("--wave", "") is { Length: > 0 } wave) app.StartWave(wave, float.Parse(Option("--wave-at", "4"), CultureInfo.InvariantCulture)); // an event of waves.json, this far in
             if (Option("--event", "") is { Length: > 0 } id) app.StartEvent(id);
-            if (Option("--speed-demo", "") is { Length: > 0 } minute) app.SpeedDemo(int.Parse(minute, CultureInfo.InvariantCulture)); // clean survival at this minute, for previews
-            if (args.Contains("--emerge")) app.EmergePreview(); // the survival miniboss rising in front of the hero, for previews
-            if (Option("--knock-demo", "") is { Length: > 0 } knock) // one common enemy hits the hero once, for previews
-                app.KnockDemo(knock == "normal" ? null : int.Parse(knock, CultureInfo.InvariantCulture));
-            if (Option("--hud-demo", "") is { Length: > 0 } hudBosses) app.HudDemo(int.Parse(hudBosses, CultureInfo.InvariantCulture)); // HUD prints
-            if (Option("--test-start", "") is { Length: > 0 } preset) app.StartTestPreset(preset); // test build: 7:15, 3 powers and 3 protocols level 10
         }
         // --show name,name [--action walk --yaw 0.5 --cell 40] lines up models; --open Shop opens a menu.
         if (Option("--show", "") is { Length: > 0 } models)
@@ -90,8 +84,6 @@ using (var app = new GameApp(seed: 1, saves, platform))
         if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
         if (args.Contains("--hitbox")) app.ShowHitboxes();
         app.PictureOnly = args.Contains("--bare"); // no words and no buttons
-        app.AutoChoose = args.Contains("--auto-cards"); // previews: takes the first card instead of stopping on it
-        app.NoHud = args.Contains("--no-hud"); // previews: only the scene, for HUD mockups
         app.StartAudio();
     }
     bool focused = true;

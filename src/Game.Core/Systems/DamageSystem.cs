@@ -9,7 +9,7 @@ public static class DamageSystem
     public static bool HurtPlayer(Simulation sim, float damage, bool boss = false)
     {
         PlayerState p = sim.Player;
-        if (sim.TravelLeft > 0 || p.Downed || p.Invulnerable > 0 || p.Proxy > 0) return false;
+        if (sim.Immortal || sim.TravelLeft > 0 || p.Downed || p.Invulnerable > 0 || p.Proxy > 0) return false;
         float evasion = sim.Stats["evasion"];
         Combat rules = sim.Combat;
         if (evasion > 0 && sim.Rng.NextFloat() < evasion / (evasion + rules.EvasionConstant)) { p.Invulnerable = sim.Balance.DodgeSafetySeconds; return false; }
@@ -19,7 +19,7 @@ public static class DamageSystem
         p.ShieldDelay = rules.ShieldDelay;
         float absorbed = MathF.Min(p.Shield, damage);
         p.Shield -= absorbed;
-        if (!sim.Immortal) p.Hp -= damage - absorbed; // immortal only keeps life from falling; the blow still lands
+        p.Hp -= damage - absorbed;
         p.Invulnerable = sim.Balance.HurtSafetySeconds;
         p.Flash = 0.15f;
         return true;

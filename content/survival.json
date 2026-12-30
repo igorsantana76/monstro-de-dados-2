@@ -8,10 +8,9 @@
   "hpCurve": 6, // curva da vida: quanto menor, mais rápido cresce
   "damageStart": 1.1, // sobrevivência: dano dos inimigos no começo
   "damageCurve": 12, // curva do dano
-  "speedSecondsStart": 5, // sobrevivência: segundos que um inimigo leva da distância média do anel de nascimento até o herói parado no começo
-  "speedSecondsEnd": 0.25, // sobrevivência: os mesmos segundos aos 5 minutos (o menor tempo); a velocidade fica nesse limite daí em diante
-  "speedStepSeconds": 15, // sobrevivência: de quantos em quantos segundos a velocidade dos inimigos sobe um degrau
-  "speedRampSeconds": 300, // sobrevivência: tempo, em segundos, para a velocidade ir do começo até o fim
+  "speedStart": 1, // sobrevivência: velocidade dos inimigos no começo
+  "speedCurve": 60, // curva da velocidade
+  "speedMax": 2.5, // maior velocidade a que os inimigos chegam (2.5 = 250%)
   "spawnStart": 8, // inimigos por segundo no primeiro minuto
   "spawnPerMinute": 1.5, // inimigos por segundo a mais a cada minuto
   "spawnMax": 22, // máximo de inimigos por segundo
@@ -20,10 +19,6 @@
   "eliteMax": 0.4, // maior chance de elite
   "minibossMinutes": 3, // a cada minuto vem um minichefe; vem mais um junto a cada tantos minutos
   "minibossMax": 4, // máximo de minichefes de uma vez
-  "minibossRiseSeconds": 1.2, // sobrevivência: segundos que um minichefe leva para surgir do chão (não pode ser ferido nem fere nesse tempo)
-  "minibossRiseDistance": 60, // sobrevivência: distância do herói, em pixels, em que o minichefe surge do chão
-  "minibossRiseAngle": 50, // sobrevivência: graus para o lado da direção do herói em que o minichefe surge
-  "minibossRiseSpread": 20, // sobrevivência: graus entre um minichefe e outro quando vêm vários no mesmo minuto
   "travelSeconds": 8, // segundos entre abrir o baú do chefe e ir para o mapa seguinte (ninguém se machuca nesse tempo)
   "arriveSafety": 3, // segundos sem levar dano ao chegar ao mapa seguinte
   "cheerSlow": 0.75, // cena do mapa vencido: velocidade com que o chefe se desfaz (1 = normal, 0.5 = metade)

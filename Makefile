@@ -11,14 +11,8 @@ WEB_DIR := $(ARTIFACTS)/web
 WIN_DIR := $(ARTIFACTS)/windows
 LINUX_DIR := $(ARTIFACTS)/linux
 SWITCH_DIR := $(ARTIFACTS)/switch
-PREVIEW_DIR ?= artifacts/preview-web
-PRESET ?=
-ifneq ($(strip $(PRESET)),)
-include presets/$(PRESET).mk
-endif
-QUERY ?= $(PRESET_QUERY)
 
-.PHONY: all help web windows windows-qa linux linux-qa switch switch-qa test clean preset-list preset-web
+.PHONY: all help web windows windows-qa linux linux-qa switch switch-qa test clean
 
 all: web windows linux switch
 
@@ -33,34 +27,8 @@ help:
 	@echo "  make switch-qa - .nro de QA do Switch (mapas abertos, Debug e Ajustes) em $(SWITCH_DIR)/monstro-de-dados-2-qa.nro"
 	@echo "  make all      - os quatro builds"
 	@echo "  make test     - todos os testes (tools/test.sh)"
-	@echo "  make preset-list - catálogo de inícios personalizados em presets/*.mk"
-	@echo "  make preset-web PRESET=<nome> - build web do preset em $(PREVIEW_DIR); use a skill inicio-personalizado"
-	@echo "  make preset-web QUERY=<consulta> PRESET_NAME=<nome> - build de um preset sem salvar no catálogo"
 	@echo "  make clean    - apaga as pastas e zips de web/windows/linux em $(ARTIFACTS)"
-	@echo "Variáveis: ARTIFACTS, SWITCH_BUILD_DIR, JOBS, DOTNET, PRESET, QUERY"
-
-preset-list:
-	@echo "Presets disponíveis (use PRESET=<nome>):"
-	@for f in presets/*.mk; do \
-		n=$$(basename $$f .mk); \
-		name=$$(sed -n 's/^PRESET_NAME *:= *//p' $$f | head -1); \
-		desc=$$(sed -n 's/^PRESET_DESC *:= *//p' $$f | head -1); \
-		query=$$(sed -n 's/^PRESET_QUERY *:= *//p' $$f | head -1); \
-		echo "  $$n - $$name"; \
-		echo "      $$desc"; \
-		echo "      consulta: ?teste=$$query"; \
-	done
-
-preset-web:
-	@test -n "$(strip $(QUERY))" || (echo "Escolha PRESET=<nome> (veja make preset-list) ou passe QUERY=tempo,poderes,nivel,protocolos,nivel"; exit 1)
-	$(MAKE) web
-	rm -rf $(PREVIEW_DIR)
-	mkdir -p $(PREVIEW_DIR)
-	cp -a $(WEB_DIR)/app/. $(PREVIEW_DIR)/
-	@echo "Preset: $(if $(PRESET_NAME),$(PRESET_NAME),Personalizado)"
-	@echo "Descrição: $(PRESET_DESC)"
-	@echo "Pasta: $(PREVIEW_DIR)"
-	@echo "Consulta: ?teste=$(QUERY)"
+	@echo "Variáveis: ARTIFACTS, SWITCH_BUILD_DIR, JOBS, DOTNET"
 
 web:
 	$(DOTNET) publish src/Game.Web -c Release --nologo $(PUBLISH_VERSION)

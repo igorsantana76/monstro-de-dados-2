@@ -6,49 +6,27 @@ public static class SurvivalSystem
     /// <summary>Whole minutes survived.</summary>
     public static int Minutes(Simulation sim) => sim.Surviving ? (int)(sim.Time / 60) : 0;
 
-    /// <summary>Each step of survival makes them stronger: start × (1 + steps / curve)³.</summary>
+    /// <summary>Each step of survival makes them stronger, ever faster: start × (1 + steps / curve)³.</summary>
     private static float Grown(Simulation sim, float start, float curve) =>
         start * MathF.Pow(1 + (int)(sim.Time / sim.Content.Survival.StepSeconds) / curve, 3);
 
     public static float Hp(Simulation sim) => sim.Surviving ? Grown(sim, sim.Content.Survival.HpStart, sim.Content.Survival.HpCurve) : 1;
     public static float Damage(Simulation sim) => sim.Surviving ? Grown(sim, sim.Content.Survival.DamageStart, sim.Content.Survival.DamageCurve) : 1;
-
-    /// <summary>Whole speed steps of <see cref="Survival.SpeedStepSeconds"/> survived, up to the end of the ramp.</summary>
-    private static int SpeedStep(Simulation sim, Survival rules, int steps) =>
-        Math.Clamp((int)(sim.Time / rules.SpeedStepSeconds), 0, steps);
-
-    /// <summary>
-    /// Seconds from the average spawn ring to a stationary hero. It falls in steps of 15 s, from
-    /// <see cref="Survival.SpeedSecondsStart"/> at the start to <see cref="Survival.SpeedSecondsEnd"/> at the end of the ramp.
-    /// </summary>
-    public static float ArrivalSeconds(Simulation sim)
-    {
-        Survival rules = sim.Content.Survival;
-        int steps = Math.Max(1, (int)MathF.Round(rules.SpeedRampSeconds / rules.SpeedStepSeconds));
-        int step = SpeedStep(sim, rules, steps);
-        return rules.SpeedSecondsStart * MathF.Pow(rules.SpeedSecondsEnd / rules.SpeedSecondsStart, (float)step / steps);
-    }
-
-    /// <summary>Pixels per second of every enemy in survival, so that all cross the average spawn ring in <see cref="ArrivalSeconds"/>.</summary>
-    public static float Speed(Simulation sim)
-    {
-        float distance = (sim.Balance.SpawnMinDistance + sim.Balance.SpawnMaxDistance) / 2;
-        return distance / ArrivalSeconds(sim);
-    }
+    public static float Speed(Simulation sim) => sim.Surviving ? MathF.Min(sim.Content.Survival.SpeedMax, Grown(sim, sim.Content.Survival.SpeedStart, sim.Content.Survival.SpeedCurve)) : 1;
 
     public static void Run(Simulation sim)
     {
-        if (!sim.Surviving || sim.SpawnsPaused) return;
+        if (!sim.Surviving) return;
         Survival rules = sim.Content.Survival;
         int minutes = Minutes(sim);
-        // A new minute: a warning, and its minibosses rising out of the floor in sight of the hero.
+        // A new minute: a warning, and its minibosses.
         if (minutes > sim.SurvivedMinutes)
         {
             sim.SurvivedMinutes = minutes;
             sim.Messages.Add("survivalUp");
             int count = rules.MinibossMinutes > 0 ? Math.Min(rules.MinibossMax, 1 + (minutes - 1) / rules.MinibossMinutes) : 0;
             count += SpawnSystem.More(sim, count);
-            for (int i = 0; i < count; i++) SpawnSystem.SpawnEmerging(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), i, count);
+            for (int i = 0; i < count; i++) SpawnSystem.SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true);
         }
 
         float rate = MathF.Min(rules.SpawnMax, rules.SpawnStart + rules.SpawnPerMinute * minutes)

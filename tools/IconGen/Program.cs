@@ -14,28 +14,22 @@ Icons.Draw(icons, name => bodies.Portrait(name));
 var pictures = new SortedDictionary<string, Canvas>(StringComparer.Ordinal);
 foreach ((string name, Art art) in icons) pictures[name] = art.Canvas;
 // The same names as the models: monster and form, npc_ and the person, e_ or boss_ and the enemy.
-// Bosses and minibosses carry two faces drawn straight at their card pixels: a square one for the short cards
-// of two rows, and a tall portrait for the full-height single line of up to three bosses.
 string[] monsters = ["brasito", "voltik", "nevi", "glub", "zunzo", "marombyte"];
 foreach (string body in bodies.Names)
-    if (monsters.Any(m => body.StartsWith(m + "_", StringComparison.Ordinal))) pictures["body_" + body] = bodies.Portrait(body);
-    else if (body is "boss" || body.StartsWith("boss_", StringComparison.Ordinal) || body.StartsWith("e_", StringComparison.Ordinal))
-    {
-        pictures["body_" + body] = bodies.Face(body, 12, 12);
-        pictures["portrait_" + body] = bodies.Face(body, 20, 32);
-    }
+    if (monsters.Any(m => body.StartsWith(m + "_", StringComparison.Ordinal)) || body is "boss" || body.StartsWith("boss_", StringComparison.Ordinal)) pictures["body_" + body] = bodies.Portrait(body);
     else if (body.StartsWith("npc_", StringComparison.Ordinal)) pictures["body_" + body] = bodies.Portrait(body, 14, bust: body != "npc_musgo");
     else if (body is "seller") pictures["body_" + body] = bodies.Portrait(body, 14);
+    else if (body.StartsWith("e_", StringComparison.Ordinal)) pictures["body_" + body] = bodies.Portrait(body, bust: false);
 
-const int columns = 16, cellWidth = 24, cellHeight = 32;
-var sheet = new Canvas(columns * cellWidth, (pictures.Count + columns - 1) / columns * cellHeight);
+const int columns = 16;
+var sheet = new Canvas(columns * Art.Size, (pictures.Count + columns - 1) / columns * Art.Size);
 var places = new SortedDictionary<string, object>(StringComparer.Ordinal);
 int next = 0;
 foreach ((string name, Canvas picture) in pictures)
 {
-    int x = next % columns * cellWidth, y = next++ / columns * cellHeight;
+    int x = next % columns * Art.Size, y = next++ / columns * Art.Size;
     sheet.Blit(picture, x, y);
-    places[name] = new { x, y, w = picture.Width, h = picture.Height, frames = 1 };
+    places[name] = new { x, y, w = Art.Size, h = Art.Size, frames = 1 };
 }
 sheet.SavePng(Path.Combine(sprites, "icons.png"));
 File.WriteAllText(Path.Combine(sprites, "icons.json"), JsonSerializer.Serialize(new { image = "icons.png", sprites = places }) + "\n");

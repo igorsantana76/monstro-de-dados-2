@@ -72,7 +72,7 @@ public sealed partial class GameApp
         float right = _view.Width - GameFont.Width(text) * times, bottom = _view.Height - 9.4f - 3 * times;
         (float x, float y) = corner switch
         {
-            1 => (42, 30),
+            1 => (42, 20),
             2 => (right - 30, 45),
             3 => (4, _debug && _view.Wide ? bottom - 35 : bottom),
             _ => (right - 4, bottom),

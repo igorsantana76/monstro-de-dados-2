@@ -34,7 +34,6 @@ public sealed class MarombyteTests
     {
         using Simulation sim = Start();
         Entity rim = Put(sim, sim.Player.Position + new Vector2(40, 0)), inside = Put(sim, sim.Player.Position + new Vector2(8, 0));
-        sim.Player.Invulnerable = 1e9f; // the dummy inside touches the hero; do not let it push the hero while measuring the blade
         Run(sim, 1);
         Assert.Equal(1, sim.World.Get<Enemy>(rim).Cuts);
         Assert.Equal(0, sim.World.Get<Enemy>(inside).Cuts);
