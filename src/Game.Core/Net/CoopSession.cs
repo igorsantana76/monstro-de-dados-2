@@ -81,6 +81,7 @@ public sealed class CoopSession
     private readonly Dictionary<int, uint> _checks = [];
     private Network _network;
     private List<Guest> _locals;
+    private bool[] _localAway = [false];
     private double _now = double.NaN, _heardHost, _retryAt, _startedAt, _calmSince, _stepsDue;
     private readonly Workers _workers;
     private bool _connected, _solo;
@@ -151,6 +152,7 @@ public sealed class CoopSession
         if (_locals.Count == 0) _locals.Add(me);
         LocalCount = _locals.Count;
         if (LocalCount > MaxPlayers) { _locals.RemoveRange(MaxPlayers, LocalCount - MaxPlayers); LocalCount = MaxPlayers; }
+        _localAway = new bool[LocalCount];
         IsHost = room is null;
         Secret = IsHost ? (secret != "" ? secret : NewSecret()) : "";
         Step = IsHost ? "opening" : "searching";
@@ -214,25 +216,46 @@ public sealed class CoopSession
     /// <summary>Changes this person's name, monster or readiness.</summary>
     public void Update(Guest me) => UpdateLocal(0, me);
 
-    /// <summary>Host: adds a local seat on this same device (local co-op); the seat stays on screen 0.</summary>
+    /// <summary>Adds a local seat on this same device (local co-op), on the host or on a guest; the seat shares this device's screen.</summary>
     public bool AddLocal(Guest guest)
     {
-        if (!IsHost || Stage != CoopStage.Lobby || LocalCount >= MaxPlayers) return false;
-        if (Members.Count(m => m.Owned || m.Peer >= 0) >= MaxPlayers) return false;
+        if (Stage != CoopStage.Lobby || LocalCount >= MaxPlayers) return false;
         Guest ready = guest with { Ready = true };
+        if (IsHost)
+        {
+            if (Members.Count(m => m.Owned || m.Peer >= 0) >= MaxPlayers) return false;
+            _locals.Add(ready);
+            Members.Insert(LocalCount, new Member { Guest = ready, Device = _device, Owned = true, Present = true, Version = _build, Screen = 0 });
+            LocalCount++;
+            Array.Resize(ref _localAway, LocalCount);
+            ShareLobby();
+            return true;
+        }
+        if (!_connected || Members.Count >= MaxPlayers) return false;
         _locals.Add(ready);
-        Members.Insert(LocalCount, new Member { Guest = ready, Device = _device, Owned = true, Present = true, Version = _build, Screen = 0 });
         LocalCount++;
-        ShareLobby();
+        Array.Resize(ref _localAway, LocalCount);
+        _net.Send(0, Write(Note.Update, w => WriteLocals(w, _locals)), true);
         return true;
     }
 
-    /// <summary>Host: a local controller is gone, so the autopilot plays its seat until it presses a button again.</summary>
+    /// <summary>A local controller is gone, so the autopilot plays its seat until it presses a button again.</summary>
     public void SetLocalAway(int localIndex, bool away)
     {
-        if (!IsHost || localIndex < 0 || localIndex >= LocalCount || localIndex >= Members.Count) return;
-        Members[localIndex].LocalAway = away;
+        if (localIndex < 0 || localIndex >= LocalCount) return;
+        if (IsHost)
+        {
+            if (localIndex < Members.Count) Members[localIndex].LocalAway = away;
+            return;
+        }
+        if (_localAway.Length < LocalCount) Array.Resize(ref _localAway, LocalCount);
+        _localAway[localIndex] = away;
+        if (Slot + localIndex < Members.Count) Members[Slot + localIndex].LocalAway = away;
     }
+
+    /// <summary>Whether one of this device's local seats is being played by the autopilot while its controller is away.</summary>
+    public bool IsLocalAway(int localIndex) =>
+        localIndex >= 0 && localIndex < LocalCount && (IsHost ? localIndex < Members.Count && Members[localIndex].LocalAway : localIndex < _localAway.Length && _localAway[localIndex]);
 
     /// <summary>Changes one of this device's local seats.</summary>
     public void UpdateLocal(int localIndex, Guest me)
@@ -245,6 +268,8 @@ public sealed class CoopSession
             ShareLobby();
             return;
         }
+        // The ready button of a device shows for all the people playing on it.
+        if (localIndex == 0) for (int i = 1; i < _locals.Count; i++) _locals[i] = _locals[i] with { Ready = me.Ready };
         if (!_connected) return;
         _net.Send(0, Write(Note.Update, w => WriteLocals(w, _locals)), true);
     }
@@ -529,7 +554,7 @@ public sealed class CoopSession
     /// <summary>What is left of the last correction; it fades instead of jumping.</summary>
     public Vector2 GhostOffset { get; private set; }
 
-    private bool Predicting => !IsHost && !_solo && Sim is { Outcome: Outcome.Running } sim
+    private bool Predicting => !IsHost && !_solo && !IsLocalAway(0) && Sim is { Outcome: Outcome.Running } sim
         && sim.Players[Slot] is { Idle: false, Away: false, Downed: false, Choosing: false };
 
     private int Follow(double passed, ReadOnlySpan<InputSnapshot> local)
@@ -594,7 +619,9 @@ public sealed class CoopSession
             {
                 int index = Slot + l;
                 if (index >= sim.Players.Length || _pending.Length <= l) continue;
-                ushort packed = TakeInput(l, l < local.Length ? local[l].Move : default);
+                bool away = l < _localAway.Length && _localAway[l];
+                if (away) _rollLatch[l] = _ultLatch[l] = false;
+                ushort packed = away ? Wire.Pack(default, away: true) : TakeInput(l, l < local.Length ? local[l].Move : default);
                 _sampled[l]++;
                 _pending[l].Add(packed);
                 while (_pending[l].Count > MaxPending) _pending[l].RemoveAt(0);
@@ -771,8 +798,25 @@ public sealed class CoopSession
                 {
                     List<Guest> guests = ReadLocals(r);
                     List<Member> seats = SeatsOf(peer);
-                    if (guests.Count == seats.Count)
-                        for (int i = 0; i < seats.Count; i++) seats[i].Guest = guests[i];
+                    if (seats.Count > 0)
+                    {
+                        int shared = Math.Min(guests.Count, seats.Count);
+                        for (int i = 0; i < shared; i++) seats[i].Guest = guests[i];
+                        int extra = guests.Count - seats.Count;
+                        // A guest asked for more local seats on its device. The seats stay together, on its screen.
+                        if (extra > 0 && Stage == CoopStage.Lobby)
+                        {
+                            int used = Members.Count(m => m.Owned || m.Peer >= 0);
+                            int take = Math.Min(extra, MaxPlayers - used);
+                            int insertAt = Members.IndexOf(seats[^1]) + 1;
+                            for (int i = 0; i < take; i++)
+                                Members.Insert(insertAt + i, new Member
+                                {
+                                    Guest = guests[seats.Count + i], Device = seats[0].Device, Peer = peer, HeardAt = _now,
+                                    Path = seats[0].Path, Present = true, Version = seats[0].Version, Screen = seats[0].Screen,
+                                });
+                        }
+                    }
                     ShareLobby();
                 }
                 break;
@@ -1082,6 +1126,14 @@ public sealed class CoopSession
             members.Add(new Member { Guest = g, Owned = i >= slot && i < slot + localCount, Present = true, Screen = screen });
         }
         (Slot, LocalCount, Setup) = (slot, localCount, setup);
+        if (!IsHost)
+        {
+            if (_locals.Count > LocalCount) _locals.RemoveRange(LocalCount, _locals.Count - LocalCount);
+            for (int i = _locals.Count; i < LocalCount; i++) _locals.Add(members[slot + i].Guest);
+            for (int i = 0; i < LocalCount && i < _locals.Count; i++)
+                _locals[i] = _locals[i] with { Ready = members[slot + i].Guest.Ready };
+            if (_localAway.Length != LocalCount) Array.Resize(ref _localAway, LocalCount);
+        }
         Members.Clear();
         Members.AddRange(members);
     }

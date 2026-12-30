@@ -132,7 +132,11 @@ public sealed class CoopTests
         }
 
         /// <summary>Runs everyone for some seconds, at a different frame rate each.</summary>
-        public void Play(double seconds, Func<int, InputSnapshot>? input = null, bool choose = true)
+        public void Play(double seconds, Func<int, InputSnapshot>? input = null, bool choose = true) =>
+            PlaySeats(seconds, input is null ? null : (Func<int, InputSnapshot[]>)(i => [input(i)]), choose);
+
+        /// <summary>The same, with one input for each local seat of the device.</summary>
+        public void PlaySeats(double seconds, Func<int, InputSnapshot[]>? inputs = null, bool choose = true)
         {
             for (double end = Now + seconds; Now < end;)
             {
@@ -143,9 +147,15 @@ public sealed class CoopTests
                 {
                     if (_tick % (i + 2) != 0) continue;
                     CoopSession phone = Phones[i];
-                    phone.Advance(Now, input?.Invoke(i) ?? new InputSnapshot(new Vector2(MathF.Cos((float)Now * 0.7f + i), MathF.Sin((float)Now * 0.5f + i)), _tick % 400 < 4, _tick % 900 < 4));
-                    if (choose && phone.Sim is { Outcome: Outcome.Running } sim && sim.Players[phone.Slot].Decision is not null && _tick % 200 < 5)
-                        phone.Do(new Command(CommandKind.Choose, 0, (byte)sim.Players[phone.Slot].DecisionSerial));
+                    InputSnapshot[] seats = inputs?.Invoke(i) ?? [new InputSnapshot(new Vector2(MathF.Cos((float)Now * 0.7f + i), MathF.Sin((float)Now * 0.5f + i)), _tick % 400 < 4, _tick % 900 < 4)];
+                    if (seats.Length == 1) phone.Advance(Now, seats[0]); else phone.AdvanceMany(Now, seats);
+                    if (choose && phone.Sim is { Outcome: Outcome.Running } sim && _tick % 200 < 5)
+                        for (int l = 0; l < phone.LocalCount; l++)
+                        {
+                            int seat = phone.Slot + l;
+                            if (seat < sim.Players.Length && sim.Players[seat].Decision is not null)
+                                phone.Do(seat, new Command(CommandKind.Choose, 0, (byte)sim.Players[seat].DecisionSerial));
+                        }
                 }
             }
         }
@@ -588,6 +598,84 @@ public sealed class CoopTests
         table.Play(5);
         Assert.All(table.Phones, p => Assert.Equal(CoopStage.Running, p.Stage));
         Assert.Equal(3, table.Phones[0].Sim!.Players.Length);
+    }
+
+    [Theory]
+    [InlineData(1, 7)]
+    [InlineData(2, 6)]
+    [InlineData(4, 4)]
+    [InlineData(7, 1)]
+    public void Host_and_guest_split_the_eight_seats_any_way_between_local_and_online(int hostLocal, int guestLocal)
+    {
+        using var table = new Table(2);
+        CoopSession host = table.Phones[0], guest = table.Phones[1];
+        for (int i = 1; i < hostLocal; i++)
+            Assert.True(host.AddLocal(new Guest($"H{i + 1}", Data.Monsters[i % Data.Monsters.Length].Id, new RunRules(), true)));
+        for (int i = 1; i < guestLocal; i++)
+            Assert.True(guest.AddLocal(new Guest($"G{i + 1}", Data.Monsters[(i + 1) % Data.Monsters.Length].Id, new RunRules(), true)));
+        table.Play(1);
+        Assert.Equal(8, host.Members.Count);
+        Assert.Equal(8, guest.Members.Count);
+        Assert.Equal(hostLocal, host.LocalCount);
+        Assert.Equal(guestLocal, guest.LocalCount);
+        Assert.Equal(hostLocal, guest.Slot);
+        Assert.False(host.AddLocal(new Guest("Nono", Data.Monsters[0].Id, new RunRules(), true)));
+        Assert.False(guest.AddLocal(new Guest("Nono", Data.Monsters[0].Id, new RunRules(), true)));
+        host.Start();
+        table.Play(3);
+        Assert.All(table.Phones, p => Assert.Equal(CoopStage.Running, p.Stage));
+        Assert.Equal(8, host.Sim!.Players.Length);
+        Assert.Equal(8, guest.Sim!.Players.Length);
+        // Each device's local seats share one screen; the two devices have different screens.
+        for (int i = 0; i < hostLocal; i++) Assert.Equal(host.Sim.Screens[0], host.Sim.Screens[i]);
+        for (int i = 0; i < guestLocal; i++) Assert.Equal(host.Sim.Screens[hostLocal], host.Sim.Screens[hostLocal + i]);
+        Assert.NotEqual(host.Sim.Screens[0], host.Sim.Screens[hostLocal]);
+        Assert.Equal(hostLocal, host.Sim.ScreenSize(0));
+        Assert.Equal(guestLocal, guest.Sim.ScreenSize(guest.Slot));
+        AssertSame(table);
+    }
+
+    [Fact]
+    public void A_guest_with_local_seats_walks_each_seat_with_its_own_controls_and_autopilots_a_missing_one()
+    {
+        using var table = new Table(2);
+        CoopSession host = table.Phones[0], guest = table.Phones[1];
+        Assert.True(guest.AddLocal(new Guest("G2", Data.Monsters[2].Id, new RunRules(), true)));
+        Assert.True(guest.AddLocal(new Guest("G3", Data.Monsters[3 % Data.Monsters.Length].Id, new RunRules(), true)));
+        table.Play(1);
+        Assert.Equal(4, host.Members.Count);
+        Assert.Equal(3, guest.LocalCount);
+        host.Choose(new RunSetup(42, 0, 0));
+        host.Start();
+        table.Play(2);
+        Assert.All(table.Phones, p => Assert.Equal(CoopStage.Running, p.Stage));
+        int seat = guest.Slot;
+        Vector2 beforeSecond = host.Sim!.Players[seat + 1].Position, beforeThird = host.Sim.Players[seat + 2].Position;
+        table.PlaySeats(0.5, i => i == 0
+            ? [new InputSnapshot(default, false, false)]
+            : [new InputSnapshot(Vector2.Zero, false, false), new InputSnapshot(Vector2.UnitX, false, false), new InputSnapshot(-Vector2.UnitX, false, false)]);
+        Assert.True(host.Sim.Players[seat + 1].Position.X > beforeSecond.X + 2, "guest local seat 2 walks");
+        Assert.True(host.Sim.Players[seat + 2].Position.X < beforeThird.X - 2, "guest local seat 3 walks");
+        guest.SetLocalAway(1, true);
+        table.Play(1);
+        Assert.True(host.Sim.Players[seat + 1].Away);
+        Assert.True(guest.Sim!.Players[seat + 1].Away);
+        Assert.False(host.Sim.Players[seat].Away);
+        guest.SetLocalAway(1, false);
+        table.Play(1);
+        Assert.False(host.Sim.Players[seat + 1].Away);
+        AssertSame(table);
+        // A dropped guest brings all its local seats back.
+        table.Lines[1].Fail();
+        table.Play(6);
+        Assert.True(host.Sim.Players[seat].Away);
+        Assert.True(host.Sim.Players[seat + 1].Away);
+        table.Lines[1].Offline = false;
+        table.Play(12);
+        Assert.False(host.Sim.Players[seat].Away);
+        Assert.False(host.Sim.Players[seat + 1].Away);
+        Assert.Equal(3, guest.LocalCount);
+        AssertSame(table);
     }
 
     private static Simulation Pair() => new(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 7);
