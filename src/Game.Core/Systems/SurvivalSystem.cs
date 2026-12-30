@@ -6,26 +6,42 @@ public static class SurvivalSystem
     /// <summary>Whole minutes survived.</summary>
     public static int Minutes(Simulation sim) => sim.Surviving ? (int)(sim.Time / 60) : 0;
 
-    /// <summary>Each step of survival makes them stronger: start × (1 + steps / curve)³.</summary>
+    /// <summary>Seconds since the multipliers began to grow, or -1 while they are frozen.</summary>
+    private static float ScaleAge(Simulation sim)
+    {
+        Survival rules = sim.Content.Survival;
+        float freeze = sim.SurvivalBossAtStart
+            ? MathF.Min(sim.SurvivalBossFellAt >= 0 ? sim.SurvivalBossFellAt : float.MaxValue, rules.BossFreezeSeconds)
+            : rules.FreezeSeconds;
+        return sim.Time >= freeze ? sim.Time - freeze : -1;
+    }
+
+    /// <summary>Strength level: 0 while frozen, 1 when the freeze ends, and one more for each whole step after it.</summary>
+    private static int Level(Simulation sim, float step)
+    {
+        float age = ScaleAge(sim);
+        return age < 0 ? 0 : 1 + (int)(age / step);
+    }
+
+    /// <summary>Each level of survival makes them stronger: start × (1 + levels / curve)³.</summary>
     private static float Grown(Simulation sim, float start, float curve) =>
-        start * MathF.Pow(1 + (int)(sim.Time / sim.Content.Survival.StepSeconds) / curve, 3);
+        start * MathF.Pow(1 + Level(sim, sim.Content.Survival.StepSeconds) / curve, 3);
 
-    public static float Hp(Simulation sim) => sim.Surviving ? Grown(sim, sim.Content.Survival.HpStart, sim.Content.Survival.HpCurve) : 1;
-    public static float Damage(Simulation sim) => sim.Surviving ? Grown(sim, sim.Content.Survival.DamageStart, sim.Content.Survival.DamageCurve) : 1;
-
-    /// <summary>Whole speed steps of <see cref="Survival.SpeedStepSeconds"/> survived, up to the end of the ramp.</summary>
-    private static int SpeedStep(Simulation sim, Survival rules, int steps) =>
-        Math.Clamp((int)(sim.Time / rules.SpeedStepSeconds), 0, steps);
+    public static float Hp(Simulation sim) => sim.Surviving
+        ? Grown(sim, sim.SurvivalBossAtStart ? sim.Content.Survival.BossHpStart : sim.Content.Survival.HpStart, sim.Content.Survival.HpCurve) : 1;
+    public static float Damage(Simulation sim) => sim.Surviving
+        ? Grown(sim, sim.SurvivalBossAtStart ? sim.Content.Survival.BossDamageStart : sim.Content.Survival.DamageStart, sim.Content.Survival.DamageCurve) : 1;
 
     /// <summary>
-    /// Seconds from the average spawn ring to a stationary hero. It falls in steps of 15 s, from
-    /// <see cref="Survival.SpeedSecondsStart"/> at the start to <see cref="Survival.SpeedSecondsEnd"/> at the end of the ramp.
+    /// Seconds from the average spawn ring to a stationary hero. It falls in steps of
+    /// <see cref="Survival.SpeedStepSeconds"/> once the freeze ends, from <see cref="Survival.SpeedSecondsStart"/>
+    /// to <see cref="Survival.SpeedSecondsEnd"/> at the end of the ramp.
     /// </summary>
     public static float ArrivalSeconds(Simulation sim)
     {
         Survival rules = sim.Content.Survival;
         int steps = Math.Max(1, (int)MathF.Round(rules.SpeedRampSeconds / rules.SpeedStepSeconds));
-        int step = SpeedStep(sim, rules, steps);
+        int step = Math.Clamp(Level(sim, rules.SpeedStepSeconds), 0, steps);
         return rules.SpeedSecondsStart * MathF.Pow(rules.SpeedSecondsEnd / rules.SpeedSecondsStart, (float)step / steps);
     }
 

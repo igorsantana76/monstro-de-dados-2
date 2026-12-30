@@ -4,7 +4,7 @@ using Game.Core.Systems;
 
 namespace Game.Core.Tests;
 
-/// <summary>Asked for by Igor: something new every minute of a 7:30 run, added to the normal hordes, and a chest from every horde.</summary>
+/// <summary>Asked for by Igor: something new every minute of a 6:00 run, added to the normal hordes, and a chest from every horde.</summary>
 public sealed class WaveTests
 {
     private static readonly Content Data = Content.Load(SimulationTests.FindContent());
@@ -43,11 +43,11 @@ public sealed class WaveTests
         foreach (MapDef map in Data.Maps)
         {
             WaveDef[] waves = [.. Data.Waves.Where(w => w.Map == map.Id).OrderBy(w => w.At)];
-            Assert.Equal([90f, 150, 210, 270, 330, 390], waves.Select(w => w.At));
+            Assert.Equal([90f, 150, 210, 270, 330, 345], waves.Select(w => w.At));
             orders.Add(string.Join(' ', waves.Select(w => w.Id[(map.Id.Length + 1)..])));
         }
         Assert.Equal(Data.Maps.Length, orders.Count);
-        Assert.Equal(450, Data.Balance.RunSeconds);
+        Assert.Equal(360, Data.Balance.RunSeconds);
         // The normal hordes stay, and never at the same time as an event.
         Assert.NotEmpty(Data.Balance.HordeTimes);
         Assert.All(Data.Balance.HordeTimes, at => Assert.DoesNotContain(Data.Waves, w => MathF.Abs(w.At - at) < 25));
@@ -112,7 +112,19 @@ public sealed class WaveTests
         foreach (WaveDef wave in Data.Waves.Where(w => w.Captains.Length >= 2))
         {
             using Simulation sim = Start(wave.Map);
+            sim.SpawnsPaused = true; // only the captains of the event
+            sim.Player.Invulnerable = 1e9f; // the hero stays in place, so every captain stays in reach
             WaveSystem.Begin(sim, wave);
+            sim.Commands.Playback(sim.World);
+            // Close to the hero: this test is about their turns, not walking across the map.
+            int total = wave.Captains.Length, placed = 0;
+            Each(sim, (entity, e) =>
+            {
+                if (!e.Miniboss) return;
+                Vector2 at = WaveSystem.Place(sim, placed++ * MathF.Tau / Math.Max(1, total), 24);
+                sim.World.Get<Position>(entity).Value = at;
+                sim.World.Get<PreviousPosition>(entity).Value = at;
+            });
             var struck = new Dictionary<Entity, int>();
             Entity last = default;
             for (int i = 0; i < 60 * 60; i++)

@@ -23,9 +23,9 @@ public static class SpawnSystem
             if (time >= at && time - dt < at && !sim.BossCalled)
             {
                 // Each horde has a nano boss in it, and with it a chest.
-                int more = More(sim, 1), group = 1 + more;
-                SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true, group: group);
-                for (int extra = 0; extra < more; extra++) SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true, poor: true, group: group);
+                int more = More(sim, 1);
+                SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true);
+                for (int extra = 0; extra < more; extra++) SpawnNear(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), miniboss: true, poor: true);
                 sim.Messages.Add("challenge");
             }
             horde |= time >= at && time < at + balance.HordeSeconds;
@@ -105,14 +105,14 @@ public static class SpawnSystem
         float side = rules.MinibossRiseAngle * MathF.PI / 180;
         float spread = (index - (count - 1) / 2f) * rules.MinibossRiseSpread * MathF.PI / 180;
         Vector2 at = WaveSystem.Place(sim, front + side + spread, rules.MinibossRiseDistance);
-        Enemy e = Spawning.Make(sim, type, miniboss: true, group: count);
+        Enemy e = Spawning.Make(sim, type, miniboss: true);
         e.State = EnemySystem.Rising;
         Spawning.At(sim, at, e);
         if (rules.MinibossRiseSeconds > 0) sim.Effect(EffectKind.Warning, at, at, MathF.Max(10, e.Radius * 1.4f), rules.MinibossRiseSeconds);
     }
 
     /// <summary>Just outside the screen; pop-ups instead appear close by, after a warning.</summary>
-    public static void SpawnNear(Simulation sim, int type, bool elite = false, bool miniboss = false, float? from = null, bool poor = false, int group = 1)
+    public static void SpawnNear(Simulation sim, int type, bool elite = false, bool miniboss = false, float? from = null, bool poor = false)
     {
         sim.UseAny();
         bool popup = sim.Content.Enemies[type].Behavior == "popup";
@@ -125,7 +125,7 @@ public static class SpawnSystem
             (int x, int y) = Map.TileOf(at);
             if (sim.Map[x, y] == Tile.Cable || !sim.Player.Field.Reaches(x, y)) continue;
             if (popup) sim.Effect(EffectKind.Warning, at, at, 7, sim.Combat.PopupWarning);
-            Spawning.At(sim, at, Spawning.Make(sim, type, elite, miniboss, group: group) with { Poor = poor });
+            Spawning.At(sim, at, Spawning.Make(sim, type, elite, miniboss) with { Poor = poor });
             return;
         }
     }

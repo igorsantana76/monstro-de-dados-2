@@ -56,7 +56,7 @@ public static class FinaleSystem
             e.Hp = e.MaxHp = e.MaxHp * rules.SiegeBossHp;
         }
 
-        // Every captain of the map's events, each once, and one of the hordes' minibosses, all as one group.
+        // Every captain of the map's events, each once, and one of the hordes' minibosses.
         var types = new List<(int Type, float HpMul, bool Poor)>();
         var seen = new HashSet<string>();
         foreach (WaveDef wave in sim.Content.Waves)
@@ -73,7 +73,7 @@ public static class FinaleSystem
         var coming = new List<Enemy>();
         foreach ((int type, float hpMul, bool poor) in types)
         {
-            Enemy e = Spawning.Make(sim, type, miniboss: true, group: types.Count);
+            Enemy e = Spawning.Make(sim, type, miniboss: true);
             e.Hp = e.MaxHp = e.MaxHp * hpMul;
             e.Poor = poor;
             coming.Add(e);

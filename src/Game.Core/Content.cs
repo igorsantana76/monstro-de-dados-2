@@ -472,11 +472,11 @@ public sealed class Content
                 && e.Gifts is >= 0 and <= 20 && e.EnemySpeed >= 0 && e.PlayerSpeed > 0 && e.Radius > 0, $"events.json {e.Id}: map/look/values");
         Survival v = Survival;
         Finale f = Finale;
-        Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.MinibossMomentDivisor > 0 && f.MinibossGroupBonus >= 1
+        Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.MinibossMomentDivisor > 0
             && f.SiegeBossHp > 0 && f.SiegeWarningSeconds >= 0
             && f.SiegeDistance is >= 20 and <= 500 && f.TravelFadeSeconds >= 0
             && new[] { f.TravelHp, f.TravelHpEnd, f.TravelDamage, f.TravelDamageEnd, f.TravelBossHp }.All(l => l.Length >= 1 && l.All(x => x > 0)), "finale.json: values");
-        Check(v.Kinds >= 1 && v.StepSeconds >= 1 && v.HpStart > 0 && v.HpCurve > 0 && v.DamageStart > 0 && v.DamageCurve > 0
+        Check(v.Kinds >= 1 && v.StepSeconds >= 1 && v.FreezeSeconds >= 0 && v.BossFreezeSeconds >= 0 && v.HpStart > 0 && v.BossHpStart > 0 && v.HpCurve > 0 && v.DamageStart > 0 && v.BossDamageStart > 0 && v.DamageCurve > 0
             && v.SpeedSecondsStart > 0 && v.SpeedSecondsEnd > 0 && v.SpeedSecondsEnd <= v.SpeedSecondsStart
             && v.SpeedStepSeconds >= 1 && v.SpeedRampSeconds >= v.SpeedStepSeconds && v.SpeedRampSeconds <= 3600
             && v.SpawnStart >= 0 && v.SpawnPerMinute >= 0 && v.SpawnMax is >= 0 and <= 60 && Share(v.EliteStart) && v.ElitePerMinute >= 0 && Share(v.EliteMax)

@@ -1,13 +1,12 @@
 // FIM DO TEMPO: a vida dos chefes, o que acontece quando o relógio acaba e a força dos inimigos depois de uma viagem.
 // Vida do chefe = vida base × momento × dificuldade (difficulties.json, bossHp) × viagem × jogadores × Torre Pirata.
-// Vida do mini-chefe = vida base × (momento / minibossMomentDivisor) × dificuldade × viagem × jogadores (dividida no bando).
+// Vida do mini-chefe = vida base × (momento / minibossMomentDivisor) × dificuldade × viagem × jogadores.
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
-  "bossMomentStart": 50, // momento da vida do chefe chamado em 0:00
-  "bossMomentEnd": 75, // momento da vida do chefe no fim do relógio (nunca passa disto)
+  "bossMomentStart": 35, // momento da vida do chefe chamado em 0:00
+  "bossMomentEnd": 50, // momento da vida do chefe no fim do relógio, 6:00 (nunca passa disto)
   "bossMomentStep": 30, // o momento sobe um degrau a cada tantos segundos completos
-  "minibossMomentDivisor": 6, // mini-chefes usam o momento dividido por isto (sozinhos)
-  "minibossGroupBonus": 1.1, // mini-chefes que nascem em bando dividem o momento entre eles e o total vale isto (10% a mais)
+  "minibossMomentDivisor": 6, // mini-chefes usam o momento dividido por isto
   "siegeBossHp": 1.25, // o chefe que chega sozinho no fim do relógio vem fortalecido: vida multiplicada por isto
   "siegeWarningSeconds": 2, // aviso antes do fim do relógio, em segundos
   "siegeDistance": 140, // distância do jogador em que surgem os minichefes no fim do relógio, em pixels

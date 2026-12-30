@@ -85,16 +85,16 @@ public class JourneyTests
     public void Survival_gets_harder_each_minute_with_the_strongest_enemies_only()
     {
         using Simulation sim = Beaten(0, 0);
-        int tank = Data.EnemyIndex("tank");
-        float hp = Spawning.Make(sim, tank).Hp, damage = Spawning.Make(sim, tank).Damage;
+        float hp = SurvivalSystem.Hp(sim), damage = SurvivalSystem.Damage(sim);
         for (int minute = 1; minute <= 4; minute++)
         {
             sim.CheatSkipTime(60);
             Step(sim);
             Assert.Contains("survivalUp", sim.Messages);
             sim.Messages.Clear();
-            (float next, float blow) = (Spawning.Make(sim, tank).Hp, Spawning.Make(sim, tank).Damage);
-            Assert.True(next > hp * 1.3f && blow > damage);
+            (float next, float blow) = (SurvivalSystem.Hp(sim), SurvivalSystem.Damage(sim));
+            if (minute == 1) { Assert.Equal(hp, next, 2); Assert.Equal(damage, blow, 2); } // frozen until 2:00
+            else Assert.True(next > hp * 1.3f && blow > damage);
             (hp, damage) = (next, blow);
         }
         foreach (MapDef map in Data.Maps)
@@ -106,28 +106,33 @@ public class JourneyTests
     }
 
     [Fact]
-    public void Survival_grows_with_the_cube_of_its_steps_and_rises_in_speed_every_15_seconds_to_its_floor()
+    public void Survival_grows_with_the_cube_of_its_steps_and_rises_in_speed_every_minute_to_its_floor()
     {
         using Simulation sim = Beaten(0, 0);
         Survival v = Data.Survival;
         Assert.Equal(v.SpeedSecondsStart, SurvivalSystem.ArrivalSeconds(sim), 4);
+        Assert.Equal(v.HpStart, SurvivalSystem.Hp(sim), 2);
+        Assert.Equal(v.DamageStart, SurvivalSystem.Damage(sim), 2);
         sim.CheatSkipTime(5 * 60);
-        float n = (int)(sim.Time / v.StepSeconds);
+        float age = sim.Time - v.FreezeSeconds;
+        float n = 1 + (int)(age / v.StepSeconds);
         Assert.Equal(v.HpStart * MathF.Pow(1 + n / v.HpCurve, 3), SurvivalSystem.Hp(sim), 2);
         Assert.Equal(v.DamageStart * MathF.Pow(1 + n / v.DamageCurve, 3), SurvivalSystem.Damage(sim), 2);
-        Assert.Equal(v.SpeedSecondsEnd, SurvivalSystem.ArrivalSeconds(sim), 4);
         float ring = (Data.Balance.SpawnMinDistance + Data.Balance.SpawnMaxDistance) / 2;
+        sim.CheatSkipTime(2 * 60);
+        Assert.Equal(v.SpeedSecondsEnd, SurvivalSystem.ArrivalSeconds(sim), 4);
         Assert.Equal(ring / v.SpeedSecondsEnd, SurvivalSystem.Speed(sim), 2);
         sim.CheatSkipTime(30 * 60);
         Assert.Equal(v.SpeedSecondsEnd, SurvivalSystem.ArrivalSeconds(sim), 4);
     }
 
     [Theory]
-    [InlineData(15, 1)]
-    [InlineData(60, 4)]
-    [InlineData(135, 9)]
-    [InlineData(285, 19)]
-    public void Each_15_seconds_of_survival_is_one_step_faster(int seconds, int step)
+    [InlineData(130, 1)]
+    [InlineData(190, 2)]
+    [InlineData(250, 3)]
+    [InlineData(310, 4)]
+    [InlineData(370, 5)]
+    public void Each_minute_after_the_freeze_rises_one_speed_step(int seconds, int step)
     {
         using Simulation sim = Beaten(0, 0);
         Survival v = Data.Survival;
@@ -137,15 +142,53 @@ public class JourneyTests
     }
 
     [Fact]
-    public void A_test_preset_starts_at_seven_fifteen_with_three_powers_and_three_protocols_at_level_ten()
+    public void Survival_multipliers_are_frozen_for_the_first_two_minutes_without_a_boss()
+    {
+        using Simulation sim = Beaten(0, 0);
+        Survival v = Data.Survival;
+        sim.CheatSkipTime(60);
+        Assert.Equal(v.HpStart, SurvivalSystem.Hp(sim), 2);
+        Assert.Equal(v.DamageStart, SurvivalSystem.Damage(sim), 2);
+        Assert.Equal(v.SpeedSecondsStart, SurvivalSystem.ArrivalSeconds(sim), 4);
+        sim.CheatSkipTime(60);
+        Assert.True(SurvivalSystem.Hp(sim) > v.HpStart * 1.3f);
+        Assert.True(SurvivalSystem.Damage(sim) > v.DamageStart);
+    }
+
+    [Fact]
+    public void Survival_with_a_boss_starts_at_base_multipliers_and_freezes_until_it_falls_or_three_minutes()
+    {
+        using var sim = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules())], 5, 0, 0) { Immortal = true };
+        sim.CheatSkipTime(sim.RunLength - 10);
+        SpawnSystem.CallBoss(sim, sim.Map.Start + new Vector2(150, 0), now: true);
+        Run(sim, 11);
+        Assert.True(sim.Surviving && sim.SurvivalBossAtStart);
+        Assert.Equal(Data.Survival.BossHpStart, SurvivalSystem.Hp(sim), 2);
+        Assert.Equal(Data.Survival.BossDamageStart, SurvivalSystem.Damage(sim), 2);
+        Run(sim, 60);
+        Assert.Equal(Data.Survival.BossHpStart, SurvivalSystem.Hp(sim), 2);
+        sim.CheatWin();
+        Run(sim, 0.1f);
+        Assert.True(SurvivalSystem.Hp(sim) > Data.Survival.BossHpStart * 1.3f);
+
+        using var stuck = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules())], 5, 0, 0) { Immortal = true };
+        stuck.CheatSkipTime(stuck.RunLength - 10);
+        SpawnSystem.CallBoss(stuck, stuck.Map.Start + new Vector2(150, 0), now: true);
+        Run(stuck, 11 + Data.Survival.BossFreezeSeconds);
+        Assert.True(stuck.Surviving && stuck.SurvivalBossAtStart && !stuck.BossDefeated);
+        Assert.True(SurvivalSystem.Hp(stuck) > Data.Survival.BossHpStart * 1.3f);
+    }
+
+    [Fact]
+    public void A_test_preset_starts_at_five_fifteen_with_three_powers_and_three_protocols_at_level_ten()
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 5);
-        sim.CheatPreset(3, 10, 3, 10, 7 * 60 + 15);
+        sim.CheatPreset(3, 10, 3, 10, 5 * 60 + 15);
         Assert.Equal(3, sim.Player.Powers.Count);
         Assert.All(sim.Player.Powers, slot => Assert.Equal(10, slot.Level));
         Assert.Equal(3, sim.Player.Protocols.Count);
         Assert.All(sim.Player.Protocols.Values, level => Assert.Equal(10, level));
-        Assert.InRange(sim.Time, 7 * 60 + 15, 7 * 60 + 15.1f);
+        Assert.InRange(sim.Time, 5 * 60 + 15, 5 * 60 + 15.1f);
     }
 
     [Fact]
@@ -211,17 +254,17 @@ public class JourneyTests
     public void The_life_of_a_boss_is_its_base_times_the_moment_and_the_difficulty(int map, int difficulty, float factor, int bosses)
     {
         using var sim = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules())], 5, map, difficulty) { Immortal = true };
-        Assert.Equal(50, FinaleSystem.Moment(sim, 0));
-        Assert.Equal(50, FinaleSystem.Moment(sim, 29.9f));
-        Assert.Equal(75, FinaleSystem.Moment(sim, sim.RunLength));
-        Assert.Equal(75, FinaleSystem.Moment(sim, sim.RunLength + 600));
+        Assert.Equal(35, FinaleSystem.Moment(sim, 0));
+        Assert.Equal(35, FinaleSystem.Moment(sim, 29.9f));
+        Assert.Equal(50, FinaleSystem.Moment(sim, sim.RunLength));
+        Assert.Equal(50, FinaleSystem.Moment(sim, sim.RunLength + 600));
         sim.CheatSkipTime(120);
         SpawnSystem.CallBoss(sim, sim.Map.Start, now: true);
         Assert.Equal(bosses, sim.Bosses.Count);
         foreach (Entity boss in sim.Bosses)
         {
             Enemy e = sim.World.Get<Enemy>(boss);
-            float expected = Data.Enemies[e.Type].Hp * (50 + 25f * 4 / 15) * factor;
+            float expected = Data.Enemies[e.Type].Hp * (35 + 15f * 4 / 12) * factor;
             Assert.InRange(e.MaxHp, expected * 0.999f, expected * 1.001f);
         }
     }

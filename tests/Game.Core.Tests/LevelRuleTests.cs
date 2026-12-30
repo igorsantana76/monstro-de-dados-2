@@ -20,11 +20,11 @@ public sealed class LevelRuleTests
     }
 
     [Fact]
-    public void Evolution_comes_at_levels_25_and_40()
+    public void Evolution_comes_at_levels_25_and_35()
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 7);
         PlayerState p = sim.Player;
-        Assert.Equal([25, 40], Data.Balance.EvolutionLevels);
+        Assert.Equal([25, 35], Data.Balance.EvolutionLevels);
         p.Level = p.TotalLevel = 24;
         p.Xp = 0;
         LevelSystem.Run(sim);
@@ -34,20 +34,27 @@ public sealed class LevelRuleTests
         Assert.Equal(25, p.TotalLevel);
         Assert.NotNull(sim.Decision);
         Assert.All(sim.Decision!.Cards, card => Assert.Equal(CardKind.Evolve, card.Kind));
+        sim.Decision = null;
+        p.Level = p.TotalLevel = 34;
+        p.Xp = sim.XpNeeded(34);
+        LevelSystem.Run(sim);
+        Assert.Equal(35, p.TotalLevel);
+        Assert.NotNull(sim.Decision);
+        Assert.All(sim.Decision!.Cards, card => Assert.Equal(CardKind.Evolve, card.Kind));
     }
 
     [Fact]
-    public void Minibosses_share_the_boss_moment_at_one_sixth_and_a_group_splits_it()
+    public void Minibosses_use_the_boss_moment_at_one_sixth_each_without_group_split()
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 7);
         sim.CheatSkipTime(120);
-        float moment = 50 + 25f * 4 / 15;
+        float moment = 35 + 15f * 4 / 12;
         int type = Data.EnemyIndex(sim.Area.Miniboss);
-        Enemy alone = Spawning.Make(sim, type, miniboss: true);
+        Enemy one = Spawning.Make(sim, type, miniboss: true);
+        Enemy another = Spawning.Make(sim, type, miniboss: true);
         float baseHp = Data.Enemies[type].Hp * Data.Balance.MinibossHp;
-        Assert.Equal(baseHp * moment / Data.Finale.MinibossMomentDivisor, alone.MaxHp, 1f);
-        Enemy pair = Spawning.Make(sim, type, miniboss: true, group: 2);
-        Assert.Equal(alone.MaxHp * Data.Finale.MinibossGroupBonus / 2, pair.MaxHp, 1f);
+        Assert.Equal(baseHp * moment / Data.Finale.MinibossMomentDivisor, one.MaxHp, 1f);
+        Assert.Equal(one.MaxHp, another.MaxHp, 1f);
         int captain = Data.EnemyIndex("titan_cabos");
         Enemy boss = Spawning.Make(sim, captain, miniboss: true);
         Assert.Equal(Data.Enemies[captain].Hp * moment / Data.Finale.MinibossMomentDivisor, boss.MaxHp, 1f);

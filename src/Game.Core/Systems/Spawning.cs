@@ -34,7 +34,7 @@ public static class Spawning
         sim.Commands.Set(entity, new Pickup { Kind = kind, Value = value });
     }
 
-    /// <summary>Left by a band/regular chest (0), a boss (1) or an alone miniboss (2), always where somebody can walk.</summary>
+    /// <summary>Left by a regular chest (0), a boss (1) or a miniboss (2), always where somebody can walk.</summary>
     public static void Chest(Simulation sim, Vector2 at, int kind)
     {
         (int cx, int cy) = Map.TileOf(at);
@@ -55,7 +55,7 @@ public static class Spawning
         Pickup(sim, sim.Player.Position, PickupKind.Chest, kind);
     }
 
-    public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false, Frame? body = null, int group = 1)
+    public static Enemy Make(Simulation sim, int type, bool elite = false, bool miniboss = false, Frame? body = null)
     {
         EnemyDef def = sim.Content.Enemies[type];
         Balance b = sim.Balance;
@@ -78,12 +78,10 @@ public static class Spawning
         }
         else if (miniboss && !sim.Surviving)
         {
-            // Minibosses share the boss moment at 1/6, and a group spawned together splits it with a 10% bonus in total.
+            // Minibosses use the boss moment divided by the divisor, each on its own.
             Finale rules = sim.Content.Finale;
             float moment = sim.BossMoment > 0 ? sim.BossMoment : FinaleSystem.Moment(sim, sim.Time - sim.WaitedForBoss);
-            float share = moment / rules.MinibossMomentDivisor;
-            if (group > 1) share *= rules.MinibossGroupBonus / group;
-            hp = def.Hp * share * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, rules.TravelBossHp) : 1)
+            hp = def.Hp * (moment / rules.MinibossMomentDivisor) * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, rules.TravelBossHp) : 1)
                 * difficulty * sim.PerPlayer(sim.Content.Coop.BossHpPerPlayer);
         }
         else
@@ -104,7 +102,7 @@ public static class Spawning
         {
             Nick = nick, Type = type, Frame = frame, Hp = hp, MaxHp = hp, Damage = damage,
             Speed = def.Speed * sim.SpawnRng.Range(0.9f, 1.1f) * sim.Foes.EnemySpeed * (1 + (difficulty - 1) * b.DifficultySpeed) * Skeletons.Speed(bones, frame), Radius = def.Radius * (captain ? 1 : miniboss ? b.MinibossSize : elite ? b.EliteSize : boss ? 1 : b.CommonSize) * Skeletons.Scale(bones, frame),
-            Elite = elite, Miniboss = miniboss, Band = miniboss && group > 1, Lane = boss ? 0 : sim.SpawnRng.Range(-1f, 1f), State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
+            Elite = elite, Miniboss = miniboss, Lane = boss ? 0 : sim.SpawnRng.Range(-1f, 1f), State = def.Behavior == "popup" ? EnemySystem.Rising : 0,
         };
     }
 

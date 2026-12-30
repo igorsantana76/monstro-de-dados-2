@@ -3,14 +3,18 @@
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
   "kinds": 3, // sobrevivência: quantos tipos de inimigo do mapa surgem, contando dos mais fortes
-  "stepSeconds": 30, // sobrevivência: de quantos em quantos segundos os inimigos ficam mais fortes (n = degraus completos)
-  "hpStart": 1.3, // sobrevivência: vida dos inimigos no começo (1 = como antes); vida = começo × (1 + n / curva)³
+  "stepSeconds": 60, // sobrevivência: de quantos em quantos segundos os multiplicadores sobem um nível (n = níveis completos)
+  "freezeSeconds": 120, // sobrevivência: segundos em que os multiplicadores ficam parados quando não há chefe vivo (2:00)
+  "bossFreezeSeconds": 180, // sobrevivência: máximo de segundos com os multiplicadores parados enquanto um chefe está vivo (3:00)
+  "hpStart": 1.3, // sobrevivência: vida dos inimigos no começo sem chefe vivo (1 = como antes); vida = começo × (1 + n / curva)³
+  "bossHpStart": 1.0, // sobrevivência: vida dos inimigos no começo com chefe vivo (multiplicador base)
   "hpCurve": 6, // curva da vida: quanto menor, mais rápido cresce
-  "damageStart": 1.1, // sobrevivência: dano dos inimigos no começo
+  "damageStart": 1.1, // sobrevivência: dano dos inimigos no começo sem chefe vivo
+  "bossDamageStart": 1.0, // sobrevivência: dano dos inimigos no começo com chefe vivo (multiplicador base)
   "damageCurve": 12, // curva do dano
   "speedSecondsStart": 5, // sobrevivência: segundos que um inimigo leva da distância média do anel de nascimento até o herói parado no começo
-  "speedSecondsEnd": 0.25, // sobrevivência: os mesmos segundos aos 5 minutos (o menor tempo); a velocidade fica nesse limite daí em diante
-  "speedStepSeconds": 15, // sobrevivência: de quantos em quantos segundos a velocidade dos inimigos sobe um degrau
+  "speedSecondsEnd": 0.25, // sobrevivência: os mesmos segundos no fim da rampa (o menor tempo); a velocidade fica nesse limite daí em diante
+  "speedStepSeconds": 60, // sobrevivência: de quantos em quantos segundos a velocidade dos inimigos sobe um degrau
   "speedRampSeconds": 300, // sobrevivência: tempo, em segundos, para a velocidade ir do começo até o fim
   "spawnStart": 8, // inimigos por segundo no primeiro minuto
   "spawnPerMinute": 1.5, // inimigos por segundo a mais a cada minuto
