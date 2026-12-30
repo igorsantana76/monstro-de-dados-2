@@ -143,7 +143,9 @@
   "boomerangOut": 0.4, // Bumerangue: parte do tempo de voo em que ele se afasta antes de voltar
   "boomerangSize": 6, // Bumerangue: raio do corte, em pixels
   "cleaveSpinFastest": 0.17, // Machado Binário: menor tempo de cada giro; com muitos giros eles aceleram até aqui
-  "knockbackPixels": 16, // empurrão: distância que o herói é jogado para longe de quem encosta e fere (0 = sem empurrão)
+  "knockbackPixels": 15, // empurrão: distância que o herói é jogado para longe de quem encosta e fere (0 = sem empurrão)
+  "knockbackMaxPixels": 40, // empurrão: maior distância a que o herói é jogado, por mais rápido que venha o inimigo
+  "knockbackSpeedFrom": 50, // empurrão: a partir de que velocidade do inimigo, em pixels por segundo, o empurrão cresce com ela
   "knockbackSeconds": 0.18, // empurrão: em quantos segundos ele percorre essa distância
   "knockbackShove": 90, // empurrão: velocidade com que os inimigos comuns no caminho são afastados, em pixels por segundo
   "hitSlow": 0.95, // quem acerta o herói fica mais lento (0.95 = 95% mais lento)
