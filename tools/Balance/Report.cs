@@ -31,10 +31,10 @@ public static class Report
         string scenario = rows.Count > 0 ? rows[0].S(0) : "vazio";
         html.AppendLine($"<h1>Balance lab — {Escape(scenario)}</h1>");
         int wins = rows.Count(r => r.B(6));
-        html.AppendLine($"<p class='dim'>{rows.Count} partidas, {wins} vitórias ({100f * wins / Math.Max(1, rows.Count):0.0}%). Vitória = chefe derrotado (e objetivo cumprido). Nível aos 4:00, 6:00 e 7:30 do relógio da partida.</p>");
+        html.AppendLine($"<p class='dim'>{rows.Count} partidas, {wins} vitórias ({100f * wins / Math.Max(1, rows.Count):0.0}%). Vitória = chefe derrotado (e objetivo cumprido). Nível aos 4:00, 5:00 e 6:00 do relógio da partida.</p>");
 
         html.AppendLine("<h2>Por herói</h2>");
-        Table(html, ["herói", "partidas", "vitórias", "taxa", "tempo médio (s)", "nv 4:00", "nv 6:00", "nv 7:30", "evo 1 (s)", "evo 2 (s)", "dano", "tomado", "cura roubo de vida"],
+        Table(html, ["herói", "partidas", "vitórias", "taxa", "tempo médio (s)", "nv 4:00", "nv 5:00", "nv 6:00", "evo 1 (s)", "evo 2 (s)", "dano", "tomado", "cura roubo de vida"],
         rows.GroupBy(r => r.S(1)).OrderBy(g => g.Key), g => g.Key, g => Aggregate(g), highlight: true);
 
         html.AppendLine("<h2>Armas</h2>");
