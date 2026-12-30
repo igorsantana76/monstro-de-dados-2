@@ -209,11 +209,11 @@ public struct Area
     public readonly bool Covers(Vector2 at)
     {
         Vector2 to = at - Position;
-        float far = to.Length();
-        var way = new Vector2(MathF.Sin(Yaw), MathF.Cos(Yaw));
+        float far = DetMath.Length(to);
+        var way = new Vector2(DetMath.Sin(Yaw), DetMath.Cos(Yaw));
         return Kind switch
         {
-            AreaKind.Cone => far < Reach && Vector2.Dot(to, way) >= far * MathF.Cos(Half),
+            AreaKind.Cone => far < Reach && Vector2.Dot(to, way) >= far * DetMath.Cos(Half),
             AreaKind.Halo => far < Reach && far > Inner,
             AreaKind.Square => MathF.Abs(Vector2.Dot(to, way)) < Reach && MathF.Abs(to.X * way.Y - to.Y * way.X) < Reach,
             AreaKind.Plus => MathF.Abs(Vector2.Dot(to, way)) is var ahead && MathF.Abs(to.X * way.Y - to.Y * way.X) is var beside

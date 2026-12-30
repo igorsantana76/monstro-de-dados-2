@@ -25,13 +25,13 @@ public static class EntranceSystem
             boss.Age = 9;
             sim.UseNearest(next.At);
             Vector2 look = sim.Player.Position - next.At;
-            boss.Yaw = boss.PreviousYaw = MathF.Atan2(look.X, look.Y);
+            boss.Yaw = boss.PreviousYaw = DetMath.Atan2(look.X, look.Y);
             sim.Bosses.Add(sim.World.Create(new Position { Value = next.At }, new PreviousPosition { Value = next.At }, boss));
             // Whoever is still in the circle is thrown out of it, unhurt.
             foreach (PlayerState p in sim.Players)
             {
                 Vector2 away = p.Position - next.At;
-                float far = away.Length(), safe = sim.Combat.BossEntranceSafe;
+                float far = DetMath.Length(away), safe = sim.Combat.BossEntranceSafe;
                 if (!p.Downed && far < safe) p.Shove = (far > 0.1f ? away / far : Vector2.UnitY) * (safe - far);
             }
         }

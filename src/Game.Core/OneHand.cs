@@ -24,20 +24,20 @@ public sealed class OneHand
     public Vector2? Unstick(Simulation sim, PlayerState p, Vector2 move, float seconds)
     {
         Controls c = sim.Content.Controls;
-        Vector2 way = move == Vector2.Zero ? move : Vector2.Normalize(move);
+        Vector2 way = move == Vector2.Zero ? move : DetMath.Normalize(move);
         if (p.RollTime > 0 || p.LeapTime > 0) _stuck = 0;
         // Corners let go for an instant, which must not start the count again.
         else _stuck = Pressed(sim.Map, p.Position, way, sim.Balance.PlayerRadius) ? _stuck + seconds : MathF.Max(0, _stuck - 2 * seconds);
         if (_stuck < c.WallSeconds || p.RollCooldown > 0) return null;
         _stuck = 0;
-        float angle = MathF.Atan2(way.Y, way.X);
+        float angle = DetMath.Atan2(way.Y, way.X);
         foreach (int turn in Turns)
         {
             float a = angle + turn * MathF.PI / 180;
-            Vector2 to = new(MathF.Cos(a), MathF.Sin(a)), landing = PlayerSystem.RollTarget(sim.Map, p.Position, to, sim.Balance);
+            Vector2 to = new(DetMath.Cos(a), DetMath.Sin(a)), landing = PlayerSystem.RollTarget(sim.Map, p.Position, to, sim.Balance);
             (int x, int y) = Map.TileOf(landing);
-            if (Vector2.Distance(landing, p.Position) < c.WallRollMin || sim.Map[x, y] == Tile.Shock) continue;
-            if (sim.ArenaLeft > 0 && p.Trapped && Vector2.Distance(landing, sim.ArenaCenter) > sim.World_.ArenaRadius) continue;
+            if (DetMath.Distance(landing, p.Position) < c.WallRollMin || sim.Map[x, y] == Tile.Shock) continue;
+            if (sim.ArenaLeft > 0 && p.Trapped && DetMath.Distance(landing, sim.ArenaCenter) > sim.World_.ArenaRadius) continue;
             return to;
         }
         return null;

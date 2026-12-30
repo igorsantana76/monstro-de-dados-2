@@ -211,17 +211,37 @@ public sealed partial class GameApp
         float ahead = alpha * Simulation.StepSeconds, time = sim.Time + ahead;
         foreach (PlayerState p in sim.Players) Place(sim, p, alpha);
         Vector2 focus = _looks[sim.Local].Shown;
+        float camWidth = SeenWidth(g);
+        bool shared = SharedScreen, chase = ChaseView && !shared;
+        if (shared)
+        {
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            int screen = sim.Screens[sim.Local];
+            foreach (PlayerState p in sim.Players)
+            {
+                if (sim.Screens[p.Index] != screen) continue;
+                Vector2 at = _looks[p.Index].Shown;
+                minX = MathF.Min(minX, at.X); maxX = MathF.Max(maxX, at.X);
+                minY = MathF.Min(minY, at.Y); maxY = MathF.Max(maxY, at.Y);
+            }
+            if (minX <= maxX)
+            {
+                focus = new Vector2((minX + maxX) / 2, (minY + maxY) / 2);
+                float aspect = (float)_view.Width / MathF.Max(1, _view.Height);
+                camWidth = MathF.Max(camWidth, MathF.Max(maxX - minX + 96, (maxY - minY + 96) * aspect));
+            }
+        }
         Vector3 shake = Vector3.Zero;
         if (_shake > 0 && _scene == Scene.Play)
         {
             float power = g.ShakePower * MathF.Min(1, _shake * 5);
             shake = new Vector3(MathF.Sin((float)_now * 71), 0, MathF.Sin((float)_now * 59 + 1)) * power;
         }
-        _shaken = ChaseView ? shake * 0.5f : shake;
+        _shaken = chase ? shake * 0.5f : shake;
         if (_falling) FallCamera(g, sim, focus);
         else if (_feasting) FeastCamera(g, sim, focus);
-        else if (ChaseView) ChaseCamera(g, focus, shake);
-        else _stage.Camera(At(focus, 6) + shake, SeenWidth(g), g.CameraPitch, 0, g.CameraFov);
+        else if (chase) ChaseCamera(g, focus, shake);
+        else _stage.Camera(At(focus, 6) + shake, camWidth, g.CameraPitch, 0, g.CameraFov);
         _stage.Time = time;
         DrawEvent(sim, focus, ahead, time);
         EntranceMood(sim, ahead);

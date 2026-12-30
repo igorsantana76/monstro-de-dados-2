@@ -34,7 +34,7 @@ public static class TeamSystem
                 foreach (PlayerState p in active)
                 {
                     Vector2 off = p.Position - center;
-                    float far = off.Length();
+                    float far = DetMath.Length(off);
                     if (far <= limit) continue;
                     Clamp(sim, p, center, off / far, limit);
                 }
@@ -48,7 +48,7 @@ public static class TeamSystem
                 {
                     if (!p.Downed && !p.Choosing) continue;
                     Vector2 off = p.Position - anchor;
-                    float far = off.Length();
+                    float far = DetMath.Length(off);
                     if (far <= limit) continue;
                     Clamp(sim, p, anchor, off / far, limit);
                     p.Previous = p.Position;
@@ -63,7 +63,7 @@ public static class TeamSystem
         for (int i = 0; i < 16; i++)
         {
             float turn = i == 0 ? 0 : (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * (MathF.Tau / 32);
-            float c = MathF.Cos(turn), s = MathF.Sin(turn);
+            float c = DetMath.Cos(turn), s = DetMath.Sin(turn);
             Vector2 dir = new(way.X * c - way.Y * s, way.X * s + way.Y * c);
             Vector2 target = anchor + dir * limit;
             if (sim.Map.Blocked(target, radius)) continue;

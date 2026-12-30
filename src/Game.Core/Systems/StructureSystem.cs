@@ -39,9 +39,9 @@ public static class StructureSystem
         {
             if (s.Used || s.Charge <= 0 || s.Declined(player)) continue;
             float reach = ReachOf(sim.World_, s.Kind);
-            if (Vector2.Distance(s.Position, player.Position) > reach) continue;
+            if (DetMath.Distance(s.Position, player.Position) > reach) continue;
             // As in Run: the first of the group who is there.
-            if (!sim.Players.Any(p => p.Index < player.Index && !p.Downed && p.Decision is null && !s.Declined(p) && Vector2.Distance(s.Position, p.Position) <= reach)) return s;
+            if (!sim.Players.Any(p => p.Index < player.Index && !p.Downed && p.Decision is null && !s.Declined(p) && DetMath.Distance(s.Position, p.Position) <= reach)) return s;
         }
         return null;
     }
@@ -60,7 +60,7 @@ public static class StructureSystem
             bool someone = false;
             foreach (PlayerState p in sim.Players)
             {
-                if (p.Downed || Vector2.Distance(s.Position, p.Position) > reach) { s.Welcome(p); continue; }
+                if (p.Downed || DetMath.Distance(s.Position, p.Position) > reach) { s.Welcome(p); continue; }
                 someone = true;
                 if (user is null && !s.Declined(p) && p.Decision is null) user = p;
             }
@@ -99,7 +99,7 @@ public static class StructureSystem
                 {
                     Enemy guard = Spawning.Make(sim, sim.Content.EnemyIndex(sim.Area.Miniboss), elite: true);
                     float a = i * MathF.Tau / sim.World_.GuardsPerBackup;
-                    Vector2 at = s.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * 60;
+                    Vector2 at = s.Position + new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * 60;
                     Spawning.At(sim, sim.Map.Solid(at) ? s.Position : at, guard);
                 }
                 break;

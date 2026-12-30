@@ -53,7 +53,7 @@ public sealed partial class GameApp
     private void PrepareLook()
     {
         _input.OneHand = OneHanded;
-        _input.LookMode = !OneHanded && ChaseView && _scene == Scene.Play && !Staged && _sim is { } lookSim && !lookSim.Player.Choosing && !lookSim.PausedForChoice;
+        _input.LookMode = !OneHanded && !SharedScreen && ChaseView && _scene == Scene.Play && !Staged && _sim is { } lookSim && !lookSim.Player.Choosing && !lookSim.PausedForChoice;
         // The automated checks play by themselves, so they need no pointer.
         _platform.HoldMouse(_input.LookMode && _sim is { Idle: false, Player.Downed: false });
         _input.MouseHeld = _platform.MouseHeld;
@@ -78,7 +78,7 @@ public sealed partial class GameApp
     private InputSnapshot Steer(InputSnapshot input)
     {
         if (OneHanded && _scene == Scene.Play && !Staged && _sim is { } run) { _glide.Stop(); return SteerOneHand(input, run); }
-        if (_scene != Scene.Play || Staged || !ChaseView || _sim is not { } sim) { _glide.Stop(); return input; }
+        if (_scene != Scene.Play || Staged || SharedScreen || !ChaseView || _sim is not { } sim) { _glide.Stop(); return input; }
         Graphics g = _content.Graphics;
         // A finger holds the view and moves it at once; the mouse and the keys of a PC lead it, and it follows smoothly.
         Vector2 turn = _input.Look * g.ChaseTurn, led = _input.LookMouse * g.ChaseMouse;

@@ -215,7 +215,7 @@ public sealed partial class Simulation : IDisposable
         foreach (PlayerState p in Players)
         {
             float a = p.Index * MathF.Tau / Players.Length;
-            p.Position = p.Previous = Coop ? Map.Start + new Vector2(MathF.Cos(a), MathF.Sin(a)) * 20 : Map.Start;
+            p.Position = p.Previous = Coop ? Map.Start + new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * 20 : Map.Start;
             p.Field.Build(Map, p.Position);
         }
     }
@@ -386,7 +386,7 @@ public sealed partial class Simulation : IDisposable
             s.Add(m.Stat, m.Value);
             if (m.Stat2 is { } second) s.Add(second, m.Value2);
         }
-        Player.Quantity = Math.Clamp((int)MathF.Round(s["count"]), 0, Combat.QuantityMax);
+        Player.Quantity = Math.Clamp((int)DetMath.Round(s["count"]), 0, Combat.QuantityMax);
         s.Add("count", Player.Quantity - s["count"]);
         for (int stage = 0; stage < Player.Stage; stage++)
         {

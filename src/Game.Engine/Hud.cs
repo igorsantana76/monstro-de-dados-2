@@ -322,7 +322,7 @@ public sealed partial class GameApp
         if (!Bare)
         {
             FullscreenButton(w - 4, 33, 18, false);
-            if (!sim.WorldPaused || sim.Player.Choosing && !OneHanded)
+            if (!SharedScreen && (!sim.WorldPaused || sim.Player.Choosing && !OneHanded))
             {
                 ViewButton(w - 4, 53); // the cards need the room
                 if (_input.View) { Play("tap"); SwitchView(); }

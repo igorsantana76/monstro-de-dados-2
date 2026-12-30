@@ -8,7 +8,7 @@ public static class SurvivalSystem
 
     /// <summary>Each step of survival makes them stronger: start × (1 + steps / curve)³.</summary>
     private static float Grown(Simulation sim, float start, float curve) =>
-        start * MathF.Pow(1 + (int)(sim.Time / sim.Content.Survival.StepSeconds) / curve, 3);
+        start * DetMath.Pow(1 + (int)(sim.Time / sim.Content.Survival.StepSeconds) / curve, 3);
 
     public static float Hp(Simulation sim) => sim.Surviving ? Grown(sim, sim.Content.Survival.HpStart, sim.Content.Survival.HpCurve) : 1;
     public static float Damage(Simulation sim) => sim.Surviving ? Grown(sim, sim.Content.Survival.DamageStart, sim.Content.Survival.DamageCurve) : 1;
@@ -24,9 +24,9 @@ public static class SurvivalSystem
     public static float ArrivalSeconds(Simulation sim)
     {
         Survival rules = sim.Content.Survival;
-        int steps = Math.Max(1, (int)MathF.Round(rules.SpeedRampSeconds / rules.SpeedStepSeconds));
+        int steps = Math.Max(1, (int)DetMath.Round(rules.SpeedRampSeconds / rules.SpeedStepSeconds));
         int step = SpeedStep(sim, rules, steps);
-        return rules.SpeedSecondsStart * MathF.Pow(rules.SpeedSecondsEnd / rules.SpeedSecondsStart, (float)step / steps);
+        return rules.SpeedSecondsStart * DetMath.Pow(rules.SpeedSecondsEnd / rules.SpeedSecondsStart, (float)step / steps);
     }
 
     /// <summary>Pixels per second of every enemy in survival, so that all cross the average spawn ring in <see cref="ArrivalSeconds"/>.</summary>

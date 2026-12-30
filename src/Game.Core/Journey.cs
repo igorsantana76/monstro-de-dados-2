@@ -187,7 +187,7 @@ public sealed partial class Simulation
     public bool GroupAt(Vector2 at, float reach)
     {
         foreach (PlayerState p in Players)
-            if (!p.Downed && !p.Away && (p.Choosing || Vector2.Distance(at, p.Position) > reach)) return false;
+            if (!p.Downed && !p.Away && (p.Choosing || DetMath.Distance(at, p.Position) > reach)) return false;
         return true;
     }
 }

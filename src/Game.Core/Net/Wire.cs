@@ -18,9 +18,9 @@ public static class Wire
     /// <summary>Controls as two bytes. Every device plays the packed value, never the original.</summary>
     public static ushort Pack(in InputSnapshot input, bool away = false)
     {
-        float length = MathF.Min(1, input.Move.Length());
-        int strength = (int)MathF.Round(length * 15);
-        int angle = strength == 0 ? 0 : (int)MathF.Round(MathF.Atan2(input.Move.Y, input.Move.X) / MathF.Tau * 256) & 255;
+        float length = MathF.Min(1, DetMath.Length(input.Move));
+        int strength = (int)DetMath.Round(length * 15);
+        int angle = strength == 0 ? 0 : (int)DetMath.Round(DetMath.Atan2(input.Move.Y, input.Move.X) / MathF.Tau * 256) & 255;
         return (ushort)(angle | (strength | (input.Roll ? RollBit : 0) | (input.Ult ? UltBit : 0) | (away ? AwayBit : 0)) << 8);
     }
 
@@ -28,7 +28,7 @@ public static class Wire
     {
         int bits = packed >> 8;
         float a = (packed & 255) * MathF.Tau / 256, strength = (bits & 15) / 15f;
-        return new InputSnapshot(new Vector2(MathF.Cos(a), MathF.Sin(a)) * strength, (bits & RollBit) != 0, (bits & UltBit) != 0);
+        return new InputSnapshot(new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * strength, (bits & RollBit) != 0, (bits & UltBit) != 0);
     }
 
     public static bool IsAway(ushort packed) => (packed >> 8 & AwayBit) != 0;

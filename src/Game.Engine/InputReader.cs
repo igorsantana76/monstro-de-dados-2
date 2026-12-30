@@ -58,6 +58,12 @@ public sealed class InputReader
     public bool PadLost { get; private set; }
     /// <summary>The kind of the last controller seen.</summary>
     public PadKind Kind { get; private set; }
+    /// <summary>Every controller connected now, for local co-op seats.</summary>
+    public IReadOnlyList<PadReader> Pads => _pads;
+    /// <summary>The keyboard, mouse and touch alone, without the controller that drives the single-player hero.</summary>
+    public InputSnapshot LocalInput { get; private set; }
+    /// <summary>Whether the keyboard, mouse or touch did anything in this frame.</summary>
+    public bool MainUsed { get; private set; }
     /// <summary>The first key, mouse button or controller button pressed in this frame, or 0; only looked for while <see cref="Listening"/>.</summary>
     public int Fresh { get; private set; }
     public bool Listening { get; set; }
@@ -271,11 +277,13 @@ public sealed class InputReader
 
         Vector2 move = StickActive ? StickOffset / StickRadius : Vector2.Zero;
         if (move.Length() < DeadZone) move = Vector2.Zero;
-
         if (keys.Move != Vector2.Zero) move = keys.Move;
+        bool localRoll = _roll || keys.Roll, localUlt = _ult || keys.Ult;
+        LocalInput = new InputSnapshot(move, localRoll, localUlt);
+        MainUsed = keys.Used || StickActive || localRoll || localUlt || Tap is not null;
         if (pad.Move != Vector2.Zero) move = pad.Move;
-        bool roll = _roll || keys.Roll || pad.Roll;
-        bool ult = _ult || keys.Ult || pad.Ult;
+        bool roll = localRoll || pad.Roll;
+        bool ult = localUlt || pad.Ult;
         _roll = _ult = false;
         return new InputSnapshot(move, roll, ult);
     }

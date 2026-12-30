@@ -55,7 +55,7 @@ public sealed class LoadScene : IDisposable
         float turn = Sim.StepCount * Simulation.StepSeconds * 0.8f;
         bool ult = Sim.StepCount % (int)(UltEvery / Simulation.StepSeconds) == 0;
         if (ult) Sim.Player.UltCooldown = 0;
-        Sim.Step(new InputSnapshot { Move = new Vector2(MathF.Cos(turn), MathF.Sin(turn)), Ult = ult });
+        Sim.Step(new InputSnapshot { Move = new Vector2(DetMath.Cos(turn), DetMath.Sin(turn)), Ult = ult });
         // No cards: they would stop everything.
         (Sim.Player.Xp, Sim.Player.PendingLevels, Sim.Decision) = (0, 0, null);
         Sim.Messages.Clear();
@@ -68,7 +68,7 @@ public sealed class LoadScene : IDisposable
         for (int missing = _crowd - Sim.World.CountEntities(in GridSystem.Enemies); missing > 0; missing--)
         {
             float angle = Sim.Rng.Range(0, MathF.Tau), distance = Sim.Rng.Range(Near, Far);
-            Vector2 at = Sim.Player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
+            Vector2 at = Sim.Player.Position + new Vector2(DetMath.Cos(angle), DetMath.Sin(angle)) * distance;
             if (Sim.Map.Solid(at)) continue; // tried again in the next step
             int kind = _kinds[_next++ % _kinds.Length];
             Enemy enemy = Spawning.Make(Sim, kind, elite: _next % 12 == 0);

@@ -44,7 +44,7 @@ public static class EventSystem
             for (int attempt = 0; attempt < 8; attempt++)
             {
                 float angle = sim.SpawnRng.Range(0, MathF.Tau), far = sim.SpawnRng.Range(gifts > 0 ? e.Spread * 0.4f : 0, e.Spread);
-                Vector2 at = sim.Player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * far;
+                Vector2 at = sim.Player.Position + new Vector2(DetMath.Cos(angle), DetMath.Sin(angle)) * far;
                 (int x, int y) = Map.TileOf(at);
                 if (sim.Map[x, y] == Tile.Cable || !sim.Player.Field.Reaches(x, y)) continue;
                 sim.Strikes.Add(new Zone
@@ -67,7 +67,7 @@ public static class EventSystem
         for (int i = 0; i < strike.Gifts; i++)
         {
             float a = i * MathF.Tau / strike.Gifts;
-            Vector2 at = strike.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * 9;
+            Vector2 at = strike.Position + new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * 9;
             Spawning.Pickup(sim, sim.Map.Solid(at) ? strike.Position : at, PickupKind.Xp, sim.Event?.GiftValue ?? 1);
         }
         if (strike.Gifts > 0) Spawning.Pickup(sim, strike.Position, PickupKind.Bits, sim.Drops.BitsValue * strike.Gifts);

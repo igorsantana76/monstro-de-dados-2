@@ -50,6 +50,8 @@ public sealed class CoopSession
         public string Version = "";
         /// <summary>Which shared screen this seat belongs to; seats of the same device share one.</summary>
         public int Screen;
+        /// <summary>Host local co-op: this seat's controller is away, so the autopilot plays it.</summary>
+        public bool LocalAway { get; internal set; }
         /// <summary>Whether this device is the one holding this seat.</summary>
         public bool Owned;
         internal ulong Device;
@@ -211,6 +213,26 @@ public sealed class CoopSession
 
     /// <summary>Changes this person's name, monster or readiness.</summary>
     public void Update(Guest me) => UpdateLocal(0, me);
+
+    /// <summary>Host: adds a local seat on this same device (local co-op); the seat stays on screen 0.</summary>
+    public bool AddLocal(Guest guest)
+    {
+        if (!IsHost || Stage != CoopStage.Lobby || LocalCount >= MaxPlayers) return false;
+        if (Members.Count(m => m.Owned || m.Peer >= 0) >= MaxPlayers) return false;
+        Guest ready = guest with { Ready = true };
+        _locals.Add(ready);
+        Members.Insert(LocalCount, new Member { Guest = ready, Device = _device, Owned = true, Present = true, Version = _build, Screen = 0 });
+        LocalCount++;
+        ShareLobby();
+        return true;
+    }
+
+    /// <summary>Host: a local controller is gone, so the autopilot plays its seat until it presses a button again.</summary>
+    public void SetLocalAway(int localIndex, bool away)
+    {
+        if (!IsHost || localIndex < 0 || localIndex >= LocalCount || localIndex >= Members.Count) return;
+        Members[localIndex].LocalAway = away;
+    }
 
     /// <summary>Changes one of this device's local seats.</summary>
     public void UpdateLocal(int localIndex, Guest me)
@@ -404,8 +426,9 @@ public sealed class CoopSession
                     if (m.Owned && i >= Slot && i < Slot + LocalCount)
                     {
                         int at = i - Slot;
-                        inputs[i] = Hidden ? Wire.Pack(default, away: true) : TakeInput(at, local[at].Move);
-                        m.Present = !Hidden;
+                        bool away = Hidden || m.LocalAway;
+                        inputs[i] = away ? Wire.Pack(default, away: true) : TakeInput(at, local[at].Move);
+                        m.Present = !away;
                         continue;
                     }
                     inputs[i] = NextInput(m);
@@ -557,7 +580,7 @@ public sealed class CoopSession
                     if (Predicting) foreach (ushort input in _pending[l]) PlayerSystem.Walk(sim, _ghosts[l]!, Wire.Unpack(input));
                 }
                 Vector2 offset = GhostOffset + (before - _ghosts[l]!.Position);
-                GhostOffset = !Predicting || offset.Length() > 48 ? Vector2.Zero : offset * MathF.Exp(-(float)passed * 12);
+                GhostOffset = !Predicting || DetMath.Length(offset) > 48 ? Vector2.Zero : offset * DetMath.Exp(-(float)passed * 12);
             }
             else _ghosts[l] = null;
         }

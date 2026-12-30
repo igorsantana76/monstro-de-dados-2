@@ -25,13 +25,13 @@ public sealed class Autopilot
     {
         if (_tick % 30 == 0) ChooseGoal(sim);
         if (_tick++ % 6 == 0) _heading = ChooseDirection(sim);
-        _smooth = Vector2.Lerp(_smooth, _heading, sim.Content.Autopilot.Smoothing);
+        _smooth = DetMath.Lerp(_smooth, _heading, sim.Content.Autopilot.Smoothing);
         bool roll = _roll;
         _roll = false;
         // The ult goes off when there is something worth hitting.
         bool ult = Systems.UltSystem.Ready(sim) && (sim.BossesLeft > 0 || Crowd(sim, sim.Player.Position, stackalloc int[48]) > 0.6f ||
                                                    sim.Grid.Count > 45);
-        return new InputSnapshot(_smooth.Length() > 0.2f ? Vector2.Normalize(_smooth) : Vector2.Zero, roll, ult);
+        return new InputSnapshot(DetMath.Length(_smooth) > 0.2f ? DetMath.Normalize(_smooth) : Vector2.Zero, roll, ult);
     }
 
     private void ChooseGoal(Simulation sim)
@@ -61,7 +61,7 @@ public sealed class Autopilot
                 StructureKind.Node or StructureKind.Backup or StructureKind.Guardian => sim.Player.TotalLevel >= 8 ? pilot.ObjectiveValue : 0,
                 _ => 0,
             };
-            float score = value / (100 + Vector2.Distance(me, s.Position));
+            float score = value / (100 + DetMath.Distance(me, s.Position));
             if (score > bestScore) (best, bestScore) = (s, score);
         }
         // Guardians already out are hunted down.
@@ -81,7 +81,7 @@ public sealed class Autopilot
             for (int i = 0; i < chunk.Count; i++)
             {
                 if (items[i].Kind != PickupKind.Chest) continue;
-                float score = pilot.ChestValue / (100 + Vector2.Distance(me, positions[i].Value));
+                float score = pilot.ChestValue / (100 + DetMath.Distance(me, positions[i].Value));
                 if (score > bestScore) (_chest, bestScore, best) = (positions[i].Value, score, null);
             }
         }
@@ -132,9 +132,9 @@ public sealed class Autopilot
         Entity target = Entity.Null;
         if (_friend is { Downed: true } friend)
         {
-            float d = Vector2.Distance(me, friend.Position);
+            float d = DetMath.Distance(me, friend.Position);
             holding = d < sim.Content.Coop.ReviveRadius * 0.6f;
-            if (!holding) want = d < 24 ? Vector2.Normalize(friend.Position - me) : _route.Direction(me);
+            if (!holding) want = d < 24 ? DetMath.Normalize(friend.Position - me) : _route.Direction(me);
         }
         else
         foreach (Entity boss in sim.Bosses) if (sim.World.IsAlive(boss)) { target = boss; break; }
@@ -143,32 +143,32 @@ public sealed class Autopilot
         {
             // Out of the circle, and then it waits there.
             Vector2 away = me - sim.Entrance!.At;
-            float d = away.Length();
+            float d = DetMath.Length(away);
             holding = d > sim.Combat.BossEntranceSafe + 50;
             if (!holding) want = d > 0.1f ? away / d : Vector2.UnitX;
         }
         else if (target != Entity.Null)
         {
             Vector2 to = sim.World.Get<Position>(target).Value - me;
-            float d = to.Length();
+            float d = DetMath.Length(to);
             Vector2 n = d > 0.1f ? to / d : Vector2.UnitX;
             want = d > sim.Content.Autopilot.BossMaxDistance ? n : d < sim.Content.Autopilot.BossMinDistance ? -n : new Vector2(-n.Y, n.X);
         }
         else if (_hunt is { } guardian)
         {
-            float d = Vector2.Distance(me, guardian);
-            want = d > 60 ? _route.Direction(me) : d < 30 ? Vector2.Normalize(me - guardian + new Vector2(0.01f, 0)) : new Vector2(-(guardian - me).Y, (guardian - me).X) / d;
+            float d = DetMath.Distance(me, guardian);
+            want = d > 60 ? _route.Direction(me) : d < 30 ? DetMath.Normalize(me - guardian + new Vector2(0.01f, 0)) : new Vector2(-(guardian - me).Y, (guardian - me).X) / d;
         }
-        else if (_chest is { } chest) want = Vector2.Distance(me, chest) is < 24 and > 0.1f ? Vector2.Normalize(chest - me) : _route.Direction(me);
+        else if (_chest is { } chest) want = DetMath.Distance(me, chest) is < 24 and > 0.1f ? DetMath.Normalize(chest - me) : _route.Direction(me);
         else if (_goal is { Used: false } goal && !goal.Declined(sim.Player))
         {
-            float d = Vector2.Distance(me, goal.Position);
+            float d = DetMath.Distance(me, goal.Position);
             (int mx, int my) = Map.TileOf(me);
             holding = d < StructureSystem.ReachOf(sim.World_, goal.Kind) * 0.7f && sim.Map[mx, my] != Tile.Shock;
-            if (!holding) want = d < 24 ? Vector2.Normalize(goal.Position - me) : _route.Direction(me);
+            if (!holding) want = d < 24 ? DetMath.Normalize(goal.Position - me) : _route.Direction(me);
         }
-        else if (_shard is { } shard && Vector2.DistanceSquared(me, shard) > 16) want = Vector2.Normalize(shard - me);
-        else want = new Vector2(MathF.Cos(sim.Time * 0.3f), MathF.Sin(sim.Time * 0.23f));
+        else if (_shard is { } shard && Vector2.DistanceSquared(me, shard) > 16) want = DetMath.Normalize(shard - me);
+        else want = new Vector2(DetMath.Cos(sim.Time * 0.3f), DetMath.Sin(sim.Time * 0.23f));
 
         // Powers only hit what is close, so a healthy monster hunts instead of only fleeing.
         if (!holding && sim.Player.Hp > sim.MaxHp * sim.Content.Autopilot.HuntHealth)
@@ -177,7 +177,7 @@ public sealed class Autopilot
             if (prey >= 0)
             {
                 Vector2 to = sim.Grid[prey].Position - me;
-                if (to.Length() > sim.Content.Autopilot.HuntDistance) want = want * 0.7f + Vector2.Normalize(to) * 0.5f;
+                if (DetMath.Length(to) > sim.Content.Autopilot.HuntDistance) want = want * 0.7f + DetMath.Normalize(to) * 0.5f;
             }
         }
 
@@ -191,7 +191,7 @@ public sealed class Autopilot
         for (int k = 0; k <= 16; k++)
         {
             float a = (k - 1) * MathF.Tau / 16;
-            Vector2 dir = k == 0 ? Vector2.Zero : new Vector2(MathF.Cos(a), MathF.Sin(a));
+            Vector2 dir = k == 0 ? Vector2.Zero : new Vector2(DetMath.Cos(a), DetMath.Sin(a));
             // Look at where this direction leads, close by and a little further on.
             Vector2 probe = me + dir * 18;
             float danger = Crowd(sim, probe, near) + 0.5f * Crowd(sim, me + dir * 44, near);
@@ -205,7 +205,7 @@ public sealed class Autopilot
                         Vector2.DistanceSquared(probe, positions[i].Value + velocities[i].Value * 0.35f) < 18 * 18) danger += 1.4f;
             }
             foreach (Zone strike in sim.Strikes)
-                if (Vector2.Distance(probe, strike.Position) < strike.Radius + 6 && strike.Gifts == 0) danger += 3;
+                if (DetMath.Distance(probe, strike.Position) < strike.Radius + 6 && strike.Gifts == 0) danger += 3;
 
             // Marked ground is left by the shortest way, and not entered.
             foreach (Area area in sim.Areas)

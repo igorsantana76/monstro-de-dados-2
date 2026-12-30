@@ -26,7 +26,7 @@ public static class FinaleSystem
     {
         if (sim.Travels == 0) return 1;
         float a = Trip(sim, from), k = MathF.Min(1, sim.MapClock / MathF.Max(1, sim.Content.Finale.TravelFadeSeconds));
-        return a * MathF.Pow(Trip(sim, to) / a, k);
+        return a * DetMath.Pow(Trip(sim, to) / a, k);
     }
 
     public static void Run(Simulation sim)

@@ -101,7 +101,7 @@ public static class SpawnSystem
         Survival rules = sim.Content.Survival;
         sim.UseAny();
         Vector2 facing = sim.Player.Facing;
-        float front = facing == Vector2.Zero ? 0 : MathF.Atan2(facing.Y, facing.X);
+        float front = facing == Vector2.Zero ? 0 : DetMath.Atan2(facing.Y, facing.X);
         float side = rules.MinibossRiseAngle * MathF.PI / 180;
         float spread = (index - (count - 1) / 2f) * rules.MinibossRiseSpread * MathF.PI / 180;
         Vector2 at = WaveSystem.Place(sim, front + side + spread, rules.MinibossRiseDistance);
@@ -121,7 +121,7 @@ public static class SpawnSystem
             float angle = from is { } side && attempt < 8 ? side + sim.SpawnRng.Range(-0.2f, 0.2f) : sim.SpawnRng.Range(0, MathF.Tau);
             float distance = popup ? sim.SpawnRng.Range(sim.Combat.PopupMinDistance, sim.Combat.PopupMaxDistance)
                 : sim.SpawnRng.Range(sim.Balance.SpawnMinDistance, sim.Balance.SpawnMaxDistance);
-            Vector2 at = sim.Player.Position + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
+            Vector2 at = sim.Player.Position + new Vector2(DetMath.Cos(angle), DetMath.Sin(angle)) * distance;
             (int x, int y) = Map.TileOf(at);
             if (sim.Map[x, y] == Tile.Cable || !sim.Player.Field.Reaches(x, y) || sim.TeamSpawnBlocked(at)) continue;
             if (popup) sim.Effect(EffectKind.Warning, at, at, 7, sim.Combat.PopupWarning);
@@ -152,7 +152,7 @@ public static class SpawnSystem
         for (int i = 0; i < coming.Count; i++)
         {
             float a = MathF.PI + i * MathF.Tau / coming.Count, far = coming.Count == 1 ? 0 : 36 + 6 * (coming.Count - 2);
-            Call(coming[i], new Vector2(MathF.Cos(a), MathF.Sin(a)) * far);
+            Call(coming[i], new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * far);
         }
 
         void Call(string id, Vector2 offset)

@@ -21,15 +21,24 @@ public sealed partial class GameApp
     private string _invited = "", _invitedSecret = "", _onlineNote = "", _latestVersion = "", _refusedVersion = "";
     private string _pendingRoom = "", _pendingSecret = "", _rejoinRoom = "", _rejoinSecret = "";
     private bool _pendingHost, _autoJoinTried, _showQr, _versionAsked;
+    private readonly LocalTransport _localNet = new();
+    private readonly List<int> _localSources = [];
+    private bool _localMode, _localMainClaimed;
+
+    /// <summary>A shared screen frames all the players on this device together.</summary>
+    private bool SharedScreen => InCoop && _coop is { } room && _sim is { } run && run.ScreenSize(run.Local) > 1;
 
     /// <summary>The run on the screen belongs to the co-op room.</summary>
     private bool InCoop => _coop is not null && _sim is not null && _sim == _coop.Sim;
 
     private Guest Me(bool ready) => new(_profile.Name, _content.Monsters[_monster].Id, _profile.Rules(_content), ready);
 
-    private void EnterRoom(string? room, string secret = "", string hostRoom = "")
+    private void EnterRoom(string? room, string secret = "", string hostRoom = "", bool local = false)
     {
-        if (_platform.Transport is not { } transport) return;
+        ITransport transport;
+        if (local) transport = _localNet;
+        else if (_platform.Transport is { } online) transport = online;
+        else return;
         LeaveRoom();
         if (_profile.DeviceId == 0) _profile.DeviceId = (ulong)Random.Shared.NextInt64(1, long.MaxValue);
         if (_profile.Name == "") _profile.Name = $"{_content.Text("guestName")}{_profile.DeviceId % 90 + 10}";
@@ -39,8 +48,12 @@ public sealed partial class GameApp
         _roomSize = 1;
         _coopRun = 0;
         _showQr = false;
-        _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, room, _workers, null,
+        _localMode = local;
+        _localMainClaimed = false;
+        _localSources.Clear();
+        _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, local ? null : room, _workers, null,
             BuildStamp.Version, _platform.Channel, secret, hostRoom);
+        if (local) _localSources.Add(-1);
         _rejoinRoom = _coop.Room;
         _rejoinSecret = _coop.Secret != "" ? _coop.Secret : secret;
         if (room is null)
@@ -48,7 +61,7 @@ public sealed partial class GameApp
             if (!_profile.DifficultyOpen(_content, _map, _difficulty)) (_map, _difficulty) = (0, 0);
             _coop.Choose(new RunSetup(_seed, _map, _difficulty));
         }
-        _platform.RememberRoom(_rejoinRoom, _rejoinSecret, room is null);
+        if (!local) _platform.RememberRoom(_rejoinRoom, _rejoinSecret, room is null);
         _scene = Scene.Room;
     }
 
@@ -60,6 +73,9 @@ public sealed partial class GameApp
         _coop.DisposeRun();
         _coop = null;
         _rejoinRoom = _rejoinSecret = "";
+        _localMode = false;
+        _localMainClaimed = false;
+        _localSources.Clear();
         _platform.ForgetRoom();
         _versionAsked = false;
         _content = _files.Load();
@@ -96,7 +112,10 @@ public sealed partial class GameApp
         _coopSteps = 0;
         if (_coop is null) return;
         NoteBefore();
-        _coopSteps = _coop.Advance(_now, _scene == Scene.Play ? input : default);
+        if (_localMode) SyncLocalRoom(_coop);
+        Span<InputSnapshot> many = stackalloc InputSnapshot[CoopSession.MaxPlayers];
+        for (int i = 0; i < _coop.LocalCount && i < many.Length; i++) many[i] = LocalSeatInput(i, _scene == Scene.Play ? input : default);
+        _coopSteps = _coop.AdvanceMany(_now, many[..Math.Max(1, Math.Min(_coop.LocalCount, many.Length))]);
         if (_coop.Runs != _coopRun)
         {
             _coopRun = _coop.Runs;
@@ -147,6 +166,79 @@ public sealed partial class GameApp
         }
     }
 
+    private PadReader? PadFor(int id)
+    {
+        if (id < 0) return null;
+        foreach (PadReader pad in _input.Pads) if (pad.Present && pad.State.Id == id) return pad;
+        return null;
+    }
+
+    private InputSnapshot LocalSeatInput(int seat, InputSnapshot fallback)
+    {
+        if (!_localMode) return seat == 0 ? fallback : default;
+        int source = seat < _localSources.Count ? _localSources[seat] : -1;
+        if (source < 0) return _input.LocalInput;
+        PadReader? pad = PadFor(source);
+        return pad is null ? default : new InputSnapshot(pad.Asked.Move, pad.Asked.Roll, pad.Asked.Ult);
+    }
+
+    /// <summary>Local co-op: controllers claim seats in the room and take over their seat again after a drop.</summary>
+    private void SyncLocalRoom(CoopSession room)
+    {
+        if (!_localMode || !room.IsHost) return;
+        if (_input.MainUsed) _localMainClaimed = true;
+        if (room.Stage is not (CoopStage.Lobby or CoopStage.Running)) return;
+        foreach (PadReader pad in _input.Pads)
+        {
+            if (!pad.Present) continue;
+            int id = pad.State.Id;
+            int at = _localSources.IndexOf(id);
+            bool press = pad.Fresh != 0 || pad.Pressed(0);
+            if (at >= 0)
+            {
+                if (press && at < room.LocalCount && at < room.Members.Count && room.Members[at].LocalAway) room.SetLocalAway(at, false);
+                continue;
+            }
+            if (!press) continue;
+            if (!_localMainClaimed && _localSources.Count == 1 && room.LocalCount == 1)
+            {
+                _localMainClaimed = true;
+                _localSources[0] = id;
+                Play("select");
+                continue;
+            }
+            if (room.Stage == CoopStage.Lobby && room.Members.Count < CoopSession.MaxPlayers && room.LocalCount < CoopSession.MaxPlayers)
+            {
+                var guest = new Guest($"{_content.Text("guestName")}{room.LocalCount + 1}", _content.Monsters[_monster].Id, _profile.Rules(_content), true);
+                if (room.AddLocal(guest))
+                {
+                    while (_localSources.Count < room.LocalCount - 1) _localSources.Add(-1);
+                    _localSources.Add(id);
+                    Play("level");
+                }
+            }
+            else if (room.Stage == CoopStage.Running)
+            {
+                for (int s = 1; s < room.LocalCount && s < room.Members.Count; s++)
+                {
+                    if (!room.Members[s].Owned || !room.Members[s].LocalAway) continue;
+                    while (_localSources.Count <= s) _localSources.Add(-1);
+                    _localSources[s] = id;
+                    room.SetLocalAway(s, false);
+                    Play("select");
+                    break;
+                }
+            }
+        }
+        for (int s = 1; s < room.LocalCount && s < _localSources.Count; s++)
+        {
+            int id = _localSources[s];
+            if (id < 0) continue;
+            bool away = PadFor(id) is null;
+            if (s < room.Members.Count && room.Members[s].LocalAway != away) room.SetLocalAway(s, away);
+        }
+    }
+
     // ---- Screens -------------------------------------------------------------------------------------------------
 
     private void DrawOnline()
@@ -189,6 +281,8 @@ public sealed partial class GameApp
             if (_ui.Button(left, y, w, 24, _content.Text("net_update"), Ui.Gold)) { Play("tap"); AskUpdate(); return; }
             y += 28;
         }
+        if (_ui.Button(left, y, w, 24, _content.Text("localPlay"), Ui.Gold)) { Play("tap"); EnterRoom(null, local: true); return; }
+        y += wide ? 28 : 34;
         if (can)
         {
             if (_ui.Button(left, y, w, 24, $"{_content.Text("yourName")}: {(_profile.Name == "" ? "-" : _profile.Name)}")) AskName();
@@ -241,6 +335,7 @@ public sealed partial class GameApp
             _scene = Scene.Online;
             return;
         }
+        if (_localMode) SyncLocalRoom(room);
         // Wide: the people on the left, the choices on the right.
         bool wide = _view.Wide;
         int h = _view.Height, mid = _view.Width / 2, w = wide ? mid : _view.Width, from = wide ? mid : 0;
@@ -256,14 +351,21 @@ public sealed partial class GameApp
             return;
         }
         int inviteW = room.IsHost ? (w - 28) / 2 : w - 16;
-        if (_ui.Button(from + 8, 40, inviteW, 22, _content.Text("invite"), room.IsHost && room.Members.Count == 1 ? Ui.Gold : null))
+        if (_localMode)
         {
-            Play("tap");
-            if (_platform.Invite(room.Room, room.Secret, _content.Text("inviteText"))) Say(_content.Text("inviteCopied"));
+            _font.Center(GameFont.Clip(_content.Text("localJoinHint"), w - 12), from + w / 2, 43, Ui.Soft);
         }
-        if (room.IsHost && _ui.Button(from + 12 + inviteW, 40, inviteW, 22, _content.Text("net_qr"))) { Play("tap"); _showQr = true; }
+        else
+        {
+            if (_ui.Button(from + 8, 40, inviteW, 22, _content.Text("invite"), room.IsHost && room.Members.Count == 1 ? Ui.Gold : null))
+            {
+                Play("tap");
+                if (_platform.Invite(room.Room, room.Secret, _content.Text("inviteText"))) Say(_content.Text("inviteCopied"));
+            }
+            if (room.IsHost && _ui.Button(from + 12 + inviteW, 40, inviteW, 22, _content.Text("net_qr"))) { Play("tap"); _showQr = true; }
+        }
 
-        int top = wide ? 40 : 67, row = Math.Clamp((h - 28 - (wide ? 8 : 96) - top) / CoopSession.MaxPlayers, 27, 44);
+        int top = wide ? (_localMode ? 62 : 40) : 67, row = Math.Clamp((h - 28 - (wide ? 8 : 96) - top) / CoopSession.MaxPlayers, 27, 44);
         for (int i = 0; i < CoopSession.MaxPlayers; i++)
         {
             int y = top + i * row;
