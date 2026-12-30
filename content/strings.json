@@ -424,7 +424,7 @@
   "file_controls": "Controles", // texto do modo uma mão "file_controls"
   "file_network": "Rede", // texto do co-op "file_network"
   "online": "Jogar com amigos", // texto do co-op "online"
-  "onlineText": "Até 4 pessoas no mesmo mapa, cada uma no seu celular, em qualquer rede. Um cria a sala e manda o código.", // texto do co-op "onlineText"
+  "onlineText": "Até 8 pessoas no mesmo mapa, em vários aparelhos ou várias no mesmo aparelho, em qualquer rede. Um cria a sala e manda o código.", // texto do co-op "onlineText"
   "onlineBlocked": "Esta página não permite ligar um celular ao outro. Abra o jogo pelo link do GitHub Pages para jogar com amigos.", // texto do co-op "onlineBlocked"
   "yourName": "Seu nome", // texto do co-op "yourName"
   "guestName": "Jogador", // texto do co-op "guestName"

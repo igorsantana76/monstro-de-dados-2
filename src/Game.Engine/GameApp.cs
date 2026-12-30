@@ -340,6 +340,8 @@ public sealed partial class GameApp : IDisposable
         _moved = _falling = _feasting = _leaving = false;
         _message = "";
         _shownDecision = null;
+        Array.Fill(_answeredSeat, -1);
+        _cardSeat = -1;
         _shake = 0;
         _runLog.Clear();
         ResetJourney(sim);
@@ -556,7 +558,15 @@ public sealed partial class GameApp : IDisposable
     public uint Checksum => _sim?.Checksum() ?? 0;
     /// <summary>The monster on the first screen, or -1 on any other.</summary>
     public int Star => _star;
-    public bool CardsShown => _scene == Scene.Play && _sim?.Decision is { } open && open == _shownDecision && !Revealing;
+    public bool CardsShown
+    {
+        get
+        {
+            if (_scene != Scene.Play || _sim is not { } sim || ActiveCardSeat(sim) is var seat && seat < 0) return false;
+            int index = InCoop ? _coop!.Slot + seat : sim.Local;
+            return sim.Players[index].Decision is { } open && open == _shownDecision && !Revealing;
+        }
+    }
 
     /// <summary>For automated checks: draws as if the window had this size.</summary>
     public (int Width, int Height)? PretendSize { get; set; }

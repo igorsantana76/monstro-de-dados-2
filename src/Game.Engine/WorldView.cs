@@ -141,7 +141,14 @@ public sealed partial class GameApp
             FinishRun(sim);
             return;
         }
-        if (!NoHud && Choosing(sim)) DrawCards(sim, sim.Decision!);
+        int cardSeat = ActiveCardSeat(sim);
+        if (!NoHud && cardSeat >= 0)
+        {
+            int index = InCoop ? _coop!.Slot + cardSeat : sim.Local;
+            sim.Use(index);
+            DrawCards(sim, sim.Players[index].Decision!);
+            sim.Use(sim.Local);
+        }
         else if (!NoHud && !sim.Idle && !sim.Player.Choosing && !sim.Player.Downed) DrawGamepad(sim);
     }
 

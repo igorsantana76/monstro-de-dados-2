@@ -1,5 +1,7 @@
 using System.Globalization;
 using Game.Core;
+using Game.Core.Net;
+using Game.Desktop;
 using Game.Engine;
 using Raylib_cs;
 
@@ -154,9 +156,18 @@ internal sealed class NoSave : ISaveStore
 
 internal sealed class DesktopPlatform(Pads pads) : Platform
 {
+    private readonly NativeTransport _transport = new(
+#if DESKTOP_QA
+        "qa"
+#else
+        "main"
+#endif
+    );
 #if DESKTOP_QA
     public override bool AllMapsOpen => true;
+    public override string Channel => "qa";
 #endif
+    public override ITransport? Transport => _transport;
     public bool Quitting { get; private set; }
     public override bool CanQuit => true;
     public override void Quit() => Quitting = true;

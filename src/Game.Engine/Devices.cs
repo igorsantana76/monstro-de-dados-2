@@ -52,9 +52,32 @@ public sealed partial class GameApp
             (_scene, _pausePressed) = (Scene.Play, false);
             _clock.Reset();
         }
-        bool choosing = _writing is not null || _scene != Scene.Play || Staged || _sim is { } sim && Choosing(sim);
+        int cardSeat = _scene == Scene.Play && !Staged && _sim is { } shown ? ActiveCardSeat(shown) : -1;
+        bool choosing = _writing is not null || _scene != Scene.Play || Staged || cardSeat >= 0;
         _ui.BackWords = [_content.Text("back"), _content.Text("cancel"), _content.Text("resume")];
-        _ui.Begin(_input.Tap, _writing is null ? (int)_scene : -2, _input.Device == Device.Pad && choosing && !_input.Listening, _input.Menu);
+        Vector2? tap = _input.Tap;
+        int screen = _writing is null ? (int)_scene : -2;
+        MenuPress press = _input.Menu;
+        bool lights = _input.Device == Device.Pad && choosing && !_input.Listening;
+        if (cardSeat >= 0)
+        {
+            // The controller of this seat walks its own card panel; keyboard and touch belong to the first seat only.
+            screen = (int)_scene * 16 + cardSeat;
+            int source = LocalSeatSource(cardSeat);
+            if (source >= 0)
+            {
+                PadReader? pad = PadFor(source);
+                press = pad is null ? default : pad.Menu;
+                lights = pad is not null && !_input.Listening;
+            }
+            else
+            {
+                press = _input.Menu;
+                lights = _input.Device == Device.Pad && !_input.Listening;
+            }
+            if (cardSeat != 0) tap = null;
+        }
+        _ui.Begin(tap, screen, lights, press);
     }
 
     /// <summary>Over everything: the place that the controller is on, with the buttons that act on this screen.</summary>

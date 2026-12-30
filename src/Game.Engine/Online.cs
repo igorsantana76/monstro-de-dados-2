@@ -16,7 +16,8 @@ public sealed partial class GameApp
     ];
 
     private CoopSession? _coop;
-    private int _coopRun, _coopSteps, _roomSize, _answered = -1;
+    private int _coopRun, _coopSteps, _roomSize, _cardSeat = -1;
+    private readonly int[] _answeredSeat = Enumerable.Repeat(-1, CoopSession.MaxPlayers).ToArray();
     private bool _coopDone, _toldSolo;
     private string _invited = "", _invitedSecret = "", _onlineNote = "", _latestVersion = "", _refusedVersion = "";
     private string _pendingRoom = "", _pendingSecret = "", _rejoinRoom = "", _rejoinSecret = "";
@@ -124,7 +125,8 @@ public sealed partial class GameApp
             Show(_coop.Sim);
             _simOfRoom = true;
             _coopDone = _toldSolo = false;
-            _answered = -1;
+            Array.Fill(_answeredSeat, -1);
+            _cardSeat = -1;
             NoteBefore();
         }
         if (_coop.Members.Count > _roomSize && _scene == Scene.Room) Play("level");
@@ -144,16 +146,44 @@ public sealed partial class GameApp
         else if ((_scene == Scene.Pause || MenuOverRun) && Choosing(_sim)) _scene = Scene.Play;
     }
 
-    /// <summary>This device's player still has cards to answer.</summary>
-    private bool Choosing(Simulation sim) => sim.Decision is not null && !sim.Cheering && !(InCoop && sim.Player.DecisionSerial == _answered);
+    /// <summary>This device has a local seat with cards to answer; <see cref="ActiveCardSeat"/> says which one is on screen.</summary>
+    private bool Choosing(Simulation sim) => ActiveCardSeat(sim) >= 0;
+
+    /// <summary>
+    /// One local panel at a time: keeps the seat being answered while it still has cards, otherwise takes the lowest local seat
+    /// with cards. A panel already answered waits for the host's frame without showing again.
+    /// </summary>
+    private int ActiveCardSeat(Simulation sim)
+    {
+        if (sim.Cheering) return -1;
+        int count = InCoop ? _coop!.LocalCount : 1;
+        int first = InCoop ? _coop!.Slot : sim.Local;
+        bool Open(int local)
+        {
+            int index = first + local;
+            if (local < 0 || local >= _answeredSeat.Length || index < 0 || index >= sim.Players.Length) return false;
+            PlayerState p = sim.Players[index];
+            return p.Decision is not null && !(InCoop && p.DecisionSerial == _answeredSeat[local]);
+        }
+        if (_cardSeat >= 0 && _cardSeat < count && Open(_cardSeat)) return _cardSeat;
+        int pick = -1;
+        for (int local = 0; local < count; local++) if (Open(local)) { pick = local; break; }
+        if (pick != _cardSeat) { _cardSeat = pick; _banning = false; }
+        return pick;
+    }
+
+    /// <summary>The controller or keyboard/touch that plays one local seat, or -1 for the first seat's default input.</summary>
+    private int LocalSeatSource(int local) => InCoop && local >= 0 && local < _localSources.Count ? _localSources[local] : -1;
 
     /// <summary>Anything the player does besides moving: at once when alone, through the room in co-op.</summary>
     private void Do(Simulation sim, CommandKind kind, int value = 0)
     {
         if (InCoop)
         {
-            if (kind is CommandKind.Choose or CommandKind.Ban or CommandKind.Reroll or CommandKind.Skip) _answered = sim.Player.DecisionSerial;
-            _coop!.Do(new Command(kind, (byte)value, (byte)sim.Player.DecisionSerial));
+            int slot = sim.Player.Index, local = slot - _coop!.Slot;
+            if (local >= 0 && local < _coop.LocalCount && local < _answeredSeat.Length && kind is CommandKind.Choose or CommandKind.Ban or CommandKind.Reroll or CommandKind.Skip)
+                _answeredSeat[local] = sim.Player.DecisionSerial;
+            _coop.Do(slot, new Command(kind, (byte)value, (byte)sim.Player.DecisionSerial));
             return;
         }
         switch (kind)

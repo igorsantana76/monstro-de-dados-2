@@ -209,6 +209,57 @@ public sealed class ControllerTests(GameWindow window)
         Assert.NotNull(p.App.LitPlace);
     });
 
+    /// <summary>Two people on the same device: one card panel at a time, and each controller answers its own seat.</summary>
+    [Fact]
+    public void EachLocalSeatAnswersItsOwnCardsWithItsOwnController() => window.Play(1334, 750, p =>
+    {
+        p.App.Open("Online");
+        p.Frames(2);
+        p.Tap("Jogar no mesmo aparelho");
+        p.Frames(5);
+        Assert.Equal(Scene.Room, p.Seen.Scene);
+        void Both(uint first = 0, uint second = 0)
+        {
+            p.Platform.Pads.Clear();
+            p.Platform.Pads.Add(new PadState(5, PadKind.Xbox, first, default, default));
+            p.Platform.Pads.Add(new PadState(6, PadKind.Xbox, second, default, default));
+        }
+        void Press(int pad)
+        {
+            Both(); p.Frames(2);
+            Both(pad == 5 ? 1u : 0u, pad == 6 ? 1u : 0u); p.Frames();
+            Both(); p.Frames(2);
+        }
+        Both(); p.Frames(2);
+        Press(5); // the first pad drives seat 1 and the keyboard/touch stays free
+        Press(6); // the second pad joins the same device
+        Both(); p.Frames(2);
+        p.Tap("Jogar");
+        p.Frames(5);
+        Simulation sim = p.App.Run!;
+        Assert.Equal(2, sim.Players.Length);
+        sim.Immortal = true;
+        string module = p.App.Content.Modules[0].Id;
+        sim.Players[0].Decision = new Decision("Primeiro", [new Card(CardKind.Module, "AAA", "t", 0, module)], LevelUp: true);
+        sim.Players[1].Decision = new Decision("Segundo", [new Card(CardKind.Module, "BBB", "t", 0, module)], LevelUp: true);
+        for (int i = 0; i < 400 && !p.App.CardsShown; i++) p.Frames();
+        Assert.True(p.App.CardsShown);
+        Assert.Contains(p.Seen.Text, t => t.Text == "AAA");
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "BBB");
+        p.Frames(30); // the short guard after the draw, then the controller confirms
+        Press(5);
+        for (int i = 0; i < 30 && sim.Players[0].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[0].Decision);
+        for (int i = 0; i < 400 && !p.App.CardsShown; i++) p.Frames();
+        Assert.True(p.App.CardsShown);
+        Assert.Contains(p.Seen.Text, t => t.Text == "BBB");
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "AAA");
+        p.Frames(30);
+        Press(6);
+        for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[1].Decision);
+    }, save: """{"version":1,"setupSeen":9}""");
+
     /// <summary>On every screen, every place can be reached with the cross alone.</summary>
     [Theory]
     [InlineData(1334, 750)]
