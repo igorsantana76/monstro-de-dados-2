@@ -508,7 +508,11 @@ public sealed record Network(
     int BufferSteps,
     float AwaySeconds,
     float LostSeconds,
-    float ConnectSeconds)
+    float ConnectSeconds,
+    float HostRateDirect,
+    float HostRateRelay,
+    float GuestRateDirect,
+    float GuestRateRelay)
 {
     public string Serialize() => System.Text.Json.JsonSerializer.Serialize(this, ContentJson.Default.Network);
 }

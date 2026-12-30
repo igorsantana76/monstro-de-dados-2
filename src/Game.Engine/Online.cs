@@ -274,6 +274,21 @@ public sealed partial class GameApp
         }
     }
 
+    /// <summary>Debug: bytes sent and received per player, so a lower send rate can be chosen from real measurements.</summary>
+    private void DrawNetUsage()
+    {
+        if (_coop is not { } room || _sim is not { } sim) return;
+        int y = _view.Height - (_view.Wide ? 24 : 90) - 11 * Math.Min(room.Members.Count, 8) - 4;
+        for (int i = 0; i < room.Members.Count && i < 8; i++)
+        {
+            (long sent, long recv) = room.Usage(i);
+            string line = string.Format(System.Globalization.CultureInfo.InvariantCulture, _content.Text("netUsage"),
+                room.Members[i].Guest.Name, (sent / 1024f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), (recv / 1024f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+            _font.Draw(line, 4, y, PlayerColors[i % PlayerColors.Length]);
+            y += 11;
+        }
+    }
+
     // ---- During the run ------------------------------------------------------------------------------------------
 
     /// <summary>The friends: name, health and state, under the level and the bits. Returns where the next line can go.</summary>

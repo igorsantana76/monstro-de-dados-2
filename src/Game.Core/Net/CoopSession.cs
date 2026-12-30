@@ -44,6 +44,7 @@ public sealed class CoopSession
         internal int Acked = -1, Sent, Resyncs;
         internal double AckedAt;
         internal long SentBytes, RecvBytes;
+        internal double NextSendAt;
     }
 
     private readonly ITransport _net;
@@ -54,6 +55,7 @@ public sealed class CoopSession
     private readonly Dictionary<int, string> _paths = [];
     private readonly List<(int Player, Command Command)> _commands = [];
     private readonly List<byte[]> _frames = [];
+    private readonly Dictionary<int, byte[]> _earlyFrames = [];
     private readonly Dictionary<int, uint> _checks = [];
     private Network _network;
     private List<Guest> _locals;
@@ -99,7 +101,11 @@ public sealed class CoopSession
     public int Backlog => IsHost || _solo ? 0 : _frames.Count - _next;
     public int Played => _next;
     /// <summary>Bytes sent and received for one seat since the room opened.</summary>
-    public (long Sent, long Recv) Usage(int slot) => slot >= 0 && slot < Members.Count ? (Members[slot].SentBytes, Members[slot].RecvBytes) : (0, 0);
+    public (long Sent, long Recv) Usage(int slot) => slot >= 0 && slot < Members.Count
+        ? IsHost ? (Members[slot].SentBytes, Members[slot].RecvBytes)
+        : Members[slot].Owned && slot == Slot ? (_selfSentBytes, _selfRecvBytes) : (0, 0)
+        : (0, 0);
+    private long _selfSentBytes, _selfRecvBytes;
     /// <summary>Whether this device controls the seat.</summary>
     public bool Owns(int slot) => slot >= 0 && slot < Members.Count && Members[slot].Owned;
 
@@ -253,13 +259,15 @@ public sealed class CoopSession
         Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot, _workers) { Cheers = true };
         Runs++;
         _frames.Clear();
+        _earlyFrames.Clear();
         _checks.Clear();
         _commands.Clear();
         _pending = [.. Enumerable.Range(0, LocalCount).Select(_ => new List<ushort>())];
         _sampled = new uint[LocalCount];
         _ghosts = new PlayerState?[LocalCount];
-        (_next, _lastSent, _stepsDue, _play, _extra, _solo) = (0, 0, 0, 0, 0, false);
+        (_next, _stepsDue, _play, _extra, _solo) = (0, 0, 0, 0, false);
         _lastCheck = (-1, 0);
+        _nextInputSend = 0;
         _rollLatch = new bool[LocalCount];
         _ultLatch = new bool[LocalCount];
         Alpha = 1;
@@ -380,23 +388,23 @@ public sealed class CoopSession
         return m.Last = packed;
     }
 
-    private int _lastSent;
-
     private void SendFrames()
     {
         bool over = Sim!.Outcome != Outcome.Running;
-        if (!over && _frames.Count - _lastSent < 2) return;
-        _lastSent = _frames.Count;
         foreach (int peer in Peers())
         {
             Member device = Connection(peer);
-            // Nothing goes out before the guest says where it is.
+            // Nothing goes out before the guest says where it is, nor after it has everything.
             if (device.Acked < 0 || device.Acked >= _frames.Count) continue;
+            double rate = device.Path == "pathRelay" ? _network.HostRateRelay : _network.HostRateDirect;
+            if (!over && _now < device.NextSendAt) continue;
             // Usually everything not confirmed is repeated, so a lost packet costs nothing. Someone far behind gets each part
             // once, and again only if no answer comes.
             bool far = _frames.Count - device.Acked > 90;
             if (!far || _now - device.AckedAt > 0.5 || device.Sent < device.Acked) { device.Sent = device.Acked; device.AckedAt = _now; }
-            for (int packets = 0; packets < (far ? 6 : 2) && device.Sent < _frames.Count; packets++)
+            int maxPackets = far ? 6 : rate <= 15 ? 4 : 2;
+            bool sent = false;
+            for (int packets = 0; packets < maxPackets && device.Sent < _frames.Count; packets++)
             {
                 int first = device.Sent, bytes = 0, count = 0;
                 while (first + count < _frames.Count && count < 255 && (bytes + _frames[first + count].Length <= PacketBytes || count == 0))
@@ -412,9 +420,11 @@ public sealed class CoopSession
                     at += _frames[first + i].Length;
                 }
                 _net.Send(peer, packet, false);
-                AddUsage(SeatsOf(peer), sent: packet.Length);
+                device.SentBytes += packet.Length;
                 device.Sent = first + count;
+                sent = true;
             }
+            if (sent || over) device.NextSendAt = _now + 1 / Math.Max(1, rate);
         }
     }
 
@@ -422,7 +432,7 @@ public sealed class CoopSession
 
     private List<ushort>[] _pending = [new List<ushort>()]; // sent and not used by any played frame yet
     private uint[] _sampled = new uint[1];                  // number of the newest input, per local seat
-    private double _play;
+    private double _play, _nextInputSend;
     private int _extra;
     private bool _starved;
     private (int Frame, uint Sum) _lastCheck = (-1, 0);
@@ -510,7 +520,12 @@ public sealed class CoopSession
             }
             sampled = true;
         }
-        if (sampled && _connected) SendInputs();
+        double inputRate = Path == "pathRelay" ? _network.GuestRateRelay : _network.GuestRateDirect;
+        if (sampled && _connected && _now >= _nextInputSend)
+        {
+            SendInputs();
+            _nextInputSend = _now + 1 / Math.Max(1, inputRate);
+        }
         return steps;
     }
 
@@ -544,6 +559,7 @@ public sealed class CoopSession
             }
         });
         _net.Send(0, payload, false);
+        _selfSentBytes += payload.Length;
     }
 
     private void KeepConnected()
@@ -571,6 +587,7 @@ public sealed class CoopSession
         for (int i = 0; i < _ghosts.Length; i++) _ghosts[i] = null;
         _stepsDue = 0;
         _frames.RemoveRange(_next, _frames.Count - _next);
+        _earlyFrames.Clear();
         _net.Close();
     }
 
@@ -649,6 +666,8 @@ public sealed class CoopSession
     private void Read(int peer, byte[] data)
     {
         if (data.Length == 0 || data.Length > 32768) return;
+        if (IsHost) { if (ConnectionOrNull(peer) is { } traffic) traffic.RecvBytes += data.Length; }
+        else _selfRecvBytes += data.Length;
         var note = (Note)data[0];
         using var r = new BinaryReader(new MemoryStream(data, 1, data.Length - 1));
         if (!IsHost) { ReadAsGuest(note, data, r); return; }
@@ -819,7 +838,16 @@ public sealed class CoopSession
                     int length = Wire.FrameLength(data[at], Sim.Players.Length);
                     if (length <= 0 || at + length > data.Length) return;
                     long number = (long)first + i;
-                    if (number == _frames.Count) _frames.Add(data.AsSpan(at, length).ToArray());
+                    if (number >= _frames.Count && number <= _frames.Count + 600)
+                    {
+                        byte[] copy = data.AsSpan(at, length).ToArray();
+                        if (number == _frames.Count)
+                        {
+                            _frames.Add(copy);
+                            while (_earlyFrames.Remove(_frames.Count, out byte[]? next)) _frames.Add(next);
+                        }
+                        else _earlyFrames[(int)number] = copy;
+                    }
                     at += length;
                 }
                 break;
@@ -899,14 +927,6 @@ public sealed class CoopSession
     {
         w.Write((byte)Math.Min(guests.Count, byte.MaxValue));
         foreach (Guest g in guests) WriteGuest(w, g);
-    }
-
-    private void AddUsage(List<Member> seats, int sent = 0, int recv = 0)
-    {
-        if (seats.Count == 0) return;
-        Member m = seats[0];
-        m.SentBytes += sent;
-        m.RecvBytes += recv;
     }
 
     private static byte[] Write(Note note, Action<BinaryWriter> body)

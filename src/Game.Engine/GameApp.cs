@@ -461,6 +461,7 @@ public sealed partial class GameApp : IDisposable
             _font.Draw(_stats.Line1, 4, _view.Height - (_view.Wide ? 24 : 90), Ui.Soft);
             _font.Draw(_stats.Line2, 4, _view.Height - (_view.Wide ? 13 : 79), Ui.Soft);
             _font.Draw(_stats.Line3, 4, _view.Height - (_view.Wide ? 35 : 68), Ui.Soft);
+            DrawNetUsage();
         }
         Raylib.EndMode2D();
         Raylib.EndBlendMode();

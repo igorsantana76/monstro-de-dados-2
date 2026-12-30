@@ -21,5 +21,9 @@
   "bufferSteps": 3, // folga contra soluços da rede, em passos de 1/60 s (maior = mais suave e mais atrasado)
   "awaySeconds": 2.5, // segundos sem sinal até o piloto automático assumir o monstro de quem caiu
   "lostSeconds": 20, // segundos sem sinal de quem criou a sala até a partida seguir só no seu celular
-  "connectSeconds": 45 // segundos tentando entrar em uma sala antes de desistir
+  "connectSeconds": 45, // segundos tentando entrar em uma sala antes de desistir
+  "hostRateDirect": 30, // pacotes por segundo que o anfitrião envia por conexão direta
+  "hostRateRelay": 30, // pacotes por segundo que o anfitrião envia por conexão repassada (TURN ou relay público)
+  "guestRateDirect": 60, // pacotes por segundo que um convidado envia por conexão direta
+  "guestRateRelay": 60 // pacotes por segundo que um convidado envia por conexão repassada
 }
