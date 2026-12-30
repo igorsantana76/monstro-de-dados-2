@@ -168,7 +168,7 @@ public sealed class Ui(GameFont font)
     public bool Button(int x, int y, int w, int h, string label, Color? border = null)
     {
         Box(x, y, w, h, Panel, border ?? Border);
-        font.Center(label, x + w / 2, y + (h - GameFont.LineHeight) / 2, Bright);
+        font.CenterWithin(label, x + w / 2, y + (h - GameFont.LineHeight) / 2, w - 4, Bright);
         return Hit(x, y, w, h, label, border is { } own && own.Equals(Gold));
     }
 }

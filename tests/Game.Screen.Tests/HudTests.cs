@@ -14,6 +14,8 @@ public sealed class HudTests(GameWindow window)
     private static bool IsBossIcon(string name) =>
         name.StartsWith("body_", StringComparison.Ordinal) || name.StartsWith("portrait_", StringComparison.Ordinal);
 
+    private static float Wide((string Text, System.Numerics.Vector2 At, float Times) t) => GameFont.Width(t.Text) * t.Times;
+
     [Theory]
     [InlineData(720, 1280)]
     [InlineData(1334, 750)]
@@ -75,20 +77,21 @@ public sealed class HudTests(GameWindow window)
             Assert.Equal(shown, bars.Length);
             var values = p.Seen.Text.Where(t => t.Text.Contains('/') && !t.Text.Contains(' ')).ToArray();
             Assert.Equal(shown, values.Length);
-            Assert.All(values, t => Assert.InRange(MathF.Abs(GameFont.Width(t.Text) * t.Times - PixelFont.Width(t.Text)), 0f, 0.01f));
+            // Written smaller where the card is too narrow for the number.
+            Assert.All(values, t => Assert.InRange(Wide(t), 1, PixelFont.Width(t.Text)));
             foreach (Rectangle box in boxes)
             {
                 var bar = Assert.Single(bars, b => b.Area.X == box.X + 2 && b.Area.Width == box.Width - 4 && b.Area.Y > box.Y && b.Area.Y + b.Area.Height < box.Y + box.Height);
                 Assert.Equal(7, bar.Area.Height);
-                var text = Assert.Single(values, t => t.At.X >= bar.Area.X + 1 && t.At.X + PixelFont.Width(t.Text) <= bar.Area.X + bar.Area.Width - 1 && t.At.Y >= bar.Area.Y + 1 && t.At.Y + PixelFont.Height <= bar.Area.Y + bar.Area.Height - 1);
+                var text = Assert.Single(values, t => t.At.X >= bar.Area.X + 1 && t.At.X + Wide(t) <= bar.Area.X + bar.Area.Width - 1 && t.At.Y >= bar.Area.Y + 1 && t.At.Y + PixelFont.Height <= bar.Area.Y + bar.Area.Height - 1);
                 Assert.Equal(bar.Area.Y + 1, text.At.Y);
-                Assert.Equal(bar.Area.X + bar.Area.Width - 2, text.At.X + PixelFont.Width(text.Text), 2);
+                Assert.Equal(bar.Area.X + bar.Area.Width - 2, text.At.X + Wide(text), 2);
             }
             for (int r = 0; r < rows.Length; r++)
             {
                 var rowValues = values.Where(t => boxes.Any(b => b.Y == rows[r][0].Y && t.At.X >= b.X && t.At.X <= b.X + b.Width && t.At.Y >= b.Y && t.At.Y < b.Y + b.Height)).ToArray();
                 Assert.Equal(rows[r].Length, rowValues.Length);
-                Assert.Equal(p.View.Width - rightEdge - 4, rowValues.Max(t => t.At.X + PixelFont.Width(t.Text)), 2);
+                Assert.Equal(p.View.Width - rightEdge - 4, rowValues.Max(t => t.At.X + Wide(t)), 2);
             }
             ScreenTests.Fits(p);
         }
@@ -130,7 +133,7 @@ public sealed class HudTests(GameWindow window)
         p.App.HudDemo(3);
         p.Frames(2);
         var player = Assert.Single(p.Seen.Text, t => t.Text == "900,1k");
-        Assert.InRange(MathF.Abs(GameFont.Width(player.Text) * player.Times - PixelFont.Width(player.Text)), 0f, 0.01f);
+        Assert.InRange(Wide(player), PixelFont.Width(player.Text) - 1, PixelFont.Width(player.Text));
         Assert.DoesNotContain(p.Seen.Text, t => t.Text.Contains("Zip", StringComparison.Ordinal));
         Assert.DoesNotContain(p.Seen.Text, t => t.Text.Contains("900,1k /", StringComparison.Ordinal));
         var top = p.Seen.Text.Where(t => t.Text is "900,1k" or "Nv1" or "¢0").ToArray();
@@ -139,9 +142,9 @@ public sealed class HudTests(GameWindow window)
             t.At.Y + (t.Text == "900,1k" ? PixelFont.Height / 2f : 2 + GameFont.SmallPixelHeight / 2f);
         Assert.InRange(top.Max(Center) - top.Min(Center), 0f, 0.01f);
         foreach (var chip in top.Where(t => t.Text != "900,1k"))
-            Assert.InRange(MathF.Abs(GameFont.Width(chip.Text) * chip.Times - (4 * 3 - 1)), 0f, 0.01f);
+            Assert.InRange(Wide(chip), 6, 20);
         var clock = Assert.Single(p.Seen.Text, t => t.Text.Contains(':') && t.Text.All(c => char.IsDigit(c) || c == ':'));
-        Assert.InRange(MathF.Abs(GameFont.Width(clock.Text) * clock.Times - PixelFont.Width(clock.Text)), 0f, 0.01f);
+        Assert.InRange(Wide(clock), PixelFont.Width(clock.Text) - 1, PixelFont.Width(clock.Text));
         Assert.True(clock.At.X > p.View.Width * 0.45f, "the clock sits on the right, next to the gear");
         Assert.Contains(p.Seen.Text, t => t.Text.Contains("1,8kk/2,5kk", StringComparison.Ordinal));
         ScreenTests.Fits(p);

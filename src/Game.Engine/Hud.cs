@@ -46,8 +46,7 @@ public sealed partial class GameApp
         Segment(ix, baseW, color);
         Segment(ix + baseW, extraW, second);
         if (iw >= 18)
-            for (int cut = 8; cut < iw; cut += 8)
-                Raylib.DrawRectangle(ix + cut, iy, 1, ih, new Color(8, 6, 20, baseW + extraW > 0 ? 126 : 70));
+            GlyphSheet.DrawMarks(ix + GlyphSheet.MarkStep, iy, iw - GlyphSheet.MarkStep, ih, new Color(8, 6, 20, baseW + extraW > 0 ? 126 : 70));
         int full = baseW + extraW;
         if (full > 0)
             Raylib.DrawRectangle(ix + full - 1, iy, 1, ih, full < iw ? new Color(255, 242, 204, 235) : Mix(full > baseW ? second : color, Color.White, 0.5f));
@@ -82,7 +81,7 @@ public sealed partial class GameApp
         float lifeFrac = p.Hp / total, shieldFrac = Math.Clamp(p.Shield, 0, shieldMax) / total;
         Color life = p.Hp / MathF.Max(1, sim.MaxHp) <= 0.3f ? Danger : new Color(100, 220, 130, 255);
         LifeMeter(bx, by, barW, bh, lifeFrac, life, shieldFrac, Cold);
-        PixelFont.Draw(value, bx + barW - 2 - PixelFont.Width(value), by + 2, Color.White, _ui.Probe);
+        PixelFont.DrawBefore(value, bx + barW - 2, by + 2, barW - 3, _view.Scale, Color.White, _ui.Probe);
 
         int cx = x + hpW + 2;
         Chip($"{_content.Text("level")}{p.Level}", Ui.Gold, Ui.Gold with { A = 170 });
@@ -105,12 +104,7 @@ public sealed partial class GameApp
         : body.Miniboss && sim.Area.MinibossNames.Length > 0 ? sim.Area.MinibossNames[body.Nick % sim.Area.MinibossNames.Length]
         : content.Enemies[body.Type].Name;
 
-    private string SmallClip(string text, float width)
-    {
-        if (SmallWidth(text) <= width) return text;
-        int fit = Math.Max(1, (int)MathF.Floor((width + 1) / GameFont.SmallAdvance) - 2);
-        return text[..Math.Min(text.Length, fit)] + "..";
-    }
+    private string SmallClip(string text, float width) => _smallFont.ClipFitted(text, width);
 
     private void CollectBosses(Simulation sim)
     {
@@ -168,7 +162,7 @@ public sealed partial class GameApp
             int barX = px + BossCardPad, barY = topY + infoH + sep, barW = cw - BossCardPad * 2;
             LifeMeter(barX, barY, barW, BossBarHeight, body.Hp / MathF.Max(1, body.MaxHp), Danger);
             string value = $"{HealthFormat.Short(body.Hp)}/{HealthFormat.Short(body.MaxHp)}";
-            PixelFont.Draw(value, barX + barW - 2 - PixelFont.Width(value), barY + 1, Color.White, _ui.Probe);
+            PixelFont.DrawBefore(value, barX + barW - 2, barY + 1, barW - 3, _view.Scale, Color.White, _ui.Probe);
             x += cw + gap;
         }
         return top + h;
@@ -294,7 +288,7 @@ public sealed partial class GameApp
         Color clockColor = sim.Surviving ? Danger : left < 0 ? Danger : left < 60 ? Ui.Gold : Color.White;
         int gearX = Bare ? w - 24 : w - 50, gearY = Bare ? 6 : 8;
         int clockX = gearX - 4 - PixelFont.Width(clock), clockY = gearY + 11 - PixelFont.Height / 2;
-        PixelFont.Draw(clock, clockX, clockY, clockColor, _ui.Probe);
+        PixelFont.Draw(clock, clockX, clockY, _view.Scale, clockColor, _ui.Probe);
         float clockBottom = clockY + PixelFont.Height;
 
         string? status = null;

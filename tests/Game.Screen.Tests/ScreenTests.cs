@@ -40,6 +40,38 @@ public sealed class ScreenTests(GameWindow window)
         }
     }, Friend);
 
+    /// <summary>Each font of Opções > Outros has its own widths.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    [Trait("Group", "menus")]
+    public void EveryFontFits(int width, int height)
+    {
+        foreach (Core.LetterFont font in Enum.GetValues<Core.LetterFont>())
+            window.Play(width, height, p =>
+            {
+                foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+                {
+                    p.App.Open(scene.ToString());
+                    p.Frames(2);
+                    Fits(p);
+                }
+            }, $$"""{"version":2,"font":{{(int)font}}}""");
+    }
+
+    [Fact]
+    [Trait("Group", "menus")]
+    public void TheFontIsChosenInOthersAndKept() => window.Play(360, 800, p =>
+    {
+        p.App.Open("Others");
+        p.Frames(2);
+        foreach (string name in (string[])["Audiowide", "Audiowide pixel", "Oxanium", "Russo One", "Tektur", "Lilita One", "Audiowide"])
+        {
+            Assert.Contains(p.Seen.Touch, t => t.Label == $"Fonte: {name}");
+            p.Tap($"Fonte: {name}");
+            p.Frames(2);
+        }
+        Assert.Contains("\"font\":1", p.Save.Text);
+    });
+
     /// <summary>See docs/START_SCREEN.md: a new monster or map must work here too.</summary>
     [Theory, MemberData(nameof(BothWays))]
     [Trait("Group", "menus")]
@@ -381,7 +413,7 @@ public sealed class ScreenTests(GameWindow window)
                     StartRun(p);
                     p.Frames(40);
                     (string text, Vector2 at, _) = p.Seen.Text.Single(t => t.Text.EndsWith(" FPS", StringComparison.Ordinal));
-                    Assert.Equal(corner is 1 or 3, at.X < p.View.Width / 2f);
+                    Assert.Equal(corner is 1 or 3, at.X + GameFont.Width(text) * 0.75f < p.View.Width / 2f); // by its middle
                     Assert.Equal(corner <= 2, at.Y < p.View.Height / 2f);
                     Fits(p);
                     var area = new Rectangle(at.X, at.Y + 1, GameFont.Width(text) * 1.5f, 12);

@@ -8,7 +8,7 @@ namespace Game.Engine;
 // It is only a drawing. The simulation is over, and in co-op it is over for everybody, so nothing here can change it.
 public sealed partial class GameApp
 {
-    private readonly GameFont _titleFont = new(FontPath), _jokeFont = new(FontPath);
+    private readonly GameFont _titleFont = new(), _jokeFont = new();
     private readonly Random _words = new(); // for the screen only; the run has its own
     private int _phrase, _joke;
     private bool _falling;

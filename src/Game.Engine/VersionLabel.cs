@@ -6,13 +6,13 @@ namespace Game.Engine;
 public sealed partial class GameApp
 {
     private const float VersionScale = 0.85f;
-    private readonly GameFont _versionFont = new(FontPath);
+    private readonly GameFont _versionFont = new();
 
     private void DrawVersion()
     {
         if (OperatingSystem.IsBrowser() || PictureOnly) return;
         string version = BuildStamp.Version;
-        int width = (int)MathF.Ceiling((version.Length * GameFont.Advance - 1) * VersionScale);
+        int width = (int)MathF.Ceiling(_versionFont.Measure(version));
         int screenWidth = Raylib.GetRenderWidth(), screenHeight = Raylib.GetRenderHeight();
         const int height = 12, pad = 4;
         int x = (screenWidth - width) / 2, y = screenHeight - height;

@@ -336,7 +336,7 @@ public sealed partial class GameApp
             bool changed = _files.Changed(file, s.Path);
             int w = ColumnWidth, right = left + w;
             Ui.Box(left, y, w, row.Height, Ui.Panel, changed ? Ui.Gold : Ui.Border);
-            string label = s.Key.Length * GameFont.Advance > w - (changed ? 62 : 8) ? s.Key[(s.Key.LastIndexOf('.') + 1)..] : s.Key;
+            string label = GameFont.Width(s.Key) > w - (changed ? 62 : 8) ? s.Key[(s.Key.LastIndexOf('.') + 1)..] : s.Key;
             _font.Draw(label, left + 4, y + 4, Ui.Bright);
             if (changed && _ui.Button(right - 58, y + 2, 56, 14, _content.Text("undo"), Ui.Gold))
             {
