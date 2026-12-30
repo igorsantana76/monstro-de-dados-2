@@ -155,6 +155,7 @@ public sealed class WaveTests
             Assert.Equal("circle", wave.Shape);
             Assert.True(wave.ClumpGap > 0 && wave.ClumpGap < Data.Balance.ClumpGap);
             Assert.True(wave.HordeSpeed > 1.2f);
+            Assert.True(wave.HordeHp >= 1.5f);
             using Simulation sim = Start(wave.Map);
             sim.SpawnsPaused = true; // only the horde of the event
             sim.Player.Invulnerable = 1e9f;

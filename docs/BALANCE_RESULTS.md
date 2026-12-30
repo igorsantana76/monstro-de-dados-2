@@ -19,19 +19,19 @@ Overall **494/600 = 82.3%**. `baseline-100` results: `artifacts/balance/baseline
 
 ## Latest harder-difficulty pass (2026-12-30) — 100 runs per hero (600 runs each)
 
-Rules: 2000-enemy lootless horde at 6:00 (+1 level chest) arriving all at once as a tight faster closed circle around the hero (`shape: circle`, `clumpGap` 4, `hordeSpeed` 1.5, common pace), weapon card weights (`powerUpWeight` 0.085, `pityWeaponAfter` 6, average ~21 weapon levels at the boss), boss moment 40→60 maxing at 6:00, 2nd evolution at 35, no band miniboss rule, survival multiplier freeze/block horde, passive caps in `content/monsters.json`, blizzard not freezing bosses/captains, and the autopilot not leaping away while charging an objective. Scenarios `baseline-100-desafio` and `baseline-100-hardcore`, seedStart 1, map 1, autopilot 1, separate streams.
+Rules: 2000-enemy lootless horde at 6:00 (+1 level chest) arriving all at once as a tight faster closed circle around the hero (`shape: circle`, `clumpGap` 4, `hordeSpeed` 1.5, `hordeHp` 2, common pace), weapon card weights (`powerUpWeight` 0.085, `pityWeaponAfter` 6, average ~21 weapon levels at the boss), boss moment 40→60 maxing at 6:00, 2nd evolution at 35, no band miniboss rule, survival multiplier freeze/block horde, passive caps in `content/monsters.json`, blizzard not freezing bosses/captains, and the autopilot not leaping away while charging an objective. Scenarios `baseline-100-desafio` and `baseline-100-hardcore`, seedStart 1, map 1, autopilot 1, separate streams.
 
 | Hero | Desafio | Hardcore | Target gap (Desafio 45% / Hardcore 25%) |
 |---|---:|---:|---|
-| Brasito | 51.0% | 19.0% | HC low (-6) |
-| Voltik | 49.0% | 23.0% | near target |
-| Nevi | 46.0% | 18.0% | HC low (-7) |
-| Glub | 38.0% | 23.0% | Desafio low (-7) |
-| Zunzo | 50.0% | 26.0% | on/near target |
-| Marombyte | 39.0% | 27.0% | Desafio low (-6) |
-| **Overall** | **273/600 = 45.5%** | **136/600 = 22.7%** | close to 45% / near 25% |
+| Brasito | 51.0% | 16.0% | HC low (-9) |
+| Voltik | 46.0% | 26.0% | on/near target |
+| Nevi | 45.0% | 19.0% | HC low (-6) |
+| Glub | 42.0% | 21.0% | near target |
+| Zunzo | 45.0% | 19.0% | HC low (-6) |
+| Marombyte | 33.0% | 26.0% | Desafio low (-12) |
+| **Overall** | **262/600 = 43.7%** | **127/600 = 21.2%** | near 45% / near 25% |
 
-Previous pass (before the closed-circle faster horde): overall 268/600 = 44.7% Desafio and 136/600 = 22.7% Hardcore (with the block version: 266/600 = 44.3% and 128/600 = 21.3%). Results in `/tmp/opencode/circle-{desafio,hardcore}.csv` (local, ignored by git).
+Previous pass (with hordeHp 0.25, before the tougher circle): overall 273/600 = 45.5% Desafio and 136/600 = 22.7% Hardcore. Results in `/tmp/opencode/hp2-{desafio,hardcore}.csv` (local, ignored by git).
 
 ## Previous snapshot — 1000 runs per hero (6000 runs, rules before 2026-12-30)
 

@@ -166,7 +166,7 @@
     "count": 2000, // quantos inimigos a horda tem; um deles é elite e leva o baú
     "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
     "alive": 2000, // a horda de 2000 chega inteira de uma vez (clump)
-    "hordeHp": 0.25, // multiplicador de vida dos inimigos da horda
+    "hordeHp": 2, // multiplicador de vida dos inimigos da horda: aguentam vários golpes aos 6:00
     "hordeDamage": 0.8, // multiplicador de dano dos inimigos da horda
     "hordeSpeed": 1.5, // multiplicador de velocidade dos inimigos da horda (bloco mais rápido)
     "captains": [], // sem minichefes: evento simples
@@ -367,7 +367,7 @@
     "count": 2000, // quantos inimigos a horda tem; um deles é elite e leva o baú
     "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
     "alive": 2000, // a horda de 2000 chega inteira de uma vez (clump)
-    "hordeHp": 0.25, // multiplicador de vida dos inimigos da horda
+    "hordeHp": 2, // multiplicador de vida dos inimigos da horda: aguentam vários golpes aos 6:00
     "hordeDamage": 0.8, // multiplicador de dano dos inimigos da horda
     "hordeSpeed": 1.5, // multiplicador de velocidade dos inimigos da horda (bloco mais rápido)
     "captains": [], // sem minichefes: evento simples
@@ -575,7 +575,7 @@
     "count": 2000, // quantos inimigos a horda tem; um deles é elite e leva o baú
     "seconds": 1, // em quantos segundos a horda termina de chegar (clump chega de uma vez)
     "alive": 2000, // a horda de 2000 chega inteira de uma vez (clump)
-    "hordeHp": 0.25, // multiplicador de vida dos inimigos da horda
+    "hordeHp": 2, // multiplicador de vida dos inimigos da horda: aguentam vários golpes aos 6:00
     "hordeDamage": 0.8, // multiplicador de dano dos inimigos da horda
     "hordeSpeed": 1.5, // multiplicador de velocidade dos inimigos da horda (bloco mais rápido)
     "captains": [], // sem minichefes: evento simples
