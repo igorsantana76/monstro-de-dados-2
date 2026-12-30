@@ -29,7 +29,7 @@ public sealed class DebugStats
         Rate = (int)Math.Round(_frames / elapsed);
         Line1 = $"FPS {_frames / elapsed:0} CPU {_cpu / _frames * 1000:0.0}MS MAX {_worst * 1000:0}";
         Line3 = $"3D {scene.Width}X{scene.Height}";
-        Line2 = $"ENT {entities} TRI {triangles / 1000}K ALLOC {perFrame}B";
+        Line2 = $"ENT {entities} TRI {triangles / 1000}K ALLOC {(perFrame < 1 << 20 ? $"{perFrame / 1024f:0.0}K" : $"{perFrame >> 20}M")}";
         // Measured after building the text, so the overlay does not report itself.
         _lastAllocated = GC.GetAllocatedBytesForCurrentThread();
         _windowStart = now;

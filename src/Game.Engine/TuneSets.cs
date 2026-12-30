@@ -28,8 +28,8 @@ public sealed partial class GameApp
         {
             string cursor = _typing && _now % 1 < 0.5 ? "_" : "";
             // The end of a long search is what is being typed.
-            int room = (w - 38) / GameFont.Advance - 7;
-            string shown = _query.Length > room ? _query[^room..] : _query;
+            string shown = _query;
+            while (shown.Length > 1 && GameFont.Width(shown) > w - 80) shown = shown[1..];
             if (_ui.Button(2, 2, w - 28, 22, $"{shown}{cursor} ({Found().Count})", Ui.Gold)) AskSearch();
             if (_ui.Button(w - 24, 2, 22, 22, "X")) { Play("back"); Search(""); }
             return;
