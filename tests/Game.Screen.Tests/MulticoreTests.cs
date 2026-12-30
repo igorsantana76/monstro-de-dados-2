@@ -37,8 +37,10 @@ public class MulticoreTests(GameWindow window)
     /// <summary>A crowd from the middle of a run, which nobody interrupts with cards.</summary>
     private static void Crowd(Player p, int map)
     {
+        p.App.AutoChoose = true; // the run goes on through cards that appear, so nobody stops it
         p.App.AutoStart(0, autopilot: true, map: map);
         p.App.FastForward(60);
+        while (p.App.Run!.Decision is not null) p.App.Run.Choose(0);
         p.App.Run!.Player.Hp = 1e6f;
         p.Frames(2);
     }

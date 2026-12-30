@@ -462,8 +462,9 @@ public sealed partial class GameApp
         bool tools = decision.LevelUp && (sim.Rules.CanReroll || sim.Rules.CanSkip || sim.Rules.CanBan);
         int tallest = cards.Count == 0 ? 0 : cards.Max(c => c.Height);
         int total = (wide ? tallest + 6 : cards.Sum(c => c.Height + 6)) + (tools ? 26 : 0);
-        // Stacked in the lower part of the screen, within reach of one thumb.
-        int y = wide ? Math.Max(38 + bar, (_view.Height - total) / 2 + 20) : Math.Max(34 + bar, _view.Height - total - 30);
+        // Stacked in the lower part of the screen, within reach of one thumb; tall cards move up to stay on it.
+        int top = 4 + bar, use = wide ? tallest + (tools ? 32 : 0) : total, y = wide ? Math.Max(38 + bar, (_view.Height - total) / 2 + 20) : Math.Max(34 + bar, _view.Height - total - 30);
+        y = Math.Max(top, Math.Min(y, _view.Height - use));
         Ui.Box(left, y - 4 - bar, full, bar, Ui.Panel, Ui.Gold);
         if (speaker is not null) Icon(speaker, left + 4, y - 1 - bar);
         string head = (_banning ? _content.Text("banPick") : decision.Title)
