@@ -156,8 +156,8 @@ public static class Offers
             if (card.Kind == CardKind.PowerUp)
             {
                 PowerSlot slot = p.Powers.First(s => s.Def.Id == card.Id);
-                (string Stat, float Value)[] gains = Improve(sim, slot, rarity);
-                cards[i] = card with { Rarity = rarity, Gains = gains, Text = string.Join('\n', gains.Select(g => Told(c, slot, g.Stat, g.Value))) };
+                var (gains, actual) = Improve(sim, slot, rarity);
+                cards[i] = card with { Rarity = actual, Gains = gains, Text = string.Join('\n', gains.Select(g => Told(c, slot, g.Stat, g.Value))) };
             }
             else
             {
@@ -209,17 +209,79 @@ public static class Offers
         return (n + 1, tables[n][rarity]);
     }
 
-    private static (string, float)[] Improve(Simulation sim, PowerSlot slot, int rarity)
+    /// <summary>
+    /// A weapon card has four attributes: damage and attack speed (common, 3 and 4), the power's own medium-synergy
+    /// attribute (2) and its high-synergy one (1). The composition decides the rarity: common attributes only = Comum;
+    /// attribute 1 or 2 alone = Semi-raro; an amount above the minimum = Raro; 1 or 2 with 3 and/or 4 = Épico;
+    /// 1 and 2 (with or without 3/4) = Lendário. The rarer the card, the bigger the reward.
+    /// </summary>
+    private static ((string Stat, float Value)[] Gains, int Rarity) Improve(Simulation sim, PowerSlot slot, int requestedRarity)
     {
-        var all = new List<string> { "damage", "attackSpeed" };
-        all.AddRange(slot.Def.Upgrades.Keys);
-        (int count, float share) = Spread(sim, rarity, all.Count);
-        var picks = Enumerable.Range(0, all.Count).ToList();
-        Shuffle(sim, picks, count);
-        // On the card they always come in the same order.
-        var gains = picks.Take(count).Order().Select(i => (all[i], share)).ToList();
-        if (slot.More < sim.CardRules.UpgradeQuantityMax && sim.CardRng.NextFloat() < sim.CardRules.UpgradeQuantity[rarity]) gains[^1] = ("count", 1);
-        return [.. gains];
+        Cards rules = sim.CardRules;
+        string rank1 = slot.Def.UpgradeRank[0], rank2 = slot.Def.UpgradeRank[1];
+        bool Can(string stat, bool high) => stat != "count" || (rules.UpgradeQuantityMax - slot.More) >= (high ? 2 : 1);
+        string Special()
+        {
+            bool one = Can(rank1, false), two = Can(rank2, false);
+            if (!one && !two) return "";
+            if (!one) return rank2;
+            if (!two) return rank1;
+            float chance = Math.Min(0.85f, rules.UpgradeRank1Share * (1 + sim.Stats["luck"]));
+            return sim.CardRng.NextFloat() < chance ? rank1 : rank2;
+        }
+        var picks = new List<(string Stat, bool High)>();
+        int rarity = requestedRarity;
+        void Common()
+        {
+            picks.Add((sim.CardRng.Range(0, 2) == 0 ? "damage" : "attackSpeed", false));
+        }
+        void HighSingle()
+        {
+            string[] all = [.. new[] { rank1, rank2, "damage", "attackSpeed" }.Where(s => Can(s, true))];
+            picks.Add((all[sim.CardRng.Range(0, all.Length)], true));
+        }
+        void Epic()
+        {
+            string special = Special();
+            if (special == "") { rarity = 2; HighSingle(); return; }
+            picks.Add((special, false));
+            int sub = sim.CardRng.Range(0, 3);
+            if (sub != 1) picks.Add(("damage", false));
+            if (sub != 0) picks.Add(("attackSpeed", false));
+        }
+        switch (requestedRarity)
+        {
+            case 0: Common(); break;
+            case 1:
+                string special = Special();
+                if (special == "") { rarity = 0; Common(); }
+                else picks.Add((special, false));
+                break;
+            case 2: HighSingle(); rarity = 2; break;
+            case 3: Epic(); rarity = 3; break;
+            default:
+                if (!Can(rank1, false) || !Can(rank2, false)) { rarity = 3; Epic(); break; }
+                picks.Add((rank1, false));
+                picks.Add((rank2, false));
+                int extra = sim.CardRng.Range(0, 4);
+                if (extra is 1 or 3) picks.Add(("damage", false));
+                if (extra is 2 or 3) picks.Add(("attackSpeed", false));
+                rarity = 4;
+                break;
+        }
+        string[] order = ["damage", "attackSpeed", rank1, rank2];
+        var gains = picks
+            .OrderBy(p => Array.IndexOf(order, p.Stat))
+            .Select(p =>
+            {
+                float value = p.Stat == "count"
+                    ? Math.Min(p.High ? 2 : 1, rules.UpgradeQuantityMax - slot.More)
+                    : (p.High ? rules.UpgradeHigh : rules.UpgradeMin) * rules.UpgradeReward[rarity];
+                return (p.Stat, value);
+            })
+            .Where(g => g.value > 0)
+            .ToArray();
+        return (gains, rarity);
     }
 
     /// <summary>A tome always gives its own attribute; the others of the card come from its family.</summary>

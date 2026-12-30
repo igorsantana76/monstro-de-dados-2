@@ -6,13 +6,14 @@ namespace Game.Core;
 public sealed record Branch(string Name, string Text, string Stat, float Value, string Stat2, float Value2);
 public sealed record MonsterDef(string Id, string Name, string Text, string Power, float MaxHp, string PassiveStat,
     float PassivePerLevel, float SpeedToDamage, Dictionary<string, float> BaseStats, Branch[] Branches, string Unlock,
-    float PoseSeconds = 0, float CoinSeconds = 0);
+    float PoseSeconds = 0, float CoinSeconds = 0, string PassiveStat2 = "", float PassivePerLevel2 = 0);
 public sealed record StatueDef(string Stat, float Value);
-/// <param name="Upgrades">What only this power can improve (range, seconds, speed or push), with the name its card shows.</param>
+/// <param name="Upgrades">The two own attributes this power can improve, with the names its card shows. Together with damage and attack speed they make the four attributes of its upgrade cards.</param>
+/// <param name="UpgradeRank">Those two attributes in synergy order: high synergy (rare) first, medium synergy (uncommon) second.</param>
 public sealed record PowerDef(string Id, string Name, string Text, string Behavior, float Damage,
-    float Cooldown, float Range, int Count, float Seconds, float Speed, Dictionary<string, string> Upgrades)
+    float Cooldown, float Range, int Count, float Seconds, float Speed, Dictionary<string, string> Upgrades, string[] UpgradeRank)
 {
-    public static readonly string[] Own = ["range", "seconds", "speed", "push"];
+    public static readonly string[] Own = ["range", "seconds", "speed", "push", "count"];
 }
 internal enum EnemyKind : byte { Walk, Rage, Shoot, Explode, Charger, Thief, Big }
 
@@ -330,7 +331,8 @@ public sealed class Content
         {
             Check(Behaviors.Contains(p.Behavior), $"powers.json {p.Id}: behavior");
             Check(p.Cooldown > 0, $"powers.json {p.Id}: cooldown");
-            Check(p.Upgrades.Count > 0 && p.Upgrades.Keys.All(PowerDef.Own.Contains), $"powers.json {p.Id}: upgrades must be some of {string.Join(", ", PowerDef.Own)}");
+            Check(p.Upgrades.Count == 2 && p.Upgrades.Keys.All(PowerDef.Own.Contains), $"powers.json {p.Id}: upgrades must be 2 of {string.Join(", ", PowerDef.Own)}");
+            Check(p.UpgradeRank.Length == 2 && p.UpgradeRank.Distinct().Count() == 2 && p.UpgradeRank.All(p.Upgrades.ContainsKey), $"powers.json {p.Id}: upgradeRank must name both upgrades in synergy order");
         }
         foreach (MonsterDef m in Monsters)
         {
@@ -338,6 +340,8 @@ public sealed class Content
             Check(m.Branches.Length == 4, $"monsters.json {m.Id}: branches must have 4 entries");
             Check(m.PoseSeconds >= 0 && m.CoinSeconds >= 0, $"monsters.json {m.Id}: poseSeconds/coinSeconds");
             Stat(m.PassiveStat, $"monsters.json {m.Id}");
+            Check(m.PassivePerLevel2 >= 0 && (m.PassiveStat2 == "" ? m.PassivePerLevel2 == 0 : m.PassivePerLevel2 > 0), $"monsters.json {m.Id}: passiveStat2/passivePerLevel2");
+            if (m.PassiveStat2 != "") Stat(m.PassiveStat2, $"monsters.json {m.Id}");
             foreach (Branch b in m.Branches) { Stat(b.Stat, $"monsters.json {m.Id}"); Stat(b.Stat2, $"monsters.json {m.Id}"); }
         }
         foreach (EnemyDef e in Enemies)
@@ -390,8 +394,10 @@ public sealed class Content
             && Combat.BossHaloInner >= 0 && Combat.BossHaloReach > Combat.BossHaloInner && Combat.BossPetalReach > 0 && Combat.BossPetals is >= 1 and <= 12
             && Combat.BossPetalAngle > 0 && Combat.BossPetalAngle * Combat.BossPetals < 360 && Combat.BossPetalVolleys >= 1, "combat.json: marked attacks of the bosses");
         Check(Cards.RarityScale.Length == 5 && Cards.RarityChances.Length == 4, "cards.json: rarityScale needs 5 and rarityChances 4 entries");
-        Check(Cards.UpgradeOne.Length == 5 && Cards.UpgradeTwo.Length == 5 && Cards.UpgradeThree.Length == 5 && Cards.UpgradeQuantity.Length == 5, "cards.json: upgradeOne, upgradeTwo, upgradeThree and upgradeQuantity need 5 entries");
+        Check(Cards.UpgradeOne.Length == 5 && Cards.UpgradeTwo.Length == 5 && Cards.UpgradeThree.Length == 5, "cards.json: upgradeOne, upgradeTwo and upgradeThree need 5 entries");
         Check(Cards.UpgradeOne[0] > 0 && Cards.UpgradeTwo.All(v => v > 0) && Cards.UpgradeOne.Concat(Cards.UpgradeThree).All(v => v >= 0), "cards.json: upgradeOne must start above 0, upgradeTwo is always above 0 and nothing is negative");
+        Check(Cards.UpgradeMin > 0 && Cards.UpgradeHigh > Cards.UpgradeMin && Cards.UpgradeReward.Length == 5 && Cards.UpgradeReward.All(v => v > 0) && Cards.UpgradeRank1Share is > 0 and <= 1,
+            "cards.json: upgradeMin, upgradeHigh, upgradeReward and upgradeRank1Share");
         Check(Cards.ModuleChances.Length == 3, "cards.json: moduleChances needs 3 entries");
         Check(Cards.NewPowerRarity is >= 0 and <= 4 && Cards.EvolutionRarity is >= 0 and <= 4, "cards.json: newPowerRarity and evolutionRarity from 0 to 4");
         Check(Drops.ChestOptions is >= 1 and <= 6 && Drops.ChestMinRarity is >= 0 and <= 4 && Drops.MinibossChestMinRarity is >= 0 and <= 4

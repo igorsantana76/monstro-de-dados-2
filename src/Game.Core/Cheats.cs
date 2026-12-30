@@ -96,10 +96,10 @@ public sealed partial class Simulation
             if (p.Powers.Any(s => s.Def == def)) continue;
             p.Powers.Add(new PowerSlot { Def = def });
         }
-        float share = CardRules.UpgradeOne[0];
+        float share = CardRules.UpgradeMin;
         foreach (PowerSlot slot in p.Powers)
         {
-            string bonus = slot.Def.Upgrades.Keys.FirstOrDefault() ?? "";
+            string bonus = slot.Def.UpgradeRank[0];
             while (slot.Level < powerLevel)
             {
                 slot.Level++;
@@ -108,8 +108,7 @@ public sealed partial class Simulation
                     case 0: slot.Gain("damage", share); break;
                     case 1: slot.Gain("attackSpeed", share); break;
                     default:
-                        if (bonus != "") slot.Gain(bonus, share);
-                        else slot.Gain("damage", share);
+                        slot.Gain(bonus, bonus == "count" ? 1 : share);
                         break;
                 }
             }

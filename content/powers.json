@@ -6,39 +6,42 @@
     "name": "Arco de Fogo", // nome mostrado no jogo
     "text": "Corta à frente com fogo.", // descrição mostrada no jogo
     "behavior": "arc", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
-    "damage": 17.6, // dano sem melhorias
+    "damage": 27, // dano sem melhorias
     "cooldown": 0.95, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
     "range": 42, // alcance ou raio, em pixels
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Tamanho do corte" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"count": "Arcos extras", "range": "Tamanho do corte"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["count", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "chain", // identificador usado pelo código; não mude
     "name": "Raio em Cadeia", // nome mostrado no jogo
     "text": "Salta entre inimigos.", // descrição mostrada no jogo
     "behavior": "chain", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
-    "damage": 17.6, // dano sem melhorias
+    "damage": 27, // dano sem melhorias
     "cooldown": 0.95, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
     "range": 95, // alcance ou raio, em pixels
     "count": 3, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Alcance do salto" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"count": "Saltos extras", "range": "Alcance do salto"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["count", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "ice_orbit", // identificador usado pelo código; não mude
     "name": "Orbes de Gelo", // nome mostrado no jogo
     "text": "Giram ao redor e atrasam.", // descrição mostrada no jogo
     "behavior": "orbit", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
-    "damage": 12.1, // dano sem melhorias
+    "damage": 13.5, // dano sem melhorias
     "cooldown": 0.4, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
     "range": 30, // alcance ou raio, em pixels
     "count": 4, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Distância do giro" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"count": "Orbes extras", "range": "Distância do giro"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["count", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "homing", // identificador usado pelo código; não mude
@@ -51,7 +54,8 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Alcance" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"count": "Pacotes extras", "range": "Alcance"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["count", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "glitch_zone", // identificador usado pelo código; não mude
@@ -64,7 +68,8 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Tamanho da área" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"range": "Tamanho da área", "seconds": "Duração"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["range", "seconds"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "beam", // identificador usado pelo código; não mude
@@ -77,20 +82,22 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Comprimento" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"count": "Feixes extras", "range": "Comprimento"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["count", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "boomerang", // identificador usado pelo código; não mude
     "name": "Bumerangue de Bits", // nome mostrado no jogo
     "text": "Vai e volta cortando.", // descrição mostrada no jogo
     "behavior": "boomerang", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
-    "damage": 18, // dano sem melhorias
+    "damage": 25, // dano sem melhorias
     "cooldown": 1.2, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
     "range": 85, // alcance ou raio, em pixels
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 1.4, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 150, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Distância", "speed": "Velocidade" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"range": "Distância", "speed": "Velocidade"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["range", "speed"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "saw", // identificador usado pelo código; não mude
@@ -103,7 +110,8 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 3.5, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 70, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "seconds": "Duração", "speed": "Velocidade" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"seconds": "Duração", "speed": "Velocidade"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["seconds", "speed"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "firewall", // identificador usado pelo código; não mude
@@ -116,7 +124,8 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Raio", "push": "Empurrão" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"range": "Raio", "push": "Empurrão"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["range", "push"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "trail", // identificador usado pelo código; não mude
@@ -129,7 +138,8 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 2, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Largura", "seconds": "Duração" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"range": "Largura", "seconds": "Duração"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["seconds", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "rain", // identificador usado pelo código; não mude
@@ -142,7 +152,8 @@
     "count": 3, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 0.5, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Área da chuva" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"count": "Gotas extras", "range": "Área da chuva"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["count", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "cache_hole", // identificador usado pelo código; não mude
@@ -155,7 +166,8 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 2.2, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 28, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Raio", "seconds": "Duração", "speed": "Força do puxão" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"range": "Raio", "speed": "Força do puxão"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["speed", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "mines", // identificador usado pelo código; não mude
@@ -168,7 +180,8 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 9, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Raio da explosão" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"count": "Minas extras", "range": "Raio da explosão"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["count", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "virus", // identificador usado pelo código; não mude
@@ -181,20 +194,22 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 4, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 30, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "seconds": "Duração", "speed": "Raio de contágio" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"seconds": "Duração", "speed": "Raio de contágio"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["seconds", "speed"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "drone", // identificador usado pelo código; não mude
     "name": "Drone Espelho", // nome mostrado no jogo
     "text": "Drone que atira por você.", // descrição mostrada no jogo
     "behavior": "drone", // comportamento: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress ou cleave
-    "damage": 9.9, // dano sem melhorias
+    "damage": 14, // dano sem melhorias
     "cooldown": 0.8, // segundos entre ataques (orbit: entre acertos no mesmo inimigo)
     "range": 120, // alcance ou raio, em pixels
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 1.2, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 170, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Alcance", "speed": "Velocidade do tiro" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"range": "Alcance", "speed": "Velocidade do tiro"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["speed", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "compress", // identificador usado pelo código; não mude
@@ -207,7 +222,8 @@
     "count": 2, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0.08, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Alcance", "speed": "Esmagamento" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"range": "Alcance", "speed": "Esmagamento"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["speed", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "axe", // identificador usado pelo código; não mude
@@ -220,6 +236,7 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 4, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0.15, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": { "range": "Tamanho do giro", "speed": "Sangramento" } // o que as cartas melhoram, além de dano, velocidade de ataque e quantidade: range, seconds, speed ou push (empurrão), com o nome que aparece na carta
+    "upgrades": {"range": "Tamanho do giro", "speed": "Sangramento"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["speed", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   }
 ]

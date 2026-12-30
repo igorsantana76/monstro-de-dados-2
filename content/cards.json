@@ -10,11 +10,14 @@
   "pityWeaponAfter": 3, // depois de tantos níveis sem arma nova nem melhoria de arma, o próximo traz uma (0 = desligado)
   "pityChestAfter": 5, // depois de tantos baús sem módulo Épico ou Lendário, o próximo traz um (0 = desligado)
   "moduleChances": [0.19, 0.08, 0.01], // chance base de módulo Raro, Épico e Lendário
-  "upgradeOne": [0.2, 0.25, 0.32, 0.45, 0], // melhoria de arma ou tomo em 1 atributo, por raridade: quanto soma, sobre o valor sem melhorias (0.2 = +20%; 0 = não vem)
+  "upgradeOne": [0.2, 0.25, 0.32, 0.45, 0], // melhoria (tomo) em 1 atributo, por raridade: quanto soma, sobre o valor sem melhorias (0.2 = +20%; 0 = não vem)
   "upgradeTwo": [0.08, 0.12, 0.17, 0.25, 0.35], // a mesma melhoria dividida em 2 atributos: quanto soma em cada um
   "upgradeThree": [0, 0, 0.12, 0.18, 0.26], // a mesma melhoria dividida em 3 atributos: quanto soma em cada um
-  "upgradeQuantity": [0, 0, 0, 0.3, 0.3], // chance de a melhoria de arma trocar um dos atributos por +1 de quantidade, por raridade
-  "upgradeQuantityMax": 3, // quantas vezes cada arma pode ganhar esse +1
+  "upgradeMin": 0.18, // carta de arma: ganho mínimo por atributo, sobre o valor sem melhorias
+  "upgradeHigh": 0.25, // carta de arma: ganho acima do mínimo (o que torna a carta Rara)
+  "upgradeReward": [1, 1.1, 1.2, 1.3, 1.5], // carta de arma: multiplicador do ganho por raridade (Comum, Semi-raro, Raro, Épico, Lendário)
+  "upgradeRank1Share": 0.35, // carta de arma: chance base do atributo 1 (muita sinergia) sair em vez do 2 (média); a Sorte aumenta
+  "upgradeQuantityMax": 3, // quantas vezes cada arma pode ganhar +1 de quantidade (atributo de sinergia)
   "newPowerRarity": 2, // cor da antecipação quando vem um poder novo (0 = Comum a 4 = Lendária)
   "newPowerBoost": 1.2, // chance de vir arma nova nas cartas de nível, no começo da partida (1.2 = 20% a mais; 1 = sem aumento)
   "newPowerBoostUntil": 0.5, // até que parte da partida vale o aumento acima (0.5 = metade do tempo de cada mapa)
