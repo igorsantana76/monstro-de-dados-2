@@ -82,6 +82,8 @@ public sealed record SoundDef(string Id, float Volume, float Pitch, float Gap)
 public sealed record AudioDef(float Music, float Sounds, float Low, float Fade);
 public sealed record UltDef(string Id, string Name, string Text, string Kind, float Damage, float DamagePerRank, float Radius, int Count,
     int CountPerRank, float Seconds, float Cooldown, float SecondsPerKill);
+/// <summary>Atalhos do painel Teste: velocidades do botão Tempo e o pulo acelerado de alguns minutos.</summary>
+public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int SkipFps);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, RespectRequiredConstructorParameters = true,
     // Comments document every value; an unknown field is a typo and is reported.
@@ -120,6 +122,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 [JsonSerializable(typeof(VibrationDef[]))]
 [JsonSerializable(typeof(Beats))]
 [JsonSerializable(typeof(Graphics))]
+[JsonSerializable(typeof(ToolsDef))]
 [JsonSerializable(typeof(QualityDef[]))]
 [JsonSerializable(typeof(ThemeDef[]))]
 [JsonSerializable(typeof(StartDef[]))]
@@ -179,6 +182,7 @@ public sealed class Content
     public required Beats[] Beats { get; init; }
     public VibrationDef Vibration(string id) => Vibrations.First(v => v.Id == id);
     public required Graphics Graphics { get; init; }
+    public required ToolsDef Tools { get; init; }
     public required QualityDef[] Quality { get; init; }
     public required ThemeDef[] Themes { get; init; }
     public required StartDef[] Starts { get; init; }
@@ -205,7 +209,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "statue.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
+        "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "tools.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
         "beats_cabos.json", "beats_deserto.json", "beats_nucleo.json",
     ];
 
@@ -258,6 +262,7 @@ public sealed class Content
             Vibrations = Read("vibration.json", ContentJson.Default.VibrationDefArray),
             Beats = [.. Files.Where(f => f.StartsWith("beats_", StringComparison.Ordinal)).Select(f => Read(f, ContentJson.Default.Beats))],
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
+            Tools = Read("tools.json", ContentJson.Default.ToolsDef),
             Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
             Starts = Read("starts.json", ContentJson.Default.StartDefArray),
@@ -294,6 +299,11 @@ public sealed class Content
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
         Check(g.AirAmount is >= 0 and <= 1 && g.AirOpacity is >= 0 and <= 1 && g.AirSize is >= 0.1f and <= 3, "graphics.json: air values");
         Check(g.Threads is >= 0 and <= 8 && g.ThreadsMinPoses is >= 0 and <= 100000 && g.ThreadsMinEnemies is >= 0 and <= 100000, "graphics.json: threads values");
+        ToolsDef tools = Tools;
+        Check(tools.Speeds.Length > 0 && tools.Speeds[0] == 1 && tools.Speeds.All(s => s is >= 1 and <= 200) && tools.Speeds.Zip(tools.Speeds.Skip(1)).All(pair => pair.First < pair.Second),
+            "tools.json: speeds must start at 1 and only go up (1 to 200)");
+        Check(tools.SkipMinutes is >= 1 and <= 60 && tools.SkipSpeed is >= 1 and <= 200 && tools.SkipFps is >= 5 and <= 60,
+            "tools.json: skipMinutes (1 to 60), skipSpeed (1 to 200) and skipFps (5 to 60)");
         Check(Quality.Length > 0, "quality.json: no levels");
         foreach (QualityDef q in Quality)
             Check(q.Shadows is >= 512 and <= 4096 && q.Lights is >= 0 and <= 6

@@ -20,6 +20,19 @@ public sealed class SettingsTests
     }
 
     [Fact]
+    public void TheTestPanelOffersEverySpeedAndTheAcceleratedSkip()
+    {
+        Content data = Content.Load(SimulationTests.FindContent());
+        Assert.Equal(1, data.Tools.Speeds[0]);
+        Assert.Contains(4, data.Tools.Speeds);
+        Assert.Contains(8, data.Tools.Speeds);
+        Assert.Contains(16, data.Tools.Speeds);
+        Assert.InRange(data.Tools.SkipMinutes, 1, 60);
+        Assert.InRange(data.Tools.SkipSpeed, 1, 200);
+        Assert.InRange(data.Tools.SkipFps, 5, 60);
+    }
+
+    [Fact]
     public void EveryMonsterCanStartWithAnyAttribute()
     {
         var paths = Settings.Parse(Read("monsters.json")).Select(s => s.Path).ToHashSet();

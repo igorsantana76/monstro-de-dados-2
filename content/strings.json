@@ -137,6 +137,8 @@
   "cheatBits": "¢+100", // texto "cheatBits"
   "cheatBoss": "Chefe", // texto "cheatBoss"
   "cheatTime": "+1 minuto", // texto "cheatTime"
+  "cheatSkip": "Pular {0} min", // painel Teste: inicia o pulo acelerado pelos minutos configurados em tools.json
+  "skipping": "Pulando...", // aviso na tela de jogo enquanto o pulo acelerado corre
   "cheatKill": "Matar tudo", // texto "cheatKill"
   "immortal": "Imortal", // texto "immortal"
   "speed": "Tempo", // texto "speed"
@@ -299,6 +301,7 @@
   "file_bosses": "Chefes", // texto "file_bosses"
   "file_ults": "Ults", // texto "file_ults"
   "file_graphics": "Gráficos 3D", // texto "file_graphics"
+  "file_tools": "Ferramentas", // texto "file_tools": ajustes do painel Teste
   "file_audio": "Volumes", // texto "file_audio"
   "file_sounds": "Sons", // texto "file_sounds"
   "file_themes": "Luz do mapa", // texto "file_themes"
