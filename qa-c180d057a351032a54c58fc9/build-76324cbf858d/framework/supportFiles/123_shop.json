@@ -1,0 +1,58 @@
+// LOJA (compras permanentes com Ouro).
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+[
+  {
+    "id": "slot_power", // identificador usado pelo código; não mude
+    "name": "Slot de Poder", // nome mostrado no jogo
+    "text": "+1 espaço de poder", // descrição mostrada no jogo
+    "needs": "cabos:2", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
+    "costs": [35], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "stat": "", // vazio = não altera atributo
+    "value": 0 // quanto soma por nível comprado
+  },
+  {
+    "id": "slot_protocol", // identificador usado pelo código; não mude
+    "name": "Slot de Melhoria", // nome mostrado no jogo
+    "text": "+1 espaço de melhoria", // descrição mostrada no jogo
+    "needs": "cabos:2", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
+    "costs": [35], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "stat": "", // vazio = não altera atributo
+    "value": 0 // quanto soma por nível comprado
+  },
+  {
+    "id": "perm_damage", // identificador usado pelo código; não mude
+    "name": "Força", // nome mostrado no jogo
+    "text": "+5% de dano", // descrição mostrada no jogo
+    "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
+    "costs": [4, 8, 14, 22, 32], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "stat": "damage", // atributo alterado: damage = dano (0.1 = +10%)
+    "value": 0.05 // quanto soma por nível comprado
+  },
+  {
+    "id": "perm_hp", // identificador usado pelo código; não mude
+    "name": "Vitalidade", // nome mostrado no jogo
+    "text": "+10 de vida", // descrição mostrada no jogo
+    "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
+    "costs": [4, 8, 14, 22, 32], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "stat": "maxHp", // atributo alterado: maxHp = vida máxima (pontos)
+    "value": 10 // quanto soma por nível comprado
+  },
+  {
+    "id": "perm_speed", // identificador usado pelo código; não mude
+    "name": "Agilidade", // nome mostrado no jogo
+    "text": "+3% de velocidade", // descrição mostrada no jogo
+    "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
+    "costs": [5, 10, 18], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "stat": "moveSpeed", // atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
+    "value": 0.03 // quanto soma por nível comprado
+  },
+  {
+    "id": "perm_luck", // identificador usado pelo código; não mude
+    "name": "Fortuna", // nome mostrado no jogo
+    "text": "+6% de sorte", // descrição mostrada no jogo
+    "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
+    "costs": [5, 10, 18], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "stat": "luck", // atributo alterado: luck = sorte: melhora raridades
+    "value": 0.06 // quanto soma por nível comprado
+  }
+]
