@@ -14,7 +14,8 @@ Implemented and tested in `Game.Core.Tests`:
 
 Not finished yet:
 - Split screen for 2 local players in third person (package 5), automatic quality for split view; kept for a second delivery by Igor.
-- Native update path on desktop (Igor asked to wait), readable clipboard invitation/QR for desktop hosts, and the public MQTT relay fallback in the native transport (direct WebRTC/TURN works; browser still has the relay fallback).
+- Native update path on desktop (Igor asked to wait), readable clipboard invitation/QR for desktop hosts, and the public MQTT relay fallback in the native transport (direct WebRTC/TURN works; browser still has the relay fallback). Online multiplayer is web-only for now (B5 and PC online entry skipped for now).
+- Version notice, publish version.json, kicked-device block list and secret rotation: done (decisions 124, 125).
 - Cross-runtime checksum run on real browser/Mono/Switch devices.
 - Per-seat room menu navigation (choosing monster/name for local seats after the first).
 - Switch controller investigation, local co-op on Switch, Switch online feasibility and shared rooms.

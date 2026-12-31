@@ -24,6 +24,8 @@ public sealed class CoopSession
     public const int MaxLocal = MaxPlayers;
     private const byte Protocol = 2;
     private const int CheckEvery = 120, PacketBytes = 1100, QueueLimit = 12, MaxCatchUp = 5, MaxPending = 120;
+    // A reliable refusal is sent first; the connection closes only after this many seconds so the message can leave.
+    private const double RefuseLingerSeconds = 0.5;
 
     private enum Note : byte { Hello, Refuse, Lobby, Update, Start, Command, Bye, Wait, Frames = 16, Inputs = 17 }
 
@@ -70,11 +72,13 @@ public sealed class CoopSession
     private readonly ITransport _net;
     private readonly ContentStore _files;
     private readonly uint _rulesHash;
-    private readonly string _build, _channel, _joinSecret;
+    private readonly string _build, _channel;
     private readonly ulong _device;
     private readonly List<PendingRequest> _requests = [];
     private readonly Dictionary<int, double> _strangers = []; // connected, but not introduced yet
     private readonly Dictionary<int, string> _paths = [];
+    private readonly HashSet<ulong> _blocked = [];
+    private readonly Dictionary<int, double> _dropAt = [];
     private readonly List<(int Player, Command Command)> _commands = [];
     private readonly List<byte[]> _frames = [];
     private readonly Dictionary<int, byte[]> _earlyFrames = [];
@@ -91,8 +95,11 @@ public sealed class CoopSession
 
     public bool IsHost { get; }
     public string Room { get; private set; }
-    /// <summary>The long secret that lets a link or QR join without the host's approval; only the host knows it.</summary>
-    public string Secret { get; }
+    /// <summary>
+    /// The long secret that lets a link or QR join without the host's approval; rotated when the host removes somebody.
+    /// On a guest it is the secret it was given (or empty for a typed code), kept so the device has one source of truth.
+    /// </summary>
+    public string Secret { get; private set; }
     /// <summary>Who asked for approval to enter, on the host.</summary>
     public IReadOnlyList<PendingRequest> Pending => _requests;
     /// <summary>The build the other side said it was running, when that matters (refusal or newer guest).</summary>
@@ -145,7 +152,7 @@ public sealed class CoopSession
         string build = "dev", string channel = "main", string secret = "", string hostRoom = "")
     {
         (_net, _files, _network, _device) = (net, files, network, device);
-        (_build, _channel, _joinSecret) = (build, channel, secret);
+        (_build, _channel) = (build, channel);
         _workers = workers ?? Workers.None;
         _rulesHash = files.RulesFingerprint();
         _locals = [.. locals ?? [me]];
@@ -154,7 +161,7 @@ public sealed class CoopSession
         if (LocalCount > MaxPlayers) { _locals.RemoveRange(MaxPlayers, LocalCount - MaxPlayers); LocalCount = MaxPlayers; }
         _localAway = new bool[LocalCount];
         IsHost = room is null;
-        Secret = IsHost ? (secret != "" ? secret : NewSecret()) : "";
+        Secret = IsHost ? (secret != "" ? secret : NewSecret()) : secret;
         Step = IsHost ? "opening" : "searching";
         Room = room ?? (hostRoom != "" ? hostRoom : NewRoom());
         if (IsHost)
@@ -399,6 +406,15 @@ public sealed class CoopSession
         _now = now;
         while (Stage != CoopStage.Closed && _net.Poll(out NetEvent e)) Handle(e);
         if (Stage == CoopStage.Closed) return 0;
+        if (_dropAt.Count > 0)
+        {
+            foreach ((int peer, double at) in _dropAt.ToArray())
+            {
+                if (now < at) continue;
+                _dropAt.Remove(peer);
+                _net.Drop(peer);
+            }
+        }
         if (!IsHost) KeepConnected();
         foreach ((int peer, double since) in _strangers.ToArray())
             if (now - since > 10) { _strangers.Remove(peer); _net.Drop(peer); }
@@ -733,13 +749,14 @@ public sealed class CoopSession
                     w.Write(_rulesHash);
                     w.Write(_channel);
                     w.Write(_build);
-                    w.Write(_joinSecret);
+                    w.Write(Secret);
                     w.Write(_device);
                     WriteLocals(w, _locals);
                 }), true);
                 break;
             case NetEventKind.Left when IsHost:
                 _strangers.Remove(e.Peer);
+                _dropAt.Remove(e.Peer);
                 _requests.RemoveAll(p => p.Peer == e.Peer);
                 List<Member> gone = SeatsOf(e.Peer);
                 if (gone.Count == 0) break;
@@ -853,6 +870,13 @@ public sealed class CoopSession
         ulong device = r.ReadUInt64();
         List<Guest> guests = ReadLocals(r);
         void Refuse(string why) => _net.Send(peer, Write(Note.Refuse, w => { w.Write(why); w.Write(_build); w.Write(_channel); }), true);
+        // A removed device is refused before secret or approval handling, on its own id even if it lies about nothing else.
+        if (_blocked.Contains(device))
+        {
+            Refuse("net_removed");
+            _dropAt[peer] = _now + RefuseLingerSeconds;
+            return;
+        }
         if (CompareVersion(build, _build) > 0 && (HostOutdated || CompareVersion(build, NewerVersion) > 0))
         {
             HostOutdated = true;
@@ -932,16 +956,34 @@ public sealed class CoopSession
         _net.Send(request.Peer, Write(Note.Refuse, w => { w.Write("net_denied"); w.Write(_build); w.Write(_channel); }), true);
     }
 
-    /// <summary>Host: removes a person (all seats of that device from the room); in a run the seats go to the autopilot.</summary>
+    /// <summary>
+    /// Host: removes a person (all seats of that device from the room) and keeps the device id blocked for the lifetime of
+    /// the room; in a run the seats go to the autopilot. Rotates the room secret so the old link stops being trusted.
+    /// Identity is client-supplied, so rotation plus host approval is the real protection.
+    /// </summary>
     public void Kick(int slot)
     {
         if (!IsHost || slot < 0 || slot >= Members.Count) return;
         Member member = Members[slot];
         if (member.Owned) return;
+        ulong device = member.Device;
         int peer = member.Peer;
-        List<Member> seats = [.. Members.Where(m => !m.Owned && m.Device == member.Device)];
-        if (peer >= 0)
-            _net.Send(peer, Write(Note.Refuse, w => { w.Write("net_removed"); w.Write(_build); w.Write(_channel); }), true);
+        List<Member> seats = [.. Members.Where(m => !m.Owned && m.Device == device)];
+        _blocked.Add(device);
+        void RefuseTo(int target, double after = 0)
+        {
+            if (target < 0) return;
+            _net.Send(target, Write(Note.Refuse, w => { w.Write("net_removed"); w.Write(_build); w.Write(_channel); }), true);
+            _dropAt[target] = _now + RefuseLingerSeconds + after;
+        }
+        RefuseTo(peer);
+        // Pending requests from the same device leave the queue and its connection is closed after the refusal.
+        foreach (PendingRequest pending in _requests.Where(p => p.Device == device || p.Peer == peer).ToArray())
+        {
+            _requests.Remove(pending);
+            if (pending.Peer != peer) RefuseTo(pending.Peer);
+        }
+        Secret = NewSecret();
         if (Stage == CoopStage.Running)
         {
             foreach (Member m in seats) { m.Peer = -1; m.Present = false; m.Device = 0; m.Inputs.Clear(); }

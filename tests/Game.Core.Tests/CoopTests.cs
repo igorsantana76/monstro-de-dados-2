@@ -454,6 +454,86 @@ public sealed class CoopTests
     }
 
     [Fact]
+    public void A_removed_device_stays_blocked_the_secret_rotates_and_pending_requests_drop()
+    {
+        using var table = new Table(2);
+        CoopSession host = table.Phones[0];
+        string oldSecret = host.Secret, room = host.Room;
+        var pendingLine = new FakeTransport(table.Net);
+        var pendingSameDevice = new CoopSession(pendingLine, new ContentStore(ReadWeak), Data.Network,
+            new Guest("Pendente", Data.Monsters[1].Id, new RunRules(), true), 2, room, null, null, "dev", "main");
+        table.Phones.Add(pendingSameDevice);
+        table.Play(1);
+        Assert.Single(host.Pending);
+
+        host.Kick(1);
+        table.Play(1);
+        Assert.Equal((CoopStage.Closed, "net_removed"), (table.Phones[1].Stage, table.Phones[1].Reason));
+        Assert.Equal((CoopStage.Closed, "net_removed"), (pendingSameDevice.Stage, pendingSameDevice.Reason));
+        Assert.Empty(host.Pending);
+        Assert.NotEqual(oldSecret, host.Secret);
+
+        // The old link is no longer trusted: it waits for the host instead of entering.
+        var oldLine = new FakeTransport(table.Net);
+        var oldLink = new CoopSession(oldLine, new ContentStore(ReadWeak), Data.Network,
+            new Guest("LinkVelho", Data.Monsters[1].Id, new RunRules(), true), 99, room, null, null, "dev", "main", oldSecret);
+        table.Phones.Add(oldLink);
+        table.Play(1);
+        Assert.Equal("net_waiting", oldLink.Step);
+        Assert.Single(host.Pending);
+
+        // The new link enters directly.
+        var newLine = new FakeTransport(table.Net);
+        var newLink = new CoopSession(newLine, new ContentStore(ReadWeak), Data.Network,
+            new Guest("LinkNovo", Data.Monsters[1].Id, new RunRules(), true), 100, room, null, null, "dev", "main", host.Secret);
+        table.Phones.Add(newLink);
+        table.Play(1);
+        Assert.Equal(CoopStage.Lobby, newLink.Stage);
+        Assert.Single(host.Pending);
+
+        // A blocked device id is refused before secret or approval, even with the new secret.
+        var blockedLine = new FakeTransport(table.Net);
+        var blocked = new CoopSession(blockedLine, new ContentStore(ReadWeak), Data.Network,
+            new Guest("Bloqueado", Data.Monsters[1].Id, new RunRules(), true), 2, room, null, null, "dev", "main", host.Secret);
+        table.Phones.Add(blocked);
+        table.Play(1);
+        Assert.Equal((CoopStage.Closed, "net_removed"), (blocked.Stage, blocked.Reason));
+        Assert.Single(host.Pending);
+    }
+
+    [Fact]
+    public void A_removed_device_stays_blocked_after_returning_to_the_lobby()
+    {
+        using var table = new Table(2);
+        CoopSession host = table.Phones[0];
+        host.Start();
+        table.Play(3);
+        host.Kick(1);
+        table.Play(1);
+        Assert.Equal((CoopStage.Closed, "net_removed"), (table.Phones[1].Stage, table.Phones[1].Reason));
+        var duringRun = new CoopSession(new FakeTransport(table.Net), new ContentStore(ReadWeak), Data.Network,
+            new Guest("Volta", Data.Monsters[1].Id, new RunRules(), true), 2, host.Room, null, null, "dev", "main", host.Secret);
+        table.Phones.Add(duringRun);
+        table.Play(1);
+        Assert.Equal((CoopStage.Closed, "net_removed"), (duringRun.Stage, duringRun.Reason));
+        // Wait until the run ends and the host returns to the room.
+        for (int i = 0; i < 120 && host.Stage == CoopStage.Running; i++)
+        {
+            host.Sim!.Players[0].Hp = -1000;
+            table.Play(0.5);
+        }
+        host.BackToRoom();
+        table.Play(1);
+        Assert.Equal(CoopStage.Lobby, host.Stage);
+        var after = new CoopSession(new FakeTransport(table.Net), new ContentStore(ReadWeak), Data.Network,
+            new Guest("Volta2", Data.Monsters[1].Id, new RunRules(), true), 2, host.Room, null, null, "dev", "main", host.Secret);
+        table.Phones.Add(after);
+        table.Play(1);
+        Assert.Equal((CoopStage.Closed, "net_removed"), (after.Stage, after.Reason));
+        Assert.Empty(host.Pending);
+    }
+
+    [Fact]
     public void Qa_and_production_never_meet_and_a_newer_guest_tells_the_host()
     {
         using var table = new Table(1);

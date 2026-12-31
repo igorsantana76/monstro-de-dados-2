@@ -20,7 +20,7 @@ public sealed partial class GameApp
     private readonly int[] _answeredSeat = Enumerable.Repeat(-1, CoopSession.MaxPlayers).ToArray();
     private bool _coopDone, _toldSolo;
     private string _invited = "", _invitedSecret = "", _onlineNote = "", _latestVersion = "", _refusedVersion = "";
-    private string _pendingRoom = "", _pendingSecret = "", _rejoinRoom = "", _rejoinSecret = "";
+    private string _pendingRoom = "", _pendingSecret = "";
     private bool _pendingHost, _autoJoinTried, _showQr, _versionAsked;
     private readonly LocalTransport _localNet = new();
     private readonly List<int> _localSources = [];
@@ -55,14 +55,12 @@ public sealed partial class GameApp
         _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, local ? null : room, _workers, null,
             _platform.Version, _platform.Channel, secret, hostRoom);
         _localSources.Add(-1);
-        _rejoinRoom = _coop.Room;
-        _rejoinSecret = _coop.Secret != "" ? _coop.Secret : secret;
         if (room is null)
         {
             if (!_profile.DifficultyOpen(_content, _map, _difficulty)) (_map, _difficulty) = (0, 0);
             _coop.Choose(new RunSetup(_seed, _map, _difficulty));
         }
-        if (!local) _platform.RememberRoom(_rejoinRoom, _rejoinSecret, room is null);
+        if (!local) _platform.RememberRoom(_coop.Room, _coop.Secret, room is null);
         _scene = Scene.Room;
     }
 
@@ -73,7 +71,6 @@ public sealed partial class GameApp
         if (InCoop) _sim = null;
         _coop.DisposeRun();
         _coop = null;
-        _rejoinRoom = _rejoinSecret = "";
         _localMode = false;
         _localMainClaimed = false;
         _localSources.Clear();
@@ -85,11 +82,10 @@ public sealed partial class GameApp
     private void AskUpdate()
     {
         if (!_platform.UpdatesInPlace) return;
-        if (_rejoinRoom != "")
+        if (_coop is { } room)
         {
             // A host reopens the same code; a guest returns to the same room.
-            bool host = _coop is { IsHost: true } && _rejoinRoom == _coop.Room;
-            _platform.RememberRoom(_rejoinRoom, _rejoinSecret, host);
+            _platform.RememberRoom(room.Room, room.Secret, room.IsHost);
         }
         _platform.ReloadForUpdate();
     }
@@ -365,12 +361,11 @@ public sealed partial class GameApp
         {
             string why = room.Reason;
             string other = room.OtherVersion;
-            string keepRoom = _rejoinRoom, keepSecret = _rejoinSecret;
+            string keepRoom = room.Room, keepSecret = room.Secret;
             bool wasHost = room.IsHost;
             LeaveRoom();
-            _rejoinRoom = keepRoom;
-            _rejoinSecret = keepSecret;
-            _platform.RememberRoom(keepRoom, keepSecret, wasHost);
+            if (why == "net_removed") _platform.ForgetRoom();
+            else _platform.RememberRoom(keepRoom, keepSecret, wasHost);
             _refusedVersion = other;
             _onlineNote = why;
             _scene = Scene.Online;
@@ -495,7 +490,14 @@ public sealed partial class GameApp
             if (canKick)
             {
                 int kickY = row >= 38 ? y + 2 : y + Math.Max(0, (row - 18) / 2);
-                if (_ui.Button(w - 26, kickY, 18, 18, _content.Text("net_kick"))) { Play("back"); room.Kick(i); return; }
+                if (_ui.Button(w - 26, kickY, 18, 18, _content.Text("net_kick")))
+                {
+                    Play("back");
+                    room.Kick(i);
+                    // The host's remembered invitation and QR must use the rotated secret.
+                    _platform.RememberRoom(room.Room, room.Secret, true);
+                    return;
+                }
             }
         }
 
