@@ -13,10 +13,39 @@ Working notes for balance passes after the December 2026 session. Keep this file
 - The autopilot is not a human. Use the lab to flag outliers, then replay/play before big conclusions.
 - Every future change must be considered in terms of balance: check effect on all heroes and on the full progression, not just the affected card or enemy.
 
+## Megabonk-style refactor (2026-12-31, branch `megabonk-refactor`)
+
+This pass supersedes older rules below where they conflict (see `docs/MEGABONK_REFACTOR.md` for the full spec):
+
+- **Slots:** start with 2 weapon + 2 tome slots; co-op uses fixed 4 + 4. Account levels unlock the 3rd weapon slot then the
+  3rd tome slot; the 4th of each is bought in the shop (80 Ouro) only after the 3rd is unlocked.
+- **Account:** `content/account.json`; account level rises with permanent `GoldEarned`; old saves convert current Gold.
+  Initial unlocks: 2 heroes (`brasito`, `voltik`), 8/17 weapons, 11/22 upgrades. Cycle after the two 3rd slots:
+  hero -> new weapon -> new upgrade. Level stops when everything is unlocked.
+- **Draft:** equal weights for every eligible weapon/upgrade/tome; **no boost, no pity of any kind**; `Dry*` counters gone;
+  rarity rolled after picking the card from the Luck table in `cards.json` (interpolated, clamped at 1000%); Light/Dark
+  split uses 2/3 Semi-raro + 1/3 Raro of the shared Rare/Uncommon band. Rarity multipliers `[1, 1.2, 1.4, 1.6, 2]`.
+  Weapon cards: Common rolls 1-2 attribute lines, Uncommon+ always 2; each line base `upgradeMin` (0.18) times rarity.
+  Tomes roll their single stat times rarity; no multi-attribute widening.
+- **Tomes/improvements:** all 22 have weight 1. `algorithm` and `malware` removed; new `tigrinho`
+  ("Tenho a senha do Tigrinho") gives +8% Luck base times rarity. Drain = 0.10; Repair = 40 HP/min (0.6667/s);
+  Quantity keeps fractional bonus in `Bonus["count"]` and rounds in `RecomputeStats`; Difficulty and Luck are independent.
+  No chest rarity floors: every chest uses the pure Luck table.
+- **Items:** 17 items with fixed rarity, **no copy cap**, converted to `kind/trigger/effect/stack/condition` data:
+  linear stat items; hyperbolic proc chances (Cabo/freeze/deathBlast/doubleAttack/fatal/freeZip); conditional elite damage;
+  unique revive. Sources unchanged.
+- **Heroes:** one innate `passive` object per hero in `monsters.json` (name/text/effect/trigger + up to two scaling stats);
+  Marombyte ult cooldown 60 s, `secondsPerKill` 0.05, leap invulnerability 0.15 s; survival `damageCurve` 6.
+- **Lab:** `tools/Balance` supports `standStill`, `build`, `extraPowerSlots`, `extraProtocolSlots`, `playOn`; scenario
+  `baseline-100-parado`. Current post-refactor lab snapshot (2026-12-31, 4 slots, 25 seeds/hero/build, Normal):
+  no first-minute calibration yet — standstill 100 seeds/hero: Brasito 80, Voltik 52, Nevi 97, Glub 36, Zunzo 10,
+  Marombyte 58 survivors out of 100 each. Normal win rates: damage 88.7%, tank 84.7%, agility 74.7% overall;
+  details in `docs/BALANCE_RESULTS.md`.
+
 ## Progression and levels (state after this session)
 
-- Caps: `maxPowerLevel` = **15**, `maxProtocolLevel` = **15**, `maxModuleCopies` = **15 copies of each item** (no cap on the total number of items). The old `maxLevel` stat is no longer used by the power cap.
-- Weapon card frequency (`content/cards.json`): `powerUpWeight` = **0.085** (was 1) and `newPowerWeight` = **1**; `pityWeaponAfter` = **6** (was 3). Both level-up cards and chest offers (`OpenChest`) use the weights. Target: at the boss, the average sum of weapon levels is around 21 (3 weapons around level 7), without hardcoding a map cap; the absolute level cap remains 15. Measured with Nevi 250 seeds (2026-12-30): Desafio raw mean 21.09 (median 20.0, IQR-trimmed 20.27), Hardcore raw mean 20.52 (median 20.5, trimmed 20.42); 3 weapons in practically every run.
+- Caps: `maxPowerLevel` = **15**, `maxProtocolLevel` = **15**; **item copies have no cap** after the 2026-12-31 refactor (the old `maxModuleCopies` 15 was removed). The old `maxLevel` stat is no longer used by the power cap.
+- Weapon card frequency (`content/cards.json`): **all eligible cards have equal weight 1** after the 2026-12-31 refactor; `powerUpWeight`, `newPowerWeight`, `newPowerBoost`, `pityWeaponAfter` and all rarity/chest pity were removed (rarity comes only from the Luck table). The 2026-12-30 measurement (Nevi 250 seeds, Desafio raw mean weapon levels 21.09, Hardcore 20.52) belongs to the old weighted/pity system and must be re-measured.
 - Player-facing names: Protocolo(s) → **Melhoria(s)**, Módulo(s) → **Item/Itens**; internal files/ids stay `protocols.json`, `modules.json`.
 - XP: explicit 80-entry table `xpPerLevel` in `content/balance.json` (fixed per-level requirement, quadratic curve; currently `4 + 0.4*(level-1)^2` rounded). `XpFor` reads this table. Level cap `maxLevel` = **80** per map.
 - Internal vs visible level: `Player.Level` is per map, resets to 1 when travelling to the next map (`Journey.NextMap`); `Player.TotalLevel` keeps counting and drives HUD, passives, ult ranks, evolutions, missions and gold bonus. Passives and second passives use `TotalLevel`. Ult levels use `TotalLevel`. Level-up decisions/cards and XP use internal `Level`. At cap, XP is clamped to the bar.
@@ -39,7 +68,7 @@ Working notes for balance passes after the December 2026 session. Keep this file
 
 ## Offers, rarity and chests
 
-- Protocol appearance weights in `content/protocols.json` (`weight`): **Multitarefa 0.2**, **Drenagem 0.2**, **Resolução 0.35**, others 1.0. Weighted deal in `Offers.Deal` keeps the early new-power boost behaviour. Drenagem value = **0.05** (was 0.1). Persistência/duration was left untouched; test it before changing.
+- All improvements (`protocols.json`) have **weight 1** (equal draw). `Malware` and `Algoritmo` were removed; `tigrinho` ("Tenho a senha do Tigrinho") is the single Luck tome with base +8% times rarity. Drenagem = **0.10**; Autorreparo = **40 HP/min**; no early new-power boost; Difficulty no longer adds Luck.
 - `cards.json`: `rarityChances` = `[0.25, 0.125, 0.06, 0.005]` (legendary 0.5%), `pityLegendAfter` = 45; `moduleChances` = `[0.19, 0.08, 0.01]` (item legendary 1%). Statues use the same `RarityChances`; `Roll` already boosts rarities with `luck`.
 - Item classification: current 17 items are **4 common, 4 rare, 5 epic, 4 legendary** (at least 1–2 per tier, as asked). Kernel Aberto is temporarily legendary **+10% damage**; its mythic/game-breaking version is planned for V1.0.0 in `docs/V1.0.0.md`.
 - Chests: every chest now shows **3 options and the player picks 1** (`Decision.PickOne`), while chest bits are granted immediately. Titles/kind:

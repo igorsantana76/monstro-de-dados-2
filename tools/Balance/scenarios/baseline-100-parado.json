@@ -1,0 +1,14 @@
+// Teste do primeiro minuto parado: todos os heróis, mapa 1 no Normal, 100 sementes por herói.
+// O herói não anda, não usa impulso nem ult, mas ataca e recebe cartas normalmente. Timeout = sobreviveu aos 60 s.
+{
+  "name": "baseline-100-parado",
+  "map": 0,
+  "difficulty": 0,
+  "heroes": [],
+  "seedStart": 1,
+  "seedCount": 100,
+  "autopilot": 1,
+  "maxSeconds": 60,
+  "separateStreams": true,
+  "standStill": true
+}

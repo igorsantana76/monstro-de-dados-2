@@ -63,7 +63,15 @@ public sealed class Policy
             return evolve;
         }
         int leaveWin = First(CardKind.LeaveWin);
-        if (leaveWin >= 0) return leaveWin;
+        if (leaveWin >= 0)
+        {
+            if (_scenario.PlayOn)
+            {
+                int stay = First(CardKind.Stay);
+                if (stay >= 0) return stay;
+            }
+            return leaveWin;
+        }
         int callBoss = First(CardKind.CallBoss);
         if (callBoss >= 0)
         {

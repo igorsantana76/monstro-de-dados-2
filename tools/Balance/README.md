@@ -33,6 +33,11 @@ dotnet run -c Release --project tools/Balance -- report artifacts/balance/baseli
 - `branches`: evolution branch chosen at each stage (`[0, 0]` = first branch both times).
 - `maxSeconds`: simulated time limit before marking `timeout` (default 900).
 - `separateStreams`: `true` (default) splits enemy, card, loot and combat draws; lab only.
+- `standStill`: `true` makes the hero stand still (no movement, dash or ult; attacks and card picks still happen).
+- `build`: automatic build id from `builds.json` (`damage`, `tank`, `agility`, `random`); empty uses the scripted lab policy.
+- `extraPowerSlots`: extra weapon slots on top of `balance.json` (2 + this = total, up to 4).
+- `extraProtocolSlots`: extra improvement slots on top of `balance.json`.
+- `playOn`: `true` keeps playing after the map is won, choosing to stay in survival instead of leaving by the portal.
 
 ## What each row measures
 

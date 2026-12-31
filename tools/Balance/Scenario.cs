@@ -26,6 +26,16 @@ public sealed class Scenario
     public float MaxSeconds { get; set; } = 900;
     /// <summary>Lab mode: spawns, cards, loot and combat draw from separate random streams.</summary>
     public bool SeparateStreams { get; set; } = true;
+    /// <summary>Makes the hero stand still: no autopilot movement, dash or ult, but attacks and card picks still happen.</summary>
+    public bool StandStill { get; set; }
+    /// <summary>Automatic build id (damage, tank, agility, random); empty = the scripted lab policy answers cards.</summary>
+    public string Build { get; set; } = "";
+    /// <summary>Extra weapon slots on top of balance.json powerSlots (2 plus this = total slots, up to 4).</summary>
+    public int ExtraPowerSlots { get; set; }
+    /// <summary>Extra improvement slots on top of balance.json protocolSlots.</summary>
+    public int ExtraProtocolSlots { get; set; }
+    /// <summary>Keep playing after the map is won, choosing to stay in survival instead of leaving by the portal.</summary>
+    public bool PlayOn { get; set; }
 
     public static Scenario Load(string path)
     {

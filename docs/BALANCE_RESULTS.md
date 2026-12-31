@@ -82,3 +82,19 @@ For a faster 1000-run check split heroes into two temporary scenario files and m
 ## What changed in the hero pass (final values)
 
 See `docs/BALANCE.md` for the rule descriptions and `content/monsters.json` / `content/powers.json` for the source of truth. Final: Brasito fire_arc 27 dmg + crit +1.7%/lvl; Voltik chain 27 dmg + shock +2.6%/lvl; Nevi ice_orbit 13.5 dmg + freeze +0.7%/lvl; Glub boomerang 25 dmg + doubleAttack +1.6%/lvl; Zunzo drone 14 dmg + killCooldown +0.002 s/lvl; Marombyte unchanged (axe 11 dmg, armor +0.004/lvl).
+
+
+## 2026-12-31 — post Megabonk-style refactor snapshot (branch `megabonk-refactor`)
+
+Conditions: current refactor content, lab `tools/Balance`, 4 weapon + 4 improvement slots (`extraPowerSlots=2`,
+`extraProtocolSlots=2`), automatic builds, 25 seeds per hero/build, Normal map 1. No first-minute calibration applied yet.
+
+- Standstill 60 s, 100 seeds per hero (survivors/100): Brasito 80, Voltik 52, Nevi 97, Glub 36, Zunzo 10, Marombyte 58.
+- Normal win rate (wins/25 per hero): damage 88.7% overall (Brasito 96, Voltik 80, Nevi 96, Glub 80, Zunzo 84,
+  Marombyte 96); tank 84.7% (100, 92, 64, 96, 100, 56); agility 74.7% (80, 68, 64, 80, 64, 92).
+- Desafio (25 seeds/hero/build, 4 slots): damage 50.7% overall (Brasito 48, Voltik 24, Nevi 56, Glub 48, Zunzo 52, Marombyte 76);
+  tank 55.3% (72, 64, 24, 72, 64, 36); agility 33.3% (28, 20, 20, 28, 24, 80).
+- Hardcore (25 seeds/hero/build, 4 slots): damage 20.7% overall (Brasito 20, Voltik 12, Nevi 12, Glub 24, Zunzo 16, Marombyte 40);
+  tank 39.3% (56, 44, 20, 32, 60, 24); agility 14.7% (4, 4, 0, 16, 16, 48).
+- Marombyte tank 4 slots + `playOn` 1500 s (5 seeds after fix): 0/5 survived to 1500 s (3 losses before boss at ~700-722 s,
+  1 win at 1143 s then death, 1 win at 1450 s then death); the old loop reached 1500 s in 4-5/5.

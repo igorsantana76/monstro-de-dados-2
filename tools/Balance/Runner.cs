@@ -35,9 +35,10 @@ public static class Runner
             Scenario = scenario.Name, Hero = hero.Id, Seed = seed, Map = scenario.Map, Difficulty = scenario.Difficulty,
         };
         Policy policy = new(scenario, content);
-        using var sim = new Simulation(content, hero, seed, null, scenario.Map, scenario.Difficulty)
+        using var sim = new Simulation(content, hero, seed, new RunRules(ExtraPowerSlots: scenario.ExtraPowerSlots, ExtraProtocolSlots: scenario.ExtraProtocolSlots),
+            scenario.Map, scenario.Difficulty, build: scenario.Build)
         {
-            Idle = true,
+            Idle = !scenario.StandStill,
             SeparateStreams = scenario.SeparateStreams,
         };
         sim.Player.Autopilot.Style = Math.Clamp(scenario.Autopilot, 0, 2);
@@ -86,7 +87,7 @@ public static class Runner
                 result.PowersAtBoss = string.Join(';', sim.Player.Powers.Select(s => $"{s.Def.Id}:{s.Level}"));
             }
             if (sim.BossDefeated && bossAt < 0) bossAt = sim.TotalTime;
-            if (sim.Victorious) break;
+            if (sim.Victorious && !scenario.PlayOn) break;
         }
 
         PlayerState p = sim.Player;

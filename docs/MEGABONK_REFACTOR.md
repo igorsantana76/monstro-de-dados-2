@@ -1,7 +1,8 @@
 # Megabonk-style refactor — specification
 
-Status: **planned, not implemented yet.** This file is the reference for the refactor asked for by Igor on 2026-12-31,
-based on the Megabonk systems documented during the planning conversation. Keep this file up to date when a decision changes.
+Status: **implemented in phases on branch `megabonk-refactor` (2026-12-31).** The later/deferred items stay listed at the end.
+This file is the reference for the refactor asked for by Igor on 2026-12-31, based on the Megabonk systems documented
+during the planning conversation. Keep this file up to date when a decision changes.
 
 ## Branch, rules and delivery
 
@@ -246,6 +247,26 @@ Diagnostic measurements from the planning session (baseline branch, 3 seeds unle
    one-unlock-per-level cycle, 3rd slots by account level and 4th slots in shop after 3rd, co-op fixed 4, shop UI/data.
 5. **Later/explicitly deferred:** economy/draft-modifying items (Anvil, Credit Card, Key), map/interactable changes
    (Beacon/pots/secrets), final lab calibration against the criteria above.
+
+## Implementation status (2026-12-31)
+
+Done in this branch:
+- Draft/luck: Luck table in `content/cards.json` (interpolated, clamped at 1000%), no pity/boost, equal weights, rarity rolled after
+  selection, weapon cards Common 1-2 lines / Uncommon+ 2, rarity multiplier `[1, 1.2, 1.4, 1.6, 2]`.
+- Tomes: `malware` and `algorithm` removed, `tigrinho` ("Tenho a senha do Tigrinho") added (+8% luck base), Drain 10%,
+  Repair 40 HP/min; Difficulty no longer raises Luck; chest rarity floors removed.
+- Items: no copy cap; 17 items converted to `kind/trigger/effect/stack/condition` data; hyperbolic chances for shock/freeze/
+  deathBlast/doubleAttack/fatal/freeZip; conditional elite damage; unique revive; stats remain linear.
+- Heroes: one `passive` object per hero in `monsters.json` with name/text/effect/trigger/scaling; Marombyte ult cooldown 60 s,
+  kill cooldown 0.05, leap invulnerability 0.15 s, survival damage curve 6.
+- Account: `content/account.json` and `Account.cs`; 2 initial heroes, 8/17 initial weapons, 11/22 initial upgrades; account level
+  from `GoldEarned`; cycle 3rd weapon slot -> 3rd upgrade slot -> hero -> weapon -> upgrade -> repeat; 4th slots in shop
+  (cost 80, after 3rd); co-op fixed 4 slots; old saves convert current Gold to `GoldEarned` and migrate old improvement ids.
+- Lab: `tools/Balance` supports `standStill`, `build`, `extraPowerSlots`, `extraProtocolSlots`, `playOn` and the
+  `baseline-100-parado` scenario.
+
+Deferred as agreed: economy/draft items (Anvil, Credit Card, Key), map/interactable changes, exact balance criteria
+calibration (25 seeds/build/hero ceilings 80/40/20% and 25 standstill runs), final first-minute weapon calibration.
 
 ## 7. Open details to propose in the implementation and adjust with Igor
 
