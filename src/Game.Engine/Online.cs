@@ -83,8 +83,10 @@ public sealed partial class GameApp
         _editLocal = -1;
         _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, local ? null : room, _workers, null,
             _platform.Version, _platform.Channel, secret, hostRoom);
-        _localSources.Add(-1);
-        _localStable.Add("");
+        // Who opened the room with a controller is already player 1 with it, so the first button of another one joins.
+        PadReader? opener = _input.Device == Device.Pad ? _input.Pad : null;
+        _localSources.Add(opener?.State.Id ?? -1);
+        _localStable.Add(opener?.State.Stable ?? "");
         if (room is null)
         {
             if (!_profile.DifficultyOpen(_content, _map, _difficulty)) (_map, _difficulty) = (0, 0);
@@ -329,6 +331,14 @@ public sealed partial class GameApp
         if (!_joinHeld.ContainsKey(id)) _joinHeld[id] = _now;
         if (_joinSpent.Contains(id) || _now - _joinHeld[id] < _content.Coop.JoinHoldSeconds) return;
         _joinSpent.Add(id);
+        Join(pad);
+    }
+
+    /// <summary>One more local player with this controller, when there is a free place.</summary>
+    private void Join(PadReader pad)
+    {
+        CoopSession room = _coop!;
+        int id = pad.State.Id;
         if (room.Members.Count >= CoopSession.MaxPlayers || room.LocalCount >= Math.Min(CoopSession.MaxPlayers, _platform.MaxLocalSeats)) return;
         if (!room.AddLocal(NewLocalGuest(room, room.LocalCount))) return;
         while (_localSources.Count < room.LocalCount - 1) { _localSources.Add(-1); _localStable.Add(""); }
@@ -344,8 +354,8 @@ public sealed partial class GameApp
 
     /// <summary>
     /// Local seats and their owners. Keyboard/mouse/touch own seat 1 until a controller takes it over with a normal
-    /// button; a controller joins as an extra player only by holding Start (joinHoldSeconds), which never navigates a
-    /// menu. A lost controller's seat goes to the autopilot and a button on any pad takes the first lost seat back.
+    /// button; from then on a button on any other controller joins as one more player. Holding Start (joinHoldSeconds) joins
+    /// too, for who plays with the keyboard or the touch as player 1. A lost controller's seat goes to the autopilot and a button on any pad takes the first lost seat back.
     /// </summary>
     private void SyncLocalRoom(CoopSession room)
     {
@@ -391,7 +401,7 @@ public sealed partial class GameApp
             }
             if (room.Stage == CoopStage.Lobby)
             {
-                // Extra local players join only by holding Start/Menu/Options, a dedicated action no menu press uses.
+                // Holding Start/Menu/Options always joins as one more player, a dedicated action no menu press uses.
                 if (pad.State.Down(9))
                 {
                     HoldToJoin(pad);
@@ -399,14 +409,17 @@ public sealed partial class GameApp
                 }
                 _joinHeld.Remove(id);
                 _joinSpent.Remove(id);
+                if (_writing is not null || !pad.StartedPressed && pad.Fresh is not (>= InputMap.Pad and < InputMap.Pad + 32)) continue;
                 // The first controller may take over seat 1 (keyboard/mouse/touch) without creating another seat.
-                if (press && _localSources.Count > 0 && _localSources[0] < 0 && (pad.StartedPressed || pad.Fresh is >= InputMap.Pad and < InputMap.Pad + 32))
+                if (_localSources[0] < 0)
                 {
                     _localSources[0] = id;
                     _localStable[0] = pad.State.Stable;
                     _padSwallow.Add(id);
                     Play("select");
                 }
+                // Player 1 already has another controller: this one is another person. Some systems show one controller twice, with the same buttons down.
+                else if (!_input.Pads.Any(o => o != pad && o.Present && (o.State.Buttons & pad.State.Buttons) != 0)) Join(pad);
             }
         }
         if (room.Stage == CoopStage.Lobby)
@@ -590,7 +603,7 @@ public sealed partial class GameApp
         {
             if (_localMode)
             {
-                var hint = GameFont.Wrap(_content.Text("localJoinShort"), w - 12);
+                var hint = GameFont.Wrap(_content.Text("localJoinHint"), w - 12);
                 int y = 39;
                 foreach (string line in hint) { _font.Center(line, from + w / 2, y, Ui.Soft); y += 10; }
                 rowsTop = Math.Max(54, y + 2);
@@ -712,11 +725,12 @@ public sealed partial class GameApp
 
         // A short hint in the spare room, and the temporary message instead when there is one.
         string? words = null;
+        string more = _content.Text(_localSources[0] >= 0 ? "localMorePad" : "localMore");
         Color wordsColor = Ui.Soft;
         if (_now < _messageUntil) { words = _message; wordsColor = Ui.Gold; }
-        else if (_localMode && wide) words = w >= 300 ? _content.Text("localJoinHint") : _content.Text("localMore");
-        else if (!_localMode && !wide && room.Stage == CoopStage.Lobby && room.LocalCount < CoopSession.MaxPlayers && room.Members.Count < CoopSession.MaxPlayers) words = _content.Text("localMore");
-        else if (!_localMode && wide && room.Stage == CoopStage.Lobby && room.LocalCount < CoopSession.MaxPlayers && room.Members.Count < CoopSession.MaxPlayers) words = _content.Text("localMore");
+        else if (_localMode && wide) words = _content.Text("localJoinHint");
+        else if (!_localMode && !wide && room.Stage == CoopStage.Lobby && room.LocalCount < CoopSession.MaxPlayers && room.Members.Count < CoopSession.MaxPlayers) words = more;
+        else if (!_localMode && wide && room.Stage == CoopStage.Lobby && room.LocalCount < CoopSession.MaxPlayers && room.Members.Count < CoopSession.MaxPlayers) words = more;
         if (words is not null)
         {
             if (wide)
@@ -728,7 +742,7 @@ public sealed partial class GameApp
                     int y = bottom - lines.Count * 10;
                     foreach (string line in lines) { _font.Center(line, from + w / 2, y, wordsColor); y += 10; }
                 }
-                else if (bottom - 10 >= top) _font.Center(GameFont.Clip(words, w - 16), from + w / 2, bottom - 10, wordsColor);
+                else if (bottom - 10 >= top) _font.Center(GameFont.Clip(_localMode && words != _message ? more : words, w - 16), from + w / 2, bottom - 10, wordsColor);
             }
             else
             {

@@ -747,3 +747,9 @@ Where it goes is looked at again only every `enemyLookSteps` steps, taking turns
 What raises Dificuldade still raises luck by as much; the card of Malware and Mineração now say both numbers.
 
 **142. The echo of a controller (2026-12-31).** Told by Igor: in the menus the lit place blinked and went away. Some systems send what a controller does again as arrows, Enter, Esc or a mouse, and the last one to speak took its place. For `padEcho` seconds after the controller is used, those keys and the mouse do not take it over; any other key, a click or a touch does at once. With several people on one device the keyboard may be of another person, so nothing is held back.
+
+**143. A button on the second controller joins (2026-12-31).** Igor plugged two controllers in and the game stayed with one player: in "Jogar no mesmo aparelho" only holding Start added a person, and nothing answered the other buttons. Changes the join rule of 127.
+- Who opens the room with a controller is player 1 with it. Once player 1 has a controller, any button (not a stick, nor Start, which is held) of a controller with no seat joins as one more player; that press does nothing else.
+- With player 1 on the keyboard, the mouse or the touch, the first button of a controller still takes player 1, and holding Start still joins as another player.
+- A controller whose button is also down on another one does not join: some systems show the same controller twice. The `x` of the row takes out who joined by mistake.
+- The room says it: "Dois controles: aperte um botão em cada", upright and sideways.

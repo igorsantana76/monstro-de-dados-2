@@ -339,12 +339,59 @@ public sealed class ControllerTests(GameWindow window)
         PressPad(p, 3, 0);
         p.Frames(2);
         Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Jogador2");
-        // A second player joins only by holding Start, and the same press does not navigate anything.
+        // The same controller shown twice by the system, with the same button down, is not another person.
+        Pads(p, (3, 0, default, ""), (4, 0, default, "")); p.Frames(2);
+        Pads(p, (3, 1, default, ""), (4, 1, default, "")); p.Frames(2);
+        Pads(p, (3, 0, default, ""), (4, 0, default, "")); p.Frames(2);
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Jogador2");
+        // Holding Start joins as another player, and the same press does not navigate anything.
         HoldStart(p, 4, 3);
         Assert.Contains(p.Seen.Text, t => t.Text == "Jogador2");
         p.Tap("Jogar");
         p.Frames(5);
         Assert.Equal(2, p.App.Run!.Players.Length);
+    }, save: """{"version":1,"setupSeen":9}""");
+
+    [Theory]
+    [InlineData(1334, 750)]
+    [InlineData(750, 1334)]
+    public void AButtonOnTheSecondControllerJoins(int width, int height) => window.Play(width, height, p =>
+    {
+        EnterLocalRoom(p);
+        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Dois controles"));
+        PressPad(p, 3, 0, 4); // player 1
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Jogador2");
+        PressPad(p, 4, 0, 3);
+        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador2");
+        PressPad(p, 4, 0, 3); // who is already in does not join again
+        PressPad(p, 3, 3, 4);
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Jogador3");
+        Assert.Equal(Scene.Room, p.Seen.Scene);
+        p.Tap("Jogar");
+        p.Frames(5);
+        Simulation sim = p.App.Run!;
+        Assert.Equal(2, sim.Players.Length);
+        sim.Immortal = true;
+        Vector2 one = sim.Players[0].Position, two = sim.Players[1].Position;
+        Pads(p, (3, 0, default, ""), (4, 0, new Vector2(1, 0), "")); p.Frames(20);
+        Assert.True(Vector2.Distance(two, sim.Players[1].Position) > 1);
+        Assert.True(Vector2.Distance(one, sim.Players[0].Position) < 1);
+    }, save: """{"version":1,"setupSeen":9}""");
+
+    [Fact]
+    public void WhoOpensTheRoomWithAControllerIsPlayerOneAndTheOtherJoinsWithItsFirstButton() => window.Play(1334, 750, p =>
+    {
+        PressPad(p, 3, 13, 4);
+        p.App.Open("Online");
+        p.Frames(2);
+        for (int i = 0; i < 8 && p.Seen.Scene != Scene.Room; i++)
+        {
+            if (p.App.LitPlace is { } lit && p.Seen.Touch.Any(t => t.Label == "Jogar no mesmo aparelho" && Math.Abs(t.Area.Y - lit.Y) < 8)) PressPad(p, 3, 0, 4);
+            else PressPad(p, 3, 13, 4);
+        }
+        Assert.Equal(Scene.Room, p.Seen.Scene);
+        PressPad(p, 4, 0, 3);
+        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador2");
     }, save: """{"version":1,"setupSeen":9}""");
 
     [Fact]

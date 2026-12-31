@@ -17,5 +17,5 @@
   "decisionSafetySeconds": 1.5, // segundos sem levar dano depois de fechar uma escolha
   "teamMaxDistance": 170, // tela compartilhada: distância máxima de um jogador ativo ao centro do grupo do mesmo aparelho, em pixels
   "teamSpawnClear": 260, // tela compartilhada: raio, em pixels, em volta do centro do grupo local onde inimigos não nascem
-  "joinHoldSeconds": 0.6 // segundos segurando Iniciar/Menu no controle para entrar como jogador extra na sala
+  "joinHoldSeconds": 0.6 // segundos segurando Iniciar/Menu no controle para entrar como jogador extra na sala, para quem joga com teclado ou toque no jogador 1 (com o jogador 1 num controle, basta um botão no outro)
 }
