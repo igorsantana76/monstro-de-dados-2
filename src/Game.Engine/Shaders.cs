@@ -116,7 +116,8 @@ void main()
 {
     vec4 t = texture2D(texture0, vUv);
     bool shades = uPass > 0.5 && vLook.w > 0.15 && vLook.w < 0.2; // a bird: its shadow is whole, however faint it is itself
-    if (t.a < 0.2 || !shades && vLook.z < bayer(gl_FragCoord.xy) * 0.98) discard;
+    bool picture = vLook.w > 0.35 && vLook.w < 0.4;
+    if (t.a < (picture ? 0.5 : 0.2) || !shades && vLook.z < bayer(gl_FragCoord.xy) * 0.98) discard;
     if (uPass > 0.5 && vLook.z < 0.97 && vLook.w > 0.1 && vLook.w < 0.15) discard; // what the wind carries casts no shadow on the bodies
     if (uPass > 0.5) { gl_FragColor = vec4(1.0); return; }
     float lit = max(t.a < 0.8 ? 1.0 : 0.0, vLook.y);

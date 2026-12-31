@@ -18,6 +18,9 @@ public sealed class Thumb
     /// <summary>The way to go, on the screen and in the world.</summary>
     public Vector2 Heading { get; private set; } = Vector2.UnitX;
 
+    /// <summary>How far from the middle of a stick the thumb would be, from 0 to 1 each way.</summary>
+    public Vector2 Lean(Controls c) => _trail / MathF.Max(c.SlideLeash, _trail.Length());
+
     public void Reset(Vector2 facing) => (Running, Heading, _tapAt) = (false, facing, -9);
 
     /// <summary>The thumb came down. True when a tap came just before, which rolls; the thumb may stay to go on after it.</summary>

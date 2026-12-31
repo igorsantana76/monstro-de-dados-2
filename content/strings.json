@@ -264,6 +264,15 @@
   "view": "Câmera", // texto "view"
   "viewTop": "de cima", // texto "viewTop"
   "viewChase": "3a pessoa", // texto "viewChase"
+  "viewFirst": "1a pessoa (teste)", // câmera nos olhos do monstro, só por diversão
+  "lens": "Câmera", // menu Avançado: botão e título da página do campo de visão e do zoom
+  "lensFov": "FOV", // página Câmera: campo de visão da terceira pessoa
+  "lensZoom": "Zoom", // página Câmera: zoom da visão de cima
+  "lensTall": "em pé", // página Câmera: formato da tela
+  "lensWide": "16:9", // página Câmera: formato da tela
+  "lensUltra": "21:9", // página Câmera: formato da tela
+  "lensReset": "Restaurar padrão", // página Câmera: botão
+  "lensHelp": "FOV: 3a e 1a pessoa. Zoom: visão de cima. Em dourado, o formato da sua tela agora.", // página Câmera: ajuda
   "hintLook": "Arraste à direita para olhar", // texto "hintLook"
   "stick": "Direcional", // texto "stick"
   "controls": "Controles", // texto "controls"
@@ -292,7 +301,7 @@
   "hintPause": "Toque no relógio: pausa", // texto "hintPause"
   "sidewaysHint": "Joystick sempre à esquerda", // texto "sidewaysHint"
   "stickFixed": "Fixo", // texto "stickFixed"
-  "stickFree": "Invisível", // texto "stickFree"
+  "stickFree": "Dinâmico", // direcional que aparece onde o dedo toca
   "typeSeed": "Digitar seed", // texto "typeSeed"
   "unlockMonster": "Missão para liberar:", // texto "unlockMonster"
   "damageBy": "Dano por poder", // texto "damageBy"
@@ -301,12 +310,15 @@
   "file_bosses": "Chefes", // texto "file_bosses"
   "file_ults": "Ults", // texto "file_ults"
   "file_graphics": "Gráficos 3D", // texto "file_graphics"
+  "file_view": "Distância", // tela Ajustes: nome de view.json
   "file_tools": "Ferramentas", // texto "file_tools": ajustes do painel Teste
   "file_audio": "Volumes", // texto "file_audio"
   "file_sounds": "Sons", // texto "file_sounds"
   "file_themes": "Luz do mapa", // texto "file_themes"
   "file_starts": "Tela inicial", // texto "file_starts"
   "graphics": "Vídeo", // texto "graphics"
+  "sight": "Distância (3a pessoa)", // Gráficos: até onde o cenário aparece na terceira pessoa; os nomes dos níveis estão em view.json
+  "sightShort": "distância", // o mesmo, no resultado do teste de gráficos
   "quality": "Qualidade geral", // texto "quality"
   "shadows": "Sombras", // texto "shadows"
   "lights": "Luzes", // texto "lights"
@@ -544,6 +556,9 @@
   "phoneVibration": "Vibrar celular", // texto do controle e das teclas "phoneVibration"
   "padVibration": "Vibrar controle", // texto do controle e das teclas "padVibration"
   "bossRhythmShort": "Ritmo do chefe", // o mesmo com o celular em pé, onde há menos espaço
+  "bossBars": "Vida dos chefes", // Jogabilidade: onde fica a barra de vida dos chefes, minichefes e guardiões
+  "bossBarsTop": "em cima", // no alto da tela
+  "bossBarsLow": "embaixo", // perto da borda de baixo
   "bossRhythm": "Vibrar no ritmo do chefe", // Jogabilidade: vibração a cada batida da música na luta contra o chefe
   "vibrationNormal": "normal", // texto do controle e das teclas "vibrationNormal"
   "vibrationLow": "baixa", // texto do controle e das teclas "vibrationLow"

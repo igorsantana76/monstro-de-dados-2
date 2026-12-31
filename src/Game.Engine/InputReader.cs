@@ -112,6 +112,10 @@ public sealed class InputReader
     public bool ThumbDown => _fingers.Values.Any(f => f.Slide);
     public Vector2? ThumbTap { get; private set; }
 
+    /// <summary>Where the thumb that plays with one hand is, and the finger on the stick.</summary>
+    public Vector2? ThumbAt => _fingers.Values.FirstOrDefault(f => f.Slide)?.Last;
+    public Vector2? StickFinger => _fingers.Values.FirstOrDefault(f => f.Stick)?.Last;
+
     public bool StickActive { get; private set; }
     public Vector2 StickOrigin { get; private set; }
     public Vector2 StickOffset { get; private set; }

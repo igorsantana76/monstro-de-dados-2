@@ -31,35 +31,38 @@ public sealed partial class GameApp
     /// and segment marks, so it reads as a game gauge and not as a flat line. The extra fill is an extension
     /// (the shield) drawn in its own colour right after the base life.
     /// </summary>
-    private void LifeMeter(int x, int y, int w, int h, float fill, Color color, float extra = 0, Color? extraColor = null)
+    private void LifeMeter(int x, int y, int w, int h, float fill, Color color, float extra = 0, Color? extraColor = null, float opacity = 1)
     {
         if (_stressNoRender || w < 4 || h < 3) return;
         Color second = extraColor ?? color;
         float baseFrac = Math.Clamp(fill, 0, 1), extraFrac = Math.Clamp(extra, 0, 1);
         if (baseFrac + extraFrac > 1) extraFrac = MathF.Max(0, 1 - baseFrac);
         _ui.Probe?.Bars.Add((new Rectangle(x, y, w, h), color, baseFrac, second, extraFrac));
-        Raylib.DrawRectangle(x, y, w, h, new Color(8, 6, 20, 242));
+        Fill(x, y, w, h, new Color(8, 6, 20, 242));
         int ix = x + 1, iy = y + 1, iw = w - 2, ih = h - 2;
-        Raylib.DrawRectangle(ix, iy, iw, ih, new Color(25, 27, 50, 224));
-        Raylib.DrawRectangle(ix, iy, iw, 1, new Color(10, 10, 28, 190));
+        Fill(ix, iy, iw, ih, new Color(25, 27, 50, 224));
+        Fill(ix, iy, iw, 1, new Color(10, 10, 28, 190));
         int baseW = (int)MathF.Round(iw * baseFrac), extraW = Math.Min(iw - baseW, (int)MathF.Round(iw * extraFrac));
         Segment(ix, baseW, color);
         Segment(ix + baseW, extraW, second);
         if (iw >= 18)
-            GlyphSheet.DrawMarks(ix + GlyphSheet.MarkStep, iy, iw - GlyphSheet.MarkStep, ih, new Color(8, 6, 20, baseW + extraW > 0 ? 126 : 70));
+            GlyphSheet.DrawMarks(ix + GlyphSheet.MarkStep, iy, iw - GlyphSheet.MarkStep, ih, Seen(new Color(8, 6, 20, baseW + extraW > 0 ? 126 : 70)));
         int full = baseW + extraW;
         if (full > 0)
-            Raylib.DrawRectangle(ix + full - 1, iy, 1, ih, full < iw ? new Color(255, 242, 204, 235) : Mix(full > baseW ? second : color, Color.White, 0.5f));
+            Fill(ix + full - 1, iy, 1, ih, full < iw ? new Color(255, 242, 204, 235) : Mix(full > baseW ? second : color, Color.White, 0.5f));
 
         void Segment(int sx, int sw, Color c)
         {
             if (sw <= 0) return;
             Color light = Mix(c, Color.White, 0.42f), shade = Mix(c, new Color(56, 20, 88, 255), 0.5f);
-            Raylib.DrawRectangle(sx, iy, sw, ih, c);
-            Raylib.DrawRectangle(sx, iy, sw, 1, light);
-            Raylib.DrawRectangle(sx, iy + ih - 1, sw, 1, shade);
-            if (ih >= 5) Raylib.DrawRectangle(sx, iy + ih - 2, sw, 1, shade);
+            Fill(sx, iy, sw, ih, c);
+            Fill(sx, iy, sw, 1, light);
+            Fill(sx, iy + ih - 1, sw, 1, shade);
+            if (ih >= 5) Fill(sx, iy + ih - 2, sw, 1, shade);
         }
+
+        Color Seen(Color c) => c with { A = (byte)(c.A * opacity) };
+        void Fill(int fx, int fy, int fw, int fh, Color c) => Raylib.DrawRectangle(fx, fy, fw, fh, Seen(c));
     }
 
     /// <summary>Compact player life, level and money in one pixel-aligned line at the top-left. Returns where the block ends.</summary>
@@ -104,7 +107,7 @@ public sealed partial class GameApp
         4 => new(190, 140, 255, 255), 5 => new(255, 160, 70, 255), 6 => new(90, 230, 210, 255), _ => new(240, 236, 205, 255),
     };
 
-    // ---- Boss and miniboss life: one centered line (two rows of up to 3 on a tall phone) ----------------------------------
+    // ---- Life of the bosses, minibosses and guardians: a main bar and small ones under it ------------------------------
 
     private static string BossName(Simulation sim, Content content, in Enemy body) =>
         content.Enemies[body.Type].Behavior == "captain" ? content.Enemies[body.Type].Name
@@ -126,7 +129,7 @@ public sealed partial class GameApp
         {
             Span<Enemy> enemies = chunk.GetSpan<Enemy>();
             for (int i = 0; i < chunk.Count; i++)
-                if (enemies[i].Miniboss) _bigOnes.Add((chunk.Entity(i).Id, enemies[i], BossName(sim, _content, enemies[i])));
+                if (enemies[i].Miniboss || enemies[i].Guardian) _bigOnes.Add((chunk.Entity(i).Id, enemies[i], BossName(sim, _content, enemies[i])));
         }
         // Strongest first, stable while bars are damaged; the order only changes when one falls.
         _bigOnes.Sort(static (a, b) =>
@@ -136,67 +139,76 @@ public sealed partial class GameApp
         });
     }
 
-    private const int BossRowGap = 2, BossIconSquare = 12, BossPortraitW = 20, BossPortraitH = 32, BossBarHeight = 7, BossRowHeight = 24, BossCardPad = 2;
+    private const int MostBossBars = 4, BossFace = 12;
+    private Rectangle _bossBars; // where they are now, so that the marks on the edge of the screen go around them
 
     /// <summary>
-    /// One row of boss cards filling the whole available width. The face sits at the top-left with a fixed margin,
-    /// the name is centered beside it, and the life bar spans the whole inner width underneath with the numbers inside.
-    /// The same margins are used in every card and in both rows, so everything lines up by pixels.
-    /// </summary>
-    private float DrawBossRow(Simulation sim, int start, int count, float top, int left, int right, int gap, int h)
-    {
-        int available = _view.Width - left - right;
-        int baseW = (available - (count - 1) * gap) / count;
-        int extra = available - (count - 1) * gap - baseW * count;
-        bool tall = h > BossRowHeight;
-        int iconW = tall ? BossPortraitW : BossIconSquare, infoH = tall ? BossPortraitH : BossIconSquare;
-        int sep = tall ? 4 : 1;
-        int topPad = (h - 4 - (infoH + sep + BossBarHeight)) / 2;
-        int x = left;
-        for (int i = 0; i < count; i++)
-        {
-            (_, Enemy body, string name) = _bigOnes[start + i];
-            int cw = baseW + (i < extra ? 1 : 0);
-            int px = x, py = (int)MathF.Round(top);
-            Ui.Box(px, py, cw, h, Ui.Panel with { A = 132 }, Ui.Border);
-            _ui.Probe?.Boxes.Add(new Rectangle(px, py, cw, h));
-            int topY = py + BossCardPad + topPad;
-            string sprite = _content.Enemies[body.Type].Sprite;
-            IconRect((tall ? "portrait_" : "body_") + sprite, px + BossCardPad, topY, iconW, infoH);
-            int tx = px + BossCardPad + iconW + 2, nameW = cw - 6 - iconW;
-            int inkTop = topY + (infoH - GameFont.SmallPixelHeight) / 2;
-            _smallFont.Draw(SmallClip(name, nameW), tx, inkTop - 2, Ui.Soft);
-            int barX = px + BossCardPad, barY = topY + infoH + sep, barW = cw - BossCardPad * 2;
-            LifeMeter(barX, barY, barW, BossBarHeight, body.Hp / MathF.Max(1, body.MaxHp), Danger);
-            string value = $"{HealthFormat.Short(body.Hp)}/{HealthFormat.Short(body.MaxHp)}";
-            PixelFont.DrawBefore(value, barX + barW - 2, barY + 1, barW - 3, _view.Scale, Color.White, _ui.Probe);
-            x += cw + gap;
-        }
-        return top + h;
-    }
-
-    /// <summary>
-    /// The life of the bosses and minibosses in a fixed box at the top: the strongest first, at most 3 columns
-    /// on a tall screen (6 cards in two rows) and 2 columns on a wide one (4 cards; the rest are left out).
-    /// Same total width for one row and same total height for any count. Returns where the next thing may be drawn.
+    /// The life of who matters (style chosen by Igor): the strongest has a bar with its name and percentage, and up to three
+    /// others have a face and a small bar under it. At the top, or at the bottom if the player prefers, out of the way of the
+    /// thumbs. Returns where the next thing at the top may be drawn.
     /// </summary>
     private int DrawBosses(Simulation sim, float top)
     {
         CollectBosses(sim);
-        if (_bigOnes.Count == 0) return (int)MathF.Ceiling(top);
-        int maxCols = _view.Wide ? 2 : 3;
-        int count = Math.Min(_bigOnes.Count, maxCols * 2), w = _view.Width;
-        int left = _view.Wide ? 2 : 1, right = _view.Wide && !Bare ? 52 : 1, gap = 2;
-        int rowH = BossRowHeight, blockH = rowH * 2 + BossRowGap;
-        float bottom;
-        if (count <= maxCols) bottom = DrawBossRow(sim, 0, count, top, left, right, gap, blockH);
-        else
+        _bossBars = default;
+        int count = Math.Min(_bigOnes.Count, MostBossBars), next = (int)MathF.Ceiling(top);
+        if (count == 0) return next;
+        Graphics g = _content.Graphics;
+        bool low = HoldOf(HeldWide).BossBarsLow, wide = _view.Wide;
+        // Cards need the bottom of the screen; the game waits meanwhile.
+        if (low && (_ui.Covered || Choosing(sim))) return next;
+        int main = Math.Max(BossFace, g.BossBarHeight + 2), h = main + (count > 1 ? BossFace + 1 : 0);
+        (int from, int to, int y) = low ? LowBossRoom(h) : (wide && !Bare ? 54 : 2, _view.Width - (wide && !Bare ? 54 : 2), next);
+        int w = Math.Min(to - from, (int)MathF.Round(_view.Width * (wide ? g.BossBarWide : g.BossBarTall)));
+        // In the middle of the screen, unless something of the player is there.
+        int x = Math.Clamp((_view.Width - w) / 2, from, Math.Max(from, to - w));
+        float seen = Math.Clamp(g.BossBarOpacity, 0, 1);
+        Color white = Color.White with { A = (byte)(255 * seen) };
+        _bossBars = new Rectangle(x, y, w, h);
+        _ui.Probe?.Boxes.Add(_bossBars);
+
+        (_, Enemy first, string name) = _bigOnes[0];
+        Face(first, x, y + (main - BossFace) / 2);
+        int barX = x + BossFace + 1, barW = w - BossFace - 1, barY = y + (main - g.BossBarHeight) / 2;
+        LifeMeter(barX, barY, barW, g.BossBarHeight, Left(first), Danger, opacity: seen);
+        string left = $"{Math.Clamp((int)MathF.Ceiling(Left(first) * 100), 0, 100)}%";
+        int room = PixelFont.Width("100%");
+        PixelFont.DrawBefore(left, barX + barW - 3, barY + (g.BossBarHeight - PixelFont.Height) / 2, room, _view.Scale, white, _ui.Probe);
+        _smallFont.Draw(SmallClip(name, barW - room - 9), barX + 3, barY + (g.BossBarHeight - GameFont.SmallPixelHeight) / 2 - 2, white);
+
+        if (count > 1)
         {
-            int topCount = count - maxCols;
-            bottom = DrawBossRow(sim, 0, topCount, top, left, right, gap, rowH);
-            bottom = DrawBossRow(sim, topCount, maxCols, top + rowH + BossRowGap, left, right, gap, rowH);
+            const int gap = 3;
+            int each = wide ? Math.Min(g.BossMiniWide, (w - gap * (count - 2)) / (count - 1)) : (w - gap * (MostBossBars - 2)) / (MostBossBars - 1);
+            int miniX = x + (w - each * (count - 1) - gap * (count - 2)) / 2, miniY = y + main + 1;
+            for (int i = 1; i < count; i++, miniX += each + gap)
+            {
+                Face(_bigOnes[i].Body, miniX, miniY);
+                LifeMeter(miniX + BossFace + 1, miniY + (BossFace - g.BossMiniHeight) / 2, each - BossFace - 1, g.BossMiniHeight, Left(_bigOnes[i].Body), Danger, opacity: seen);
+            }
         }
-        return (int)MathF.Ceiling(bottom);
+        return low ? next : y + h + 1;
+
+        static float Left(in Enemy body) => body.Hp / MathF.Max(1, body.MaxHp);
+        void Face(in Enemy body, int fx, int fy) => IconRect("body_" + _content.Enemies[body.Type].Sprite, fx, fy, BossFace, BossFace, white);
+    }
+
+    /// <summary>The room for the boss bars at the bottom: between the stick and the buttons on a phone on its side, above the thumbs on an upright one, and against the edge without touch, with the small icons of the powers left alone.</summary>
+    private (int From, int To, int Y) LowBossRoom(int h)
+    {
+        Graphics g = _content.Graphics;
+        int w = _view.Width, y = _view.Height - g.BossBarLow - h;
+        if (TouchSeat(Math.Max(0, _splitViewLocal)))
+        {
+            if (!_view.Wide) return (2, w - 2, _view.Height - Math.Max(g.BossBarLow, g.BossBarThumbs) - h);
+            GamepadLayout pad = Layout();
+            // The coin of who has one is beside the special.
+            float buttons = MathF.Min(pad.Roll.X - pad.ButtonRadius, pad.Ult.X - (_sim!.Player.Monster.CoinSeconds > 0 ? 46 : pad.ButtonRadius));
+            return ((int)pad.Stick.X + _stickBase.W / 2 + 3, (int)buttons - 5, y);
+        }
+        Controls c = _content.Controls;
+        int corner = 3 * (c.CornerIconSize + c.CornerIconGap) + 8;
+        return _view.Wide ? (corner, w - corner, y) : (2, w - 2, Math.Min(y, _view.Height - 14 - c.CornerIconSize - h));
     }
 
     private GamepadLayout Layout()
@@ -230,8 +242,17 @@ public sealed partial class GameApp
         PlayerState p = sim.Player;
         if (_input.StickActive)
         {
-            DrawCentered(_stickBase, 0, _input.StickOrigin);
-            DrawCentered(_stickKnob, 0, _input.StickOrigin + _input.StickOffset);
+            // The dynamic one stays under the finger, also past its edge: only the picture goes along (asked for by Igor).
+            Vector2 middle = pad.Floating && _input.StickFinger is { } finger ? finger - _input.StickOffset : _input.StickOrigin;
+            DrawCentered(_stickBase, 0, middle);
+            DrawCentered(_stickKnob, 0, middle + _input.StickOffset);
+        }
+        else if (OneHanded && Behind && _thumb.Running && _input.ThumbAt is { } thumb)
+        {
+            // One hand behind the hero has the same stick wherever the thumb is (asked for by Igor).
+            Vector2 lean = _thumb.Lean(_content.Controls) * InputReader.StickRadius;
+            DrawCentered(_stickBase, 0, thumb - lean);
+            DrawCentered(_stickKnob, 0, thumb);
         }
         else if (!pad.Floating && !OneHanded)
         {
@@ -421,6 +442,9 @@ public sealed partial class GameApp
             if (!_stage.Chasing && MathF.Abs(seen.X) <= half.X && MathF.Abs(seen.Y) <= half.Y && to.Y < 400) return;
             float over = MathF.Max(MathF.Abs(to.X) / half.X, MathF.Abs(to.Y) / half.Y);
             Vector2 at = center + to / MathF.Max(over, 0.01f);
+            float free = size / 2f + 3;
+            if (_bossBars.Width > 0 && at.X > _bossBars.X - free && at.X < _bossBars.X + _bossBars.Width + free && at.Y > _bossBars.Y - free && at.Y < _bossBars.Y + _bossBars.Height + free)
+                at.Y = _bossBars.Y < center.Y ? _bossBars.Y + _bossBars.Height + free : _bossBars.Y - free;
             Pixel(at, Color.Black, size + 3);
             Pixel(at, color, size == 7 && (int)(_now * 4) % 2 == 0 ? 5 : size);
         }

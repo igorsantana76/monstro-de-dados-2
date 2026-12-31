@@ -32,7 +32,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Frames();
         Assert.Equal(Wide.Contains((width, height)), p.View.Wide);
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -48,7 +48,7 @@ public sealed class ScreenTests(GameWindow window)
         foreach (Core.LetterFont font in Enum.GetValues<Core.LetterFont>())
             window.Play(width, height, p =>
             {
-                foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+                foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
                 {
                     p.App.Open(scene.ToString());
                     p.Frames(2);
@@ -608,7 +608,7 @@ public sealed class ScreenTests(GameWindow window)
 
     private static void UntilTested(Player p)
     {
-        for (int i = 0; i < 1500; i++)
+        for (int i = 0; i < 4500; i++)
         {
             p.Frames();
             if (p.Seen.Touch.Any(t => t.Label == "Voltar")) { p.Frames(2); return; }
@@ -624,7 +624,7 @@ public sealed class ScreenTests(GameWindow window)
         string Words() => string.Join(' ', p.Seen.Text.Select(t => t.Text));
         void Try(float light, float heavy)
         {
-            p.App.PretendWork = (level, percent) => level > 2 || percent > 75 ? heavy : light;
+            p.App.PretendWork = (level, percent, _) => level > 2 || percent > 75 ? heavy : light;
             p.Tap("Usar o vídeo ideal");
             Fits(p);
             Assert.Equal(["Cancelar"], p.Seen.Touch.Select(t => t.Label));
@@ -632,7 +632,7 @@ public sealed class ScreenTests(GameWindow window)
         // The choices of both pages.
         string[] Chosen()
         {
-            string[] simple = [.. p.Seen.Touch.Take(4).Select(t => t.Label)];
+            string[] simple = [.. p.Seen.Touch.Take(5).Select(t => t.Label)];
             p.Tap("Avançado");
             string[] all = [.. simple, .. p.Seen.Touch.Take(9).Select(t => t.Label)];
             p.Tap("Voltar");
@@ -640,8 +640,7 @@ public sealed class ScreenTests(GameWindow window)
         }
         p.App.Open("Graphics");
         p.Frames(2);
-        p.Tap("FPS máximo"); // from 120: the most the screen shows
-        p.Tap("FPS máximo"); // unlimited
+        p.Tap("FPS máximo"); // from what the screen shows: unlimited
         p.Tap("FPS máximo"); // 30
         p.Tap("Avançado");
         p.Tap("Sombras"); // a part changed by hand
@@ -662,7 +661,7 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Contains("Qualidade geral: Alta", Chosen());
         Assert.Contains("Resolução 3D: 67%", Chosen());
         Assert.Contains($"Sombras: {p.App.Content.Quality[2].Shadows}", Chosen());
-        Assert.Contains("FPS máximo: 120", Chosen()); // the limit goes to what the device starts with
+        Assert.Contains(Chosen(), l => l.StartsWith("FPS máximo: tela", StringComparison.Ordinal)); // the limit goes to what the device starts with
 
         Try(0.05f, 0.05f);
         UntilTested(p);
@@ -684,7 +683,7 @@ public sealed class ScreenTests(GameWindow window)
         Vector2 hero = p.App.Hero!.Value;
         uint run = p.App.Checksum;
         string music = p.App.MusicWanted;
-        p.App.PretendWork = (_, _) => 0.004f;
+        p.App.PretendWork = (_, _, _) => 0.004f;
         p.Tap("Usar o vídeo ideal");
         p.Frames(100);
         Assert.NotEqual(run, p.App.Checksum); // another scene is playing
@@ -756,8 +755,8 @@ public sealed class ScreenTests(GameWindow window)
         Fits(p);
         p.Turn(1280, 720);
         for (int i = 0; i < 100 && p.Platform.Text == ""; i++) p.Frames(60);
-        Assert.Equal(2, p.Platform.Text.Split("luta, max 67%:").Length - 1);
-        Assert.Equal(2, p.Platform.Text.Split("luta, low 33%:").Length - 1);
+        Assert.Equal(2, p.Platform.Text.Split("luta, ultra 67%:").Length - 1);
+        Assert.Equal(2, p.Platform.Text.Split("luta, low 50%:").Length - 1);
         Assert.Equal(2, p.Platform.Text.Split("limite 60:").Length - 1);
         Assert.Contains("tempo do jogo 1.0", p.Platform.Text);
         Assert.Contains("[vertical]", p.Platform.Text);
@@ -992,7 +991,7 @@ public sealed class ScreenTests(GameWindow window)
         return (grey, coloured);
     }
 
-    /// <summary>Asked for by Igor: the stick is on the left and the buttons on the right, whatever was saved; on its side it is also fixed.</summary>
+    /// <summary>Asked for by Igor: the stick is on the left and the buttons on the right, dynamic or fixed.</summary>
     [Theory, MemberData(nameof(Sizes))]
     public void TheStickIsAlwaysOnTheLeft(int width, int height) => window.Play(width, height, p =>
     {
@@ -1002,8 +1001,8 @@ public sealed class ScreenTests(GameWindow window)
         {
             p.App.Open("Controls");
             p.Frames(2);
-            // The second time with the stick the other way, fixed or invisible, which only an upright phone offers.
-            if (kind == 1 && !p.View.Wide) p.Tap("Direcional: Invisível");
+            // The second time with the stick the other way: fixed.
+            if (kind == 1) p.Tap("Direcional: Dinâmico");
             Fits(p);
             p.App.AutoStart(5, autopilot: false); // the one with a coin beside the special
             p.Frames(5);
@@ -1012,7 +1011,7 @@ public sealed class ScreenTests(GameWindow window)
             GamepadLayout pad = p.Seen.Gamepad!.Value;
             float middle = p.View.Width / 2f;
             Assert.True(pad.Stick.X < middle && pad.Roll.X > middle && pad.Ult.X > middle);
-            Assert.Equal(kind == 0 && !p.View.Wide, pad.Floating);
+            Assert.Equal(kind == 0, pad.Floating);
 
             Vector2 from = p.App.Hero!.Value;
             p.Finger(0, pad.Stick);

@@ -2,22 +2,24 @@ using Game.Core;
 
 namespace Game.Engine;
 
-// The first time the game opens on a device, it finds the graphics for it by itself, with the test of "Aplicar gráficos sugeridos". Decision 68.
+// The first time each version of the game opens on a device, it finds the graphics for it by itself, with the test of "Aplicar gráficos sugeridos". Decisions 68 and 134.
 public sealed partial class GameApp
 {
     private Scene _fitNext = Scene.Title;
     private double _fitBegan;
 
-    private bool FitDue => _profile.FitDue || _profile.FitTries is >= Profile.FittedBefore and < Profile.Fitted && _profile.Looks.Count == 0
-        && _profile.FitReport.EndsWith($"-> {_content.Quality[Math.Clamp(_profile.Quality, 1, _content.Quality.Length) - 1].Id} {_profile.Resolution}%", StringComparison.Ordinal);
+    /// <summary>The version whose graphics were fitted: vX.Y.Z, without the commit.</summary>
+    public static string FitVersion { get; } = BuildStamp.Version.Split('-', '+')[0];
+
+    private bool FitDue => _profile.FitDue(FitVersion);
 
     private void OpenFirstFit(Scene next)
     {
         (_scene, _fitNext, _pilotView) = (Scene.FirstFit, next, _view);
         // Written down before it starts: should the test bring the page down, it must not do so for ever.
-        _profile.FitTries++;
+        _profile.FitTries = _profile.FitVersion == FitVersion ? _profile.FitTries + 1 : 1;
+        _profile.FitVersion = FitVersion;
         Persist();
-        _fitBegan = _now;
         StartTrial();
     }
 
@@ -32,7 +34,7 @@ public sealed partial class GameApp
 
     private void CloseFirstFit()
     {
-        _profile.FitTries = Profile.Fitted;
+        (_profile.FitTries, _profile.FitVersion) = (Profile.Fitted, FitVersion);
         Persist();
         _trialResult = "";
         _titleSince = -1; // the name falls into place again on the first screen

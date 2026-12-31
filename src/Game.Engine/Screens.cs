@@ -277,7 +277,7 @@ public sealed partial class GameApp
     private bool _optionsOverRun;
 
     /// <summary>One of the option screens, opened from a run that waits behind it.</summary>
-    private bool MenuOverRun => _optionsOverRun && _scene is (Scene.Options or Scene.Controls or Scene.Keys or Scene.Graphics or Scene.Advanced);
+    private bool MenuOverRun => _optionsOverRun && _scene is (Scene.Options or Scene.Controls or Scene.Keys or Scene.Graphics or Scene.Advanced or Scene.Lens);
 
     private void OpenOptions(bool overRun) => (_scene, _optionsOverRun) = (Scene.Options, overRun);
 
@@ -316,7 +316,7 @@ public sealed partial class GameApp
         // During a run, what one may want to change in the middle of it comes first (asked for by Igor).
         if (MenuOverRun)
         {
-            if (Option($"{_content.Text("view")}: {_content.Text(ChaseView ? "viewChase" : "viewTop")}", Ui.Bright)) { Play("select"); SwitchView(); }
+            if (Option($"{_content.Text("view")}: {_content.Text(ViewName(HeldWide))}", Ui.Bright)) { Play("select"); NextView(HeldWide); }
             if (ByTouch && !LaidDown(HeldWide) && Option($"{_content.Text("controls")}: {_content.Text(OneHanded ? "oneHand" : "joystick")}", Ui.Bright))
             {
                 Play("select");

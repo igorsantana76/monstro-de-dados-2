@@ -97,12 +97,13 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
   Places, turns, camera and particles are interpolated at every drawn frame and never held.
 - Scenery that only decorates (birds, petals, dust, rain, small animals) is drawn as `Surface.Air`, so it never covers the hero or an enemy (asked for by Igor, decision 66).
 - Every enemy must be recognizable by its shape. Enemy shots, player shots and pickups use separate color families.
-- Two cameras: behind the hero (the default, except on a phone held upright) and from above (`Chase.cs`, decisions 35, 39 and 53). Everything must look right from both, so check scenery and effects in each (`--chase 90` and `--above` on desktop).
+- Two cameras: behind the hero (the default, except on a phone held upright) and from above (`Chase.cs`, decisions 35, 39 and 53). Everything must look right from both, so check scenery and effects in each (`--chase 90` and `--above` on desktop). First person (`--eyes 0`) is an extra for fun (decision 138).
 - Each map is a world of its own (decision 37): its light, sky and panel colours are in `content/themes.json`, its place in `Landscape.cs`. Keep the scenes light and clear, never dark.
 - Everything to choose has a 24x24 icon in a 16-bit style (`Icons.cs`, decision 40): named by group and content id, such as `power_saw`. Draw it at 24 virtual
   pixels. New content without one shows a question mark, and a test names it.
 - The first screen shows one monster, another each time it opens (asked for by Igor), close and in focus, under the name of the game (`StartScreen.cs`). Each monster has its power, light and metal in `content/starts.json`; blur and darkness are in `graphics.json` (`start*`).
 - Cards that come by chance are preceded by a draw in the colour of the best rarity (`Reveal.cs`, decision 59). It never changes the run.
+- In third person the far scenery uses simpler models and pictures, by the levels of `content/view.json` (`ModelPictures.cs`, `Landscape.DrawFar`, decision 135). A new wall gets both by itself; look at it with each level.
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
 

@@ -8,7 +8,7 @@ namespace Game.Engine;
 public sealed partial class GameApp
 {
     private sealed record WorldModels(Model3D[] Floors, Model3D[] Walls, Model3D[] Props, Model3D[] Tufts, Model3D[] Far,
-        Model3D Base, Model3D Edge, Model3D Critter, Model3D Flyer, Model3D Scrap);
+        Model3D Base, Model3D Edge, Model3D Critter, Model3D Flyer, Model3D Scrap, Model3D[] SimpleWalls, Model3D[] WallPictures);
 
     private const int LowWalls = 4;
     private const float PathScale = 0.011f, PathShift = 3; // the same numbers are in the shader of the ground
@@ -24,19 +24,15 @@ public sealed partial class GameApp
 
     /// <summary>World units across the screen. A wide window sees further to the sides and less up and down.</summary>
     private float SeenWidth(Graphics g) =>
-        _view.Wide ? MathF.Min(g.CameraWideMax, g.CameraWideHeight * _view.Width / _view.Height) : g.CameraWidth * MathF.Max(1, _view.Width / 240f);
+        (_view.Wide ? MathF.Min(g.CameraWideMax, g.CameraWideHeight * _view.Width / _view.Height) : g.CameraWidth * MathF.Max(1, _view.Width / 240f)) * 100 / ZoomOf(LensShape);
 
     private void DrawTiles(Simulation sim, Vector2 focus, float time)
     {
         WorldModels world = _worlds[sim.MapIndex];
+        FindPits(sim);
         if (_stage.Chasing)
         {
-            float sight = _content.Graphics.ChaseFogEnd + 12;
-            (int left, int back) = Map.TileOf(focus - new Vector2(sight));
-            (int right, int front) = Map.TileOf(focus + new Vector2(sight));
-            for (int y = back; y <= front; y++)
-                for (int x = left; x <= right; x++)
-                    if (Vector2.DistanceSquared(Map.Center(x, y), focus) < sight * sight && ChaseSees(Map.Center(x, y), 14)) DrawTile(sim, world, x, y, focus, time);
+            DrawFar(sim, world, focus, time);
             return;
         }
         Vector3 farLeft = _stage.OnFloor(Vector2.Zero), farRight = _stage.OnFloor(new(_view.Width, 0)), near = _stage.OnFloor(new(0, _view.Height + 30));
@@ -51,14 +47,15 @@ public sealed partial class GameApp
         }
     }
 
-    private void DrawTile(Simulation sim, WorldModels world, int tx, int ty, Vector2 focus, float time)
+    /// <param name="bare">Too far for what grows on the ground.</param>
+    private void DrawTile(Simulation sim, WorldModels world, int tx, int ty, Vector2 focus, float time, bool bare = false)
     {
         Vector2 center = Map.Center(tx, ty);
         float roll = Chance(tx, ty, 1), turn = (int)(Chance(tx, ty, 2) * 4) * MathF.PI / 2;
         Tile tile = sim.Map[tx, ty];
         switch (tile)
         {
-            case Tile.Cable: DrawWall(sim, world, tx, ty, center, roll, focus, time); return;
+            case Tile.Cable: DrawWall(sim, world, tx, ty, center, focus, time); return;
             case Tile.Shock:
             {
                 Flat(_shock, center, 0, Still);
@@ -76,7 +73,7 @@ public sealed partial class GameApp
             }
             case Tile.Sand:
                 Flat(_sand, center, turn, Still);
-                if (_quality.Details > 0) Tuft(world.Tufts[1], center + new Vector2(Chance(tx, ty, 6) - 0.5f, Chance(tx, ty, 7) - 0.5f) * 10, turn, 1.2f, focus, time);
+                if (_quality.Details > 0 && !bare) Tuft(world.Tufts[1], center + new Vector2(Chance(tx, ty, 6) - 0.5f, Chance(tx, ty, 7) - 0.5f) * 10, turn, 1.2f, focus, time);
                 break;
             case Tile.Ice: Flat(_ice, center, turn, Still); break;
             case Tile.Fan:
@@ -93,9 +90,9 @@ public sealed partial class GameApp
                 break;
             }
             default:
-                if (InPit(sim, center)) { Flat(world.Floors[0], center, turn, Ground); return; }
+                if (PitNear(center, 0)) { Flat(world.Floors[0], center, turn, Ground); return; }
                 Flat(world.Floors[KindOfFloor(roll, OnPath(center, 0.08f))], center, turn, Ground);
-                if (_quality.Details == 0) return;
+                if (_quality.Details == 0 || bare) return;
                 float grown = Chance(tx, ty, 5);
                 Vector2 spot = center + new Vector2(Chance(tx, ty, 6) - 0.5f, Chance(tx, ty, 7) - 0.5f) * 11;
                 if (grown > 0.95f) _stage.Add(world.Props[(int)(Chance(tx, ty, 8) * 4)], At(spot), turn, time + roll * 7, Look.Plain);
@@ -130,26 +127,142 @@ public sealed partial class GameApp
         plant.Meshes[0]!.Add(m, Plant.TintBits, Plant.Bits);
     }
 
-    private void DrawWall(Simulation sim, WorldModels world, int tx, int ty, Vector2 center, float roll, Vector2 focus, float time)
+    private void DrawWall(Simulation sim, WorldModels world, int tx, int ty, Vector2 center, Vector2 focus, float time)
     {
-        // Beyond the station and the temple there is only the sky; the fields go on as a forest.
-        bool outside = tx < 0 || ty < 0 || tx >= Map.Size || ty >= Map.Size;
-        if (outside && _theme.Air != "day") return;
-        if (_theme.Air == "space" && Buried(sim.Map, tx, ty)) return;
-        bool open = sim.Map[tx, ty - 1] != Tile.Cable || sim.Map[tx, ty - 2] != Tile.Cable;
-        // Tall landmarks stand where little is hidden behind them.
-        bool tall = roll < (outside ? 0.45f : open ? 0.07f : 0.24f);
-        float region = Waves(center * 0.021f), pick = Chance(tx, ty, 4);
-        // One kind rules each region, with the others in between.
-        int variant = tall ? LowWalls + (int)(Chance(tx, ty, 3) * 3) : pick < 0.6f ? region < -0.7f ? 0 : region < 0.1f ? 2 : region < 0.9f ? 1 : 3 : (int)((pick - 0.6f) * 10) % LowWalls;
-        bool across = sim.Map[tx - 1, ty] != Tile.Cable && sim.Map[tx + 1, ty] != Tile.Cable;
-        float yaw = tall ? 0 : (across ? MathF.PI / 2 : 0) + (Chance(tx, ty, 2) < 0.5f ? MathF.PI : 0);
+        WallPlan plan = PlanOf(sim.Map, tx, ty);
+        if (!plan.Shown) return;
         Vector2 off = center - focus;
-        float opacity = _stage.Chasing ? ChaseOpacity(center, focus) : tall && off.Y is > 0 and < 62 && MathF.Abs(off.X) < 26 ? _content.Graphics.TreeFade : 1;
+        float opacity = _stage.Chasing ? ChaseOpacity(center, focus) : plan.Tall && off.Y is > 0 and < 62 && MathF.Abs(off.X) < 26 ? _content.Graphics.TreeFade : 1;
         Flat(world.Floors[0], center, 0, Ground);
         if (opacity <= 0) return;
-        _stage.Add(world.Walls[variant], At(center), yaw, time + roll * 30, new Look(Color.White, 0, 0, opacity, Surface.Plain));
+        DrawWallBody(world.Walls, plan, center, opacity, time + plan.Roll * 30);
     }
+
+    private void DrawWallBody(Model3D[] models, in WallPlan plan, Vector2 center, float opacity, float time) =>
+        _stage.Add(models[plan.Variant], At(center), plan.Yaw, time, new Look(Color.White, 0, 0, opacity, Surface.Plain));
+
+    /// <summary>What stands on a tile of wall. On the map it is worked out only once: it never changes, and from afar there are a thousand of them.</summary>
+    private readonly record struct WallPlan(byte Variant, bool Shown, bool Tall, float Yaw, float Roll);
+
+    private WallPlan PlanWall(Map map, int tx, int ty)
+    {
+        // Beyond the station and the temple there is only the sky; the fields go on as a forest.
+        bool outside = Outside(tx, ty);
+        if (outside && _theme.Air != "day") return default;
+        if (_theme.Air == "space" && Buried(map, tx, ty)) return default;
+        float roll = Chance(tx, ty, 1);
+        bool open = map[tx, ty - 1] != Tile.Cable || map[tx, ty - 2] != Tile.Cable;
+        // Tall landmarks stand where little is hidden behind them.
+        bool tall = roll < (outside ? 0.45f : open ? 0.07f : 0.24f);
+        float region = Waves(Map.Center(tx, ty) * 0.021f), pick = Chance(tx, ty, 4);
+        // One kind rules each region, with the others in between.
+        int variant = tall ? LowWalls + (int)(Chance(tx, ty, 3) * 3) : pick < 0.6f ? region < -0.7f ? 0 : region < 0.1f ? 2 : region < 0.9f ? 1 : 3 : (int)((pick - 0.6f) * 10) % LowWalls;
+        bool across = map[tx - 1, ty] != Tile.Cable && map[tx + 1, ty] != Tile.Cable;
+        return new WallPlan((byte)variant, true, tall, tall ? 0 : (across ? MathF.PI / 2 : 0) + (Chance(tx, ty, 2) < 0.5f ? MathF.PI : 0), roll);
+    }
+
+    private static bool Outside(int tx, int ty) => tx < 0 || ty < 0 || tx >= Map.Size || ty >= Map.Size;
+
+    private WallPlan PlanOf(Map map, int tx, int ty)
+    {
+        Survey(map);
+        return Outside(tx, ty) ? PlanWall(map, tx, ty) : _wallPlans[ty * Map.Size + tx];
+    }
+
+    // ---- The third person, that sees far --------------------------------------------------------------------------
+
+    private const int Block = 4, Blocks = Map.Size / Block;
+    private Map? _surveyed;
+    private readonly WallPlan[] _wallPlans = new WallPlan[Map.Size * Map.Size];
+    private readonly bool[] _plainBlocks = new bool[Blocks * Blocks]; // nothing but common ground and what stands on it
+    private readonly List<Vector2> _pits = [];
+
+    /// <summary>What never changes in a map, once.</summary>
+    private void Survey(Map map)
+    {
+        if (_surveyed == map) return;
+        _surveyed = map;
+        Array.Fill(_plainBlocks, true);
+        for (int y = 0; y < Map.Size; y++)
+            for (int x = 0; x < Map.Size; x++)
+            {
+                bool wall = map[x, y] == Tile.Cable;
+                WallPlan plan = _wallPlans[y * Map.Size + x] = wall ? PlanWall(map, x, y) : default;
+                if (wall ? !plan.Shown : map[x, y] != Tile.Floor) _plainBlocks[y / Block * Blocks + x / Block] = false;
+            }
+    }
+
+    private void FindPits(Simulation sim)
+    {
+        _pits.Clear();
+        foreach (Structure s in sim.Map.Structures) if (s.Kind == StructureKind.Portal) _pits.Add(s.Position);
+    }
+
+    /// <summary>The level of "Distância de visão" in use. Only a run played from behind the hero has one; the scenes of any other are as near as ever.</summary>
+    private ViewLevel Sight => _content.View.Levels[_trial is not null && _pilot.Testing ? _trialSight : UsesChase(HeldWide) ? Math.Clamp(_profile.Sight, 1, _content.View.Levels.Length) - 1 : 0];
+
+    /// <summary>The ground and the walls around the hero, simpler the further they are (view.json).</summary>
+    private void DrawFar(Simulation sim, WorldModels world, Vector2 focus, float time)
+    {
+        ViewLevel view = Sight;
+        Survey(sim.Map);
+        float reach = view.Sight > 0 ? view.Sight + 12 : float.MaxValue, corner = Block * Map.TileSize * 0.71f;
+        (int left, int back) = (-view.Rows, -view.Rows);
+        (int right, int front) = (Map.Size - 1 + view.Rows, Map.Size - 1 + view.Rows);
+        if (view.Sight > 0)
+        {
+            (int x0, int y0) = Map.TileOf(focus - new Vector2(reach));
+            (int x1, int y1) = Map.TileOf(focus + new Vector2(reach));
+            (left, back, right, front) = view.Rows == 0 ? (x0, y0, x1, y1) : (Math.Max(left, x0), Math.Max(back, y0), Math.Min(right, x1), Math.Min(front, y1));
+        }
+        for (int by = back >> 2; by <= front >> 2; by++)
+            for (int bx = left >> 2; bx <= right >> 2; bx++)
+            {
+                Vector2 middle = new Vector2(bx + 0.5f, by + 0.5f) * (Block * Map.TileSize);
+                float away = Vector2.Distance(middle, focus);
+                if (away - corner > reach || !ChaseSees(middle, corner + 14)) continue;
+                bool whole = view.Ground > 0 && away - corner > view.Ground && (uint)bx < Blocks && (uint)by < Blocks && _plainBlocks[by * Blocks + bx] && !PitNear(middle, corner);
+                if (whole) Flat(world.Floors[0], middle, 0, Ground, Block);
+                for (int y = Math.Max(back, by * Block); y <= Math.Min(front, by * Block + Block - 1); y++)
+                    for (int x = Math.Max(left, bx * Block); x <= Math.Min(right, bx * Block + Block - 1); x++)
+                    {
+                        Vector2 center = Map.Center(x, y);
+                        float far = Vector2.Distance(center, focus);
+                        bool wall = sim.Map[x, y] == Tile.Cable;
+                        if (whole && !wall || far >= reach || !ChaseSees(center, 14)) continue;
+                        if (wall) DrawFarWall(world, PlanOf(sim.Map, x, y), center, focus, far, view, !whole, time);
+                        else DrawTile(sim, world, x, y, focus, time, bare: view.Ground > 0 && far > view.Ground);
+                    }
+            }
+    }
+
+    private bool PitNear(Vector2 place, float room)
+    {
+        float reach = 24 * _content.Graphics.PortalSize + 8 + room;
+        foreach (Vector2 pit in _pits) if (Vector2.DistanceSquared(pit, place) < reach * reach) return true;
+        return false;
+    }
+
+    /// <summary>The model for this distance. Around each limit the next one appears bit by bit before the last goes away, so that nothing jumps.</summary>
+    private void DrawFarWall(WorldModels world, in WallPlan plan, Vector2 center, Vector2 focus, float far, ViewLevel view, bool floor, float time)
+    {
+        if (!plan.Shown) return;
+        // The camera is behind the hero, so only what is near can be in its way.
+        float opacity = far < 230 ? ChaseOpacity(center, focus) : 1;
+        if (floor) Flat(world.Floors[0], center, 0, Ground);
+        if (opacity <= 0) return;
+        if (view.Full <= 0) { DrawWallBody(world.Walls, plan, center, opacity, time + plan.Roll * 30); return; }
+        float half = MathF.Max(0.01f, _content.View.Swap / 2);
+        if (far < view.Full + half) DrawWallBody(world.Walls, plan, center, opacity * Math.Clamp((view.Full + half - far) / half, 0, 1), time + plan.Roll * 30);
+        if (far > view.Full - half && far < view.Simple + half) DrawWallBody(world.SimpleWalls, plan, center, opacity * Math.Clamp(MathF.Min(far - view.Full + half, view.Simple + half - far) / half, 0, 1), 0);
+        if (far <= view.Simple - half) return;
+        // The picture always faces the camera.
+        Vector2 way = new Vector2(_stage.Eye.X, _stage.Eye.Z) - center;
+        _stage.Add(world.WallPictures[plan.Variant], At(center), MathF.Atan2(way.X, way.Y), 0, new Look(Color.White, 0, 0, Math.Clamp((far - view.Simple + half) / half, 0, 1), Surface.Picture));
+    }
+
+    /// <summary>Few lamps can burn at once, so in third person the far ones leave them to the near.</summary>
+    private bool LampNear(Vector2 place) => !_stage.Chasing || Vector2.Distance(place, _looks[_sim!.Local].Shown) <= _content.View.Lights;
 
     /// <summary>Wall on every side: nobody ever gets near.</summary>
     private static bool Buried(Map map, int x, int y)
@@ -325,7 +438,7 @@ public sealed partial class GameApp
         {
             Color color = StructureColor(s.Kind);
             _stage.Ring(At(s.Position, 0.8f), 17, color, 1.2f, time * 0.5f, 0.8f);
-            _stage.Lamp(At(s.Position, 24) + new Vector3(0, 0, 10), 60, color, 0.4f);
+            if (LampNear(s.Position)) _stage.Lamp(At(s.Position, 24) + new Vector3(0, 0, 10), 60, color, 0.4f);
             // A mark that can be seen over the walls.
             float high = body.Height + 9 + MathF.Sin(time * 3) * 1.5f;
             _stage.Cube(At(s.Position, high + 3), new Vector3(2, 5, 2), color, 1, time * 2);

@@ -41,6 +41,8 @@ public sealed partial class GameApp
 
     private void FinishSetup()
     {
+        // What is not asked here stays as it was.
+        (_upright.BossBarsLow, _sideways.BossBarsLow) = (_profile.Upright.BossBarsLow, _profile.Sideways.BossBarsLow);
         (_profile.Upright, _profile.Sideways, _profile.SetupSeen) = (_upright, _sideways, Profile.SetupVersion);
         Persist();
         ResetChase();

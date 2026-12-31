@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Game.Screen.Tests;
 
-/// <summary>The compact HUD: player life and chips at the top-left, bosses in the center in one or two rows, vanishing when beaten.</summary>
+/// <summary>The compact HUD: player life and chips at the top-left, the strongest boss in one bar and the others in small ones.</summary>
 [Collection("window")]
 public sealed class HudTests(GameWindow window)
 {
@@ -16,112 +16,107 @@ public sealed class HudTests(GameWindow window)
 
     private static float Wide((string Text, System.Numerics.Vector2 At, float Times) t) => GameFont.Width(t.Text) * t.Times;
 
-    [Theory]
-    [InlineData(720, 1280)]
-    [InlineData(1334, 750)]
+    /// <summary>The whole window of a phone upright and on its side, of a tablet, of a computer and of a very wide one.</summary>
+    public static TheoryData<int, int> BarSizes => new() { { 720, 1280 }, { 720, 1600 }, { 1334, 750 }, { 2340, 1080 }, { 1024, 768 }, { 1920, 1080 } };
+
+    private static Rectangle[] Faces(Player p) => [.. p.Seen.Icons.Where(i => IsBossIcon(i.Name)).Select(i => i.Area)];
+
+    private static void BarsAreRight(Player p, int alive)
+    {
+        int shown = Math.Min(alive, 4);
+        Rectangle all = Assert.Single(p.Seen.Boxes);
+        Rectangle[] faces = Faces(p);
+        Assert.Equal(shown, faces.Length);
+        // The first bar of the list is the health of the hero.
+        var bars = p.Seen.Bars.Skip(1).ToArray();
+        Assert.Equal(shown, bars.Length);
+        Assert.All(bars.Skip(1), b => Assert.True(b.Area.Width < bars[0].Area.Width && b.Area.Height < bars[0].Area.Height));
+        Assert.True(bars.Skip(1).Select(b => b.Area.Y).Distinct().Count() <= 1);
+        foreach (Rectangle part in faces.Concat(bars.Select(b => b.Area)))
+            Assert.True(part.X >= all.X && part.Y >= all.Y && part.X + part.Width <= all.X + all.Width && part.Y + part.Height <= all.Y + all.Height, $"{part} is out of {all}");
+        // Only the strongest is written, with a percentage and never the number of the life.
+        var share = Assert.Single(p.Seen.Text, t => t.Text.EndsWith('%'));
+        Assert.Equal("72%", share.Text);
+        Assert.True(Raylib.CheckCollisionPointRec(share.At, bars[0].Area));
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text.Contains("kk/", StringComparison.Ordinal));
+        // Small, as asked for: about a twentieth of a wide screen, and the space beside the small bars is free.
+        if (p.View.Wide) Assert.InRange((faces.Sum(f => f.Width * f.Height) + bars.Sum(b => b.Area.Width * b.Area.Height)) / (p.View.Width * p.View.Height), 0, 0.055f);
+        foreach ((Rectangle area, string label) in p.Seen.Touch) Assert.False(Raylib.CheckCollisionRecs(area, all), $"\"{label}\" {area} is under the bars {all}");
+        ScreenTests.Fits(p);
+    }
+
+    [Theory, MemberData(nameof(BarSizes))]
     [Trait("Group", "run")]
-    public void Boss_lives_keep_the_same_box_and_leave_when_beaten(int width, int height) => window.Play(width, height, p =>
+    public void Boss_lives_have_one_main_bar_and_small_ones_and_leave_when_beaten(int width, int height) => window.Play(width, height, p =>
     {
         p.App.AutoStart(0, autopilot: false);
         p.Frames(2);
-        int maxCols = p.View.Wide ? 2 : 3, maxShown = maxCols * 2;
-        int leftEdge = p.View.Wide ? 2 : 1, rightEdge = p.View.Wide ? 52 : 1;
-        float? blockHeight = null, blockTop = null;
-        // One boss fills the whole box; up to two (wide) or three (tall) share it in one line; more use two lines,
-        // and a wide screen hides whatever comes after the four strongest. Faces are portrait 20x32 in one line
-        // and square 12x12 in two; the bar spans the inner width with the pixel-font number inside it.
+        Rectangle first = default;
         for (int n = 1; n <= 6; n++)
         {
             p.App.HudDemo(n);
             p.Frames(2);
-            int shown = Math.Min(n, maxShown);
-            bool oneLine = shown <= maxCols;
-            (string Name, Rectangle Area)[] all = [.. p.Seen.Icons.Where(i => IsBossIcon(i.Name)).Select(i => (i.Name, i.Area))];
-            Assert.Equal(shown, all.Length);
-            Assert.All(all, icon => Assert.Equal(oneLine ? 20 : 12, icon.Area.Width));
-            if (oneLine) Assert.All(all, icon => { Assert.StartsWith("portrait_", icon.Name); Assert.Equal(32, icon.Area.Height); });
-            else Assert.All(all, icon => { Assert.StartsWith("body_", icon.Name); Assert.Equal(12, icon.Area.Height); });
-            Rectangle[] boxes = [.. p.Seen.Boxes];
-            Assert.Equal(shown, boxes.Length);
-            float left = boxes.Min(b => b.X), right = boxes.Max(b => b.X + b.Width);
-            float top = boxes.Min(b => b.Y), bottom = boxes.Max(b => b.Y + b.Height);
-            Assert.Equal(leftEdge, left);
-            Assert.Equal(p.View.Width - rightEdge, right);
-            blockHeight ??= bottom - top;
-            blockTop ??= top;
-            Assert.Equal(50, blockHeight.Value);
-            Assert.InRange(bottom - top, blockHeight.Value - 0.01f, blockHeight.Value + 0.01f);
-            Assert.InRange(top, blockTop.Value - 0.01f, blockTop.Value + 0.01f);
-            int gap = 2, rowH = oneLine ? (int)blockHeight.Value : 24;
-            Rectangle[][] rows = [.. boxes.GroupBy(b => b.Y).OrderBy(g => g.Key).Select(g => g.ToArray())];
-            Assert.Equal(oneLine ? 1 : 2, rows.Length);
-            Assert.Equal(oneLine ? shown : shown - maxCols, rows[0].Length);
-            if (!oneLine) Assert.Equal(maxCols, rows[1].Length);
-            for (int r = 0; r < rows.Length; r++)
-            {
-                Assert.All(rows[r], b => Assert.Equal(rowH, (int)b.Height));
-                Assert.Equal(leftEdge, rows[r].Min(b => b.X));
-                Assert.Equal(p.View.Width - rightEdge, rows[r].Max(b => b.X + b.Width));
-                Assert.Equal(right - left, rows[r].Sum(b => b.Width) + gap * (rows[r].Length - 1));
-                if (r > 0) Assert.Equal(rows[r - 1][0].Y + rowH + 2, rows[r][0].Y);
-            }
-            // Every face sits two pixels from its card's left, and the same top margin in every card.
-            foreach ((string _, Rectangle icon) in all)
-            {
-                Rectangle box = Assert.Single(boxes, b => icon.X >= b.X && icon.X + icon.Width <= b.X + b.Width && icon.Y >= b.Y && icon.Y + icon.Height <= b.Y + b.Height);
-                Assert.Equal(box.X + 2, icon.X);
-                Assert.Equal(box.Y + (oneLine ? 3 : 2), icon.Y);
-            }
-            // The bars span the inner width, are seven pixels high, and hold the pixel-font number inside.
-            var bars = p.Seen.Bars.Skip(1).ToArray();
-            Assert.Equal(shown, bars.Length);
-            var values = p.Seen.Text.Where(t => t.Text.Contains('/') && !t.Text.Contains(' ')).ToArray();
-            Assert.Equal(shown, values.Length);
-            // Written smaller where the card is too narrow for the number.
-            Assert.All(values, t => Assert.InRange(Wide(t), 1, PixelFont.Width(t.Text)));
-            foreach (Rectangle box in boxes)
-            {
-                var bar = Assert.Single(bars, b => b.Area.X == box.X + 2 && b.Area.Width == box.Width - 4 && b.Area.Y > box.Y && b.Area.Y + b.Area.Height < box.Y + box.Height);
-                Assert.Equal(7, bar.Area.Height);
-                var text = Assert.Single(values, t => t.At.X >= bar.Area.X + 1 && t.At.X + Wide(t) <= bar.Area.X + bar.Area.Width - 1 && t.At.Y >= bar.Area.Y + 1 && t.At.Y + PixelFont.Height <= bar.Area.Y + bar.Area.Height - 1);
-                Assert.Equal(bar.Area.Y + 1, text.At.Y);
-                Assert.Equal(bar.Area.X + bar.Area.Width - 2, text.At.X + Wide(text), 2);
-            }
-            for (int r = 0; r < rows.Length; r++)
-            {
-                var rowValues = values.Where(t => boxes.Any(b => b.Y == rows[r][0].Y && t.At.X >= b.X && t.At.X <= b.X + b.Width && t.At.Y >= b.Y && t.At.Y < b.Y + b.Height)).ToArray();
-                Assert.Equal(rows[r].Length, rowValues.Length);
-                Assert.Equal(p.View.Width - rightEdge - 4, rowValues.Max(t => t.At.X + Wide(t)), 2);
-            }
-            ScreenTests.Fits(p);
+            BarsAreRight(p, n);
+            Rectangle main = p.Seen.Bars[1].Area;
+            if (n == 1) first = main;
+            Assert.Equal(first, main); // it does not move when others come
+            Assert.True(main.Y < p.View.Height * 0.35f, "at the top by default");
         }
-
         p.App.HudDemo(4);
         p.Frames(2);
-        Rectangle[] four = [.. p.Seen.Icons.Where(i => IsBossIcon(i.Name)).Select(i => i.Area)];
-        Assert.Equal(4, four.Length);
-        // Four takes two rows: 2+2 on a wide screen and 1+3 on a tall one.
-        Assert.Equal(2, four.Select(f => f.Y).Distinct().Count());
-        Assert.Equal(p.View.Wide ? 2 : 1, four.Count(f => f.Y == four.Min(a => a.Y)));
-        ScreenTests.Fits(p);
         Simulation sim = p.App.Run!;
         Entity victim = default;
+        float weakest = float.MaxValue;
         foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
         {
             Span<Enemy> enemies = chunk.GetSpan<Enemy>();
-            for (int i = 0; i < chunk.Count && victim == Entity.Null; i++)
-                if (enemies[i].Miniboss) victim = chunk.Entity(i);
+            for (int i = 0; i < chunk.Count; i++)
+                if (enemies[i].Miniboss && enemies[i].MaxHp < weakest) (victim, weakest) = (chunk.Entity(i), enemies[i].MaxHp);
         }
-        Assert.NotEqual(Entity.Null, victim);
         sim.World.Destroy(victim);
-        // the destroyed boss is out of the grid on the next step
         p.Frames(2);
-        (string Name, Rectangle Area)[] three = [.. p.Seen.Icons.Where(i => IsBossIcon(i.Name)).Select(i => (i.Name, i.Area))];
-        Assert.Equal(3, three.Length);
-        bool singleRow = !p.View.Wide;
-        Assert.Equal(singleRow ? 1 : 2, three.Select(i => i.Area.Y).Distinct().Count());
-        Assert.All(three, i => Assert.StartsWith(singleRow ? "portrait_" : "body_", i.Name));
-        ScreenTests.Fits(p);
+        BarsAreRight(p, 3);
+    });
+
+    /// <summary>At the bottom they stay clear of the thumbs, or of the small icons of the powers when nobody touches the screen.</summary>
+    [Theory, MemberData(nameof(BarSizes))]
+    [Trait("Group", "run")]
+    public void Boss_lives_at_the_bottom_leave_the_controls_free(int width, int height) => window.Play(width, height, p =>
+    {
+        for (int touch = 0; touch < 2; touch++)
+        {
+            p.Platform.Touch = touch == 1;
+            p.App.Open("Controls");
+            p.Frames(2);
+            bool wide = p.View.Wide || touch == 0;
+            if (touch == 1) p.Tap(wide ? "Horizontal" : "Vertical");
+            Fit(p, touch == 1);
+            Core.Profile saved = Core.Profile.Parse(p.Save.Text);
+            Assert.True((wide ? saved.Sideways : saved.Upright).BossBarsLow);
+            p.App.AutoStart(0, autopilot: false);
+            p.Frames(2);
+            for (int n = 1; n <= 4; n++)
+            {
+                p.App.HudDemo(n);
+                p.Frames(2);
+                BarsAreRight(p, n);
+                Rectangle all = p.Seen.Boxes[0];
+                Assert.True(all.Y > p.View.Height * 0.55f, $"{all} is at the bottom");
+                foreach (var power in p.Seen.Icons.Where(i => i.Name == "roll" || i.Name.StartsWith("ult_", StringComparison.Ordinal)))
+                    Assert.False(Raylib.CheckCollisionRecs(power.Area, all), $"{power} is under the bars {all}");
+                if (p.Seen.Gamepad is { } pad)
+                    foreach (var at in new[] { pad.Roll, pad.Ult }) Assert.False(Raylib.CheckCollisionCircleRec(at, pad.ButtonRadius, all));
+            }
+        }
+
+        static void Fit(Player p, bool touch)
+        {
+            p.Frames(2);
+            ScreenTests.Fits(p);
+            if (p.Seen.Touch.Any(t => t.Label == "Vida dos chefes: em cima")) p.Tap("Vida dos chefes: em cima"); // a computer has the choices of a phone on its side
+            p.Frames(2);
+            Assert.Contains(p.Seen.Touch, t => t.Label == "Vida dos chefes: embaixo");
+        }
     });
 
     [Theory, InlineData(720, 1280), InlineData(1334, 750)]
@@ -146,7 +141,7 @@ public sealed class HudTests(GameWindow window)
         var clock = Assert.Single(p.Seen.Text, t => t.Text.Contains(':') && t.Text.All(c => char.IsDigit(c) || c == ':'));
         Assert.InRange(Wide(clock), PixelFont.Width(clock.Text) - 1, PixelFont.Width(clock.Text));
         Assert.True(clock.At.X > p.View.Width * 0.45f, "the clock sits on the right, next to the gear");
-        Assert.Contains(p.Seen.Text, t => t.Text.Contains("1,8kk/2,5kk", StringComparison.Ordinal));
+        Assert.Contains(p.Seen.Text, t => t.Text == "72%");
         ScreenTests.Fits(p);
     });
 

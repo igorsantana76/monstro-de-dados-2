@@ -874,6 +874,24 @@ public sealed class ControllerTests(GameWindow window)
         Assert.Equal(PadKind.Other, PadState.KindOf("USB Gamepad (Vendor: 0079 Product: 0011)"));
     }
 
+    /// <summary>Asked for by Igor: on a Nintendo controller A, on the right, accepts, and B, below, goes back. On the others it is the one below that accepts.</summary>
+    [Theory, InlineData(PadKind.Nintendo, 1), InlineData(PadKind.Xbox, 0), InlineData(PadKind.PlayStation, 0)]
+    [Trait("Group", "menus")]
+    public void AAcceptsAndBGoesBackOnANintendoController(PadKind kind, int accept) => window.Play(1280, 720, p =>
+    {
+        p.App.Open("Options");
+        p.Frames(2);
+        Press(p, 13, kind); // lights a button
+        Press(p, 1 - accept, kind);
+        Assert.NotEqual(Scene.Options, p.Seen.Scene); // gone back
+        p.App.Open("Options");
+        p.Frames(2);
+        Press(p, 13, kind);
+        string before = p.Save.Text ?? "";
+        Press(p, accept, kind);
+        Assert.True(p.Seen.Scene != Scene.Title && (p.Seen.Scene != Scene.Options || p.Save.Text != before), "the lit button was pressed");
+    });
+
     // ---- Review of coop-8 (decision 132) -------------------------------------------------------------------------
 
     private const string Friend = """{"version":2,"setupSeen":9,"name":"Ana"}""";

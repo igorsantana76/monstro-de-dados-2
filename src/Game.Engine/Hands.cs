@@ -21,7 +21,7 @@ public sealed partial class GameApp
     /// <summary>One hand: nothing on the glass looks like a button, only the two powers, faint, in the corner.</summary>
     private bool Bare => OneHanded;
 
-    private bool OneHanded => TouchSeat(0) && UsesOneHand(HeldWide);
+    private bool OneHanded => TouchSeat(0) && UsesOneHand(HeldWide) && !SplitActive; // half a screen needs the stick
 
     /// <summary>Whether this local player uses the glass. With several on the device, the last thing touched says nothing about one of them.</summary>
     private bool TouchSeat(int local) => InCoop && _coop!.LocalCount > 1 ? _platform.Touch && LocalSeatSource(local) < 0 : ByTouch;
@@ -34,15 +34,14 @@ public sealed partial class GameApp
         _ => _content.Controls.TallOneHand != 0,
     };
 
-    /// <summary>One thumb plays with the view from above only (asked for by Igor), whatever camera was saved.</summary>
-    private bool UsesChase(bool wide) => !UsesOneHand(wide) && HoldOf(wide).Camera switch
+    private bool UsesChase(bool wide) => HoldOf(wide).Camera switch
     {
         CameraChoice.Behind => true,
         CameraChoice.Above => false,
         _ => !_platform.Touch || (wide ? _content.Controls.WideAbove : _content.Controls.TallAbove) == 0,
     };
 
-    /// <summary>On its side the stick follows the camera until the person chooses: invisible from above (asked for by Igor), fixed from behind.</summary>
+    /// <summary>On its side the stick follows the camera until the person chooses: controls.json says what each starts with, "dinâmico" in both (asked for by Igor).</summary>
     private bool FreeStick(bool wide) => !LaidDown(wide) ? !_profile.FixedStick : _profile.WideStick switch
     {
         StickChoice.Fixed => false,
@@ -52,7 +51,7 @@ public sealed partial class GameApp
 
     private void ResetThumb()
     {
-        _thumb.Reset(_sim?.Player.Facing ?? Vector2.UnitX);
+        _thumb.Reset(ToScreen(_sim?.Player.Facing ?? Vector2.UnitX));
         _help.Forget();
     }
 
@@ -77,14 +76,14 @@ public sealed partial class GameApp
         _thumb.Steer(_input.Slide, c);
         _thumb.Hold(_input.ThumbDown, _now, c);
 
-        Vector2 move = input.Move != Vector2.Zero ? input.Move : _thumb.Running || twice ? _thumb.Heading : Vector2.Zero;
+        Vector2 move = ToWorld(input.Move != Vector2.Zero ? input.Move : _thumb.Running || twice ? _thumb.Heading : Vector2.Zero);
         PlayerState body = InCoop && _coop!.Ghost is { } ghost ? ghost : sim.Player;
         if (_profile.NoWallRoll) _help.Forget();
         else if (_help.Unstick(sim, body, move, _delta) is { } way)
         {
             // The hero goes on in the direction of the roll.
             (roll, move) = (true, way);
-            _thumb.Lead(way, c);
+            _thumb.Lead(ToScreen(way), c);
         }
         // Asked now and then, not at every frame: in co-op the answer takes a moment, and a special may find nobody to land on.
         if (!_profile.NoAutoUlt && _now - _askedAt > 0.25 && OneHand.NeedsUlt(sim)) (ult, _askedAt) = (true, _now);
@@ -108,18 +107,18 @@ public sealed partial class GameApp
             if (_ui.Button(left + half + 4, y, half, 22, _content.Text("sideways"), wide ? Ui.Gold : null)) { Play("select"); _controlsWide = true; }
             y += 28;
         }
+        int pitch = Math.Min(24, (_view.Height - 32 - y) / 10); // up to ten rows over the button that goes back
         bool Row(string text)
         {
             int i = next++;
-            return _view.Wide ? _ui.Button(left + i % 2 * (half + 4), y + i / 2 * 23, half, 21, text) : _ui.Button(left, y + i * 24, full, 22, text);
+            return _view.Wide ? _ui.Button(left + i % 2 * (half + 4), y + i / 2 * 23, half, 21, text) : _ui.Button(left, y + i * pitch, full, pitch - 2, text);
         }
         bool Option(string label, string value) => Row($"{_content.Text(label)}: {_content.Text(value)}");
         // A phone on its side has nothing to choose but the camera.
         bool fixedWay = LaidDown(wide);
         if (!fixedWay && Option("controls", UsesOneHand(wide) ? "oneHand" : "joystick")) { hold.Controls = UsesOneHand(wide) ? ControlsChoice.Stick : ControlsChoice.OneHand; Changed(); }
-        // One thumb has no camera to choose.
-        if (!UsesOneHand(wide) && Option("view", UsesChase(wide) ? "viewChase" : "viewTop")) { hold.Camera = UsesChase(wide) ? CameraChoice.Above : CameraChoice.Behind; ResetChase(); Changed(); }
-        // On its side the stick is fixed or invisible, chosen apart from the upright one.
+        if (Option("view", ViewName(wide))) { NextView(wide); Changed(); }
+        // On its side the stick is fixed or dynamic, chosen apart from the upright one.
         if (fixedWay && Option("stick", FreeStick(wide) ? "stickFree" : "stickFixed")) { _profile.WideStick = FreeStick(wide) ? StickChoice.Fixed : StickChoice.Free; Changed(); }
         if (!fixedWay)
         {
@@ -134,6 +133,7 @@ public sealed partial class GameApp
                 if (Option("autoUlt", _profile.NoAutoUlt ? "off" : "on")) { _profile.NoAutoUlt = !_profile.NoAutoUlt; PlaySwitch(!_profile.NoAutoUlt); Persist(); }
             }
         }
+        if (Option("bossBars", hold.BossBarsLow ? "bossBarsLow" : "bossBarsTop")) { hold.BossBarsLow = !hold.BossBarsLow; Changed(); }
         if (_platform.PhoneVibrates && Option("phoneVibration", "vibration" + _profile.PhoneVibration)) { _profile.PhoneVibration = Softer(_profile.PhoneVibration); Vibrate("hit", -1, _profile.PhoneVibration); Changed(); }
         if (Option("padVibration", "vibration" + _profile.PadVibration))
         {
@@ -145,7 +145,7 @@ public sealed partial class GameApp
         if (Row(_content.Text("keys") + " >>")) { Play("tap"); OpenKeys(); return; }
         if (_platform.Touch && !MenuOverRun && Row(_content.Text("setupAgain"))) { Play("tap"); OpenSetup(Scene.Controls); return; }
 
-        y += _view.Wide ? (next + 1) / 2 * 23 + 4 : next * 24 + 6;
+        y += _view.Wide ? (next + 1) / 2 * 23 + 4 : next * pitch + 6;
         if (fixedWay || UsesOneHand(wide))
             foreach (string key in fixedWay ? ["sidewaysHint"] : (string[])["hintSlide", "hintTap", "hintTwice", "hintPause"])
                 foreach (string line in GameFont.Wrap(_content.Text(key), _view.Width - 28))

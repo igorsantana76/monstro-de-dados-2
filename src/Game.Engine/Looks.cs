@@ -33,7 +33,7 @@ public sealed partial class GameApp
     private void ChooseQuality()
     {
         int level = Math.Clamp(_profile.Quality, 1, _content.Quality.Length) - 1;
-        if (_pilot.Testing && _trial is not null) { _quality = _content.Quality[_rungs[_pilot.Rung].Level]; return; }
+        if (_pilot.Testing && _trial is not null) { _quality = _content.Quality[TrialRung.Level]; return; }
         QualityDef q = _content.Quality[level];
         // Shadows are never off (asked for by Igor): older saves below 512 start at the minimum, and anything above 4096 at the maximum.
         if (_profile.Looks.TryGetValue("shadows", out int shadows)) _profile.Looks["shadows"] = Math.Clamp(shadows, ShadowSteps[0], ShadowSteps[^1]);
@@ -50,7 +50,8 @@ public sealed partial class GameApp
         _quality = _speedTest.Quality(_quality, _content.Quality[0]);
     }
 
-    private int ChosenScale => SceneScale.Nearest(_profile.Resolution);
+    /// <summary>The size of the 3D scene the person chose, or that of the console for the way it is in use.</summary>
+    private int ChosenScale => SceneScale.Nearest(_platform.Preset is { } preset && !_profile.OwnResolution ? preset.Percent : _profile.Resolution);
 
     // Corners for the frame rate: 0 is none, then top left, top right, bottom left and bottom right.
     private static readonly string[] Corners = ["off", "cornerTopLeft", "cornerTopRight", "cornerBottomLeft", "cornerBottomRight"];
@@ -102,7 +103,7 @@ public sealed partial class GameApp
         if (_scene != Scene.Advanced) _speedTest.Cancel();
         TurnTrial();
         ChooseQuality();
-        if (_pilot.Testing) percent = _rungs[_pilot.Rung].Percent;
+        if (_pilot.Testing) percent = TrialRung.Percent;
         if (_speedTest.Running) percent = _speedTest.Percent(percent);
         _stage.Begin(_view, _quality, percent);
     }
@@ -221,6 +222,10 @@ public sealed partial class GameApp
             _profile.Looks.Clear();
             Persist();
         }
+        // Only the third person has it: from above, the map is always seen as it is.
+        ViewLevel[] far = _content.View.Levels;
+        int sight = Math.Clamp(_profile.Sight, 1, far.Length);
+        if (VideoRow("sight", far[sight - 1].Name)) { _profile.Sight = sight % far.Length + 1; Persist(); }
         if (VideoRow("fps", RateName)) { SetFps(FramePacer.After(_profile.MaxFps, Refresh)); }
         int corner = Math.Clamp(_profile.FpsCorner, 0, Corners.Length - 1);
         if (VideoRow("showFps", _content.Text(Corners[corner]))) { _profile.FpsCorner = (corner + 1) % Corners.Length; Persist(); }
@@ -245,7 +250,7 @@ public sealed partial class GameApp
     /// <summary>Each part of the picture alone, how the frame rate looks, and the speed test.</summary>
     private void DrawAdvanced()
     {
-        const int cells = 10;
+        const int cells = 11;
         if (!VideoPage("videoAdvanced", _view.Wide ? Math.Min(23, (_view.Height - 80) / ((cells + 1) / 2)) : Math.Min(24, (_view.Height - 118) / cells))) return;
         // A tap goes to the next step, and a gold border marks a part that no longer follows the quality.
         void Part(string id, int[] steps, int value, string shown)
@@ -255,7 +260,7 @@ public sealed partial class GameApp
             Persist();
         }
         int chosen = ChosenScale;
-        if (VideoRow("scale", $"{chosen}%")) { _profile.Resolution = SceneScale.After(chosen); Persist(); }
+        if (VideoRow("scale", $"{chosen}%")) { (_profile.Resolution, _profile.OwnResolution) = (SceneScale.After(chosen), true); Persist(); }
         Part("shadows", ShadowSteps, _quality.Shadows, $"{_quality.Shadows}");
         Part("lights", LightSteps, _quality.Lights, $"{_quality.Lights}");
         Part("glow", Switch, _quality.Glow, _content.Text(_quality.Glow != 0 ? "on" : "off"));
@@ -272,6 +277,10 @@ public sealed partial class GameApp
         if (VideoRow("fpsSize", _content.Text(FpsSizes[size]))) { _profile.FpsSize = (size + 1) % 3; Persist(); }
         int opacity = Math.Max(0, Array.IndexOf(FpsOpacities, _profile.FpsOpacity));
         if (VideoRow("fpsOpacity", $"{FpsOpacities[opacity]}%")) { _profile.FpsOpacity = FpsOpacities[(opacity + 1) % FpsOpacities.Length]; Persist(); }
+        {
+            (int left, int top, int wide, int tall) = VideoPlace(_videoRow++);
+            if (_ui.Button(left, top, wide, tall, _content.Text("lens") + " >>", Ui.Bright)) { Play("tap"); _scene = Scene.Lens; }
+        }
         (_, int y, _, int h) = VideoPlace(cells - 1);
         VideoHelp(_content.Text("advancedHelp"), y + h + 6);
         if (_platform.HasText && !InCoop)
@@ -282,8 +291,7 @@ public sealed partial class GameApp
             {
                 if (!_ui.Button(from + i * (half + 4), low, half, 24, _content.Text(i == 0 ? "slowShort" : "slowStart"))) continue;
                 Play("tap");
-                int top = _platform.Touch ? _content.Graphics.TrialTopTouch : _content.Graphics.TrialTopDesk;
-                _speedTest.Start(_view, SpeedHeader(), i == 0 ? [] : Rungs(_content.Quality, top), _content.Quality, FramePacer.Choices(Refresh), quick: i == 0);
+                _speedTest.Start(_view, SpeedHeader(), i == 0 ? [] : Rungs(_content.Quality, _content.Graphics, _platform.Touch), _content.Quality, FramePacer.Choices(Refresh), quick: i == 0);
             }
         }
         VideoBack(Scene.Graphics);

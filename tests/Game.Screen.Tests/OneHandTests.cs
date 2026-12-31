@@ -78,7 +78,7 @@ public sealed class OneHandTests(GameWindow window)
         p.App.AutoStart(0, autopilot: false);
         p.Frames(3);
         Assert.True(p.App.ChaseShown);
-        // As a phone on its side, even with a tall window: the stick fixed on the left, whatever was saved.
+        // As a phone on its side, even with a tall window: the stick on the left, fixed as was saved.
         Slide(p, new Vector2(0, -20));
         Assert.Equal(Vector2.Zero, Walked(p));
         Lift(p);
@@ -89,7 +89,7 @@ public sealed class OneHandTests(GameWindow window)
         p.Finger(2, stick);
         p.Frames(2);
         Assert.Equal(Vector2.Zero, Walked(p));
-    }, """{"version":2,"upright":{"controls":1},"sideways":{"controls":1}}""");
+    }, """{"version":2,"wideStick":1,"upright":{"controls":1},"sideways":{"controls":1}}""");
 
     /// <summary>One hand and the camera behind, saved for both ways up: upright they survive a turn of the phone.</summary>
     [Fact]
@@ -98,13 +98,13 @@ public sealed class OneHandTests(GameWindow window)
         foreach ((int w, int h) in new[] { (1080, 2340), (2340, 1080), (1080, 2340) })
         {
             p.Turn(w, h);
-            // Upright it is one hand, seen from above; on its side the stick, from behind.
-            Assert.Equal(w > h, p.App.ChaseShown);
+            // Upright it is one hand; on its side the stick.
+            Assert.True(p.App.ChaseShown);
             // On its side the saved one hand does not count: a slide in the middle of the glass does nothing.
             float went = SlideAndLift(p, new Vector2(10, 0)).Length();
             Assert.True(w < h ? went > 5 : went == 0, $"{w}x{h}: {went}");
         }
-    }, """{"version":2,"upright":{"controls":1,"camera":1},"sideways":{"controls":1,"camera":1}}""");
+    }, """{"version":2,"wideStick":1,"upright":{"controls":1,"camera":1},"sideways":{"controls":1,"camera":1}}""");
 
     [Theory, InlineData(360, 640), InlineData(1080, 2340)]
     public void FromAboveTheHeroGoesWhereTheThumbWent(int width, int height) => Phone(width, height, p =>
@@ -224,9 +224,9 @@ public sealed class OneHandTests(GameWindow window)
         Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Câmera"));
     });
 
-    /// <summary>Asked for by Igor: on its side, the stick is fixed on the left whatever was saved, and the right side turns the camera.</summary>
+    /// <summary>Asked for by Igor: on its side, a fixed stick is on the left, and the right side turns the camera.</summary>
     [Fact]
-    public void OnItsSideTheStickIsFixedOnTheLeft() => Phone(2340, 1080, p =>
+    public void OnItsSideTheFixedStickIsOnTheLeft() => Phone(2340, 1080, p =>
     {
         p.App.PutHero("512,530");
         float w = p.View.Width, h = p.View.Height;
@@ -258,11 +258,11 @@ public sealed class OneHandTests(GameWindow window)
         Vector2 turned = Walked(p);
         Assert.True(Vector2.Dot(Vector2.Normalize(ahead), Vector2.Normalize(turned)) < 0.9f, $"{ahead} {turned}");
         p.Finger(2, stick);
-    }, """{"version":2,"stickSide":2,"sideways":{"controls":1,"camera":1,"stickSide":2}}""");
+    }, """{"version":2,"stickSide":2,"wideStick":1,"sideways":{"controls":1,"camera":1,"stickSide":2}}""");
 
-    /// <summary>Asked for by Igor: on its side the stick may also be invisible, on the left half only.</summary>
+    /// <summary>Asked for by Igor: on its side the stick is dynamic, on the left half only.</summary>
     [Fact]
-    public void OnItsSideTheStickMayBeInvisible() => Phone(2340, 1080, p =>
+    public void OnItsSideTheStickIsDynamic() => Phone(2340, 1080, p =>
     {
         p.App.PutHero("512,530");
         Vector2 left = new(p.View.Width * 0.3f, p.View.Height * 0.5f), right = new(p.View.Width * 0.7f, p.View.Height * 0.4f);
@@ -276,6 +276,67 @@ public sealed class OneHandTests(GameWindow window)
         }
     }, """{"version":2,"wideFloating":true,"sideways":{"camera":2}}""");
 
+    /// <summary>Asked for by Igor: upright, one hand also plays behind the hero. The way of the thumb is the way on the screen, whatever the camera.</summary>
+    [Theory, InlineData(0), InlineData(90), InlineData(200)]
+    public void OneHandHasTheThirdPersonToo(int yaw) => Phone(1080, 2340, p =>
+    {
+        Assert.True(p.App.ChaseShown);
+        Assert.Equal(["II", "*"], p.Seen.Touch.Select(t => t.Label));
+        p.App.PutHero("512,530");
+        p.App.LookFromBehind(yaw);
+        Vector2 went = Vector2.Normalize(SlideAndLift(p, new Vector2(0, -20)));
+        float turn = yaw * MathF.PI / 180;
+        Assert.True(Vector2.Dot(went, new Vector2(-MathF.Sin(turn), -MathF.Cos(turn))) > 0.97f, $"{went}");
+    }, """{"version":2,"upright":{"controls":1,"camera":1}}""");
+
+    /// <summary>Asked for by Igor, for fun: through the eyes of the hero. The first questions never offer it.</summary>
+    [Theory, InlineData(1080, 2340), InlineData(2340, 1080)]
+    public void TheFirstPersonIsOnlyInTheOptions(int width, int height)
+    {
+        Phone(width, height, p =>
+        {
+            Assert.True(p.App.ChaseShown);
+            ScreenTests.Fits(p);
+            p.App.Open("Setup");
+            p.Frames(2);
+            Assert.DoesNotContain(p.Seen.Text, t => t.Text.Contains("1a pessoa"));
+            p.Tap("Quero escolher");
+            for (int i = 0; i < 3 && p.Seen.Scene == Scene.Setup; i++)
+            {
+                Assert.DoesNotContain(p.Seen.Text, t => t.Text.Contains("1a pessoa"));
+                p.Tap("Recomendado");
+            }
+        }, """{"version":2,"upright":{"controls":2,"camera":1,"firstPerson":true},"sideways":{"camera":1,"firstPerson":true}}""");
+    }
+
+    /// <summary>Asked for by Igor: each shape of the screen has its own field of view and zoom, between a least and a most.</summary>
+    [Theory, InlineData(1080, 2340, "em pé", 0), InlineData(1280, 720, "16:9", 1), InlineData(3440, 1440, "21:9", 2)]
+    public void EachShapeHasItsFieldOfViewAndZoom(int width, int height, string shape, int index) => window.Play(width, height, p =>
+    {
+        Graphics g = p.App.Content.Graphics;
+        p.App.Open("Lens");
+        p.Frames(2);
+        ScreenTests.Fits(p);
+        // Beside the name of the shape are its two buttons.
+        void Press(string name, string sign, int times)
+        {
+            Vector2 row = p.Seen.Text.Where(t => t.Text.StartsWith($"{name} {shape}:")).Select(t => t.At).Single();
+            Vector2 at = Middle(p.Seen.Touch.Where(t => t.Label == sign && MathF.Abs(Middle(t.Area).Y - row.Y) < 14 && (sign == "+" ? t.Area.X > row.X : t.Area.X < row.X))
+                .MinBy(t => MathF.Abs(t.Area.X - row.X)).Area);
+            for (int i = 0; i < times; i++) p.Tap(at);
+        }
+        Press("FOV", "+", 1);
+        int once = Profile.Parse(p.Save.Text).Fov[index];
+        Assert.True(once % g.FovStep == 0 && once > 70, $"{once}");
+        Press("FOV", "+", 20);
+        Press("Zoom", "-", 20);
+        Profile kept = Profile.Parse(p.Save.Text);
+        Assert.Equal((g.FovMax, g.ZoomMin), (kept.Fov[index], kept.Zoom[index]));
+        Assert.Equal(1, kept.Fov.Count(f => f != 0));
+        p.Tap("Restaurar padrão");
+        Assert.All(Profile.Parse(p.Save.Text).Fov, f => Assert.Equal(0, f));
+    });
+
     /// <summary>Asked for by Igor: upright, the stick goes with the view from behind too.</summary>
     [Fact]
     public void UprightTheStickHasTheThirdPerson() => Phone(1080, 2340, p =>
@@ -283,12 +344,12 @@ public sealed class OneHandTests(GameWindow window)
         Assert.True(p.App.ChaseShown);
     }, """{"version":2,"upright":{"controls":2,"camera":1}}""");
 
-    /// <summary>Asked for by Igor: seen from above, a phone on its side starts with the invisible stick; from behind it stays fixed.</summary>
-    [Theory, InlineData(1, "", false), InlineData(2, "", true), InlineData(2, ",\"wideStick\":1", false), InlineData(1, ",\"wideFloating\":true", true)]
-    public void OnItsSideTheStickFollowsTheCamera(int camera, string more, bool free) =>
+    /// <summary>Asked for by Igor: a phone on its side starts with the dynamic stick, from above and from behind.</summary>
+    [Theory, InlineData(1, "", true), InlineData(2, "", true), InlineData(2, ",\"wideStick\":1", false), InlineData(1, ",\"wideStick\":1", false), InlineData(1, ",\"wideFloating\":true", true)]
+    public void OnItsSideTheStickStartsDynamic(int camera, string more, bool free) =>
         Phone(2340, 1080, p => Assert.Equal(free, p.Seen.Gamepad!.Value.Floating), $$"""{"version":2,"sideways":{"camera":{{camera}}}{{more}}}""");
 
-    /// <summary>Asked for by Igor: the gear stops the run and opens the options, where the view changes; the third person brings the stick.</summary>
+    /// <summary>Asked for by Igor: the gear stops the run and opens the options, where the view changes: from above, behind and through the eyes. One hand stays as it was.</summary>
     [Theory, InlineData(1080, 2340), InlineData(360, 640), InlineData(2340, 1080)]
     public void TheGearPausesAndChangesTheView(int width, int height) => Phone(width, height, p =>
     {
@@ -303,18 +364,21 @@ public sealed class OneHandTests(GameWindow window)
         Assert.Equal(run, p.App.Checksum);
         Assert.Equal(wide ? "Câmera: 3a pessoa" : "Câmera: de cima", Row("Câmera"));
         p.Tap("Câmera");
-        if (!wide) Assert.Equal(("Câmera: 3a pessoa", "Controles: Joystick"), (Row("Câmera"), Row("Controles")));
+        Assert.Equal(wide ? "Câmera: 1a pessoa (teste)" : "Câmera: 3a pessoa", Row("Câmera"));
+        if (wide) { p.Tap("Câmera"); Assert.Equal("Câmera: de cima", Row("Câmera")); }
+        else Assert.Equal("Controles: Uma mão", Row("Controles"));
         p.Tap("Jogabilidade");
         ScreenTests.Fits(p);
         p.Tap("Voltar");
-        foreach (string page in (string[])["Vídeo", "Avançado"]) { p.Tap(page); ScreenTests.Fits(p); }
+        foreach (string page in (string[])["Vídeo", "Avançado", "Câmera"]) { p.Tap(page); ScreenTests.Fits(p); }
+        p.Tap("Voltar");
         p.Tap("Voltar");
         p.Tap("Voltar");
         Assert.Equal(Scene.Options, p.Seen.Scene);
         p.Tap("Continuar");
         p.Frames(2);
         Assert.Equal((Scene.Play, !wide), (p.Seen.Scene, p.App.ChaseShown));
-        Assert.True(p.Seen.Gamepad!.Value.Floating);
+        Assert.Equal(wide, p.Seen.Gamepad!.Value.Floating);
         p.Tap("*");
         p.Tap("Voltar");
         Assert.Equal(Scene.Pause, p.Seen.Scene);
@@ -335,13 +399,15 @@ public sealed class OneHandTests(GameWindow window)
         if (p.View.Wide)
         {
             Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Controles"));
-            p.Tap("Direcional: Fixo");
-            Assert.Equal(StickChoice.Free, Profile.Parse(p.Save.Text).WideStick);
+            p.Tap("Direcional: Dinâmico");
+            Assert.Equal(StickChoice.Fixed, Profile.Parse(p.Save.Text).WideStick);
             p.Tap("Câmera");
-            Assert.Equal(CameraChoice.Above, Profile.Parse(p.Save.Text).Sideways.Camera);
+            Assert.Equal((CameraChoice.Behind, true), (Profile.Parse(p.Save.Text).Sideways.Camera, Profile.Parse(p.Save.Text).Sideways.FirstPerson));
+            p.Tap("Câmera");
+            Assert.Equal((CameraChoice.Above, false), (Profile.Parse(p.Save.Text).Sideways.Camera, Profile.Parse(p.Save.Text).Sideways.FirstPerson));
             p.Tap("Vertical");
         }
-        Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Câmera") || t.Label.StartsWith("Direcional"));
+        Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Direcional"));
         foreach (string button in (string[])["Rolar", "Ult", "Controles", "Câmera", "Direcional:"]) p.Tap(button);
         Profile kept = Profile.Parse(p.Save.Text);
         Assert.Equal(ControlsChoice.Stick, kept.Upright.Controls);

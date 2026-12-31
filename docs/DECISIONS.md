@@ -707,3 +707,33 @@ Where it goes is looked at again only every `enemyLookSteps` steps, taking turns
 - A request, or the QR code, over the room takes the taps first (`Ui.Covered`). Anybody may go back from the editor of another player, and it closes when its controller goes away. The names of players 3 to 8 are kept when they are not there.
 - A build of another protocol is refused before the fields that changed are read. A newer build that can play with this one no longer asks the host to update.
 - There is no online play on the PC for now: `DesktopPlatform` does not offer `NativeTransport`, which stays in the code. Playing on the same device stays.
+
+**133. Life of the bosses in one place (2026-12-31).** Asked for by Igor: "principal + mini barras".
+- `Hud.DrawBosses` shows up to 4 of the bosses, minibosses and guardians: the strongest with its name and the life in percent, the others as a portrait and a mini bar. Sizes are the `boss*` values of `graphics.json`; widths follow the screen.
+- At the top by default. The bottom is an option in Jogabilidade, apart for upright and sideways (`Hold.BossBarsLow`); there the bars stay over the thumbs. The marks at the edge go around them.
+
+**134. Automatic graphics, new limits (2026-12-31).** Asked for by Igor; replaces the limits of decisions 68 and 84.
+- Never under 50% with Baixa. Phones and tablets go up to 80% with Ultra and always limit to 60 FPS; a computer goes up to 200% with the best level and always follows the screen. 33% stays as a choice by hand. The goal is still 30 FPS in a heavy fight.
+- When it ends at the least, it is tried again, up to 3 times (`trialTimes`), and the best is kept.
+- It is needed again on every new version (`Profile.FitVersion`, vX.Y.Z without the commit), and then replaces what was chosen by hand.
+- In third person it then tries the distances Alto, Médio and Baixo on the map where they weigh most. That never takes anything from the size or the level.
+- The Switch has no test: 67% in the hands and 100% on the dock, Média, 60 FPS (`Platform.Preset`), until the person chooses a size.
+
+**135. Distance of the view (2026-12-31).** Asked for by Igor; only drawing, only in third person.
+- Five levels in `content/view.json`: Baixo is what the game always did (the default), Médio is twice that with fog, Alto and Ultra go to the edge with simpler models far away, Máximo goes to the edge with full models.
+- Walls, trees and rocks have three models: full, simple (their boxes only), and a picture facing the camera, as on the Nintendo 64. The pictures are drawn once at load into the empty part of the texture (`ModelPictures.cs`). One gives way to the other by dither over `swap`.
+- Triangles in third person, close to the ground, Aurora: 40k, 57k, 65k, 87k and 192k. Alto and Máximo look almost the same.
+- Above Baixo an enemy comes up out of the ground in `riseSeconds`, as one far away would otherwise pop up in sight.
+
+**136. A confirms and B goes back on a Nintendo controller (2026-12-31).** Asked for by Igor: raylib names buttons by place, so they were swapped in the menus. `PadState.Accept/Return` go by the kind of controller, and so do the drawn keys. The actions of the run stay by place.
+
+**137. Field of view and zoom (2026-12-31).** Asked for by Igor, in Avançado > Câmera (`Lens.cs`).
+- Each shape of the screen has its own: upright, 16:9 and 21:9 (from `fovUltraFrom`; a phone on its side counts as 21:9). The field of view goes from 60 to 120 degrees: across the screen sideways, as other games show it, and along its height upright. The game starts with 82 and 97 sideways, the same picture as before, and 78 upright, which was 70 and too narrow.
+- The zoom of the view from above goes from 75% to 150%. Further than that, enemies would be seen being born; under 100% they come up from the ground.
+- A split screen and a shared one keep their own.
+
+**138. First person, for fun (2026-12-31).** Asked for by Igor as an experiment that may be released. `Hold.FirstPerson` turns the camera behind the hero into its eyes (`Stage.Eyes`), so everything that asks for the third person holds for it too. It is chosen in Jogabilidade or in the options of the run, never in the first questions. The scenes, the tests of the graphics and a split or shared screen are seen from outside.
+
+**139. The dynamic stick (2026-12-31).** Asked for by Igor.
+- "Invisível" is now "Dinâmico": it works as before, and its picture stays under the finger, also past the edge. A phone on its side starts with it in both cameras (`wideFreeBehind`), replacing the fixed one of decision 53.
+- One hand also plays in third person when upright, chosen in Jogabilidade; before, the third person brought the stick. The thumb steers as from above, turned by the camera, which comes round by itself, and the same stick is drawn under it. From above nothing is drawn. The first questions still give one hand the view from above.

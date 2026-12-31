@@ -5,8 +5,8 @@ using Raylib_cs;
 namespace Game.Engine;
 
 /// <summary>What a body is to the light: Body has a lit rim, Plant is lit like the ground, Ground carries the patches and trails of the map, Distant stands on the horizon,
-/// Air is scenery that anything standing on the floor covers, however high it flies; a Flyer is the same and casts its whole shadow, however faint it is itself.</summary>
-public enum Surface : byte { Plain = 0, Spark = 16, Air = 32, Flyer = 48, Distant = 64, Ground = 128, Plant = 192, Hero = 240, Body = 255 }
+/// Air is scenery that anything standing on the floor covers, however high it flies; a Flyer is the same and casts its whole shadow, however faint it is itself. A Picture is a flat drawing of scenery too far for its shapes to be seen.</summary>
+public enum Surface : byte { Plain = 0, Spark = 16, Air = 32, Flyer = 48, Distant = 64, Picture = 96, Ground = 128, Plant = 192, Hero = 240, Body = 255 }
 
 /// <summary>How a body is drawn: tint, white flash, own light and opacity (dithered).</summary>
 public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0, float Opacity = 1, Surface Surface = Surface.Body)
@@ -55,8 +55,9 @@ public interface ICrowd
 public sealed unsafe class Stage : IDisposable
 {
     public const int MaxLights = 6;
-    private const float TopNear = 40, ChaseNear = 6, Horizon = 1900; // the last one reaches the landmarks beyond any corner of the map
+    private const float TopNear = 40, ChaseNear = 6, EyesNear = 2, Horizon = 1900; // the last one reaches the landmarks beyond any corner of the map
     private float _land;
+    private Vector2 _chaseFog, _inkFade;
     private float _near = TopNear, _slope;
     private readonly ModelLibrary _library;
     private readonly Shader _body, _glow, _finish, _smooth, _behind, _spotlight;
@@ -223,13 +224,27 @@ public sealed unsafe class Stage : IDisposable
     }
 
     /// <summary>A camera low behind the hero, that sees up to the horizon.</summary>
-    /// <param name="sight">World units from the focus to where the fog hides everything.</param>
-    public void Chase(Vector3 focus, float distance, float pitch, float yaw, float fov, float sight)
+    /// <param name="view">How far it sees: where the fog begins and hides everything, if there is any.</param>
+    /// <param name="inkEnd">Where the ink is gone when there is no fog to take it.</param>
+    public void Chase(Vector3 focus, float distance, float pitch, float yaw, float fov, ViewLevel view, float inkEnd)
     {
-        (Chasing, _near, _far) = (true, ChaseNear, distance + sight + Horizon);
-        _land = sight;
+        (Chasing, _near, _far) = (true, ChaseNear, distance + view.Sight + Horizon);
+        _land = view.Sight;
+        bool fog = view.FogEnd > 0;
+        _chaseFog = fog ? new Vector2(view.FogStart, view.FogEnd) : new Vector2(1e5f, 2e5f);
+        _inkFade = fog ? new Vector2(view.FogStart * 0.5f, view.FogEnd * 0.8f) : new Vector2(inkEnd * 0.3f, inkEnd);
         Aim(focus, distance, pitch, yaw, fov);
         _slope = FloorSlope(fov);
+    }
+
+    /// <summary>Through the eyes of the hero.</summary>
+    /// <param name="depth">How deep something that belongs to the panel stands, as with the camera behind.</param>
+    public void Eyes(Vector3 eye, float depth, float pitch, float yaw, float fov, ViewLevel view, float inkEnd)
+    {
+        Chase(eye, 1, pitch, yaw, fov, view, inkEnd);
+        _near = EyesNear;
+        Aim(eye + _ahead, 1, pitch, yaw, fov);
+        _depth = depth;
     }
 
     /// <summary>Seen from low, the floor alone is deeper from one pixel to the next the further it is; that is not an edge.</summary>
@@ -242,7 +257,7 @@ public sealed unsafe class Stage : IDisposable
     /// <summary>How deep into the picture a point is; negative behind the camera.</summary>
     public float Depth(Vector3 world) => Vector4.Transform(new Vector4(world, 1), _camera).W;
 
-    private float _tan;
+    private float _tan, _depth;
 
     /// <summary>World units covered by one virtual pixel this deep into the picture.</summary>
     public float UnitsPerPixel(float depth) => depth * _tan * 2 / _viewport.Height;
@@ -252,7 +267,7 @@ public sealed unsafe class Stage : IDisposable
         const float k = MathF.PI / 180;
         float aspect = (float)_viewport.Width / _viewport.Height, tan = MathF.Tan(fov * k / 2);
         var back = new Vector3(MathF.Sin(yaw * k) * MathF.Cos(pitch * k), MathF.Sin(pitch * k), MathF.Cos(yaw * k) * MathF.Cos(pitch * k));
-        (_focus, _tan) = (focus, tan);
+        (_focus, _tan, _depth) = (focus, tan, distance);
         _eye = focus + back * distance;
         Right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, back));
         Up = Vector3.Cross(back, Right);
@@ -307,7 +322,7 @@ public sealed unsafe class Stage : IDisposable
     public float Time { get; set; }
 
     /// <summary>Distance from the camera to what it looks at.</summary>
-    public float FocusDepth => Vector3.Distance(_focus, _eye);
+    public float FocusDepth => _depth;
 
     /// <summary>Turns a body to face the camera, whatever way that looks.</summary>
     public Matrix4x4 Facing
@@ -327,7 +342,7 @@ public sealed unsafe class Stage : IDisposable
         var ndc = new Vector2(at.X / _viewport.Width * 2 - 1, 1 - at.Y / _viewport.Height * 2);
         Vector4 a = Vector4.Transform(new Vector4(ndc, 0, 1), back);
         Vector3 way = Vector3.Normalize(new Vector3(a.X, a.Y, a.Z) / a.W - _eye), forward = Vector3.Normalize(_focus - _eye);
-        return _eye + way * ((Vector3.Distance(_focus, _eye) - toward) / Vector3.Dot(way, forward));
+        return _eye + way * ((_depth - toward) / Vector3.Dot(way, forward));
     }
 
     /// <param name="parts">The bones to draw, one bit each (<see cref="Model3D.Mask"/>).</param>
@@ -608,7 +623,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_body, "uTuning", new Vector4(g.LightEdge, g.RimLight, g.ShadowDark, 1f / _shadowMap.Texture.Width));
         Set(_body, "uShade", Rgb(theme.Shade));
         Set(_body, "uPixel", 2 * _tan / _scene.Texture.Height);
-        Set(_body, "uFogRange", Fog ? FogSpan ?? (Chasing ? new Vector2(g.ChaseFogStart, g.ChaseFogEnd) : new Vector2(g.FogStart, g.FogEnd)) : new Vector2(1e5f, 2e5f));
+        Set(_body, "uFogRange", Fog ? FogSpan ?? (Chasing ? _chaseFog : new Vector2(g.FogStart, g.FogEnd)) : new Vector2(1e5f, 2e5f));
         Set(_body, "uMist", Chasing ? 0.62f : 0.5f);
         Set(_body, "uPatch", Rgb(theme.Patch));
         Set(_body, "uPath", new Vector4(Rgb(theme.Path), theme.PathWidth));
@@ -643,7 +658,7 @@ public sealed unsafe class Stage : IDisposable
         // The ink is as wide on every window and scene size.
         Set(_finish, "uInk", new Vector3(g.OutlineWidth * Math.Min(_scene.Texture.Width, _scene.Texture.Height) / 720f, g.OutlineFold, quality.Outline > 1 ? 1 : 0));
         Set(_finish, "uRange", new Vector4(_near, _far, g.Vignette, _slope));
-        Set(_finish, "uFade", Chasing ? new Vector2(FocusDepth + g.ChaseFogStart * 0.5f, FocusDepth + g.ChaseFogEnd * 0.8f) : new Vector2(1e5f, 2e5f));
+        Set(_finish, "uFade", Chasing ? _inkFade + new Vector2(FocusDepth) : new Vector2(1e5f, 2e5f));
         Set(_finish, "uAhead", _ahead);
         Set(_finish, "uRight", _half);
         Set(_finish, "uUp", _tall);

@@ -70,7 +70,7 @@ public sealed partial class GameApp
     {
         Graphics g = _content.Graphics;
         return ChaseView
-            ? (_view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, g.ChaseHeight, _chasePitch, _chaseYaw, _view.Wide ? g.ChaseFov : g.ChaseFovTall)
+            ? (_view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, g.ChaseHeight, _chasePitch, _chaseYaw, ChaseLens)
             : (SeenWidth(g) * _view.Height / _view.Width / 2 / MathF.Tan(g.CameraFov * MathF.PI / 360), 6, g.CameraPitch, 0, g.CameraFov);
     }
 
@@ -100,12 +100,12 @@ public sealed partial class GameApp
     {
         float t = _fallAge / g.FallSeconds, near = Part(t, 0.05f, 0.62f), into = Part(t, 0.02f, 0.34f);
         float face = sim.Player.Yaw * 180 / MathF.PI + 32, turn = MathF.IEEERemainder(face - _fallFrom.Yaw, 360);
-        float far = _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, wide = _view.Wide ? g.ChaseFov : g.ChaseFovTall;
+        float far = _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, wide = ChaseLens;
         // The film itself...
         float distance = Mix(far * 0.85f, far * g.FallZoom, near), pitch = Mix(30, 17, near), height = Mix(g.ChaseHeight, _view.Wide ? 9 : 12, near), side = MathF.CopySign(60, turn) * (near - 1) + t * 7;
         // ...and the way into it.
         _stage.Chase(At(focus, Mix(_fallFrom.Height, height, into)), Mix(_fallFrom.Distance, distance, into), Mix(_fallFrom.Pitch, pitch, into),
-            _fallFrom.Yaw + (turn + side) * into, Mix(_fallFrom.Fov, wide, into), g.ChaseFogEnd);
+            _fallFrom.Yaw + (turn + side) * into, Mix(_fallFrom.Fov, wide, into), Sight, _content.View.InkEnd);
 
         static float Mix(float a, float b, float t) => a + (b - a) * t;
     }

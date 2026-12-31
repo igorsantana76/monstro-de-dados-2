@@ -70,13 +70,13 @@ public sealed partial class GameApp
     /// <summary>Towards the boss first, without turning, and then round to the hero's face and slowly on.</summary>
     private void FeastCamera(Graphics g, Simulation sim, Vector2 focus)
     {
-        float far = _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, wide = _view.Wide ? g.ChaseFov : g.ChaseFovTall, near = FeastNear, boss = _feastBoss is null ? 0 : Part(_feastAge, 0, 0.45f);
+        float far = _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, wide = ChaseLens, near = FeastNear, boss = _feastBoss is null ? 0 : Part(_feastAge, 0, 0.45f);
         Vector2 middle = Vector2.Lerp(focus, _feastBoss ?? focus, 0.75f * boss * (1 - near));
         // A boss that falls far away is still in the picture.
         float back = _feastBoss is { } at ? MathF.Max(far, Vector2.Distance(at, focus) * 0.9f) : far;
         float distance = Mix(Mix(_fallFrom.Distance, back, boss), far * g.FeastZoom, near), pitch = Mix(Mix(_fallFrom.Pitch, 32, boss), 11, near);
         float face = sim.Player.Yaw * 180 / MathF.PI - 24 + 6 * MathF.Max(0, _feastAge - BossPart), turn = MathF.IEEERemainder(face - _fallFrom.Yaw, 360);
-        _stage.Chase(At(middle, Mix(_fallFrom.Height, _view.Wide ? 21 : 12, near)), distance, pitch, _fallFrom.Yaw + turn * near, Mix(_fallFrom.Fov, wide, MathF.Max(boss, near)), g.ChaseFogEnd);
+        _stage.Chase(At(middle, Mix(_fallFrom.Height, _view.Wide ? 21 : 12, near)), distance, pitch, _fallFrom.Yaw + turn * near, Mix(_fallFrom.Fov, wide, MathF.Max(boss, near)), Sight, _content.View.InkEnd);
 
         static float Mix(float a, float b, float t) => a + (b - a) * t;
     }
