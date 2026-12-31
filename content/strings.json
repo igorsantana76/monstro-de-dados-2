@@ -224,6 +224,7 @@
   "file_cards": "Cartas", // texto "file_cards"
   "file_autopilot": "Autopiloto", // texto "file_autopilot"
   "file_economy": "Ouro", // texto "file_economy"
+  "file_account": "Conta", // texto "file_account"
   "file_statue": "Estátua", // texto "file_statue"
   "file_monsters": "Monstros", // texto "file_monsters"
   "file_powers": "Poderes", // texto "file_powers"
@@ -306,6 +307,9 @@
   "stickFree": "Dinâmico", // direcional que aparece onde o dedo toca
   "typeSeed": "Digitar seed", // texto "typeSeed"
   "unlockMonster": "Missão para liberar:", // texto "unlockMonster"
+  "unlockHeroLevel": "Libera no nível {0} da conta", // texto "unlockHeroLevel"
+  "accountLevel": "Conta nível {0}", // texto "accountLevel"
+  "slotNeedsAccount": "Libera o 3º espaço no nível {0} da conta", // texto "slotNeedsAccount"
   "damageBy": "Dano por poder", // texto "damageBy"
   "file_maps": "Mapas", // texto "file_maps"
   "file_difficulties": "Dificuldades", // texto "file_difficulties"

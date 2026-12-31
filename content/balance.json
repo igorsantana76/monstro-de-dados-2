@@ -9,8 +9,8 @@
   "pickupPullSpeed": 180, // velocidade do item sendo puxado
   "hurtSafetySeconds": 0.7, // tempo sem levar dano depois de um golpe
   "dodgeSafetySeconds": 0.3, // tempo sem levar dano depois de uma esquiva
-  "powerSlots": 3, // slots de poder sem compras na loja
-  "protocolSlots": 3, // slots de melhoria sem compras na loja
+  "powerSlots": 2, // slots de poder sem compras na loja
+  "protocolSlots": 2, // slots de melhoria sem compras na loja
   "maxPowerLevel": 15, // nível máximo de um poder
   "maxProtocolLevel": 15, // nível máximo de uma melhoria
   "maxLevel": 80, // teto de nível interno em cada mapa; ao viajar para outro mapa o interno volta ao 1 e o visual continua somando
@@ -74,7 +74,7 @@
   "turnStopAngle": 75, // peso do giro: deste ângulo em diante, em graus, ele quase para até o corpo virar (180 = quase sem atraso)
   "turnPace": 0.1, // peso do giro: quanto da velocidade sobra enquanto vira (0 = gira parado, 1 = sem atraso nenhum)
   "rollWallPixels": 18, // espessura máxima de parede que o Rolar atravessa (um bloco tem 16)
-  "unlockContent": 1, // 1 = monstros já começam liberados
+  "unlockContent": 0, // 1 = monstros já começam liberados
   "unlockMaps": 0, // 1 = todos os mapas e dificuldades liberados (para testar)
   "ultLevels": [5, 15, 25, 35] // níveis da partida em que a ult libera e sobe de grau
 }

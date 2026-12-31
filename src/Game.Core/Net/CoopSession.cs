@@ -1324,6 +1324,8 @@ public sealed class CoopSession
         w.Write(g.Rules.CanBan);
         w.Write((byte)g.Rules.Bonus.Count);
         foreach ((string stat, float value) in g.Rules.Bonus) { w.Write(stat); w.Write(value); }
+        w.Write((byte)g.Rules.LockedIds.Length);
+        foreach (string id in g.Rules.LockedIds) w.Write(id);
     }
 
     private static Guest ReadGuest(BinaryReader r)
@@ -1340,7 +1342,8 @@ public sealed class CoopSession
             float value = r.ReadSingle();
             if (Stats.Exists(stat) && float.IsFinite(value)) bonus[stat] = value;
         }
-        return new Guest(name, monster, new RunRules(powers, protocols, reroll, skip, ban) { Bonus = bonus }, ready, build, weapons);
+        string[] locked = [.. Enumerable.Range(0, r.ReadByte()).Select(_ => r.ReadString())];
+        return new Guest(name, monster, new RunRules(powers, protocols, reroll, skip, ban, locked) { Bonus = bonus }, ready, build, weapons);
     }
 
     public static string CleanName(string name)

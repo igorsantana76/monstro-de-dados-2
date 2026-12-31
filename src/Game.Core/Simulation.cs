@@ -228,6 +228,7 @@ public sealed partial class Simulation : IDisposable
         MapIndex = Math.Clamp(map, 0, content.Maps.Length - 1);
         DifficultyIndex = Math.Clamp(difficulty, 0, content.Difficulties.Length - 1);
         Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules, Build = Builds.For(content, e), Weapons = Builds.Weapons(content, e.Weapons, e.Monster.Id), Improvements = Builds.Improvements(content, e.Improvements) })];
+        foreach (PlayerState player in Players) foreach (string locked in player.Rules.LockedIds) player.Banned.Add(locked);
         Screens = new int[Players.Length];
         for (int i = 0; i < Screens.Length; i++) Screens[i] = screens is not null && i < screens.Count ? screens[i] : i;
         int most = 0;

@@ -68,7 +68,7 @@ public sealed class BuildTests
     {
         for (ulong seed = 1; seed <= 5; seed++)
         {
-            using Simulation sim = Run("damage", "saw,mines", seed, rules: new RunRules(ExtraPowerSlots: 1));
+            using Simulation sim = Run("damage", "saw,mines", seed, rules: new RunRules(ExtraPowerSlots: 2));
             Assert.Equal(["fire_arc", "mines", "saw"], sim.Player.Powers.Take(3).Select(p => p.Def.Id).Order());
             Assert.Equal(4, sim.Player.Powers.Count); // the last place is of the build
         }
@@ -77,7 +77,7 @@ public sealed class BuildTests
     [Fact]
     public void OnlyWhatFitsIsAskedForAndTheOwnWeaponIsNotAChoice()
     {
-        using Simulation sim = Run("tank", "fire_arc,nothing,saw,mines,rain,saw", levels: 25);
+        using Simulation sim = Run("tank", "fire_arc,nothing,saw,mines,rain,saw", levels: 25, rules: new RunRules(ExtraPowerSlots: 1));
         Assert.Equal(["saw", "mines", "rain"], sim.Player.Weapons);
         Assert.Equal(["fire_arc", "mines", "saw"], sim.Player.Powers.Select(p => p.Def.Id).Order());
     }
@@ -90,7 +90,7 @@ public sealed class BuildTests
             float all = 0;
             for (ulong seed = 1; seed <= 6; seed++)
             {
-                using var sim = new Simulation(Data, Data.Monsters[0], seed, build: Builds.Custom, weapons: "saw,mines", improvements: "repair,drain", focus: focus) { Immortal = true, SpawnsPaused = true };
+                using var sim = new Simulation(Data, Data.Monsters[0], seed, new RunRules(ExtraPowerSlots: 1, ExtraProtocolSlots: 1), build: Builds.Custom, weapons: "saw,mines", improvements: "repair,drain", focus: focus) { Immortal = true, SpawnsPaused = true };
                 for (int s = 0; s < 1200; s++)
                 {
                     if (s % 40 == 0) sim.Player.PendingLevels++;

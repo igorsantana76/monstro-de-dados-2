@@ -4,18 +4,18 @@
   {
     "id": "slot_power", // identificador usado pelo código; não mude
     "name": "Slot de Poder", // nome mostrado no jogo
-    "text": "+1 espaço de poder", // descrição mostrada no jogo
-    "needs": "cabos:2", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [35], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "text": "+1 espaço de poder (4º)", // descrição mostrada no jogo
+    "needs": "", // sem exigência de mapa: exige o 3º espaço liberado pelo nível da conta
+    "costs": [80], // preço do 4º espaço, em Ouro (o 3º vem pelo nível da conta)
     "stat": "", // vazio = não altera atributo
     "value": 0 // quanto soma por nível comprado
   },
   {
     "id": "slot_protocol", // identificador usado pelo código; não mude
     "name": "Slot de Melhoria", // nome mostrado no jogo
-    "text": "+1 espaço de melhoria", // descrição mostrada no jogo
-    "needs": "cabos:2", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [35], // preço de cada nível; a quantidade de preços é o máximo de compras
+    "text": "+1 espaço de melhoria (4º)", // descrição mostrada no jogo
+    "needs": "", // sem exigência de mapa: exige o 3º espaço liberado pelo nível da conta
+    "costs": [80], // preço do 4º espaço, em Ouro (o 3º vem pelo nível da conta)
     "stat": "", // vazio = não altera atributo
     "value": 0 // quanto soma por nível comprado
   },

@@ -7,7 +7,7 @@ public sealed class BackupTests
     [Fact]
     public void EverythingComesBack()
     {
-        var save = new Profile { Gold = 321, Kills = 9, SoundVolume = 40, Quality = 5, Resolution = 200, MaxFps = 120, FpsCorner = 2, LastMap = 1, Name = "Zé \"o\" 1" };
+        var save = new Profile { Gold = 321, GoldEarned = 321, Kills = 9, SoundVolume = 40, Quality = 5, Resolution = 200, MaxFps = 120, FpsCorner = 2, LastMap = 1, Name = "Zé \"o\" 1" };
         save.Cleared.Add("cabos:2");
         save.Bought["perm_luck"] = 1;
         save.Missions.Add("m1");

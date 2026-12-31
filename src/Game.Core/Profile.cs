@@ -5,9 +5,11 @@ namespace Game.Core;
 
 /// <summary>What a run is allowed to use, decided by the shop and the run setup.</summary>
 public sealed record RunRules(int ExtraPowerSlots = 0, int ExtraProtocolSlots = 0,
-    bool CanReroll = false, bool CanSkip = false, bool CanBan = false)
+    bool CanReroll = false, bool CanSkip = false, bool CanBan = false, string[]? Locked = null)
 {
     public Dictionary<string, float> Bonus { get; init; } = [];
+    /// <summary>Content ids locked by the account level; the run never offers them.</summary>
+    public string[] LockedIds { get; init; } = Locked ?? [];
 }
 
 [System.Text.Json.Serialization.JsonSourceGenerationOptions(PropertyNamingPolicy = System.Text.Json.Serialization.JsonKnownNamingPolicy.CamelCase,
@@ -79,6 +81,8 @@ public sealed class Profile
     public int Version { get; set; } = CurrentVersion;
     /// <summary>Ouro: the money kept between runs, spent in the shop. A "$" in a text is drawn as its coin.</summary>
     public int Gold { get; set; }
+    /// <summary>All Ouro ever earned, for the account level; spending in the shop does not lower it.</summary>
+    public int GoldEarned { get; set; }
     public int Kills { get; set; }
     /// <summary>Beaten challenges, as "map:difficulty" with the difficulty counted from 1.</summary>
     public List<string> Cleared { get; set; } = [];
@@ -206,7 +210,7 @@ public sealed class Profile
     /// <summary>The money, what it bought, the achievements and what was opened go; the options stay.</summary>
     private void StartOver()
     {
-        (Version, Gold, Kills, LastMonster, LastMap, LastDifficulty) = (CurrentVersion, 0, 0, 0, 0, 0);
+        (Version, Gold, GoldEarned, Kills, LastMonster, LastMap, LastDifficulty) = (CurrentVersion, 0, 0, 0, 0, 0, 0);
         (Cleared, Bought, Missions) = ([], [], []);
     }
 
@@ -223,7 +227,8 @@ public sealed class Profile
     {
         if (Version is < 1 or > CurrentVersion) return false;
         if (Version < CurrentVersion) StartOver();
-        if (Bought is null || Missions is null || Gold < 0 || Kills < 0) return false;
+        if (Bought is null || Missions is null || Gold < 0 || GoldEarned < 0 || Kills < 0) return false;
+        if (GoldEarned == 0) GoldEarned = Gold;
         Cleared ??= [];
         Looks ??= [];
         Name ??= "";
@@ -268,22 +273,27 @@ public sealed class Profile
         return true;
     }
 
-    /// <summary>Whether what the item asks for ("map:difficulty") was beaten, there or on a harder one.</summary>
-    public bool CanSell(ShopDef item)
+    /// <summary>Whether what the item asks for ("map:difficulty") was beaten, there or on a harder one; 4th slots also need the 3rd from the account.</summary>
+    public bool CanSell(ShopDef item, Content content)
     {
+        if (item.Id is "slot_power" or "slot_protocol" && AccountLevel(content) < Account.LevelOfSlot(content, item.Id)) return false;
         if (item.Needs == "") return true;
         (string map, int difficulty) = item.Need;
         return Cleared.Any(c => c.Split(':') is [var at, var level] && at == map && int.TryParse(level, out int beaten) && beaten >= difficulty);
     }
 
-    public bool Buy(ShopDef item)
+    public bool Buy(ShopDef item, Content content)
     {
         int owned = Owned(item.Id);
-        if (!CanSell(item) || owned >= item.Costs.Length || Gold < item.Costs[owned]) return false;
+        if (!CanSell(item, content) || owned >= item.Costs.Length || Gold < item.Costs[owned]) return false;
         Gold -= item.Costs[owned];
         Bought[item.Id] = owned + 1;
         return true;
     }
+
+    public int AccountLevel(Content content) => Account.Level(content, GoldEarned);
+    public bool WeaponUnlocked(Content content, string id) => Account.Unlocked(content, AccountLevel(content), "weapon", id);
+    public bool UpgradeUnlocked(Content content, string id) => Account.Unlocked(content, AccountLevel(content), "upgrade", id);
 
     public bool IsCleared(string map, int difficulty) => Cleared.Contains($"{map}:{difficulty + 1}");
 
@@ -307,17 +317,20 @@ public sealed class Profile
         MapOpen(content, map) && (difficulty == 0 || AllMapsOpen || content.Balance.UnlockMaps != 0 || Enumerable.Range(difficulty - 1, content.Difficulties.Length - difficulty + 1).Any(d => IsCleared(content.Maps[map].Id, d)));
 
     public bool MonsterOpen(Content content, MonsterDef monster) =>
-        content.Balance.UnlockContent != 0 || monster.Unlock == "" || Missions.Contains(monster.Unlock);
+        content.Balance.UnlockContent != 0 || Account.Unlocked(content, AccountLevel(content), "hero", monster.Id);
 
     public RunRules Rules(Content content)
     {
         var bonus = new Dictionary<string, float>();
         foreach (ShopDef item in content.Shop)
             if (item.Stat != "" && Owned(item.Id) > 0) bonus[item.Stat] = item.Value * Owned(item.Id);
-        // Slots are always bought, even with everything else open (decision 60).
-        int Slots(string id) => Math.Min(Owned(id), content.Shop.FirstOrDefault(s => s.Id == id)?.Costs.Length ?? 0);
+        int level = AccountLevel(content);
+        int Slots(string id) => (Account.HasSlotBonus(content, level, id) ? 1 : 0)
+            + Math.Min(Owned(id), content.Shop.FirstOrDefault(s => s.Id == id)?.Costs.Length ?? 0);
+        string[] locked = [.. content.Powers.Select(p => p.Id).Where(id => !WeaponUnlocked(content, id)),
+            .. content.Protocols.Select(p => p.Id).Where(id => !UpgradeUnlocked(content, id))];
         return new RunRules(Slots("slot_power"), Slots("slot_protocol"),
-            CanReroll: true, CanSkip: true, CanBan: true) { Bonus = bonus };
+            CanReroll: true, CanSkip: true, CanBan: true, Locked: locked) { Bonus = bonus };
     }
 
     /// <summary>The missions completed since the screen last took them, to tell the person.</summary>
@@ -357,6 +370,7 @@ public sealed class Profile
             gold += m.Reward;
         }
         Gold += gold;
+        GoldEarned += gold;
         return gold;
     }
 
@@ -382,6 +396,7 @@ public sealed class Profile
         int missions = Secure(sim, content), run = RunGold(sim, content);
         Kills += sim.Player.Kills;
         Gold += run;
+        GoldEarned += run;
         return run + missions;
     }
 }

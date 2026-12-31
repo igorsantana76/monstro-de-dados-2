@@ -102,6 +102,8 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
     int CountPerRank, float Seconds, float Cooldown, float SecondsPerKill, float LeapInvulnerable = 0);
 /// <summary>Atalhos do painel Teste: velocidades do botão Tempo e o pulo acelerado de alguns minutos.</summary>
 public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int SkipFps);
+/// <summary>Account progression: gold curve, initial unlocks and the unlock cycle.</summary>
+public sealed record AccountDef(int GoldFirstLevel, int GoldStep, string[] InitialHeroes, string[] InitialWeapons, string[] InitialUpgrades, string[] Cycle);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, RespectRequiredConstructorParameters = true,
     // Comments document every value; an unknown field is a typo and is reported.
@@ -144,6 +146,7 @@ public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int 
 [JsonSerializable(typeof(Graphics))]
 [JsonSerializable(typeof(ViewRules))]
 [JsonSerializable(typeof(ToolsDef))]
+[JsonSerializable(typeof(AccountDef))]
 [JsonSerializable(typeof(QualityDef[]))]
 [JsonSerializable(typeof(ThemeDef[]))]
 [JsonSerializable(typeof(StartDef[]))]
@@ -206,6 +209,7 @@ public sealed class Content
     public required Graphics Graphics { get; init; }
     public required ViewRules View { get; init; }
     public required ToolsDef Tools { get; init; }
+    public required AccountDef Account { get; init; }
     public required QualityDef[] Quality { get; init; }
     public required ThemeDef[] Themes { get; init; }
     public required StartDef[] Starts { get; init; }
@@ -233,7 +237,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "statue.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "builds.json", "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "view.json", "tools.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
+        "builds.json", "account.json", "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "view.json", "tools.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
         "beats_cabos.json", "beats_deserto.json", "beats_nucleo.json",
     ];
 
@@ -288,6 +292,7 @@ public sealed class Content
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
             View = Read("view.json", ContentJson.Default.ViewRules),
             Tools = Read("tools.json", ContentJson.Default.ToolsDef),
+            Account = Read("account.json", ContentJson.Default.AccountDef),
             Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
             Starts = Read("starts.json", ContentJson.Default.StartDefArray),
@@ -575,6 +580,11 @@ public sealed class Content
         Check(Modules.Count(m => m.Rarity == 0) >= 3, "modules.json: at least 3 common modules");
         Check(Powers.Length >= 1 && Enemies.Any(e => e.From <= 0 && e.Weight > 0), "enemies.json: one enemy must appear from second 0");
         foreach (string id in (string[])["chaser", "swarm", "tank"]) Check(EnemyIndex(id) >= 0, $"enemies.json: '{id}' is required");
+        AccountDef ac = Account;
+        Check(ac.GoldFirstLevel >= 1 && ac.GoldStep >= 0 && ac.InitialHeroes.Length >= 2 && ac.InitialWeapons.Length > 0 && ac.InitialUpgrades.Length > 0, "account.json: gold curve and initial unlocks");
+        Check(ac.InitialHeroes.All(id => Monsters.Any(m => m.Id == id)) && ac.InitialWeapons.All(id => Powers.Any(p => p.Id == id)) && ac.InitialUpgrades.All(id => Protocols.Any(p => p.Id == id)), "account.json: unknown initial unlock");
+        Check(ac.Cycle.Contains("slot_weapon") && ac.Cycle.Contains("slot_upgrade") && ac.Cycle.Contains("hero") && ac.Cycle.Contains("weapon") && ac.Cycle.Contains("upgrade")
+            && ac.Cycle.All(t => t is "slot_weapon" or "slot_upgrade" or "hero" or "weapon" or "upgrade"), "account.json: cycle");
         foreach (ShopDef s in Shop)
         {
             Check(s.Costs.Length > 0, $"shop.json {s.Id}: costs");

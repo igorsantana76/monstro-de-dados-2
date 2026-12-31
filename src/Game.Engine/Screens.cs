@@ -53,7 +53,7 @@ public sealed partial class GameApp
     private Sheet Header(string title)
     {
         Backdrop(0);
-        return OpenSheet(_content.Text(title), note: MenuOverRun ? "" : $"${_profile.Gold}");
+        return OpenSheet(_content.Text(title), note: MenuOverRun ? "" : $"${_profile.Gold}  |  {_content.Text("accountLevel", _profile.AccountLevel(_content))}");
     }
 
     private bool BackButton()
@@ -131,7 +131,7 @@ public sealed partial class GameApp
         int y = wide ? s.Top + cellH + 5 : s.Bottom - factsH + 5;
         _font.Draw(chosen.Name, from, y, available ? Ui.Gold : Ui.Soft);
         string about = available ? chosen.Text
-            : _content.Text("unlockMonster") + " " + _content.Missions.FirstOrDefault(x => x.Id == chosen.Unlock)?.Name;
+            : _content.Text("unlockHeroLevel", Account.UnlockLevel(_content, "hero", chosen.Id));
         y = Explain(about, from, y + 12, w, Ui.Bright, y + 12 + 4 * SmallLine);
         PowerDef? power = _content.Powers.FirstOrDefault(p => p.Id == chosen.Power);
         UltDef? ult = _content.Ults.FirstOrDefault(u => u.Id == chosen.Id);
@@ -259,7 +259,7 @@ public sealed partial class GameApp
         foreach (ShopDef item in _content.Shop)
         {
             int owned = _profile.Owned(item.Id);
-            bool full = owned >= item.Costs.Length, locked = !full && !_profile.CanSell(item);
+            bool full = owned >= item.Costs.Length, locked = !full && !_profile.CanSell(item, _content);
             bool affordable = !full && !locked && _profile.Gold >= item.Costs[owned];
             int x = ColumnX(i % columns), y = s.Top + i / columns * row;
             i++;
@@ -268,11 +268,18 @@ public sealed partial class GameApp
             _font.Draw(item.Name, x + 31, y + 2, Ui.Bright);
             if (locked)
             {
-                // What is missing, in one short line where the rows are low.
-                (string map, int difficulty) = item.Need;
-                string Say(string key) => _content.Text(key, Array.FindIndex(_content.Maps, m => m.Id == map) + 1).Replace("{1}", _content.Difficulties[difficulty - 1].Name);
+                string reason;
+                if (item.Id is "slot_power" or "slot_protocol")
+                    reason = _content.Text("slotNeedsAccount", Account.LevelOfSlot(_content, item.Id));
+                else
+                {
+                    // What is missing, in one short line where the rows are low.
+                    (string map, int difficulty) = item.Need;
+                    string Say(string key) => _content.Text(key, Array.FindIndex(_content.Maps, m => m.Id == map) + 1).Replace("{1}", _content.Difficulties[difficulty - 1].Name);
+                    reason = Say(row >= 30 ? "shopNeeds" : "shopNeedsShort");
+                }
                 int at = y + 13;
-                foreach (string line in SmallWrap(Say(row >= 30 ? "shopNeeds" : "shopNeedsShort"), each - 34).Take(2))
+                foreach (string line in SmallWrap(reason, each - 34).Take(2))
                 {
                     _smallFont.Draw(line, x + 31, at, Ui.Soft);
                     at += (int)SmallLine;
@@ -281,7 +288,7 @@ public sealed partial class GameApp
             else _font.Draw($"{owned}/{item.Costs.Length}  {(full ? _content.Text("max") : $"${item.Costs[owned]}")}", x + 31, y + 13, affordable || full ? Ui.Gold : Ui.Short);
             if (!locked && row >= 32) _smallFont.Draw(SmallClip(item.Text, each - 34), x + 31, y + 23, Ui.Soft);
             if (!_ui.Hit(x, y, each, row - 2, main: i - 1 == (_content.Shop.Length - 1) / 2)) continue;
-            bool bought = _profile.Buy(item);
+            bool bought = _profile.Buy(item, _content);
             Play(bought ? "buy" : "deny");
             if (bought) Persist();
         }

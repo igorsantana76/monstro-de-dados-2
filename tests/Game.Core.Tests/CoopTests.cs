@@ -103,7 +103,7 @@ public sealed class CoopTests
         using var table = new Table(3);
         string[] builds = ["damage", Builds.Custom, "random"]; // only the custom one has weapons that were chosen
         for (int i = 0; i < 3; i++) table.Phones[i].Update(table.Phones[i].Locals[0] with { Build = builds[i], Weapons = i == 1 ? "saw,mines" : "" });
-        table.Phones[0].Choose(new RunSetup(42, 0, 0, 3));
+        table.Phones[0].Choose(new RunSetup(42, 0, 0, 4));
         table.Play(1);
         table.Phones[0].Start();
         table.Play(60);
@@ -111,7 +111,7 @@ public sealed class CoopTests
         {
             Assert.Equal(builds, phone.Sim!.Players.Select(p => p.Build!.Id));
             Assert.Equal(["saw", "mines"], phone.Sim.Players[1].Weapons);
-            Assert.All(phone.Sim.Players, p => Assert.Equal((0, 0), (p.Rules.ExtraPowerSlots, p.Rules.ExtraProtocolSlots)));
+            Assert.All(phone.Sim.Players, p => Assert.Equal((2, 2), (p.Rules.ExtraPowerSlots, p.Rules.ExtraProtocolSlots)));
         }
         Assert.Contains(table.Phones[0].Sim!.Players, p => p.Picks.Count > 0);
         AssertSame(table);
