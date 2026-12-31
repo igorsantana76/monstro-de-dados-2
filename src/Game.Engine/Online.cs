@@ -559,6 +559,7 @@ public sealed partial class GameApp
             if (_editLocal >= room.LocalCount) _editLocal = -1;
             else { Backdrop(60, room.Setup.Map < _content.Maps.Length ? room.Setup.Map : null); DrawSeatEditor(room, _editLocal); return; }
         }
+        if (_localMode) { DrawLocalRoom(room); return; }
         // Wide: the people on the left, the choices on the right.
         bool wide = _view.Wide;
         int h = _view.Height, mid = _view.Width / 2, w = wide ? mid : _view.Width, from = wide ? mid : 0;

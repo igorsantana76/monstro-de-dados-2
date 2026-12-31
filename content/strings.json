@@ -514,7 +514,20 @@
   "net_updatePc": "Há uma versão nova. Baixe o jogo de novo e abra outra vez; a sala e o código continuam os mesmos.", // texto do co-op "net_updatePc"
   "net_scan": "Aponte o celular para o QR ou use o código.", // texto do co-op "net_scan"
   "localPlay": "Jogar no mesmo aparelho", // texto do co-op "localPlay"
-  "localJoinHint": "Dois controles: aperte um botão em cada. Com teclado ou toque: segure Iniciar no controle.", // sala no mesmo aparelho: como cada pessoa entra
+  "localTitle": "Quem vai jogar neste aparelho?", // sala no mesmo aparelho: título
+  "localHow": "Conecte os controles e aperte um botão em cada um.", // sala no mesmo aparelho: como cada pessoa entra
+  "localHowOne": "1 controle reconhecido. Aperte um botão nele.", // sala no mesmo aparelho: um controle à vista
+  "localHowFound": "{0} controles reconhecidos. Cada jogador aperta um botão no seu.", // sala no mesmo aparelho: {0} = controles à vista
+  "localHowKeys": "Alguém no teclado ou no toque? Segure Iniciar no controle.", // sala no mesmo aparelho: o jogador 1 sem controle e mais alguém com
+  "localHowMore": "Para mais gente, conecte outro controle e aperte um botão nele.", // sala no mesmo aparelho: todos os controles já entraram
+  "localFull": "Todos os lugares estão ocupados.", // sala no mesmo aparelho: ninguém mais cabe
+  "localPad": "Controle", // sala no mesmo aparelho: seguido do número do controle
+  "localPress": "Aperte", // sala no mesmo aparelho: seguido do desenho do botão
+  "localJoin": "para entrar", // sala no mesmo aparelho: depois do desenho do botão
+  "localConnect": "Conecte um controle", // sala no mesmo aparelho: vaga livre
+  "localKeys": "Teclado", // sala no mesmo aparelho: jogador 1 sem controle
+  "localTouch": "Toque", // sala no mesmo aparelho: jogador 1 na tela de toque
+  "localWait": "Falta outro jogador", // sala no mesmo aparelho: botão de jogar com uma pessoa só
   "localMorePad": "Outro controle: aperte um botão para entrar", // sala: o jogador 1 já está com um controle
   "localMore": "Controle: segure Iniciar para entrar", // texto do co-op "localMore"
   "netUsage": "{0}: {1} KB envia, {2} KB recebe", // texto do co-op "netUsage"
