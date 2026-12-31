@@ -1,6 +1,7 @@
 // CO-OP: o que muda quando 2 a 8 pessoas jogam juntas. "Por jogador extra" vale para cada pessoa além da primeira.
 // Quem cria a sala manda os seus valores para os outros.
 {
+  "slotChoices": [3, 4], // quantas armas e melhorias cada jogador pode ter: opções que o dono da sala escolhe para todos (vale no lugar dos espaços comprados na loja); a última é a de quem nunca escolheu
   "spawnPerPlayer": 0.45, // inimigos a mais por jogador extra (0.45 = +45%)
   "enemyCapPerPlayer": 0.2, // aumento do máximo de inimigos vivos por jogador extra (muito alto pesa no celular)
   "enemyHpPerPlayer": 0.4, // vida a mais dos inimigos por jogador extra (0.4 = +40%)
@@ -16,5 +17,6 @@
   "cheerSeconds": 15, // cena do mapa vencido: segundos que o grupo espera por quem ainda não tocou em Continuar
   "decisionSafetySeconds": 1.5, // segundos sem levar dano depois de fechar uma escolha
   "teamMaxDistance": 170, // tela compartilhada: distância máxima de um jogador ativo ao centro do grupo do mesmo aparelho, em pixels
-  "teamSpawnClear": 260 // tela compartilhada: raio, em pixels, em volta do centro do grupo local onde inimigos não nascem
+  "teamSpawnClear": 260, // tela compartilhada: raio, em pixels, em volta do centro do grupo local onde inimigos não nascem
+  "joinHoldSeconds": 0.6 // segundos segurando Iniciar/Menu no controle para entrar como jogador extra na sala, para quem joga com teclado ou toque no jogador 1 (com o jogador 1 num controle, basta um botão no outro)
 }

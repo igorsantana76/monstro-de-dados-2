@@ -1,7 +1,7 @@
 export const config = /*json-start*/{
   "mainAssemblyName": "Game.Web.dll",
   "resources": {
-    "hash": "sha256-O9iemGnSJMk5Y6Hu0X6TXf6oDTdQabx0UAOgQ7fy0ZM=",
+    "hash": "sha256-RApkHx9Dlg08O6WaV7fpH+rTxFXrgPvUfnvORpeWUNA=",
     "jsModuleNative": [
       {
         "name": "dotnet.native.js"
@@ -15,7 +15,7 @@ export const config = /*json-start*/{
     "wasmNative": [
       {
         "name": "dotnet.native.wasm",
-        "hash": "sha256-stBV/3JCrlRFyy9nSlOBVqcrz/xurAzKrIsz1sQVlR4="
+        "hash": "sha256-/Hyu1rFeOoUMK+/bl5iAjtMZK3dcmZ1ebJLRNlyKSBM="
       }
     ],
     "coreAssembly": [
@@ -42,17 +42,17 @@ export const config = /*json-start*/{
       {
         "virtualPath": "Game.Core.wasm",
         "name": "Game.Core.wasm",
-        "hash": "sha256-pkw3T144mfvFbC0fXNkAEWyktC64ogCHpx7GpHp4N8A="
+        "hash": "sha256-VsPHgZL/C2JL6bW/nqugEP1+Fxzb5/O1oqQs/wHbcMw="
       },
       {
         "virtualPath": "Game.Engine.wasm",
         "name": "Game.Engine.wasm",
-        "hash": "sha256-aLfM+T7YQuATqaxivSv5vIRSQpTuZKE9Brcas2vXVJM="
+        "hash": "sha256-GP5SJuaBOvKm+ChQOtlkg5DvLk8I7zxDWwcA62vM35I="
       },
       {
         "virtualPath": "Game.Web.wasm",
         "name": "Game.Web.wasm",
-        "hash": "sha256-y8727/85+wSA7J6v00m5TTUWLSal6OzJO3le4EgThuo="
+        "hash": "sha256-G437RTfQoZWt/D3HvXAIU5ss/Y3uqc3W48/mQQ967AM="
       },
       {
         "virtualPath": "Schedulers.wasm",
@@ -87,7 +87,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "System.Linq.wasm",
         "name": "System.Linq.wasm",
-        "hash": "sha256-EYGV7YjrBPrJKYKdf24Sl7Y5D1+J0k9YgfJyTs2t3P8="
+        "hash": "sha256-OfUtn5hCKlq1lijZM1u+1+ocLXU7qK45JGEnwBkT+OI="
       },
       {
         "virtualPath": "System.Memory.wasm",
@@ -102,7 +102,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "System.Private.CoreLib.wasm",
         "name": "System.Private.CoreLib.wasm",
-        "hash": "sha256-hXATn7xFB9P3jeP7fnYOphI9RoikQY6XonUQznKwXjA="
+        "hash": "sha256-EbebX1KOtlyhTxaU7QZAhCd/NJYOlKA5sS8T00b/TuA="
       },
       {
         "virtualPath": "System.Runtime.InteropServices.JavaScript.wasm",
@@ -132,7 +132,7 @@ export const config = /*json-start*/{
       {
         "virtualPath": "Raylib-cs.wasm",
         "name": "Raylib-cs.wasm",
-        "hash": "sha256-S/ImhTye8fYwwtrkZoou0mv15tYrvYiGyIiMmMV96uw="
+        "hash": "sha256-z5a2JATSZwpPzbs3sBg12Fla4+6gqnSCHtXdoBF9Dbs="
       }
     ],
     "assembly": [],
@@ -580,12 +580,12 @@ export const config = /*json-start*/{
       {
         "virtualPath": "assets/sprites/atlas.json",
         "name": "supportFiles/88_atlas.json",
-        "hash": "sha256-5b76OVpQEwM0136un6Jm0Jh7i4VvW9auCkau3N/A2oY="
+        "hash": "sha256-ASmLob9DqGNn1qWRxgNalm1h6cXo/gulFXlGYGkP6kM="
       },
       {
         "virtualPath": "assets/sprites/atlas.png",
         "name": "supportFiles/89_atlas.png",
-        "hash": "sha256-5guCgHI1r00Z+WXA/c78A1kS9nIol8yNw3Aw15y9ud8="
+        "hash": "sha256-MdobpS7O0/5ovPpik2d9PHpcdDvf/VuWZlulO+XpLQM="
       },
       {
         "virtualPath": "assets/sprites/icons.json",
@@ -648,173 +648,183 @@ export const config = /*json-start*/{
         "hash": "sha256-F/Kkg8pxSk9aWs7l8dNcVRI7bqd3oUgz6pbD2FEiWb8="
       },
       {
+        "virtualPath": "content/builds.json",
+        "name": "supportFiles/102_builds.json",
+        "hash": "sha256-mJNUC+ctbe3WImqYNEJSGnb1z0zRpW6wOI5untBhp1c="
+      },
+      {
         "virtualPath": "content/cards.json",
-        "name": "supportFiles/102_cards.json",
+        "name": "supportFiles/103_cards.json",
         "hash": "sha256-HfI0yhu+B55KCaxaXxM6ljvRs3JRSBpUv5Xz1mpUANo="
       },
       {
         "virtualPath": "content/combat.json",
-        "name": "supportFiles/103_combat.json",
+        "name": "supportFiles/104_combat.json",
         "hash": "sha256-IDVXPzniS1WZ54cZlS0t7je2LMdqYKPnxnwPvcVDXGU="
       },
       {
         "virtualPath": "content/controls.json",
-        "name": "supportFiles/104_controls.json",
-        "hash": "sha256-KEDklmBAlCiVPgUq+LWQQKMceqn5ZZRQ/A5YcNBvjRY="
+        "name": "supportFiles/105_controls.json",
+        "hash": "sha256-f4j0H5gwXX/SdIwRoioEqtB11sBWoWuUCfk+LfypNaQ="
       },
       {
         "virtualPath": "content/coop.json",
-        "name": "supportFiles/105_coop.json",
-        "hash": "sha256-kc+otv4pUjJRR6EMgMgTle3oMYxFiNYZC3rSLT9LIYw="
+        "name": "supportFiles/106_coop.json",
+        "hash": "sha256-1uwIWT0W8NsmwDckwjEjvPPVTAqgZc/IaEh0SXm1lGw="
       },
       {
         "virtualPath": "content/deals.json",
-        "name": "supportFiles/106_deals.json",
+        "name": "supportFiles/107_deals.json",
         "hash": "sha256-jBS/7e4m4+k2MW6nE1472RDVloGzh5JURLjvCyIsbFo="
       },
       {
         "virtualPath": "content/difficulties.json",
-        "name": "supportFiles/107_difficulties.json",
+        "name": "supportFiles/108_difficulties.json",
         "hash": "sha256-QH0/MGVLAYupUdF4t6imG+AOW/JHHfP8aqiPO84khrM="
       },
       {
         "virtualPath": "content/drops.json",
-        "name": "supportFiles/108_drops.json",
+        "name": "supportFiles/109_drops.json",
         "hash": "sha256-K7QeSn/fEITQCveZwMtU+KpKtQcZr8Dkmg84tiq+dfI="
       },
       {
         "virtualPath": "content/economy.json",
-        "name": "supportFiles/109_economy.json",
+        "name": "supportFiles/110_economy.json",
         "hash": "sha256-jOgdVyJM0dBDWu9o0+Fj50hKhs6AM1QuZEPYP2/co+s="
       },
       {
         "virtualPath": "content/enemies.json",
-        "name": "supportFiles/110_enemies.json",
+        "name": "supportFiles/111_enemies.json",
         "hash": "sha256-0laDwFTBG6drweP9711tDhMU5fzKBwVhsgDh8y4NFn4="
       },
       {
         "virtualPath": "content/events.json",
-        "name": "supportFiles/111_events.json",
+        "name": "supportFiles/112_events.json",
         "hash": "sha256-g4t+LlGUWnryYqf2BLFsx/qV9Seiu04IpLNziTmwgyc="
       },
       {
         "virtualPath": "content/finale.json",
-        "name": "supportFiles/112_finale.json",
+        "name": "supportFiles/113_finale.json",
         "hash": "sha256-GKAOJAJSGDYBNapv5I5NoDR5mrZkoVbgBL2YGmCWFD4="
       },
       {
         "virtualPath": "content/graphics.json",
-        "name": "supportFiles/113_graphics.json",
-        "hash": "sha256-lPEg0hxQN24TE0q2nPrzCblU/+hfjkjHEJ0ftcj/XiE="
+        "name": "supportFiles/114_graphics.json",
+        "hash": "sha256-7GaWLmGikLYyDMr0itBjDR/Zao+e1eLrk3rthQAXWKw="
       },
       {
         "virtualPath": "content/maps.json",
-        "name": "supportFiles/114_maps.json",
+        "name": "supportFiles/115_maps.json",
         "hash": "sha256-Q0BzzbGkpz+8ForTg1wGXwxID5aVk5B6BbgjIWHzQrE="
       },
       {
         "virtualPath": "content/missions.json",
-        "name": "supportFiles/115_missions.json",
+        "name": "supportFiles/116_missions.json",
         "hash": "sha256-uQNvPtb59LQhB61nPx8suo+0UtT/dBkJFQiYtdOI4fU="
       },
       {
         "virtualPath": "content/modules.json",
-        "name": "supportFiles/116_modules.json",
+        "name": "supportFiles/117_modules.json",
         "hash": "sha256-E3UL1LWUceX6PCVgLCvem+xCxeyLWE83a04L1kkDb6I="
       },
       {
         "virtualPath": "content/monsters.json",
-        "name": "supportFiles/117_monsters.json",
+        "name": "supportFiles/118_monsters.json",
         "hash": "sha256-gBGamm5uJa/WBbl7zkc7IOLoexLzl3VUYw0rZVSIwro="
       },
       {
         "virtualPath": "content/network.json",
-        "name": "supportFiles/118_network.json",
+        "name": "supportFiles/119_network.json",
         "hash": "sha256-zRqE+d3tOfwhbAqr/iRlhUa4n/w+2fsIE3R0vo5V2gI="
       },
       {
         "virtualPath": "content/npcs.json",
-        "name": "supportFiles/119_npcs.json",
+        "name": "supportFiles/120_npcs.json",
         "hash": "sha256-/ND+XN3ftPREnmb6VYxAQVbVdTKIO1hPyAlnZyHVBlM="
       },
       {
         "virtualPath": "content/powers.json",
-        "name": "supportFiles/120_powers.json",
+        "name": "supportFiles/121_powers.json",
         "hash": "sha256-iBg5PVU5sRRbF4GrA3TbDZfMrV7wUYpRNPgjOhs4h0w="
       },
       {
         "virtualPath": "content/protocols.json",
-        "name": "supportFiles/121_protocols.json",
-        "hash": "sha256-JA4RnGgQoPRs2OJb1q56tcPPSKPLaR3frPmeosi/UbA="
+        "name": "supportFiles/122_protocols.json",
+        "hash": "sha256-c5Q21O8mF+EA683z7ijyR/LCkWvCUaUBpZlzjoEQjCM="
       },
       {
         "virtualPath": "content/quality.json",
-        "name": "supportFiles/122_quality.json",
+        "name": "supportFiles/123_quality.json",
         "hash": "sha256-+R0HxLAmEyx5mO3szlREfxMt3dDuVP4Z2WdpN5/gX4Y="
       },
       {
         "virtualPath": "content/shop.json",
-        "name": "supportFiles/123_shop.json",
+        "name": "supportFiles/124_shop.json",
         "hash": "sha256-Iskp41VobFUVloesucNoTk4jtRyABJrlsEbhJjM7ens="
       },
       {
         "virtualPath": "content/skeletons.json",
-        "name": "supportFiles/124_skeletons.json",
+        "name": "supportFiles/125_skeletons.json",
         "hash": "sha256-rGwOeSnABo2Ja8giga27j3HIlmBLyX1JjhUrM5mTnNY="
       },
       {
         "virtualPath": "content/sounds.json",
-        "name": "supportFiles/125_sounds.json",
+        "name": "supportFiles/126_sounds.json",
         "hash": "sha256-mcpiYSlYjwtKBPJX5+GqRI6siduRIEW142haDqRTCTM="
       },
       {
         "virtualPath": "content/starts.json",
-        "name": "supportFiles/126_starts.json",
+        "name": "supportFiles/127_starts.json",
         "hash": "sha256-50+E7JQ55gINDdM+yjb1h0XcuGI+YO6WvEccTyt3h1c="
       },
       {
         "virtualPath": "content/statue.json",
-        "name": "supportFiles/127_statue.json",
+        "name": "supportFiles/128_statue.json",
         "hash": "sha256-LznbgkJyTgVlvKaSguAbfhufZ9LCGCsJR5tUOF/ywTw="
       },
       {
         "virtualPath": "content/strings.json",
-        "name": "supportFiles/128_strings.json",
-        "hash": "sha256-z6HwzYH5Ze0fVxKuS3lTPx3HvckGiu8/iEYte3MbTJ0="
+        "name": "supportFiles/129_strings.json",
+        "hash": "sha256-sWro7GLUXL3T74ds4pVG/tXKPrWwJ1fPZVO/2JfFgL4="
       },
       {
         "virtualPath": "content/survival.json",
-        "name": "supportFiles/129_survival.json",
+        "name": "supportFiles/130_survival.json",
         "hash": "sha256-Y5nqOTJhjuf9SmhMG7tS1l58MH6gh+kJIta9TVfi3Eg="
       },
       {
         "virtualPath": "content/themes.json",
-        "name": "supportFiles/130_themes.json",
+        "name": "supportFiles/131_themes.json",
         "hash": "sha256-NhVneDByL99MFKCGjAwaAbYN8yu6k0JkfKgiuOcpv4Q="
       },
       {
         "virtualPath": "content/tools.json",
-        "name": "supportFiles/131_tools.json",
+        "name": "supportFiles/132_tools.json",
         "hash": "sha256-IbISBT41eaFE2OI/LA4sUwsGMdtyNsa+mRZiz3CFGsY="
       },
       {
         "virtualPath": "content/ults.json",
-        "name": "supportFiles/132_ults.json",
+        "name": "supportFiles/133_ults.json",
         "hash": "sha256-2B+wuzXV3R+s1oLNbsS3+CxwzAc6vH7GL+0GWTJB0XM="
       },
       {
         "virtualPath": "content/vibration.json",
-        "name": "supportFiles/133_vibration.json",
+        "name": "supportFiles/134_vibration.json",
         "hash": "sha256-0Vle/vEdD7Nh+bjRpeOSM/iSMmA7tQLWGZnRTcBSQiY="
       },
       {
+        "virtualPath": "content/view.json",
+        "name": "supportFiles/135_view.json",
+        "hash": "sha256-yxMMj+oXQwYukER1KmPO0noT6FpF3VBDnAvcYndMmX4="
+      },
+      {
         "virtualPath": "content/waves.json",
-        "name": "supportFiles/134_waves.json",
+        "name": "supportFiles/136_waves.json",
         "hash": "sha256-/DGhMfi8gAsxIhLGatmzNHVt7xNLcDarC2fTpdSLDRU="
       },
       {
         "virtualPath": "content/world.json",
-        "name": "supportFiles/135_world.json",
+        "name": "supportFiles/137_world.json",
         "hash": "sha256-HCBXvYUiR6dg79XV9b1EnW6ZwB8xv2iyUccGvYsLthA="
       }
     ]
