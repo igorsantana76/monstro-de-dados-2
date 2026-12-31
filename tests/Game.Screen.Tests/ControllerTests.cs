@@ -660,6 +660,44 @@ public sealed class ControllerTests(GameWindow window)
         }
     });
 
+    /// <summary>Some systems send each press of the controller again as a key, or as a mouse, a little later. The lit place stays (told by Igor).</summary>
+    [Theory]
+    [InlineData(1334, 750)]
+    [InlineData(1080, 2340)]
+    public void WhatRepeatsTheControllerDoesNotTakeItsPlace(int width, int height) => window.Play(width, height, p =>
+    {
+        foreach (string scene in new[] { "Title", "Options", "MapSelect" })
+        {
+            p.App.Open(scene);
+            Press(p, 10);
+            foreach ((int button, KeyboardKey key) in new[] { (13, KeyboardKey.Down), (13, KeyboardKey.Down), (12, KeyboardKey.Up), (15, KeyboardKey.Right) })
+            {
+                Hold(p, 1u << button); p.Frames(2);
+                p.Platform.Keys.Add((int)key); p.Frames(4);
+                Hold(p); p.Frames();
+                Rectangle? lit = p.App.LitPlace;
+                p.Frames(3);
+                p.Platform.Keys.Clear();
+                p.App.MouseMoved(5, 0);
+                p.Frames(10);
+                Assert.Equal(Device.Pad, p.App.Using);
+                Assert.NotEmpty(p.App.FocusedPlaces);
+                Assert.Equal(lit, p.App.LitPlace);
+            }
+            // Who really takes the keyboard or the mouse has them.
+            p.Frames(40);
+            Type(p, KeyboardKey.Down);
+            Assert.Equal(Device.Keys, p.App.Using);
+            Press(p, 10);
+            Type(p, KeyboardKey.W);
+            Assert.Equal(Device.Keys, p.App.Using);
+            Press(p, 10);
+            p.Frames(40);
+            p.App.MouseMoved(5, 0); p.Frames();
+            Assert.Equal(Device.Keys, p.App.Using);
+        }
+    });
+
     [Theory]
     [InlineData(1334, 750)]
     [InlineData(1080, 2340)]

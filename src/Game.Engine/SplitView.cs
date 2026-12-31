@@ -55,6 +55,7 @@ public sealed partial class GameApp
         }
         finally { (_view, _heldWide) = (full, null); }
         _input.Expect(_platform.Touch);
+        _input.Several = several;
         PrepareLook();
         return _input.Read(_inputView, nowSeconds, _platform, _profile, _content.Controls);
     }

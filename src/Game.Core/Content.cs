@@ -351,7 +351,7 @@ public sealed class Content
         Check(h.SlideStart is >= 6 and <= 40 && h.HoldSeconds is >= 0 and <= 1 && h.SlideLeash >= h.SlideStart && h.SlideLeash <= 80 
             && h.DoubleTapSeconds is >= 0 and <= 1 && h.WallSeconds >= 0 && h.WallRollMin >= 0 && h.UltHealth is >= 0 and <= 1 && h.UltClose > 0
             && h.UltCrowd is > 0 and <= 128 && h.UltCloseRange >= 0 && h.UltCrowdRange >= h.UltCloseRange, "controls.json: values");
-        Check(h.HoldForUlt is > 0.05f and <= 2 && h.PadTurn > 0 && h.PadDeadZone is >= 0 and <= 0.6f && h.PadRepeatFirst > 0 && h.PadRepeat > 0.02f && h.CornerIconOpacity is >= 0 and <= 1 && h.CornerIconSize is >= 6 and <= 48 && h.CornerIconGap is >= 0 and <= 40
+        Check(h.HoldForUlt is > 0.05f and <= 2 && h.PadEcho is >= 0 and <= 2 && h.PadTurn > 0 && h.PadDeadZone is >= 0 and <= 0.6f && h.PadRepeatFirst > 0 && h.PadRepeat > 0.02f && h.CornerIconOpacity is >= 0 and <= 1 && h.CornerIconSize is >= 6 and <= 48 && h.CornerIconGap is >= 0 and <= 40
             && h.VibrateNormal is >= 0 and <= 1 && h.VibrateLow is >= 0 and <= 1 && h.VibrateVeryLow is >= 0 and <= 1 && h.VibratePhoneMin is >= 0 and <= 0.2f && h.VibrateLowLife is >= 0 and <= 1, "controls.json: values");
         Check(VibrationDef.Used.Concat(VibrationDef.Behind).All(id => Vibrations.Count(v => v.Id == id) == 1), "vibration.json: ids");
         Check(Vibrations.All(v => v.Seconds.Length is > 0 and <= 4 && v.Heavy.Length == v.Seconds.Length && v.Light.Length == v.Seconds.Length && v.Rest is >= 0 and <= 1 && v.Gap >= 0

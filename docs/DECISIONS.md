@@ -745,3 +745,5 @@ Where it goes is looked at again only every `enemyLookSteps` steps, taking turns
 
 **141. Luck and Dificuldade are two attributes (2026-12-31).** Asked for by Igor. The list "Status" of the pause has a line for each, with the whole amount whatever it came from: a tome, an item, a trade, Mineração or the shop. Before, only what came outside the items was there, and both under one name.
 What raises Dificuldade still raises luck by as much; the card of Malware and Mineração now say both numbers.
+
+**142. The echo of a controller (2026-12-31).** Told by Igor: in the menus the lit place blinked and went away. Some systems send what a controller does again as arrows, Enter, Esc or a mouse, and the last one to speak took its place. For `padEcho` seconds after the controller is used, those keys and the mouse do not take it over; any other key, a click or a touch does at once. With several people on one device the keyboard may be of another person, so nothing is held back.

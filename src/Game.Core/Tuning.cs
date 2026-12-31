@@ -497,6 +497,7 @@ public sealed record Controls(
     int UltCrowd,
     float UltCrowdRange,
     float HoldForUlt,
+    float PadEcho,
     float PadTurn,
     float PadDeadZone,
     float PadRepeatFirst,
