@@ -64,6 +64,7 @@ public sealed partial class GameApp
         _stickBase = _atlas.Get("stick_base");
         _stickKnob = _atlas.Get("stick_knob");
         _button = _atlas.Get("button");
+        _padLooks = [.. PadPictures.Select(_atlas.Get)];
         (_shock, _sand, _ice, _fan, _fanBlades) = (m.Get("tile_shock"), m.Get("tile_sand"), m.Get("tile_ice"), m.Get("tile_fan"), m.Get("fan_blades"));
         (_zip, _cache, _copier, _seller) = (m.Get("zip"), m.Get("cache"), m.Get("copier"), m.Get("seller"));
         (_node, _backup, _guardian, _crown, _bigTank) = (m.Get("goal_node"), m.Get("goal_backup"), m.Get("goal_guardian"), m.Get("crown"), m.Get("e_bigtank"));
@@ -403,9 +404,10 @@ public sealed partial class GameApp
             Vector2 feet = Screen(focus, 0.5f);
             if (!_stressNoRender) _font.Center($"{p.Index + 1}", feet.X, feet.Y + 2, playerColor);
             Vector2 tag = Screen(focus, body.Height + 5);
-            if (!local && !_stressNoRender) _font.Center($"{p.Index + 1} {p.Name}", tag.X, tag.Y - 8, playerColor);
+            if (!local && !_stressNoRender && !(InCoop && _coop!.Owns(p.Index))) _font.Center($"{p.Index + 1} {p.Name}", tag.X, tag.Y - 8, playerColor);
             _stage.Ring(At(focus, 0.7f), 9, playerColor, 1.2f, 0, 0.7f);
         }
+        if (!p.Downed) DrawBuildNotices(sim, p, Screen(focus, body.Height + (sim.Coop && !local ? 13 : 5)), sim.Coop ? playerColor : Ui.Bright);
         if (p.Choosing && !_stressNoRender)
         {
             Color mark = playerColor;

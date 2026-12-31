@@ -11,6 +11,8 @@ public sealed partial class GameApp
 {
     /// <summary>For checks: how many frames were drawn in the two split views.</summary>
     public int SplitFrames { get; private set; }
+    /// <summary>For checks: how many times the letters were painted, which is far too slow for every frame.</summary>
+    public static int LetterPaintings => GlyphSheet.Paintings;
 
     private bool SplitPlayNow => SplitActive && _scene == Scene.Play && !Staged && _sim is { Outcome: Outcome.Running } sim
         && !_falling && !_leaving && !_feasting && !sim.Cheering;
@@ -55,6 +57,7 @@ public sealed partial class GameApp
         }
         finally { (_view, _heldWide) = (full, null); }
         _input.Expect(_platform.Touch);
+        _input.Several = several;
         PrepareLook();
         return _input.Read(_inputView, nowSeconds, _platform, _profile, _content.Controls);
     }

@@ -47,6 +47,14 @@ internal static class GlyphSheet
     private static int s_marked;
     private static Texture2D s_texture;
 
+    /// <summary>One painted picture. With the screen split, the halves and the whole window have pixels of different sizes in every frame, and painting takes many times longer than a frame.</summary>
+    private sealed record Painted(int Screen, Texture2D Texture, Set[] Sets, Rectangle Marks, int Marked, Rectangle White);
+    private const int Kept = 2; // sizes of the pixel kept at a time
+    private static readonly List<Painted> s_painted = []; // the last one used at the end
+
+    /// <summary>For checks: how many times the letters were painted.</summary>
+    public static int Paintings { get; private set; }
+
     public static void Open() => s_users++;
 
     public static void Close()
@@ -56,13 +64,24 @@ internal static class GlyphSheet
 
     private static void Drop()
     {
-        if (s_texture.Id != 0)
-        {
-            Rlgl.DrawRenderBatchActive(); // what waits to be drawn still needs it
-            Raylib.SetShapesTexture(default, default); // back to raylib's own
-            Raylib.UnloadTexture(s_texture);
-        }
+        while (s_painted.Count > 0) DropOldest();
         (s_texture, s_built) = (default, 0);
+    }
+
+    private static void DropOldest()
+    {
+        Rlgl.DrawRenderBatchActive(); // what waits to be drawn still needs it
+        Raylib.SetShapesTexture(default, default); // back to raylib's own
+        Raylib.UnloadTexture(s_painted[0].Texture);
+        s_painted.RemoveAt(0);
+    }
+
+    private static void Take(Painted p)
+    {
+        s_painted.Remove(p);
+        s_painted.Add(p);
+        (s_texture, s_sets, s_marks, s_marked, s_built) = (p.Texture, p.Sets, p.Marks, p.Marked, p.Screen);
+        Raylib.SetShapesTexture(p.Texture, p.White);
     }
 
     /// <summary>Every measure changes with it, so it is called before anything of the frame is laid out.</summary>
@@ -123,23 +142,23 @@ internal static class GlyphSheet
     {
         if (s_built == s_screen && s_texture.Id != 0) return;
         if (s_face is null) Choose(LetterFont.Audiowide);
-        Drop();
+        if (s_painted.Find(p => p.Screen == s_screen) is { } ready) { Take(ready); return; }
+        while (s_painted.Count >= Kept) DropOldest();
+        Paintings++;
         var pixels = new Sheet();
         int Of(float cap) => Math.Max(5, (int)MathF.Round(cap * s_face!.Size * s_screen));
         int[] caps = [.. new[] { Of(Tight), Of(Small), Of(Normal), Math.Max(Of(Normal), Math.Min(LargestTitle, Of(Normal * 2))) }.Distinct().Order()];
-        s_sets = [.. caps.Select(c => Paint(pixels, c, false)), Paint(pixels, Version, true), Paint(pixels, Of(Small), true)];
+        Set[] sets = [.. caps.Select(c => Paint(pixels, c, false)), Paint(pixels, Version, true), Paint(pixels, Of(Small), true)];
         // Upright marks, three rows high so that the smooth sampling finds nothing above and below them.
-        s_marked = (Side - 2) / (MarkStep * s_screen) * MarkStep;
-        (int x, int y) = pixels.Put(s_marked * s_screen, 3);
+        int marked = (Side - 2) / (MarkStep * s_screen) * MarkStep;
+        (int x, int y) = pixels.Put(marked * s_screen, 3);
         for (int row = 0; row < 3; row++)
-            for (int mark = 0; mark < s_marked; mark += MarkStep)
+            for (int mark = 0; mark < marked; mark += MarkStep)
                 for (int i = 0; i < s_screen; i++) pixels.Set(x + mark * s_screen + i, y + row, 255, 255);
-        s_marks = new Rectangle(x, y + 1, s_marked * s_screen, 1);
+        var marks = new Rectangle(x, y + 1, marked * s_screen, 1);
         (x, y) = pixels.Put(3, 3);
         for (int i = 0; i < 9; i++) pixels.Set(x + i % 3, y + i / 3, 255, 255);
-        s_texture = pixels.Send();
-        Raylib.SetShapesTexture(s_texture, new Rectangle(x + 1, y + 1, 1, 1));
-        s_built = s_screen;
+        Take(new Painted(s_screen, pixels.Send(), sets, marks, marked, new Rectangle(x + 1, y + 1, 1, 1)));
     }
 
     private static unsafe Set Paint(Sheet sheet, int cap, bool flat)

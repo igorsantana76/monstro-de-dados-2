@@ -8,6 +8,83 @@
       "h": 34,
       "frames": 2
     },
+    "pad_dualsense": {
+      "x": 0,
+      "y": 49,
+      "w": 42,
+      "h": 30,
+      "frames": 1
+    },
+    "pad_dualshock": {
+      "x": 182,
+      "y": 0,
+      "w": 42,
+      "h": 30,
+      "frames": 1
+    },
+    "pad_handheld": {
+      "x": 0,
+      "y": 80,
+      "w": 42,
+      "h": 30,
+      "frames": 1
+    },
+    "pad_joycon_left": {
+      "x": 129,
+      "y": 49,
+      "w": 42,
+      "h": 30,
+      "frames": 1
+    },
+    "pad_joycon_right": {
+      "x": 172,
+      "y": 49,
+      "w": 42,
+      "h": 30,
+      "frames": 1
+    },
+    "pad_joycons": {
+      "x": 86,
+      "y": 49,
+      "w": 42,
+      "h": 30,
+      "frames": 1
+    },
+    "pad_keyboard": {
+      "x": 86,
+      "y": 80,
+      "w": 42,
+      "h": 30,
+      "frames": 1
+    },
+    "pad_other": {
+      "x": 43,
+      "y": 80,
+      "w": 42,
+      "h": 30,
+      "frames": 1
+    },
+    "pad_pro": {
+      "x": 43,
+      "y": 49,
+      "w": 42,
+      "h": 30,
+      "frames": 1
+    },
+    "pad_touch": {
+      "x": 129,
+      "y": 80,
+      "w": 42,
+      "h": 30,
+      "frames": 1
+    },
+    "pad_xbox": {
+      "x": 139,
+      "y": 0,
+      "w": 42,
+      "h": 30,
+      "frames": 1
+    },
     "stick_base": {
       "x": 0,
       "y": 0,

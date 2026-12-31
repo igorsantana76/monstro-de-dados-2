@@ -21,6 +21,7 @@
   "ultCrowd": 12, // uma mão: inimigos em volta que pedem a ult
   "ultCrowdRange": 110, // uma mão: até que distância conta em volta, também para chefes e minichefes, em pixels
   "holdForUlt": 0.25, // teclado e controle: segundos segurando o botão "toque rola, segurar ulta" (Espaço) até sair a ult; soltar antes rola
+  "padEcho": 0.5, // controle: por quantos segundos depois de usá-lo as setas, Enter, Espaço, Esc, Apagar e o mouse não tomam o lugar dele, porque alguns aparelhos repetem o controle como teclado ou mouse (0 = tomam na hora)
   "padTurn": 170, // controle: graus por segundo que a câmera gira com o direcional direito todo inclinado
   "padDeadZone": 0.2, // controle: quanto o direcional precisa sair do centro para valer (0.2 = 20%); o jogador muda nas opções
   "padRepeatFirst": 0.35, // controle nos menus: segundos segurando o direcional até o destaque andar de novo

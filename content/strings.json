@@ -470,7 +470,7 @@
   "waitHost": "Esperando anfitrião", // texto do co-op "waitHost"
   "tapReady": "Toque em Pronto", // texto do co-op "tapReady"
   "backToRoom": "Voltar à sala", // texto do co-op "backToRoom"
-  "pauseCoop": "O JOGO CONTINUA", // texto do co-op "pauseCoop"
+  "pauseCoop": "PAUSADO POR {0}", // co-op: título da pausa, que para a partida de todos; {0} = nome de quem pausou
   "stateAway": "sem sinal", // texto do co-op "stateAway"
   "stateWaitPad": "sem controle", // texto do co-op "stateWaitPad"
   "stateDown": "ajude!", // texto do co-op "stateDown"
@@ -513,9 +513,38 @@
   "net_hostUpdateHint": "Há uma versão nova do jogo. Atualize e a sala reabre com o mesmo código.", // texto do co-op "net_hostUpdateHint"
   "net_updatePc": "Há uma versão nova. Baixe o jogo de novo e abra outra vez; a sala e o código continuam os mesmos.", // texto do co-op "net_updatePc"
   "net_scan": "Aponte o celular para o QR ou use o código.", // texto do co-op "net_scan"
+  "build": "Build", // build automática: seguido do nome da build
+  "buildSuggested": "(sugerida)", // build automática: a que combina com o personagem
+  "buildCustom": "Personalizado", // build automática: o jogador escolhe cada carta
+  "buildCustomText": "Você escolhe cada melhoria.", // build automática: descrição do Personalizado
+  "buildWeapons": "Armas que ela deve buscar primeiro, se quiser: até {0}.", // build automática: título da lista de armas, {0} = quantas podem ser escolhidas
+  "buildWeaponsNone": "Nenhuma escolhida: a build decide.", // build automática: quando nenhuma arma foi escolhida
+  "coopSlots": "{0} armas e melhorias", // sala: {0} = quantas armas e quantas melhorias cada um pode ter
+  "coopSlotsText": "Cada jogador pode ter {0} armas e {0} melhorias.", // sala: aviso depois de o dono mudar os espaços
+  "buildLocked": "Build automática: vença {0} dificuldades", // solo, seleção de mapa: {0} = quantas dificuldades deste mapa faltam vencer ao todo
+  "buildLevel": "Nv {0}", // aviso do que a build escolheu: {0} = nível do jogador
   "localPlay": "Jogar no mesmo aparelho", // texto do co-op "localPlay"
-  "localJoinHint": "No controle, segure Iniciar para entrar como jogador extra. Teclado e toque são o jogador 1; sem eles, um botão do controle assume.", // texto do co-op "localJoinHint"
-  "localJoinShort": "Segure Iniciar para entrar", // texto do co-op "localJoinShort"
+  "localTitle": "Quem vai jogar neste aparelho?", // sala no mesmo aparelho: título
+  "localHow": "Conecte os controles e aperte um botão em cada um.", // sala no mesmo aparelho: como cada pessoa entra
+  "localHowOne": "1 controle reconhecido. Aperte um botão nele.", // sala no mesmo aparelho: um controle à vista
+  "localHowFound": "{0} controles reconhecidos. Cada jogador aperta um botão no seu.", // sala no mesmo aparelho: {0} = controles à vista
+  "localHowKeys": "Alguém no teclado ou no toque? Segure Iniciar no controle.", // sala no mesmo aparelho: o jogador 1 sem controle e mais alguém com
+  "localHowMore": "Para mais gente, conecte outro controle e aperte um botão nele.", // sala no mesmo aparelho: todos os controles já entraram
+  "localFull": "Todos os lugares estão ocupados.", // sala no mesmo aparelho: ninguém mais cabe
+  "localFullTall": "4 jogadores no máximo com a tela em pé. Deitada, cabem 8.", // sala no mesmo aparelho: ninguém mais cabe em pé
+  "localTurn": "Com a tela em pé jogam até 4. Deite a tela para continuar.", // sala no mesmo aparelho: entraram mais de 4 com a tela deitada e ela foi levantada
+  "localTurnShort": "Deite a tela", // sala no mesmo aparelho: botão de jogar, no mesmo caso
+  "localPressAny": "Aperte um botão", // sala no mesmo aparelho: Joy-Con solto, cujas letras mudam de lugar
+  "localPick": "Escolher", // sala no mesmo aparelho: ao lado do botão que confirma o personagem
+  "localReady": "Pronto", // sala no mesmo aparelho: ao lado do botão que confirma a build e deixa o jogador pronto
+  "localIsReady": "OK: {0}", // sala no mesmo aparelho: quem já está pronto, {0} = build
+  "localHowPick": "Escolha o personagem, confirme, e depois a build.", // sala no mesmo aparelho: todos os controles já entraram e alguém ainda escolhe
+  "localHowWeapons": "Na build, o botão de cima abre as armas.", // sala no mesmo aparelho: como escolher as armas pelo controle
+  "localPress": "Aperte", // sala no mesmo aparelho: seguido do desenho do botão
+  "localJoin": "para entrar", // sala no mesmo aparelho: depois do desenho do botão
+  "localConnect": "Conecte um controle", // sala no mesmo aparelho: vaga livre
+  "localWait": "Falta outro jogador", // sala no mesmo aparelho: botão de jogar com uma pessoa só
+  "localMorePad": "Outro controle: aperte um botão para entrar", // sala: o jogador 1 já está com um controle
   "localMore": "Controle: segure Iniciar para entrar", // texto do co-op "localMore"
   "netUsage": "{0}: {1} KB envia, {2} KB recebe", // texto do co-op "netUsage"
   "net_started": "A partida dessa sala já começou.", // texto do co-op "net_started"
@@ -568,5 +597,6 @@
   "file_beats_cabos": "Batidas 1", // Ajustes: batidas da música do mapa 1
   "file_beats_deserto": "Batidas 2", // Ajustes: batidas da música do mapa 2
   "file_beats_nucleo": "Batidas 3", // Ajustes: batidas da música do mapa 3
+  "file_builds": "Builds", // Ajustes: arquivo das builds automáticas
   "file_vibration": "Vibração" // texto do controle e das teclas "file_vibration"
 }

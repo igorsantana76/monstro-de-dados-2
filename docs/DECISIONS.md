@@ -745,3 +745,36 @@ Where it goes is looked at again only every `enemyLookSteps` steps, taking turns
 
 **141. Luck and Dificuldade are two attributes (2026-12-31).** Asked for by Igor. The list "Status" of the pause has a line for each, with the whole amount whatever it came from: a tome, an item, a trade, Mineração or the shop. Before, only what came outside the items was there, and both under one name.
 What raises Dificuldade still raises luck by as much; the card of Malware and Mineração now say both numbers.
+
+**142. The echo of a controller (2026-12-31).** Told by Igor: in the menus the lit place blinked and went away. Some systems send what a controller does again as arrows, Enter, Esc or a mouse, and the last one to speak took its place. For `padEcho` seconds after the controller is used, those keys and the mouse do not take it over; any other key, a click or a touch does at once. With several people on one device the keyboard may be of another person, so nothing is held back.
+
+**143. A button on the second controller joins (2026-12-31).** Igor plugged two controllers in and the game stayed with one player: in "Jogar no mesmo aparelho" only holding Start added a person, and nothing answered the other buttons. Changes the join rule of 127.
+- Who opens the room with a controller is player 1 with it. Once player 1 has a controller, any button (not a stick, nor Start, which is held) of a controller with no seat joins as one more player; that press does nothing else.
+- With player 1 on the keyboard, the mouse or the touch, the first button of a controller still takes player 1, and holding Start still joins as another player.
+- A controller whose button is also down on another one does not join: some systems show the same controller twice. The `x` of the row takes out who joined by mistake.
+- The room says it: "Dois controles: aperte um botão em cada", upright and sideways.
+
+**144. The letters of two sizes of pixel stay painted (2026-12-31).** Told by Igor: third person with two people on a strong PC ran at 5 FPS with the graphics at the lowest. In many windows (1920x1080 among them) the pixels of a half are smaller than those of the whole, and `GlyphSheet` painted all the letters again twice in every frame, on the processor. It keeps the pictures of the last two sizes now (`Kept`). A test counts the paintings.
+
+**145. The Switch closed when the second controller joined, and did not save (2026-12-31).** From the logs of the console.
+- `Ran out of trampolines of type 2 ... (limit 512)`: the ahead-of-time compiler reserves a fixed number of bridges for calls through interfaces. `tools/switch/patches/nroforge.patch` asks for 8192 of them, and 16384 of type 1, in the core library. Only a new `.nro` on a console proves it.
+- `rename ... errno=17`: there a file cannot be renamed over another, so every save after the first failed. `FileSaveStore` with `renameReplaces: false` takes the old one away first and, when the console is turned off in between, reads the new one that waits beside it.
+
+**146. Builds that put themselves together (2026-12-31).** Asked for by Igor: the cards took too much of a shared screen. A build takes levels, evolutions and what comes out of chests in the same step, with no panel, no stop and no `decisionSafetySeconds`. Towers, shops, people of the map and the portal still ask.
+- `content/builds.json` has Dano, Tanque, Agilidade and Aleatório, what each one gives to every attribute, and the one suggested for each character. "Personalizado" is choosing every card, as before.
+- With friends, local or online, it starts with the suggested one, which follows the character until another is chosen. Alone it starts by hand and opens on each map after `soloDifficulties` (2) of its 3 difficulties are beaten.
+- Who wants chooses up to 3 weapons, which come first (`Builds.Allows`); the build decides the rest. With "Personalizado" there is nothing to choose there.
+- What was taken goes up over the hero with its icon, name and level (`DrawBuildNotices`), for `noticeSeconds`.
+- `RulesVersion` 6, `Protocol` 5.
+
+**147. The room of the same device shows its places (2026-12-31).** Asked for by Igor. Up to 8 places lying down and 4 standing up (`LocalPlaces`): who is in, each controller already seen with the button to press, and what is free. "Jogador 1, 2, 3", without names.
+- The picture is of the model that the controller says it is (`PadState.LookOf`): Xbox, DualShock, DualSense, Pro, pair of Joy-Con, one Joy-Con lying down, console in the hands, any other, keyboard and touch. They are drawn in `tools/SpriteGen/Pads.cs`, all in the same 42x30 cell and mirrored pixel by pixel.
+- On the Switch one Joy-Con alone has its stick and buttons turned to the hand (`PadState.LyingDown`), because raylib-nx tells them as if it stood up. Only a console proves it.
+- Each controller chooses on its own card, all at once, with the buttons shown there: the shoulders (the stick on a Joy-Con alone) change the character, the button that accepts confirms, then the same for the build, and the player is ready. The button above opens the weapons. Going back undoes one step, and before the first one it leaves the place. Only who is ready walks through the buttons of the room.
+- A controller joins before the menu sees its button: the one that goes back also closed the room.
+
+**148. The pause of one stops everybody (2026-12-31).** Asked for by Igor, for co-op on the same device and online; it replaces "the game goes on" of 26 and 127. `CommandKind.Hold` travels in the frames, so every device stops at the same step, the time to choose a card included. The pause opens for all, says who stopped, and anybody lets the run go on. Who quits from it lets it go on for the others.
+
+**149. The host says how many weapons and improvements (2026-12-31).** Asked for by Igor. `slotChoices` of `coop.json` (3 or 4) is chosen in the room for everybody, in the place of what each one bought in the shop. It starts with the last one, so nobody loses the fourth that was bought.
+
+**150. No marks for accepting and going back (2026-12-31).** Asked for by Igor: with a controller everybody knows them. The shoulder buttons are shown over the row on top of a screen and walk through it from anywhere (`Ui.Tabs`): characters, difficulties, builds and the two lists of controls.

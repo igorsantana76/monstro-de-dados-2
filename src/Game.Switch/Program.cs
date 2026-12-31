@@ -58,7 +58,7 @@ public static class Program
                 SwitchLog.Line($"stress request: enemies {request.Enemies}, steps {request.Steps}, threads {request.Threads}, warmup {request.WarmupSteps}, rules {request.RulesPerFrame}, beside {request.Ahead?.ToString() ?? "auto"}");
             }
             ulong seed = (ulong)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() & 0x7fffffff);
-            using (var app = new GameApp(seed, new FileSaveStore(SwitchLog.SavePath), platform))
+            using (var app = new GameApp(seed, new FileSaveStore(SwitchLog.SavePath, renameReplaces: false), platform))
             {
                 app.UseExternalPointer();
                 var touch = new TouchInput(app);

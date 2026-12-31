@@ -130,7 +130,7 @@ public static class Offers
                 pool.Add(new Card(CardKind.PowerUp, slot.Def.Name, slot.Def.Text, 0, slot.Def.Id) { Weight = sim.CardRules.PowerUpWeight });
         if (p.Powers.Count < sim.PowerSlots)
             foreach (PowerDef def in c.Powers)
-                if (p.Powers.All(s => s.Def != def) && !sim.Banned.Contains(def.Id))
+                if (p.Powers.All(s => s.Def != def) && !sim.Banned.Contains(def.Id) && Builds.Allows(sim, p, def))
                     pool.Add(new Card(CardKind.NewPower, def.Name, def.Text, -1, def.Id) { Weight = sim.CardRules.NewPowerWeight });
         foreach (ProtocolDef def in c.Protocols)
         {

@@ -78,7 +78,7 @@ public sealed partial class GameApp
             if (SeatDecisionOpen(sim, local, out _)) continue;
             PlayerState p = sim.Players[_coop!.Slot + local];
             const int bar = 40;
-            _font.Draw(GameFont.Clip($"{p.Index + 1} {p.Name}", Math.Max(12, right - left - bar - 6)), left, y, p.Away ? Ui.Soft : PlayerColors[p.Index % PlayerColors.Length]);
+            _font.Draw(GameFont.Clip(Called(p), Math.Max(12, right - left - bar - 6)), left, y, p.Away ? Ui.Soft : PlayerColors[p.Index % PlayerColors.Length]);
             float health = p.Downed ? p.Rescue / sim.Content.Coop.ReviveSeconds : p.Hp / (p.Monster.MaxHp + p.Stats["maxHp"]);
             Bar(right - bar, y + 4, bar, health, p.Downed ? Danger : new Color(100, 220, 100, 255));
             y += 11;
@@ -127,7 +127,7 @@ public sealed partial class GameApp
         string clock = $"{Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s";
         int clockW = GameFont.Width(clock);
         string head = _banningLocal[local] ? _content.Text("banPick") : decision.Title;
-        string label = $"{sim.Player.Index + 1} {sim.Player.Name}";
+        string label = AllHere ? $"{_content.Text("player")[..1]}{sim.Player.Index + 1}" : Called(sim.Player); // narrow, and it shares the row with what is chosen
         string leftText = GameFont.Clip(label, Math.Max(8, w - clockW - GameFont.Width(head) - 8)) + " " + GameFont.Clip(head, Math.Max(8, w - clockW - GameFont.Width(label) - 8));
         _font.Draw(GameFont.Clip(leftText, Math.Max(1, w - clockW - 4)), x, y, seat);
         _font.Draw(clock, x + w - clockW, y, Ui.Gold);

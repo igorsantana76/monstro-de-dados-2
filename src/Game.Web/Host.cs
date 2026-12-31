@@ -265,7 +265,7 @@ public static partial class Host
         public Action<string>? Pending;
         private const int MostPads = 8, Numbers = 7;
         private readonly double[] _pads = new double[MostPads * Numbers];
-        private readonly Dictionary<int, PadKind> _kinds = [];
+        private readonly Dictionary<int, (PadKind Kind, PadLook Look)> _kinds = [];
 
         public override void ReadPads(List<PadState> into)
         {
@@ -275,8 +275,8 @@ public static partial class Host
                 ReadOnlySpan<double> pad = _pads.AsSpan(i * Numbers, Numbers);
                 int index = (int)pad[0];
                 // The name crosses over only when another controller takes the place.
-                if (pad[6] != 0 || !_kinds.ContainsKey(index)) _kinds[index] = PadState.KindOf(GamepadName(index));
-                into.Add(new PadState(index, _kinds[index], (uint)pad[1], new((float)pad[2], (float)pad[3]), new((float)pad[4], (float)pad[5])));
+                if (pad[6] != 0 || !_kinds.ContainsKey(index)) _kinds[index] = (PadState.KindOf(GamepadName(index)), PadState.LookOf(GamepadName(index)));
+                into.Add(new PadState(index, _kinds[index].Kind, (uint)pad[1], new((float)pad[2], (float)pad[3]), new((float)pad[4], (float)pad[5]), Look: _kinds[index].Look));
             }
         }
         public override void Rumble(int pad, float heavy, float light, float seconds) => RumblePad(pad, heavy, light, seconds * 1000);

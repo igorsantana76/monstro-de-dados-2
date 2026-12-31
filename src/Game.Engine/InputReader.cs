@@ -93,6 +93,15 @@ public sealed class InputReader
     /// <summary>Set while somebody on this device plays the run, also when the fingers have no gamepad because their own hero is choosing.</summary>
     public bool Playing { get; set; }
 
+    /// <summary>Set while several people share this device: then the keyboard may be of somebody else than the controller.</summary>
+    public bool Several { get; set; }
+
+    // Some systems repeat what the controller does as keys of the keyboard or as a mouse. For a moment after its use, those do not take its place.
+    private double _padUsed = double.NegativeInfinity;
+    private bool _echoes;
+    private static bool MayEcho(int key) => (KeyboardKey)key is KeyboardKey.Up or KeyboardKey.Down or KeyboardKey.Left or KeyboardKey.Right
+        or KeyboardKey.Enter or KeyboardKey.KpEnter or KeyboardKey.Space or KeyboardKey.Escape or KeyboardKey.Backspace;
+
     /// <summary>Set while a finger on the side without the stick, or anywhere without a gamepad, turns the camera.</summary>
     public bool LookMode { get; set; }
 
@@ -184,7 +193,7 @@ public sealed class InputReader
     /// <summary>The mouse moved, held or not. A knock on the table is not enough to leave the controller.</summary>
     public void Moved(Vector2 by)
     {
-        if (Device == Device.Pad && by.Length() > 2) Device = Device.Keys;
+        if (Device == Device.Pad && by.Length() > 2 && !_echoes) Device = Device.Keys;
     }
 
     /// <summary>A button of the mouse, by the numbers of raylib: 0 left, 1 right, 2 middle. Call it after <see cref="Down"/>.</summary>
@@ -250,7 +259,7 @@ public sealed class InputReader
             if (pad is null) _pads.Add(pad = new PadReader());
             pad.Present = true;
             pad.Read(state, profile.Map(state.Kind.ToString()), c, now, Playing);
-            if (pad.Asked.Used) (Pad, Device, Kind) = (pad, Device.Pad, state.Kind);
+            if (pad.Asked.Used) (Pad, Device, Kind, _padUsed) = (pad, Device.Pad, state.Kind, now);
         }
         if (Pad is { Present: false })
         {
@@ -264,14 +273,22 @@ public sealed class InputReader
     public InputSnapshot Read(in PixelViewport viewport, double now, Platform platform, Profile profile, Controls c)
     {
         _viewport = viewport;
+        _echoes = !Several && now - _padUsed < c.PadEcho;
         if (!External) Poll(platform.Touch, now);
         InputMap map = profile.Map(KeysMap);
         int mouse = _mouse | _mouseFresh;
         _mouseFresh = 0;
-        Asked keys = _keys.Read(input => input >= InputMap.Mouse ? (mouse >> (input - InputMap.Mouse) & 1) : platform.KeyDown(input) ? 1 : 0, map, false, now, c.HoldForUlt, Playing);
+        bool own = false; // something that is not only the controller again
+        float Far(int input)
+        {
+            bool down = input >= InputMap.Mouse ? (mouse >> (input - InputMap.Mouse) & 1) != 0 : platform.KeyDown(input);
+            own |= down && !(_echoes && MayEcho(input));
+            return down ? 1 : 0;
+        }
+        Asked keys = _keys.Read(Far, map, false, now, c.HoldForUlt, Playing);
         bool escape = platform.KeyDown((int)KeyboardKey.Escape), leave = escape && !_keyWas[(int)KeyboardKey.Escape];
-        if (keys.Used || leave) Device = Device.Keys;
-        bool FreshKey(int key) => key >= 32 && key < _keyWas.Length && platform.KeyDown(key) && !_keyWas[key];
+        if (keys.Used && own || leave && !_echoes) Device = Device.Keys;
+        bool FreshKey(int key) => key >= 32 && key < _keyWas.Length && platform.KeyDown(key) && !_keyWas[key] && !(_echoes && MayEcho(key));
         Vector2 keyStep = Vector2.Zero;
         if (!Listening)
         {

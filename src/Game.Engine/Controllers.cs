@@ -9,9 +9,12 @@ public enum Device { Touch, Keys, Pad }
 /// <summary>What is written on the buttons of a controller. The map of buttons is by place and each kind has its own.</summary>
 public enum PadKind { Xbox, PlayStation, Nintendo, Other }
 
+/// <summary>Which controller it is, for its picture: two of the same kind can be of different shapes.</summary>
+public enum PadLook { ByKind, Xbox, DualShock, DualSense, Pro, JoyCons, JoyConLeft, JoyConRight, Handheld, Other }
+
 /// <summary>One controller now, in the order of the web's standard gamepad: 0 to 3 below, right, left and above; 4 to 7 shoulders and triggers;
 /// 8 and 9 select and start; 10 and 11 the sticks pressed; 12 to 15 the cross, up, down, left and right.</summary>
-public readonly record struct PadState(int Id, PadKind Kind, uint Buttons, Vector2 Left, Vector2 Right, string Stable = "")
+public readonly record struct PadState(int Id, PadKind Kind, uint Buttons, Vector2 Left, Vector2 Right, string Stable = "", PadLook Look = PadLook.ByKind)
 {
     /// <summary>From what a controller says of itself.</summary>
     public static PadKind KindOf(string name)
@@ -21,6 +24,45 @@ public readonly record struct PadState(int Id, PadKind Kind, uint Buttons, Vecto
         if (Has("054c", "dualsense", "dualshock", "playstation", "ps3", "ps4", "ps5")) return PadKind.PlayStation;
         if (Has("057e", "nintendo", "joy-con", "pro controller", "switch")) return PadKind.Nintendo;
         return Has("045e", "xbox", "xinput", "x-box") ? PadKind.Xbox : PadKind.Other;
+    }
+
+    /// <summary>Which one of its kind, from the same name. The numbers are those that the makers give to each model.</summary>
+    public static PadLook LookOf(string name)
+    {
+        string low = name.ToLowerInvariant();
+        bool Has(params string[] words) => words.Any(low.Contains);
+        switch (KindOf(name))
+        {
+            case PadKind.Xbox: return PadLook.Xbox;
+            case PadKind.PlayStation: return Has("dualsense", "ps5", "0ce6", "0df2") ? PadLook.DualSense : PadLook.DualShock;
+            case PadKind.Nintendo:
+                if (Has("handheld")) return PadLook.Handheld;
+                if (Has("l/r", "l+r", "dual joy", "200e", "2068")) return PadLook.JoyCons;
+                if (Has("(l)", "left", "2006", "2067")) return PadLook.JoyConLeft;
+                if (Has("(r)", "right", "2007", "2066")) return PadLook.JoyConRight;
+                return Has("joy-con") ? PadLook.JoyCons : PadLook.Pro;
+            default: return PadLook.Other;
+        }
+    }
+
+    /// <summary>The picture to show, also when nobody said which model it is.</summary>
+    public PadLook Shape => Look != PadLook.ByKind ? Look : Kind switch { PadKind.Xbox => PadLook.Xbox, PadKind.PlayStation => PadLook.DualShock, PadKind.Nintendo => PadLook.Pro, _ => PadLook.Other };
+
+    /// <summary>One Joy-Con alone, held lying down. The console tells its stick and its buttons as if it stood up:
+    /// here they turn with it, so that up is up and the four buttons are where the thumb finds them. Browsers and SDL already do it.</summary>
+    public PadState LyingDown()
+    {
+        if (Look is not (PadLook.JoyConLeft or PadLook.JoyConRight)) return this;
+        bool left = Look == PadLook.JoyConLeft;
+        // From south, east, west and north of the hand to what the console calls each one.
+        ReadOnlySpan<int> from = left ? [14, 13, 12, 15] : [1, 3, 0, 2];
+        uint buttons = 0;
+        for (int i = 0; i < from.Length; i++) if (Down(from[i])) buttons |= 1u << i;
+        if (Down(8) || Down(9)) buttons |= 1u << 9; // the only one of the middle that it has
+        if (Down(10) || Down(11)) buttons |= 1u << 10;
+        if (Down(left ? 4 : 5)) buttons |= 1u << 4;
+        if (Down(left ? 6 : 7)) buttons |= 1u << 5;
+        return this with { Buttons = buttons, Left = left ? new(Left.Y, -Left.X) : new(-Right.Y, Right.X), Right = Vector2.Zero };
     }
 
     /// <summary>The buttons that accept and go back in the menus: below and right, and the other way round on a Nintendo controller, where A is the one on the right.</summary>
