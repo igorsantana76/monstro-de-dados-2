@@ -17,7 +17,7 @@ public sealed partial class Simulation : IDisposable
 {
     public const float StepSeconds = 1f / 60f;
     /// <summary>Bump whenever a rule changes the run, so builds of the same game version only play together when the rules match.</summary>
-    public const int RulesVersion = 2;
+    public const int RulesVersion = 3;
 
     /// <summary>Names of the slots of <see cref="StepProfileSeconds"/>, in the order of the systems in <see cref="StepAll"/>.</summary>
     public static readonly string[] StepProfileNames =
@@ -345,15 +345,13 @@ public sealed partial class Simulation : IDisposable
     /// <summary>The world stands still for cards or for the scene of a beaten map.</summary>
     public bool WorldPaused => Cheering || PausedForChoice;
 
-    /// <summary>A decision shared by everybody is open.</summary>
-    public bool GroupDecisionOpen
-    {
-        get
-        {
-            foreach (PlayerState p in Players) if (!p.Downed && p.Decision is { Group: true }) return true;
-            return false;
-        }
-    }
+    /// <summary>A decision shared by the group is open.</summary>
+    public bool GroupDecisionOpen => _groupDecision is not null;
+
+    private Decision? _groupDecision;
+
+    /// <summary>A present, standing player votes; absent (Away) and autopilot (Idle) players neither vote nor block.</summary>
+    private static bool IsVoter(PlayerState p) => !p.Downed && !p.Away && !p.Idle;
 
     /// <summary>A message meant only for the player in use.</summary>
     public void Tell(string key) { if (Player.Index == Local) Messages.Add(key); }
@@ -509,9 +507,15 @@ public sealed partial class Simulation : IDisposable
     /// <summary>Co-op waits for each choice, but not forever; the timer runs every step, moving or not.</summary>
     private void TickDecisions()
     {
+        // A returning voter or one who just closed a personal card joins the group vote that is still open.
+        if (_groupDecision is { } group)
+            foreach (PlayerState p in Players)
+                if (IsVoter(p) && p.Decision is null) p.Decision = group;
         foreach (PlayerState p in Players)
         {
             if (p.Decision is not { } decision) continue;
+            // Away/Idle/Downed keep a group card but do not age or vote it while absent.
+            if (decision.Group && !IsVoter(p)) continue;
             p.DecisionAge += StepSeconds;
             if (p.DecisionAge < (p.Away || p.Idle ? Content.Coop.IdleDecisionSeconds : Content.Coop.DecisionSeconds)) continue;
             if (p.DecisionVoted) continue;
@@ -519,6 +523,23 @@ public sealed partial class Simulation : IDisposable
             AutoChoose(decision);
         }
         Use(0);
+        SettleGroup();
+    }
+
+    /// <summary>Resolves the group vote as soon as every present voter has voted, or with no present voter.</summary>
+    private void SettleGroup()
+    {
+        if (_groupDecision is not { } group) return;
+        bool any = false, all = true;
+        foreach (PlayerState p in Players)
+        {
+            if (!IsVoter(p)) continue;
+            any = true;
+            if (p.Decision is { Group: true } && ReferenceEquals(p.Decision, group) && p.DecisionVoted) continue;
+            all = false;
+        }
+        if (!any) ResolveGroup(group, auto: true);
+        else if (all) ResolveGroup(group, auto: false);
     }
 
     /// <summary>The option nobody has to pay for, or the first card the player can pay for; -1 when none fits.</summary>
@@ -577,6 +598,7 @@ public sealed partial class Simulation : IDisposable
             Mix(BitConverter.SingleToUInt32Bits(area.Yaw));
             Mix(BitConverter.SingleToUInt32Bits(area.Life));
         }
+        Mix(_groupDecision is null ? 0u : 1u);
         foreach (PlayerState p in Players)
         {
             Mix(BitConverter.SingleToUInt32Bits(p.Position.X));
@@ -649,7 +671,7 @@ public sealed partial class Simulation : IDisposable
         {
             if (p.DecisionVoted) return;
             (p.DecisionVote, p.DecisionVoted) = (index, true);
-            if (Players.All(q => q.Downed || q.Decision == decision && q.DecisionVoted)) ResolveGroup(decision, p);
+            SettleGroup();
             return;
         }
         CloseDecision(p, decision, index);
@@ -669,35 +691,50 @@ public sealed partial class Simulation : IDisposable
         Player = caller;
     }
 
-    /// <summary>The group voted; the same option wins by unanimity, otherwise the safe option does nothing.</summary>
-    private void ResolveGroup(Decision decision, PlayerState caller)
+    /// <summary>
+    /// The group voted; the same option wins by unanimity among present voters, otherwise the safe option does nothing.
+    /// With no present voter (or an autopilot-only run) the safe automatic choice resolves it, once.
+    /// </summary>
+    private void ResolveGroup(Decision decision, bool auto)
     {
-        PlayerState[] active = [.. Players.Where(p => !p.Downed && p.Decision == decision)];
-        if (active.Length == 0) return;
-        int choose = active[0].DecisionVote;
-        bool unanimous = choose >= 0 && active.All(p => p.DecisionVote == choose && decision.Cards[choose].Price <= p.Bits);
-        if (!unanimous)
+        PlayerState[] voters = [.. Players.Where(IsVoter)];
+        PlayerState[] holders = [.. Players.Where(p => p.Decision is { Group: true } d && ReferenceEquals(d, decision))];
+        int safe = Array.FindIndex(decision.Cards, c => c.Kind is CardKind.Leave or CardKind.Stay);
+        if (safe < 0) safe = 0;
+        int choose = safe;
+        if (!auto && voters.Length > 0)
         {
-            choose = Array.FindIndex(decision.Cards, c => c.Kind is CardKind.Leave or CardKind.Stay);
-            if (choose < 0) choose = 0;
+            int first = voters[0].DecisionVote;
+            bool unanimous = first >= 0 && voters.All(p => p.Decision is { Group: true } d && ReferenceEquals(d, decision)
+                && p.DecisionVoted && p.DecisionVote == first && decision.Cards[first].Price <= p.Bits);
+            if (unanimous) choose = first;
         }
+        PlayerState caller = voters.FirstOrDefault() ?? holders.FirstOrDefault() ?? Players[0];
         PlayerState before = Player;
-        Use(active[0].Index);
-        foreach (PlayerState p in active) p.Decision = null;
+        Use(caller.Index);
+        foreach (PlayerState p in holders) p.Decision = null;
         Offers.Settle(this, decision);
         Card card = decision.Cards[choose];
         Offers.Apply(this, decision, card);
-        if (card.Kind == CardKind.Leave && decision.Source is { } source) foreach (PlayerState p in active) source.Decline(p);
-        if (Coop) foreach (PlayerState p in active) p.DecisionSafety = Content.Coop.DecisionSafetySeconds;
-        foreach (PlayerState p in active) p.Autopilot.Forget();
+        if (card.Kind == CardKind.Leave && decision.Source is { } source)
+            foreach (PlayerState p in Players) if (!p.Downed) source.Decline(p);
+        if (Coop) foreach (PlayerState p in holders) p.DecisionSafety = Content.Coop.DecisionSafetySeconds;
+        foreach (PlayerState p in holders) p.Autopilot.Forget();
+        _groupDecision = null;
         Player = before;
     }
 
-    /// <summary>Opens the same choice for every player still standing: the portal is a decision of the group.</summary>
+    /// <summary>
+    /// Opens the same choice for the present standing players: the portal is a decision of the group. Absent players keep
+    /// whatever personal decision they had; anyone present with a personal decision joins after closing it.
+    /// </summary>
     public void OpenGroupDecision(Decision decision)
     {
         if (!Coop) { Player.Decision = decision with { Group = false }; return; }
-        foreach (PlayerState p in Players) if (!p.Downed) p.Decision = decision with { Group = true };
+        if (_groupDecision is not null) return;
+        _groupDecision = decision with { Group = true };
+        foreach (PlayerState p in Players)
+            if (IsVoter(p) && p.Decision is null) p.Decision = _groupDecision;
     }
 
     public int RerollCost => CardRules.RerollBaseCost + Rerolls * CardRules.RerollStepCost;

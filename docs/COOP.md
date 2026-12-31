@@ -21,3 +21,5 @@ Not finished yet:
 - Switch controller investigation, local co-op on Switch, Switch online feasibility and shared rooms.
 - Real TURN credentials: `functions/turn.js` and `network.json` `turnEndpoint` are wired (`net.js` asks for short-lived credentials when set); it still has to be deployed with `TURN_KEY_ID`/`TURN_KEY_SECRET` and measured against mobile data.
 - Real-device validation: 8 pads, phone orientations/FPS, mobile data, QR scanning, Switch console.
+
+- Group portal vote ignores Away/Idle/Downed voters: absent players neither block nor decide, returning/revived players join an open vote, autopilot-only runs resolve with the safe option (`RulesVersion` 3).

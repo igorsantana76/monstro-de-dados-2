@@ -760,6 +760,221 @@ public sealed class CoopTests
 
     private static Simulation Pair() => new(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 7);
 
+    private static Simulation Coop(int players, int seed = 7) => new(Data,
+        [.. Enumerable.Range(0, players).Select(i => new Entrant(Data.Monsters[i % Data.Monsters.Length], new RunRules()))], (ulong)seed);
+
+    private static Structure PortalOf(Simulation sim) => sim.Map.Structures.Single(s => s.Kind == StructureKind.Portal);
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(8)]
+    public void An_absent_player_does_not_block_the_portal_vote(int players)
+    {
+        using Simulation sim = Coop(players);
+        sim.Players[players - 1].Away = true;
+        sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+        Assert.Null(sim.Players[players - 1].Decision);
+        for (int i = 0; i < players - 1; i++) Assert.NotNull(sim.Players[i].Decision);
+        for (int i = 0; i < players - 1; i++) { sim.Use(i); sim.Choose(0); }
+        Assert.Equal(Outcome.Won, sim.Outcome);
+        Assert.False(sim.GroupDecisionOpen);
+        Assert.All(sim.Players, p => Assert.Null(p.Decision));
+    }
+
+    [Fact]
+    public void Present_voters_split_gives_the_safe_option_and_protects_the_holders()
+    {
+        using Simulation sim = Coop(3);
+        sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+        sim.Use(0); sim.Choose(0);
+        sim.Use(1); sim.Choose(1);
+        sim.Use(2); sim.Choose(0);
+        Assert.Equal(Outcome.Running, sim.Outcome);
+        Assert.False(sim.GroupDecisionOpen);
+        Assert.All(sim.Players, p => Assert.True(p.DecisionSafety > 0));
+        Assert.All(sim.Players, p => Assert.Null(p.Decision));
+    }
+
+    [Fact]
+    public void A_voter_who_leaves_before_or_after_voting_does_not_block()
+    {
+        using (Simulation sim = Coop(3))
+        {
+            sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+            sim.Use(1); sim.Choose(0);
+            sim.Players[1].Away = true;
+            Assert.True(sim.GroupDecisionOpen);
+            sim.Use(0); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen, "the third present player has not voted yet");
+            sim.Use(2); sim.Choose(0);
+            Assert.Equal(Outcome.Won, sim.Outcome);
+        }
+        using (Simulation sim = Coop(3))
+        {
+            sim.Players[1].Away = true;
+            sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+            Assert.Null(sim.Players[1].Decision);
+            sim.Use(0); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen, "player 2 is still present and has not voted");
+            sim.Players[2].Away = true;
+            var still = new InputSnapshot[3];
+            sim.StepAll(still);
+            Assert.Equal(Outcome.Won, sim.Outcome);
+        }
+    }
+
+    [Fact]
+    public void A_returning_voter_and_a_revived_player_join_the_open_vote()
+    {
+        var still = new InputSnapshot[3];
+        using (Simulation sim = Coop(3))
+        {
+            sim.Players[2].Away = true;
+            sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+            sim.Use(0); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen);
+            sim.Players[2].Away = false;
+            sim.StepAll(still);
+            Assert.NotNull(sim.Players[2].Decision);
+            Assert.False(sim.Players[2].DecisionVoted);
+            sim.Use(2); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen, "player 1 has not voted yet");
+            sim.Use(1); sim.Choose(0);
+            Assert.Equal(Outcome.Won, sim.Outcome);
+        }
+        using (Simulation sim = Coop(3))
+        {
+            sim.Players[2].Downed = true;
+            sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+            Assert.Null(sim.Players[2].Decision);
+            sim.Use(0); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen);
+            sim.Players[2].Downed = false;
+            sim.StepAll(still);
+            Assert.NotNull(sim.Players[2].Decision);
+            sim.Use(2); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen, "player 1 has not voted yet");
+            sim.Use(1); sim.Choose(0);
+            Assert.Equal(Outcome.Won, sim.Outcome);
+        }
+    }
+
+    [Fact]
+    public void An_absent_player_keeps_a_personal_decision_when_the_group_opens()
+    {
+        using Simulation sim = Coop(2);
+        var personal = new Decision("nivel", [new Card(CardKind.Heal, "curar", "")], LevelUp: true);
+        sim.Players[1].Away = true;
+        sim.Use(1);
+        sim.Decision = personal;
+        sim.Use(0);
+        sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+        Assert.Same(personal, sim.Players[1].Decision);
+        Assert.NotNull(sim.Players[0].Decision);
+        sim.Use(0); sim.Choose(0);
+        Assert.Equal(Outcome.Won, sim.Outcome);
+        Assert.Same(personal, sim.Players[1].Decision);
+    }
+
+    [Fact]
+    public void An_autopilot_only_run_resolves_the_group_choice_without_deadlock()
+    {
+        using Simulation sim = Coop(4);
+        foreach (PlayerState p in sim.Players) p.Idle = true;
+        Structure portal = PortalOf(sim);
+        foreach (PlayerState p in sim.Players) p.Position = p.Previous = portal.Position;
+        sim.OpenGroupDecision(Offers.Portal(sim, portal));
+        float before = sim.Time;
+        var still = new InputSnapshot[4];
+        sim.StepAll(still);
+        sim.StepAll(still);
+        Assert.False(sim.GroupDecisionOpen);
+        Assert.False(sim.BossCalled);
+        Assert.True(sim.Time > before);
+        Assert.All(sim.Players, p => Assert.Null(p.Decision));
+        Assert.All(sim.Players, p => Assert.True(portal.Declined(p)));
+    }
+
+    [Fact]
+    public void A_present_voter_who_times_out_counts_as_the_safe_option()
+    {
+        using Simulation sim = Coop(3);
+        sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+        sim.Use(0); sim.Choose(0);
+        sim.Use(1); sim.Choose(0);
+        var still = new InputSnapshot[3];
+        for (int i = 0; i < (int)(60 * (Data.Coop.DecisionSeconds + 0.2f)) && sim.GroupDecisionOpen; i++) sim.StepAll(still);
+        Assert.False(sim.GroupDecisionOpen);
+        Assert.Equal(Outcome.Running, sim.Outcome);
+        Assert.All(sim.Players, p => Assert.Null(p.Decision));
+    }
+
+    [Fact]
+    public void Host_and_guest_agree_with_an_absent_active_voter_in_a_group_decision()
+    {
+        var net = new FakeNetwork(3, delay: 0, jitter: 0, loss: 0);
+        var files = new ContentStore(ReadWeak);
+        var host = new CoopSession(new FakeTransport(net), files, Data.Network, new Guest("P0", Data.Monsters[0].Id, new RunRules(), true), 1);
+        host.Advance(0, default);
+        host.AddLocal(new Guest("Local2", Data.Monsters[1].Id, new RunRules(), true));
+        host.SetLocalAway(1, true);
+        var guest = new CoopSession(new FakeTransport(net), files, Data.Network, new Guest("P2", Data.Monsters[2].Id, new RunRules(), true), 2, host.Room, null, null, "dev", "main", host.Secret);
+        double now = 0;
+        void Pump()
+        {
+            net.Advance(now);
+            host.AdvanceMany(now, [default, default]);
+            net.Advance(now);
+            guest.Advance(now, default);
+            net.Advance(now);
+        }
+        for (int i = 0; i < 10 && (host.Stage != CoopStage.Lobby || guest.Stage != CoopStage.Lobby); i++) Pump();
+        Assert.Equal(CoopStage.Lobby, host.Stage);
+        Assert.Equal(CoopStage.Lobby, guest.Stage);
+        Assert.Equal(3, host.Members.Count);
+        host.Start();
+        net.Advance(now);
+        guest.Advance(now, default);
+        Assert.NotNull(host.Sim);
+        Assert.NotNull(guest.Sim);
+        // Both agree at frame 0; now they open the same group decision before any frame advances.
+        host.Sim!.OpenGroupDecision(Offers.WayOut(host.Sim, PortalOf(host.Sim)));
+        guest.Sim!.OpenGroupDecision(Offers.WayOut(guest.Sim, PortalOf(guest.Sim)));
+        int serial0 = host.Sim.Players[0].DecisionSerial, serial2 = guest.Sim.Players[2].DecisionSerial;
+        host.Do(0, new Command(CommandKind.Choose, 0, (byte)serial0));
+        var hostSums = new Dictionary<int, uint>();
+        var guestSums = new Dictionary<int, uint>();
+        void Ticks(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                now += 1 / 60.0;
+                Pump();
+                hostSums[host.Played] = host.Sim.Checksum();
+                guestSums[guest.Played] = guest.Sim.Checksum();
+            }
+        }
+        Ticks(150);
+        Assert.Equal(Outcome.Running, host.Sim.Outcome);
+        Assert.True(host.Sim.GroupDecisionOpen);
+        guest.Do(2, new Command(CommandKind.Choose, 0, (byte)serial2));
+        Ticks(60);
+        for (int i = 0; i < 30 && guest.Played < host.Played; i++) Ticks(1);
+        Assert.Equal(Outcome.Won, host.Sim.Outcome);
+        Assert.Equal(Outcome.Won, guest.Sim.Outcome);
+        Assert.Null(host.Sim.Players[1].Decision);
+        Assert.True(host.Sim.Players[1].Away);
+        Assert.True(guest.Sim.Players[1].Away);
+        int[] shared = [.. hostSums.Keys.Where(guestSums.ContainsKey)];
+        Assert.True(shared.Length > 60, $"{shared.Length} shared frames");
+        Assert.All(shared, f => Assert.Equal(hostSums[f], guestSums[f]));
+        Assert.Equal(host.Sim.Checksum(), guest.Sim.Checksum());
+        Assert.Equal(0, host.Resyncs);
+        host.DisposeRun();
+        guest.DisposeRun();
+    }
+
     [Fact]
     public void A_fallen_friend_gets_up_with_help_and_the_run_ends_when_all_fall()
     {

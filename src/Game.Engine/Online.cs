@@ -684,9 +684,9 @@ public sealed partial class GameApp
         if (sim.Cheering) return;
         if (sim.GroupDecisionOpen && !Choosing(sim))
         {
-            PlayerState[] slow = [.. sim.Players.Where(p => !p.Downed && p.Decision is { Group: true } && !p.DecisionVoted)];
+            PlayerState[] slow = [.. sim.Players.Where(p => !p.Downed && !p.Away && !p.Idle && p.Decision is { Group: true } && !p.DecisionVoted)];
             if (slow.Length == 0) return;
-            float left = slow.Max(p => (p.Away || p.Idle ? sim.Content.Coop.IdleDecisionSeconds : sim.Content.Coop.DecisionSeconds) - p.DecisionAge);
+            float left = slow.Max(p => sim.Content.Coop.DecisionSeconds - p.DecisionAge);
             Panel([_content.Text("waitChoice"), .. GameFont.Wrap(string.Join(", ", slow.Select(p => p.Name)), Math.Min(_view.Width - 40, 250)), $"{Math.Max(0, (int)MathF.Ceiling(left))} s"]);
         }
         else if (sim.Player.Downed) Panel(_content.Text("youFell"), _content.Text("youFellText"));
