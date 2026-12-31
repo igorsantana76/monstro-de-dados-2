@@ -31,11 +31,11 @@ public sealed partial class GameApp
     private string SoloBuild => _profile.SoloBuildOpen(_content, _map) ? Builds.Resolve(_content, _profile.SoloBuild, _content.Monsters[_monster].Id) : Builds.Custom;
 
     /// <summary>Alone: the build of the next run, or what is missing for it to open on this map.</summary>
-    private void DrawSoloBuild(int x, int y, int w)
+    private void DrawSoloBuild(int x, int y, int w, int h)
     {
         bool open = _profile.SoloBuildOpen(_content, _map);
-        string label = open ? BuildLabel(SoloBuild, _content.Monsters[_monster].Id) : _content.Text("buildLocked", _content.Builds.SoloDifficulties);
-        if (!_ui.Button(x, y, w, 22, label)) return;
+        string label = open ? BuildLabel(SoloBuild, _content.Monsters[_monster].Id) : _content.Text(w < 130 ? "buildLockedShort" : "buildLocked", _content.Builds.SoloDifficulties);
+        if (!_ui.Button(x, y, w, h, label)) return;
         if (!open) { Play("deny"); return; }
         Play("tap");
         _buildPage = true;
@@ -49,7 +49,9 @@ public sealed partial class GameApp
 
     private void DrawSlotChoice(int x, int y, int w, int h)
     {
-        if (!_ui.Button(x, y, w, h, SlotWords(CoopSlots))) return;
+        // On a narrow button only the weapons are named; the message that follows says it all.
+        string words = SlotWords(CoopSlots);
+        if (!_ui.Button(x, y, w, h, GameFont.Width(words) > w * 1.15f ? _content.Text("coopSlotsShort", CoopSlots) : words)) return;
         int[] all = _content.Coop.SlotChoices;
         _profile.CoopSlots = all[(Array.IndexOf(all, CoopSlots) + 1) % all.Length];
         PlayChoice(Array.IndexOf(all, CoopSlots));
@@ -72,13 +74,12 @@ public sealed partial class GameApp
     private void DrawBuildPage(CoopSession? room, int local)
     {
         bool wide = _view.Wide;
-        int width = _view.Width, h = _view.Height, mid = width / 2, w = Math.Min(width - 16, 330), from = (width - w) / 2;
         Guest? guest = room?.Locals[local];
         string monster = guest?.Monster ?? _content.Monsters[_monster].Id, build = guest?.Build ?? SoloBuild;
         string[] weapons = Builds.Weapons(_content, guest?.Weapons ?? _profile.SoloWeapons, monster);
-        if (room is null) Heading(_content.Text("build"), mid, 4);
-        else Heading($"{_content.Text("player")} {room.Slot + local + 1}", mid, 4, PlayerColors[(room.Slot + local) % PlayerColors.Length]);
-        if (_ui.Button(8, h - 28, 60, 24, _content.Text("back")))
+        Sheet s = room is null ? OpenSheet(_content.Text("build")) : OpenSheet($"{_content.Text("player")} {room.Slot + local + 1}", PlayerColors[(room.Slot + local) % PlayerColors.Length]);
+        int w = s.Width, from = s.Left;
+        if (FootBack())
         {
             Play("back");
             _buildPage = false;
@@ -88,7 +89,7 @@ public sealed partial class GameApp
         }
 
         string[] all = [.. _content.Builds.Builds.Select(b => b.Id), Builds.Custom];
-        int columns = wide ? all.Length : 2, y = wide ? 24 : 34, each = (w - 3 * (columns - 1)) / columns;
+        int columns = wide ? all.Length : 2, y = s.Top, each = (w - 3 * (columns - 1)) / columns;
         if (_ui.Tabs(new Rectangle(from, y, each, 22), new Rectangle(from + w - each, wide ? y : y + (all.Length - 1) / columns * 25, each, 22)) is var turn && turn != 0)
         {
             build = all[(Math.Max(0, Array.IndexOf(all, build)) + turn + all.Length) % all.Length];
@@ -104,22 +105,19 @@ public sealed partial class GameApp
             Save(all[i], weapons);
             build = all[i];
         }
-        y += (all.Length + columns - 1) / columns * 25 + 2;
+        y += (all.Length + columns - 1) / columns * 25;
         string about = BuildAbout(build) + (build == _content.Builds.Suggested.GetValueOrDefault(monster) ? " " + _content.Text("buildSuggested") : "");
-        List<string> lines = [.. GameFont.Wrap(about, w)];
         int most = Builds.MostWeapons(_content);
         if (room is null) most = Math.Min(most, _content.Balance.PowerSlots + _profile.Rules(_content).ExtraPowerSlots - 1);
         else if (room.Setup.Slots > 0) most = Math.Min(most, room.Setup.Slots - 1);
-        int told = lines.Count;
-        if (build != Builds.Custom) lines.AddRange(GameFont.Wrap(_content.Text("buildWeapons", most), w));
-        Raylib.DrawRectangle(from, y - 3, w, lines.Count * 10 + 5, Ui.Panel with { A = 190 });
-        for (int i = 0; i < lines.Count; i++, y += 10) _font.Center(lines[i], mid, y, i < told ? Ui.Bright : Ui.Soft);
+        y = Explain(about, from, y, w, Ui.Bright) + 2;
         if (build == Builds.Custom) return;
+        Divide(from, y, w);
+        y = Explain(_content.Text("buildWeapons", most), from, y + 3, w) + 2;
 
-        y += 6;
         string own = _content.Monsters.First(m => m.Id == monster).Power;
         PowerDef[] choices = [.. _content.Powers.Where(p => p.Id != own)];
-        int perRow = wide ? 8 : 4, rows = (choices.Length + perRow - 1) / perRow, cell = SlotSize + 6, left = mid - (perRow * cell - 6) / 2;
+        int perRow = wide ? 8 : 4, rows = (choices.Length + perRow - 1) / perRow, cell = Math.Clamp((s.Bottom - y - 2 * (int)SmallLine) / rows, SlotSize + 1, SlotSize + 6), left = s.Middle - (perRow * cell - 6) / 2;
         for (int i = 0; i < choices.Length; i++)
         {
             int x = left + i % perRow * cell, at = y + i / perRow * cell, place = Array.IndexOf(weapons, choices[i].Id);
@@ -135,8 +133,7 @@ public sealed partial class GameApp
         }
         y += rows * cell;
         string names = weapons.Length == 0 ? _content.Text("buildWeaponsNone") : string.Join(", ", weapons.Take(most).Select(id => choices.First(p => p.Id == id).Name));
-        int below = 0, right = wide ? w - 2 * Math.Max(0, 72 - from) : w;
-        foreach (string line in GameFont.Wrap(names, right)) { _font.Center(line, mid, y + 2 + below, Ui.Gold); below += 10; }
+        foreach (string line in SmallWrap(names, w).Take(2)) { _smallFont.Draw(line, s.Middle - SmallWidth(line) / 2, y, Ui.Gold); y += (int)SmallLine; }
 
         void Save(string id, string[] wanted)
         {

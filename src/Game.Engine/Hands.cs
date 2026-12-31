@@ -1,5 +1,6 @@
 using System.Numerics;
 using Game.Core;
+using Raylib_cs;
 
 namespace Game.Engine;
 
@@ -96,22 +97,24 @@ public sealed partial class GameApp
 
     private void DrawControls()
     {
-        Header("gameplay");
+        Sheet s = Header("gameplay");
         bool wide = _controlsWide || !_platform.Touch;
         Hold hold = HoldOf(wide);
-        int left = 12, full = _view.Width - 24, half = (full - 4) / 2, y = 44, next = 0;
+        int left = s.Left, full = s.Width, half = (full - 4) / 2, y = s.Top, next = 0;
         if (_platform.Touch)
         {
             // Each way of holding the phone has its own choices.
-            if (_ui.Button(left, y, half, 22, _content.Text("upright"), wide ? null : Ui.Gold)) { Play("select"); _controlsWide = false; }
-            if (_ui.Button(left + half + 4, y, half, 22, _content.Text("sideways"), wide ? Ui.Gold : null)) { Play("select"); _controlsWide = true; }
+            if (_ui.Button(left, y, half, 21, _content.Text("upright"), wide ? null : Ui.Gold)) { Play("select"); _controlsWide = false; }
+            if (_ui.Button(left + half + 4, y, half, 21, _content.Text("sideways"), wide ? Ui.Gold : null)) { Play("select"); _controlsWide = true; }
+            if (_ui.Tabs(new Rectangle(left, y, half, 21), new Rectangle(left + half + 4, y, half, 21)) != 0) { Play("select"); _controlsWide = !_controlsWide; }
+            Divide(left, y + 24, full);
             y += 28;
         }
-        int pitch = Math.Min(24, (_view.Height - 32 - y) / 10); // up to ten rows over the button that goes back
+        int wideStep = _platform.Compact ? 20 : 23, pitch = Math.Min(24, (s.Bottom - y) / 10); // up to ten rows over the button that goes back
         bool Row(string text)
         {
             int i = next++;
-            return _view.Wide ? _ui.Button(left + i % 2 * (half + 4), y + i / 2 * 23, half, 21, text) : _ui.Button(left, y + i * pitch, full, pitch - 2, text);
+            return _view.Wide ? _ui.Button(left + i % 2 * (half + 4), y + i / 2 * wideStep, half, wideStep - 2, text) : _ui.Button(left, y + i * pitch, full, pitch - 2, text);
         }
         bool Option(string label, string value) => Row($"{_content.Text(label)}: {_content.Text(value)}");
         // A phone on its side has nothing to choose but the camera.
@@ -145,15 +148,10 @@ public sealed partial class GameApp
         if (Row(_content.Text("keys") + " >>")) { Play("tap"); OpenKeys(); return; }
         if (_platform.Touch && !MenuOverRun && Row(_content.Text("setupAgain"))) { Play("tap"); OpenSetup(Scene.Controls); return; }
 
-        y += _view.Wide ? (next + 1) / 2 * 23 + 4 : next * pitch + 6;
+        y += _view.Wide ? (next + 1) / 2 * wideStep + 3 : next * pitch + 3;
         if (fixedWay || UsesOneHand(wide))
             foreach (string key in fixedWay ? ["sidewaysHint"] : (string[])["hintSlide", "hintTap", "hintTwice", "hintPause"])
-                foreach (string line in GameFont.Wrap(_content.Text(key), _view.Width - 28))
-                {
-                    if (y > _view.Height - 42) break;
-                    Heading(line, _view.Width / 2, y, Ui.Bright);
-                    y += 14;
-                }
+                y = Explain(_content.Text(key), left, y, full, bottom: s.Bottom);
         if (BackButton()) _scene = Scene.Options;
 
         static VibrationLevel Softer(VibrationLevel level) => (VibrationLevel)(((int)level + 1) % Enum.GetValues<VibrationLevel>().Length);

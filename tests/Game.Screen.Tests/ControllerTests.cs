@@ -813,6 +813,8 @@ public sealed class ControllerTests(GameWindow window)
         p.App.Open("Online");
         Press(p, 10);
         for (int i = 0; i < 5; i++) Press(p, 12);
+        Press(p, 14); // lying down, the name is in the column on the left
+        for (int i = 0; i < 3; i++) Press(p, 12);
         Press(p, 0);
         Assert.Contains(p.Seen.Touch, t => t.Label == "Q");
         Press(p, 0); // the first key
@@ -1345,7 +1347,7 @@ public sealed class ControllerTests(GameWindow window)
         {
             p.App.Open("MapSelect"); p.Frames(2);
             ScreenTests.Fits(p);
-            p.Tap(open ? "Build: Personalizado" : "Build automática: vença 2 dificuldades");
+            p.Tap(open ? "Build: Personalizado" : p.Seen.Touch.First(t => t.Label.StartsWith("Build", StringComparison.Ordinal) && t.Label.Contains("2 ")).Label);
             Assert.Equal(open, p.Seen.Touch.Any(t => t.Label == "Agilidade"));
             if (open) { p.Tap("Agilidade"); ScreenTests.Fits(p); p.Tap("Voltar"); }
             p.Tap("Jogar"); p.Frames(5);

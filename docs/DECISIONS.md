@@ -778,3 +778,9 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 **149. The host says how many weapons and improvements (2026-12-31).** Asked for by Igor. `slotChoices` of `coop.json` (3 or 4) is chosen in the room for everybody, in the place of what each one bought in the shop. It starts with the last one, so nobody loses the fourth that was bought.
 
 **150. No marks for accepting and going back (2026-12-31).** Asked for by Igor: with a controller everybody knows them. The shoulder buttons are shown over the row on top of a screen and walk through it from anywhere (`Ui.Tabs`): characters, difficulties, builds and the two lists of controls.
+
+**151. One design system for the menus, from the pause (2026-12-31).** Asked for by Igor: the other menus did not look like the pause. `Design.cs` holds the pieces (one sheet with its title, named groups, thin lines, explanations in small letters, a foot with the way back on the left and the action on the right) and every menu is made of them; `docs/DESIGN_SYSTEM.md` says how. The first screen keeps its own scene and only frames its buttons. Cards, the panel of the run and Ajustes are not part of it.
+- A body of the scene is seen through a window left open in the sheet, as it is drawn below the panel.
+- `Name: value` on a button is written as a row, the name on the left and the value in gold on the right.
+- The size of the interface depends on the device (asked for by Igor): `Platform.Compact` for a PC, the web without touch and the Switch, with `interfaceRoom` in `graphics.json`; phones stay as they were.
+- 3D modelling and textures are written down in `docs/MODELING_3D.md`.

@@ -622,7 +622,10 @@ public sealed partial class GameApp : IDisposable
     /// <summary>For automated checks: notes what each frame puts on the panel.</summary>
     public ScreenProbe? Probe { get => _ui.Probe; set => _ui.Probe = _font.Probe = _smallFont.Probe = _fpsFont.Probe = _titleFont.Probe = _jokeFont.Probe = value; }
 
-    private PixelViewport Fit() => PretendSize is var (w, h) ? PixelViewport.Fit(w, h) : PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
+    private PixelViewport Fit() => PretendSize is var (w, h) ? PixelViewport.Fit(w, h, InterfaceRoom) : PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight(), InterfaceRoom);
+
+    /// <summary>A phone is held near and touched with a finger, so there everything is larger (asked for by Igor).</summary>
+    private float InterfaceRoom => _platform.Compact ? Math.Clamp(_content.Graphics.InterfaceRoom, 1, 2) : 1;
 
     private void UpdateViewport()
     {

@@ -212,7 +212,7 @@ public sealed partial class GameApp
         foreach (T item in items)
         {
             int size = height(item);
-            if (y + size > bottom - 24 && y > top)
+            if (y + size > bottom - (Workshop ? 24 : 0) && y > top)
             {
                 y = top;
                 if (++column == Columns) { pages.Add([]); column = 0; }
@@ -221,7 +221,8 @@ public sealed partial class GameApp
             y += size + 3;
         }
         _page = Math.Clamp(_page, 0, pages.Count - 1);
-        if (pages.Count > 1)
+        if (!Workshop) _page = FootPages(_page, pages.Count);
+        else if (pages.Count > 1)
         {
             int mid = _view.Width / 2, at = bottom - 20;
             if (_ui.Button(4, at, 46, 20, "<<")) _page = (_page + pages.Count - 1) % pages.Count;

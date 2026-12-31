@@ -403,44 +403,40 @@ public sealed partial class GameApp
 
     private void DrawKeys()
     {
-        Backdrop();
+        Backdrop(0);
+        Sheet s = OpenSheet(_content.Text("keys"));
         bool wide = _view.Wide;
-        int full = _view.Width - 12, half = (full - 4) / 2, y = wide ? 6 : 26;
-        if (!wide) Heading(_content.Text("keys"), _view.Width / 2, 8);
+        int full = s.Width, half = (full - 6) / 2, y = s.Top, right = s.Right - half;
         InputMap map = _profile.Map(_keysOfPad ? _keysKind.ToString() : InputReader.KeysMap);
         TakeChosen(map);
         bool open = _choosing is null;
-        if (_ui.Button(6, y, half, 20, _content.Text("keysKeyboard"), _keysOfPad ? null : Ui.Gold) && open) { Play("select"); (_keysOfPad, _keysPage) = (false, 0); }
-        if (_ui.Button(10 + half, y, half, 20, _content.Text("kind" + _keysKind), _keysOfPad ? Ui.Gold : null) && open)
+        if (_ui.Button(s.Left, y, half, 18, _content.Text("keysKeyboard"), _keysOfPad ? null : Ui.Gold) && open) { Play("select"); (_keysOfPad, _keysPage) = (false, 0); }
+        if (_ui.Button(right, y, half, 18, _content.Text("kind" + _keysKind), _keysOfPad ? Ui.Gold : null) && open)
         {
             // Touched again, it goes on to the next kind of controller.
             Play("select");
             if (_keysOfPad) _keysKind = (PadKind)(((int)_keysKind + 1) % Enum.GetValues<PadKind>().Length);
             (_keysOfPad, _keysPage) = (true, 0);
         }
-        if (_ui.Tabs(new Rectangle(6, y, half, 20), new Rectangle(10 + half, y, half, 20)) != 0 && open) { Play("select"); (_keysOfPad, _keysPage) = (!_keysOfPad, 0); }
-        y += 24;
+        if (_ui.Tabs(new Rectangle(s.Left, y, half, 18), new Rectangle(right, y, half, 18)) != 0 && open) { Play("select"); (_keysOfPad, _keysPage) = (!_keysOfPad, 0); }
+        Divide(s.Left, y + 20, full);
+        y += 23;
 
         // Every action, then what belongs to the whole device.
-        const int row = 22;
+        const int row = 20;
         int extra = _keysOfPad ? 4 : 3, count = InputMap.Actions + extra, columns = wide ? 2 : 1, each = wide ? half : full;
-        int rows = Math.Max(1, (_view.Height - 32 - y) / row), page = rows * columns, pages = (count + page - 1) / page;
+        int rows = Math.Max(1, (s.Bottom + 2 - y) / row), page = rows * columns, pages = (count + page - 1) / page;
         _keysPage = Math.Clamp(_keysPage, 0, pages - 1);
         for (int i = _keysPage * page; i < Math.Min(count, (_keysPage + 1) * page); i++)
         {
-            int cell = i - _keysPage * page, x = 6 + cell / rows * (each + 4), top = y + cell % rows * row;
+            int cell = i - _keysPage * page, x = s.Left + cell / rows * (each + 6), top = y + cell % rows * row;
             if (i < InputMap.Actions) DrawAction(map, (Act)i, x, top, each, open);
             else if (Extra(i - InputMap.Actions, x, top, each) && open) { }
         }
 
-        int bottom = _view.Height - 28, last = _view.Width - 8;
-        if (_ui.Button(8, bottom, 52, 24, _content.Text("back")) && open) { Play("back"); Persist(); _scene = Scene.Controls; }
-        if (pages > 1)
-        {
-            if (_ui.Button(last - 88, bottom, 28, 24, "<<") && open) { Play("select"); _keysPage = (_keysPage + pages - 1) % pages; }
-            _font.Center($"{_keysPage + 1}/{pages}", last - 44, bottom + 7, Ui.Bright);
-            if (_ui.Button(last - 28, bottom, 28, 24, ">>") && open) { Play("select"); _keysPage = (_keysPage + 1) % pages; }
-        }
+        if (FootBack() && open) { Play("back"); Persist(); _scene = Scene.Controls; }
+        int turned = FootPages(_keysPage, pages);
+        if (open) _keysPage = turned;
         if (_choosing is { } choosing) DrawChoosing(choosing.Act);
 
         bool Extra(int which, int x, int top, int w)
@@ -471,8 +467,8 @@ public sealed partial class GameApp
     private void DrawAction(InputMap map, Act act, int x, int y, int width, bool open)
     {
         int slot = Math.Min(40, (width - 62) / InputMap.Slots), first = x + width - slot * InputMap.Slots;
-        Raylib.DrawRectangle(x, y, width, 20, Ui.Panel);
-        _font.Draw(_content.Text("act" + act), x + 3, y + 5, Ui.Bright);
+        Divide(x, y + 18.5f, width);
+        _font.Draw(_content.Text("act" + act), x + 1, y + 4, Ui.Bright);
         int[] inputs = map.Of(act, _keysOfPad);
         for (int i = 0; i < InputMap.Slots; i++)
         {

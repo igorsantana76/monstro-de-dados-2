@@ -16,7 +16,7 @@ internal sealed class SwitchPlatform : Platform
 
     public SwitchPlatform(int width, int height)
     {
-        Touch = true;
+        Touch = Compact = true;
         _size = $"{width}x{height}";
     }
 

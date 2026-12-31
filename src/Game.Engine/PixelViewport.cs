@@ -12,11 +12,12 @@ public readonly record struct PixelViewport(int Scale, int Width, int Height, in
     public const int WideBaseWidth = 320, WideBaseHeight = 200;
     private const float WideFrom = 1.3f;
 
-    public static PixelViewport Fit(int physicalWidth, int physicalHeight)
+    /// <param name="room">How much more fits than on a phone: 1 is the size for a finger, 1.2 has everything a fifth smaller, for who sits before a monitor or a TV.</param>
+    public static PixelViewport Fit(int physicalWidth, int physicalHeight, float room = 1)
     {
         bool wide = physicalWidth > physicalHeight * WideFrom;
         int baseWidth = wide ? WideBaseWidth : BaseWidth, baseHeight = wide ? WideBaseHeight : BaseHeight;
-        int scale = Math.Max(1, Math.Min(physicalWidth / baseWidth, physicalHeight / baseHeight));
+        int scale = (int)MathF.Max(1, MathF.Min(physicalWidth / (baseWidth * room), physicalHeight / (baseHeight * room)));
         int height = Math.Max(baseHeight, CeilDiv(physicalHeight, scale)), width = Math.Max(baseWidth, CeilDiv(physicalWidth, scale));
         // Negative offsets hide a partial virtual pixel evenly at both edges.
         return new PixelViewport(scale, width, height,

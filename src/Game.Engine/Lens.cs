@@ -30,7 +30,7 @@ public sealed partial class GameApp
 
     private void DrawLens()
     {
-        if (!VideoPage("lens", _view.Wide ? 25 : 27)) return;
+        if (!VideoPage("lens", _view.Wide ? 4 : 7, 3)) return;
         Graphics g = _content.Graphics;
         // On a wide window each shape has a row: the field of view beside the zoom.
         for (int i = 0; i < 6; i++)
@@ -38,10 +38,10 @@ public sealed partial class GameApp
             (int shape, bool zoom) = _view.Wide ? (i / 2, i % 2 == 1) : (i % 3, i > 2);
             int value = zoom ? ZoomOf(shape) : FovOf(shape), step = zoom ? g.ZoomStep : g.FovStep, least = zoom ? g.ZoomMin : g.FovMin, most = zoom ? g.ZoomMax : g.FovMax;
             (int x, int y, int w, int h) = VideoPlace(_videoRow++);
-            const int side = 30;
+            int side = _view.Wide ? 24 : 30;
             bool less = _ui.Button(x, y, side, h, "-", value > least ? Ui.Bright : null), more = _ui.Button(x + w - side, y, side, h, "+", value < most ? Ui.Bright : null);
             bool own = shape == LensShape;
-            Ui.Box(x + side + 2, y, w - 2 * side - 4, h, Ui.Panel, own ? Ui.Gold : Ui.Border);
+            Ui.Box(x + side + 2, y, w - 2 * side - 4, h, SlotFill with { A = 120 }, own ? Ui.Gold : Ui.Border);
             _font.Center($"{_content.Text(zoom ? "lensZoom" : "lensFov")} {_content.Text(Shapes[shape])}: {value}{(zoom ? "%" : "°")}", x + w / 2, y + (h - 8) / 2, own ? Ui.Gold : Ui.Bright);
             if (!less && !more) continue;
             // To the next round number, also from one that is not.
@@ -57,7 +57,7 @@ public sealed partial class GameApp
             (_profile.Fov, _profile.Zoom) = ([0, 0, 0], [0, 0, 0]);
             Persist();
         }
-        VideoHelp(_content.Text("lensHelp"), top + tall + 8);
+        VideoHelp(_content.Text("lensHelp"), top + tall + 3);
         VideoBack(Scene.Advanced);
     }
 }

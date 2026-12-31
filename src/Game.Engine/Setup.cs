@@ -53,7 +53,8 @@ public sealed partial class GameApp
 
     private void DrawSetup()
     {
-        Backdrop();
+        Backdrop(0);
+        Sheet s = Measure();
         if (_setupStep == 0) { DrawSetupOffer(); return; }
         bool skipped = _upright.Controls == ControlsChoice.OneHand; // the camera of the upright phone
         bool wide = _setupStep > 2, camera = _setupStep is 2 or 3;
@@ -67,14 +68,14 @@ public sealed partial class GameApp
         // A phone on its side is only asked about the camera.
         Answer[] answers = camera ? [Camera(true), Camera(false)] : [hand, stick];
 
-        int middle = _view.Width / 2, bottom = _view.Height - 30;
-        Heading($"{_content.Text(wide ? "setupWide" : "setupTall")}  {(skipped && _setupStep == 3 ? 2 : _setupStep)}/{(skipped && _setupStep > 1 ? 2 : 3)}", middle, 10);
-        Heading(_content.Text(camera ? "setupCamera" : "setupControls"), middle, 28, Ui.Bright);
+        int middle = s.Middle, bottom = s.Foot;
+        OpenSheet($"{_content.Text(wide ? "setupWide" : "setupTall")}  {(skipped && _setupStep == 3 ? 2 : _setupStep)}/{(skipped && _setupStep > 1 ? 2 : 3)}");
+        _font.CenterWithin(_content.Text(camera ? "setupCamera" : "setupControls"), middle, s.Top + 1, s.Width, Ui.Bright);
 
         // Pictures of a phone on its side go one over the other on a phone held upright; everything else goes side by side.
         bool stacked = wide && !_view.Wide;
-        int n = answers.Length, top = 48, room = bottom - 6 - top;
-        int width = stacked ? _view.Width - 24 : Math.Min(150, (_view.Width - 16 - (n - 1) * 5) / n);
+        int n = answers.Length, top = s.Top + 14, room = s.Bottom - top;
+        int width = stacked ? s.Width : Math.Min(150, (s.Width - (n - 1) * 5) / n);
         List<string>[] labels = [.. answers.Select(a => GameFont.Wrap(_content.Text(a.Label), width - 6))];
         int words = labels.Max(l => l.Count) * 11 + 5;
         int tallest = stacked ? (room - (n - 1) * 6) / n : room;
@@ -93,8 +94,8 @@ public sealed partial class GameApp
             if (_ui.Hit(x, y, width, height)) taken = a;
             if (stacked) y += height + 6; else x += width + 5;
         }
-        if (_ui.Button(_view.Width - 8 - 100, bottom, 100, 24, _content.Text("recommended"), Ui.Gold)) taken = answers.First(a => a.Recommended);
-        if (_ui.Button(8, bottom, 52, 24, _content.Text("back"))) { Play("back"); _setupStep -= skipped && _setupStep == 3 ? 2 : 1; return; }
+        if (FootGo(_content.Text("recommended"), Ui.Gold, whole: false)) taken = answers.First(a => a.Recommended);
+        if (FootBack()) { Play("back"); _setupStep -= skipped && _setupStep == 3 ? 2 : 1; return; }
         if (taken is not { } chosen) return;
         chosen.Take();
         if (_setupStep == 3) FinishSetup();
@@ -104,33 +105,34 @@ public sealed partial class GameApp
     /// <summary>The first page: everything as recommended with one touch, or the three questions.</summary>
     private void DrawSetupOffer()
     {
-        int middle = _view.Width / 2, w = Math.Min(_view.Width - 24, 230);
-        Heading(_content.Text("setupTitle"), middle, 10);
+        Sheet s = OpenSheet(_content.Text("setupTitle"));
+        int middle = s.Middle, w = s.Width;
         // Where there is less height, the buttons share a row.
         bool wide = _view.Wide, back = _setupNext == Scene.Controls;
-        int first = _view.Height - (wide ? 34 : 86) - (back && !wide ? 24 : 0);
-        var about = GameFont.Wrap(_content.Text("setupAbout"), _view.Width - 28);
-        int notes = first - about.Count * 14 - 4;
-        for (int i = 0; i < about.Count; i++) Heading(about[i], middle, notes + i * 14, Ui.Soft);
+        int first = s.Foot - (wide ? 0 : back ? 56 : 30);
+        var about = SmallWrap(_content.Text("setupAbout"), s.Width);
+        int notes = first - about.Count * (int)SmallLine - 4;
+        Small(about, s.Left, notes, Ui.Soft);
+        Divide(s.Left, notes - 3, s.Width);
 
-        const int top = 32, words = 36;
-        int room = notes - 8 - top, gap = 8, whole = Math.Min(_view.Width - 16, 320);
+        int top = s.Top;
+        const int words = 36;
+        int room = notes - 8 - top, gap = 8, whole = Math.Min(s.Width, 320);
         // The two phones, each in the way it is held, with what is recommended for it.
         (int W, int H) tall = Fit((whole - gap) * 2 / 5 - 8, room - words - 8, false), side = Fit((whole - gap) * 3 / 5 - 8, room - words - 8, true);
         int left = (whole - gap) * 2 / 5, height = Math.Max(tall.H, side.H) + words + 8, start = middle - whole / 2, y = top + Math.Max(0, (room - height) / 3);
         Card(start, left, tall, false);
         Card(start + left + gap, whole - gap - left, side, true);
 
-        int half = wide ? (Math.Min(_view.Width - 16, 320) - 6) / 2 : w, from = wide ? middle - half - 3 : middle - w / 2;
-        if (back && wide) { half -= 28; from += 28; }
-        if (_ui.Button(from, first, half, 28, _content.Text("setupAll"), Ui.Gold))
+        int from = wide && back ? s.Left + 56 : s.Left, half = wide ? (s.Right - from - 4) / 2 : w;
+        if (_ui.Button(wide ? from + half + 4 : from, first, half, 24, _content.Text("setupAll"), Ui.Gold))
         {
             (_upright, _sideways) = (Recommended(false), Recommended(true));
             FinishSetup();
             return;
         }
-        if (_ui.Button(wide ? from + half + 6 : from, wide ? first : first + 33, half, wide ? 28 : 24, _content.Text("setupChoose"))) { Play("tap"); _setupStep = 1; }
-        if (back && _ui.Button(8, _view.Height - (wide ? 34 : 28), 52, wide ? 28 : 24, _content.Text("back"))) { Play("back"); _scene = _setupNext; }
+        if (_ui.Button(from, wide ? first : first + 28, half, 24, _content.Text("setupChoose"))) { Play("tap"); _setupStep = 1; }
+        if (back && _ui.Button(s.Left, s.Foot, 52, 24, _content.Text("back"))) { Play("back"); _scene = _setupNext; }
 
         void Card(int x, int width, (int W, int H) picture, bool lying)
         {

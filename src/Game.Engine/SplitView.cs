@@ -26,12 +26,12 @@ public sealed partial class GameApp
         public int Of(Vector2 physical) => SideBySide ? physical.X >= Width / 2 ? 1 : 0 : physical.Y >= Height / 2 ? 1 : 0;
     }
 
-    private static Halves Halve(in PixelViewport full)
+    private Halves Halve(in PixelViewport full)
     {
         // Physical size of the window, from the viewport that fits it exactly (offsets may hide a partial pixel).
         int width = full.Width * full.Scale + full.OffsetX * 2, height = full.Height * full.Scale + full.OffsetY * 2;
         bool side = width > height;
-        return new Halves(side, width, height, PixelViewport.Fit(side ? width / 2 : width, side ? height : height / 2));
+        return new Halves(side, width, height, PixelViewport.Fit(side ? width / 2 : width, side ? height : height / 2, InterfaceRoom));
     }
 
     private PixelViewport _inputView;  // the view that the input of this frame was read in

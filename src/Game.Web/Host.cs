@@ -337,6 +337,7 @@ public static partial class Host
     internal static void Start(int width, int height, int seed, bool touch, string preset)
     {
         s_platform.Touch = touch;
+        s_platform.Compact = !touch;
         Raylib.InitWindow(width, height, "Project Survivor: Data Leak");
         s_app = new GameApp((ulong)seed, new BrowserSaveStore(), s_platform);
         if (!string.IsNullOrWhiteSpace(preset)) s_app.StartTestPreset(preset);

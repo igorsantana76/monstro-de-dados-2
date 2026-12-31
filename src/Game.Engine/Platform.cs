@@ -22,6 +22,9 @@ public class Platform
     /// <summary>A touch screen.</summary>
     public bool Touch { get; set; }
 
+    /// <summary>A monitor or a TV with a mouse, keys or a controller: the interface is smaller and has more room.</summary>
+    public bool Compact { get; set; }
+
     /// <summary>Whether this is a test build, where every map and difficulty is open.</summary>
     public virtual bool AllMapsOpen => false;
 

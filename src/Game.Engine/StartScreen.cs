@@ -87,16 +87,18 @@ public sealed partial class GameApp
         bool wide = _view.Wide;
         int h = _view.Height, side = wide ? Math.Clamp(_view.Width * 2 / 5, 136, 160) : 0, left = _view.Width - side;
         float name = wide ? Math.Min(left - 12, h * 0.37f * LogoShape) : _view.Width - 8, top = wide ? 5 : 30, under = top + name / LogoShape;
-        const int block = 28 + 3 * 26, margin = 12;
-        int x = wide ? left : 14, w = wide ? side - 12 : _view.Width - 28, half = (w - 4) / 2, y = h - block - margin;
+        const int block = 28 + 3 * 26, margin = 18;
+        int x = wide ? left - 6 : 14, w = wide ? side - 12 : _view.Width - 28, half = (w - 4) / 2, y = h - block - margin;
         DrawStar(start, left / 2f, under - (wide ? 6 : 2), wide ? h * 1.27f : y + 40, wide ? h * 0.25f : h - y + 20);
         DrawLogo(start, (left - name) / 2, top, name);
 
         FullscreenButton(_view.Width - (wide ? 12 : 8), 5, 20, true);
+        // The buttons are on a sheet like that of the pause, with the money on top.
+        FitSmall();
         string chips = $"{_content.Text("gold")} ${_profile.Gold}";
-        int plate = GameFont.Width(chips) + 10, chipsY = wide ? y - 20 : 5;
-        Plate(wide ? x + (w - plate) / 2 : 8, chipsY, plate, wide ? 15 : 20);
-        _font.Draw(chips, wide ? x + (w - plate) / 2 + 5 : 13, chipsY + (wide ? 2 : 5), Ui.Gold);
+        int chipsY = y - 13;
+        Ui.Box(x - 6, chipsY - 6, w + 12, h - 12 - (chipsY - 6), Ui.Panel, Ui.Border);
+        _font.Center(chips, x + w / 2, chipsY - 1, Ui.Gold);
 
         if (_ui.Button(x, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
         if (_ui.Button(x, y + 32, w, 22, _content.Text("online"), Ui.Bright)) { Play("tap"); _scene = Scene.Online; }
@@ -104,7 +106,7 @@ public sealed partial class GameApp
         if (_ui.Button(x + 4 + half, y + 58, half, 22, _content.Text("missions"))) { Play("tap"); _page = 0; _scene = Scene.Missions; }
         // The newest map that still waits to be beaten on the second difficulty.
         if (Enumerable.Range(0, _content.Maps.Length).Reverse().Select(NextStep).FirstOrDefault(m => m is not null) is { } step)
-            NextStepCard(step, x, wide ? chipsY - 32 : y - 32, w);
+            NextStepCard(step, x - 6, chipsY - 40, w + 12);
         bool closes = _platform.CanQuit;
         if (closes && _ui.Button(x + 4 + half, y + 84, half, 22, _content.Text("quitGame"))) { Play("back"); Persist(); _platform.Quit(); }
         if (_ui.Button(x, y + 84, closes ? half : w, 22, _content.Text("options"))) { Play("tap"); OpenOptions(overRun: false); }

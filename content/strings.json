@@ -75,6 +75,8 @@
   "shop": "Loja", // texto "shop"
   "missions": "Missões", // texto "missions"
   "options": "Opções", // texto "options"
+  "optionsRun": "Som e partida", // opções: nome do primeiro grupo
+  "optionsMore": "Mais opções", // opções: nome do segundo grupo
   "monsters": "Monstros", // texto "monsters"
   "continue": "Continuar partida", // texto "continue"
   "gold": "Ouro", // texto "gold"
@@ -439,6 +441,8 @@
   "file_controls": "Controles", // texto do modo uma mão "file_controls"
   "file_network": "Rede", // texto do co-op "file_network"
   "online": "Jogar com amigos", // texto do co-op "online"
+  "onlineFar": "Pela internet", // co-op: nome do grupo de quem está longe
+  "onlineNear": "Neste aparelho", // co-op: nome do grupo de quem está junto
   "onlineText": "Até 8 pessoas no mesmo mapa, em vários aparelhos ou várias no mesmo aparelho, em qualquer rede. Um cria a sala e manda o código.", // texto do co-op "onlineText"
   "onlineOnlyWeb": "Por enquanto, jogar pela internet só na versão do navegador. Aqui dá para jogar com várias pessoas no mesmo aparelho.", // texto do co-op "onlineOnlyWeb", no PC e no Switch
   "onlineBlocked": "Esta página não permite ligar um celular ao outro. Abra o jogo pelo link do GitHub Pages para jogar com amigos.", // texto do co-op "onlineBlocked"
@@ -520,8 +524,10 @@
   "buildWeapons": "Armas que ela deve buscar primeiro, se quiser: até {0}.", // build automática: título da lista de armas, {0} = quantas podem ser escolhidas
   "buildWeaponsNone": "Nenhuma escolhida: a build decide.", // build automática: quando nenhuma arma foi escolhida
   "coopSlots": "{0} armas e melhorias", // sala: {0} = quantas armas e quantas melhorias cada um pode ter
+  "coopSlotsShort": "{0} armas", // co-op: o mesmo, num botão estreito
   "coopSlotsText": "Cada jogador pode ter {0} armas e {0} melhorias.", // sala: aviso depois de o dono mudar os espaços
-  "buildLocked": "Build automática: vença {0} dificuldades", // solo, seleção de mapa: {0} = quantas dificuldades deste mapa faltam vencer ao todo
+  "buildLocked": "Build: vença {0} dificuldades", // solo, seleção de mapa: {0} = quantas dificuldades deste mapa faltam vencer ao todo
+  "buildLockedShort": "Build após {0} vitórias", // o mesmo, onde o botão é estreito
   "buildLevel": "Nv {0}", // aviso do que a build escolheu: {0} = nível do jogador
   "localPlay": "Jogar no mesmo aparelho", // texto do co-op "localPlay"
   "localTitle": "Quem vai jogar neste aparelho?", // sala no mesmo aparelho: título

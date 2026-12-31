@@ -11,28 +11,33 @@ public sealed partial class GameApp
     private void DrawLocalRoom(CoopSession room)
     {
         bool wide = _view.Wide;
-        int width = _view.Width, h = _view.Height, mid = width / 2, buttonY = h - 28, places = Math.Max(LocalPlaces, room.LocalCount);
-        Backdrop(60, room.Setup.Map < _content.Maps.Length ? room.Setup.Map : null);
-        bool leave = _ui.Button(8, buttonY, 52, 24, _content.Text("back"));
-        Heading(_content.Text("localTitle"), mid, wide ? 4 : 12);
-        if (leave) { Play("back"); LeaveRoom(); _scene = Scene.Online; return; }
+        Sheet s = Measure();
+        int places = Math.Max(LocalPlaces, room.LocalCount);
 
         var found = _input.Pads.Where(p => p.Present).ToList();
         var waiting = found.Where(p => !_localSources.Contains(p.State.Id)).ToList();
         // Below, room for the marks of the controller's buttons.
-        int choicesY = wide ? buttonY - 29 : buttonY - 34 - 48;
+        int choicesY = wide ? s.Bottom - 21 : s.Bottom - 21 - 48;
 
         // How to join, always in the same place. What the game has to say takes it for a moment.
         string how = _now < _messageUntil ? _message : room.LocalCount < places && (waiting.Count > 0 || found.Count == 0) || Enumerable.Range(0, room.LocalCount).Any(i => Picking(room, i) >= 0) ? _content.Text(waiting.Count == 0 && found.Count > 0 ? "localHowPick" : found.Count == 0 ? "localHow" : found.Count == 1 ? "localHowOne" : "localHowFound", found.Count) + "\n" + _content.Text(room.LocalCount > 1 || Picking(room, 0) >= 0 ? "localHowWeapons" : "localHowKeys") : _content.Text(room.LocalCount > LocalPlaces ? "localTurn" : room.LocalCount < places ? "localHowMore" : _view.Wide ? "localFull" : "localFullTall");
-        List<string> lines = [.. how.Split('\n').SelectMany(l => GameFont.Wrap(l, width - 12))];
-        int top = wide ? 22 : 34, bottom = choicesY - 5 - 10 * Math.Max(lines.Count, wide ? 2 : 4);
-        for (int i = 0; i < lines.Count; i++) _font.Center(lines[i], mid, bottom + 3 + i * 10, _now < _messageUntil ? Ui.Gold : Ui.Bright);
-
-        int columns = wide ? 4 : 2, rows = (places + columns - 1) / columns, cardW = (width - 12 - 4 * (columns - 1)) / columns, cardH = (bottom - top - 3 * (rows - 1)) / rows;
+        List<string> lines = [.. how.Split('\n').SelectMany(l => SmallWrap(l, s.Width))];
+        // On a very low screen it takes the place of the title, to leave the cards their height.
+        bool low = wide && _view.Height < 224;
+        int line = (int)SmallLine, top = s.Top, bottom = choicesY - 7 - (low ? 0 : line * Math.Max(lines.Count, wide ? 2 : 3));
+        if (low && lines.Count > 2) lines.RemoveRange(2, lines.Count - 2);
+        int columns = wide ? 4 : 2, rows = (places + columns - 1) / columns, cardW = (s.Width - 4 * (columns - 1)) / columns, cardH = (bottom - top - 3 * (rows - 1)) / rows;
         cardH = Math.Min(cardH, 100);
+        Span<Rectangle> bodies = stackalloc Rectangle[CoopSession.MaxPlayers];
+        for (int i = 0; i < room.LocalCount; i++) bodies[i] = new Rectangle(s.Left + i % columns * (cardW + 4), top + i / columns * (cardH + 3) + CardHead, CardBody(cardW), cardH - CardHead);
+        Backdrop(0, room.Setup.Map < _content.Maps.Length ? room.Setup.Map : null);
+        OpenSheet(low ? "" : _content.Text("localTitle"), windows: bodies[..room.LocalCount]);
+        if (FootBack()) { Play("back"); LeaveRoom(); _scene = Scene.Online; return; }
+        for (int i = 0; i < lines.Count; i++) _smallFont.Draw(lines[i], s.Middle - SmallWidth(lines[i]) / 2, (low ? s.Top - 18 + (2 - lines.Count) * line / 2 : bottom + 2) + i * line, _now < _messageUntil ? Ui.Gold : Ui.Bright);
+        Divide(s.Left, choicesY - 3, s.Width);
         for (int i = 0; i < places; i++)
         {
-            int x = 6 + i % columns * (cardW + 4), y = top + i / columns * (cardH + 3);
+            int x = s.Left + i % columns * (cardW + 4), y = top + i / columns * (cardH + 3);
             if (i < room.LocalCount) { if (DrawSeatCard(room, i, x, y, cardW, cardH)) return; }
             else if (i - room.LocalCount < waiting.Count) DrawWaitingCard(waiting[i - room.LocalCount], x, y, cardW, cardH);
             else DrawFreeCard(i, x, y, cardW, cardH);
@@ -40,7 +45,7 @@ public sealed partial class GameApp
         DrawLocalChoices(room, choicesY, wide);
 
         bool can = room.CanStart && room.LocalCount <= LocalPlaces;
-        if (_ui.Button(64, buttonY, width - 72, 24, _content.Text(can ? "play" : room.LocalCount > LocalPlaces ? "localTurnShort" : room.Members.Count < 2 ? "localWait" : "waitReady"), can ? Ui.Gold : null) && can)
+        if (FootGo(_content.Text(can ? "play" : room.LocalCount > LocalPlaces ? "localTurnShort" : room.Members.Count < 2 ? "localWait" : "waitReady"), can ? Ui.Gold : null) && can)
         {
             Play("start");
             room.Start();
@@ -48,19 +53,21 @@ public sealed partial class GameApp
         }
     }
 
+    /// <summary>The strip with the number, and the window where the character stands.</summary>
+    private const int CardHead = 18;
+    private static int CardBody(int width) => width < 74 ? 27 : width < 90 ? 32 : 38;
+
     /// <summary>Somebody who is in. True when the room changed and the rest of the frame no longer holds.</summary>
     private bool DrawSeatCard(CoopSession room, int local, int x, int y, int w, int h)
     {
         Guest guest = room.Locals[local];
         Color color = PlayerColors[(room.Slot + local) % PlayerColors.Length];
-        int kind = Math.Max(0, Array.FindIndex(_content.Monsters, m => m.Id == guest.Monster)), body = w < 90 ? 32 : 38, textX = x + body + 3, room2 = w - body - 6;
-        const int head = 18, button = 16;
+        int kind = Math.Max(0, Array.FindIndex(_content.Monsters, m => m.Id == guest.Monster)), body = CardBody(w), textX = x + body + 3, room2 = w - body - 6;
+        const int head = CardHead, button = 16;
         // The character is part of the scene, which is below everything written: its corner has no panel.
-        Raylib.DrawRectangle(x, y, w, head, Ui.Panel with { A = 235 });
-        Raylib.DrawRectangle(x, y, w, head, color with { A = 70 });
-        Raylib.DrawRectangle(x, y + head, body, h - head, Ui.Panel with { A = 70 });
-        Raylib.DrawRectangle(x + body, y + head, w - body, h - head, Ui.Panel with { A = 235 });
-        Raylib.DrawRectangleLinesEx(new Rectangle(x, y, w, h), 2, color);
+        Raylib.DrawRectangle(x, y, w, head, color with { A = 60 });
+        Raylib.DrawRectangle(x + body, y + head, w - body, h - head, SlotFill with { A = 120 });
+        Raylib.DrawRectangleLinesEx(new Rectangle(x, y, w, h), 1, color);
         int right = x + w - button - 1, nameRoom = w - 8 - (button + 2) * 2;
         Within($"{_content.Text("player")} {local + 1}", x + 5, y + 5, nameRoom, color);
         Show(_monsters[kind][0], new(x + body / 2 + 1, y + h - 6), Math.Min(1f, (h - head - 4) / 46f), guest.Ready ? "walk" : "idle", 0.3f);
@@ -71,8 +78,8 @@ public sealed partial class GameApp
         bool tall = h >= head + PadH + 24;
         if (Picking(room, local) is var step && step >= 0 && pad is not null)
         {
-            int space = h - head - 3, art = tall ? PadH + 2 : 0;
-            if (tall) DrawPadLook((int)pad.State.Shape, x + body + (w - body - PadW) / 2, y + head + 1);
+            int space = h - head - 3, art = space >= PadH + 44 ? PadH + 2 : 0;
+            if (art > 0) DrawPadLook((int)pad.State.Shape, x + body + (w - body - PadW) / 2, y + head + 1);
             DrawPicking(pad.State, step == 0 ? _content.Monsters[kind].Name : BuildName(guest.Build), _content.Text(step == 0 ? "localPick" : "localReady"), x + body + 2, y + head + art, w - body - 5, space - art);
             return Buttons();
         }
@@ -189,8 +196,8 @@ public sealed partial class GameApp
     private void DrawWaitingCard(PadReader pad, int x, int y, int w, int h)
     {
         float beat = 0.5f + 0.5f * MathF.Sin((float)_now * 5);
-        Raylib.DrawRectangle(x, y, w, h, Ui.Panel with { A = 215 });
-        Raylib.DrawRectangleLinesEx(new Rectangle(x, y, w, h), 2, Ui.Gold with { A = (byte)(120 + 135 * beat) });
+        Raylib.DrawRectangle(x, y, w, h, SlotFill with { A = 120 });
+        Raylib.DrawRectangleLinesEx(new Rectangle(x, y, w, h), 1, Ui.Gold with { A = (byte)(120 + 135 * beat) });
         int mid = x + w / 2, words = h >= PadH + 26 ? 2 : 1, top = y + Math.Max(1, (h - PadH - 13 * words) / 2), line = top + PadH + 2;
         DrawPadLook((int)pad.State.Shape, x + (w - PadW) / 2, top);
         // A Joy-Con alone has other letters, or none, where the hand finds the button.
@@ -207,10 +214,12 @@ public sealed partial class GameApp
 
     private void DrawFreeCard(int place, int x, int y, int w, int h)
     {
-        Raylib.DrawRectangle(x, y, w, h, Ui.Panel with { A = 185 });
-        Raylib.DrawRectangleLines(x, y, w, h, Ui.Border with { A = 150 });
+        Raylib.DrawRectangle(x, y, w, h, SlotFill with { A = 120 });
+        Raylib.DrawRectangleLines(x, y, w, h, Dim);
         int mid = x + w / 2, words = h >= PadH + 26 ? 2 : 1, top = y + Math.Max(1, (h - PadH - 13 * words) / 2), line = top + PadH + 2;
-        DrawPadLook((int)PadLook.Other, x + (w - PadW) / 2, top, Color.White with { A = 150 });
+        // A very short card has room for the number alone.
+        if (h < PadH + 14) line = y + (h - 10) / 2;
+        else DrawPadLook((int)PadLook.Other, x + (w - PadW) / 2, top, Color.White with { A = 150 });
         _font.CenterWithin($"{_content.Text("player")} {place + 1}", mid, line, w - 8, Ui.Soft);
         if (words == 2) _font.CenterWithin(_content.Text("localConnect"), mid, line + 13, w - 8, Ui.Soft);
     }
@@ -229,7 +238,7 @@ public sealed partial class GameApp
     /// <summary>How many weapons and improvements for everybody, the map and the difficulty: in one line, or in three.</summary>
     private void DrawLocalChoices(CoopSession room, int y, bool wide)
     {
-        int full = _view.Width - 12, each = wide ? (full - 8) / 3 : full, x = 6, step = wide ? 0 : 24;
+        int full = _sheet.Width, each = wide ? (full - 8) / 3 : full, x = _sheet.Left, step = wide ? 0 : 24;
         DrawSlotChoice(x, y, each, 21);
         if (wide) x += each + 4;
         y += step;
@@ -252,7 +261,7 @@ public sealed partial class GameApp
 
         int Picker(int left, int at, string label)
         {
-            Ui.Box(left + 26, at, each - 52, 21, Ui.Panel, Ui.Border);
+            Ui.Box(left + 26, at, each - 52, 21, SlotFill with { A = 120 }, Ui.Border);
             _font.CenterWithin(label, left + each / 2, at + 6, each - 58, Ui.Bright);
             int way = _ui.Button(left, at, 24, 21, "<") ? -1 : _ui.Button(left + each - 24, at, 24, 21, ">") ? 1 : 0;
             if (way != 0) Play("select", way * 2);
