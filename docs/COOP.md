@@ -25,3 +25,4 @@ Not finished yet:
 - Group portal vote ignores Away/Idle/Downed voters: absent players neither block nor decide, returning/revived players join an open vote, autopilot-only runs resolve with the safe option (`RulesVersion` 3).
 
 - Group 1–2 fixes (2026-12-31): version notice and publish `version.json` (124), removed devices blocked and room secret rotated (125), absent players no longer block the group portal vote (`RulesVersion` 3, 126), explicit local input owners with per-seat cards, explicit Start-hold join, local seat removal and controller reconnect/reclaim (`Protocol` 3, 127). Online multiplayer is web-only for now; B3–B5 (PC invite/QR, PC room code, native MQTT relay fallback) are skipped for now.
+- Extra local seats have their own name, open character picker, ready toggle and `...` editor driven by their own controller/keyboard (128); repeated characters allowed, owner `RunRules` shared, saved per local position in `Profile.ExtraSeats`.

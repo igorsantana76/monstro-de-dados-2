@@ -43,6 +43,13 @@ public sealed class Hold
 /// <summary>Changes made in Ajustes, as <see cref="ContentStore.Export"/> writes them, under the name the person gave.</summary>
 public sealed record TuneSet(string Name, string Changes);
 
+/// <summary>A remembered extra local player: name and character for one local position beyond seat 1.</summary>
+public sealed class CoopSeat
+{
+    public string Name { get; set; } = "";
+    public string Monster { get; set; } = "";
+}
+
 /// <summary>Everything kept between runs, as versioned JSON.</summary>
 public sealed class Profile
 {
@@ -137,6 +144,8 @@ public sealed class Profile
     /// <summary>Co-op: the name others see, and a random number that lets this device come back to a run it fell out of.</summary>
     public string Name { get; set; } = "";
     public ulong DeviceId { get; set; }
+    /// <summary>Co-op: last name and character of each extra local position (position 2 in index 0), optional in older saves.</summary>
+    public List<CoopSeat> ExtraSeats { get; set; } = [];
     /// <summary>Sets of changes made in Ajustes, kept under a name.</summary>
     public List<TuneSet> TuneSets { get; set; } = [];
 
@@ -181,6 +190,12 @@ public sealed class Profile
         Looks ??= [];
         Name ??= "";
         FitReport ??= "";
+        ExtraSeats = [.. (ExtraSeats ?? []).Where(s => s is not null).Take(7)];
+        foreach (CoopSeat seat in ExtraSeats)
+        {
+            seat.Name = Game.Core.Net.CoopSession.CleanName(seat.Name ?? "");
+            seat.Monster ??= "";
+        }
         TuneSets = [.. (TuneSets ?? []).Where(s => s is { Name: not null, Changes: not null })];
         if (Quality <= 0) Quality = DefaultQuality;
         if (Threads is < -1 or > 1) Threads = -1;

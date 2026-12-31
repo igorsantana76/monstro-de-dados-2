@@ -959,6 +959,55 @@ public sealed class CoopTests
     }
 
     [Fact]
+    public void Local_seats_keep_their_own_ready_name_and_character_and_repeat_is_allowed()
+    {
+        var files = new ContentStore(ReadWeak);
+        var host = new CoopSession(new FakeTransport(new FakeNetwork(9, delay: 0, jitter: 0, loss: 0)), files, Data.Network,
+            new Guest("A", Data.Monsters[0].Id, new RunRules(1, 1, true, true, true), false), 1);
+        host.Advance(0, default);
+        host.Advance(0, default);
+        Assert.True(host.AddLocal(new Guest("B", Data.Monsters[1].Id, new RunRules(), false)));
+        Assert.False(host.Locals[1].Ready);
+        Assert.False(host.Members[1].Guest.Ready);
+        host.UpdateLocal(0, host.Locals[0] with { Ready = true });
+        Assert.False(host.Locals[1].Ready);
+        // Host validates unknown characters, empty names and keeps the owner's RunRules on every local seat.
+        host.UpdateLocal(1, new Guest("", "nao-existe", new RunRules(9, 9, true, true, true), true));
+        Assert.Equal("B", host.Locals[1].Name);
+        Assert.Equal(Data.Monsters[1].Id, host.Locals[1].Monster);
+        Assert.Equal(host.Locals[0].Rules, host.Locals[1].Rules);
+        // A repeated character is allowed, and one seat's edit leaves the other seat alone.
+        host.UpdateLocal(1, new Guest("Bia", Data.Monsters[0].Id, new RunRules(), true));
+        Assert.Equal(("Bia", Data.Monsters[0].Id, true), (host.Locals[1].Name, host.Locals[1].Monster, host.Locals[1].Ready));
+        Assert.Equal(("A", Data.Monsters[0].Id), (host.Locals[0].Name, host.Locals[0].Monster));
+        host.DisposeRun();
+    }
+
+    [Fact]
+    public void A_guest_local_seat_edit_reaches_the_host_and_is_validated()
+    {
+        using var table = new Table(1);
+        CoopSession host = table.Phones[0];
+        CoopSession guest = table.Add(1, locals: [new("G0", Data.Monsters[0].Id, new RunRules(), false), new("G1", Data.Monsters[1].Id, new RunRules(), false)]);
+        table.Play(1);
+        Assert.Equal(3, host.Members.Count);
+        Assert.False(guest.Locals[1].Ready);
+        guest.UpdateLocal(1, new Guest("Bia", Data.Monsters[0].Id, new RunRules(), true));
+        table.Play(1);
+        Assert.Equal(("Bia", Data.Monsters[0].Id, true), (host.Members[2].Guest.Name, host.Members[2].Guest.Monster, host.Members[2].Guest.Ready));
+        Assert.Equal(host.Members[1].Guest.Rules, host.Members[2].Guest.Rules);
+        Assert.False(host.Members[1].Guest.Ready);
+        Assert.Equal(("G0", Data.Monsters[0].Id, false), (host.Members[1].Guest.Name, host.Members[1].Guest.Monster, host.Members[1].Guest.Ready));
+        // Bad values from the guest are sanitised by the host before everyone sees them.
+        guest.UpdateLocal(1, new Guest("Bia2", "desconhecido", new RunRules(), true));
+        table.Play(1);
+        Assert.Equal(Data.Monsters[0].Id, host.Members[2].Guest.Monster);
+        Assert.Equal("Bia2", host.Members[2].Guest.Name);
+        host.DisposeRun();
+        guest.DisposeRun();
+    }
+
+    [Fact]
     public void Host_and_guest_agree_with_an_absent_active_voter_in_a_group_decision()
     {
         var net = new FakeNetwork(3, delay: 0, jitter: 0, loss: 0);

@@ -467,6 +467,69 @@ public sealed class ControllerTests(GameWindow window)
         Assert.Equal(3, sim.Players.Length);
     }, save: """{"version":1,"setupSeen":9}""");
 
+    [Fact]
+    public void EachLocalSeatPicksItsOwnCharacterAndNameWithItsOwnController()
+    {
+        string? saved = null, chosen = null;
+        window.Play(1334, 750, p =>
+        {
+            EnterLocalRoom(p);
+            HoldStart(p, 6);
+            var edits = p.Seen.Touch.Where(t => t.Label == "...").OrderBy(t => t.Area.Y).ToList();
+            Assert.Equal(2, edits.Count);
+            Rectangle second = edits[1].Area;
+            p.Tap(new Vector2(second.X + second.Width / 2, second.Y + second.Height / 2));
+            p.Frames(2);
+            Assert.Contains(p.Seen.Text, t => t.Text == "Jogador 2");
+            var monsterNames = p.App.Content.Monsters.Select(m => m.Name).ToHashSet();
+            string before = p.Seen.Text.First(t => monsterNames.Contains(t.Text)).Text;
+            // Only pad 6 owns this editor: its D-pad moves to > and A changes the character.
+            PressPad(p, 6, 15);
+            PressPad(p, 6, 0);
+            string after = p.Seen.Text.First(t => monsterNames.Contains(t.Text)).Text;
+            Assert.NotEqual(before, after);
+            chosen = after;
+            // Down moves the focus to the name button, A opens the on-screen keyboard.
+            PressPad(p, 6, 13);
+            PressPad(p, 6, 0);
+            p.Frames(2);
+            Assert.Contains(p.Seen.Touch, t => t.Label == "Pronto");
+            // Pad 7 (unassigned) and a touch on a letter cannot type into seat 2's keyboard.
+            string Typed() => p.Seen.Text.Select(t => t.Text).First(t => t.StartsWith("Jogador2", StringComparison.Ordinal)).TrimEnd('_', ' ');
+            Assert.Equal("Jogador2", Typed());
+            PressPad(p, 7, 0, 6);
+            Assert.Equal("Jogador2", Typed());
+            var letter = p.Seen.Touch.First(t => t.Label == "1").Area;
+            p.Tap(new Vector2(letter.X + letter.Width / 2, letter.Y + letter.Height / 2));
+            Assert.Equal("Jogador2", Typed());
+            // The owner adds a letter and confirms with Start.
+            PressPad(p, 6, 0);
+            p.Frames(2);
+            Assert.NotEqual("Jogador2", Typed());
+            PressPad(p, 6, 9);
+            p.Frames(2);
+            // Back button (B) returns to the room; the new name and character are visible there.
+            PressPad(p, 6, 1);
+            p.Frames(2);
+            Assert.Contains(p.Seen.Text, t => t.Text.Contains("Jogador2") && t.Text != "Jogador2");
+            Assert.Contains(p.Seen.Text, t => t.Text == chosen);
+            p.Tap("Jogar");
+            p.Frames(5);
+            Simulation sim = p.App.Run!;
+            Assert.Equal(chosen, sim.Players[1].Monster.Name);
+            Assert.NotEqual("Jogador2", sim.Players[1].Name);
+            saved = p.Save.Text!;
+        }, save: """{"version":1,"setupSeen":9}""");
+        // A later room reloads the remembered extra seat.
+        window.Play(1334, 750, q =>
+        {
+            EnterLocalRoom(q);
+            HoldStart(q, 6);
+            Assert.Contains(q.Seen.Text, t => t.Text == chosen);
+            Assert.Contains(q.Seen.Text, t => t.Text.Contains("Jogador2") && t.Text != "Jogador2");
+        }, saved);
+    }
+
     /// <summary>On every screen, every place can be reached with the cross alone.</summary>
     [Theory]
     [InlineData(1334, 750)]

@@ -150,6 +150,16 @@ public sealed class SettingsTests
         Assert.Empty(Profile.Parse("""{"version":1,"tuneSets":[null,{"name":"x"}]}""").TuneSets);
         // "On" from a save of before was not a choice.
         Assert.False(Profile.Parse("""{"version":1,"debug":true}""").TestTools);
+        // Extra local seats are optional and tolerate older saves and junk entries.
+        Assert.Empty(Profile.Parse("""{"version":1}""").ExtraSeats);
+        Profile seats = Profile.Parse("""{"version":2,"extraSeats":[null,{"name":"Bia Lorem Ipsum","monster":"voltik"},{"monster":null}]}""");
+        Assert.Equal(2, seats.ExtraSeats.Count);
+        Assert.Equal("Bia Lorem", seats.ExtraSeats[0].Name);
+        Assert.Equal("voltik", seats.ExtraSeats[0].Monster);
+        Assert.Equal("", seats.ExtraSeats[1].Name);
+        Assert.Equal("", seats.ExtraSeats[1].Monster);
+        Profile again = Profile.Parse(seats.Serialize());
+        Assert.Equal(("Bia Lorem", "voltik"), (again.ExtraSeats[0].Name, again.ExtraSeats[0].Monster));
     }
 
     /// <summary>Asked for by Igor: ten phrases of at most four words for the defeat, and jokes for the corner.</summary>

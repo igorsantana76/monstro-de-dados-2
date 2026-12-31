@@ -73,6 +73,7 @@ public sealed class CoopSession
     private readonly ContentStore _files;
     private readonly uint _rulesHash;
     private readonly string _build, _channel;
+    private HashSet<string>? _monsterIds;
     private readonly ulong _device;
     private readonly List<PendingRequest> _requests = [];
     private readonly Dictionary<int, double> _strangers = []; // connected, but not introduced yet
@@ -119,6 +120,8 @@ public sealed class CoopSession
     public bool Hidden { get; set; }
     /// <summary>Host first. During a run, the order is the order of the players.</summary>
     public List<Member> Members { get; } = [];
+    /// <summary>This device's local players in local-seat order (seat 0 first).</summary>
+    public IReadOnlyList<Guest> Locals => _locals;
     /// <summary>The first seat of this device.</summary>
     public int Slot { get; private set; }
     /// <summary>How many seats this device controls; they are contiguous from <see cref="Slot"/>.</summary>
@@ -167,7 +170,10 @@ public sealed class CoopSession
         if (IsHost)
         {
             for (int i = 0; i < _locals.Count; i++)
-                Members.Add(new Member { Guest = _locals[i] with { Ready = true }, Device = device, Owned = true, Present = true, Version = build, Screen = 0 });
+            {
+                _locals[i] = _locals[i] with { Ready = true };
+                Members.Add(new Member { Guest = _locals[i], Device = device, Owned = true, Present = true, Version = build, Screen = 0 });
+            }
             Slot = 0;
             net.Host(Room, network);
         }
@@ -218,6 +224,19 @@ public sealed class CoopSession
 
     // ---- The room ------------------------------------------------------------------------------------------------
 
+    private HashSet<string> MonsterIds => _monsterIds ??= [.. _files.Load().Monsters.Select(m => m.Id)];
+
+    /// <summary>Host-side sanitising of every value a device sends for one of its local seats.</summary>
+    private Guest CleanGuest(Guest sent, Guest? previous, RunRules? ownerRules)
+    {
+        string name = CleanName(sent.Name ?? "");
+        if (name == "") name = previous?.Name is { Length: > 0 } old ? old : "Jogador";
+        string monster = sent.Monster is { Length: > 0 } id && MonsterIds.Contains(id)
+            ? id : previous?.Monster is { Length: > 0 } oldMonster && MonsterIds.Contains(oldMonster) ? oldMonster : _files.Load().Monsters[0].Id;
+        RunRules rules = ownerRules ?? sent.Rules;
+        return new Guest(name, monster, rules, sent.Ready);
+    }
+
     /// <summary>Changes this person's name, monster or readiness.</summary>
     public void Update(Guest me) => UpdateLocal(0, me);
 
@@ -225,19 +244,19 @@ public sealed class CoopSession
     public bool AddLocal(Guest guest)
     {
         if (Stage != CoopStage.Lobby || LocalCount >= MaxPlayers) return false;
-        Guest ready = guest with { Ready = true };
+        Guest clean = CleanGuest(guest, null, LocalCount > 0 ? _locals[0].Rules : null);
         if (IsHost)
         {
             if (Members.Count(m => m.Owned || m.Peer >= 0) >= MaxPlayers) return false;
-            _locals.Add(ready);
-            Members.Insert(LocalCount, new Member { Guest = ready, Device = _device, Owned = true, Present = true, Version = _build, Screen = 0 });
+            _locals.Add(clean);
+            Members.Insert(LocalCount, new Member { Guest = clean, Device = _device, Owned = true, Present = true, Version = _build, Screen = 0 });
             LocalCount++;
             Array.Resize(ref _localAway, LocalCount);
             ShareLobby();
             return true;
         }
         if (!_connected || Members.Count >= MaxPlayers) return false;
-        _locals.Add(ready);
+        _locals.Add(clean);
         LocalCount++;
         Array.Resize(ref _localAway, LocalCount);
         _net.Send(0, Write(Note.Update, w => { WriteLocals(w, _locals); w.Write((byte)255); }), true);
@@ -289,19 +308,25 @@ public sealed class CoopSession
     public bool IsLocalAway(int localIndex) =>
         localIndex >= 0 && localIndex < LocalCount && (IsHost ? localIndex < Members.Count && Members[localIndex].LocalAway : localIndex < _localAway.Length && _localAway[localIndex]);
 
-    /// <summary>Changes one of this device's local seats.</summary>
+    /// <summary>Changes one of this device's local seats; readiness and choices belong to that seat only.</summary>
     public void UpdateLocal(int localIndex, Guest me)
     {
         if (localIndex < 0 || localIndex >= _locals.Count) return;
-        _locals[localIndex] = me;
+        Guest clean = CleanGuest(me, _locals[localIndex], localIndex == 0 ? null : _locals[0].Rules);
+        _locals[localIndex] = clean;
+        // Every extra local seat of one owner uses the same RunRules as its seat 0.
+        if (localIndex == 0)
+            for (int i = 1; i < _locals.Count; i++)
+            {
+                _locals[i] = _locals[i] with { Rules = clean.Rules };
+                if (IsHost && i < Members.Count) Members[i].Guest = Members[i].Guest with { Rules = clean.Rules };
+            }
         if (IsHost)
         {
-            if (localIndex < Members.Count) Members[localIndex].Guest = me with { Ready = true };
+            if (localIndex < Members.Count) Members[localIndex].Guest = clean;
             ShareLobby();
             return;
         }
-        // The ready button of a device shows for all the people playing on it.
-        if (localIndex == 0) for (int i = 1; i < _locals.Count; i++) _locals[i] = _locals[i] with { Ready = me.Ready };
         if (!_connected) return;
         _net.Send(0, Write(Note.Update, w => { WriteLocals(w, _locals); w.Write((byte)255); }), true);
     }
@@ -849,6 +874,8 @@ public sealed class CoopSession
                             Members.Remove(seats[removed]);
                             seats.RemoveAt(removed);
                         }
+                        for (int i = 0; i < guests.Count; i++)
+                            guests[i] = CleanGuest(guests[i], i < seats.Count ? seats[i].Guest : null, i == 0 ? null : guests[0].Rules);
                         int shared = Math.Min(guests.Count, seats.Count);
                         for (int i = 0; i < shared; i++) seats[i].Guest = guests[i];
                         int extra = guests.Count - seats.Count;
@@ -959,6 +986,8 @@ public sealed class CoopSession
 
     private void Admit(int peer, ulong device, List<Guest> guests, string build, string path)
     {
+        for (int i = 0; i < guests.Count; i++)
+            guests[i] = CleanGuest(guests[i], null, i == 0 ? null : guests[0].Rules);
         int used = Members.Count(m => m.Owned || m.Peer >= 0);
         if (used + guests.Count > MaxPlayers)
         {

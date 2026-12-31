@@ -199,6 +199,24 @@ public sealed class ScreenTests(GameWindow window)
         Fits(p);
     }, Friend);
 
+    /// <summary>The per-seat character/name/ready editor fits both shapes.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    [Trait("Group", "menus")]
+    public void TheSeatEditorFits(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.Open("Online");
+        p.Frames(2);
+        p.Tap("Jogar no mesmo aparelho");
+        p.Frames(5);
+        var edit = p.Seen.Touch.First(t => t.Label == "...").Area;
+        p.Tap(new Vector2(edit.X + edit.Width / 2, edit.Y + edit.Height / 2));
+        p.Frames(2);
+        Fits(p);
+        p.Tap("Esperar");
+        Assert.Contains(p.Seen.Touch, t => t.Label == "Pronto");
+        Fits(p);
+    }, Friend);
+
     /// <summary>The pause late in a run, with all that the hero carries, and the choice of a map with everything open.</summary>
     [Theory, MemberData(nameof(Sizes))]
     [Trait("Group", "menus")]
