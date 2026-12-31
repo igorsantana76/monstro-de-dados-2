@@ -19,7 +19,12 @@ public sealed partial class GameApp : IDisposable
     private readonly InputReader _input = new();
     private readonly DebugStats _stats = new();
     private readonly Atlas _atlas;
-    private readonly Stage _stage;
+    private Stage _stage;
+    private Stage? _stageB;
+    private readonly RenderTexture2D[] _splitFlat = new RenderTexture2D[2];
+    private bool _drawingSplitView;
+    private int _splitViewLocal = -1;
+    private int _drawWorldPass;
     private readonly GameFont _font;
     private readonly Ui _ui;
     private readonly Platform _platform;
@@ -423,6 +428,7 @@ public sealed partial class GameApp : IDisposable
         if (InCoop)
         {
             SyncLocalRoom(_coop!);
+            UpdateSplitCameras();
             int owner = LocalSeatSource(0);
             if (owner < 0) rawInput = _input.LocalInput;
             else if (_padSwallow.Contains(owner) || PadFor(owner) is null) rawInput = default;
@@ -444,6 +450,12 @@ public sealed partial class GameApp : IDisposable
         _stage.AnimationStep = AnimationStep;
         CalibrateGraphics();
         if (Probe is { } probe) { probe.Clear(); (probe.View, probe.Gamepad, probe.Scene, probe.Panel, probe.World) = (_view, _input.Gamepad, _scene, _target.Texture, _stage.Image); }
+        _drawWorldPass = 0;
+        if (SplitPlayNow)
+        {
+            DrawSplitFrame(started, took, nowSeconds, input, steps);
+            return true;
+        }
         bool covered = _scene == Scene.FirstFit;
         // The flat layer is drawn first, over nothing; bodies are only collected and drawn afterwards.
         Raylib.BeginTextureMode(_target);
@@ -633,7 +645,9 @@ public sealed partial class GameApp : IDisposable
         _workers.Join();
         _audio.Dispose();
         Raylib.UnloadRenderTexture(_target);
+        _stageB?.Dispose(false);
         _stage.Dispose();
+        foreach (RenderTexture2D flat in _splitFlat) if (flat.Id != 0) Raylib.UnloadRenderTexture(flat);
         _atlas.Dispose();
         _icons.Dispose();
         foreach (Texture2D view in _setupViews) if (view.Id != 0) Raylib.UnloadTexture(view);

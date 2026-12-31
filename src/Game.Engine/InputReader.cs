@@ -75,6 +75,8 @@ public sealed class InputReader
     public bool Pause { get; private set; }
     /// <summary>How fast a stick or the keys turn the camera, from -1 to 1 for the usual speed.</summary>
     public Vector2 LookPad { get; private set; }
+    /// <summary>Only the keyboard arrows/WASD look, for the keyboard seat in split view.</summary>
+    public Vector2 KeysLook { get; private set; }
 
     /// <summary>Whether the mouse may take the stick and the buttons of the screen: only while they are there.</summary>
     public bool StickShown { get; set; } = true;
@@ -289,6 +291,7 @@ public sealed class InputReader
         View = keys.View || pad.View;
         Pause = keys.Pause || pad.Pause || leave;
         LookPad = keys.Look + pad.Look;
+        KeysLook = keys.Look;
 
         Tap = _pendingTap;
         (ThumbTap, Slide, SlideBegan) = (_pendingThumb, _slide, _slideBegan);

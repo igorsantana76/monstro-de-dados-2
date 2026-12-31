@@ -1008,6 +1008,100 @@ public sealed class CoopTests
     }
 
     [Fact]
+    public void A_split_pair_is_exempt_from_team_distance_and_spawn_clearance_and_gathers_safely()
+    {
+        var files = new ContentStore(ReadWeak);
+        var split = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 11, 0, 0, 0, null, null, [0, 0], [true, true]);
+        Assert.True(split.IsSplit(0));
+        Vector2 start = split.Players[0].Position;
+        split.Players[0].Position = split.Players[0].Previous = start;
+        split.Players[1].Position = split.Players[1].Previous = start + new Vector2(2 * Data.Coop.TeamMaxDistance + 120, 0);
+        Vector2 far = split.Players[1].Position;
+        var still = new InputSnapshot[2];
+        split.StepAll(still);
+        Assert.Equal(far, split.Players[1].Position);
+        Assert.False(split.TeamSpawnBlocked((split.Players[0].Position + split.Players[1].Position) / 2));
+
+        // Turning split off while far apart enters a safe gather: no clamp, no teleport, no spawn block until they meet.
+        Assert.True(split.SetSplit(0, false));
+        Assert.False(split.IsSplit(0));
+        Assert.True(split.GatherAt(0));
+        split.StepAll(still);
+        Assert.Equal(far, split.Players[1].Position);
+        Assert.False(split.TeamSpawnBlocked((split.Players[0].Position + split.Players[1].Position) / 2));
+        // Coming close naturally ends the gather, then the shared limit applies again.
+        split.Players[1].Position = split.Players[1].Previous = split.Players[0].Position + new Vector2(20, 0);
+        split.StepAll(still);
+        Assert.False(split.GatherAt(0));
+        split.Players[1].Position = split.Players[1].Previous = split.Players[0].Position + new Vector2(2 * Data.Coop.TeamMaxDistance + 80, 0);
+        split.StepAll(still);
+        Assert.True(DetMath.Distance(split.Players[1].Position, split.Players[0].Position) <= 2 * Data.Coop.TeamMaxDistance + 1);
+
+        // The shared screen still blocks spawns near the group centre.
+        var shared = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 11, 0, 0, 0, null, null, [0, 0], [false, false]);
+        shared.Players[0].Position = shared.Players[0].Previous = start;
+        shared.Players[1].Position = shared.Players[1].Previous = start + new Vector2(20, 0);
+        Assert.True(shared.TeamSpawnBlocked(start + new Vector2(10, 0)));
+    }
+
+    [Fact]
+    public void Only_a_two_seat_screen_changes_split_through_an_ordered_command()
+    {
+        var files = new ContentStore(ReadWeak);
+        var sim = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules()), new(Data.Monsters[2], new RunRules())], 12, 0, 0, 0, null, null, [0, 0, 1], [true, true, false]);
+        Assert.True(sim.CanSetSplit(0));
+        Assert.False(sim.CanSetSplit(2));
+        Assert.False(sim.SetSplit(2, true));
+        Assert.False(sim.IsSplit(1));
+        Assert.True(sim.IsSplit(0));
+        uint before = sim.Checksum();
+        var frame = Wire.Frame([Wire.Pack(default), Wire.Pack(default), Wire.Pack(default)], [0, 0, 0], [(0, new Command(CommandKind.Split, 0))]);
+        Wire.Play(sim, frame);
+        Assert.False(sim.IsSplit(0));
+        Assert.NotEqual(before, sim.Checksum());
+        // A second identical simulation applying the same frame ends with the same checksum.
+        var other = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules()), new(Data.Monsters[2], new RunRules())], 12, 0, 0, 0, null, null, [0, 0, 1], [true, true, false]);
+        Assert.Equal(before, other.Checksum());
+        Wire.Play(other, frame);
+        Assert.Equal(sim.Checksum(), other.Checksum());
+    }
+
+    [Fact]
+    public void A_guest_receives_the_host_split_mode_and_sends_its_own_in_the_lobby()
+    {
+        using var table = new Table(1);
+        CoopSession host = table.Phones[0];
+        // Host gets a second local seat and enables split.
+        Assert.True(host.AddLocal(new Guest("Local2", Data.Monsters[1].Id, new RunRules(), true)));
+        host.SetLocalSplit(true);
+        CoopSession guest = table.Add(1, locals: [new("G0", Data.Monsters[0].Id, new RunRules(), true), new("G1", Data.Monsters[1].Id, new RunRules(), true)]);
+        table.Play(1);
+        guest.SetLocalSplit(true);
+        table.Play(1);
+        Assert.True(host.Members[2].Split);
+        host.Start();
+        table.Play(1);
+        Simulation hs = host.Sim!, gs = guest.Sim!;
+        Assert.True(hs.IsSplit(hs.Screens[0]));
+        Assert.True(gs.IsSplit(gs.Screens[0]));
+        Assert.True(hs.IsSplit(hs.Screens[1]));
+        Assert.True(gs.IsSplit(gs.Screens[1]));
+        AssertSame(table);
+        host.DisposeRun();
+        guest.DisposeRun();
+    }
+
+    [Fact]
+    public void A_local_room_needs_no_random_secret()
+    {
+        var host = new CoopSession(new LocalTransport(), new ContentStore(ReadWeak), Data.Network, new Guest("A", "brasito", new RunRules(), true), 1);
+        host.Advance(0, default);
+        Assert.Equal("", host.Secret);
+        Assert.Equal(CoopStage.Lobby, host.Stage);
+        host.DisposeRun();
+    }
+
+    [Fact]
     public void Host_and_guest_agree_with_an_absent_active_voter_in_a_group_decision()
     {
         var net = new FakeNetwork(3, delay: 0, jitter: 0, loss: 0);

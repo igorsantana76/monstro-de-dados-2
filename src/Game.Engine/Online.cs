@@ -31,8 +31,22 @@ public sealed partial class GameApp
     private readonly HashSet<int> _joinSpent = [];
     private bool _localMode;
 
+    /// <summary>Two local seats in split third-person views.</summary>
+    private bool SplitActive
+    {
+        get
+        {
+            bool allowed = true;
+#if SWITCH
+            allowed = _content.Graphics.SplitSwitch;
+#endif
+            return allowed && InCoop && _coop is { } splitRoom && _sim is { } splitRun
+                && splitRoom.LocalCount == 2 && splitRun.ScreenSize(splitRun.Local) == 2 && splitRun.IsSplit(splitRun.Screens[splitRun.Local]);
+        }
+    }
+
     /// <summary>A shared screen frames all the players on this device together.</summary>
-    private bool SharedScreen => InCoop && _coop is { } room && _sim is { } run && run.ScreenSize(run.Local) > 1;
+    private bool SharedScreen => InCoop && _coop is { } room && _sim is { } run && run.ScreenSize(run.Local) > 1 && !SplitActive;
 
     /// <summary>The run on the screen belongs to the co-op room.</summary>
     private bool InCoop => _coop is not null && _sim is not null && _sim == _coop.Sim;
@@ -208,6 +222,7 @@ public sealed partial class GameApp
             case CommandKind.Reroll: sim.Reroll(); break;
             case CommandKind.Skip: sim.Skip(); break;
             case CommandKind.GoOn: sim.GoOnPlaying(); break;
+            case CommandKind.Split: sim.SetSplit(sim.Player.Index, value != 0); break;
         }
     }
 
@@ -225,10 +240,16 @@ public sealed partial class GameApp
     {
         if (_coop is not { } room || seat < 0 || seat >= room.LocalCount || seat >= _localSources.Count) return seat == 0 ? fallback : default;
         int source = _localSources[seat];
-        if (source < 0) return seat == 0 ? fallback : _input.LocalInput;
-        if (_padSwallow.Contains(source)) return default;
-        PadReader? pad = PadFor(source);
-        return pad is null ? default : new InputSnapshot(pad.Asked.Move, pad.Asked.Roll, pad.Asked.Ult);
+        InputSnapshot snap;
+        if (source < 0) snap = seat == 0 ? fallback : _input.LocalInput;
+        else if (_padSwallow.Contains(source)) snap = default;
+        else
+        {
+            PadReader? pad = PadFor(source);
+            snap = pad is null ? default : new InputSnapshot(pad.Asked.Move, pad.Asked.Roll, pad.Asked.Ult);
+        }
+        if (SplitActive && _coop is { } splitRoom && seat < 2) snap = RotateByView(snap, _splitYaw[seat]);
+        return snap;
     }
 
     /// <summary>The lowest local seat waiting for a controller, preferring the same stable controller when known.</summary>
@@ -339,7 +360,7 @@ public sealed partial class GameApp
                     if (!_joinSpent.Contains(id) && _now - _joinHeld[id] >= _content.Coop.JoinHoldSeconds)
                     {
                         _joinSpent.Add(id);
-                        if (room.Members.Count < CoopSession.MaxPlayers && room.LocalCount < CoopSession.MaxPlayers)
+                        if (room.Members.Count < CoopSession.MaxPlayers && room.LocalCount < Math.Min(CoopSession.MaxPlayers, _platform.MaxLocalSeats))
                         {
                             var guest = NewLocalGuest(room, room.LocalCount);
                             if (room.AddLocal(guest))
@@ -350,6 +371,7 @@ public sealed partial class GameApp
                                 room.SetLocalAway(room.LocalCount - 1, false);
                                 _padSwallow.Add(id);
                                 StoreLocalSeats(room);
+                                room.SetLocalSplit(room.LocalCount == 2 && ChaseView);
                                 Play("level");
                             }
                         }
@@ -367,6 +389,11 @@ public sealed partial class GameApp
                     Play("select");
                 }
             }
+        }
+        if (room.Stage == CoopStage.Lobby)
+        {
+            bool wantSplit = room.LocalCount == 2 && ChaseView;
+            if (room.LocalSplit != wantSplit) room.SetLocalSplit(wantSplit);
         }
         // Forget hold state of pads that went away.
         if (_joinHeld.Count > 0 || _joinSpent.Count > 0)
@@ -648,6 +675,7 @@ public sealed partial class GameApp
                     {
                         DropLocalArrays(localAt);
                         StoreLocalSeats(room);
+                        room.SetLocalSplit(room.LocalCount == 2 && ChaseView);
                     }
                     return;
                 }

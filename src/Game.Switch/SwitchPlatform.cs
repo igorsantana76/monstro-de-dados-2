@@ -11,6 +11,7 @@ internal sealed class SwitchPlatform : Platform
 {
     private readonly bool[] _seen = new bool[4];
     private readonly PadKind[] _kinds = new PadKind[4];
+    private readonly string[] _names = new string[4];
     private readonly string _size;
 
     public SwitchPlatform(int width, int height)
@@ -25,6 +26,8 @@ internal sealed class SwitchPlatform : Platform
     public bool? StressAhead { get; set; }
     public override bool? PlaysAheadOverride => StressAhead;
     public override int MaxThreads => 3;
+    /// <summary>The pinned raylib-nx reads four slots; local co-op goes up to four people on the console.</summary>
+    public override int MaxLocalSeats => 4;
     public override int? ThreadsOverride => StressThreads;
     public override bool AutomaticThreadsByDefault => true;
     public override int AutomaticThreads => Math.Clamp(AllowedCoreCount(), 1, 3);
@@ -114,12 +117,20 @@ internal sealed class SwitchPlatform : Platform
                 }
                 continue;
             }
+            string name = Raylib.GetGamepadName_(i) ?? "";
             if (!_seen[i])
             {
                 _seen[i] = true;
-                string name = Raylib.GetGamepadName_(i) ?? "";
+                _names[i] = name;
                 _kinds[i] = PadState.KindOf(name);
                 SwitchLog.Line($"controller {i} connected: \"{name}\" ({_kinds[i]})");
+            }
+            else if (!string.Equals(_names[i], name, StringComparison.Ordinal))
+            {
+                // Handheld, detached Joy-Con and Pro Controller can share a slot; refresh the kind when the style changes.
+                _names[i] = name;
+                _kinds[i] = PadState.KindOf(name);
+                SwitchLog.Line($"controller {i} changed: \"{name}\" ({_kinds[i]})");
             }
             uint buttons = ButtonsOf(i);
             Vector2 left = new(Raylib.GetGamepadAxisMovement(i, GamepadAxis.LeftX), Raylib.GetGamepadAxisMovement(i, GamepadAxis.LeftY));

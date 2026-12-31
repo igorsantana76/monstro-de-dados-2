@@ -801,11 +801,12 @@ public sealed unsafe class Stage : IDisposable
     private void Set(Shader s, string name, Vector4 value) => Raylib.SetShaderValue(s, At(s, name), &value, ShaderUniformDataType.Vec4);
     private void SetSlot(Shader s, string name, int slot) => Raylib.SetShaderValue(s, At(s, name), &slot, ShaderUniformDataType.Int);
 
-    public void Dispose()
+    public void Dispose() => Dispose(true);
+    public void Dispose(bool disposeLibrary)
     {
         foreach (RenderTexture2D t in (RenderTexture2D[])[_scene, _shadowMap, _finished, _glowA, _glowB]) Drop(t);
         foreach (Shader s in (Shader[])[_body, _glow, _finish, _smooth, _behind, _spotlight]) Raylib.UnloadShader(s);
         Wave.Dispose();
-        _library.Dispose();
+        if (disposeLibrary) _library.Dispose();
     }
 }

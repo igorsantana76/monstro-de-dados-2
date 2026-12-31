@@ -580,6 +580,8 @@ public sealed class ControllerTests(GameWindow window)
             {
                 EnterLocalRoom(p);
                 for (int id = 2; id < seats + 1; id++) HoldStart(p, id - 1, [.. Enumerable.Range(1, id - 2)]);
+                p.App.LookFromAbove(); // test the shared compact panels; split view is tested separately
+                p.Frames(3);
                 p.Tap("Jogar");
                 p.Frames(5);
                 Simulation sim = p.App.Run!;
@@ -597,6 +599,36 @@ public sealed class ControllerTests(GameWindow window)
                 ScreenTests.Fits(p);
             }, save: """{"version":1,"setupSeen":9}""");
     }
+
+    [Theory]
+    [InlineData(1334, 750)]
+    [InlineData(1080, 2340)]
+    public void TwoLocalSeatsInThirdPersonDrawSplitViewsAndSwitchBackThroughACommand(int width, int height) => window.Play(width, height, p =>
+    {
+        EnterLocalRoom(p);
+        HoldStart(p, 6);
+        p.Tap("Jogar");
+        p.Frames(5);
+        Simulation sim = p.App.Run!;
+        Assert.True(sim.IsSplit(sim.Screens[sim.Local]));
+        Assert.True(p.App.SplitFrames > 0);
+        // Both panels stay inside the split views and each controller answers its own.
+        OpenTwoDecisions(p);
+        Assert.Contains(p.Seen.Text, t => t.Text == "AAA");
+        Assert.Contains(p.Seen.Text, t => t.Text == "BBB");
+        p.Frames(30);
+        PressPad(p, 6, 0);
+        for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[1].Decision);
+        Assert.NotNull(sim.Players[0].Decision);
+        // Switching to the shared camera sends the ordered split command.
+        int before = p.App.SplitFrames;
+        p.App.LookFromAbove();
+        p.Frames(10);
+        Assert.False(sim.IsSplit(sim.Screens[sim.Local]));
+        p.Frames(5);
+        Assert.Equal(before, p.App.SplitFrames);
+    }, save: """{"version":1,"setupSeen":9}""");
 
     /// <summary>On every screen, every place can be reached with the cross alone.</summary>
     [Theory]

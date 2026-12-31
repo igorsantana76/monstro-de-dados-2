@@ -17,7 +17,7 @@ public sealed partial class Simulation : IDisposable
 {
     public const float StepSeconds = 1f / 60f;
     /// <summary>Bump whenever a rule changes the run, so builds of the same game version only play together when the rules match.</summary>
-    public const int RulesVersion = 3;
+    public const int RulesVersion = 4;
 
     /// <summary>Names of the slots of <see cref="StepProfileSeconds"/>, in the order of the systems in <see cref="StepAll"/>.</summary>
     public static readonly string[] StepProfileNames =
@@ -63,11 +63,55 @@ public sealed partial class Simulation : IDisposable
     public PlayerState[] Players { get; }
     /// <summary>Which screen each player is on; players on the same screen share the team camera and its limit.</summary>
     public int[] Screens { get; }
+    /// <summary>Per screen: the two local players there use split third-person views and are exempt from team limits.</summary>
+    public bool[] SplitScreens { get; }
+    /// <summary>Per screen: split was just turned off while the pair was far apart; team limits wait until they meet again.</summary>
+    public bool[] GatherScreens { get; }
     /// <summary>The player in use. Between steps it is the one on this device.</summary>
     public PlayerState Player { get; private set; }
     /// <summary>Which player this device shows. It never changes what happens in the run.</summary>
-    public int Local { get; }
+    public int Local { get; private set; }
     public bool Coop => Players.Length > 1;
+    /// <summary>Only for drawing one split-screen view as if this seat were the local one; never read by the rules.</summary>
+    public void ViewSeat(int seat) => Local = Math.Clamp(seat, 0, Players.Length - 1);
+
+    /// <summary>Whether this screen has split third-person views (only a pair of seats can).</summary>
+    public bool IsSplit(int screen) => screen >= 0 && screen < SplitScreens.Length && SplitScreens[screen];
+    public bool SplitScreenAt(int player) => player >= 0 && player < Screens.Length && IsSplit(Screens[player]);
+    public bool GatherAt(int screen) => screen >= 0 && screen < GatherScreens.Length && GatherScreens[screen];
+
+    /// <summary>Only a screen with exactly two seats can switch between split third-person and shared top-down.</summary>
+    public bool CanSetSplit(int player) => player >= 0 && player < Players.Length && ScreenSize(player) == 2;
+
+    /// <summary>Ordered from a command, so every device applies it on the same frame.</summary>
+    public bool SetSplit(int player, bool on)
+    {
+        if (!CanSetSplit(player)) return false;
+        int screen = Screens[player];
+        if (SplitScreens[screen] == on) return false;
+        SplitScreens[screen] = on;
+        if (on) GatherScreens[screen] = false;
+        else GatherScreens[screen] = SplitPairApart(screen);
+        return true;
+    }
+
+    /// <summary>Whether the active pair of a screen is farther apart than the shared-camera limit allows.</summary>
+    public bool SplitPairApart(int screen)
+    {
+        float limit = Content.Coop.TeamMaxDistance;
+        if (limit <= 0) return false;
+        Vector2 center = Vector2.Zero;
+        int active = 0;
+        bool first = true;
+        Vector2 firstAt = default;
+        foreach (PlayerState p in Players)
+            if (Screens[p.Index] == screen && !p.Downed && !p.Choosing) { center += p.Position; active++; if (first) { firstAt = p.Position; first = false; } }
+        if (active < 2) return false;
+        center /= active;
+        foreach (PlayerState p in Players)
+            if (Screens[p.Index] == screen && !p.Downed && !p.Choosing && DetMath.Distance(p.Position, center) > limit) return true;
+        return false;
+    }
     public Stats Stats => Player.Stats;
     public Stats Bonus => Player.Bonus;
     /// <summary>Slots of the player in use, with those bought in the shop.</summary>
@@ -175,7 +219,7 @@ public sealed partial class Simulation : IDisposable
     public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null, int map = 0, int difficulty = 0, Workers? workers = null, int? minSeparationEnemies = null)
         : this(content, [new Entrant(monster, rules ?? new RunRules())], seed, map, difficulty, 0, workers, minSeparationEnemies) { }
 
-    public Simulation(Content content, IReadOnlyList<Entrant> entrants, ulong seed, int map = 0, int difficulty = 0, int local = 0, Workers? workers = null, int? minSeparationEnemies = null, IReadOnlyList<int>? screens = null)
+    public Simulation(Content content, IReadOnlyList<Entrant> entrants, ulong seed, int map = 0, int difficulty = 0, int local = 0, Workers? workers = null, int? minSeparationEnemies = null, IReadOnlyList<int>? screens = null, IReadOnlyList<bool>? split = null)
     {
         Content = content;
         Workers = workers ?? Game.Core.Workers.None;
@@ -186,6 +230,13 @@ public sealed partial class Simulation : IDisposable
         Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules })];
         Screens = new int[Players.Length];
         for (int i = 0; i < Screens.Length; i++) Screens[i] = screens is not null && i < screens.Count ? screens[i] : i;
+        int most = 0;
+        foreach (int screen in Screens) if (screen > most) most = screen;
+        SplitScreens = new bool[most + 1];
+        GatherScreens = new bool[most + 1];
+        if (split is not null)
+            for (int i = 0; i < Players.Length && i < split.Count; i++)
+                if (split[i] && ScreenSize(i) == 2) SplitScreens[Screens[i]] = true;
         Player = Players[0];
         Swarm = new EnemySystem.Swarm(this);
         Local = local;
@@ -280,6 +331,7 @@ public sealed partial class Simulation : IDisposable
         foreach (PlayerState p in Players)
         {
             if (p.Downed || !seen.Add(Screens[p.Index]) || ScreenSize(p.Index) < 2) continue;
+            if (IsSplit(Screens[p.Index]) || GatherAt(Screens[p.Index])) continue;
             Vector2 sum = Vector2.Zero;
             int active = 0;
             foreach (PlayerState q in Players)
@@ -599,6 +651,8 @@ public sealed partial class Simulation : IDisposable
             Mix(BitConverter.SingleToUInt32Bits(area.Life));
         }
         Mix(_groupDecision is null ? 0u : 1u);
+        for (int screen = 0; screen < SplitScreens.Length; screen++)
+            Mix((uint)((SplitScreens[screen] ? 1 : 0) | (GatherScreens[screen] ? 2 : 0)) << (screen % 16) * 2);
         foreach (PlayerState p in Players)
         {
             Mix(BitConverter.SingleToUInt32Bits(p.Position.X));

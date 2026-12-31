@@ -1,5 +1,6 @@
 using System.Numerics;
 using Game.Core;
+using Game.Core.Net;
 using Game.Core.Systems;
 using Raylib_cs;
 
@@ -11,6 +12,8 @@ public sealed partial class GameApp
     private float _chaseYaw, _chasePitch; // degrees; at 0 it looks the same way as the camera above
     private double _lookedAt = -9;
     private readonly Glide _glide = new();
+    private readonly float[] _splitYaw = new float[8];
+    private readonly float[] _splitPitch = new float[8];
 
     private Vector2 ChaseRight => new(MathF.Cos(_chaseYaw * MathF.PI / 180), -MathF.Sin(_chaseYaw * MathF.PI / 180));
     private Vector2 ChaseBack => new(MathF.Sin(_chaseYaw * MathF.PI / 180), MathF.Cos(_chaseYaw * MathF.PI / 180));
@@ -21,6 +24,8 @@ public sealed partial class GameApp
         // The third person needs the stick, so coming from one hand brings it too.
         if (OneHanded) HoldOf(HeldWide).Controls = ControlsChoice.Stick;
         HoldOf(HeldWide).Camera = behind ? CameraChoice.Behind : CameraChoice.Above;
+        if (InCoop && _coop is { } room && room.LocalCount == 2 && _sim is { } sim && _scene == Scene.Play)
+            Do(sim, CommandKind.Split, behind ? 1 : 0);
         _input.Clear();
         ResetChase();
         ResetThumb();
@@ -46,14 +51,68 @@ public sealed partial class GameApp
     private void ResetChase()
     {
         (_chaseYaw, _chasePitch, _lookedAt) = (0, _content.Graphics.ChasePitch, -9);
+        for (int i = 0; i < _splitYaw.Length; i++) { _splitYaw[i] = 0; _splitPitch[i] = _content.Graphics.ChasePitch; }
         _glide.Stop();
+    }
+
+    /// <summary>Per-seat camera look for the two split views; called once a frame after input is read.</summary>
+    private void UpdateSplitCameras()
+    {
+        if (!SplitActive || _coop is not { } room || _sim is not { } sim) return;
+        Graphics g = _content.Graphics;
+        InputMap keys = _profile.Map(InputReader.KeysMap);
+        for (int local = 0; local < room.LocalCount && local < 2; local++)
+        {
+            int source = LocalSeatSource(local);
+            float turn = 0, tilt = 0;
+            if (source >= 0)
+            {
+                PadReader? pad = PadFor(source);
+                if (pad is not null)
+                {
+                    turn = pad.Asked.Look.X * _content.Controls.PadTurn * _delta;
+                    tilt = pad.Asked.Look.Y * _content.Controls.PadTurn * _delta;
+                }
+            }
+            else
+            {
+                turn = _input.KeysLook.X * _content.Controls.PadTurn * _delta;
+                tilt = _input.KeysLook.Y * _content.Controls.PadTurn * _delta;
+                if (_platform.Touch) { turn += _input.Look.X * g.ChaseTurn; tilt += _input.Look.Y * g.ChaseTurn; }
+                else { turn += _input.LookMouse.X * g.ChaseMouse; tilt += _input.LookMouse.Y * g.ChaseMouse * (keys.Invert ? -1 : 1); }
+            }
+            _splitYaw[local] = (_splitYaw[local] - turn) % 360;
+            _splitPitch[local] = Math.Clamp(_splitPitch[local] + tilt, g.ChasePitchMin, g.ChasePitchMax);
+            // With nobody turning it, the view follows the direction the hero walks, like the single chase camera.
+            if (turn == 0 && tilt == 0 && sim.Players.Length > 0)
+            {
+                PlayerState p = sim.Players[Math.Min(sim.Players.Length - 1, room.Slot + local)];
+                Vector2 way = p.Position - p.Previous;
+                if (way.LengthSquared() > 0.01f)
+                {
+                    way = Vector2.Normalize(way);
+                    float rad = _splitYaw[local] * MathF.PI / 180f;
+                    Vector2 right = new(MathF.Cos(rad), -MathF.Sin(rad));
+                    _splitYaw[local] = (_splitYaw[local] - Vector2.Dot(way, right) * g.ChaseFollow * _delta) % 360;
+                }
+            }
+        }
+    }
+
+    /// <summary>World direction of a control movement from one view's camera yaw.</summary>
+    private static InputSnapshot RotateByView(InputSnapshot input, float yaw)
+    {
+        if (input.Move == Vector2.Zero || yaw == 0) return input;
+        float rad = yaw * MathF.PI / 180f;
+        Vector2 right = new(MathF.Cos(rad), -MathF.Sin(rad)), back = new(MathF.Sin(rad), MathF.Cos(rad));
+        return input with { Move = right * input.Move.X + back * input.Move.Y };
     }
 
     /// <summary>Before the input is read: who may turn the camera, and whether the mouse is held for it.</summary>
     private void PrepareLook()
     {
         _input.OneHand = OneHanded;
-        _input.LookMode = !OneHanded && !SharedScreen && ChaseView && _scene == Scene.Play && !Staged && _sim is { } lookSim && !lookSim.Player.Choosing && !lookSim.PausedForChoice;
+        _input.LookMode = !OneHanded && !SharedScreen && (ChaseView || SplitActive) && _scene == Scene.Play && !Staged && _sim is { } lookSim && !lookSim.Player.Choosing && !lookSim.PausedForChoice;
         // The automated checks play by themselves, so they need no pointer.
         _platform.HoldMouse(_input.LookMode && _sim is { Idle: false, Player.Downed: false });
         _input.MouseHeld = _platform.MouseHeld;
@@ -78,6 +137,7 @@ public sealed partial class GameApp
     private InputSnapshot Steer(InputSnapshot input)
     {
         if (OneHanded && _scene == Scene.Play && !Staged && _sim is { } run) { _glide.Stop(); return SteerOneHand(input, run); }
+        if (SplitActive) { _glide.Stop(); return input; }
         if (_scene != Scene.Play || Staged || SharedScreen || !ChaseView || _sim is not { } sim) { _glide.Stop(); return input; }
         Graphics g = _content.Graphics;
         // A finger holds the view and moves it at once; the mouse and the keys of a PC lead it, and it follows smoothly.
@@ -101,8 +161,17 @@ public sealed partial class GameApp
         return input with { Move = ChaseRight * input.Move.X + ChaseBack * input.Move.Y };
     }
 
-    private void ChaseCamera(Graphics g, Vector2 focus, Vector3 shake) =>
+    private void ChaseCamera(Graphics g, Vector2 focus, Vector3 shake, int viewSeat = -1)
+    {
+        if (SplitActive && _drawingSplitView && _coop is { } room && viewSeat >= 0)
+        {
+            int local = Math.Clamp(viewSeat - room.Slot, 0, 1);
+            _stage.Chase(At(focus, g.ChaseHeight) + shake * 0.5f, (_view.Wide ? g.ChaseDistance : g.ChaseDistanceTall) * g.SplitDistance,
+                _splitPitch[local], _splitYaw[local], g.SplitFov, g.ChaseFogEnd);
+            return;
+        }
         _stage.Chase(At(focus, g.ChaseHeight) + shake * 0.5f, _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, _chasePitch, _chaseYaw, _view.Wide ? g.ChaseFov : g.ChaseFovTall, g.ChaseFogEnd);
+    }
 
     /// <summary>Whether something on the floor may be in sight of the camera behind the hero.</summary>
     private bool ChaseSees(Vector2 place, float margin)

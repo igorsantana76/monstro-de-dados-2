@@ -128,6 +128,8 @@ public class Platform
 
     /// <summary>Whether this build is QA or main; the two never meet in the same room.</summary>
     public virtual string Channel => "main";
+    /// <summary>Most local seats this platform can take on one screen (4 on the Switch, 8 elsewhere).</summary>
+    public virtual int MaxLocalSeats => 8;
 
     /// <summary>The full address of an invitation, on the address the game is served from.</summary>
     public virtual string InviteUrl(string room, string secret) => $"?sala={room}#{secret}";

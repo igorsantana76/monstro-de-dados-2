@@ -19,6 +19,12 @@ public static class TeamSystem
             int count = 0;
             foreach (int s in sim.Screens) if (s == screen) count++;
             if (count < 2) continue;
+            if (sim.IsSplit(screen)) continue;
+            if (sim.GatherAt(screen))
+            {
+                if (sim.SplitPairApart(screen)) continue;
+                sim.GatherScreens[screen] = false;
+            }
             var players = new List<PlayerState>();
             foreach (PlayerState p in sim.Players) if (sim.Screens[p.Index] == screen) players.Add(p);
             var active = new List<PlayerState>();
