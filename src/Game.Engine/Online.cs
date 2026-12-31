@@ -53,7 +53,7 @@ public sealed partial class GameApp
         _localMainClaimed = false;
         _localSources.Clear();
         _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, local ? null : room, _workers, null,
-            BuildStamp.Version, _platform.Channel, secret, hostRoom);
+            _platform.Version, _platform.Channel, secret, hostRoom);
         _localSources.Add(-1);
         _rejoinRoom = _coop.Room;
         _rejoinSecret = _coop.Secret != "" ? _coop.Secret : secret;
@@ -84,11 +84,11 @@ public sealed partial class GameApp
 
     private void AskUpdate()
     {
+        if (!_platform.UpdatesInPlace) return;
         if (_rejoinRoom != "")
         {
-            _platform.RememberRoom(_rejoinRoom, _rejoinSecret, _rejoinRoom == (_coop?.Room ?? ""));
             // A host reopens the same code; a guest returns to the same room.
-            bool host = _rejoinRoom == (_coop?.Room ?? "") && _coop is { IsHost: true };
+            bool host = _coop is { IsHost: true } && _rejoinRoom == _coop.Room;
             _platform.RememberRoom(_rejoinRoom, _rejoinSecret, host);
         }
         _platform.ReloadForUpdate();
@@ -291,8 +291,9 @@ public sealed partial class GameApp
         Backdrop();
         if (!_versionAsked) { _versionAsked = true; _platform.RefreshVersion(); }
         _latestVersion = _platform.LatestVersion();
-        bool update = _latestVersion != "" && CoopSession.CompareVersion(BuildStamp.Version, _latestVersion) < 0
-            || _refusedVersion != "" && CoopSession.CompareVersion(BuildStamp.Version, _refusedVersion) < 0;
+        bool pageDiffers = _latestVersion != "" && !string.Equals(_platform.Version, _latestVersion, StringComparison.Ordinal);
+        bool refusedOlder = _refusedVersion != "" && CoopSession.CompareVersion(_platform.Version, _refusedVersion) < 0;
+        bool update = pageDiffers || refusedOlder;
         bool wide = _view.Wide;
         int mid = _view.Width / 2, w = Math.Min(_view.Width - 24, wide ? 340 : int.MaxValue), left = (_view.Width - w) / 2, y = wide ? 8 : 14;
         Heading(_content.Text("online"), mid, y);
@@ -302,16 +303,24 @@ public sealed partial class GameApp
         y += 8;
         if (_onlineNote != "")
         {
-            string note = _onlineNote == "net_version" && _refusedVersion != "" && CoopSession.CompareVersion(BuildStamp.Version, _refusedVersion) < 0
-                ? "net_youOutdated" : _onlineNote;
+            string note = _onlineNote;
+            if (note == "net_version" && _refusedVersion != "")
+            {
+                int cmp = CoopSession.CompareVersion(_platform.Version, _refusedVersion);
+                note = cmp < 0 ? "net_youOutdated" : cmp > 0 ? "net_hostOutdated" : "net_rules";
+            }
             foreach (string line in GameFont.Wrap(_content.Text(note), w)) { _font.Draw(line, left, y, Ui.Gold); y += 10; }
             y += 8;
         }
         if (update)
         {
-            foreach (string line in GameFont.Wrap(_content.Text("net_updateHint"), w)) { _font.Draw(line, left, y, Ui.Gold); y += 10; }
-            if (_ui.Button(left, y, w, 24, _content.Text("net_update"), Ui.Gold)) { Play("tap"); AskUpdate(); return; }
-            y += 28;
+            foreach (string line in GameFont.Wrap(_content.Text(_platform.UpdatesInPlace ? "net_updateHint" : "net_updatePc"), w)) { _font.Draw(line, left, y, Ui.Gold); y += 10; }
+            if (_platform.UpdatesInPlace)
+            {
+                if (_ui.Button(left, y, w, 24, _content.Text("net_update"), Ui.Gold)) { Play("tap"); AskUpdate(); return; }
+                y += 28;
+            }
+            else y += 4;
         }
         if (can)
         {
@@ -564,14 +573,16 @@ public sealed partial class GameApp
         }
         if (room.Pending.Count > 0) DrawPending(room, mid, h);
         if (_showQr) DrawQr(room, mid, h);
-        bool hostOutdated = room.IsHost && (room.HostOutdated || _latestVersion != "" && CoopSession.CompareVersion(BuildStamp.Version, _latestVersion) < 0);
+        bool pageDiffers = _latestVersion != "" && !string.Equals(_platform.Version, _latestVersion, StringComparison.Ordinal);
+        bool hostOutdated = room.IsHost && (room.HostOutdated || pageDiffers);
         if (hostOutdated)
         {
-            int bw = Math.Min(w - 16, 260), bh = 34;
-            int bx = _view.Width / 2 - bw / 2, by = h - 66;
+            int bw = Math.Min(w - 16, 260), bh = _platform.UpdatesInPlace ? 34 : 26;
+            int bx = _view.Width / 2 - bw / 2, by = h - 26 - bh;
             Ui.Box(bx, by, bw, bh, Ui.Panel with { A = 235 }, Ui.Gold);
-            _font.Center(GameFont.Clip(_content.Text("net_newerGuest"), bw - 8), _view.Width / 2, by + 3, Ui.Gold);
-            if (_ui.Button(bx + 4, by + 15, bw - 8, 16, _content.Text("net_update"), Ui.Gold)) { Play("tap"); AskUpdate(); return; }
+            string text = room.HostOutdated ? "net_newerGuest" : _platform.UpdatesInPlace ? "net_hostUpdateHint" : "net_updatePc";
+            _font.Center(GameFont.Clip(_content.Text(text), bw - 8), _view.Width / 2, by + 3, Ui.Gold);
+            if (_platform.UpdatesInPlace && _ui.Button(bx + 4, by + 15, bw - 8, 16, _content.Text("net_update"), Ui.Gold)) { Play("tap"); AskUpdate(); return; }
         }
 
         int Picker(int y, string label)

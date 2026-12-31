@@ -92,10 +92,10 @@ publish() {
     sed -i "s|<body>|<body data-channel=\"qa\">|; s|<title>|<title>QA - |" "$folder/index.html"
     sed -i "s|data-channel=\"qa\"|data-channel=\"qa\" data-version=\"$version-qa-$commit\"|" "$folder/index.html"
     grep -q 'data-channel="qa"' "$folder/index.html" || fail "the page would not know it is qa"
-    printf '{"version":"v%s-qa-%s"}\n' "$version" "$commit" > "$folder/version.json"
+    printf '{"version":"%s-qa-%s"}\n' "$version" "$commit" > "$folder/version.json"
   else
     stamp "$folder/index.html" "$version-$commit"
-    printf '{"version":"v%s-%s"}\n' "$version" "$commit" > "$folder/version.json"
+    printf '{"version":"%s-%s"}\n' "$version" "$commit" > "$folder/version.json"
   fi
 }
 

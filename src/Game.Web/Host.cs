@@ -148,6 +148,9 @@ public static partial class Host
     [JSImport("globalThis.gameChannel.isQa")]
     private static partial bool IsQaPage();
 
+    [JSImport("globalThis.gameChannel.version")]
+    private static partial string PageVersion();
+
     [JSImport("globalThis.gameScreen.state")]
     internal static partial string StateOfScreen();
 
@@ -232,6 +235,15 @@ public static partial class Host
         public override string InvitedRoom => InvitedTo();
         public override string InvitedSecret => InvitedSecretOf();
         public override string Channel => IsQaPage() ? "qa" : "main";
+        public override string Version
+        {
+            get
+            {
+                string page = PageVersion();
+                return string.IsNullOrWhiteSpace(page) ? BuildStamp.Version : page;
+            }
+        }
+        public override bool UpdatesInPlace => true;
         public override string InviteUrl(string room, string secret) => InviteAddress(room, secret);
         public override bool Invite(string room, string secret, string text) => ShareInvite(room, secret, text);
         public override void RefreshVersion() => RefreshLatestVersion();

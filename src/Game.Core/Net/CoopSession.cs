@@ -177,23 +177,21 @@ public sealed class CoopSession
         return Convert.ToBase64String(bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=');
     }
 
-    /// <summary>Compares the semantic part of two build stamps (vX.Y.Z[-...]); positive when a is newer.</summary>
-    public static int CompareVersion(string a, string b)
+    /// <summary>
+    /// Compares the numeric part (vX.Y.Z) of two build stamps; positive when a is newer. Equal numbers return 0 even
+    /// when the commit hashes differ: a hash has no chronological order.
+    /// </summary>
+    public static int CompareVersion(string a, string b) => PartVersion(a).CompareTo(PartVersion(b));
+
+    private static (int, int, int) PartVersion(string text)
     {
-        static (int, int, int) Part(string text)
-        {
-            ReadOnlySpan<char> s = text.AsSpan().Trim();
-            if (s.StartsWith("v") || s.StartsWith("V")) s = s[1..];
-            int end = 0;
-            while (end < s.Length && (char.IsAsciiDigit(s[end]) || s[end] == '.')) end++;
-            string[] bits = s[..end].ToString().Split('.');
-            int Get(int i) => i < bits.Length && int.TryParse(bits[i], NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
-            return (Get(0), Get(1), Get(2));
-        }
-        var pa = Part(a);
-        var pb = Part(b);
-        int cmp = pa.CompareTo(pb);
-        return cmp != 0 ? cmp : string.CompareOrdinal(a, b);
+        ReadOnlySpan<char> s = text.AsSpan().Trim();
+        while (s.Length > 0 && (s[0] == 'v' || s[0] == 'V')) s = s[1..];
+        int end = 0;
+        while (end < s.Length && (char.IsAsciiDigit(s[end]) || s[end] == '.')) end++;
+        string[] bits = s[..end].ToString().Split('.');
+        int Get(int i) => i < bits.Length && int.TryParse(bits[i], NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
+        return (Get(0), Get(1), Get(2));
     }
 
     private static string NewRoom()
