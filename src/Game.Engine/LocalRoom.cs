@@ -151,18 +151,13 @@ public sealed partial class GameApp
             bool custom = guest.Build == Builds.Custom, all = tall >= 2 * OwnRow + cellsH + 4;
             int rows = custom && all ? 3 : 2, used = 2 * OwnRow + (rows == 3 ? cellsH : 0), gap = Math.Clamp((tall - used) / (rows + 1), 1, CardMargin);
             int at = from + (tall - used - gap * (rows - 1)) / 2;
-            // Without room for the three, the weapons take the place of the character.
-            if (!custom || all)
+            // Without room for the three, the card keeps the character and build rows; the weapons fit only when the whole third row fits.
+            if (Row(_content.Monsters[kind].Name) is var step && step != 0)
             {
-                if (Row(_content.Monsters[kind].Name) is var step && step != 0)
-                {
-                    MonsterDef[] open = [.. _content.Monsters.Where(m => _profile.MonsterOpen(_content, m))];
-                    UpdateLocalSeat(room, local, monster: open[(Math.Max(0, Array.FindIndex(open, m => m.Id == guest.Monster)) + step + open.Length) % open.Length].Id);
-                    return true;
-                }
+                MonsterDef[] open = [.. _content.Monsters.Where(m => _profile.MonsterOpen(_content, m))];
+                UpdateLocalSeat(room, local, monster: open[(Math.Max(0, Array.FindIndex(open, m => m.Id == guest.Monster)) + step + open.Length) % open.Length].Id);
+                return true;
             }
-            else if (Weapons(at + (OwnRow - cellsH) / 2)) return true;
-            else at += OwnRow + gap;
             if (Row(BuildName(guest.Build)) is var turn && turn != 0)
             {
                 string[] builds = AutoBuilds;
