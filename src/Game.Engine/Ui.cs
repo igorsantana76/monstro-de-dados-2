@@ -28,57 +28,92 @@ public sealed class Ui(GameFont font)
     }
 
     private readonly record struct Area(Rectangle At, string Label, bool Main);
-    private readonly List<Area> _areas = [], _free = [];
+    /// <summary>One focus context (a screen, or one seat's card panel) shown this frame.</summary>
+    public readonly record struct Focus(Rectangle At, Rectangle? Back, Rectangle? Previous, Rectangle? Next, bool Main);
 
-    // With a controller there is no finger: one of the places is lit, and the buttons act on it.
-    private readonly Dictionary<int, Rectangle> _litBy = [];
-    private MenuPress _press;
-    private bool _lights;
-    private int _screen = -1;
+    private sealed class Section(int screen)
+    {
+        public readonly int Screen = screen;
+        public readonly List<Area> Areas = [], Free = [];
+        public Rectangle? Lit, BackAt, PreviousAt, NextAt;
+        public MenuPress Press;
+        public bool Lights, Took, Aside;
+        public Vector2? Tap;
+    }
 
-    /// <summary>The place that the controller is on.</summary>
-    public Rectangle? Lit { get; private set; }
+    private readonly Dictionary<int, Section> _sections = [];
+    private readonly Stack<Section> _stack = [];
+    private readonly List<Focus> _focused = [];
+    private Section _cur = new(0), _main = new(0);
+
+    /// <summary>The place that the last used controller is on in the main context.</summary>
+    public Rectangle? Lit => _cur.Lit;
     /// <summary>Where going back and changing the page are on this screen, to show their buttons there.</summary>
-    public Rectangle? BackAt { get; private set; }
-    public Rectangle? PreviousAt { get; private set; }
-    public Rectangle? NextAt { get; private set; }
+    public Rectangle? BackAt => _cur.BackAt;
+    public Rectangle? PreviousAt => _cur.PreviousAt;
+    public Rectangle? NextAt => _cur.NextAt;
+    /// <summary>Every focus context that was lit this frame, for drawing borders around all of them.</summary>
+    public IReadOnlyList<Focus> Focused => _focused;
     /// <summary>The words of the buttons that go back.</summary>
     public string[] BackWords { get; set; } = [];
     /// <summary>Set while drawing what a controller does not walk through, such as the panel of the run.</summary>
-    public bool Aside { get; set; }
+    public bool Aside { get => _cur.Aside; set => _cur.Aside = value; }
 
-    public Vector2? Tap { get; private set; }
+    public Vector2? Tap => _cur.Tap;
     /// <summary>A button took the tap of this frame.</summary>
-    public bool Took { get; private set; }
+    public bool Took => _cur.Took;
+
+    private Section Enter(int screen, Vector2? tap, bool lights, MenuPress press)
+    {
+        if (!_sections.TryGetValue(screen, out Section? section)) _sections[screen] = section = new Section(screen);
+        section.Press = lights ? press : default;
+        section.Lights = lights;
+        // The highlight walks over what the last frame offered to touch.
+        if (section.Press.Step != Vector2.Zero && section.Lit is { } from) section.Lit = Step(section.Free, from, section.Press.Step) ?? section.Lit;
+        (section.Tap, section.Took, section.Aside) = (tap, false, false);
+        (section.BackAt, section.PreviousAt, section.NextAt) = (null, null, null);
+        section.Areas.Clear();
+        section.Free.Clear();
+        return section;
+    }
 
     /// <summary>Starts a frame with the tap that its buttons may take.</summary>
     /// <param name="screen">Each screen remembers its lit place.</param>
     /// <param name="lights">A controller is in use and there is something to choose.</param>
     public void Begin(Vector2? tap, int screen = 0, bool lights = false, MenuPress press = default)
     {
-        (Tap, Took) = (tap, false);
-        (_lights, _press) = (lights, lights ? press : default);
-        if (screen != _screen) (_screen, Lit) = (screen, _litBy.TryGetValue(screen, out Rectangle known) ? known : null);
-        else if (_press.Step != Vector2.Zero && Lit is { } from) Lit = Step(from, _press.Step) ?? Lit;
-        (BackAt, PreviousAt, NextAt) = (null, null, null);
-        _areas.Clear();
-        _free.Clear();
-        Aside = false;
+        _focused.Clear();
+        _stack.Clear();
+        _main = Enter(screen, tap, lights, press);
+        _cur = _main;
+    }
+
+    /// <summary>Starts another independent focus context in the same frame, like one local seat's compact card panel.</summary>
+    public void Push(int screen, Vector2? tap, bool lights, MenuPress press)
+    {
+        _stack.Push(_cur);
+        _cur = Enter(screen, tap, lights, press);
+    }
+
+    /// <summary>Ends the extra context started by <see cref="Push"/> and keeps its highlight for drawing.</summary>
+    public void Pop()
+    {
+        Finish(_cur);
+        _cur = _stack.Count > 0 ? _stack.Pop() : _main;
     }
 
     /// <summary>Forgets the lit place, for a new set of things to choose from.</summary>
-    public void Relight() { Lit = null; _litBy.Remove(_screen); }
+    public void Relight() { _cur.Lit = null; }
 
     /// <summary>The nearest place in a direction. What lies straight ahead is preferred to what is closer but aside.</summary>
-    private Rectangle? Step(Rectangle from, Vector2 way)
+    private static Rectangle? Step(List<Area> free, Rectangle from, Vector2 way)
     {
         Rectangle? best = null;
         float least = float.MaxValue;
         bool flat = way.X != 0;
-        foreach (Area area in _free)
+        foreach (Area area in free)
         {
             Rectangle to = area.At;
-            // How far ahead its near edge is, and how far aside its nearest part.
             float ahead = way.X > 0 ? to.X - (from.X + from.Width) : way.X < 0 ? from.X - (to.X + to.Width) : way.Y > 0 ? to.Y - (from.Y + from.Height) : from.Y - (to.Y + to.Height);
             float centers = Vector2.Dot(Middle(to) - Middle(from), way);
             if (centers < 1 || ahead < -4) continue;
@@ -93,42 +128,48 @@ public sealed class Ui(GameFont font)
     private static float Apart(float a, float sizeA, float b, float sizeB) => MathF.Max(0, MathF.Max(a, b) - MathF.Min(a + sizeA, b + sizeB));
     private static Vector2 Middle(Rectangle r) => new(r.X + r.Width / 2, r.Y + r.Height / 2);
 
-    /// <summary>Ends a frame: keeps the light on something that is there. True when there is a lit place to show.</summary>
-    public bool End()
+    private void Finish(Section section)
     {
-        if (!_lights || _free.Count == 0) return false;
-        if (Lit is not { } lit || !_free.Exists(a => a.At.Equals(lit)))
+        if (!section.Lights || section.Free.Count == 0) return;
+        if (section.Lit is not { } lit || !section.Free.Exists(a => a.At.Equals(lit)))
         {
             Area best = default;
             float most = 0;
-            if (Lit is { } old)
-                foreach (Area a in _free)
+            if (section.Lit is { } old)
+                foreach (Area a in section.Free)
                 {
                     float shared = MathF.Max(0, MathF.Min(a.At.X + a.At.Width, old.X + old.Width) - MathF.Max(a.At.X, old.X)) * MathF.Max(0, MathF.Min(a.At.Y + a.At.Height, old.Y + old.Height) - MathF.Max(a.At.Y, old.Y));
                     if (shared > most) (most, best) = (shared, a);
                 }
             if (most == 0)
             {
-                int main = _free.FindIndex(a => a.Main);
-                if (main < 0) main = Math.Max(0, _free.FindIndex(a => !BackWords.Contains(a.Label)));
-                best = _free[main];
+                int main = section.Free.FindIndex(a => a.Main);
+                if (main < 0) main = Math.Max(0, section.Free.FindIndex(a => !BackWords.Contains(a.Label)));
+                best = section.Free[main];
             }
-            Lit = best.At;
+            section.Lit = best.At;
         }
-        _litBy[_screen] = Lit.Value;
-        return true;
+        _focused.Add(new Focus(section.Lit.Value, section.BackAt, section.PreviousAt, section.NextAt, ReferenceEquals(section, _main)));
+    }
+
+    /// <summary>Ends the main frame context: keeps the light on something that is there. True when there is a lit place.</summary>
+    public bool End()
+    {
+        Finish(_main);
+        _cur = _main;
+        return _main.Lit is not null && _main.Lights && _main.Free.Count > 0;
     }
 
     /// <summary>A tap anywhere that no button took.</summary>
     public bool TakeTap()
     {
-        if (Tap is null && (!_press.Confirm || Took)) return false;
-        (Tap, Took) = (null, true);
+        if (_cur.Tap is null && (!_cur.Press.Confirm || _cur.Took)) return false;
+        (_cur.Tap, _cur.Took) = (null, true);
         return true;
     }
 
     /// <summary>Whether this place is on a button of the last frame.</summary>
-    public bool Over(Vector2 at) => _areas.Exists(a => Raylib.CheckCollisionPointRec(at, a.At));
+    public bool Over(Vector2 at) => _cur.Areas.Exists(a => Raylib.CheckCollisionPointRec(at, a.At));
 
     public ScreenProbe? Probe { get; set; }
 
@@ -144,25 +185,25 @@ public sealed class Ui(GameFont font)
     public bool Hit(int x, int y, int w, int h, string label = "", bool main = false)
     {
         var area = new Area(new Rectangle(x, y, w, h), label, main);
-        _areas.Add(area);
+        _cur.Areas.Add(area);
         Probe?.Touch.Add((area.At, label));
-        if (!Aside) _free.Add(area);
-        if (_lights && !Aside && Pressed(area)) { Took = true; return true; }
-        if (Tap is not { } t || t.X < x || t.Y < y || t.X >= x + w || t.Y >= y + h) return false;
-        (Tap, Took) = (null, true); // one tap, one button
+        if (!_cur.Aside) _cur.Free.Add(area);
+        if (_cur.Lights && !_cur.Aside && Pressed(area)) { _cur.Took = true; return true; }
+        if (_cur.Tap is not { } t || t.X < x || t.Y < y || t.X >= x + w || t.Y >= y + h) return false;
+        (_cur.Tap, _cur.Took) = (null, true); // one tap, one button
         return true;
     }
 
     /// <summary>Whether a button of the controller is for this place.</summary>
     private bool Pressed(Area area)
     {
-        if (BackAt is null && BackWords.Contains(area.Label)) BackAt = area.At;
-        else if (area.Label is "<<") PreviousAt ??= area.At;
-        else if (area.Label is ">>") NextAt ??= area.At;
-        if (Took) return false;
-        return _press.Confirm && Lit is { } lit && lit.Equals(area.At)
-            || _press.Back && BackAt is { } back && back.Equals(area.At)
-            || _press.Page < 0 && area.Label == "<<" || _press.Page > 0 && area.Label == ">>";
+        if (_cur.BackAt is null && BackWords.Contains(area.Label)) _cur.BackAt = area.At;
+        else if (area.Label is "<<") _cur.PreviousAt ??= area.At;
+        else if (area.Label is ">>") _cur.NextAt ??= area.At;
+        if (_cur.Took) return false;
+        return _cur.Press.Confirm && _cur.Lit is { } lit && lit.Equals(area.At)
+            || _cur.Press.Back && _cur.BackAt is { } back && back.Equals(area.At)
+            || _cur.Press.Page < 0 && area.Label == "<<" || _cur.Press.Page > 0 && area.Label == ">>";
     }
 
     public bool Button(int x, int y, int w, int h, string label, Color? border = null)

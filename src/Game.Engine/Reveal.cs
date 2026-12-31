@@ -11,43 +11,83 @@ public sealed partial class GameApp
 {
     private const int ReelRow = 30;            // from one icon of a reel to the next
     private const float ReelTurns = 13;        // icons that pass before the first reel stops
-    private double _revealUntil;
-    private float _revealSeconds, _revealSpeed; // how long it is, and how many times faster it runs since a touch
-    private long _dealtAt = -1;
-    private int _luck, _lit, _ticks;
-    private bool _told;
-    private float? _heldAt;                    // for checks: the draw stands still at this moment
-    private readonly List<string[]> _reels = [];
+    private sealed class RevealState
+    {
+        public double Until;
+        public float Seconds, Speed = 1; // how long it is, and how many times faster it runs since a touch
+        public long DealtAt = -1;
+        public int Luck, Lit, Ticks;
+        public bool Told;
+        public float? Held;               // for checks: the draw stands still at this moment
+        public Decision? Shown;
+        public Decision? LitDecision;
+        public readonly List<string[]> Reels = [];
+    }
+    private readonly RevealState[] _reveal = [.. Enumerable.Range(0, CoopSession.MaxPlayers).Select(_ => new RevealState())];
+
+    private int LocalSeats => InCoop ? _coop!.LocalCount : 1;
+    private RevealState RevealOf(int local) => _reveal[Math.Clamp(local, 0, CoopSession.MaxPlayers - 1)];
 
     /// <summary>How far into the draw we are, in its own seconds.</summary>
-    private float RevealAge => _heldAt ?? _revealSeconds - (float)(_revealUntil - _now) * _revealSpeed;
+    private float RevealAge(int local)
+    {
+        RevealState r = RevealOf(local);
+        return r.Held ?? r.Seconds - (float)(r.Until - _now) * r.Speed;
+    }
 
-    public bool Revealing => _heldAt is not null || _now < _revealUntil;
+    private bool RevealingAt(int local)
+    {
+        RevealState r = RevealOf(local);
+        return r.Held is not null || _now < r.Until;
+    }
 
-    /// <summary>New cards are here: decides how long to make the person wait for them.</summary>
-    private void OpenReveal(Simulation sim, Decision decision)
+    /// <summary>Any local seat still in its draw; true for the single-player screen as before.</summary>
+    public bool Revealing
+    {
+        get
+        {
+            for (int local = 0; local < LocalSeats; local++) if (RevealingAt(local)) return true;
+            return false;
+        }
+    }
+
+    private void ResetReveal(int local)
+    {
+        RevealState r = RevealOf(local);
+        (r.Until, r.Seconds, r.Speed, r.DealtAt) = (0, 0, 1, -1);
+        (r.Luck, r.Lit, r.Ticks, r.Told, r.Held, r.Shown, r.LitDecision) = (0, 0, 0, false, null, null, null);
+        r.Reels.Clear();
+    }
+
+    private void ResetAllReveals() { for (int local = 0; local < CoopSession.MaxPlayers; local++) ResetReveal(local); }
+
+    /// <summary>New cards are here for one seat: decides how long to make that person wait for them.</summary>
+    private void OpenReveal(Simulation sim, Decision decision, int local)
     {
         Graphics g = _content.Graphics;
+        RevealState r = RevealOf(local);
         // Dealt again while the run stands still, as by Recarregar: half the wait.
-        bool again = _shownDecision is { LevelUp: true } && decision.LevelUp && _dealtAt == sim.StepCount;
-        (_shownDecision, _dealtAt) = (decision, sim.StepCount);
-        _luck = decision.Luck(sim.CardRules);
-        float seconds = _luck < 0 ? 0 : (g.RevealMin + (g.RevealMax - g.RevealMin) * _luck / 4) * (again ? 0.5f : 1);
-        (_revealSeconds, _revealSpeed) = (seconds, 1);
-        _revealUntil = _decisionOpened = _now + seconds;
-        (_lit, _ticks, _told) = (-1, 0, false);
+        bool again = r.Shown is { LevelUp: true } && decision.LevelUp && r.DealtAt == sim.StepCount;
+        (r.Shown, r.DealtAt) = (decision, sim.StepCount);
+        r.Luck = decision.Luck(sim.CardRules);
+        float seconds = r.Luck < 0 ? 0 : (g.RevealMin + (g.RevealMax - g.RevealMin) * r.Luck / 4) * (again ? 0.5f : 1);
+        (r.Seconds, r.Speed) = (seconds, 1);
+        r.Until = _decisionOpenedAt[local] = _now + seconds;
+        (r.Lit, r.Ticks, r.Told, r.Held) = (-1, 0, false, null);
         _ui.Relight();
-        Play(decision.Chest ? "chest" : decision.LevelUp ? "level" : "cards");
-        _reels.Clear();
+        bool quiet = false;
+        for (int other = 0; other < LocalSeats; other++) if (other != local && MathF.Abs(RevealOf(other).Seconds - seconds) < 0.001f && MathF.Abs((float)(RevealOf(other).Until - _now) - seconds) < 0.05f) quiet = true;
+        if (!quiet) Play(decision.Chest ? "chest" : decision.LevelUp ? "level" : "cards");
+        r.Reels.Clear();
         if (seconds <= 0 || decision.Chest) return;
         string[] pool = PoolOf(sim, decision);
         for (int i = 0; i < decision.Cards.Length; i++)
         {
             // What passes by is only for show; the last one is the card itself.
             var reel = new string[(int)ReelTurns + i * 5 + 1];
-            for (int k = 0; k < reel.Length; k++) reel[k] = pool[(int)(Chance(k, i, _luck + (int)sim.StepCount) * pool.Length) % pool.Length];
+            for (int k = 0; k < reel.Length; k++) reel[k] = pool[(int)(Chance(k, i, r.Luck + (int)sim.StepCount) * pool.Length) % pool.Length];
             reel[^1] = IconOf(sim, decision.Cards[i]);
-            _reels.Add(reel);
+            r.Reels.Add(reel);
         }
     }
 
@@ -60,27 +100,28 @@ public sealed partial class GameApp
         _ => [.. _content.Powers.Select(p => "power_" + p.Id), .. _content.Protocols.Select(p => "protocol_" + p.Id)],
     };
 
-    private void DrawReveal(Simulation sim, Decision decision)
+    private void DrawReveal(Simulation sim, Decision decision, int local)
     {
         Graphics g = _content.Graphics;
-        if (RevealAge > g.RevealTap && _ui.TakeTap())
+        RevealState r = RevealOf(local);
+        if (RevealAge(local) > g.RevealTap && _ui.TakeTap())
         {
             // A touch never cuts the draw short: all that is left of it runs, much faster.
             _tapHeard = true;
-            if (_revealSpeed <= 1)
+            if (r.Speed <= 1)
             {
-                _revealUntil = _decisionOpened = _now + (_revealUntil - _now) / g.RevealSpeed;
-                _revealSpeed = g.RevealSpeed;
+                r.Until = _decisionOpenedAt[local] = _now + (r.Until - _now) / g.RevealSpeed;
+                r.Speed = g.RevealSpeed;
             }
         }
-        float seconds = _revealSeconds, age = RevealAge, t = Math.Clamp(age / MathF.Max(0.01f, seconds), 0, 1);
+        float seconds = r.Seconds, age = RevealAge(local), t = Math.Clamp(age / MathF.Max(0.01f, seconds), 0, 1);
         // The colour climbs from Comum to the best that is coming, and stays there for the last part.
         float climb = Math.Clamp(t / (1 - g.RevealHold), 0, 1);
-        int tier = Math.Min(_luck, (int)(climb * (_luck + 1)));
-        if (tier != _lit)
+        int tier = Math.Min(r.Luck, (int)(climb * (r.Luck + 1)));
+        if (tier != r.Lit)
         {
             if (tier > 0) { Play("select", GemSteps[tier]); _shake = MathF.Max(_shake, 0.08f + tier * 0.03f); }
-            _lit = tier;
+            r.Lit = tier;
         }
         bool settled = climb >= 1;
         if (settled) Result();
@@ -88,30 +129,63 @@ public sealed partial class GameApp
         Color color = RarityColors[tier];
         bool wide = _view.Wide;
         var middle = new Vector2(_view.Width / 2f, _view.Height * (wide ? 0.55f : 0.5f));
-        int cards = _reels.Count, across = cards * (SlotSize + 8) - 8;
+        int cards = r.Reels.Count, across = cards * (SlotSize + 8) - 8;
         float hole = decision.Chest ? 46 : MathF.Max(30, across / 2f);
 
         Rays(middle, hole, color, open, (settled ? 1 : 0.7f) * (0.4f + 0.15f * tier), flash, g);
-        if (decision.Chest) ShakeChest(decision, middle, t, settled, color);
-        else DrawReels(middle, across, t, color, flash);
+        if (decision.Chest) ShakeChest(decision, middle, t, settled, color, local);
+        else DrawReels(middle, across, t, color, flash, local);
 
         // What it is, once it is known.
         if (settled)
         {
-            string name = _content.Text("r" + _luck);
+            string name = _content.Text("r" + r.Luck);
             int width = GameFont.Width(name) + 16, top = (int)middle.Y + (decision.Chest ? 40 : 30);
             Ui.Box((int)middle.X - width / 2, top, width, 17, Ui.Panel, color);
             _font.Center(name, (int)middle.X, top + 3, color);
-            if (_luck >= 3) Confetti(middle, (t - (1 - g.RevealHold)) * seconds, color);
+            if (r.Luck >= 3) Confetti(middle, (t - (1 - g.RevealHold)) * seconds, color);
         }
 
         // Heard once, as the colour settles.
         void Result()
         {
-            if (_told || _heldAt is not null) return;
-            _told = true;
-            Play(_luck >= 3 ? "jackpot" : "reveal", _luck >= 3 ? 0 : _luck * 2);
+            if (r.Told || r.Held is not null) return;
+            r.Told = true;
+            Play(r.Luck >= 3 ? "jackpot" : "reveal", r.Luck >= 3 ? 0 : r.Luck * 2);
         }
+    }
+
+    /// <summary>The same draw in a compact panel for one local seat among several, without covering the others.</summary>
+    private void DrawCompactReveal(Simulation sim, int local, Decision decision, Rectangle area)
+    {
+        RevealState r = RevealOf(local);
+        Graphics g = _content.Graphics;
+        if (RevealAge(local) > g.RevealTap && _ui.TakeTap())
+        {
+            _tapHeard = true;
+            if (r.Speed <= 1)
+            {
+                r.Until = _decisionOpenedAt[local] = _now + (r.Until - _now) / g.RevealSpeed;
+                r.Speed = g.RevealSpeed;
+            }
+        }
+        float seconds = r.Seconds, age = RevealAge(local), t = Math.Clamp(age / MathF.Max(0.01f, seconds), 0, 1);
+        float climb = Math.Clamp(t / (1 - g.RevealHold), 0, 1);
+        int tier = Math.Min(r.Luck, (int)(climb * (r.Luck + 1)));
+        if (tier != r.Lit) { if (tier > 0) Play("select", GemSteps[tier]); r.Lit = tier; }
+        Color color = RarityColors[Math.Clamp(tier, 0, RarityColors.Length - 1)];
+        Color seat = PlayerColors[sim.Player.Index % PlayerColors.Length];
+        int ax = (int)area.X, ay = (int)area.Y, aw = (int)area.Width, ah = (int)area.Height;
+        Ui.Box(ax, ay, aw, ah, Ui.Panel with { A = 240 }, seat);
+        int cx = ax + aw / 2, cy = ay + ah / 2;
+        string head = $"{sim.Player.Index + 1} {sim.Player.Name}";
+        _font.Draw(GameFont.Clip(head, aw - 8), ax + 4, ay + 3, seat);
+        Raylib.DrawRectangle(ax + 4, ay + ah - 6, Math.Max(1, (aw - 8) * (int)(climb * 100) / 100), 2, color);
+        int size = Math.Clamp(Math.Min(aw, ah) / 3, 10, 24);
+        if (decision.Cards.Length > 0) Icon(IconOf(sim, decision.Cards[Math.Min(decision.Cards.Length - 1, (int)(t * decision.Cards.Length))]), cx - size / 2, cy - size / 2 - 2, null, size: size);
+        string name = _content.Text("r" + Math.Clamp(r.Luck, 0, 4));
+        _font.Center(GameFont.Clip(name, aw - 8), cx, ay + ah - 18, color);
+        if (climb >= 1 && !r.Told) { r.Told = true; Play(r.Luck >= 3 ? "jackpot" : "reveal", r.Luck >= 3 ? 0 : r.Luck * 2); }
     }
 
     /// <summary>Darkness around, and turning rays of light that leave the middle free.</summary>
@@ -153,15 +227,16 @@ public sealed partial class GameApp
     }
 
     /// <summary>One window per card, whose icons run past ever slower and stop from left to right.</summary>
-    private void DrawReels(Vector2 middle, int across, float t, Color color, float flash)
+    private void DrawReels(Vector2 middle, int across, float t, Color color, float flash, int local)
     {
+        RevealState r = RevealOf(local);
         int left = (int)middle.X - across / 2, top = (int)middle.Y - SlotSize / 2, turns = 0;
         float running = 1 - _content.Graphics.RevealHold;
-        for (int i = 0; i < _reels.Count; i++)
+        for (int i = 0; i < r.Reels.Count; i++)
         {
-            string[] reel = _reels[i];
+            string[] reel = r.Reels[i];
             // The last stops as the colour settles.
-            float end = running * (0.7f + 0.3f * (i + 1) / _reels.Count), part = Math.Clamp(t / end, 0, 1), rest = 1 - part;
+            float end = running * (0.7f + 0.3f * (i + 1) / r.Reels.Count), part = Math.Clamp(t / end, 0, 1), rest = 1 - part;
             float at = (reel.Length - 1) * (1 - rest * rest * rest);
             int x = left + i * (SlotSize + 8), first = (int)at;
             turns += first;
@@ -178,16 +253,17 @@ public sealed partial class GameApp
             Raylib.EndScissorMode();
             if (stopped && flash > 0) Raylib.DrawRectangle(x, top - 5, SlotSize, SlotSize + 10, color with { A = (byte)(140 * flash) });
         }
-        if (turns != _ticks && _heldAt is null) { _ticks = turns; Play("tick", t * 7); }
+        if (turns != r.Ticks && r.Held is null) { r.Ticks = turns; Play("tick", t * 7); }
     }
 
     /// <summary>The chest trembles more and more, and opens when the colour settles.</summary>
-    private void ShakeChest(Decision decision, Vector2 middle, float t, bool settled, Color color)
+    private void ShakeChest(Decision decision, Vector2 middle, float t, bool settled, Color color, int local)
     {
+        RevealState r = RevealOf(local);
         Model3D body = ChestOf(decision);
-        float running = 1 - _content.Graphics.RevealHold, seconds = _revealSeconds, beat = Math.Clamp(t / running, 0, 1);
+        float running = 1 - _content.Graphics.RevealHold, seconds = r.Seconds, beat = Math.Clamp(t / running, 0, 1);
         int turns = (int)(beat * beat * 14);
-        if (!settled && turns != _ticks) { _ticks = turns; Play("tick", beat * 7); }
+        if (!settled && turns != r.Ticks) { r.Ticks = turns; Play("tick", beat * 7); }
         float size = 1.15f + 0.25f * beat + (settled ? 0.1f : 0);
         Vector2 feet = middle + new Vector2(settled ? 0 : MathF.Sin(t * 90) * 2.2f * beat, 16);
         StandChest(body, feet, size, settled ? "open" : "rattle", settled ? (t - running) * seconds : t * seconds * (0.6f + beat), color, settled ? 1.6f : 0.4f + beat * 0.7f);
@@ -220,8 +296,9 @@ public sealed partial class GameApp
     }
 
     /// <summary>What was inside: all of it is taken together.</summary>
-    private void DrawChest(Simulation sim, Decision decision)
+    private void DrawChest(Simulation sim, Decision decision, int local)
     {
+        RevealState rs = RevealOf(local);
         int columns = _view.Wide && decision.Cards.Length > 1 ? 2 : 1, full = Math.Min(_view.Width - 16, columns * 190), width = (full - (columns - 1) * 6) / columns, left = (_view.Width - full) / 2;
         int words = width - 14 - SlotSize, rows = (decision.Cards.Length + columns - 1) / columns;
         var lines = decision.Cards.Select(c => GameFont.Wrap(c.Text, words)).ToArray();
@@ -232,13 +309,13 @@ public sealed partial class GameApp
         bool beside = columns == 2 && decision.Cards.Length % 2 == 1;
         int total = 22 + heights.Sum(h => h + 5) + (beside ? 0 : 28), y = Math.Max(_view.Wide ? 26 : 34, _view.Wide ? (_view.Height - total) / 2 + 14 : _view.Height - total - 12);
         // Upright there is room for the open chest over what it gave.
-        if (y > 34 + 84) StandChest(ChestOf(decision), new(_view.Width / 2f, y - 16), 1.2f, "open", 9, RarityColors[Math.Max(0, _luck)], 1.2f);
+        if (y > 34 + 84) StandChest(ChestOf(decision), new(_view.Width / 2f, y - 16), 1.2f, "open", 9, RarityColors[Math.Max(0, rs.Luck)], 1.2f);
         Ui.Box(left, y, full, 18, Ui.Panel, Ui.Gold);
         string clock = InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : "";
         _font.Center((InCoop ? $"{sim.Player.Index + 1} " : "") + decision.Title + clock, _view.Width / 2, y + 3, Ui.Gold);
         y += 22;
-        if (decision != _litDecision) { _litDecision = decision; _ui.Relight(); }
-        bool armed = _now - _decisionOpened > 0.35, taken = false;
+        if (decision != rs.LitDecision) { rs.LitDecision = decision; _ui.Relight(); }
+        bool armed = _now - _decisionOpenedAt[local] > 0.35, taken = false;
         for (int i = 0; i < decision.Cards.Length; i++)
         {
             Card card = decision.Cards[i];
@@ -287,8 +364,9 @@ public sealed partial class GameApp
         };
         if (kind == "module") Offers.FreeModule(sim);
         if (kind is "chest" or "boss") Offers.OpenChest(sim, kind == "boss" ? 1 : 0);
-        OpenReveal(sim, sim.Decision!);
+        OpenReveal(sim, sim.Decision!, 0);
         if (hold is not { } at) return;
-        if (at < _revealSeconds) _heldAt = at; else _revealUntil = _decisionOpened = _now;
+        RevealState r = RevealOf(0);
+        if (at < r.Seconds) r.Held = at; else r.Until = _decisionOpenedAt[0] = _now;
     }
 }

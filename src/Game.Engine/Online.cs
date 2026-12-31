@@ -16,7 +16,7 @@ public sealed partial class GameApp
     ];
 
     private CoopSession? _coop;
-    private int _coopRun, _coopSteps, _roomSize, _cardSeat = -1;
+    private int _coopRun, _coopSteps, _roomSize;
     private readonly int[] _answeredSeat = Enumerable.Repeat(-1, CoopSession.MaxPlayers).ToArray();
     private bool _coopDone, _toldSolo;
     private string _invited = "", _invitedSecret = "", _onlineNote = "", _latestVersion = "", _refusedVersion = "";
@@ -136,7 +136,6 @@ public sealed partial class GameApp
             _simOfRoom = true;
             _coopDone = _toldSolo = false;
             Array.Fill(_answeredSeat, -1);
-            _cardSeat = -1;
             _editLocal = -1;
             NoteBefore();
         }
@@ -157,30 +156,35 @@ public sealed partial class GameApp
         else if ((_scene == Scene.Pause || MenuOverRun) && Choosing(_sim)) _scene = Scene.Play;
     }
 
-    /// <summary>This device has a local seat with cards to answer; <see cref="ActiveCardSeat"/> says which one is on screen.</summary>
-    private bool Choosing(Simulation sim) => ActiveCardSeat(sim) >= 0;
+    /// <summary>This device has a local seat with cards to answer.</summary>
+    private bool Choosing(Simulation sim)
+    {
+        int count = InCoop ? _coop!.LocalCount : 1;
+        for (int local = 0; local < count; local++) if (SeatDecisionOpen(sim, local, out _)) return true;
+        return false;
+    }
 
-    /// <summary>
-    /// One local panel at a time: keeps the seat being answered while it still has cards, otherwise takes the lowest local seat
-    /// with cards. A panel already answered waits for the host's frame without showing again.
-    /// </summary>
+    /// <summary>Whether one local seat still has its decision to answer (a panel already answered waits for the host's frame).</summary>
+    private bool SeatDecisionOpen(Simulation sim, int local, out Decision decision)
+    {
+        decision = null!;
+        if (sim.Cheering || local < 0) return false;
+        int index = InCoop ? _coop!.Slot + local : sim.Local;
+        if (local >= _answeredSeat.Length || index < 0 || index >= sim.Players.Length) return false;
+        PlayerState p = sim.Players[index];
+        if (p.Decision is not { } open) return false;
+        if (InCoop && p.DecisionSerial == _answeredSeat[local]) return false;
+        decision = open;
+        return true;
+    }
+
+    /// <summary>The first local seat with cards to answer, or -1; kept for the single-seat screen and checks.</summary>
     private int ActiveCardSeat(Simulation sim)
     {
         if (sim.Cheering) return -1;
         int count = InCoop ? _coop!.LocalCount : 1;
-        int first = InCoop ? _coop!.Slot : sim.Local;
-        bool Open(int local)
-        {
-            int index = first + local;
-            if (local < 0 || local >= _answeredSeat.Length || index < 0 || index >= sim.Players.Length) return false;
-            PlayerState p = sim.Players[index];
-            return p.Decision is not null && !(InCoop && p.DecisionSerial == _answeredSeat[local]);
-        }
-        if (_cardSeat >= 0 && _cardSeat < count && Open(_cardSeat)) return _cardSeat;
-        int pick = -1;
-        for (int local = 0; local < count; local++) if (Open(local)) { pick = local; break; }
-        if (pick != _cardSeat) { _cardSeat = pick; _banning = false; }
-        return pick;
+        for (int local = 0; local < count; local++) if (SeatDecisionOpen(sim, local, out _)) return local;
+        return -1;
     }
 
     /// <summary>The controller or keyboard/touch that plays one local seat, or -1 for the first seat's default input.</summary>

@@ -129,27 +129,51 @@ public sealed partial class GameApp
         _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
         DrawEntrancePanel(sim);
         DrawJourneyPanel(sim);
-        if (!NoHud)
+        int localCount = InCoop ? _coop!.LocalCount : 1;
+        bool compactCards = !NoHud && localCount > 1 && Choosing(sim);
+        if (!NoHud && !compactCards)
         {
             _ui.Aside = true;
             DrawHud(sim);
             _ui.Aside = false;
         }
-        if (InCoop) DrawWaiting(sim);
+        if (InCoop && !compactCards) DrawWaiting(sim);
         else if (sim.Outcome != Outcome.Running)
         {
             FinishRun(sim);
             return;
         }
-        int cardSeat = ActiveCardSeat(sim);
-        if (!NoHud && cardSeat >= 0)
+        if (!NoHud)
         {
-            int index = InCoop ? _coop!.Slot + cardSeat : sim.Local;
-            sim.Use(index);
-            DrawCards(sim, sim.Players[index].Decision!);
-            sim.Use(sim.Local);
+            if (localCount <= 1)
+            {
+                int cardSeat = ActiveCardSeat(sim);
+                if (cardSeat >= 0)
+                {
+                    int index = InCoop ? _coop!.Slot + cardSeat : sim.Local;
+                    sim.Use(index);
+                    DrawCards(sim, sim.Players[index].Decision!, cardSeat);
+                    sim.Use(sim.Local);
+                }
+                else if (!sim.Idle && !sim.Player.Choosing && !sim.Player.Downed) DrawGamepad(sim);
+            }
+            else
+            {
+                bool any = false;
+                for (int local = 0; local < localCount; local++)
+                {
+                    if (!SeatDecisionOpen(sim, local, out Decision decision)) continue;
+                    any = true;
+                    int index = _coop!.Slot + local;
+                    sim.Use(index);
+                    PushSeatPanel(local);
+                    DrawCompactPanel(sim, local, decision, CompactRegion(local, localCount));
+                    _ui.Pop();
+                    sim.Use(sim.Local);
+                }
+                if (!any && !sim.Idle && !sim.Player.Choosing && !sim.Player.Downed) DrawGamepad(sim);
+            }
         }
-        else if (!NoHud && !sim.Idle && !sim.Player.Choosing && !sim.Player.Downed) DrawGamepad(sim);
     }
 
     /// <summary>The inner walls fall at the end of the clock: a tremor, and pieces flying where the near ones stood.</summary>

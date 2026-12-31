@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using Game.Core;
+using Game.Core.Net;
 using Raylib_cs;
 
 namespace Game.Engine;
@@ -33,15 +34,16 @@ public sealed partial class GameApp : IDisposable
     private ulong _seed;
     private bool _debug, _moved;
     private int _monster, _map, _difficulty;
-    private double _now, _decisionOpened, _messageUntil;
+    private double _now, _messageUntil;
     private string _message = "";
-    private Decision? _shownDecision;
+    private readonly double[] _decisionOpenedAt = new double[CoopSession.MaxPlayers];
+    private readonly bool[] _banningLocal = new bool[CoopSession.MaxPlayers];
     private int _lastHurtSound, _earned, _runGold;
     private float _shake, _delta;
     private ThemeDef _theme = null!;
     private readonly ISaveStore _store;
     private Profile _profile;
-    private bool _banning, _confirmReset;
+    private bool _confirmReset;
     private Workers _workers = null!;
     private ICpuAffinity? _affinity;
     private CpuTopology? _topology;
@@ -335,13 +337,13 @@ public sealed partial class GameApp : IDisposable
     {
         _sim = sim;
         (_asked, _played) = (null, null);
-        _banning = false;
+        Array.Clear(_banningLocal);
+        Array.Clear(_decisionOpenedAt);
+        ResetAllReveals();
         _scene = Scene.Play;
         _moved = _falling = _feasting = _leaving = false;
         _message = "";
-        _shownDecision = null;
         Array.Fill(_answeredSeat, -1);
-        _cardSeat = -1;
         _shake = 0;
         _runLog.Clear();
         ResetJourney(sim);
@@ -580,10 +582,19 @@ public sealed partial class GameApp : IDisposable
     {
         get
         {
-            if (_scene != Scene.Play || _sim is not { } sim || ActiveCardSeat(sim) is var seat && seat < 0) return false;
-            int index = InCoop ? _coop!.Slot + seat : sim.Local;
-            return sim.Players[index].Decision is { } open && open == _shownDecision && !Revealing;
+            if (_scene != Scene.Play || _sim is not { } sim) return false;
+            int count = InCoop ? _coop!.LocalCount : 1;
+            for (int local = 0; local < count; local++)
+                if (SeatDecisionOpen(sim, local, out Decision decision) && RevealOf(local).Shown == decision && !RevealingAt(local)) return true;
+            return false;
         }
+    }
+
+    /// <summary>For checks: one local seat's panel is past its draw and waiting for this seat.</summary>
+    public bool CardsShownFor(int local)
+    {
+        if (_scene != Scene.Play || _sim is not { } sim) return false;
+        return SeatDecisionOpen(sim, local, out Decision decision) && RevealOf(local).Shown == decision && !RevealingAt(local);
     }
 
     /// <summary>For automated checks: draws as if the window had this size.</summary>

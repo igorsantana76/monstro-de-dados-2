@@ -209,57 +209,6 @@ public sealed class ControllerTests(GameWindow window)
         Assert.NotNull(p.App.LitPlace);
     });
 
-    /// <summary>Two people on the same device: one card panel at a time, and each controller answers its own seat.</summary>
-    [Fact]
-    public void EachLocalSeatAnswersItsOwnCardsWithItsOwnController() => window.Play(1334, 750, p =>
-    {
-        p.App.Open("Online");
-        p.Frames(2);
-        p.Tap("Jogar no mesmo aparelho");
-        p.Frames(5);
-        Assert.Equal(Scene.Room, p.Seen.Scene);
-        void Both(uint first = 0, uint second = 0)
-        {
-            p.Platform.Pads.Clear();
-            p.Platform.Pads.Add(new PadState(5, PadKind.Xbox, first, default, default));
-            p.Platform.Pads.Add(new PadState(6, PadKind.Xbox, second, default, default));
-        }
-        void Press(int pad)
-        {
-            Both(); p.Frames(2);
-            Both(pad == 5 ? 1u : 0u, pad == 6 ? 1u : 0u); p.Frames();
-            Both(); p.Frames(2);
-        }
-        Both(); p.Frames(2);
-        Press(5); // a normal button lets the first pad take over seat 1 (no extra seat)
-        Both(0, 1u << 9); p.Frames(45); // holding Start lets the second pad join as seat 2
-        Both(); p.Frames(3);
-        p.Tap("Jogar");
-        p.Frames(5);
-        Simulation sim = p.App.Run!;
-        Assert.Equal(2, sim.Players.Length);
-        sim.Immortal = true;
-        string module = p.App.Content.Modules[0].Id;
-        sim.Players[0].Decision = new Decision("Primeiro", [new Card(CardKind.Module, "AAA", "t", 0, module)], LevelUp: true);
-        sim.Players[1].Decision = new Decision("Segundo", [new Card(CardKind.Module, "BBB", "t", 0, module)], LevelUp: true);
-        for (int i = 0; i < 400 && !p.App.CardsShown; i++) p.Frames();
-        Assert.True(p.App.CardsShown);
-        Assert.Contains(p.Seen.Text, t => t.Text == "AAA");
-        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "BBB");
-        p.Frames(30); // the short guard after the draw, then the controller confirms
-        Press(5);
-        for (int i = 0; i < 30 && sim.Players[0].Decision is not null; i++) p.Frames();
-        Assert.Null(sim.Players[0].Decision);
-        for (int i = 0; i < 400 && !p.App.CardsShown; i++) p.Frames();
-        Assert.True(p.App.CardsShown);
-        Assert.Contains(p.Seen.Text, t => t.Text == "BBB");
-        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "AAA");
-        p.Frames(30);
-        Press(6);
-        for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
-        Assert.Null(sim.Players[1].Decision);
-    }, save: """{"version":1,"setupSeen":9}""");
-
     private static void Pads(Player p, params (int Id, uint Buttons, Vector2 Left, string Stable)[] pads)
     {
         p.Platform.Pads.Clear();
@@ -302,9 +251,35 @@ public sealed class ControllerTests(GameWindow window)
         string module = p.App.Content.Modules[0].Id;
         sim.Players[0].Decision = new Decision("Primeiro", [new Card(CardKind.Module, "AAA", "t", 0, module)], LevelUp: true);
         sim.Players[1].Decision = new Decision("Segundo", [new Card(CardKind.Module, "BBB", "t", 0, module)], LevelUp: true);
-        for (int i = 0; i < 600 && !p.App.CardsShown; i++) p.Frames();
-        Assert.True(p.App.CardsShown);
+        for (int i = 0; i < 600 && !(p.App.CardsShownFor(0) && p.App.CardsShownFor(1)); i++) p.Frames();
+        Assert.True(p.App.CardsShownFor(0));
+        Assert.True(p.App.CardsShownFor(1));
     }
+
+    /// <summary>Two people on the same device see both compact panels at once; each controller answers only its own seat.</summary>
+    [Fact]
+    public void EachLocalSeatAnswersItsOwnCardsWithItsOwnController() => window.Play(1334, 750, p =>
+    {
+        EnterLocalRoom(p);
+        Pads(p, (5, 1u << 0, default, "")); p.Frames();
+        Pads(p, (5, 0, default, "")); p.Frames(2); // pad 5 takes over seat 1
+        HoldStart(p, 6, 5);                        // pad 6 joins as seat 2
+        p.Tap("Jogar");
+        p.Frames(5);
+        Simulation sim = p.App.Run!;
+        Assert.Equal(2, sim.Players.Length);
+        OpenTwoDecisions(p);
+        Assert.Contains(p.Seen.Text, t => t.Text == "AAA");
+        Assert.Contains(p.Seen.Text, t => t.Text == "BBB");
+        p.Frames(30);
+        PressPad(p, 5, 0, 6);
+        for (int i = 0; i < 30 && sim.Players[0].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[0].Decision);
+        Assert.NotNull(sim.Players[1].Decision);
+        PressPad(p, 6, 0, 5);
+        for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[1].Decision);
+    }, save: """{"version":1,"setupSeen":9}""");
 
     [Fact]
     public void ControlsForOneLocalSeatNeverAnswerAnotherSeatsCards() => window.Play(1334, 750, p =>
@@ -317,28 +292,21 @@ public sealed class ControllerTests(GameWindow window)
         Assert.Equal(2, sim.Players.Length);
         OpenTwoDecisions(p);
         Assert.Contains(p.Seen.Text, t => t.Text == "AAA");
+        Assert.Contains(p.Seen.Text, t => t.Text == "BBB");
         p.Frames(30);
-        // Pad 6 owns seat 2, not seat 1: its press does not answer seat 1's panel.
+        // Pad 6 owns seat 2: its press answers seat 2 only, not seat 1.
         PressPad(p, 6, 0);
-        p.Frames(2);
+        for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[1].Decision);
         Assert.NotNull(sim.Players[0].Decision);
-        // An unassigned third controller answers nobody either.
+        // An unassigned third controller answers nobody.
         PressPad(p, 7, 0, 6);
         p.Frames(2);
         Assert.NotNull(sim.Players[0].Decision);
-        Assert.NotNull(sim.Players[1].Decision);
         // Keyboard alone confirms seat 1.
         Type(p, KeyboardKey.Enter);
         for (int i = 0; i < 30 && sim.Players[0].Decision is not null; i++) p.Frames();
         Assert.Null(sim.Players[0].Decision);
-        for (int i = 0; i < 600 && !p.App.CardsShown; i++) p.Frames();
-        Assert.True(p.App.CardsShown);
-        Assert.Contains(p.Seen.Text, t => t.Text == "BBB");
-        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "AAA");
-        p.Frames(30);
-        PressPad(p, 6, 0);
-        for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
-        Assert.Null(sim.Players[1].Decision);
     }, save: """{"version":1,"setupSeen":9}""");
 
     [Fact]
@@ -346,8 +314,8 @@ public sealed class ControllerTests(GameWindow window)
     {
         EnterLocalRoom(p);
         Pads(p, (5, 1u << 0, default, "")); p.Frames();
-        Pads(p, (5, 0, default, "")); p.Frames(2); // pad 5 takes over seat 1 without creating a seat
-        HoldStart(p, 6, 5);       // pad 6 joins as seat 2 while pad 5 stays
+        Pads(p, (5, 0, default, "")); p.Frames(2); // pad 5 takes over seat 1
+        HoldStart(p, 6, 5);                        // pad 6 joins as seat 2
         p.Tap("Jogar");
         p.Frames(5);
         Simulation sim = p.App.Run!;
@@ -355,20 +323,12 @@ public sealed class ControllerTests(GameWindow window)
         OpenTwoDecisions(p);
         p.Frames(30);
         PressPad(p, 6, 0, 5);
-        p.Frames(2);
+        for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[1].Decision);
         Assert.NotNull(sim.Players[0].Decision);
         PressPad(p, 5, 0, 6);
         for (int i = 0; i < 30 && sim.Players[0].Decision is not null; i++) p.Frames();
         Assert.Null(sim.Players[0].Decision);
-        for (int i = 0; i < 600 && !p.App.CardsShown; i++) p.Frames();
-        Assert.True(p.App.CardsShown);
-        p.Frames(30);
-        PressPad(p, 5, 0, 6);
-        p.Frames(2);
-        Assert.NotNull(sim.Players[1].Decision);
-        PressPad(p, 6, 0, 5);
-        for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
-        Assert.Null(sim.Players[1].Decision);
     }, save: """{"version":1,"setupSeen":9}""");
 
     [Fact]
@@ -528,6 +488,114 @@ public sealed class ControllerTests(GameWindow window)
             Assert.Contains(q.Seen.Text, t => t.Text == chosen);
             Assert.Contains(q.Seen.Text, t => t.Text.Contains("Jogador2") && t.Text != "Jogador2");
         }, saved);
+    }
+
+    [Fact]
+    public void CompactPanelsShowIconTitleRarityPriceFullDescriptionAndTools() => window.Play(1334, 750, p =>
+    {
+        EnterLocalRoom(p);
+        HoldStart(p, 6);
+        p.Tap("Jogar");
+        p.Frames(5);
+        Simulation sim = p.App.Run!;
+        sim.Immortal = true;
+        string module = p.App.Content.Modules[0].Id;
+        sim.Players[0].Bits = 20;
+        string longText = "Uma descricao bem comprida para conferir que o painel mostra tudo";
+        string otherText = "Outra descricao exclusiva da segunda carta";
+        sim.Players[0].Decision = new Decision("Escolha", [
+            new Card(CardKind.Module, "Primeira", longText, 1, module) { Price = 5 },
+            new Card(CardKind.Module, "Segunda", otherText, 2, module),
+        ], LevelUp: true);
+        sim.Players[1].Decision = new Decision("Outra", [
+            new Card(CardKind.Module, "Terceira", "Descricao do jogador dois", 0, module),
+            new Card(CardKind.Module, "Quarta", "Segunda opcao do jogador dois", 0, module),
+        ], LevelUp: true);
+        for (int i = 0; i < 600 && !(p.App.CardsShownFor(0) && p.App.CardsShownFor(1)); i++) p.Frames();
+        Assert.True(p.App.CardsShownFor(0));
+        Assert.True(p.App.CardsShownFor(1));
+        string All() => string.Join(" ", p.Seen.Text.Select(t => t.Text));
+        string text = All();
+        Assert.Contains("Primeira", text);
+        Assert.Contains("Segunda", text);
+        Assert.Contains("Terceira", text);
+        Assert.Contains(p.App.Content.Text("r1"), text);
+        Assert.Contains(p.App.Content.Text("r2"), text);
+        Assert.Contains("¢5", text);
+        Assert.Contains("Uma descricao bem comprida para conferir que o painel mostra tudo", text);
+        Assert.DoesNotContain("Outra descricao exclusiva da segunda carta", text);
+        Assert.Contains($"module_{module}", p.Seen.Icons.Select(i => i.Name));
+        var labels = p.Seen.Touch.Select(t => t.Label).ToList();
+        Assert.Contains(labels, l => l.StartsWith("Recarregar", StringComparison.Ordinal));
+        Assert.Contains("Pular", labels);
+        Assert.Contains("Excluir", labels);
+        Assert.Contains(p.Seen.Text, t => t.Text.EndsWith("s", StringComparison.Ordinal) && int.TryParse(t.Text[..^1], out _));
+        // Moving pad 6's focus to its second option changes seat 2's description; seat 1 is untouched.
+        Assert.Contains("Descricao do jogador dois", text);
+        Assert.Contains("Uma descricao bem comprida", text);
+        p.Frames(30);
+        PressPad(p, 6, 13);
+        p.Frames(2);
+        text = All();
+        Assert.Contains("Segunda opcao do jogador dois", text);
+        Assert.DoesNotContain("Descricao do jogador dois", text);
+        Assert.Contains("Uma descricao bem comprida", text);
+        // Skipping seat 1 with the pointer answers only seat 1; seat 2 keeps its panel.
+        p.Tap("Pular");
+        for (int i = 0; i < 30 && sim.Players[0].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[0].Decision);
+        Assert.NotNull(sim.Players[1].Decision);
+    }, save: """{"version":1,"setupSeen":9}""");
+
+    [Fact]
+    public void OneSeatsRevealDoesNotHoldAnotherSeatsCards() => window.Play(1334, 750, p =>
+    {
+        EnterLocalRoom(p);
+        HoldStart(p, 6);
+        p.Tap("Jogar");
+        p.Frames(5);
+        Simulation sim = p.App.Run!;
+        sim.Immortal = true;
+        string module = p.App.Content.Modules[0].Id;
+        sim.Players[0].Decision = new Decision("Primeira", [new Card(CardKind.PowerUp, "A", "t", 3, "brasito")], LevelUp: true);
+        for (int i = 0; i < 600 && !p.App.CardsShownFor(0); i++) p.Frames();
+        Assert.True(p.App.CardsShownFor(0));
+        Assert.False(p.App.CardsShownFor(1));
+        sim.Players[1].Decision = new Decision("Segunda", [new Card(CardKind.PowerUp, "B", "t", 3, "brasito")], LevelUp: true);
+        p.Frames(2);
+        Assert.False(p.App.CardsShownFor(1), "the second seat's draw is still running");
+        Assert.True(p.App.CardsShownFor(0), "the first seat's panel stays while the other draws");
+        for (int i = 0; i < 600 && !p.App.CardsShownFor(1); i++) p.Frames();
+        Assert.True(p.App.CardsShownFor(1));
+        Assert.True(p.App.CardsShownFor(0));
+    }, save: """{"version":1,"setupSeen":9}""");
+
+    [Theory]
+    [InlineData(1334, 750)]
+    [InlineData(1080, 2340)]
+    public void CompactPanelsFitForTwoAndEightLocalSeats(int width, int height)
+    {
+        foreach (int seats in new[] { 2, 8 })
+            window.Play(width, height, p =>
+            {
+                EnterLocalRoom(p);
+                for (int id = 2; id < seats + 1; id++) HoldStart(p, id - 1, [.. Enumerable.Range(1, id - 2)]);
+                p.Tap("Jogar");
+                p.Frames(5);
+                Simulation sim = p.App.Run!;
+                Assert.Equal(seats, sim.Players.Length);
+                sim.Immortal = true;
+                string module = p.App.Content.Modules[0].Id;
+                for (int i = 0; i < seats; i++)
+                    sim.Players[i].Decision = new Decision($"D{i}", [
+                        new Card(CardKind.Module, $"A{i}", "Texto de teste", 1, module) { Price = 5 },
+                        new Card(CardKind.Module, $"B{i}", "Outra descricao", 2, module),
+                    ], LevelUp: true);
+                bool AllShown() { for (int i = 0; i < seats; i++) if (!p.App.CardsShownFor(i)) return false; return true; }
+                for (int i = 0; i < 900 && !AllShown(); i++) p.Frames();
+                Assert.True(AllShown());
+                ScreenTests.Fits(p);
+            }, save: """{"version":1,"setupSeen":9}""");
     }
 
     /// <summary>On every screen, every place can be reached with the cross alone.</summary>

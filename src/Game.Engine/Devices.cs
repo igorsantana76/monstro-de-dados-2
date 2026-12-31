@@ -15,6 +15,8 @@ public sealed partial class GameApp
     /// <summary>For automated checks: the place that the controller is on.</summary>
     public Content Content => _content;
     public Rectangle? LitPlace => _ui.Lit;
+    /// <summary>For automated checks: every focus border shown this frame.</summary>
+    public IReadOnlyList<Rectangle> FocusedPlaces => [.. _ui.Focused.Select(f => f.At)];
     public Device Using => _input.Device;
 
     private bool _pausePressed;
@@ -53,8 +55,9 @@ public sealed partial class GameApp
             (_scene, _pausePressed) = (Scene.Play, false);
             _clock.Reset();
         }
-        int cardSeat = _scene == Scene.Play && !Staged && _sim is { } shown ? ActiveCardSeat(shown) : -1;
-        bool choosing = _writing is not null || _scene != Scene.Play || Staged || cardSeat >= 0;
+        int localCount = InCoop ? _coop!.LocalCount : 1;
+        int cardSeat = _scene == Scene.Play && !Staged && _sim is { } shown && localCount <= 1 ? ActiveCardSeat(shown) : -1;
+        bool choosing = _writing is not null || _scene != Scene.Play || Staged || (_scene == Scene.Play && _sim is { } choosingSim && Choosing(choosingSim));
         _ui.BackWords = [_content.Text("back"), _content.Text("cancel"), _content.Text("resume")];
         Vector2? tap = _input.Tap;
         int screen = _writing is null ? (int)_scene : -2;
@@ -98,16 +101,19 @@ public sealed partial class GameApp
     /// <summary>Over everything: the place that the controller is on, with the buttons that act on this screen.</summary>
     private void EndDevices()
     {
-        if (_ui.End() && _ui.Lit is { } at)
+        bool lit = _ui.End();
+        Color color = Raylib.ColorLerp(Ui.Gold, Lit, 0.5f + 0.5f * MathF.Sin((float)_now * 6));
+        foreach (Ui.Focus focus in _ui.Focused)
         {
-            Color color = Raylib.ColorLerp(Ui.Gold, Lit, 0.5f + 0.5f * MathF.Sin((float)_now * 6));
+            Rectangle at = focus.At;
             Raylib.DrawRectangleLinesEx(new Rectangle(at.X - 2, at.Y - 2, at.Width + 4, at.Height + 4), 2, color);
             Raylib.DrawRectangleRec(at, color with { A = 26 });
+            if (!focus.Main) continue;
             // The button to press sits on a corner, where it covers the fewest words.
             Corner(InputMap.Pad, at.X + at.Width - 1, at.Y + at.Height);
-            if (_ui.BackAt is { } back && !back.Equals(at)) Corner(InputMap.Pad + 1, back.X + back.Width - 1, back.Y);
-            if (_ui.PreviousAt is { } previous) Corner(InputMap.Pad + 4, previous.X + previous.Width / 2, previous.Y - 2);
-            if (_ui.NextAt is { } next) Corner(InputMap.Pad + 5, next.X + next.Width / 2, next.Y - 2);
+            if (focus.Back is { } back && !back.Equals(at)) Corner(InputMap.Pad + 1, back.X + back.Width - 1, back.Y);
+            if (focus.Previous is { } previous) Corner(InputMap.Pad + 4, previous.X + previous.Width / 2, previous.Y - 2);
+            if (focus.Next is { } next) Corner(InputMap.Pad + 5, next.X + next.Width / 2, next.Y - 2);
         }
         if (_now < _noticeUntil)
         {
