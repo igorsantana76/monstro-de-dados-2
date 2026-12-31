@@ -34,7 +34,7 @@ public sealed class Hold
     public CameraChoice Camera { get; set; }
     /// <summary>The life of the bosses at the bottom of the screen instead of the top.</summary>
     public bool BossBarsLow { get; set; }
-    /// <summary>Behind the hero becomes through the eyes of the hero, for the fun of it (asked for by Igor).</summary>
+    /// <summary>Behind the hero becomes through the eyes of the hero, for the fun of it (asked for by Igor). Only sideways and in the test build.</summary>
     public bool FirstPerson { get; set; }
     internal void Mend(bool above)
     {

@@ -539,7 +539,7 @@ public sealed record QualityDef(string Id, string Name, int Shadows, int Lights,
 public sealed record ViewLevel(string Id, string Name, float Sight, float FogStart, float FogEnd, float Full, float Simple, float Ground, int Rows);
 
 /// <summary>The levels of "Distância de visão", from the lightest, and what they share.</summary>
-public sealed record ViewRules(ViewLevel[] Levels, float Swap, float Labels, float Lights, float InkEnd, float RiseSeconds);
+public sealed record ViewRules(ViewLevel[] Levels, float Swap, float Labels, float Lights, float InkEnd, float RiseSeconds, float RimInside, float RimGrow, float RimOutside, float RimNear, float RimFar);
 
 /// <summary>How the 3D scene looks. The simulation never reads it.</summary>
 public sealed record Graphics(
@@ -587,6 +587,7 @@ public sealed record Graphics(
     int ZoomMin,
     int ZoomMax,
     int ZoomStep,
+    float FirstFov,
     float FirstHeight,
     float FirstPitch,
     float FirstPitchMin,

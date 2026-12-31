@@ -299,6 +299,11 @@ public sealed unsafe class Stage : IDisposable
 
     /// <summary>Off for a frame whose bodies stand far from the point looked at, as in the co-op room.</summary>
     public bool Fog { get; set; } = true;
+    /// <summary>The fog at the edge of the map, with the camera behind the hero: how far inside it begins, how far outside it hides everything, and between which distances from the hero it grows.</summary>
+    public Vector4 Rim { get; set; } = NoRim;
+    /// <summary>A far edge is seen so flat that its fog must begin earlier: this part of its distance.</summary>
+    public float RimGrow { get; set; }
+    private static readonly Vector4 NoRim = new(0, -2000, 0, 1);
     /// <summary>For this frame, how far from the camera the fog begins and hides everything, in place of the usual distances from the focus.</summary>
     public Vector2? FogSpan { get; set; }
     /// <summary>For this frame, a tint over everything and a flash of light: the weather.</summary>
@@ -624,6 +629,8 @@ public sealed unsafe class Stage : IDisposable
         Set(_body, "uShade", Rgb(theme.Shade));
         Set(_body, "uPixel", 2 * _tan / _scene.Texture.Height);
         Set(_body, "uFogRange", Fog ? FogSpan ?? (Chasing ? _chaseFog : new Vector2(g.FogStart, g.FogEnd)) : new Vector2(1e5f, 2e5f));
+        Set(_body, "uRim", Fog && Chasing ? Rim : NoRim);
+        Set(_body, "uMap", new Vector2(Map.Pixels, RimGrow));
         Set(_body, "uMist", Chasing ? 0.62f : 0.5f);
         Set(_body, "uPatch", Rgb(theme.Patch));
         Set(_body, "uPath", new Vector4(Rgb(theme.Path), theme.PathWidth));
@@ -659,6 +666,8 @@ public sealed unsafe class Stage : IDisposable
         Set(_finish, "uInk", new Vector3(g.OutlineWidth * Math.Min(_scene.Texture.Width, _scene.Texture.Height) / 720f, g.OutlineFold, quality.Outline > 1 ? 1 : 0));
         Set(_finish, "uRange", new Vector4(_near, _far, g.Vignette, _slope));
         Set(_finish, "uFade", Chasing ? _inkFade + new Vector2(FocusDepth) : new Vector2(1e5f, 2e5f));
+        Set(_finish, "uRim", Fog && Chasing ? Rim : NoRim);
+        Set(_finish, "uMap", new Vector2(Map.Pixels, RimGrow));
         Set(_finish, "uAhead", _ahead);
         Set(_finish, "uRight", _half);
         Set(_finish, "uUp", _tall);

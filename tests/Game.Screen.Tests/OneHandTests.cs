@@ -309,6 +309,24 @@ public sealed class OneHandTests(GameWindow window)
         }, """{"version":2,"upright":{"controls":2,"camera":1,"firstPerson":true},"sideways":{"camera":1,"firstPerson":true}}""");
     }
 
+    /// <summary>Asked for by Igor: the first person is only sideways and only in the test build. Elsewhere, one saved is the third person.</summary>
+    [Theory, InlineData(1080, 2340, false), InlineData(2340, 1080, true), InlineData(2340, 1080, false)]
+    public void TheFirstPersonIsOnlySidewaysInTheTestBuild(int width, int height, bool qa) => window.Play(width, height, p =>
+    {
+        p.Platform.Touch = true;
+        p.Platform.Release = !qa && width > height;
+        p.Frames(1);
+        p.App.Open("Controls");
+        p.Frames(2);
+        Assert.Contains(p.Seen.Touch, t => t.Label == (qa ? "Câmera: 1a pessoa (teste)" : "Câmera: 3a pessoa"));
+        p.Tap("Câmera");
+        Assert.Contains(p.Seen.Touch, t => t.Label == "Câmera: de cima");
+        p.Tap("Câmera");
+        Assert.Contains(p.Seen.Touch, t => t.Label == "Câmera: 3a pessoa");
+        p.Tap("Câmera");
+        Assert.Contains(p.Seen.Touch, t => t.Label == (qa ? "Câmera: 1a pessoa (teste)" : "Câmera: de cima"));
+    }, """{"version":2,"upright":{"controls":2,"camera":1,"firstPerson":true},"sideways":{"camera":1,"firstPerson":true}}""");
+
     /// <summary>Asked for by Igor: each shape of the screen has its own field of view and zoom, between a least and a most.</summary>
     [Theory, InlineData(1080, 2340, "em pé", 0), InlineData(1280, 720, "16:9", 1), InlineData(3440, 1440, "21:9", 2)]
     public void EachShapeHasItsFieldOfViewAndZoom(int width, int height, string shape, int index) => window.Play(width, height, p =>
