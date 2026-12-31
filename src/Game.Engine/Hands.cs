@@ -11,7 +11,8 @@ public sealed partial class GameApp
     private double _askedAt = -9;
 
     /// <summary>A phone held upright has its own choices and defaults. A computer has one set, whatever the shape of its window.</summary>
-    private bool HeldWide => _view.Wide || !_platform.Touch;
+    private bool HeldWide => (_heldWide ?? _view.Wide) || !_platform.Touch;
+    private bool? _heldWide; // while one half of a split screen is in use, how the whole device is held
     private Hold HoldOf(bool wide) => wide ? _profile.Sideways : _profile.Upright;
 
     /// <summary>A phone on its side and a computer have one way to play (asked for by Igor): the stick, on the left, with the buttons and the view on the right.</summary>
@@ -20,7 +21,10 @@ public sealed partial class GameApp
     /// <summary>One hand: nothing on the glass looks like a button, only the two powers, faint, in the corner.</summary>
     private bool Bare => OneHanded;
 
-    private bool OneHanded => ByTouch && UsesOneHand(HeldWide);
+    private bool OneHanded => TouchSeat(0) && UsesOneHand(HeldWide);
+
+    /// <summary>Whether this local player uses the glass. With several on the device, the last thing touched says nothing about one of them.</summary>
+    private bool TouchSeat(int local) => InCoop && _coop!.LocalCount > 1 ? _platform.Touch && LocalSeatSource(local) < 0 : ByTouch;
     private bool ChaseView => UsesChase(HeldWide);
 
     private bool UsesOneHand(bool wide) => !LaidDown(wide) && HoldOf(wide).Controls switch
@@ -153,6 +157,6 @@ public sealed partial class GameApp
         if (BackButton()) _scene = Scene.Options;
 
         static VibrationLevel Softer(VibrationLevel level) => (VibrationLevel)(((int)level + 1) % Enum.GetValues<VibrationLevel>().Length);
-        void Changed() { Play("tap"); _input.Clear(); ResetThumb(); Persist(); }
+        void Changed() { Play("tap"); _input.Clear(); ResetThumb(); Persist(); SendSplit(); }
     }
 }

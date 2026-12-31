@@ -46,11 +46,50 @@ public sealed partial class GameApp
         return new Rectangle(x2 + 1, y2 + 1, Math.Max(1, cellW - 2), Math.Max(1, cellH - 2));
     }
 
+    /// <summary>How much of each side of the shared screen the open cards take, for the controls of who goes on playing.</summary>
+    private (int Left, int Right, int Below) PanelRoom()
+    {
+        if (!InCoop || _coop!.LocalCount < 2 || SplitActive || _sim is not { } sim) return default;
+        (int left, int right, int below) = (0, 0, 0);
+        int count = _coop.LocalCount;
+        bool wide = _view.Wide || _view.Width > _view.Height * 1.3f;
+        for (int local = 0; local < count; local++)
+        {
+            if (!SeatDecisionOpen(sim, local, out _)) continue;
+            Rectangle r = CompactRegion(local, count);
+            if (!wide) below = Math.Max(below, _view.Height - (int)r.Y);
+            else if (r.X < _view.Width / 2f) left = Math.Max(left, (int)(r.X + r.Width));
+            else right = Math.Max(right, _view.Width - (int)r.X);
+        }
+        return (left, right, below);
+    }
+
+    /// <summary>While somebody on this device chooses, the panel of the run gives its room to the cards and keeps what the others need: the clock and their health. There is no pause, which would hide the cards.</summary>
+    private void DrawBesideCards(Simulation sim, int count)
+    {
+        bool wide = _view.Wide || _view.Width > _view.Height * 1.3f;
+        int side = wide ? (int)CompactRegion(0, count).Width + 3 : 0, left = side + 3, right = _view.Width - side - 3;
+        float time = (sim.Formatting ? sim.FormatStart : sim.RunLength + sim.WaitedForBoss) - sim.Time;
+        string clock = Clock(sim.Surviving ? sim.Time : MathF.Abs(time));
+        PixelFont.Draw(clock, (left + right - PixelFont.Width(clock)) / 2, 5, _view.Scale, sim.Surviving || time < 0 ? Danger : time < 60 ? Ui.Gold : Color.White, _ui.Probe);
+        int y = 9 + PixelFont.Height;
+        for (int local = 0; local < count; local++)
+        {
+            if (SeatDecisionOpen(sim, local, out _)) continue;
+            PlayerState p = sim.Players[_coop!.Slot + local];
+            const int bar = 40;
+            _font.Draw(GameFont.Clip($"{p.Index + 1} {p.Name}", Math.Max(12, right - left - bar - 6)), left, y, p.Away ? Ui.Soft : PlayerColors[p.Index % PlayerColors.Length]);
+            float health = p.Downed ? p.Rescue / sim.Content.Coop.ReviveSeconds : p.Hp / (p.Monster.MaxHp + p.Stats["maxHp"]);
+            Bar(right - bar, y + 4, bar, health, p.Downed ? Danger : new Color(100, 220, 100, 255));
+            y += 11;
+        }
+    }
+
     /// <summary>Starts the independent UI focus context of one seat's compact panel, driven only by its owner.</summary>
     private void PushSeatPanel(int local)
     {
         int source = LocalSeatSource(local);
-        Vector2? tap = source < 0 ? _input.Tap : null;
+        Vector2? tap = source >= 0 ? null : _drawingSplitView ? _splitTap : TapIn(_view);
         MenuPress press;
         bool lights;
         if (source >= 0)
@@ -74,6 +113,8 @@ public sealed partial class GameApp
         if (RevealingAt(local)) { DrawCompactReveal(sim, local, decision, area); return; }
         DrawCompactCards(sim, local, decision, area);
     }
+
+    private const float LeastDescription = 0.35f; // of the usual letters
 
     private void DrawCompactCards(Simulation sim, int local, Decision decision, Rectangle area)
     {
@@ -149,13 +190,22 @@ public sealed partial class GameApp
             float times = 0.6f;
             List<string> lines = [];
             int step = 8;
-            for (; times >= 0.15f; times -= 0.05f)
+            // Smaller than this nobody reads it: a text too long for the panel ends in an ellipsis instead.
+            for (; ; times -= 0.05f)
             {
                 _smallFont.Fit(_view.Scale, times);
                 lines = [.. SmallWrap(desc, w)];
                 if (cost != "") lines.AddRange(SmallWrap(cost, w));
                 step = Math.Max(2, (int)MathF.Round(GameFont.SmallLineHeight * (times / 0.6f)));
-                if (lines.Count * step <= descH) break;
+                if (lines.Count * step <= descH || times - 0.05f < LeastDescription) break;
+            }
+            int fit = Math.Max(1, descH / step);
+            if (lines.Count > fit)
+            {
+                lines.RemoveRange(fit, lines.Count - fit);
+                string last = lines[^1];
+                while (last.Length > 1 && SmallWidth(last + "...") > w) last = last[..^1];
+                lines[^1] = last.TrimEnd() + "...";
             }
             int spacing = Math.Max(2, descH / Math.Max(1, lines.Count));
             for (int i = 0; i < lines.Count; i++)

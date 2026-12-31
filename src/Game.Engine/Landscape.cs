@@ -285,12 +285,13 @@ public sealed partial class GameApp
             ref Animal a = ref _animals[i];
             if (!a.Alive || Vector2.Distance(a.At, focus) > 300)
             {
+                if (!FirstView) continue; // they live around the first view of a split screen
                 float round = _particles.Random(0, MathF.Tau);
                 a = new Animal { At = focus + new Vector2(MathF.Sin(round), MathF.Cos(round)) * _particles.Random(a.Alive ? 200 : 60, 280), Yaw = round, Alive = true };
                 if (sim.Map.Solid(a.At)) { a.Alive = false; continue; }
             }
             Vector2 off = a.At - focus;
-            if (_stepTime > 0)
+            if (_stepTime > 0 && FirstView)
             {
                 if (off.Length() < 52 && a.Run <= 0) (a.Run, a.Yaw) = (_particles.Random(0.8f, 1.4f), MathF.Atan2(off.X, off.Y) + _particles.Random(-0.6f, 0.6f));
                 else if (a.Run <= 0 && (a.Wait -= _stepTime) < 0) (a.Wait, a.Run, a.Yaw) = (_particles.Random(1, 5), 0.35f, _particles.Random(0, MathF.Tau));

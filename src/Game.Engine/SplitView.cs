@@ -15,6 +15,63 @@ public sealed partial class GameApp
     private bool SplitPlayNow => SplitActive && _scene == Scene.Play && !Staged && _sim is { Outcome: Outcome.Running } sim
         && !_falling && !_leaving && !_feasting && !sim.Cheering;
 
+    /// <summary>The two halves of the window, in physical pixels, and how each is seen.</summary>
+    private readonly record struct Halves(bool SideBySide, int Width, int Height, PixelViewport View)
+    {
+        public Vector2 Corner(int view) => view == 0 ? Vector2.Zero : SideBySide ? new(Width / 2, 0) : new(0, Height / 2);
+        /// <summary>The view of one half, with its place in the window.</summary>
+        public PixelViewport At(int view) => View with { OffsetX = View.OffsetX + (int)Corner(view).X, OffsetY = View.OffsetY + (int)Corner(view).Y };
+        public int Of(Vector2 physical) => SideBySide ? physical.X >= Width / 2 ? 1 : 0 : physical.Y >= Height / 2 ? 1 : 0;
+    }
+
+    private static Halves Halve(in PixelViewport full)
+    {
+        // Physical size of the window, from the viewport that fits it exactly (offsets may hide a partial pixel).
+        int width = full.Width * full.Scale + full.OffsetX * 2, height = full.Height * full.Scale + full.OffsetY * 2;
+        bool side = width > height;
+        return new Halves(side, width, height, PixelViewport.Fit(side ? width / 2 : width, side ? height : height / 2));
+    }
+
+    private PixelViewport _inputView;  // the view that the input of this frame was read in
+    private bool _inputSplit;
+    private Vector2? _splitTap;        // the tap of this frame in the half being drawn, when it fell there
+
+    /// <summary>The input is read in the pixels of the picture: with the screen split, in those of the half of the first player, who has the touch, the keys and the mouse.</summary>
+    private InputSnapshot ReadInput(double nowSeconds)
+    {
+        bool split = SplitPlayNow;
+        if (split != _inputSplit) { _inputSplit = split; _input.Clear(); }
+        PixelViewport full = _view;
+        _inputView = split ? Halve(full).At(0) : full;
+        bool playing = _scene == Scene.Play && !Staged && _sim is { WorldPaused: false, Idle: false };
+        bool several = InCoop && _coop!.LocalCount > 1;
+        PlayerState? first = playing ? _sim!.Player : null;
+        _input.Playing = first is not null && (several || !first.Downed && !first.Choosing);
+        try
+        {
+            if (split) (_view, _heldWide) = (_inputView, full.Wide);
+            // Fingers on the cards are not on the controls below them.
+            _input.Gamepad = _input.Playing && !first!.Downed && !first.Choosing ? Layout() : null;
+        }
+        finally { (_view, _heldWide) = (full, null); }
+        _input.Expect(_platform.Touch);
+        PrepareLook();
+        return _input.Read(_inputView, nowSeconds, _platform, _profile, _content.Controls);
+    }
+
+    /// <summary>The tap of this frame in the pixels of a view.</summary>
+    private Vector2? TapIn(in PixelViewport view) => _input.Tap is not { } tap ? null : _inputView == view ? tap : view.ToVirtual(InWindow(tap));
+    private Vector2 InWindow(Vector2 read) => read * _inputView.Scale + new Vector2(_inputView.OffsetX, _inputView.OffsetY);
+
+    /// <summary>Whether a place of the window, in physical pixels, is on a button of the panel.</summary>
+    private bool OverPanel(Vector2 physical)
+    {
+        if (!_inputSplit) return _ui.Over(_view.ToVirtual(physical));
+        Halves halves = Halve(_view);
+        int view = halves.Of(physical);
+        return _ui.Over(halves.At(view).ToVirtual(physical), view);
+    }
+
     private Rectangle SplitCardRegion()
     {
         int w = _view.Width, h = _view.Height;
@@ -60,12 +117,8 @@ public sealed partial class GameApp
         SplitFrames++;
         int originalLocal = sim.Local;
         PixelViewport full = _view;
-        // Physical size of the window, from the viewport that fits it exactly (offsets may hide a partial pixel).
-        int physW = full.Width * full.Scale + full.OffsetX * 2;
-        int physH = full.Height * full.Scale + full.OffsetY * 2;
-        bool sideBySide = physW > physH;
-        int halfW = sideBySide ? physW / 2 : physW, halfH = sideBySide ? physH : physH / 2;
-        PixelViewport hv = PixelViewport.Fit(halfW, halfH);
+        Halves halves = Halve(full);
+        (bool sideBySide, int physW, int physH, PixelViewport hv) = halves;
         EnsureSplitFlat(0, hv.Width * hv.Scale, hv.Height * hv.Scale);
         EnsureSplitFlat(1, hv.Width * hv.Scale, hv.Height * hv.Scale);
         Graphics g = _content.Graphics;
@@ -99,6 +152,9 @@ public sealed partial class GameApp
                 }
                 int seat = room.Slot + view;
                 _view = hv;
+                _heldWide = full.Wide;
+                _splitTap = _input.Tap is { } tap && halves.Of(InWindow(tap)) == view ? halves.At(view).ToVirtual(InWindow(tap)) : null;
+                _ui.BeginView(view, _splitTap);
                 _font.Fit(hv.Scale);
                 GlyphSheet.Fit(hv.Scale);
                 Stage stage = stages[view];
@@ -116,9 +172,9 @@ public sealed partial class GameApp
                 Raylib.BeginMode2D(new Camera2D { Zoom = hv.Scale });
                 DrawPlayView(sim, alpha, steps);
                 if (_scene == Scene.Play && !Staged || _platform.ShowsFps) DrawFps();
+                AnswerTap();
                 if (view == 0)
                 {
-                    AnswerTap();
                     FillAtFirstTouch();
                     PlayMusic();
                 }
@@ -133,7 +189,7 @@ public sealed partial class GameApp
             if (probe is not null)
             {
                 // Keep both views' reading in full-screen coordinates: first half then second half.
-                probe.Touch.AddRange(savedTouch); probe.Text.AddRange(savedText); probe.Icons.AddRange(savedIcons); probe.Boxes.AddRange(savedBoxes); probe.Bars.AddRange(savedBars);
+                probe.Touch.InsertRange(0, savedTouch); probe.Text.InsertRange(0, savedText); probe.Icons.InsertRange(0, savedIcons); probe.Boxes.InsertRange(0, savedBoxes); probe.Bars.InsertRange(0, savedBars);
                 probe.View = full;
             }
         }
@@ -144,7 +200,7 @@ public sealed partial class GameApp
             _stage = stageA;
             sim.ViewSeat(originalLocal);
             sim.Use(originalLocal);
-            _view = full;
+            (_view, _heldWide) = (full, null);
             _font.Fit(full.Scale);
             GlyphSheet.Fit(full.Scale);
         }

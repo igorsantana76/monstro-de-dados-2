@@ -16,7 +16,8 @@ public sealed partial class GameApp
     public Content Content => _content;
     public Rectangle? LitPlace => _ui.Lit;
     /// <summary>For automated checks: every focus border shown this frame.</summary>
-    public IReadOnlyList<Rectangle> FocusedPlaces => [.. _ui.Focused.Select(f => f.At)];
+    public IReadOnlyList<Rectangle> FocusedPlaces => _focusSeen;
+    private readonly List<Rectangle> _focusSeen = [];
     public Device Using => _input.Device;
 
     private bool _pausePressed;
@@ -55,23 +56,31 @@ public sealed partial class GameApp
             (_scene, _pausePressed) = (Scene.Play, false);
             _clock.Reset();
         }
+        _focusSeen.Clear();
+        // The owner of a screen went away with its controller: nobody else could leave it.
+        bool alone = _coop is not { LocalCount: > 1 };
+        if (!alone && _writing is { Source: >= 0 } lost && PadFor(lost.Source) is null) _writing = null;
+        if (_editLocal >= 0 && LocalSeatSource(_editLocal) is >= 0 and var editor && PadFor(editor) is null) { _editLocal = -1; _writing = null; }
         int localCount = InCoop ? _coop!.LocalCount : 1;
         int cardSeat = _scene == Scene.Play && !Staged && _sim is { } shown && localCount <= 1 ? ActiveCardSeat(shown) : -1;
         bool choosing = _writing is not null || _scene != Scene.Play || Staged || (_scene == Scene.Play && _sim is { } choosingSim && Choosing(choosingSim));
         _ui.BackWords = [_content.Text("back"), _content.Text("cancel"), _content.Text("resume")];
-        Vector2? tap = _input.Tap;
+        Vector2? tap = TapIn(_view), backTap = null;
         int screen = _writing is null ? (int)_scene : -2;
         MenuPress press = _input.Menu;
         if (_input.Pad is { } activePad && _padSwallow.Contains(activePad.State.Id)) press = default;
         bool lights = _input.Device == Device.Pad && choosing && !_input.Listening;
         void RouteOwner(int source)
         {
+            if (alone) return; // everything in the hands is of the same person
             if (source >= 0)
             {
                 PadReader? pad = _padSwallow.Contains(source) ? null : PadFor(source);
                 press = pad is null ? default : pad.Menu;
+                // Anybody may close what is not theirs, so nothing gets stuck.
+                press = press with { Back = press.Back || _input.KeyMenu.Back };
                 lights = pad is not null && !_input.Listening;
-                tap = null;
+                (tap, backTap) = (null, tap);
             }
             else
             {
@@ -95,7 +104,7 @@ public sealed partial class GameApp
             screen = 1000 + _editLocal;
             RouteOwner(LocalSeatSource(_editLocal));
         }
-        _ui.Begin(tap, screen, lights, press);
+        _ui.Begin(tap, screen, lights, press, backTap);
     }
 
     /// <summary>Over everything: the place that the controller is on, with the buttons that act on this screen.</summary>
@@ -106,6 +115,7 @@ public sealed partial class GameApp
         foreach (Ui.Focus focus in _ui.Focused)
         {
             Rectangle at = focus.At;
+            _focusSeen.Add(at);
             Raylib.DrawRectangleLinesEx(new Rectangle(at.X - 2, at.Y - 2, at.Width + 4, at.Height + 4), 2, color);
             Raylib.DrawRectangleRec(at, color with { A = 26 });
             if (!focus.Main) continue;

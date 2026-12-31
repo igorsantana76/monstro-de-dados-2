@@ -548,6 +548,12 @@ public sealed class CoopTests
         table.Phones.Add(newer);
         table.Play(1);
         Assert.Equal(CoopStage.Lobby, newer.Stage);
+        Assert.False(table.Phones[0].HostOutdated, "it plays with this build, so nothing has to be updated");
+        // One with other rules cannot come in, and then the host is told.
+        var other = new ContentStore(path => path == "coop.json" ? ReadWeak(path).Replace("\"teamMaxDistance\": 170", "\"teamMaxDistance\": 171", StringComparison.Ordinal) : ReadWeak(path));
+        table.Phones.Add(new CoopSession(new FakeTransport(table.Net), other, Data.Network, new Guest("Regras", Data.Monsters[1].Id, new RunRules(), true), 23, table.Phones[0].Room, null, null, "v0.6.0-abcde", "main", table.Phones[0].Secret));
+        table.Play(1);
+        Assert.Equal("net_version", table.Phones[^1].Reason);
         Assert.True(table.Phones[0].HostOutdated);
         Assert.Equal("v0.6.0-abcde", table.Phones[0].NewerVersion);
     }
@@ -1042,6 +1048,53 @@ public sealed class CoopTests
         shared.Players[0].Position = shared.Players[0].Previous = start;
         shared.Players[1].Position = shared.Players[1].Previous = start + new Vector2(20, 0);
         Assert.True(shared.TeamSpawnBlocked(start + new Vector2(10, 0)));
+    }
+
+    /// <summary>Whoever is choosing or fallen when the split ends stays where they are: nobody is pulled across the map.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Leaving_the_split_never_pulls_who_is_choosing_or_fallen(bool before, bool fallen)
+    {
+        var sim = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 11, 0, 0, 0, null, null, [0, 0], [true, true]) { Immortal = true };
+        PlayerState far = sim.Players[1];
+        far.Position = far.Previous = sim.Players[0].Position + new Vector2(600, 0);
+        Vector2 at = far.Position;
+        string module = Data.Modules[0].Id;
+        void Stop() { if (fallen) far.Downed = true; else far.Decision = new Decision("X", [new Card(CardKind.Module, "A", "t", 0, module)], LevelUp: true); }
+        if (before) Stop();
+        Assert.True(sim.SetSplit(0, false));
+        Assert.True(sim.GatherAt(0));
+        sim.StepAll(new InputSnapshot[2]);
+        if (!before) Stop();
+        for (int i = 0; i < 30; i++) sim.StepAll(new InputSnapshot[2]);
+        Assert.True(DetMath.Distance(at, far.Position) < 30, $"moved {DetMath.Distance(at, far.Position)}");
+    }
+
+    /// <summary>A build of another protocol sends other fields after its version: it is told so, and not left waiting.</summary>
+    [Fact]
+    public void A_build_of_another_protocol_is_answered_at_once()
+    {
+        using var table = new Table(1);
+        CoopSession host = table.Phones[0];
+        var line = new FakeTransport(table.Net);
+        line.Join(host.Room, Data.Network);
+        var hello = new MemoryStream();
+        using (var w = new BinaryWriter(hello))
+        {
+            w.Write((byte)0); // Hello
+            w.Write((byte)2);
+            w.Write(123u);
+            w.Write("main");
+            w.Write("v0.1.0");
+        }
+        line.Send(0, hello.ToArray(), true);
+        table.Play(1);
+        var heard = new List<NetEvent>();
+        while (line.Poll(out NetEvent e)) heard.Add(e);
+        Assert.Contains(heard, e => e.Kind == NetEventKind.Data && System.Text.Encoding.UTF8.GetString(e.Data!).Contains("net_version", StringComparison.Ordinal));
+        Assert.Empty(host.Pending);
     }
 
     [Fact]

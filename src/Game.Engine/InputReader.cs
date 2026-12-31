@@ -90,6 +90,9 @@ public sealed class InputReader
     /// <summary>Set while the run is being played; menus have no gamepad.</summary>
     public GamepadLayout? Gamepad { get; set; }
 
+    /// <summary>Set while somebody on this device plays the run, also when the fingers have no gamepad because their own hero is choosing.</summary>
+    public bool Playing { get; set; }
+
     /// <summary>Set while a finger on the side without the stick, or anywhere without a gamepad, turns the camera.</summary>
     public bool LookMode { get; set; }
 
@@ -134,6 +137,8 @@ public sealed class InputReader
         var finger = new Finger { Origin = at, Last = at, DownAt = now };
         _fingers[id] = finger;
         if (Gamepad is not { } pad) { finger.Look = LookMode; return; }
+        // With the screen split, the controls are only in the half of who plays by touch; the other half still takes taps.
+        if (at.X < 0 || at.Y < 0 || at.X > _viewport.Width || at.Y > _viewport.Height) return;
         if (OneHand && !mouse)
         {
             finger.Thumb = true;
@@ -240,7 +245,7 @@ public sealed class InputReader
             PadReader? pad = _pads.Find(p => p.State.Id == state.Id);
             if (pad is null) _pads.Add(pad = new PadReader());
             pad.Present = true;
-            pad.Read(state, profile.Map(state.Kind.ToString()), c, now, Gamepad is not null);
+            pad.Read(state, profile.Map(state.Kind.ToString()), c, now, Playing);
             if (pad.Asked.Used) (Pad, Device, Kind) = (pad, Device.Pad, state.Kind);
         }
         if (Pad is { Present: false })
@@ -259,7 +264,7 @@ public sealed class InputReader
         InputMap map = profile.Map(KeysMap);
         int mouse = _mouse | _mouseFresh;
         _mouseFresh = 0;
-        Asked keys = _keys.Read(input => input >= InputMap.Mouse ? (mouse >> (input - InputMap.Mouse) & 1) : platform.KeyDown(input) ? 1 : 0, map, false, now, c.HoldForUlt, Gamepad is not null);
+        Asked keys = _keys.Read(input => input >= InputMap.Mouse ? (mouse >> (input - InputMap.Mouse) & 1) : platform.KeyDown(input) ? 1 : 0, map, false, now, c.HoldForUlt, Playing);
         bool escape = platform.KeyDown((int)KeyboardKey.Escape), leave = escape && !_keyWas[(int)KeyboardKey.Escape];
         if (keys.Used || leave) Device = Device.Keys;
         bool FreshKey(int key) => key >= 32 && key < _keyWas.Length && platform.KeyDown(key) && !_keyWas[key];

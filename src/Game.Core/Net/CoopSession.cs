@@ -109,7 +109,7 @@ public sealed class CoopSession
     public IReadOnlyList<PendingRequest> Pending => _requests;
     /// <summary>The build the other side said it was running, when that matters (refusal or newer guest).</summary>
     public string OtherVersion { get; private set; } = "";
-    /// <summary>On the host: somebody with a newer build tried to come in.</summary>
+    /// <summary>On the host: somebody with a newer build, that cannot play with this one, tried to come in.</summary>
     public bool HostOutdated { get; private set; }
     public string NewerVersion { get; private set; } = "";
     public CoopStage Stage { get; private set; } = CoopStage.Connecting;
@@ -957,11 +957,20 @@ public sealed class CoopSession
         uint rules = r.ReadUInt32();
         string channel = r.ReadString();
         string build = r.ReadString();
+        void Refuse(string why) => _net.Send(peer, Write(Note.Refuse, w => { w.Write(why); w.Write(_build); w.Write(_channel); }), true);
+        void RefuseVersion()
+        {
+            // Only a build that cannot play here says that this game is old; another build of the same rules just comes in.
+            if (channel == _channel && CompareVersion(build, _build) > 0 && (HostOutdated || CompareVersion(build, NewerVersion) > 0))
+                (HostOutdated, NewerVersion) = (true, build);
+            Refuse(channel != _channel ? "net_channel" : "net_version");
+        }
+        // What comes after the build changes with the protocol, so another protocol is answered before reading it.
+        if (protocol != Protocol) { RefuseVersion(); return; }
         string secret = r.ReadString();
         ulong device = r.ReadUInt64();
         List<Guest> guests = ReadLocals(r);
         bool split = r.ReadByte() != 0;
-        void Refuse(string why) => _net.Send(peer, Write(Note.Refuse, w => { w.Write(why); w.Write(_build); w.Write(_channel); }), true);
         // A removed device is refused before secret or approval handling, on its own id even if it lies about nothing else.
         if (_blocked.Contains(device))
         {
@@ -969,12 +978,7 @@ public sealed class CoopSession
             _dropAt[peer] = _now + RefuseLingerSeconds;
             return;
         }
-        if (CompareVersion(build, _build) > 0 && (HostOutdated || CompareVersion(build, NewerVersion) > 0))
-        {
-            HostOutdated = true;
-            NewerVersion = build;
-        }
-        if (protocol != Protocol || channel != _channel || rules != _rulesHash) { Refuse(channel != _channel ? "net_channel" : "net_version"); return; }
+        if (channel != _channel || rules != _rulesHash) { RefuseVersion(); return; }
         string path = _paths.GetValueOrDefault(peer, "");
         bool trusted = Secret.Length > 0 && string.Equals(secret, Secret, StringComparison.Ordinal);
         if (Stage == CoopStage.Running)

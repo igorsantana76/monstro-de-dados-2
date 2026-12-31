@@ -90,7 +90,7 @@ public sealed partial class GameApp
             (_achieved, _achievedLeft) = ($"{_content.Text("achieved")} $+{m.Reward}", AchievementSeconds);
             Play("jackpot");
         }
-        _achievedLeft -= _delta;
+        if (FirstView) _achievedLeft -= _delta;
         Heading(_achieved, _view.Width / 2, y + 2, Ui.Gold);
         return y + 14;
     }

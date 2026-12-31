@@ -120,7 +120,7 @@ public sealed partial class GameApp : IDisposable
         // Before anything else, also before the room of an invitation.
         if (SetupDue) OpenSetup(_scene);
         _input.Expect(_platform.Touch);
-        _input.Over = _ui.Over;
+        _input.Over = at => OverPanel(InWindow(at));
         if (_platform.FitsGraphics && FitDue) OpenFirstFit(_scene);
     }
 
@@ -419,18 +419,16 @@ public sealed partial class GameApp : IDisposable
         _stepTime = 0;
         UpdateViewport();
         WatchFiles();
-        _input.Gamepad = _scene == Scene.Play && !Staged && _sim is { } padSim && !padSim.WorldPaused && !padSim.Idle
-            && (_localMode || !padSim.Player.Downed && !padSim.Player.Choosing) ? Layout() : null;
-        _input.Expect(_platform.Touch);
-        PrepareLook();
-        InputSnapshot rawInput = _input.Read(_view, nowSeconds, _platform, _profile, _content.Controls);
+        InputSnapshot rawInput = ReadInput(nowSeconds);
         BeginCoopFrame();
         if (InCoop)
         {
             SyncLocalRoom(_coop!);
             UpdateSplitCameras();
+            // Alone on the device, everything in the hands is of the same person.
             int owner = LocalSeatSource(0);
-            if (owner < 0) rawInput = _input.LocalInput;
+            if (_coop!.LocalCount == 1) { }
+            else if (owner < 0) rawInput = _input.LocalInput;
             else if (_padSwallow.Contains(owner) || PadFor(owner) is null) rawInput = default;
         }
         InputSnapshot input = Steer(rawInput);
@@ -630,7 +628,7 @@ public sealed partial class GameApp : IDisposable
             _input.Clear();
             _page = 0;
             // Each way up may have its own camera.
-            if (ChaseView != behind) { ResetChase(); ResetThumb(); }
+            if (ChaseView != behind) { ResetChase(); ResetThumb(); SendSplit(); }
         }
         if (!newSize) return;
         _font.Fit(view.Scale);

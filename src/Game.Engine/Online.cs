@@ -36,14 +36,19 @@ public sealed partial class GameApp
     {
         get
         {
-            bool allowed = true;
-#if SWITCH
-            allowed = _content.Graphics.SplitSwitch;
-#endif
-            return allowed && InCoop && _coop is { } splitRoom && _sim is { } splitRun
+            return SplitAllowed && InCoop && _coop is { } splitRoom && _sim is { } splitRun
                 && splitRoom.LocalCount == 2 && splitRun.ScreenSize(splitRun.Local) == 2 && splitRun.IsSplit(splitRun.Screens[splitRun.Local]);
         }
     }
+
+    /// <summary>Whether this device can draw two views at once.</summary>
+    private bool SplitAllowed =>
+#if SWITCH
+        _content.Graphics.SplitSwitch;
+#else
+        true;
+#endif
+    private bool WantsSplit(CoopSession room) => room.LocalCount == 2 && ChaseView && SplitAllowed;
 
     /// <summary>A shared screen frames all the players on this device together.</summary>
     private bool SharedScreen => InCoop && _coop is { } room && _sim is { } run && run.ScreenSize(run.Local) > 1 && !SplitActive;
@@ -65,6 +70,7 @@ public sealed partial class GameApp
         Persist();
         _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
         _onlineNote = "";
+        _keysHere = _input.Device != Device.Pad;
         _roomSize = 1;
         _coopRun = 0;
         _showQr = false;
@@ -201,8 +207,8 @@ public sealed partial class GameApp
         return -1;
     }
 
-    /// <summary>The controller or keyboard/touch that plays one local seat, or -1 for the first seat's default input.</summary>
-    private int LocalSeatSource(int local) => _coop is { } room && local >= 0 && local < room.LocalCount && local < _localSources.Count ? _localSources[local] : -1;
+    /// <summary>The controller that plays one local seat, or -1 for the keyboard and the touch. Alone on the device there is no owner: everything answers.</summary>
+    private int LocalSeatSource(int local) => _coop is { LocalCount: > 1 } room && local >= 0 && local < room.LocalCount && local < _localSources.Count ? _localSources[local] : -1;
 
     /// <summary>Anything the player does besides moving: at once when alone, through the room in co-op.</summary>
     private void Do(Simulation sim, CommandKind kind, int value = 0)
@@ -239,7 +245,7 @@ public sealed partial class GameApp
     private InputSnapshot LocalSeatInput(int seat, InputSnapshot fallback)
     {
         if (_coop is not { } room || seat < 0 || seat >= room.LocalCount || seat >= _localSources.Count) return seat == 0 ? fallback : default;
-        int source = _localSources[seat];
+        int source = LocalSeatSource(seat);
         InputSnapshot snap;
         if (source < 0) snap = seat == 0 ? fallback : _input.LocalInput;
         else if (_padSwallow.Contains(source)) snap = default;
@@ -290,7 +296,7 @@ public sealed partial class GameApp
     {
         int extras = Math.Max(0, room.LocalCount - 1);
         while (_profile.ExtraSeats.Count < extras) _profile.ExtraSeats.Add(new CoopSeat());
-        if (_profile.ExtraSeats.Count > extras) _profile.ExtraSeats.RemoveRange(extras, _profile.ExtraSeats.Count - extras);
+        // Those who are not here today keep their name and character for the next time.
         for (int i = 1; i < room.LocalCount && i < room.Locals.Count; i++)
             (_profile.ExtraSeats[i - 1].Name, _profile.ExtraSeats[i - 1].Monster) = (room.Locals[i].Name, room.Locals[i].Monster);
         if (room.Locals.Count > 0) _profile.Name = room.Locals[0].Name;
@@ -313,6 +319,29 @@ public sealed partial class GameApp
         StoreLocalSeats(room);
     }
 
+    private bool _keysHere; // somebody used the keyboard, the mouse or the touch in this room
+
+    /// <summary>A controller held on Start joins as one more player; the one that had taken player 1 gives it back.</summary>
+    private void HoldToJoin(PadReader pad)
+    {
+        CoopSession room = _coop!;
+        int id = pad.State.Id;
+        if (!_joinHeld.ContainsKey(id)) _joinHeld[id] = _now;
+        if (_joinSpent.Contains(id) || _now - _joinHeld[id] < _content.Coop.JoinHoldSeconds) return;
+        _joinSpent.Add(id);
+        if (room.Members.Count >= CoopSession.MaxPlayers || room.LocalCount >= Math.Min(CoopSession.MaxPlayers, _platform.MaxLocalSeats)) return;
+        if (!room.AddLocal(NewLocalGuest(room, room.LocalCount))) return;
+        while (_localSources.Count < room.LocalCount - 1) { _localSources.Add(-1); _localStable.Add(""); }
+        if (_localSources[0] == id) (_localSources[0], _localStable[0]) = (-1, "");
+        _localSources.Add(id);
+        _localStable.Add(pad.State.Stable);
+        room.SetLocalAway(room.LocalCount - 1, false);
+        _padSwallow.Add(id);
+        StoreLocalSeats(room);
+        room.SetLocalSplit(WantsSplit(room));
+        Play("level");
+    }
+
     /// <summary>
     /// Local seats and their owners. Keyboard/mouse/touch own seat 1 until a controller takes it over with a normal
     /// button; a controller joins as an extra player only by holding Start (joinHoldSeconds), which never navigates a
@@ -328,11 +357,20 @@ public sealed partial class GameApp
             if (_localStable.Count > room.LocalCount) _localStable.RemoveRange(room.LocalCount, _localStable.Count - room.LocalCount);
         }
         while (_localStable.Count < _localSources.Count) _localStable.Add("");
+        if (room.Stage == CoopStage.Lobby && _writing is null)
+        {
+            // The keyboard, the mouse or a finger was used in this room: player 1 is theirs again when they ask for it.
+            bool keys = _input.KeyMenu != default, used = keys || _input.MainUsed;
+            _keysHere |= used;
+            if (_localSources[0] >= 0 && (keys || used && room.LocalCount == 1)) (_localSources[0], _localStable[0]) = (-1, "");
+        }
         foreach (PadReader pad in _input.Pads)
         {
             if (!pad.Present) continue;
             int id = pad.State.Id;
             int at = _localSources.IndexOf(id);
+            // Player 1 with a controller only because it was the first to press something: the keyboard and the touch are also here, so it may still join as another player.
+            if (at == 0 && room.Stage == CoopStage.Lobby && _keysHere && pad.State.Down(9)) { HoldToJoin(pad); continue; }
             bool press = pad.Fresh != 0 || pad.Pressed(0) || pad.StartedPressed;
             if (at >= 0)
             {
@@ -356,26 +394,7 @@ public sealed partial class GameApp
                 // Extra local players join only by holding Start/Menu/Options, a dedicated action no menu press uses.
                 if (pad.State.Down(9))
                 {
-                    if (!_joinHeld.ContainsKey(id)) _joinHeld[id] = _now;
-                    if (!_joinSpent.Contains(id) && _now - _joinHeld[id] >= _content.Coop.JoinHoldSeconds)
-                    {
-                        _joinSpent.Add(id);
-                        if (room.Members.Count < CoopSession.MaxPlayers && room.LocalCount < Math.Min(CoopSession.MaxPlayers, _platform.MaxLocalSeats))
-                        {
-                            var guest = NewLocalGuest(room, room.LocalCount);
-                            if (room.AddLocal(guest))
-                            {
-                                while (_localSources.Count < room.LocalCount - 1) { _localSources.Add(-1); _localStable.Add(""); }
-                                _localSources.Add(id);
-                                _localStable.Add(pad.State.Stable);
-                                room.SetLocalAway(room.LocalCount - 1, false);
-                                _padSwallow.Add(id);
-                                StoreLocalSeats(room);
-                                room.SetLocalSplit(room.LocalCount == 2 && ChaseView);
-                                Play("level");
-                            }
-                        }
-                    }
+                    HoldToJoin(pad);
                     continue;
                 }
                 _joinHeld.Remove(id);
@@ -392,7 +411,7 @@ public sealed partial class GameApp
         }
         if (room.Stage == CoopStage.Lobby)
         {
-            bool wantSplit = room.LocalCount == 2 && ChaseView;
+            bool wantSplit = WantsSplit(room);
             if (room.LocalSplit != wantSplit) room.SetLocalSplit(wantSplit);
         }
         // Forget hold state of pads that went away.
@@ -401,10 +420,17 @@ public sealed partial class GameApp
             foreach (int id in _joinHeld.Keys.ToArray()) if (PadFor(id) is null) _joinHeld.Remove(id);
             foreach (int id in _joinSpent.ToArray()) if (PadFor(id) is null || !_joinHeld.ContainsKey(id)) _joinSpent.Remove(id);
         }
+        if (room.LocalCount == 1)
+        {
+            // Without its controller, this person goes on with whatever else is there.
+            if (_localSources[0] >= 0 && PadFor(_localSources[0]) is null) (_localSources[0], _localStable[0]) = (-1, "");
+            if (room.IsLocalAway(0)) room.SetLocalAway(0, false);
+            return;
+        }
         for (int s = 0; s < room.LocalCount && s < _localSources.Count; s++)
         {
             int id = _localSources[s];
-            if (id < 0) continue;
+            if (id < 0) { if (room.IsLocalAway(s)) room.SetLocalAway(s, false); continue; }
             bool away = PadFor(id) is null;
             if (room.IsLocalAway(s) != away) room.SetLocalAway(s, away);
         }
@@ -438,7 +464,7 @@ public sealed partial class GameApp
         Heading(_content.Text("online"), mid, y);
         y += 20;
         bool can = _platform.Transport is not null;
-        foreach (string line in GameFont.Wrap(_content.Text(can ? "onlineText" : "onlineBlocked"), w)) { _font.Draw(line, left, y, Ui.Bright); y += 10; }
+        foreach (string line in GameFont.Wrap(_content.Text(can ? "onlineText" : OperatingSystem.IsBrowser() ? "onlineBlocked" : "onlineOnlyWeb"), w)) { _font.Draw(line, left, y, Ui.Bright); y += 10; }
         y += 8;
         if (_onlineNote != "")
         {
@@ -524,6 +550,8 @@ public sealed partial class GameApp
         bool wide = _view.Wide;
         int h = _view.Height, mid = _view.Width / 2, w = wide ? mid : _view.Width, from = wide ? mid : 0;
         Backdrop(60, room.Setup.Map < _content.Maps.Length ? room.Setup.Map : null);
+        // A request or the QR code is over the room: what is below waits.
+        _ui.Covered = room.Pending.Count > 0 || _showQr;
         bool leave = _ui.Button(8, h - 28, 52, 24, _content.Text("back"));
         Heading(_content.Text("room"), mid, 4, Ui.Soft);
         Ui.Box(mid - 46, 16, 92, 20, Ui.Panel, Ui.Gold);
@@ -675,7 +703,7 @@ public sealed partial class GameApp
                     {
                         DropLocalArrays(localAt);
                         StoreLocalSeats(room);
-                        room.SetLocalSplit(room.LocalCount == 2 && ChaseView);
+                        room.SetLocalSplit(WantsSplit(room));
                     }
                     return;
                 }
@@ -758,8 +786,9 @@ public sealed partial class GameApp
                 UpdateLocalSeat(room, 0, ready: !ready);
             }
         }
-        if (room.Pending.Count > 0) DrawPending(room, mid, h);
-        if (_showQr) DrawQr(room, mid, h);
+        _ui.Covered = false;
+        if (room.Pending.Count > 0) { DrawPending(room, mid, h); return; }
+        if (_showQr) { DrawQr(room, mid, h); return; }
         bool pageDiffers = _latestVersion != "" && !string.Equals(_platform.Version, _latestVersion, StringComparison.Ordinal);
         bool hostOutdated = room.IsHost && (room.HostOutdated || pageDiffers);
         if (hostOutdated)
@@ -930,19 +959,21 @@ public sealed partial class GameApp
     }
 
     /// <summary>What the group is waiting for, in the middle of the screen.</summary>
-    private void DrawWaiting(Simulation sim)
+    /// <param name="cards">Cards are open in this view: only what is wrong with the connection is said, in the room that they leave.</param>
+    private void DrawWaiting(Simulation sim, bool cards)
     {
-        int mid = _view.Width / 2, y = _view.Height / 2 + 24;
+        int side = cards && !_drawingSplitView && (_view.Wide || _view.Width > _view.Height * 1.3f) ? (int)CompactRegion(0, 2).Width + 3 : 0;
+        int mid = _view.Width / 2, y = cards ? 74 : _view.Height / 2 + 24;
         void Panel(params string[] lines)
         {
             int height = lines.Length * 11 + 8;
-            int width = Math.Min(_view.Width - 28, 260);
+            int width = Math.Min(_view.Width - 28 - side * 2, 260);
             Ui.Box(mid - width / 2, y, width, height, Ui.Panel, Ui.Border);
-            for (int i = 0; i < lines.Length; i++) _font.Center(lines[i], mid, y + 5 + i * 11, i == 0 ? Ui.Gold : Ui.Bright);
+            for (int i = 0; i < lines.Length; i++) _font.CenterWithin(lines[i], mid, y + 5 + i * 11, width - 6, i == 0 ? Ui.Gold : Ui.Bright);
         }
         if (_coop!.Silence > 1.2) { Panel(_content.Text("waitSignal"), $"{Math.Max(0, (int)(_content.Network.LostSeconds - _coop.Silence))} s"); return; }
         if (_coop.Backlog > 150) { Panel(_content.Text("catchingUp"), $"{100L * _coop.Played / (_coop.Played + _coop.Backlog)}%"); return; }
-        if (sim.Cheering) return;
+        if (sim.Cheering || cards) return;
         if (sim.GroupDecisionOpen && !Choosing(sim))
         {
             PlayerState[] slow = [.. sim.Players.Where(p => !p.Downed && !p.Away && !p.Idle && p.Decision is { Group: true } && !p.DecisionVoted)];

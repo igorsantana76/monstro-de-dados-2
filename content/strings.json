@@ -428,6 +428,7 @@
   "file_network": "Rede", // texto do co-op "file_network"
   "online": "Jogar com amigos", // texto do co-op "online"
   "onlineText": "Até 8 pessoas no mesmo mapa, em vários aparelhos ou várias no mesmo aparelho, em qualquer rede. Um cria a sala e manda o código.", // texto do co-op "onlineText"
+  "onlineOnlyWeb": "Por enquanto, jogar pela internet só na versão do navegador. Aqui dá para jogar com várias pessoas no mesmo aparelho.", // texto do co-op "onlineOnlyWeb", no PC e no Switch
   "onlineBlocked": "Esta página não permite ligar um celular ao outro. Abra o jogo pelo link do GitHub Pages para jogar com amigos.", // texto do co-op "onlineBlocked"
   "yourName": "Seu nome", // texto do co-op "yourName"
   "guestName": "Jogador", // texto do co-op "guestName"
@@ -501,7 +502,7 @@
   "net_updatePc": "Há uma versão nova. Baixe o jogo de novo e abra outra vez; a sala e o código continuam os mesmos.", // texto do co-op "net_updatePc"
   "net_scan": "Aponte o celular para o QR ou use o código.", // texto do co-op "net_scan"
   "localPlay": "Jogar no mesmo aparelho", // texto do co-op "localPlay"
-  "localJoinHint": "No controle, segure Iniciar para entrar como jogador extra; um botão assume o jogador 1. Teclado e toque são o jogador 1.", // texto do co-op "localJoinHint"
+  "localJoinHint": "No controle, segure Iniciar para entrar como jogador extra. Teclado e toque são o jogador 1; sem eles, um botão do controle assume.", // texto do co-op "localJoinHint"
   "localJoinShort": "Segure Iniciar para entrar", // texto do co-op "localJoinShort"
   "localMore": "Controle: segure Iniciar para entrar", // texto do co-op "localMore"
   "netUsage": "{0}: {1} KB envia, {2} KB recebe", // texto do co-op "netUsage"

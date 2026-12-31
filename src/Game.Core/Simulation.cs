@@ -17,7 +17,7 @@ public sealed partial class Simulation : IDisposable
 {
     public const float StepSeconds = 1f / 60f;
     /// <summary>Bump whenever a rule changes the run, so builds of the same game version only play together when the rules match.</summary>
-    public const int RulesVersion = 4;
+    public const int RulesVersion = 5;
 
     /// <summary>Names of the slots of <see cref="StepProfileSeconds"/>, in the order of the systems in <see cref="StepAll"/>.</summary>
     public static readonly string[] StepProfileNames =
@@ -95,7 +95,7 @@ public sealed partial class Simulation : IDisposable
         return true;
     }
 
-    /// <summary>Whether the active pair of a screen is farther apart than the shared-camera limit allows.</summary>
+    /// <summary>Whether the pair of a screen is farther apart than the shared-camera limit allows. Who is choosing or downed counts too: nobody is pulled across the map.</summary>
     public bool SplitPairApart(int screen)
     {
         float limit = Content.Coop.TeamMaxDistance;
@@ -105,11 +105,11 @@ public sealed partial class Simulation : IDisposable
         bool first = true;
         Vector2 firstAt = default;
         foreach (PlayerState p in Players)
-            if (Screens[p.Index] == screen && !p.Downed && !p.Choosing) { center += p.Position; active++; if (first) { firstAt = p.Position; first = false; } }
+            if (Screens[p.Index] == screen) { center += p.Position; active++; if (first) { firstAt = p.Position; first = false; } }
         if (active < 2) return false;
         center /= active;
         foreach (PlayerState p in Players)
-            if (Screens[p.Index] == screen && !p.Downed && !p.Choosing && DetMath.Distance(p.Position, center) > limit) return true;
+            if (Screens[p.Index] == screen && DetMath.Distance(p.Position, center) > limit) return true;
         return false;
     }
     public Stats Stats => Player.Stats;

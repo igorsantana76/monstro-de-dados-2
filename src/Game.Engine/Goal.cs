@@ -29,7 +29,7 @@ public sealed partial class GameApp
         if (goal != _goalShown) (_goalShown, _goalLeft) = (goal, _content.Graphics.GoalSeconds);
         // The cards need the room, and the entrance of a boss already says it all.
         if (_goalLeft <= 0 || sim.WorldPaused || sim.Player.Choosing || sim.Entrance is not null || sim.Idle) return y;
-        _goalLeft -= _delta;
+        if (FirstView) _goalLeft -= _delta;
         string title = _content.Text("objective");
         List<string> lines = SmallWrap((_view.Wide ? title + ": " : "") + GoalText(sim), _view.Width - 16);
         if (!_view.Wide) lines.Insert(0, title.ToUpperInvariant());

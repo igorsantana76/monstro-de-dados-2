@@ -38,12 +38,15 @@ public sealed class Ui(GameFont font)
         public Rectangle? Lit, BackAt, PreviousAt, NextAt;
         public MenuPress Press;
         public bool Lights, Took, Aside;
-        public Vector2? Tap;
+        public Vector2? Tap, BackTap;
+        public int View;
     }
 
     private readonly Dictionary<int, Section> _sections = [];
     private readonly Stack<Section> _stack = [];
     private readonly List<Focus> _focused = [];
+    private readonly List<Section> _shown = []; // the contexts of this frame, in every view
+    private int _view;
     private Section _cur = new(0), _main = new(0);
 
     /// <summary>The place that the last used controller is on in the main context.</summary>
@@ -59,6 +62,9 @@ public sealed class Ui(GameFont font)
     /// <summary>Set while drawing what a controller does not walk through, such as the panel of the run.</summary>
     public bool Aside { get => _cur.Aside; set => _cur.Aside = value; }
 
+    /// <summary>While something is open over a screen, what lies below is drawn but answers nobody.</summary>
+    public bool Covered { get; set; }
+
     public Vector2? Tap => _cur.Tap;
     /// <summary>A button took the tap of this frame.</summary>
     public bool Took => _cur.Took;
@@ -70,7 +76,8 @@ public sealed class Ui(GameFont font)
         section.Lights = lights;
         // The highlight walks over what the last frame offered to touch.
         if (section.Press.Step != Vector2.Zero && section.Lit is { } from) section.Lit = Step(section.Free, from, section.Press.Step) ?? section.Lit;
-        (section.Tap, section.Took, section.Aside) = (tap, false, false);
+        (section.Tap, section.BackTap, section.Took, section.Aside, section.View) = (tap, null, false, false, _view);
+        _shown.Add(section);
         (section.BackAt, section.PreviousAt, section.NextAt) = (null, null, null);
         section.Areas.Clear();
         section.Free.Clear();
@@ -80,7 +87,24 @@ public sealed class Ui(GameFont font)
     /// <summary>Starts a frame with the tap that its buttons may take.</summary>
     /// <param name="screen">Each screen remembers its lit place.</param>
     /// <param name="lights">A controller is in use and there is something to choose.</param>
-    public void Begin(Vector2? tap, int screen = 0, bool lights = false, MenuPress press = default)
+    /// <param name="backTap">A tap of somebody who does not own this screen: it only reaches the buttons that go back.</param>
+    public void Begin(Vector2? tap, int screen = 0, bool lights = false, MenuPress press = default, Vector2? backTap = null)
+    {
+        _shown.Clear();
+        _view = 0;
+        Covered = false;
+        Restart(screen, tap, lights, press);
+        _main.BackTap = backTap;
+    }
+
+    /// <summary>Starts one of the views of a split screen, with the tap in its own pixels. Its lit places are not those of the other view.</summary>
+    public void BeginView(int view, Vector2? tap)
+    {
+        _view = view;
+        Restart(9000 + view, tap, false, default);
+    }
+
+    private void Restart(int screen, Vector2? tap, bool lights, MenuPress press)
     {
         _focused.Clear();
         _stack.Clear();
@@ -169,7 +193,9 @@ public sealed class Ui(GameFont font)
     }
 
     /// <summary>Whether this place is on a button of the last frame.</summary>
-    public bool Over(Vector2 at) => _cur.Areas.Exists(a => Raylib.CheckCollisionPointRec(at, a.At));
+    public bool Over(Vector2 at) => Over(at, 0);
+    /// <summary>The same in one view of a split screen, in the pixels of that view.</summary>
+    public bool Over(Vector2 at, int view) => _shown.Exists(s => s.View == view && s.Areas.Exists(a => Raylib.CheckCollisionPointRec(at, a.At)));
 
     public ScreenProbe? Probe { get; set; }
 
@@ -187,8 +213,10 @@ public sealed class Ui(GameFont font)
         var area = new Area(new Rectangle(x, y, w, h), label, main);
         _cur.Areas.Add(area);
         Probe?.Touch.Add((area.At, label));
+        if (Covered) return false;
         if (!_cur.Aside) _cur.Free.Add(area);
         if (_cur.Lights && !_cur.Aside && Pressed(area)) { _cur.Took = true; return true; }
+        if (_cur.BackTap is { } b && BackWords.Contains(label) && Raylib.CheckCollisionPointRec(b, area.At)) { (_cur.BackTap, _cur.Took) = (null, true); return true; }
         if (_cur.Tap is not { } t || t.X < x || t.Y < y || t.X >= x + w || t.Y >= y + h) return false;
         (_cur.Tap, _cur.Took) = (null, true); // one tap, one button
         return true;

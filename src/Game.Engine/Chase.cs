@@ -22,14 +22,19 @@ public sealed partial class GameApp
     {
         bool behind = !ChaseView;
         // The third person needs the stick, so coming from one hand brings it too.
-        if (OneHanded) HoldOf(HeldWide).Controls = ControlsChoice.Stick;
+        if (UsesOneHand(HeldWide)) HoldOf(HeldWide).Controls = ControlsChoice.Stick;
         HoldOf(HeldWide).Camera = behind ? CameraChoice.Behind : CameraChoice.Above;
-        if (InCoop && _coop is { } room && room.LocalCount == 2 && _sim is { } sim && _scene == Scene.Play)
-            Do(sim, CommandKind.Split, behind ? 1 : 0);
         _input.Clear();
         ResetChase();
         ResetThumb();
         Persist();
+        SendSplit();
+    }
+
+    /// <summary>Two players on this device in third person use a split screen. Tells the room when the camera chosen changes in the run, wherever it is chosen.</summary>
+    private void SendSplit()
+    {
+        if (InCoop && _coop is { LocalCount: 2 } room && _sim is { Outcome: Outcome.Running } sim) Do(sim, CommandKind.Split, WantsSplit(room) ? 1 : 0);
     }
 
     /// <summary>For automated checks: the camera behind the hero, turned and tilted by these degrees.</summary>
@@ -119,7 +124,7 @@ public sealed partial class GameApp
     }
 
     /// <summary>True where a click may start holding the mouse: the run in third person, outside the buttons.</summary>
-    public bool TakesMouse(float x, float y) => _platform.WantsMouse && !_ui.Over(_view.ToVirtual(new Vector2(x, y)));
+    public bool TakesMouse(float x, float y) => _platform.WantsMouse && !OverPanel(new Vector2(x, y));
 
     public void MouseTurn(float x, float y) => _input.Turn(new Vector2(x, y));
     /// <summary>A button of the mouse, by the numbers of raylib, in physical pixels.</summary>
