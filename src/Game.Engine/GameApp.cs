@@ -327,7 +327,7 @@ public sealed partial class GameApp : IDisposable
         _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
         (_profile.LastMonster, _profile.LastMap, _profile.LastDifficulty) = (_monster, _map, _difficulty);
         Persist();
-        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty, _workers, MinSeparationEnemies, SoloBuild, _profile.SoloWeapons) { Idle = autopilot, Cheers = true });
+        Begin(new Simulation(_content, [Alone()], _seed, _map, _difficulty, 0, _workers, MinSeparationEnemies) { Idle = autopilot, Cheers = true });
         if (!_platform.DevTools) NewSeed(); // with no seed to choose, the next run must not be the same map
     }
 
@@ -622,7 +622,10 @@ public sealed partial class GameApp : IDisposable
     /// <summary>For automated checks: notes what each frame puts on the panel.</summary>
     public ScreenProbe? Probe { get => _ui.Probe; set => _ui.Probe = _font.Probe = _smallFont.Probe = _fpsFont.Probe = _titleFont.Probe = _jokeFont.Probe = value; }
 
-    private PixelViewport Fit() => PretendSize is var (w, h) ? PixelViewport.Fit(w, h) : PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight());
+    private PixelViewport Fit() => PretendSize is var (w, h) ? PixelViewport.Fit(w, h, InterfaceRoom) : PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight(), InterfaceRoom);
+
+    /// <summary>A phone is held near and touched with a finger, so there everything is larger (asked for by Igor).</summary>
+    private float InterfaceRoom => _platform.Compact ? Math.Clamp(_content.Graphics.InterfaceRoom, 1, 2) : 1;
 
     private void UpdateViewport()
     {

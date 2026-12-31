@@ -136,7 +136,7 @@ public static class Offers
         {
             bool owned = p.Protocols.TryGetValue(def, out int level);
             if (!sim.Banned.Contains(def.Id) && Fits(sim, def.Stat) &&
-                (owned ? level < sim.Balance.MaxProtocolLevel : p.Protocols.Count < sim.ProtocolSlots))
+                (owned ? level < sim.Balance.MaxProtocolLevel : p.Protocols.Count < sim.ProtocolSlots && Builds.Allows(sim, p, def)))
                 pool.Add(new Card(CardKind.Protocol, def.Name, def.Text, 0, def.Id) { Weight = def.Weight });
         }
         return pool;
@@ -359,7 +359,7 @@ public static class Offers
     private static float Amount(Simulation sim, string stat, float value) =>
         stat == "count" ? Math.Clamp(DetMath.Round(value), 1, Math.Max(1, sim.QuantityRoom)) : value;
 
-    private static bool Fits(Simulation sim, string stat) => stat != "count" || sim.QuantityRoom > 0;
+    internal static bool Fits(Simulation sim, string stat) => stat != "count" || sim.QuantityRoom > 0;
 
     /// <summary>A plain attribute, which takes no slot and has no level.</summary>
     private static void Gain(Simulation sim, string stat, float value)

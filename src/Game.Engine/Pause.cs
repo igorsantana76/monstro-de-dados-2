@@ -53,7 +53,7 @@ public sealed partial class GameApp
         _font.Center(sim.Held >= 0 ? _content.Text("pauseCoop", AllHere ? Called(sim.Players[sim.Held]) : sim.Players[sim.Held].Name) : _content.Text("pause"), _view.Width / 2, y - 3, Ui.Gold);
 
         // Tall: two small buttons over the way back to the game. Wide: a row of three.
-        int bottom = _view.Height - (wide ? 44 : 74), third = (_view.Width - 40) / 3, half = (_view.Width - 36) / 2;
+        int bottom = _view.Height - (wide ? 20 + FootHeight : 74), third = (_view.Width - 40) / 3, half = (_view.Width - 36) / 2;
         CarriedGroup[] groups = CarriedBy(sim);
         Carried[] all = [.. groups.SelectMany(g => g.Things)];
         float room = _view.Width - 32, top = y + 11;
@@ -80,9 +80,9 @@ public sealed partial class GameApp
 
         (int X, int Y, int W) Place(int i) => wide ? (16 + i * (third + 4), bottom, third) : i == 1 ? (16, bottom + 28, _view.Width - 32) : i == 0 ? (16, bottom, half) : (20 + half, bottom, half);
         (int X, int Y, int W) options = Place(0), resume = Place(wide ? 2 : 1), quit = Place(wide ? 1 : 2);
-        if (PauseButton(options.X, options.Y, options.W, 24, "options", Ui.Border)) { Play("tap"); OpenOptions(overRun: true); }
-        if (_ui.Button(resume.X, resume.Y, resume.W, wide ? 24 : 28, _content.Text("resume"), Ui.Gold)) { Play("back"); _scene = Scene.Play; _clock.Reset(); }
-        if (PauseButton(quit.X, quit.Y, quit.W, 24, "quit", Ui.Border))
+        if (PauseButton(options.X, options.Y, options.W, FootHeight, "options", Ui.Border)) { Play("tap"); OpenOptions(overRun: true); }
+        if (_ui.Button(resume.X, resume.Y, resume.W, wide ? FootHeight : 28, _content.Text("resume"), Ui.Gold)) { Play("back"); _scene = Scene.Play; _clock.Reset(); }
+        if (PauseButton(quit.X, quit.Y, quit.W, FootHeight, "quit", Ui.Border))
         {
             int earlier = _missionGold, finished = _profile.Finish(sim, _content);
             (_earned, _runGold) = (earlier + finished, Profile.RunGold(sim, _content));

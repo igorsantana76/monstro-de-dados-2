@@ -10,7 +10,7 @@ public enum CoopStage : byte { Connecting, Lobby, Running, Closed }
 
 /// <summary>What a person brings to the room.</summary>
 /// <param name="Build">The id in builds.json that takes the cards by itself; empty is the one suggested for the character.</param>
-public sealed record Guest(string Name, string Monster, RunRules Rules, bool Ready, string Build = Builds.Custom, string Weapons = "");
+public sealed record Guest(string Name, string Monster, RunRules Rules, bool Ready, string Build = Builds.Manual, string Weapons = "");
 
 /// <param name="Slots">Weapons and improvements that everybody may have, chosen by the host; 0 leaves to each one what was bought in the shop.</param>
 public sealed record RunSetup(ulong Seed, int Map, int Difficulty, int Slots = 0);
@@ -445,7 +445,7 @@ public sealed class CoopSession
             content.Monsters.FirstOrDefault(d => d.Id == m.Guest.Monster) ?? content.Monsters[0], Setup.Slots <= 0 ? m.Guest.Rules : m.Guest.Rules with
             {
                 ExtraPowerSlots = Math.Max(0, Setup.Slots - content.Balance.PowerSlots), ExtraProtocolSlots = Math.Max(0, Setup.Slots - content.Balance.ProtocolSlots),
-            }, m.Guest.Name, m.Guest.Build, m.Guest.Weapons))];
+            }, m.Guest.Name, m.Guest.Build, m.Guest.Build == Builds.Custom ? m.Guest.Weapons : ""))];
         int[] screens = [.. Members.Select(m => m.Screen)];
         bool[] splits = [.. Members.Select(m => m.Split)];
         Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot, _workers, null, screens, splits) { Cheers = true };

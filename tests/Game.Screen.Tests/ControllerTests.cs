@@ -496,11 +496,10 @@ public sealed class ControllerTests(GameWindow window)
     public void EachLocalSeatPicksItsOwnCharacterAndNameWithItsOwnController()
     {
         string? saved = null, chosen = null;
-        window.Play(1334, 750, p =>
+        window.PlayTogether(1334, 750, "", (p, _) =>
         {
-            EnterLocalRoom(p);
+            EnterOnlineRoom(p);
             HoldStart(p, 6);
-            PressPad(p, 6, 0); PressPad(p, 6, 0); // ready with what it had
             var edits = p.Seen.Touch.Where(t => t.Label == "...").OrderBy(t => t.Area.Y).ThenBy(t => t.Area.X).ToList();
             Assert.Equal(2, edits.Count);
             Rectangle second = edits[1].Area;
@@ -547,7 +546,7 @@ public sealed class ControllerTests(GameWindow window)
             Assert.Equal(chosen, sim.Players[1].Monster.Name);
             Assert.NotEqual("Jogador2", sim.Players[1].Name);
             saved = p.Save.Text!;
-        }, save: ByHand);
+        }, ByHand);
         // A later room reloads the remembered extra seat.
         window.Play(1334, 750, q =>
         {
@@ -813,6 +812,8 @@ public sealed class ControllerTests(GameWindow window)
         p.App.Open("Online");
         Press(p, 10);
         for (int i = 0; i < 5; i++) Press(p, 12);
+        Press(p, 14); // lying down, the name is in the column on the left
+        for (int i = 0; i < 3; i++) Press(p, 12);
         Press(p, 0);
         Assert.Contains(p.Seen.Touch, t => t.Label == "Q");
         Press(p, 0); // the first key
@@ -1021,11 +1022,19 @@ public sealed class ControllerTests(GameWindow window)
     // ---- Review of coop-8 (decision 132) -------------------------------------------------------------------------
 
     // Who plays with cards chosen by hand, in every place of the device.
-    private const string Hands = """ "coopBuild":"custom","extraSeats":[{"build":"custom"},{"build":"custom"},{"build":"custom"},{"build":"custom"},{"build":"custom"},{"build":"custom"},{"build":"custom"}]""";
+    private const string Hands = """ "coopBuild":"manual","extraSeats":[{"build":"manual"},{"build":"manual"},{"build":"manual"},{"build":"manual"},{"build":"manual"},{"build":"manual"},{"build":"manual"}]""";
     private const string ByHand = """{"version":1,"setupSeen":9,""" + Hands + "}";
     private const string Friend = """{"version":2,"setupSeen":9,"name":"Ana",""" + Hands + "}";
-    /// <summary>How many places of the room of this device are taken: each one has the button of its owner.</summary>
-    private static int Seats(Player p) => p.Seen.Touch.Count(t => t.Label == "...");
+    /// <summary>How many places of the room of this device are taken.</summary>
+    private static int Seats(Player p) => p.App.SeatsTaken;
+
+    /// <summary>A room for the internet, where the places of this device still have a page each.</summary>
+    private static void EnterOnlineRoom(Player p)
+    {
+        p.App.Open("Online"); p.Frames(2);
+        p.Tap("Criar sala"); p.Frames(20);
+        Assert.Equal(Scene.Room, p.Seen.Scene);
+    }
 
     private static Decision TwoCards(Player p)
     {
@@ -1206,9 +1215,9 @@ public sealed class ControllerTests(GameWindow window)
     }, """{"version":2,"name":"Ana","gold":5000}""");
 
     [Fact]
-    public void NobodyIsTrappedInTheEditorOfAnotherPlayer() => window.Play(1334, 750, p =>
+    public void NobodyIsTrappedInTheEditorOfAnotherPlayer() => window.PlayTogether(1334, 750, "", (p, _) =>
     {
-        EnterLocalRoom(p);
+        EnterOnlineRoom(p);
         HoldStart(p, 6);
         void Edit()
         {
@@ -1223,7 +1232,7 @@ public sealed class ControllerTests(GameWindow window)
         Edit();
         Pads(p); p.Frames(3); // its controller goes away
         Assert.Contains(p.Seen.Touch, t => t.Label == "...");
-    }, save: Friend);
+    }, Friend);
 
     /// <summary>A screen standing up has room for four, one lying down for eight; who comes after that stays out.</summary>
     [Theory]
@@ -1269,9 +1278,6 @@ public sealed class ControllerTests(GameWindow window)
         Assert.True(Reads("Pronto") && Reads("Agilidade")); // the one suggested for the character
         PressPad(p, 6, 5, 5);
         Assert.True(Reads("Aleatório"));
-        PressPad(p, 6, 3, 5); // the one above opens the weapons, for who holds this controller
-        Assert.Contains(p.Seen.Icons, t => t.Name == "power_saw");
-        PressPad(p, 6, 1, 5);
         PressPad(p, 6, 0, 5);
         Assert.True(Reads("OK: Aleatório"));
         PressPad(p, 6, 1, 5); // going back is not ready any more, and once more is the character again
@@ -1296,31 +1302,58 @@ public sealed class ControllerTests(GameWindow window)
         Assert.Equal(Scene.Online, p.Seen.Scene);
     }, save: ByHand);
 
-    /// <summary>The page of a place: its build and its weapons, and how many weapons everybody may have.</summary>
+    /// <summary>A custom build with friends: one weapon after the other on the own card, by pictures, while the others go on with theirs.</summary>
+    [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(2340, 1080)]
+    [InlineData(1080, 2340)]
+    [InlineData(640, 400)]
+    public void TheWeaponsOfACustomBuildAreChosenOnTheOwnCard(int width, int height) => window.Play(width, height, p =>
+    {
+        EnterLocalRoom(p);
+        PressPad(p, 5, 0, 6); PressPad(p, 6, 0, 5);
+        PressPad(p, 6, 0, 5); // the character
+        PressPad(p, 6, 4, 5); // from the first build back to the last one, the custom
+        Assert.Contains(p.Seen.Text, t => t.Text == "Personalizado");
+        PressPad(p, 6, 0, 5);
+        ScreenTests.Fits(p);
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Personalizado");
+        string own = "power_" + p.App.Content.Monsters[0].Power;
+        Assert.Contains(p.Seen.Icons, i => i.Name == own);
+        PressPad(p, 5, 5, 6); // player 1 goes on choosing the character at the same time
+        Assert.Contains(p.Seen.Text, t => t.Text == "Voltik");
+        PressPad(p, 6, 5, 5); PressPad(p, 6, 0, 5); // the first weapon of the list
+        PressPad(p, 6, 5, 5); PressPad(p, 6, 0, 5); // the next one that is not chosen yet
+        PressPad(p, 6, 0, 5); // the last place is left to the build
+        PressPad(p, 5, 0, 6); PressPad(p, 5, 0, 6);
+        ScreenTests.Fits(p);
+        p.Tap("Jogar"); p.Frames(5);
+        PlayerState second = p.App.Run!.Players[1];
+        Assert.Equal(Builds.Custom, second.Build!.Id);
+        Assert.Equal([.. p.App.Content.Powers.Select(w => w.Id).Where(id => "power_" + id != own).Take(2)], second.Weapons);
+    }, save: """{"version":2,"setupSeen":9,"name":"Ana"}""");
+
+    /// <summary>Who plays with the keyboard or the touch chooses on the card too, and the host says how many weapons everybody may have.</summary>
     [Theory]
     [InlineData(1334, 750)]
     [InlineData(1080, 2340)]
-    public void EachPlaceChoosesItsBuildAndItsWeapons(int width, int height) => window.Play(width, height, p =>
+    public void WithoutAControllerTheCardHasItsOwnButtons(int width, int height) => window.Play(width, height, p =>
     {
         EnterLocalRoom(p);
         HoldStart(p, 6);
         PressPad(p, 6, 0); PressPad(p, 6, 0);
-        Assert.True(p.Seen.Text.Any(t => t.Text == "Dano") && p.Seen.Text.Any(t => t.Text == "OK: Dano")); // the one suggested for the character
         p.Tap("4 armas e melhorias");
         Assert.Contains(p.Seen.Touch, t => t.Label == "3 armas e melhorias");
-        p.Tap("...");
-        p.Tap("Build: Dano (sugerida)");
+        // The arrows of the card of player 1 are the two rows on top: the character and the build.
+        void Arrow(string label, int row) { Rectangle at = p.Seen.Touch.Where(t => t.Label == label).OrderBy(t => t.Area.Y).ElementAt(row).Area; p.Tap(new Vector2(at.X + 5, at.Y + 5)); p.Frames(2); }
+        Arrow(">", 1);
+        Assert.Contains(p.Seen.Text, t => t.Text == "Tanque");
+        Arrow("<", 1); Arrow("<", 1);
+        Assert.Contains(p.Seen.Text, t => t.Text == "Personalizado");
         ScreenTests.Fits(p);
-        p.Tap("Tanque");
-        TapIcon(p, "power_chain"); TapIcon(p, "power_saw"); TapIcon(p, "power_mines"); // the third takes the place of the first
-        Assert.Contains(p.Seen.Text, t => t.Text == "Serra de Dados, Minas de Bug");
-        ScreenTests.Fits(p);
-        p.Tap("Voltar"); p.Tap("Voltar");
-        Assert.Equal(2, Seats(p));
         StartLocal(p); p.Frames(5);
         Simulation sim = p.App.Run!;
-        Assert.Equal(["tank", "damage"], sim.Players.Select(x => x.Build!.Id));
-        Assert.Equal(["saw", "mines"], sim.Players[0].Weapons);
+        Assert.Equal([Builds.Custom, "damage"], sim.Players.Select(x => x.Build!.Id));
         Assert.Empty(sim.Players[1].Weapons);
         sim.Use(1);
         Assert.Equal((3, 3), (sim.PowerSlots, sim.ProtocolSlots));
@@ -1345,8 +1378,9 @@ public sealed class ControllerTests(GameWindow window)
         {
             p.App.Open("MapSelect"); p.Frames(2);
             ScreenTests.Fits(p);
-            p.Tap(open ? "Build: Personalizado" : "Build automática: vença 2 dificuldades");
-            Assert.Equal(open, p.Seen.Touch.Any(t => t.Label == "Agilidade"));
+            p.Tap(open ? "Build: Normal" : p.Seen.Touch.First(t => t.Label.StartsWith("Build", StringComparison.Ordinal) && t.Label.Contains("2 ")).Label);
+            Assert.Equal(open, p.Seen.Touch.Any(t => t.Label == "Automática"));
+            if (open) { ScreenTests.Fits(p); p.Tap("Automática"); p.Frames(2); }
             if (open) { p.Tap("Agilidade"); ScreenTests.Fits(p); p.Tap("Voltar"); }
             p.Tap("Jogar"); p.Frames(5);
             Assert.Equal(open ? "agility" : null, p.App.Run!.Player.Build?.Id);
@@ -1354,6 +1388,47 @@ public sealed class ControllerTests(GameWindow window)
         Try("""["cabos:1"]""", false);
         Try("""["cabos:1","cabos:2"]""", true);
     }
+
+    /// <summary>Alone a person puts builds together: weapons, improvements and attributes, with a name that is suggested and may be written.</summary>
+    [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(1334, 750)]
+    [InlineData(1080, 2340)]
+    [InlineData(360, 640)]
+    [InlineData(640, 400)]
+    public void ABuildIsPutTogetherAndKept(int width, int height) => window.Play(width, height, p =>
+    {
+        bool Tab(string name) { Rectangle at = p.Seen.Touch.First(t => t.Label.StartsWith(name, StringComparison.Ordinal) && !t.Label.Contains(':')).Area; p.Tap(new Vector2(at.X + 5, at.Y + 5)); p.Frames(2); return true; }
+        p.App.Open("MapSelect"); p.Frames(2);
+        p.Tap("Build: Normal"); p.Tap("Automática"); p.Frames(2);
+        p.Tap("Personalizado"); p.Frames(2);
+        ScreenTests.Fits(p);
+        TapIcon(p, "power_saw"); TapIcon(p, "power_mines");
+        Assert.Contains(p.Seen.Text, t => t.Text.Contains("Minas de", StringComparison.Ordinal));
+        Tab("Melhorias"); ScreenTests.Fits(p); TapIcon(p, "protocol_repair");
+        Tab("Status"); ScreenTests.Fits(p); TapIcon(p, "stat_crit");
+        p.Frames(2);
+        Assert.Contains(p.Seen.Touch, t => t.Label is "Nome: Serra + Crítico" or "Serra + Crítico");
+        p.Tap("Salvar build"); p.Frames(2);
+        ScreenTests.Fits(p);
+        SavedBuild kept = Assert.Single(Profile.Parse(p.Save.Text).MyBuilds);
+        Assert.Equal(("Serra + Crítico", false, "saw,mines", "repair", "crit"), (kept.Name, kept.Named, kept.Weapons, kept.Improvements, kept.Focus));
+        // A name of the person stays, whatever is chosen after it.
+        p.Tap("Mudar"); p.Frames(2);
+        ScreenTests.Fits(p);
+        p.Platform.Typed = "Mata chefe";
+        p.Tap(p.Seen.Touch.First(t => t.Label.EndsWith("Serra + Crítico", StringComparison.Ordinal)).Label); p.Frames(2);
+        TapIcon(p, "power_saw");
+        p.Tap("Salvar build"); p.Frames(2);
+        p.Tap("Voltar"); p.Frames(2);
+        Assert.Contains(p.Seen.Touch, t => t.Label == "Build: Mata chefe");
+        p.Tap("Jogar"); p.Frames(5);
+        PlayerState me = p.App.Run!.Player;
+        Assert.Equal(Builds.Custom, me.Build!.Id);
+        Assert.Equal(["mines"], me.Weapons);
+        Assert.Equal(["repair"], me.Improvements);
+        Assert.Equal(p.App.Content.Builds.Custom.Focus, me.Build.Stats["crit"]);
+    }, save: """{"version":2,"setupSeen":9,"name":"Ana","cleared":["cabos:1","cabos:2"]}""");
 
     /// <summary>Who presses Start stops the run of everybody, and anybody lets it go on.</summary>
     [Fact]
@@ -1405,9 +1480,8 @@ public sealed class ControllerTests(GameWindow window)
     public void TheShoulderButtonsWalkTheRowOnTop() => window.Play(1334, 750, p =>
     {
         p.App.Open("MapSelect"); p.Frames(2);
-        p.Tap("Build: Personalizado");
+        p.Tap("Build: Normal"); p.Tap("Automática"); p.Frames(2);
         void Press(int button) { Hold(p); p.Frames(2); Hold(p, 1u << button); p.Frames(1); Hold(p); p.Frames(2); }
-        Press(5); // from the last one, by hand, round to the first
         Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Bate mais forte", StringComparison.Ordinal));
         Press(5);
         Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Aguenta mais", StringComparison.Ordinal));

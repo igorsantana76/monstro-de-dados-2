@@ -4,7 +4,10 @@ namespace Game.Core;
 public sealed record BuildDef(string Id, string Name, string Text, float NewPower, float PowerUp, float Other, Dictionary<string, float> Stats);
 
 /// <param name="Suggested">The build of each character, by the character's id.</param>
-public sealed record BuildRules(Dictionary<string, string> Suggested, int SoloDifficulties, float NoticeSeconds, int NoticeMost, float RarityBonus, BuildDef[] Builds);
+public sealed record BuildRules(Dictionary<string, string> Suggested, int SoloDifficulties, float NoticeSeconds, int NoticeMost, float RarityBonus, CustomRules Custom, BuildDef[] Builds);
+
+/// <summary>How a build that a person put together judges the cards: what was asked for, and the rest.</summary>
+public sealed record CustomRules(float NewPower, float PowerUp, float Focus, float Improvement, float Other, int FocusMost, int SavedMost);
 
 /// <summary>What a build took by itself, for the notice on the screen.</summary>
 public readonly record struct AutoPick(Card Card, int Level, float At);
@@ -12,13 +15,35 @@ public readonly record struct AutoPick(Card Card, int Level, float At);
 /// <summary>Builds put together by themselves (decision 146): levels, evolutions and what comes out of chests are taken in the same step, so that the run never stops for them.</summary>
 public static class Builds
 {
-    public const string Custom = "custom", Random = "random";
+    /// <summary>Manual takes each card by hand, only for who plays alone. Custom goes by itself after what the person asked for.</summary>
+    public const string Manual = "manual", Custom = "custom", Random = "random";
 
     public static BuildDef? Find(Content content, string id) => Array.Find(content.Builds.Builds, b => b.Id == id);
 
     /// <summary>The build meant by what was saved or sent: nothing is the one suggested for the character, and what is unknown is choosing by hand.</summary>
     public static string Resolve(Content content, string id, string monster) =>
-        id == "" ? content.Builds.Suggested.GetValueOrDefault(monster, Custom) : Find(content, id) is null ? Custom : id;
+        id == "" ? content.Builds.Suggested.GetValueOrDefault(monster, Manual) : id == Custom || Find(content, id) is not null ? id : Manual;
+
+    /// <summary>What the player's cards are judged by, or null for who takes them by hand. A custom one with weapons alone judges the rest as the build suggested for the character.</summary>
+    internal static BuildDef? For(Content content, Entrant e)
+    {
+        if (e.Build != Custom) return Find(content, e.Build);
+        CustomRules rules = content.Builds.Custom;
+        string[] focus = Focus(content, e.Focus), improvements = Improvements(content, e.Improvements);
+        if (focus.Length + improvements.Length == 0 && Find(content, Resolve(content, "", e.Monster.Id)) is { } like) return like with { Id = Custom };
+        var stats = new Dictionary<string, float> { ["difficulty"] = 0 };
+        foreach (string id in improvements) stats[Array.Find(content.Protocols, d => d.Id == id)!.Stat] = rules.Improvement;
+        foreach (string stat in focus) stats[stat] = rules.Focus;
+        return new BuildDef(Custom, "", "", rules.NewPower, rules.PowerUp, rules.Other, stats);
+    }
+
+    /// <summary>The improvements asked for, as many as anybody may have.</summary>
+    public static string[] Improvements(Content content, string wanted) =>
+        [.. wanted.Split(',').Where(id => Array.Exists(content.Protocols, d => d.Id == id)).Distinct().Take(content.Coop.SlotChoices.Max())];
+
+    /// <summary>The attributes to look for in everything, by their ids.</summary>
+    public static string[] Focus(Content content, string wanted) =>
+        [.. wanted.Split(',').Where(id => Array.Exists(content.Statues, u => u.Stat == id)).Distinct().Take(content.Builds.Custom.FocusMost)];
 
     /// <summary>The weapons somebody asked their build to look for, by their ids with commas between; whatever is not another weapon of the game is left out.</summary>
     public static string[] Weapons(Content content, string wanted, string monster)
@@ -39,6 +64,19 @@ public static class Builds
         {
             if (id == def.Id) return true;
             missing |= !sim.Banned.Contains(id) && !p.Powers.Exists(s => s.Def.Id == id);
+        }
+        return !missing;
+    }
+
+    /// <summary>The same for a new improvement. One that does nothing for the character is not waited for.</summary>
+    internal static bool Allows(Simulation sim, PlayerState p, ProtocolDef def)
+    {
+        if (p.Build is null || p.Improvements.Length == 0) return true;
+        bool missing = false;
+        foreach (string id in p.Improvements.AsSpan(0, Math.Min(p.Improvements.Length, sim.ProtocolSlots)))
+        {
+            if (id == def.Id) return true;
+            missing |= !sim.Banned.Contains(id) && !p.Protocols.Keys.Any(d => d.Id == id) && Offers.Fits(sim, Array.Find(sim.Content.Protocols, d => d.Id == id)!.Stat);
         }
         return !missing;
     }
@@ -84,6 +122,7 @@ public static class Builds
         {
             CardKind.NewPower => sim.Player.Weapons.Contains(card.Id) ? 1000 : build.NewPower, // asked for by name
             CardKind.PowerUp => build.PowerUp + Gains(),
+            CardKind.Protocol when sim.Player.Improvements.Contains(card.Id) && !sim.Player.Protocols.Keys.Any(d => d.Id == card.Id) => 900,
             CardKind.Protocol => card.Gains.Length > 0 ? Gains() : Of(card.Id[(card.Id.IndexOf('|') + 1)..]),
             CardKind.Stat => Of(card.Id),
             CardKind.Module => Array.Find(sim.Content.Modules, m => m.Id == card.Id) is { } module ? Of(module.Stat) : 0,

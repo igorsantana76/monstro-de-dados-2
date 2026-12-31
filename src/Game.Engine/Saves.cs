@@ -32,16 +32,16 @@ public sealed partial class GameApp
 
     private void DrawSave()
     {
-        Header("save");
+        Sheet s = Header("save");
         bool wide = _view.Wide;
-        int w = _view.Width - 24, y = 44, half = (w - 4) / 2;
-        void Lines(string text, Color color) { foreach (string line in GameFont.Wrap(text, w)) { _font.Draw(line, 12, y, color); y += 10; } y += 4; }
+        int w = s.Width, y = s.Top, half = (w - 4) / 2;
+        void Lines(string text, Color color) => y = Explain(text, s.Left, y, w, color) + 4;
         // One under the other, or two side by side in a wide window.
         int next = 0;
         bool Choice(string label, Color? border = null)
         {
             int i = next++;
-            bool hit = wide ? _ui.Button(12 + i % 2 * (half + 4), y + i / 2 * 26, half, 23, label, border) : _ui.Button(12, y + i * 27, w, 24, label, border);
+            bool hit = wide ? _ui.Button(s.Left + i % 2 * (half + 4), y + i / 2 * 26, half, 23, label, border) : _ui.Button(s.Left, y + i * 27, w, 24, label, border);
             if (hit) Play("tap");
             return hit;
         }
@@ -79,7 +79,7 @@ public sealed partial class GameApp
             if (_replaced is { } before && Choice(_content.Text("saveUndo")) && Backup.Read(before) is { } old && Restore(old))
                 (_replaced, _saveNote) = (null, _content.Text("saveUndone"));
         }
-        if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return;
+        if (!FootBack()) return;
         Play("back");
         _scene = Scene.Options;
     }

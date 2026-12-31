@@ -155,8 +155,8 @@ public sealed partial class GameApp
 
     private (int X, int Y, int W, int H) VideoPlace(int i)
     {
-        int w = _view.Wide ? (_view.Width - 28) / 2 : _view.Width - 24;
-        return _view.Wide ? (12 + i % 2 * (w + 4), 34 + i / 2 * _videoStep, w, _videoStep - 2) : (12, 34 + i * _videoStep, w, _videoStep - 2);
+        int w = _view.Wide ? (_sheet.Width - 6) / 2 : _sheet.Width;
+        return _view.Wide ? (_sheet.Left + i % 2 * (w + 6), _sheet.Top + i / 2 * _videoStep, w, _videoStep - 2) : (_sheet.Left, _sheet.Top + i * _videoStep, w, _videoStep - 2);
     }
 
     private bool VideoRow(string name, string value, bool own = false)
@@ -169,16 +169,18 @@ public sealed partial class GameApp
     }
 
     /// <summary>What both pages share: the picture behind, a test in its place, and the title. False while a test has the screen.</summary>
-    private bool VideoPage(string title, int step)
+    /// <param name="rows">How many rows it has, and how many lines of small text go under them.</param>
+    private bool VideoPage(string title, int rows, int lines)
     {
-        (_videoRow, _videoStep) = (0, step);
+        Sheet s = Measure();
+        (_videoRow, _videoStep) = (0, Math.Clamp((s.Height - lines * (int)SmallLine - 4) / rows, 15, _platform.Compact ? 20 : _view.Wide ? 23 : 26));
         if (_trial is { } trial)
         {
             DrawTrial(trial);
             if (!_speedTest.Running) return false;
         }
         else if (MenuOverRun && _sim is { } sim) DrawWorld(sim, InCoop ? _coop!.Alpha : 1); // without a veil, to see each change
-        else Backdrop();
+        else Backdrop(0);
         if (_speedTest.Running)
         {
             Heading(_speedTest.Waiting ? _content.Text("slowTurn") : $"{_content.Text("slowTest")} {_speedTest.Step}/{_speedTest.Steps}", _view.Width / 2, _view.Height / 2 - 6);
@@ -188,24 +190,23 @@ public sealed partial class GameApp
             return false;
         }
         // The frame rate beside the title looks as it will in the run.
-        string words = _content.Text(title), rate = $"{_stats.Rate} FPS";
-        float times = FpsTimes[Math.Clamp(_profile.FpsSize, 0, 2)], start = (_view.Width - GameFont.Width(words) - 10 - GameFont.Width(rate) * times) / 2;
-        Plate((int)start - 5, 11, GameFont.Width(words) + 10, 15);
-        _font.Draw(words, start, 14, Ui.Gold);
-        DrawRate(rate, start + GameFont.Width(words) + 10, 23 - 9 * times, times, _profile.FpsOpacity);
+        // Over a run the sheet is lighter, for the same reason.
+        string rate = $"{_stats.Rate} FPS";
+        float times = FpsTimes[Math.Clamp(_profile.FpsSize, 0, 2)];
+        OpenSheet(_content.Text(title), keep: GameFont.Width("000 FPS") * times + 6, alpha: (byte)(MenuOverRun ? 120 : 232));
+        DrawRate(rate, s.Right - GameFont.Width(rate) * times, s.Top - TitleGap + 6 - 9 * times, times, _profile.FpsOpacity);
         return true;
     }
 
     private void VideoHelp(string text, int y)
     {
-        var lines = GameFont.Wrap(text, _view.Width - 28);
-        Plate(10, y - 3, _view.Width - 20, lines.Count * 10 + 5);
-        foreach (string line in lines) { _font.Draw(line, 14, y, Ui.Soft); y += 10; }
+        Divide(_sheet.Left, y, _sheet.Width);
+        Explain(text, _sheet.Left, y + 3, _sheet.Width);
     }
 
     private bool VideoBack(Scene to)
     {
-        if (!_ui.Button(8, _view.Height - 28, 52, 24, _content.Text("back"))) return false;
+        if (!FootBack()) return false;
         Play("back");
         _scene = to;
         return true;
@@ -214,7 +215,7 @@ public sealed partial class GameApp
     /// <summary>The simple page (asked for by Igor): what anyone may want to choose. Everything else is under "Avançado".</summary>
     private void DrawGraphics()
     {
-        if (!VideoPage("graphics", _view.Wide ? 25 : 27)) return;
+        if (!VideoPage("graphics", _view.Wide ? 4 : 7, 3)) return;
         if (VideoRow("quality", _quality.Name))
         {
             // A new quality takes every part with it.
@@ -243,7 +244,7 @@ public sealed partial class GameApp
             (x, y, w, h) = VideoPlace(++_videoRow);
         }
         if (_ui.Button(x, y, w, h, _content.Text("advanced") + " >>", Ui.Bright)) { Play("tap"); _scene = Scene.Advanced; _trialResult = ""; }
-        if (!InCoop) VideoHelp(_trialResult != "" ? _trialResult : _profile.FpsFell ? _content.Text("fpsFell") : FpsWaits ? _content.Text("fpsReopen") : WithRate("suggestHelp", (int)_content.Graphics.TrialFps), y + h + 8);
+        if (!InCoop) VideoHelp(_trialResult != "" ? _trialResult : _profile.FpsFell ? _content.Text("fpsFell") : FpsWaits ? _content.Text("fpsReopen") : WithRate("suggestHelp", (int)_content.Graphics.TrialFps), y + h + 3);
         VideoBack(Scene.Options);
     }
 
@@ -251,7 +252,7 @@ public sealed partial class GameApp
     private void DrawAdvanced()
     {
         const int cells = 11;
-        if (!VideoPage("videoAdvanced", _view.Wide ? Math.Min(23, (_view.Height - 80) / ((cells + 1) / 2)) : Math.Min(24, (_view.Height - 118) / cells))) return;
+        if (!VideoPage("videoAdvanced", _view.Wide ? (cells + 1) / 2 : cells, _view.Wide ? 2 : 3 + (_platform.HasText ? 4 : 0))) return;
         // A tap goes to the next step, and a gold border marks a part that no longer follows the quality.
         void Part(string id, int[] steps, int value, string shown)
         {
@@ -282,14 +283,14 @@ public sealed partial class GameApp
             if (_ui.Button(left, top, wide, tall, _content.Text("lens") + " >>", Ui.Bright)) { Play("tap"); _scene = Scene.Lens; }
         }
         (_, int y, _, int h) = VideoPlace(cells - 1);
-        VideoHelp(_content.Text("advancedHelp"), y + h + 6);
+        VideoHelp(_content.Text("advancedHelp"), y + h + 2);
         if (_platform.HasText && !InCoop)
         {
             // Upright they have a row of their own, over the button that goes back.
-            int from = _view.Wide ? 64 : 8, half = (_view.Width - from - 12) / 2, low = _view.Height - (_view.Wide ? 28 : 56);
+            int from = _sheet.Left + (_view.Wide ? FootBackWidth + 4 : 0), half = (_sheet.Right - from - 4) / 2, low = _sheet.Foot - (_view.Wide ? 0 : FootHeight + 3);
             for (int i = 0; i < 2; i++)
             {
-                if (!_ui.Button(from + i * (half + 4), low, half, 24, _content.Text(i == 0 ? "slowShort" : "slowStart"))) continue;
+                if (!_ui.Button(from + i * (half + 4), low, half, FootHeight, _content.Text(i == 0 ? "slowShort" : "slowStart"))) continue;
                 Play("tap");
                 _speedTest.Start(_view, SpeedHeader(), i == 0 ? [] : Rungs(_content.Quality, _content.Graphics, _platform.Touch), _content.Quality, FramePacer.Choices(Refresh), quick: i == 0);
             }

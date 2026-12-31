@@ -40,6 +40,27 @@ public sealed class ScreenTests(GameWindow window)
         }
     }, Friend);
 
+    /// <summary>A PC and the Switch: smaller letters and lower buttons than on a phone (asked for by Igor).</summary>
+    [Theory, InlineData(1280, 720), InlineData(1920, 1080), InlineData(2560, 1080), InlineData(1000, 1200)]
+    [Trait("Group", "menus")]
+    public void EveryMenuFitsWithoutTouch(int width, int height) => window.Play(width, height, p =>
+    {
+        p.Platform.Compact = true;
+        p.Frames();
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+        {
+            p.App.Open(scene.ToString());
+            p.Frames(2);
+            Fits(p);
+        }
+        p.App.Open("Online");
+        p.Frames(2);
+        p.Tap("Jogar no mesmo aparelho");
+        p.Frames(5);
+        Assert.Equal(Scene.Room, p.Seen.Scene);
+        Fits(p);
+    }, Friend);
+
     /// <summary>Each font of Opções > Outros has its own widths.</summary>
     [Theory, MemberData(nameof(BothWays))]
     [Trait("Group", "menus")]
@@ -202,12 +223,12 @@ public sealed class ScreenTests(GameWindow window)
     /// <summary>The per-seat character/name/ready editor fits both shapes.</summary>
     [Theory, MemberData(nameof(BothWays))]
     [Trait("Group", "menus")]
-    public void TheSeatEditorFits(int width, int height) => window.Play(width, height, p =>
+    public void TheSeatEditorFits(int width, int height) => window.PlayTogether(width, height, "", (p, _) =>
     {
         p.App.Open("Online");
         p.Frames(2);
-        p.Tap("Jogar no mesmo aparelho");
-        p.Frames(5);
+        p.Tap("Criar sala");
+        p.Frames(20);
         var edit = p.Seen.Touch.First(t => t.Label == "...").Area;
         p.Tap(new Vector2(edit.X + edit.Width / 2, edit.Y + edit.Height / 2));
         p.Frames(2);

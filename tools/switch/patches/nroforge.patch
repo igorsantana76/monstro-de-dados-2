@@ -666,7 +666,7 @@ diff --git a/runner/shared/dl_shim_libnx.c b/runner/shared/dl_shim_libnx.c
 index c6de3be..0da6c1c 100644
 --- a/runner/shared/dl_shim_libnx.c
 +++ b/runner/shared/dl_shim_libnx.c
-@@ -17,5 +17,10 @@ void *getsym_Libnx(const char *name)
+@@ -17,5 +17,11 @@ void *getsym_Libnx(const char *name)
  
      // Used by opentk
      SYM_RESOLVE_EXISTING(nwindowGetDefault);
@@ -675,6 +675,7 @@ index c6de3be..0da6c1c 100644
 +    SYM_RESOLVE_EXISTING(svcGetInfo);
 +    SYM_RESOLVE_EXISTING(svcGetCurrentProcessorNumber);
 +    SYM_RESOLVE_EXISTING(svcSetThreadCoreMask);
++    SYM_RESOLVE_EXISTING(hidSwapNpadAssignment);
      return NULL;
  }
 \ No newline at end of file

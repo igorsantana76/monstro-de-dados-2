@@ -664,6 +664,7 @@ public sealed record Graphics(
     int BossBarThumbs,
     float BossBarOpacity,
     float SeedOpacity,
+    float InterfaceRoom,
     int Threads,
     int ThreadsMinPoses,
     int ThreadsMinEnemies,

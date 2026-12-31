@@ -13,6 +13,15 @@
   "noticeSeconds": 2.6, // por quantos segundos aparece o aviso do que a build escolheu
   "noticeMost": 3, // quantos avisos aparecem ao mesmo tempo para cada jogador
   "rarityBonus": 0.25, // quanto cada degrau de raridade aumenta a nota da carta
+  "custom": { // build personalizada: o que o jogador escolheu vem primeiro e o resto segue estas notas
+    "newPower": 5, // nota de uma arma nova que ele não pediu
+    "powerUp": 3, // nota de melhorar uma arma, somada à do que ela ganha
+    "focus": 8, // nota de um status que ele escolheu
+    "improvement": 4, // nota do atributo de uma melhoria que ele escolheu
+    "other": 0.5, // nota de qualquer outro atributo
+    "focusMost": 3, // quantos status podem ser escolhidos
+    "savedMost": 6 // quantas builds cada pessoa pode guardar
+  },
   "builds": [
     {
       "id": "damage", // id da build; não mude

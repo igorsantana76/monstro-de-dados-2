@@ -58,6 +58,18 @@ public sealed class CoopSeat
     public string Weapons { get; set; } = "";
 }
 
+/// <summary>A build that a person put together: what it looks for, by ids with commas between.</summary>
+public sealed class SavedBuild
+{
+    public string Name { get; set; } = "";
+    /// <summary>The name was written by the person: it no longer follows what is chosen.</summary>
+    public bool Named { get; set; }
+    public string Weapons { get; set; } = "";
+    public string Improvements { get; set; } = "";
+    public string Focus { get; set; } = "";
+    public SavedBuild Copy() => (SavedBuild)MemberwiseClone();
+}
+
 /// <summary>Everything kept between runs, as versioned JSON.</summary>
 public sealed class Profile
 {
@@ -164,10 +176,12 @@ public sealed class Profile
     /// <summary>The build with friends, by the id of builds.json; empty is the one suggested for the character.</summary>
     public string CoopBuild { get; set; } = "";
     /// <summary>The build alone, on the maps where it is open. Who never chose takes each card.</summary>
-    public string SoloBuild { get; set; } = Builds.Custom;
-    /// <summary>The weapons that those builds look for first, by their ids with commas between.</summary>
+    public string SoloBuild { get; set; } = Builds.Manual;
+    /// <summary>The builds put together by the person, and which of them is in use.</summary>
+    public List<SavedBuild> MyBuilds { get; set; } = [];
+    public int MyBuild { get; set; }
+    /// <summary>With friends, the weapons that a custom build looks for first, by their ids with commas between.</summary>
     public string CoopWeapons { get; set; } = "";
-    public string SoloWeapons { get; set; } = "";
     /// <summary>Weapons and improvements that each person may have in the rooms opened here; 0 is the first time.</summary>
     public int CoopSlots { get; set; }
     /// <summary>Sets of changes made in Ajustes, kept under a name.</summary>
@@ -215,9 +229,13 @@ public sealed class Profile
         Name ??= "";
         FitReport ??= "";
         CoopBuild ??= "";
-        SoloBuild ??= Builds.Custom;
+        SoloBuild ??= Builds.Manual;
+        MyBuilds = [.. (MyBuilds ?? []).Where(b => b is not null)];
+        foreach (SavedBuild b in MyBuilds) (b.Name, b.Weapons, b.Improvements, b.Focus) = (b.Name ?? "", b.Weapons ?? "", b.Improvements ?? "", b.Focus ?? "");
+        MyBuild = Math.Clamp(MyBuild, 0, Math.Max(0, MyBuilds.Count - 1));
+        // Until 0.7.4 this word was choosing by hand.
+        if (SoloBuild == Builds.Custom && MyBuilds.Count == 0) SoloBuild = Builds.Manual;
         CoopWeapons ??= "";
-        SoloWeapons ??= "";
         FitVersion ??= "";
         ExtraSeats = [.. (ExtraSeats ?? []).Where(s => s is not null).Take(7)];
         foreach (CoopSeat seat in ExtraSeats)

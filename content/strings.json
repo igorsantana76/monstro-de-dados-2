@@ -75,6 +75,8 @@
   "shop": "Loja", // texto "shop"
   "missions": "Missões", // texto "missions"
   "options": "Opções", // texto "options"
+  "optionsRun": "Som e partida", // opções: nome do primeiro grupo
+  "optionsMore": "Mais opções", // opções: nome do segundo grupo
   "monsters": "Monstros", // texto "monsters"
   "continue": "Continuar partida", // texto "continue"
   "gold": "Ouro", // texto "gold"
@@ -439,6 +441,8 @@
   "file_controls": "Controles", // texto do modo uma mão "file_controls"
   "file_network": "Rede", // texto do co-op "file_network"
   "online": "Jogar com amigos", // texto do co-op "online"
+  "onlineFar": "Pela internet", // co-op: nome do grupo de quem está longe
+  "onlineNear": "Neste aparelho", // co-op: nome do grupo de quem está junto
   "onlineText": "Até 8 pessoas no mesmo mapa, em vários aparelhos ou várias no mesmo aparelho, em qualquer rede. Um cria a sala e manda o código.", // texto do co-op "onlineText"
   "onlineOnlyWeb": "Por enquanto, jogar pela internet só na versão do navegador. Aqui dá para jogar com várias pessoas no mesmo aparelho.", // texto do co-op "onlineOnlyWeb", no PC e no Switch
   "onlineBlocked": "Esta página não permite ligar um celular ao outro. Abra o jogo pelo link do GitHub Pages para jogar com amigos.", // texto do co-op "onlineBlocked"
@@ -515,13 +519,39 @@
   "net_scan": "Aponte o celular para o QR ou use o código.", // texto do co-op "net_scan"
   "build": "Build", // build automática: seguido do nome da build
   "buildSuggested": "(sugerida)", // build automática: a que combina com o personagem
-  "buildCustom": "Personalizado", // build automática: o jogador escolhe cada carta
-  "buildCustomText": "Você escolhe cada melhoria.", // build automática: descrição do Personalizado
-  "buildWeapons": "Armas que ela deve buscar primeiro, se quiser: até {0}.", // build automática: título da lista de armas, {0} = quantas podem ser escolhidas
-  "buildWeaponsNone": "Nenhuma escolhida: a build decide.", // build automática: quando nenhuma arma foi escolhida
+  "buildManual": "Normal", // builds, um jogador: o jogador escolhe cada carta
+  "buildManualText": "Você escolhe cada carta a cada nível.", // builds, um jogador: descrição da Normal
+  "buildAuto": "Automática", // builds, um jogador: a build escolhe sozinha
+  "buildCustom": "Personalizado", // build automática: a que o jogador montou
+  "buildCustomText": "Busca primeiro o que você escolheu.", // build automática: descrição do Personalizado
+  "buildMine": "Suas builds", // builds, um jogador: título da lista de builds guardadas
+  "buildNew": "Nova build", // builds, um jogador: monta mais uma
+  "buildEdit": "Mudar", // builds, um jogador: muda uma build guardada
+  "buildSave": "Salvar build", // montar build: guarda e usa
+  "buildDelete": "Apagar", // montar build: apaga uma build guardada
+  "buildName": "Nome", // montar build: nome da build, sugerido sozinho até a pessoa escrever outro
+  "buildImprovements": "Melhorias", // montar build: aba das melhorias
+  "buildFocus": "Status", // montar build: aba dos atributos
+  "buildHow0": "Toque nas armas que a build deve buscar primeiro. A do personagem já vem.", // montar build: ajuda da aba Armas
+  "buildHow1": "Toque nas melhorias que a build deve buscar primeiro.", // montar build: ajuda da aba Melhorias
+  "buildHow2": "Toque nos status que mais importam. A build prefere as cartas que os aumentam.", // montar build: ajuda da aba Status
+  "buildFocusOn": "{0}: a build prefere as cartas que aumentam este status.", // montar build: {0} = status tocado
+  "focus_damage": "Dano", // montar build: nome curto do status
+  "focus_attackSpeed": "Cadência", // montar build: nome curto do status
+  "focus_area": "Área", // montar build: nome curto do status
+  "focus_moveSpeed": "Velocidade", // montar build: nome curto do status
+  "focus_maxHp": "Vida", // montar build: nome curto do status
+  "focus_crit": "Crítico", // montar build: nome curto do status
+  "focus_armor": "Armadura", // montar build: nome curto do status
+  "focus_luck": "Sorte", // montar build: nome curto do status
+  "focus_pickup": "Coleta", // montar build: nome curto do status
+  "focus_count": "Quantidade", // montar build: nome curto do status
+  "buildWeapons": "Armas", // builds: título das armas que a build busca primeiro
   "coopSlots": "{0} armas e melhorias", // sala: {0} = quantas armas e quantas melhorias cada um pode ter
+  "coopSlotsShort": "{0} armas", // co-op: o mesmo, num botão estreito
   "coopSlotsText": "Cada jogador pode ter {0} armas e {0} melhorias.", // sala: aviso depois de o dono mudar os espaços
-  "buildLocked": "Build automática: vença {0} dificuldades", // solo, seleção de mapa: {0} = quantas dificuldades deste mapa faltam vencer ao todo
+  "buildLocked": "Build: vença {0} dificuldades", // solo, seleção de mapa: {0} = quantas dificuldades deste mapa faltam vencer ao todo
+  "buildLockedShort": "Build após {0} vitórias", // o mesmo, onde o botão é estreito
   "buildLevel": "Nv {0}", // aviso do que a build escolheu: {0} = nível do jogador
   "localPlay": "Jogar no mesmo aparelho", // texto do co-op "localPlay"
   "localTitle": "Quem vai jogar neste aparelho?", // sala no mesmo aparelho: título
@@ -539,7 +569,7 @@
   "localReady": "Pronto", // sala no mesmo aparelho: ao lado do botão que confirma a build e deixa o jogador pronto
   "localIsReady": "OK: {0}", // sala no mesmo aparelho: quem já está pronto, {0} = build
   "localHowPick": "Escolha o personagem, confirme, e depois a build.", // sala no mesmo aparelho: todos os controles já entraram e alguém ainda escolhe
-  "localHowWeapons": "Na build, o botão de cima abre as armas.", // sala no mesmo aparelho: como escolher as armas pelo controle
+  "localHowWeapons": "No Personalizado, cada um escolhe as armas no próprio cartão.", // sala no mesmo aparelho: como escolher as armas
   "localPress": "Aperte", // sala no mesmo aparelho: seguido do desenho do botão
   "localJoin": "para entrar", // sala no mesmo aparelho: depois do desenho do botão
   "localConnect": "Conecte um controle", // sala no mesmo aparelho: vaga livre

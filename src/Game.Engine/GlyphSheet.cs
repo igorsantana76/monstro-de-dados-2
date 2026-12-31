@@ -39,6 +39,8 @@ internal static class GlyphSheet
     private sealed record Set(int Cap, bool Flat, Glyph[] Glyphs);
 
     private static readonly float[] Advance = new float[First], Inset = new float[First]; // parts of a capital
+    // Where the ink of each letter is, from its start and from the top of a capital: what the eye sees is narrower than the room of the letter.
+    private static readonly (float Left, float Right, float Top, float Bottom)[] Ink = new (float, float, float, float)[First];
     private static Set[] s_sets = [];
     private static Face? s_face;
     private static float s_capital; // height of a capital in a font of size 1
@@ -91,12 +93,18 @@ internal static class GlyphSheet
         if (face == s_face) return;
         Drop();
         s_face = face;
-        Font f = Load(Probe, out float capital, out _);
+        Font f = Load(Probe, out float capital, out float top);
         s_capital = capital / Probe;
         Array.Clear(Inset);
         unsafe
         {
-            for (int i = 0; i < f.GlyphCount; i++) Advance[f.Glyphs[i].Value] = f.Glyphs[i].AdvanceX / capital + Gap;
+            for (int i = 0; i < f.GlyphCount; i++)
+            {
+                GlyphInfo info = f.Glyphs[i];
+                Advance[info.Value] = info.AdvanceX / capital + Gap;
+                (int left, int right, int up, int down) = Edges(info.Image);
+                Ink[info.Value] = ((info.OffsetX + left) / capital, (info.OffsetX + right) / capital, (info.OffsetY + up - top) / capital, (info.OffsetY + down - top) / capital);
+            }
         }
         Raylib.UnloadFont(f);
         Advance[' '] = 0.5f;
@@ -133,6 +141,16 @@ internal static class GlyphSheet
             for (int x = 0; x < image.Width; x++)
                 if (Cover(image, x, y) > 100) (from, to) = (Math.Min(from, y), Math.Max(to, y + 1));
         return (from, to);
+    }
+
+    /// <summary>The box of what is painted in a picture. Every second pixel is enough at the size of the measuring.</summary>
+    private static (int Left, int Right, int Top, int Bottom) Edges(in Image image)
+    {
+        (int left, int right, int top, int bottom) = (image.Width, 0, image.Height, 0);
+        for (int y = 0; y < image.Height; y += 2)
+            for (int x = 0; x < image.Width; x += 2)
+                if (Cover(image, x, y) > 100) (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x + 1), Math.Min(top, y), Math.Max(bottom, y + 1));
+        return right > 0 ? (left, right, top, bottom) : default;
     }
 
     /// <summary>Screen pixels in one virtual pixel.</summary>
@@ -260,6 +278,29 @@ internal static class GlyphSheet
         float parts = 0;
         foreach (char c in text) parts += Money.Is(c) ? MoneyRoom : Advance[Known(c)];
         return parts * height * s_face!.Size;
+    }
+
+    /// <summary>The middle of what is seen of a text: how far from its start, and how far below the middle of a capital, which is 0 for words and the real middle for signs such as "..." and "+".</summary>
+    public static (float X, float Y) Middle(ReadOnlySpan<char> text, float height)
+    {
+        (float left, float right) = Seen(text, height);
+        float cap = height * s_face!.Size, top = 9, bottom = -9;
+        foreach (char c in text)
+        {
+            if (char.IsLetterOrDigit(c) || Money.Is(c)) return ((left + right) / 2, 0);
+            if (c != ' ') (top, bottom) = (MathF.Min(top, Ink[Known(c)].Top), MathF.Max(bottom, Ink[Known(c)].Bottom));
+        }
+        return ((left + right) / 2, bottom < top ? 0 : ((top + bottom) / 2 - 0.5f) * cap);
+    }
+
+    /// <summary>Where the ink of a text starts and ends, from where it is written.</summary>
+    public static (float Left, float Right) Seen(ReadOnlySpan<char> text, float height)
+    {
+        float wide = Width(text, height), cap = height * s_face!.Size;
+        if (text.Length == 0) return default;
+        char first = Known(text[0]), last = Known(text[^1]);
+        return (Money.Is(text[0]) || first == ' ' ? 0 : (Inset[first] + Ink[first].Left) * cap,
+            Money.Is(text[^1]) || last == ' ' ? wide : wide - (Advance[last] - Inset[last] - Ink[last].Right) * cap);
     }
 
     /// <param name="y">The top of a capital of the full height; one of a smaller font stands in the middle of it.</param>
