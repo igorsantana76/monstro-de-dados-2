@@ -791,3 +791,22 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 - *Builds alone:* normal (each card by hand) or automatic: the four ready ones, or a custom one with weapons, improvements and attributes to look for. Up to `savedMost` are kept in the save, with a name suggested from what was chosen until the person writes one. What was asked for weighs by `custom` in `builds.json`; it is a preference and not a promise, as the cards are still drawn.
 - *Builds with friends:* only automatic. In the custom one each player picks the weapons on their own card, one after the other, by their pictures; the character's own is the first of the 3 or 4. A `?` leaves the place to the build. Nobody's choice covers the card of another. The page of a place (`...`) is left only for a room on the internet and for a card too low for its own buttons.
 - By hand with friends is no longer offered. In older saves `custom` meant by hand; now it is the automatic one with the weapons that were chosen, and alone, with no build kept, it is the normal one.
+
+
+**153. Megabonk-style draft and luck (2026-12-31).** Asked for by Igor; specification in `docs/MEGABONK_REFACTOR.md`.
+- Weapons and improvements have equal weight 1 in the active pool; no boost, no pity of any kind (`Dry*`, `pity*`, `newPowerBoost`, `powerUpWeight` and chest floors removed).
+- Rarity is rolled after the card is chosen by `Offers.RollRarity` from `cards.json` `luckTable` (Megabonk table interpolated linearly, clamped at 1000%). Card rarities keep five labels; the shared Rare/Uncommon band is split 2/3 Semi-raro and 1/3 Raro. Weapons roll 1-2 lines on Common and always 2 on Uncommon+; line gain is `upgradeMin * rarityScale[rarity]`.
+- `malware` and `algorithm` are removed; `tigrinho` ("Tenho a senha do Tigrinho") gives +8% Luck base times rarity. Difficulty no longer adds Luck; Difficulty and Luck are independent. Drain = 10%, Repair = 40 HP/min; quantity gains stay fractional in `Bonus["count"]` and are rounded into `Player.Quantity`.
+
+**154. Items as data-driven passives (2026-12-31).** Asked for by Igor.
+- Items remain fixed-rarity and independent of weapon/tome slots, with no copy cap (`maxModuleCopies` removed) and the same sources.
+- `content/modules.json` entries have `kind` (`stat`, `chance`, `proc`, `conditional`, `aura`, `passive`), `trigger`, `effect`, `stack` (`linear`, `hyperbolic`, `unique`) and `condition`. `Simulation.ApplyItem` reads `effect`/`kind`/`stack`; `DamageSystem` reads `condition` through `Simulation.ConditionalBonus` (elite used by Placa de Captura). Hyperbolic chance is `1 - (1-p)^copies`; unique adds once.
+- First wave keeps `stat`/chance/proc/conditional effects; Anvil/Credit Card/Key-style economy/draft hooks and map-interaction effects are deferred.
+
+**155. Heroes' one innate passive (2026-12-31).** Asked for by Igor.
+- Each hero in `monsters.json` has one `passive` object with `name`, `text`, `effect`, `trigger` and up to two per-level stats with caps. `Passive.Effect` selects special mechanics (`speed_to_damage` for Voltik, `pose_coin` for Marombyte; others use their stat hooks); the Select screen shows the passive name/text.
+- Marombyte's Sentença Final: cooldown 60 s, `secondsPerKill` 0.05, `leapInvulnerable` 0.15 s; survival `damageCurve` 6 (faster post-boss scaling). Existing saves keep their content.
+
+**156. Account progression by Ouro and slots 2 to 4 (2026-12-31).** Asked for by Igor; spec `docs/MEGABONK_REFACTOR.md`.
+- `content/account.json`: level rises with lifetime Ouro (`GoldEarned`, also `Gold + spent in shop`); old saves without `accountVersion` get `LegacyUnlocked` (all content, 3 base slots) and convert Gold; slots start at 2+2 and max 4+4. The cycle unlocks 3rd weapon slot, 3rd improvement slot, then hero, weapon, improvement repeating; 4th slots are shop-only (80 Ouro) after the 3rd. Co-op is fixed 4+4 (`coop.json` `slotChoices: [4]`). Initial account: 2 heroes, 8/17 weapons, 11/22 improvements. Level stops when everything is unlocked.
+- `CoopSession` protocol is 6 (guest `LockedIds` serialized). Build screens and local-room weapon choice filter locked entries; old saves with bought slots keep 4 via `LegacyUnlocked`.

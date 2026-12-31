@@ -148,6 +148,7 @@ public sealed partial class GameApp
             y += SlotSize + 1;
         }
         if (power is not null) Carries("power_" + chosen.Power, _content.Text("kindPower"), power.Name, power.Text, Ui.Gold);
+        if (!string.IsNullOrEmpty(chosen.Passive.Name)) Carries("stat_" + chosen.Passive.Stat, _content.Text("kindPassive"), chosen.Passive.Name, chosen.Passive.Text, Ui.Bright);
         if (ult is not null) Carries("ult_" + ult.Id, _content.Text("ultName"), ult.Name, ult.Text, Ui.Bright);
 
         if (FootGo(_content.Text("map") + " >>", available ? Ui.Gold : null))

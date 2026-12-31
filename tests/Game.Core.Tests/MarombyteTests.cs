@@ -113,6 +113,20 @@ public sealed class MarombyteTests
     }
 
     [Fact]
+    public void Leap_invulnerability_is_short_and_cooldown_is_one_minute()
+    {
+        using Simulation sim = Start();
+        Vector2 start = sim.Player.Position;
+        sim.Player.Powers.Clear();
+        sim.Player.UltRank = 1;
+        Put(sim, start + new Vector2(30, 0));
+        Run(sim, 0.05f, ult: true);
+        Assert.Equal(60f, sim.Ult.Cooldown);
+        Assert.True(sim.Player.Invulnerable <= sim.Ult.LeapInvulnerable + 0.02f, $"invulnerable {sim.Player.Invulnerable}");
+        Assert.Equal(0.05f, sim.Ult.SecondsPerKill);
+    }
+
+    [Fact]
     public void Without_a_target_the_special_stays_charged()
     {
         using Simulation sim = Start();

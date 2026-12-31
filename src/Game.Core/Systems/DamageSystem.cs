@@ -71,7 +71,7 @@ public static class DamageSystem
                 float[] multipliers = sim.Combat.CritMultipliers;
                 if (crit) damage *= multipliers[Math.Min(tier, multipliers.Length) - 1];
                 if (sim.Stats["fatal"] > 0 && sim.CombatRng.NextFloat() < sim.Stats["fatal"]) { damage *= sim.Combat.FatalMultiplier; crit = true; }
-                if (e.Elite || e.Miniboss) damage *= 1 + sim.Stats["eliteDamage"];
+                if (e.Elite || e.Miniboss) damage *= 1 + sim.Stats["eliteDamage"] + sim.ConditionalBonus("elite");
                 // Lifesteal is a chance to recover one point per hit.
                 if (sim.Stats["lifesteal"] > 0 && sim.CombatRng.NextFloat() < sim.Stats["lifesteal"])
                 {

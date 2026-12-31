@@ -136,7 +136,7 @@ public sealed partial class GameApp
         string[] weapons = [.. Builds.Weapons(_content, guest!.Weapons, monster).Take(most)];
         y = Section(_content.Text("buildWeapons"), from, y, w, count: $"{weapons.Length}/{most}");
         string own = _content.Monsters.First(m => m.Id == monster).Power;
-        if (Grid(s, y, s.Bottom, [.. _content.Powers.Where(p => p.Id != own).Select(p => ("power_" + p.Id, p.Id))], weapons) is { } picked)
+        if (Grid(s, y, s.Bottom, [.. _content.Powers.Where(p => p.Id != own && _profile.WeaponUnlocked(_content, p.Id)).Select(p => ("power_" + p.Id, p.Id))], weapons) is { } picked)
             UpdateLocalSeat(room, local, weapons: string.Join(',', Toggle(weapons, picked, most)));
 
         void Choose(string id) { _profile.SoloBuild = id; Persist(); _ui.Relight(); }
@@ -296,8 +296,8 @@ public sealed partial class GameApp
         string own = _content.Monsters[_monster].Power;
         (string Name, int Most, string Chosen, (string Icon, string Id)[] All)[] parts =
         [
-            (_content.Text("buildWeapons"), Math.Min(Builds.MostWeapons(_content), _content.Balance.PowerSlots + rules.ExtraPowerSlots - 1), draft.Weapons, [.. _content.Powers.Where(p => p.Id != own).Select(p => ("power_" + p.Id, p.Id))]),
-            (_content.Text("buildImprovements"), _content.Balance.ProtocolSlots + rules.ExtraProtocolSlots, draft.Improvements, [.. _content.Protocols.Where(p => p.Stat != "random").Select(p => ("protocol_" + p.Id, p.Id))]),
+            (_content.Text("buildWeapons"), Math.Min(Builds.MostWeapons(_content), _content.Balance.PowerSlots + rules.ExtraPowerSlots - 1), draft.Weapons, [.. _content.Powers.Where(p => p.Id != own && _profile.WeaponUnlocked(_content, p.Id)).Select(p => ("power_" + p.Id, p.Id))]),
+            (_content.Text("buildImprovements"), _content.Balance.ProtocolSlots + rules.ExtraProtocolSlots, draft.Improvements, [.. _content.Protocols.Where(p => p.Stat != "random" && _profile.UpgradeUnlocked(_content, p.Id)).Select(p => ("protocol_" + p.Id, p.Id))]),
             (_content.Text("buildFocus"), _content.Builds.Custom.FocusMost, draft.Focus, [.. _content.Statues.Select(u => ("stat_" + u.Stat, u.Stat))]),
         ];
         string Count(int i) => $"{Math.Min(parts[i].Most, Ids(parts[i].Chosen).Length)}/{parts[i].Most}";

@@ -32,7 +32,7 @@ public class SimulationTests
     [Fact]
     public void Slots_start_at_two_and_grow_with_account_level_and_shop()
     {
-        var profile = new Profile { Gold = 500 };
+        var profile = new Profile();
         (int, int) Slots()
         {
             using var sim = new Simulation(Data, Data.Monsters[0], 7, profile.Rules(Data));
@@ -40,15 +40,16 @@ public class SimulationTests
         }
         ShopDef power = Data.Shop.First(s => s.Id == "slot_power"), protocol = Data.Shop.First(s => s.Id == "slot_protocol");
         Assert.Equal((2, 2), Slots());
-        Assert.False(profile.Buy(power, Data));
-        profile.GoldEarned = Account.GoldForLevel(Data, 2);
+        profile.Gold = 10; // account level 2: enough for the 3rd weapon slot, not for the 4th
         Assert.Equal((3, 2), Slots());
+        Assert.False(profile.Buy(power, Data));
+        profile.Gold = 80;
+        Assert.Equal((3, 3), Slots());
         Assert.True(profile.Buy(power, Data));
-        Assert.Equal((4, 2), Slots());
+        Assert.Equal((4, 3), Slots());
         Assert.False(profile.Buy(power, Data));
         Assert.False(profile.Buy(protocol, Data));
-        profile.GoldEarned = Account.GoldForLevel(Data, 3);
-        Assert.Equal((4, 3), Slots());
+        profile.Gold = 80;
         Assert.True(profile.Buy(protocol, Data));
         Assert.Equal((4, 4), Slots());
     }

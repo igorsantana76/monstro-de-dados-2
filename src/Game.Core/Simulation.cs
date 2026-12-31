@@ -425,19 +425,30 @@ public sealed partial class Simulation : IDisposable
 
     public float MaxHp => Monster.MaxHp + Stats["maxHp"];
 
-    /// <summary>One item and all its copies: linear, hyperbolic chance or a single unique copy.</summary>
+    /// <summary>One item and all its copies: linear, hyperbolic chance or a single unique copy; conditional items are read in DamageSystem.</summary>
     private static void ApplyItem(Stats s, ModuleDef m, int copies)
     {
+        if (m.Kind == "conditional") return;
+        string stat = m.Effect != "" && Stats.Exists(m.Effect) ? m.Effect : m.Stat;
         if (m.Stack == "hyperbolic")
         {
             float p = Math.Clamp(m.Value, 0f, 1f);
-            s.Add(m.Stat, 1f - DetMath.Pow(1f - p, copies));
+            s.Add(stat, 1f - DetMath.Pow(1f - p, copies));
             if (m.Stat2 is { } second) s.Add(second, m.Value2 * copies);
             return;
         }
         float times = m.Stack == "unique" ? 1 : copies;
-        s.Add(m.Stat, m.Value * times);
+        s.Add(stat, m.Value * times);
         if (m.Stat2 is { } other) s.Add(other, m.Value2 * times);
+    }
+
+    /// <summary>Bonus damage from carried conditional items that match a condition.</summary>
+    public float ConditionalBonus(string condition)
+    {
+        float total = 0;
+        foreach (ModuleDef m in Player.Modules)
+            if (m.Kind == "conditional" && m.Condition == condition && m.Effect == "damage") total += m.Value;
+        return total;
     }
 
     /// <summary>Rebuilds the attribute list from everything that feeds it.</summary>
@@ -448,19 +459,26 @@ public sealed partial class Simulation : IDisposable
         foreach (string name in Stats.All)
             s.Add(name, Bonus[name]);
         foreach ((string stat, float value) in Monster.BaseStats) s.Add(stat, value);
-        float first = Monster.PassivePerLevel * (Player.TotalLevel - 1);
-        if (Monster.PassiveCap > 0) first = MathF.Min(first, Monster.PassiveCap);
-        s.Add(Monster.PassiveStat, first);
-        if (Monster.PassiveStat2 != "")
+        PassiveDef passive = Monster.Passive;
+        float first = passive.PerLevel * (Player.TotalLevel - 1);
+        if (passive.Cap > 0) first = MathF.Min(first, passive.Cap);
+        s.Add(passive.Stat, first);
+        if (passive.Stat2 != "")
         {
-            float second = Monster.PassivePerLevel2 * (Player.TotalLevel - 1);
-            if (Monster.PassiveCap2 > 0) second = MathF.Min(second, Monster.PassiveCap2);
-            s.Add(Monster.PassiveStat2, second);
+            float second = passive.PerLevel2 * (Player.TotalLevel - 1);
+            if (passive.Cap2 > 0) second = MathF.Min(second, passive.Cap2);
+            s.Add(passive.Stat2, second);
         }
         foreach ((ProtocolDef p, int level) in Player.Protocols)
             if (p.Stat != "random") s.Add(p.Stat, p.Value * level); // random rolls are added to Bonus when picked
-        foreach (IGrouping<string, ModuleDef> group in Player.Modules.GroupBy(m => m.Id).OrderBy(g => g.Key, StringComparer.Ordinal))
-            ApplyItem(s, group.First(), group.Count());
+        Player.ModuleCounts.Clear();
+        foreach (ModuleDef module in Player.Modules)
+            Player.ModuleCounts[module.Id] = Player.ModuleCounts.TryGetValue(module.Id, out int copies) ? copies + 1 : 1;
+        foreach ((string id, int copies) in Player.ModuleCounts)
+        {
+            ModuleDef module = Content.Modules.First(m => m.Id == id);
+            ApplyItem(s, module, copies);
+        }
         Player.Quantity = Math.Clamp((int)DetMath.Round(s["count"]), 0, Combat.QuantityMax);
         s.Add("count", Player.Quantity - s["count"]);
         for (int stage = 0; stage < Player.Stage; stage++)
@@ -472,8 +490,8 @@ public sealed partial class Simulation : IDisposable
         s.Add("damage", MathF.Min(Combat.PoseDamageMax, Player.Poses * Combat.PoseDamage));
         if (Player.Coin == CoinSide.Human) { s.Add("regen", Combat.CoinRegen); s.Add("armor", Combat.CoinArmor); }
         if (Player.Coin == CoinSide.Machine) { s.Add("damage", Combat.CoinDamage); s.Add("area", Combat.CoinArea); }
-        // Voltik's extra speed turns into damage.
-        if (Monster.SpeedToDamage > 0) s.Add("damage", s["moveSpeed"] * Monster.SpeedToDamage);
+        // Voltik's extra speed turns into damage (the effect decides whether the passive uses speed at all).
+        if (passive.Effect == "speed_to_damage" && passive.SpeedToDamage > 0) s.Add("damage", s["moveSpeed"] * passive.SpeedToDamage);
         // Difficulty and Luck are independent stats.
         Player.Stats = s;
         if (s["maxHp"] > before) Player.Hp = MathF.Min(MaxHp, Player.Hp + s["maxHp"] - before);

@@ -83,6 +83,10 @@ public sealed class Profile
     public int Gold { get; set; }
     /// <summary>All Ouro ever earned, for the account level; spending in the shop does not lower it.</summary>
     public int GoldEarned { get; set; }
+    /// <summary>Old saves from before the account progression keep everything they had unlocked.</summary>
+    public bool LegacyUnlocked { get; set; }
+    /// <summary>Account progression data version; saves without it are migrated to LegacyUnlocked.</summary>
+    public int AccountVersion { get; set; } = 1;
     public int Kills { get; set; }
     /// <summary>Beaten challenges, as "map:difficulty" with the difficulty counted from 1.</summary>
     public List<string> Cleared { get; set; } = [];
@@ -201,8 +205,17 @@ public sealed class Profile
         if (string.IsNullOrWhiteSpace(json)) return new Profile();
         try
         {
+            bool hadAccount = json.Contains("\"accountVersion\"", StringComparison.Ordinal);
             Profile? p = JsonSerializer.Deserialize(json, ProfileJson.Default.Profile);
-            return p is not null && p.Usable() ? p : new Profile();
+            if (p is null || !p.Usable()) return new Profile();
+            if (!hadAccount && p.Version == CurrentVersion)
+            {
+                // Saves from before the account refactor had all content and three base slots; keep them.
+                p.LegacyUnlocked = true;
+                p.AccountVersion = 1;
+                if (p.GoldEarned == 0) p.GoldEarned = p.Gold;
+            }
+            return p;
         }
         catch (JsonException) { return new Profile(); }
     }
@@ -276,7 +289,7 @@ public sealed class Profile
     /// <summary>Whether what the item asks for ("map:difficulty") was beaten, there or on a harder one; 4th slots also need the 3rd from the account.</summary>
     public bool CanSell(ShopDef item, Content content)
     {
-        if (item.Id is "slot_power" or "slot_protocol" && AccountLevel(content) < Account.LevelOfSlot(content, item.Id)) return false;
+        if (item.Id is "slot_power" or "slot_protocol" && !LegacyUnlocked && AccountLevel(content) < Account.LevelOfSlot(content, item.Id)) return false;
         if (item.Needs == "") return true;
         (string map, int difficulty) = item.Need;
         return Cleared.Any(c => c.Split(':') is [var at, var level] && at == map && int.TryParse(level, out int beaten) && beaten >= difficulty);
@@ -291,9 +304,21 @@ public sealed class Profile
         return true;
     }
 
-    public int AccountLevel(Content content) => Account.Level(content, GoldEarned);
-    public bool WeaponUnlocked(Content content, string id) => Account.Unlocked(content, AccountLevel(content), "weapon", id);
-    public bool UpgradeUnlocked(Content content, string id) => Account.Unlocked(content, AccountLevel(content), "upgrade", id);
+    /// <summary>Total Ouro ever earned, including what was spent in the shop.</summary>
+    public int LifetimeGold(Content content)
+    {
+        int spent = 0;
+        foreach (ShopDef item in content.Shop)
+        {
+            int owned = Math.Min(Owned(item.Id), item.Costs.Length);
+            for (int i = 0; i < owned; i++) spent += item.Costs[i];
+        }
+        return Math.Max(GoldEarned, Gold + spent);
+    }
+
+    public int AccountLevel(Content content) => Account.Level(content, LifetimeGold(content));
+    public bool WeaponUnlocked(Content content, string id) => LegacyUnlocked || Account.Unlocked(content, AccountLevel(content), "weapon", id);
+    public bool UpgradeUnlocked(Content content, string id) => LegacyUnlocked || Account.Unlocked(content, AccountLevel(content), "upgrade", id);
 
     public bool IsCleared(string map, int difficulty) => Cleared.Contains($"{map}:{difficulty + 1}");
 
@@ -317,7 +342,7 @@ public sealed class Profile
         MapOpen(content, map) && (difficulty == 0 || AllMapsOpen || content.Balance.UnlockMaps != 0 || Enumerable.Range(difficulty - 1, content.Difficulties.Length - difficulty + 1).Any(d => IsCleared(content.Maps[map].Id, d)));
 
     public bool MonsterOpen(Content content, MonsterDef monster) =>
-        content.Balance.UnlockContent != 0 || Account.Unlocked(content, AccountLevel(content), "hero", monster.Id);
+        content.Balance.UnlockContent != 0 || LegacyUnlocked || Account.Unlocked(content, AccountLevel(content), "hero", monster.Id);
 
     public RunRules Rules(Content content)
     {
@@ -325,8 +350,8 @@ public sealed class Profile
         foreach (ShopDef item in content.Shop)
             if (item.Stat != "" && Owned(item.Id) > 0) bonus[item.Stat] = item.Value * Owned(item.Id);
         int level = AccountLevel(content);
-        int Slots(string id) => (Account.HasSlotBonus(content, level, id) ? 1 : 0)
-            + Math.Min(Owned(id), content.Shop.FirstOrDefault(s => s.Id == id)?.Costs.Length ?? 0);
+        int Slots(string id) => Math.Min(2, (LegacyUnlocked || Account.HasSlotBonus(content, level, id) ? 1 : 0)
+            + Math.Min(Owned(id), content.Shop.FirstOrDefault(s => s.Id == id)?.Costs.Length ?? 0));
         string[] locked = [.. content.Powers.Select(p => p.Id).Where(id => !WeaponUnlocked(content, id)),
             .. content.Protocols.Select(p => p.Id).Where(id => !UpgradeUnlocked(content, id))];
         return new RunRules(Slots("slot_power"), Slots("slot_protocol"),

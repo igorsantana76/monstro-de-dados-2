@@ -16,9 +16,9 @@ public sealed record MonsterDef(string Id, string Name, string Text, string Powe
     [JsonIgnore] public string PassiveStat2 => Passive.Stat2;
     [JsonIgnore] public float PassivePerLevel2 => Passive.PerLevel2;
     [JsonIgnore] public float PassiveCap2 => Passive.Cap2;
-    [JsonIgnore] public float SpeedToDamage => Passive.SpeedToDamage;
-    [JsonIgnore] public float PoseSeconds => Passive.PoseSeconds;
-    [JsonIgnore] public float CoinSeconds => Passive.CoinSeconds;
+    [JsonIgnore] public float SpeedToDamage => Passive.Effect == "speed_to_damage" ? Passive.SpeedToDamage : 0;
+    [JsonIgnore] public float PoseSeconds => Passive.Effect == "pose_coin" ? Passive.PoseSeconds : 0;
+    [JsonIgnore] public float CoinSeconds => Passive.Effect == "pose_coin" ? Passive.CoinSeconds : 0;
 }
 public sealed record StatueDef(string Stat, float Value);
 /// <param name="Upgrades">The two own attributes this power can improve, with the names its card shows. Together with damage and attack speed they make the four attributes of its upgrade cards.</param>
@@ -404,6 +404,10 @@ public sealed class Content
             Check(m.Branches.Length == 4, $"monsters.json {m.Id}: branches must have 4 entries");
             Check(m.PoseSeconds >= 0 && m.CoinSeconds >= 0, $"monsters.json {m.Id}: poseSeconds/coinSeconds");
             Check(m.Passive.Name != "" && m.Passive.Text != "" && m.Passive.Effect != "", $"monsters.json {m.Id}: passive name/text/effect");
+            Check(m.Passive.Effect is "crit_fire" or "speed_to_damage" or "freeze" or "double_attack" or "kill_cooldown" or "pose_coin", $"monsters.json {m.Id}: passive effect");
+            Check(m.Passive.Trigger is "onHit" or "onAttack" or "onKill" or "onHurt" or "periodic", $"monsters.json {m.Id}: passive trigger");
+            if (m.Passive.Effect is "speed_to_damage") Check(m.Passive.SpeedToDamage > 0, $"monsters.json {m.Id}: speedToDamage");
+            if (m.Passive.Effect is "pose_coin") Check(m.Passive.PoseSeconds >= 0 && m.Passive.CoinSeconds >= 0, $"monsters.json {m.Id}: pose/coin");
             Stat(m.PassiveStat, $"monsters.json {m.Id}");
             Check(m.PassivePerLevel2 >= 0 && (m.PassiveStat2 == "" ? m.PassivePerLevel2 == 0 : m.PassivePerLevel2 > 0)
                 && m.PassiveCap >= 0 && m.PassiveCap2 >= 0 && (m.PassiveCap == 0 || m.PassiveCap >= m.PassivePerLevel)
@@ -444,6 +448,10 @@ public sealed class Content
             Check(stacks.Contains(m.Stack), $"modules.json {m.Id}: stack");
             Check(m.Kind == "stat" || m.Effect != "" || m.Stat != "", $"modules.json {m.Id}: effect");
             Check(m.Value >= 0 || m.Kind == "stat", $"modules.json {m.Id}: only a stat penalty may be negative");
+            Check(m.Kind != "conditional" || (m.Condition != "" && m.Effect == "damage"), $"modules.json {m.Id}: conditional needs condition and damage effect");
+            Check(m.Condition is "" or "elite", $"modules.json {m.Id}: condition");
+            if (m.Stack == "hyperbolic") Check(Stats.Exists(m.Effect != "" ? m.Effect : m.Stat), $"modules.json {m.Id}: hyperbolic effect");
+            if (m.Kind == "proc") Check(m.Trigger != "", $"modules.json {m.Id}: proc trigger");
         }
         Check(Balance.ZipPrices.Length > 0, "balance.json: zipPrices");
         Check(Balance.MaxPowerLevel >= 1 && Balance.MaxProtocolLevel >= 1, "balance.json: maxPowerLevel and maxProtocolLevel must be at least 1");

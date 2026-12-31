@@ -60,24 +60,24 @@ This pass supersedes older rules below where they conflict (see `docs/MEGABONK_R
 - `finale.json`: boss moment starts at **40** (0:00) and rises to **60** at **6:00** (`bossMomentStart`, `bossMomentEnd`, `bossMomentStep` 30 s, `bossMomentRampSeconds` 360; 12 steps of 20/12 each), then stays at 60 until the clock ends at 7:30.
 - The boss comes by itself when the clock ends at **7:30** (`runSeconds` = 450). At that moment with no boss called, `FinaleSystem.Siege` still brings the boss (×`siegeBossHp` 1.25) plus every miniboss of the map and starts survival. A boss called earlier keeps its fixed moment until then.
 - Minibosses use the **same boss moment formula** while not in survival:
-  - HP = base × `moment / minibossMomentDivisor` (**6**) × difficulty boss multiplier × trial/travel multipliers × Malware difficulty × co-op share.
+  - HP = base × `moment / minibossMomentDivisor` (**6**) × difficulty boss multiplier × trial/travel multipliers × difficulty × co-op share.
   - **No band rule** (removed 2026-12-30): each miniboss uses the full `moment / 6` on its own; `minibossGroupBonus`, `Enemy.Band` and the group split are gone. Multiple minibosses of the same event/siege are each as tough as a single one.
   - Applies to both nanochefes and captains. Survival keeps its own scaling (`SurvivalSystem.Hp`).
   - Every non-poor miniboss leaves a chest of kind 2 (powers/improvements, minimum Semi-raro), whether it came alone or with others.
-- Any source of the `difficulty` stat also adds the same amount to `luck` in `Simulation.RecomputeStats` (Malware, Mining, etc.). Text updated for Malware/Mining. Risk = reward.
+- Difficulty and Luck are independent stats after the 2026-12-31 refactor: `difficulty` affects enemies/spawn/XP only, and `luck` is raised only by luck sources (Mineração, tigrinho, Pixel da Sorte, shop).
 
 ## Offers, rarity and chests
 
 - All improvements (`protocols.json`) have **weight 1** (equal draw). `Malware` and `Algoritmo` were removed; `tigrinho` ("Tenho a senha do Tigrinho") is the single Luck tome with base +8% times rarity. Drenagem = **0.10**; Autorreparo = **40 HP/min**; no early new-power boost; Difficulty no longer adds Luck.
-- `cards.json`: `rarityChances` = `[0.25, 0.125, 0.06, 0.005]` (legendary 0.5%), `pityLegendAfter` = 45; `moduleChances` = `[0.19, 0.08, 0.01]` (item legendary 1%). Statues use the same `RarityChances`; `Roll` already boosts rarities with `luck`.
+- `cards.json`: rarity comes only from `luckTable` (Megabonk table, linear interpolation, clamped at 1000%); there are no `rarityChances`, `moduleChances`, pity or boost fields. Each rarity roll (`Offers.RollRarity`) and item rarity (`ModuleRarity`) consumes seeded `CardRng`; card Semi-raro/Raro split the shared Rare/Uncommon band 2/3 and 1/3. Statues use `RollRarity`; items use `ModuleRarity` (4 fixed tiers).
 - Item classification: current 17 items are **4 common, 4 rare, 5 epic, 4 legendary** (at least 1–2 per tier, as asked). Kernel Aberto is temporarily legendary **+10% damage**; its mythic/game-breaking version is planned for V1.0.0 in `docs/V1.0.0.md`.
 - Chests: every chest now shows **3 options and the player picks 1** (`Decision.PickOne`), while chest bits are granted immediately. Titles/kind:
-  - kind **0** regular chest (horde bearer or other regular drop): options of **items (modules) and status (statue attributes)**; minimum rarity `chestMinRarity` = 1 (Semi-raro; items jump to Rara).
-  - kind **1** boss chest: options of **powers and improvements**, minimum `bossChestMinRarity` = 2 (Raro), `bossChestBits` = 300.
-  - kind **2** miniboss chest (every non-poor miniboss, alone or in a group; the band chest rule was removed): options of **powers and improvements**, minimum `minibossChestMinRarity` = 1 (Semi-raro), `chestBits` = 60.
-  - All chests have options **always above Comum**; rarity scales with luck through the normal rolls. Horde bearer (elite, not a miniboss) treated as kind 0.
-  - Chest pool is valid-only: owned powers/improvements below cap are offered even when slots are full; maxed/banned/unusable entries never appear; if no power/improvement option exists it falls back to status options (then Heal). Chest pity (`DryChest` / `pityChestAfter` = 5) forces at least one Épico+ option on the next chest.
-- `drops.json` fields: `chestOptions` 3, `chestMinRarity` 1, `minibossChestMinRarity` 1, `bossChestMinRarity` 2, `chestBits` 60, `bossChestBits` 300. Old take-all chest UI path remains for backwards compatibility (`Decision.Chest && !PickOne`), but `Offers.OpenChest` always creates PickOne chests.
+  - kind **0** regular chest (horde bearer or other regular drop): options of **items (modules) and status (statue attributes)**; no rarity floor.
+  - kind **1** boss chest: options of **powers and improvements**, `bossChestBits` = 300; no rarity floor.
+  - kind **2** miniboss chest (every non-poor miniboss, alone or in a group; the band chest rule was removed): options of **powers and improvements**, `chestBits` = 60; no rarity floor.
+  - All chests use the pure Luck table (a chest can offer Comum cards); horde bearer (elite, not a miniboss) treated as kind 0.
+  - Chest pool is valid-only: owned powers/improvements below cap are offered even when slots are full; maxed/banned/unusable entries never appear; if no power/improvement option exists it falls back to status options (then Heal). There is no chest pity.
+- `drops.json` fields: `chestOptions` 3, `chestBits` 60, `bossChestBits` 300 (no min rarity fields). Old take-all chest UI path remains for backwards compatibility (`Decision.Chest && !PickOne`), but `Offers.OpenChest` always creates PickOne chests.
 
 ## Survival (after the 7:30 clock or the boss)
 
@@ -91,27 +91,22 @@ Rules in `content/survival.json` and `SurvivalSystem.cs`; set 2026-12-30:
 - **Survival horde comes in one block from one side:** `Survive` picks a fixed `SurvivalSide`; every normal survival enemy spawns at the ring on that side, spread in `blockColumns` 5 lanes of `blockGap` 12 px side by side and queued one behind another (`SurvivalSpawn` cycles the lanes), with `Tight = true`. Tight enemies follow the hero's flow field at the same pace, so they arrive as a marching block/queue instead of from every corner. Splitter children in survival also become tight; survival minibosses keep their `SpawnEmerging` rise near the hero. `SurvivalSide`/`SurvivalSpawn` are in the checksum.
 - Speed ramp and level math are covered by `JourneyTests`; a multi-volley captain keeps its place in the floor queue (`EnemySystem`) so another captain cannot take the floor forever.
 
-## Weapon upgrade cards (4 attributes, rarity from composition)
+## Weapon upgrade cards (4 attributes, rarity rolled first, then 1-2 lines)
 
 - Every power in `content/powers.json` has exactly **4 upgradeable attributes**:
   - damage and attackSpeed (common, attributes **3 and 4**);
   - two own attributes in `upgrades` (dictionary of 2 labels) ordered in `upgradeRank`: **[0] high synergy = attribute 1 (rare)**, **[1] medium synergy = attribute 2 (uncommon)**.
   - New own stat `count` is used for extra arcs/jumps/orbs/packets/beams/drops/mines (labels in `upgrades`); total count added by upgrades per weapon is capped by `upgradeQuantityMax` = 3. `cache_hole` keeps only `speed` and `range` to stay at 4.
-- Offer weights: `powerUpWeight` and `newPowerWeight` in `cards.json` are used by `UpgradePool` and respected by `Deal` (level-ups and chests). With `powerUpWeight` much lower than 1, the three weapon upgrades compete with protocols less often; the pity (`pityWeaponAfter`) keeps a minimum pace.
+- Offer weights: every eligible entry in `UpgradePool` has equal weight 1 after the refactor; there is no `powerUpWeight`, `newPowerWeight`, early boost or pity. `Deal` is a uniform shuffle without replacement.
 - If `UpgradePool` has fewer than 3 cards (all powers at their cap, protocols maxed/capped), `LevelUp` fills the offering with **items (`ModuleCard`) and attributes (`StatCard`)**, then Heal/Bits as last resort. It never returns an empty choice.
-- Weapon card rarity is derived from the composition (not rolled independently):
-  - only common attributes 3/4 with minimum amount → **Comum**
-  - attribute 1 or 2 alone with minimum amount → **Semi-raro** ("incomum")
-  - amount above minimum → **Raro** (single stat, high amount)
-  - one of 1/2 plus 3 and/or 4 → **Épico**
-  - both 1 and 2 (optionally + 3/4) → **Lendário**
-- `cards.json` weapon numbers: `upgradeMin` 0.18, `upgradeHigh` 0.25 (before reward), `upgradeReward` `[1, 1.1, 1.2, 1.3, 1.5]` by rarity, `upgradeRank1Share` 0.35 (chance rank 1 instead of rank 2, increased by luck up to 0.85), `upgradeQuantityMax` 3. Each selected gain is `(min or high) * upgradeReward[rarity]`. `Offers.Improve` returns `(gains, actualRarity)`; if a count stat is capped, rarity may downgrade (e.g. Lendário needing a capped special falls back to Épico).
-- Old `upgradeOne/Two/Three` tables are still used for **protocol/improvement** cards (`Widen`/`Spread`), not weapons. `upgradeQuantity` was removed.
-- Tests: `tests/Game.Core.Tests/UpgradeRuleTests.cs` checks 4 attributes per weapon and that card gains match the rarity composition.
+- Weapon card rarity is rolled independently from the Luck table after the card is selected (`Offers.RollRarity`): no composition rule. Common rolls 1-2 lines from the 4-attribute pool; Uncommon or higher always rolls 2 distinct lines. Each non-count line is `upgradeMin * rarityScale[rarity]`; `count` grants +1 whole and never exceeds `upgradeQuantityMax`.
+- `cards.json` weapon numbers: `upgradeMin` 0.18 base per line, `rarityScale` `[1, 1.2, 1.4, 1.6, 2]`, `upgradeQuantityMax` 3. There is no `upgradeHigh`, `upgradeReward` or `upgradeRank1Share`; `Offers.Improve` returns `(gains, rarity)` without downgrading rarity. Quantity lines are always +1 (whole) regardless of rarity by design.
+- Protocol/improvement cards always give their single stat multiplied by `rarityScale[rarity]`; there is no `Widen`/`Spread` multi-attribute family effect; `upgradeOne/Two/Three` were removed.
+- Tests: `tests/Game.Core.Tests/UpgradeRuleTests.cs` checks 4 attributes per weapon, that Common rolls 1-2 lines, Uncommon+ rolls 2, and gains match `upgradeMin * rarityScale[rarity]`. Quantity fractional gains from tomes accumulate in `Bonus["count"]` and are rounded into `Player.Quantity` by `RecomputeStats` (tested).
 
 ## Heroes: final state
 
-Every hero has two per-level passives in `monsters.json` (`passiveStat`/`passivePerLevel` and `passiveStat2`/`passivePerLevel2`), each with a **cap** (`passiveCap`/`passiveCap2`, 0 = uncapped) applied in `Simulation.RecomputeStats`. Marombyte now also has a second passive (damage). Current values after the 2026-12-30 cap pass (base starter damage is in `content/powers.json`):
+Every hero has one innate `passive` object in `monsters.json` with `name`, `text`, `effect`, `trigger`, and up to two scaling stats (`stat/perLevel/cap`, `stat2/perLevel2/cap2`); special fields `speedToDamage`, `poseSeconds`, `coinSeconds` are active only through the matching `effect`. Current values after the 2026-12-31 refactor (base starter damage is in `content/powers.json`):
 
 | Hero | Starter | First passive / level | Cap 1 | Second passive / level | Cap 2 |
 |---|---|---:|---:|---|---:|

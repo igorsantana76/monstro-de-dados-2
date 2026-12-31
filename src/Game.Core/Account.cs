@@ -93,7 +93,7 @@ public static class Account
         if ((type == "hero" && c.Account.InitialHeroes.Contains(id)) || (type == "weapon" && c.Account.InitialWeapons.Contains(id)) || (type == "upgrade" && c.Account.InitialUpgrades.Contains(id))) return 1;
         IReadOnlyList<AccountReward> rewards = Rewards(c);
         for (int i = 0; i < rewards.Count; i++) if (rewards[i].Type == type && rewards[i].Id == id) return i + 2;
-        return MaxLevel(c);
+        return int.MaxValue;
     }
 
     public static int LevelOfSlot(Content c, string shopId)
@@ -101,6 +101,6 @@ public static class Account
         string type = shopId == "slot_power" ? "slot_weapon" : "slot_upgrade";
         IReadOnlyList<AccountReward> rewards = Rewards(c);
         for (int i = 0; i < rewards.Count; i++) if (rewards[i].Type == type) return i + 2;
-        return MaxLevel(c) + 1;
+        return int.MaxValue;
     }
 }

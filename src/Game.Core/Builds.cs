@@ -39,7 +39,7 @@ public static class Builds
 
     /// <summary>Old ids of the two removed luck/difficulty tomes now point to the Tigrinho luck tome.</summary>
     public static string MigrateImprovements(string wanted) =>
-        string.Join(',', wanted.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(id => id is "algorithm" or "malware" ? "tigrinho" : id));
+        string.Join(',', wanted.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(id => id is "algorithm" or "malware" ? "tigrinho" : id).Distinct(StringComparer.Ordinal));
 
     /// <summary>The improvements asked for, as many as anybody may have.</summary>
     public static string[] Improvements(Content content, string wanted) =>

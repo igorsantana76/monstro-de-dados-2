@@ -148,15 +148,25 @@ public sealed partial class GameApp
         bool DrawOwnChoices()
         {
             int cellsH = WeaponCells(CoopPicks(room) + 1, inside).Height;
-            bool custom = guest.Build == Builds.Custom, all = tall >= 2 * OwnRow + cellsH + 4;
-            int rows = custom && all ? 3 : 2, used = 2 * OwnRow + (rows == 3 ? cellsH : 0), gap = Math.Clamp((tall - used) / (rows + 1), 1, CardMargin);
-            int at = from + (tall - used - gap * (rows - 1)) / 2;
-            // Without room for the three, the card keeps the character and build rows; the weapons fit only when the whole third row fits.
-            if (Row(_content.Monsters[kind].Name) is var step && step != 0)
+            bool custom = guest.Build == Builds.Custom;
+            bool three = custom && tall >= 2 * OwnRow + cellsH + 2;
+            bool weaponsAndBuild = custom && !three && tall >= cellsH + OwnRow + 2;
+            int used = three ? 2 * OwnRow + cellsH : weaponsAndBuild ? cellsH + OwnRow : 2 * OwnRow;
+            int rows = three ? 3 : 2, gap = Math.Clamp((tall - used) / (rows + 1), 1, CardMargin);
+            int at = from + Math.Max(0, (tall - used - gap * (rows - 1)) / 2);
+            if (weaponsAndBuild)
             {
-                MonsterDef[] open = [.. _content.Monsters.Where(m => _profile.MonsterOpen(_content, m))];
-                UpdateLocalSeat(room, local, monster: open[(Math.Max(0, Array.FindIndex(open, m => m.Id == guest.Monster)) + step + open.Length) % open.Length].Id);
-                return true;
+                if (Weapons(at)) return true;
+                at += cellsH + gap;
+            }
+            else
+            {
+                if (Row(_content.Monsters[kind].Name) is var step && step != 0)
+                {
+                    MonsterDef[] open = [.. _content.Monsters.Where(m => _profile.MonsterOpen(_content, m))];
+                    UpdateLocalSeat(room, local, monster: open[(Math.Max(0, Array.FindIndex(open, m => m.Id == guest.Monster)) + step + open.Length) % open.Length].Id);
+                    return true;
+                }
             }
             if (Row(BuildName(guest.Build)) is var turn && turn != 0)
             {
@@ -164,7 +174,7 @@ public sealed partial class GameApp
                 UpdateLocalSeat(room, local, build: builds[(Math.Max(0, Array.IndexOf(builds, guest.Build)) + turn + builds.Length) % builds.Length]);
                 return true;
             }
-            return rows == 3 && Weapons(at);
+            return three && Weapons(at);
 
             int Row(string label)
             {
@@ -295,7 +305,7 @@ public sealed partial class GameApp
     private string NextWeapon(string monster, string[] chosen, int place, int turn)
     {
         string own = _content.Monsters.First(m => m.Id == monster).Power;
-        string[] all = ["", .. _content.Powers.Select(p => p.Id).Where(id => id != own && !chosen.Where((_, i) => i != place).Contains(id))];
+        string[] all = ["", .. _content.Powers.Select(p => p.Id).Where(id => id != own && _profile.WeaponUnlocked(_content, id) && !chosen.Where((_, i) => i != place).Contains(id))];
         return all[(Math.Max(0, Array.IndexOf(all, chosen[place])) + turn + all.Length) % all.Length];
     }
 

@@ -308,6 +308,7 @@
   "typeSeed": "Digitar seed", // texto "typeSeed"
   "unlockMonster": "Missão para liberar:", // texto "unlockMonster"
   "unlockHeroLevel": "Libera no nível {0} da conta", // texto "unlockHeroLevel"
+  "kindPassive": "Passiva", // texto "kindPassive"
   "accountLevel": "Conta nível {0}", // texto "accountLevel"
   "accountLevelShort": "Nv {0}", // texto "accountLevelShort"
   "slotNeedsAccount": "Libera o 3º espaço no nível {0} da conta", // texto "slotNeedsAccount"

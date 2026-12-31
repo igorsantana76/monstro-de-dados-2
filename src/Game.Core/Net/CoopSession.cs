@@ -24,7 +24,7 @@ public sealed class CoopSession
 {
     public const int MaxPlayers = 8;
     public const int MaxLocal = MaxPlayers;
-    private const byte Protocol = 5;
+    private const byte Protocol = 6;
     private const int CheckEvery = 120, PacketBytes = 1100, QueueLimit = 12, MaxCatchUp = 5, MaxPending = 120;
     // A reliable refusal is sent first; the connection closes only after this many seconds so the message can leave.
     private const double RefuseLingerSeconds = 0.5;

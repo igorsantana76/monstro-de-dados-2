@@ -173,10 +173,10 @@
     "rarity": 2, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
     "kind": "conditional", // tipo do item: só vale em certa condição
     "trigger": "", // sem gatilho: é condicional
-    "effect": "eliteDamage", // dano extra em elites e minichefes
+    "effect": "damage", // dano extra em elites e minichefes (aplicado pelo gancho condicional)
     "stack": "linear", // cada cópia soma igual
     "condition": "elite", // condição: inimigos elite ou minichefe
-    "stat": "eliteDamage", // atributo alterado: eliteDamage = dano extra em elites
+    "stat": "damage", // atributo mostrado para a nota da build; o dano condicional vem de effect/condition
     "value": 0.25, // quanto soma por cópia
     "stat2": null, // 2º vazio = não altera atributo
     "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
