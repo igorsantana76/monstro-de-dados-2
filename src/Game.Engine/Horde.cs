@@ -29,7 +29,7 @@ public sealed partial class GameApp
         public void Draw(Simulation sim, float alpha, float ahead)
         {
             (_sim, _alpha, _ahead, _pawn) = (sim, alpha, ahead, PawnColor(sim.Area));
-            _rises = app._stage.Chasing && app.Sight != app._content.View.Levels[0] ? app._content.View.RiseSeconds : 0;
+            _rises = (app._stage.Chasing ? app.Sight != app._content.View.Levels[0] : app.ZoomOf(app.LensShape) < 100) ? app._content.View.RiseSeconds : 0;
             int block = 0;
             foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
             {

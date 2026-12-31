@@ -55,7 +55,7 @@ public interface ICrowd
 public sealed unsafe class Stage : IDisposable
 {
     public const int MaxLights = 6;
-    private const float TopNear = 40, ChaseNear = 6, Horizon = 1900; // the last one reaches the landmarks beyond any corner of the map
+    private const float TopNear = 40, ChaseNear = 6, EyesNear = 2, Horizon = 1900; // the last one reaches the landmarks beyond any corner of the map
     private float _land;
     private Vector2 _chaseFog, _inkFade;
     private float _near = TopNear, _slope;
@@ -237,6 +237,16 @@ public sealed unsafe class Stage : IDisposable
         _slope = FloorSlope(fov);
     }
 
+    /// <summary>Through the eyes of the hero.</summary>
+    /// <param name="depth">How deep something that belongs to the panel stands, as with the camera behind.</param>
+    public void Eyes(Vector3 eye, float depth, float pitch, float yaw, float fov, ViewLevel view, float inkEnd)
+    {
+        Chase(eye, 1, pitch, yaw, fov, view, inkEnd);
+        _near = EyesNear;
+        Aim(eye + _ahead, 1, pitch, yaw, fov);
+        _depth = depth;
+    }
+
     /// <summary>Seen from low, the floor alone is deeper from one pixel to the next the further it is; that is not an edge.</summary>
     private float FloorSlope(float fov) => 3 * MathF.Tan(fov * MathF.PI / 360) / (_scene.Texture.Height * MathF.Max(8, _eye.Y));
 
@@ -247,7 +257,7 @@ public sealed unsafe class Stage : IDisposable
     /// <summary>How deep into the picture a point is; negative behind the camera.</summary>
     public float Depth(Vector3 world) => Vector4.Transform(new Vector4(world, 1), _camera).W;
 
-    private float _tan;
+    private float _tan, _depth;
 
     /// <summary>World units covered by one virtual pixel this deep into the picture.</summary>
     public float UnitsPerPixel(float depth) => depth * _tan * 2 / _viewport.Height;
@@ -257,7 +267,7 @@ public sealed unsafe class Stage : IDisposable
         const float k = MathF.PI / 180;
         float aspect = (float)_viewport.Width / _viewport.Height, tan = MathF.Tan(fov * k / 2);
         var back = new Vector3(MathF.Sin(yaw * k) * MathF.Cos(pitch * k), MathF.Sin(pitch * k), MathF.Cos(yaw * k) * MathF.Cos(pitch * k));
-        (_focus, _tan) = (focus, tan);
+        (_focus, _tan, _depth) = (focus, tan, distance);
         _eye = focus + back * distance;
         Right = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, back));
         Up = Vector3.Cross(back, Right);
@@ -312,7 +322,7 @@ public sealed unsafe class Stage : IDisposable
     public float Time { get; set; }
 
     /// <summary>Distance from the camera to what it looks at.</summary>
-    public float FocusDepth => Vector3.Distance(_focus, _eye);
+    public float FocusDepth => _depth;
 
     /// <summary>Turns a body to face the camera, whatever way that looks.</summary>
     public Matrix4x4 Facing
@@ -332,7 +342,7 @@ public sealed unsafe class Stage : IDisposable
         var ndc = new Vector2(at.X / _viewport.Width * 2 - 1, 1 - at.Y / _viewport.Height * 2);
         Vector4 a = Vector4.Transform(new Vector4(ndc, 0, 1), back);
         Vector3 way = Vector3.Normalize(new Vector3(a.X, a.Y, a.Z) / a.W - _eye), forward = Vector3.Normalize(_focus - _eye);
-        return _eye + way * ((Vector3.Distance(_focus, _eye) - toward) / Vector3.Dot(way, forward));
+        return _eye + way * ((_depth - toward) / Vector3.Dot(way, forward));
     }
 
     /// <param name="parts">The bones to draw, one bit each (<see cref="Model3D.Mask"/>).</param>

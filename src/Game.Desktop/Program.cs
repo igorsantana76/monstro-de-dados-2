@@ -89,6 +89,7 @@ using (var app = new GameApp(seed: 1, saves, platform))
         // The view is from behind the hero; --chase 90 turns it, --above looks from above.
         if (args.Contains("--above")) app.LookFromAbove();
         if (args.Contains("--chase")) app.LookFromBehind(float.Parse(Option("--chase", "0"), CultureInfo.InvariantCulture), float.Parse(Option("--pitch", "20"), CultureInfo.InvariantCulture));
+        if (args.Contains("--eyes")) app.LookThroughEyes(float.Parse(Option("--eyes", "0"), CultureInfo.InvariantCulture), float.Parse(Option("--pitch", "4"), CultureInfo.InvariantCulture));
         if (Option("--open", "") is { Length: > 0 } scene) app.Open(scene);
         if (args.Contains("--hitbox")) app.ShowHitboxes();
         app.PictureOnly = args.Contains("--bare"); // no words and no buttons

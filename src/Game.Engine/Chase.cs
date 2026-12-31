@@ -18,11 +18,41 @@ public sealed partial class GameApp
     private Vector2 ChaseRight => new(MathF.Cos(_chaseYaw * MathF.PI / 180), -MathF.Sin(_chaseYaw * MathF.PI / 180));
     private Vector2 ChaseBack => new(MathF.Sin(_chaseYaw * MathF.PI / 180), MathF.Cos(_chaseYaw * MathF.PI / 180));
 
+    /// <summary>The camera of the person chosen for this way of holding the phone, by the name of its text.</summary>
+    private string ViewName(bool wide) => !UsesChase(wide) ? "viewTop" : HoldOf(wide).FirstPerson ? "viewFirst" : "viewChase";
+
+    /// <summary>From above, behind the hero, through its eyes, and again. The button in the run only goes between the first and the last chosen of the others.</summary>
+    private void NextView(bool wide)
+    {
+        Hold hold = HoldOf(wide);
+        (hold.Camera, hold.FirstPerson) = ViewName(wide) switch
+        {
+            "viewTop" => (CameraChoice.Behind, false),
+            "viewChase" => (CameraChoice.Behind, true),
+            _ => (CameraChoice.Above, false),
+        };
+        _input.Clear();
+        ResetChase();
+        ResetThumb();
+        Persist();
+        SendSplit();
+    }
+
+    /// <summary>The view is through the eyes of the hero. Scenes, tests and a shared or split screen are always seen from outside.</summary>
+    private bool FirstPerson => Behind && HoldOf(HeldWide).FirstPerson && !Staged && _trial is null && _sim is { Player.Downed: false };
+
+    /// <summary>The camera turns with the person, and with it what the stick means.</summary>
+    private bool Behind => ChaseView && !SharedScreen && !SplitActive;
+
+    private Vector2 ToWorld(Vector2 way) => Behind ? ChaseRight * way.X + ChaseBack * way.Y : way;
+    private Vector2 ToScreen(Vector2 way) => Behind ? new(Vector2.Dot(way, ChaseRight), Vector2.Dot(way, ChaseBack)) : way;
+
+    private float PitchMin => FirstPerson ? _content.Graphics.FirstPitchMin : _content.Graphics.ChasePitchMin;
+    private float PitchMax => FirstPerson ? _content.Graphics.FirstPitchMax : _content.Graphics.ChasePitchMax;
+
     private void SwitchView()
     {
         bool behind = !ChaseView;
-        // The third person needs the stick, so coming from one hand brings it too.
-        if (UsesOneHand(HeldWide)) HoldOf(HeldWide).Controls = ControlsChoice.Stick;
         HoldOf(HeldWide).Camera = behind ? CameraChoice.Behind : CameraChoice.Above;
         _input.Clear();
         ResetChase();
@@ -44,6 +74,13 @@ public sealed partial class GameApp
         (_chaseYaw, _chasePitch) = (yaw, pitch);
     }
 
+    /// <summary>For automated checks: the view through the eyes of the hero.</summary>
+    public void LookThroughEyes(float yaw, float pitch)
+    {
+        LookFromBehind(yaw, pitch);
+        HoldOf(HeldWide).FirstPerson = true;
+    }
+
     /// <summary>For pictures: the outlines of the test panel.</summary>
     public void ShowHitboxes() => _showBodies = true;
 
@@ -55,7 +92,7 @@ public sealed partial class GameApp
 
     private void ResetChase()
     {
-        (_chaseYaw, _chasePitch, _lookedAt) = (0, _content.Graphics.ChasePitch, -9);
+        (_chaseYaw, _chasePitch, _lookedAt) = (0, ChaseView && HoldOf(HeldWide).FirstPerson ? _content.Graphics.FirstPitch : _content.Graphics.ChasePitch, -9);
         for (int i = 0; i < _splitYaw.Length; i++) { _splitYaw[i] = 0; _splitPitch[i] = _content.Graphics.ChasePitch; }
         _glide.Stop();
     }
@@ -141,7 +178,8 @@ public sealed partial class GameApp
     /// <summary>Turns the camera, and the stick's direction from the screen to the world.</summary>
     private InputSnapshot Steer(InputSnapshot input)
     {
-        if (OneHanded && _scene == Scene.Play && !Staged && _sim is { } run) { _glide.Stop(); return SteerOneHand(input, run); }
+        bool one = OneHanded && _scene == Scene.Play && !Staged && _sim is not null;
+        if (one) input = SteerOneHand(input, _sim!);
         if (SplitActive) { _glide.Stop(); return input; }
         if (_scene != Scene.Play || Staged || SharedScreen || !ChaseView || _sim is not { } sim) { _glide.Stop(); return input; }
         Graphics g = _content.Graphics;
@@ -151,7 +189,7 @@ public sealed partial class GameApp
         InputMap keys = _profile.Map(InputReader.KeysMap);
         if (!ByTouch) led *= new Vector2(1, keys.Invert ? -1 : 1) * (keys.Speed / 100f);
         // Asking for more than the camera can lean must not leave it stuck there on the way back.
-        led.Y = Math.Clamp(_glide.Left.Y + led.Y, g.ChasePitchMin - _chasePitch, g.ChasePitchMax - _chasePitch) - _glide.Left.Y;
+        led.Y = Math.Clamp(_glide.Left.Y + led.Y, PitchMin - _chasePitch, PitchMax - _chasePitch) - _glide.Left.Y;
         _glide.Add(led);
         turn += _glide.Step(_delta, g.ChaseMouseDelay) + _input.LookPad * _content.Controls.PadTurn * _delta;
         if (turn != Vector2.Zero) _lookedAt = _now;
@@ -162,8 +200,8 @@ public sealed partial class GameApp
             if (way.LengthSquared() > 0.01f) turn.X = Vector2.Dot(Vector2.Normalize(way), ChaseRight) * g.ChaseFollow * _delta;
         }
         _chaseYaw = (_chaseYaw - turn.X) % 360;
-        _chasePitch = Math.Clamp(_chasePitch + turn.Y, g.ChasePitchMin, g.ChasePitchMax);
-        return input with { Move = ChaseRight * input.Move.X + ChaseBack * input.Move.Y };
+        _chasePitch = Math.Clamp(_chasePitch + turn.Y, PitchMin, PitchMax);
+        return one ? input : input with { Move = ToWorld(input.Move) };
     }
 
     private void ChaseCamera(Graphics g, Vector2 focus, Vector3 shake, int viewSeat = -1)
@@ -175,7 +213,8 @@ public sealed partial class GameApp
                 _splitPitch[local], _splitYaw[local], g.SplitFov, Sight, _content.View.InkEnd);
             return;
         }
-        _stage.Chase(At(focus, g.ChaseHeight) + shake * 0.5f, _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, _chasePitch, _chaseYaw, _view.Wide ? g.ChaseFov : g.ChaseFovTall, Sight, _content.View.InkEnd);
+        if (FirstPerson) { _stage.Eyes(At(focus, g.FirstHeight) + shake * 0.5f, g.ChaseDistance, _chasePitch, _chaseYaw, ChaseLens, Sight, _content.View.InkEnd); return; }
+        _stage.Chase(At(focus, g.ChaseHeight) + shake * 0.5f, _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, _chasePitch, _chaseYaw, ChaseLens, Sight, _content.View.InkEnd);
     }
 
     /// <summary>Whether something on the floor may be in sight of the camera behind the hero.</summary>
@@ -195,6 +234,7 @@ public sealed partial class GameApp
     /// <summary>What stands between the camera and the hero is seen through; what the camera is inside of is not drawn.</summary>
     private float ChaseOpacity(Vector2 center, Vector2 focus)
     {
+        if (FirstPerson) return 1; // nothing stands between, and the walls never let the hero in
         Vector2 eye = new(_stage.Eye.X, _stage.Eye.Z), way = focus - eye;
         if (Vector2.Distance(center, eye) < 22) return 0;
         float along = Vector2.Dot(center - eye, way) / MathF.Max(1, way.LengthSquared());

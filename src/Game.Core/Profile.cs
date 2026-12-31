@@ -34,6 +34,8 @@ public sealed class Hold
     public CameraChoice Camera { get; set; }
     /// <summary>The life of the bosses at the bottom of the screen instead of the top.</summary>
     public bool BossBarsLow { get; set; }
+    /// <summary>Behind the hero becomes through the eyes of the hero, for the fun of it (asked for by Igor).</summary>
+    public bool FirstPerson { get; set; }
     internal void Mend(bool above)
     {
         if (!Enum.IsDefined(Controls)) Controls = ControlsChoice.Automatic;
@@ -92,6 +94,9 @@ public sealed class Profile
     /// <summary>The choices for a phone held upright, and for one on its side. A computer uses the second.</summary>
     public Hold Upright { get; set; } = new();
     public Hold Sideways { get; set; } = new();
+    /// <summary>The field of view in degrees and the zoom from above in percent, for each shape of the screen: upright, 16:9 and 21:9. 0 is what the game starts with.</summary>
+    public int[] Fov { get; set; } = [0, 0, 0];
+    public int[] Zoom { get; set; } = [0, 0, 0];
     /// <summary>The questions about controls and camera that a phone asks once. A higher number asks everybody again.</summary>
     public const int SetupVersion = 1;
     /// <summary>The questions this person has answered; 0 in saves from before them.</summary>
@@ -214,6 +219,8 @@ public sealed class Profile
         if (!Enum.IsDefined(Font)) Font = LetterFont.Audiowide;
         (Upright ??= new()).Mend(TopView);
         (Sideways ??= new()).Mend(TopView);
+        if (Fov is not { Length: 3 }) Fov = [0, 0, 0];
+        if (Zoom is not { Length: 3 }) Zoom = [0, 0, 0];
         TopView = false;
         Maps = (Maps ?? []).Where(m => m.Value is not null).ToDictionary();
         foreach (InputMap map in Maps.Values) map.Mend();

@@ -242,8 +242,17 @@ public sealed partial class GameApp
         PlayerState p = sim.Player;
         if (_input.StickActive)
         {
-            DrawCentered(_stickBase, 0, _input.StickOrigin);
-            DrawCentered(_stickKnob, 0, _input.StickOrigin + _input.StickOffset);
+            // The dynamic one stays under the finger, also past its edge: only the picture goes along (asked for by Igor).
+            Vector2 middle = pad.Floating && _input.StickFinger is { } finger ? finger - _input.StickOffset : _input.StickOrigin;
+            DrawCentered(_stickBase, 0, middle);
+            DrawCentered(_stickKnob, 0, middle + _input.StickOffset);
+        }
+        else if (OneHanded && Behind && _thumb.Running && _input.ThumbAt is { } thumb)
+        {
+            // One hand behind the hero has the same stick wherever the thumb is (asked for by Igor).
+            Vector2 lean = _thumb.Lean(_content.Controls) * InputReader.StickRadius;
+            DrawCentered(_stickBase, 0, thumb - lean);
+            DrawCentered(_stickKnob, 0, thumb);
         }
         else if (!pad.Floating && !OneHanded)
         {

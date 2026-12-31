@@ -24,7 +24,7 @@ public sealed partial class GameApp
 
     /// <summary>World units across the screen. A wide window sees further to the sides and less up and down.</summary>
     private float SeenWidth(Graphics g) =>
-        _view.Wide ? MathF.Min(g.CameraWideMax, g.CameraWideHeight * _view.Width / _view.Height) : g.CameraWidth * MathF.Max(1, _view.Width / 240f);
+        (_view.Wide ? MathF.Min(g.CameraWideMax, g.CameraWideHeight * _view.Width / _view.Height) : g.CameraWidth * MathF.Max(1, _view.Width / 240f)) * 100 / ZoomOf(LensShape);
 
     private void DrawTiles(Simulation sim, Vector2 focus, float time)
     {

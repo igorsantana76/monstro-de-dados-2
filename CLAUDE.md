@@ -97,7 +97,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
   Places, turns, camera and particles are interpolated at every drawn frame and never held.
 - Scenery that only decorates (birds, petals, dust, rain, small animals) is drawn as `Surface.Air`, so it never covers the hero or an enemy (asked for by Igor, decision 66).
 - Every enemy must be recognizable by its shape. Enemy shots, player shots and pickups use separate color families.
-- Two cameras: behind the hero (the default, except on a phone held upright) and from above (`Chase.cs`, decisions 35, 39 and 53). Everything must look right from both, so check scenery and effects in each (`--chase 90` and `--above` on desktop).
+- Two cameras: behind the hero (the default, except on a phone held upright) and from above (`Chase.cs`, decisions 35, 39 and 53). Everything must look right from both, so check scenery and effects in each (`--chase 90` and `--above` on desktop). First person (`--eyes 0`) is an extra for fun (decision 138).
 - Each map is a world of its own (decision 37): its light, sky and panel colours are in `content/themes.json`, its place in `Landscape.cs`. Keep the scenes light and clear, never dark.
 - Everything to choose has a 24x24 icon in a 16-bit style (`Icons.cs`, decision 40): named by group and content id, such as `power_saw`. Draw it at 24 virtual
   pixels. New content without one shows a question mark, and a test names it.

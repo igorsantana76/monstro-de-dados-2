@@ -264,6 +264,15 @@
   "view": "Câmera", // texto "view"
   "viewTop": "de cima", // texto "viewTop"
   "viewChase": "3a pessoa", // texto "viewChase"
+  "viewFirst": "1a pessoa (teste)", // câmera nos olhos do monstro, só por diversão
+  "lens": "Câmera", // menu Avançado: botão e título da página do campo de visão e do zoom
+  "lensFov": "FOV", // página Câmera: campo de visão da terceira pessoa
+  "lensZoom": "Zoom", // página Câmera: zoom da visão de cima
+  "lensTall": "em pé", // página Câmera: formato da tela
+  "lensWide": "16:9", // página Câmera: formato da tela
+  "lensUltra": "21:9", // página Câmera: formato da tela
+  "lensReset": "Restaurar padrão", // página Câmera: botão
+  "lensHelp": "FOV: 3a e 1a pessoa. Zoom: visão de cima. Em dourado, o formato da sua tela agora.", // página Câmera: ajuda
   "hintLook": "Arraste à direita para olhar", // texto "hintLook"
   "stick": "Direcional", // texto "stick"
   "controls": "Controles", // texto "controls"
@@ -292,7 +301,7 @@
   "hintPause": "Toque no relógio: pausa", // texto "hintPause"
   "sidewaysHint": "Joystick sempre à esquerda", // texto "sidewaysHint"
   "stickFixed": "Fixo", // texto "stickFixed"
-  "stickFree": "Invisível", // texto "stickFree"
+  "stickFree": "Dinâmico", // direcional que aparece onde o dedo toca
   "typeSeed": "Digitar seed", // texto "typeSeed"
   "unlockMonster": "Missão para liberar:", // texto "unlockMonster"
   "damageBy": "Dano por poder", // texto "damageBy"

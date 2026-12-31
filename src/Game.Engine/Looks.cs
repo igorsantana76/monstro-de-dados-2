@@ -250,7 +250,7 @@ public sealed partial class GameApp
     /// <summary>Each part of the picture alone, how the frame rate looks, and the speed test.</summary>
     private void DrawAdvanced()
     {
-        const int cells = 10;
+        const int cells = 11;
         if (!VideoPage("videoAdvanced", _view.Wide ? Math.Min(23, (_view.Height - 80) / ((cells + 1) / 2)) : Math.Min(24, (_view.Height - 118) / cells))) return;
         // A tap goes to the next step, and a gold border marks a part that no longer follows the quality.
         void Part(string id, int[] steps, int value, string shown)
@@ -277,6 +277,10 @@ public sealed partial class GameApp
         if (VideoRow("fpsSize", _content.Text(FpsSizes[size]))) { _profile.FpsSize = (size + 1) % 3; Persist(); }
         int opacity = Math.Max(0, Array.IndexOf(FpsOpacities, _profile.FpsOpacity));
         if (VideoRow("fpsOpacity", $"{FpsOpacities[opacity]}%")) { _profile.FpsOpacity = FpsOpacities[(opacity + 1) % FpsOpacities.Length]; Persist(); }
+        {
+            (int left, int top, int wide, int tall) = VideoPlace(_videoRow++);
+            if (_ui.Button(left, top, wide, tall, _content.Text("lens") + " >>", Ui.Bright)) { Play("tap"); _scene = Scene.Lens; }
+        }
         (_, int y, _, int h) = VideoPlace(cells - 1);
         VideoHelp(_content.Text("advancedHelp"), y + h + 6);
         if (_platform.HasText && !InCoop)

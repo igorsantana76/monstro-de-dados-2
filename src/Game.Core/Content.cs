@@ -289,7 +289,10 @@ public sealed class Content
         Check(g.CameraWidth is >= 60 and <= 400 && g.CameraWideHeight is >= 60 and <= 400 && g.CameraWideMax is >= 100 and <= 600 && g.CameraPitch is >= 20 and <= 89 && g.CameraFov is >= 5 and <= 100,
             "graphics.json: camera values");
         Check(g.ChaseDistance is >= 30 and <= 300 && g.ChaseDistanceTall is >= 30 and <= 300 && g.ChaseHeight is >= 0 and <= 80 && g.ChasePitchMin is >= 2 and <= 85 && g.ChasePitchMax is >= 2 and <= 85
-            && g.ChasePitch >= g.ChasePitchMin && g.ChasePitch <= g.ChasePitchMax && g.ChaseFov is >= 20 and <= 110 && g.ChaseFovTall is >= 20 and <= 110
+            && g.ChasePitch >= g.ChasePitchMin && g.ChasePitch <= g.ChasePitchMax && g.FovMin >= 20 && g.FovMax is <= 140 && g.FovMin < g.FovMax && g.FovStep > 0
+            && g.FovWide >= g.FovMin && g.FovWide <= g.FovMax && g.FovUltra >= g.FovMin && g.FovUltra <= g.FovMax && g.FovTall >= g.FovMin && g.FovTall <= g.FovMax
+            && g.ZoomMin is >= 40 and <= 100 && g.ZoomMax is >= 100 and <= 400 && g.ZoomStep > 0
+            && g.FirstPitchMin > -89 && g.FirstPitchMax < 89 && g.FirstPitch >= g.FirstPitchMin && g.FirstPitch <= g.FirstPitchMax
             && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
         Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0 && g.FeastBoss is >= 0 and <= 10 && g.FeastZoom is >= 0.2f and <= 2 && g.FeastRays is >= 0 and <= 1 && g.FeastConfetti is >= 0 and <= 400
             && g.PortalSize is >= 0.3f and <= 4 && g.BalloonWidth is >= 30 and <= 300 && g.PauseText is >= 0.3f and <= 1 && g.TrailOpacity is >= 0 and <= 1 && g.TrailWidth is >= 0 and <= 30

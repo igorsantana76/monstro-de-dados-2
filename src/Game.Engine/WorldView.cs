@@ -477,7 +477,8 @@ public sealed partial class GameApp
         // Hits blink smoothly; safety after a roll shimmers.
         float flash = MathF.Max(MathF.Max(0, p.Flash - ahead) / 0.15f * 0.8f, 1 - evolving);
         Color tint = p.Flash > 0 ? new Color(255, 150, 150, 255) : p.UltTime <= 0 && p.Invulnerable > 0.6f ? Cold : Color.White;
-        _stage.Add(body, world, plays, new Look(tint, flash));
+        bool eyes = local && FirstPerson; // nobody sees their own body
+        if (!eyes) _stage.Add(body, world, plays, new Look(tint, flash));
 
         bool casting = p.UltTime > 0;
         _stage.Lamp(At(focus, 16), casting ? 150 : 74, aura, casting ? 1.1f : p.AttackAge < 0.2f ? 0.8f : 0.45f);
@@ -491,11 +492,11 @@ public sealed partial class GameApp
         Vector2 at = _stage.Project(At(focus) + _shaken);
         if (Vector2.Distance(at, look.BarAt) * _view.Scale > 0.75f) look.BarAt = at;
         at = look.BarAt;
-        bool bars = !(local && sim.Decision is { Chest: true }); // the chest stands in front of the hero
+        bool bars = !eyes && !(local && sim.Decision is { Chest: true }); // the chest stands in front of the hero
         look.SmoothHp += (p.Hp / sim.MaxHp - look.SmoothHp) * (1 - MathF.Exp(-Once(ref look.HpAt) * 14));
         if (bars) Bar(at.X - 10, at.Y + 9, 20, look.SmoothHp, new Color(100, 220, 100, 255));
         if (bars && motion.RollCooldown > 0) Bar(at.X - 10, at.Y + 12, 20, 1 - (motion.RollCooldown - ahead) / sim.Balance.RollCooldown, Ui.Soft);
-        if (p.Shield > 0 || p.Proxy > 0)
+        if (!eyes && (p.Shield > 0 || p.Proxy > 0))
         {
             _stage.Ball(At(focus, body.Height * 0.42f), body.Height * 0.72f, Cold, 0.16f + 0.05f * MathF.Sin((float)_now * 4));
             _stage.Ring(At(focus, 1), body.Height * 0.72f, Cold, 1.2f, (float)_now);
@@ -506,7 +507,7 @@ public sealed partial class GameApp
             float wait = MathF.Max(sim.Combat.PoseMinSeconds, p.Monster.PoseSeconds - sim.Combat.PosePerLevel * (p.TotalLevel - 1));
             Bar(at.X - 10, at.Y + 6, 20, 1 - p.PoseCooldown / wait, p.PoseCooldown > 0 ? Ui.Soft : Ui.Gold);
         }
-        if (p.Coin != CoinSide.None) DrawSide(p, focus, yaw, ahead);
+        if (!eyes && p.Coin != CoinSide.None) DrawSide(p, focus, yaw, ahead);
 
         // Footsteps and the trail of a roll.
         if (_stepTime > 0 && Vector2.Distance(focus, look.Dust) > (motion.RollTime > 0 ? 5 : 11))

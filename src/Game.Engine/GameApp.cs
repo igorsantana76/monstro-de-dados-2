@@ -7,7 +7,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, FirstFit, Save, Keys, Graphics, Advanced, Tune, Sets, Others, Tools, MapSelect, Online, Room }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, FirstFit, Save, Keys, Graphics, Advanced, Lens, Tune, Sets, Others, Tools, MapSelect, Online, Room }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -489,6 +489,7 @@ public sealed partial class GameApp : IDisposable
             case Scene.Keys: DrawKeys(); break;
             case Scene.Graphics: DrawGraphics(); break;
             case Scene.Advanced: DrawAdvanced(); break;
+            case Scene.Lens: DrawLens(); break;
             case Scene.Tune: DrawTune(); break;
             case Scene.Sets: DrawSets(); break;
             case Scene.Others: DrawOthers(); break;

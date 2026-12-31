@@ -726,3 +726,14 @@ Where it goes is looked at again only every `enemyLookSteps` steps, taking turns
 - Above Baixo an enemy comes up out of the ground in `riseSeconds`, as one far away would otherwise pop up in sight.
 
 **136. A confirms and B goes back on a Nintendo controller (2026-12-31).** Asked for by Igor: raylib names buttons by place, so they were swapped in the menus. `PadState.Accept/Return` go by the kind of controller, and so do the drawn keys. The actions of the run stay by place.
+
+**137. Field of view and zoom (2026-12-31).** Asked for by Igor, in Avançado > Câmera (`Lens.cs`).
+- Each shape of the screen has its own: upright, 16:9 and 21:9 (from `fovUltraFrom`; a phone on its side counts as 21:9). The field of view goes from 60 to 120 degrees: across the screen sideways, as other games show it, and along its height upright. The game starts with 82 and 97 sideways, the same picture as before, and 78 upright, which was 70 and too narrow.
+- The zoom of the view from above goes from 75% to 150%. Further than that, enemies would be seen being born; under 100% they come up from the ground.
+- A split screen and a shared one keep their own.
+
+**138. First person, for fun (2026-12-31).** Asked for by Igor as an experiment that may be released. `Hold.FirstPerson` turns the camera behind the hero into its eyes (`Stage.Eyes`), so everything that asks for the third person holds for it too. It is chosen in Jogabilidade or in the options of the run, never in the first questions. The scenes, the tests of the graphics and a split or shared screen are seen from outside.
+
+**139. The dynamic stick (2026-12-31).** Asked for by Igor.
+- "Invisível" is now "Dinâmico": it works as before, and its picture stays under the finger, also past the edge. A phone on its side starts with it in both cameras (`wideFreeBehind`), replacing the fixed one of decision 53.
+- One hand also plays in third person when upright, chosen in Jogabilidade; before, the third person brought the stick. The thumb steers as from above, turned by the camera, which comes round by itself, and the same stick is drawn under it. From above nothing is drawn. The first questions still give one hand the view from above.

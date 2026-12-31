@@ -32,7 +32,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Frames();
         Assert.Equal(Wide.Contains((width, height)), p.View.Wide);
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -48,7 +48,7 @@ public sealed class ScreenTests(GameWindow window)
         foreach (Core.LetterFont font in Enum.GetValues<Core.LetterFont>())
             window.Play(width, height, p =>
             {
-                foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+                foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
                 {
                     p.App.Open(scene.ToString());
                     p.Frames(2);
@@ -991,7 +991,7 @@ public sealed class ScreenTests(GameWindow window)
         return (grey, coloured);
     }
 
-    /// <summary>Asked for by Igor: the stick is on the left and the buttons on the right, whatever was saved; on its side it is also fixed.</summary>
+    /// <summary>Asked for by Igor: the stick is on the left and the buttons on the right, dynamic or fixed.</summary>
     [Theory, MemberData(nameof(Sizes))]
     public void TheStickIsAlwaysOnTheLeft(int width, int height) => window.Play(width, height, p =>
     {
@@ -1001,8 +1001,8 @@ public sealed class ScreenTests(GameWindow window)
         {
             p.App.Open("Controls");
             p.Frames(2);
-            // The second time with the stick the other way, fixed or invisible, which only an upright phone offers.
-            if (kind == 1 && !p.View.Wide) p.Tap("Direcional: Invisível");
+            // The second time with the stick the other way: fixed.
+            if (kind == 1) p.Tap("Direcional: Dinâmico");
             Fits(p);
             p.App.AutoStart(5, autopilot: false); // the one with a coin beside the special
             p.Frames(5);
@@ -1011,7 +1011,7 @@ public sealed class ScreenTests(GameWindow window)
             GamepadLayout pad = p.Seen.Gamepad!.Value;
             float middle = p.View.Width / 2f;
             Assert.True(pad.Stick.X < middle && pad.Roll.X > middle && pad.Ult.X > middle);
-            Assert.Equal(kind == 0 && !p.View.Wide, pad.Floating);
+            Assert.Equal(kind == 0, pad.Floating);
 
             Vector2 from = p.App.Hero!.Value;
             p.Finger(0, pad.Stick);

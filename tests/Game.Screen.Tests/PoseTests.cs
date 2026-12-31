@@ -28,7 +28,7 @@ public class PoseTests(GameWindow window)
             using var stage = new Stage(new ModelLibrary("assets/models/models.json"), workers) { MinPoses = 0 };
             stage.Begin(view, quality, 100);
             if (above) stage.Camera(new(0, 6, 0), 158, g.CameraPitch, 0, g.CameraFov);
-            else stage.Chase(new(0, g.ChaseHeight, 0), g.ChaseDistance, g.ChasePitch, 0, g.ChaseFov, content.View.Levels[0], content.View.InkEnd);
+            else stage.Chase(new(0, g.ChaseHeight, 0), g.ChaseDistance, g.ChasePitch, 0, 52, content.View.Levels[0], content.View.InkEnd);
             Model3D floor = stage.Models.Get("floor_cabos_0"), body = stage.Models.Get("e_tank");
             for (int i = 0; i < 30; i++) stage.Add(floor, new Vector3(i % 6 * 16 - 40, 0, i / 6 * 16 - 40), 0, 0, new Look(Color.White, 0, 0, 1, Surface.Ground));
             for (int i = 0; i < 90; i++)
