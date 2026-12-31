@@ -759,3 +759,22 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 **145. The Switch closed when the second controller joined, and did not save (2026-12-31).** From the logs of the console.
 - `Ran out of trampolines of type 2 ... (limit 512)`: the ahead-of-time compiler reserves a fixed number of bridges for calls through interfaces. `tools/switch/patches/nroforge.patch` asks for 8192 of them, and 16384 of type 1, in the core library. Only a new `.nro` on a console proves it.
 - `rename ... errno=17`: there a file cannot be renamed over another, so every save after the first failed. `FileSaveStore` with `renameReplaces: false` takes the old one away first and, when the console is turned off in between, reads the new one that waits beside it.
+
+**146. Builds that put themselves together (2026-12-31).** Asked for by Igor: the cards took too much of a shared screen. A build takes levels, evolutions and what comes out of chests in the same step, with no panel, no stop and no `decisionSafetySeconds`. Towers, shops, people of the map and the portal still ask.
+- `content/builds.json` has Dano, Tanque, Agilidade and Aleatório, what each one gives to every attribute, and the one suggested for each character. "Personalizado" is choosing every card, as before.
+- With friends, local or online, it starts with the suggested one, which follows the character until another is chosen. Alone it starts by hand and opens on each map after `soloDifficulties` (2) of its 3 difficulties are beaten.
+- Who wants chooses up to 3 weapons, which come first (`Builds.Allows`); the build decides the rest. With "Personalizado" there is nothing to choose there.
+- What was taken goes up over the hero with its icon, name and level (`DrawBuildNotices`), for `noticeSeconds`.
+- `RulesVersion` 6, `Protocol` 5.
+
+**147. The room of the same device shows its places (2026-12-31).** Asked for by Igor. Up to 8 places lying down and 4 standing up (`LocalPlaces`): who is in, each controller already seen with the button to press, and what is free. "Jogador 1, 2, 3", without names.
+- The picture is of the model that the controller says it is (`PadState.LookOf`): Xbox, DualShock, DualSense, Pro, pair of Joy-Con, one Joy-Con lying down, console in the hands, any other, keyboard and touch. They are drawn in `tools/SpriteGen/Pads.cs`, all in the same 42x30 cell and mirrored pixel by pixel.
+- On the Switch one Joy-Con alone has its stick and buttons turned to the hand (`PadState.LyingDown`), because raylib-nx tells them as if it stood up. Only a console proves it.
+- Each controller chooses on its own card, all at once, with the buttons shown there: the shoulders (the stick on a Joy-Con alone) change the character, the button that accepts confirms, then the same for the build, and the player is ready. The button above opens the weapons. Going back undoes one step, and before the first one it leaves the place. Only who is ready walks through the buttons of the room.
+- A controller joins before the menu sees its button: the one that goes back also closed the room.
+
+**148. The pause of one stops everybody (2026-12-31).** Asked for by Igor, for co-op on the same device and online; it replaces "the game goes on" of 26 and 127. `CommandKind.Hold` travels in the frames, so every device stops at the same step, the time to choose a card included. The pause opens for all, says who stopped, and anybody lets the run go on. Who quits from it lets it go on for the others.
+
+**149. The host says how many weapons and improvements (2026-12-31).** Asked for by Igor. `slotChoices` of `coop.json` (3 or 4) is chosen in the room for everybody, in the place of what each one bought in the shop. It starts with the last one, so nobody loses the fourth that was bought.
+
+**150. No marks for accepting and going back (2026-12-31).** Asked for by Igor: with a controller everybody knows them. The shoulder buttons are shown over the row on top of a screen and walk through it from anywhere (`Ui.Tabs`): characters, difficulties, builds and the two lists of controls.

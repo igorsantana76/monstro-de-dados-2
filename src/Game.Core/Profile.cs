@@ -52,6 +52,10 @@ public sealed class CoopSeat
 {
     public string Name { get; set; } = "";
     public string Monster { get; set; } = "";
+    /// <summary>The build chosen; empty is the one suggested for the character.</summary>
+    public string Build { get; set; } = "";
+    /// <summary>The weapons that the build looks for first, by their ids with commas between.</summary>
+    public string Weapons { get; set; } = "";
 }
 
 /// <summary>Everything kept between runs, as versioned JSON.</summary>
@@ -157,6 +161,15 @@ public sealed class Profile
     public ulong DeviceId { get; set; }
     /// <summary>Co-op: last name and character of each extra local position (position 2 in index 0), optional in older saves.</summary>
     public List<CoopSeat> ExtraSeats { get; set; } = [];
+    /// <summary>The build with friends, by the id of builds.json; empty is the one suggested for the character.</summary>
+    public string CoopBuild { get; set; } = "";
+    /// <summary>The build alone, on the maps where it is open. Who never chose takes each card.</summary>
+    public string SoloBuild { get; set; } = Builds.Custom;
+    /// <summary>The weapons that those builds look for first, by their ids with commas between.</summary>
+    public string CoopWeapons { get; set; } = "";
+    public string SoloWeapons { get; set; } = "";
+    /// <summary>Weapons and improvements that each person may have in the rooms opened here; 0 is the first time.</summary>
+    public int CoopSlots { get; set; }
     /// <summary>Sets of changes made in Ajustes, kept under a name.</summary>
     public List<TuneSet> TuneSets { get; set; } = [];
 
@@ -201,12 +214,18 @@ public sealed class Profile
         Looks ??= [];
         Name ??= "";
         FitReport ??= "";
+        CoopBuild ??= "";
+        SoloBuild ??= Builds.Custom;
+        CoopWeapons ??= "";
+        SoloWeapons ??= "";
         FitVersion ??= "";
         ExtraSeats = [.. (ExtraSeats ?? []).Where(s => s is not null).Take(7)];
         foreach (CoopSeat seat in ExtraSeats)
         {
             seat.Name = Game.Core.Net.CoopSession.CleanName(seat.Name ?? "");
             seat.Monster ??= "";
+            seat.Build ??= "";
+            seat.Weapons ??= "";
         }
         TuneSets = [.. (TuneSets ?? []).Where(s => s is { Name: not null, Changes: not null })];
         if (Quality <= 0) Quality = DefaultQuality;
@@ -260,6 +279,10 @@ public sealed class Profile
     /// <summary>Whether the progress itself got to this map.</summary>
     public bool MapReached(Content content, int map) =>
         map == 0 || content.Balance.UnlockMaps != 0 || IsCleared(content.Maps[map - 1].Id, 1) || IsCleared(content.Maps[map - 1].Id, 2);
+
+    /// <summary>Alone, builds put themselves together on the maps where enough difficulties were beaten (asked for by Igor).</summary>
+    public bool SoloBuildOpen(Content content, int map) =>
+        AllMapsOpen || Enumerable.Range(0, content.Difficulties.Length).Count(d => IsCleared(content.Maps[map].Id, d)) >= content.Builds.SoloDifficulties;
 
     public bool DifficultyOpen(Content content, int map, int difficulty) =>
         // A run that goes on from map to map can beat one on a difficulty whose turn had not come: that opens it, and those below.

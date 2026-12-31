@@ -96,6 +96,47 @@ public sealed class CoopTests
         AssertSame(table);
     }
 
+    /// <summary>The build, its weapons and how many weapons everybody may have reach every phone, and all go on the same.</summary>
+    [Fact]
+    public void Builds_weapons_and_slots_of_the_host_are_the_same_on_every_phone()
+    {
+        using var table = new Table(3);
+        string[] builds = ["damage", "tank", "random"];
+        for (int i = 0; i < 3; i++) table.Phones[i].Update(table.Phones[i].Locals[0] with { Build = builds[i], Weapons = i == 1 ? "saw,mines" : "" });
+        table.Phones[0].Choose(new RunSetup(42, 0, 0, 3));
+        table.Play(1);
+        table.Phones[0].Start();
+        table.Play(60);
+        foreach (CoopSession phone in table.Phones)
+        {
+            Assert.Equal(builds, phone.Sim!.Players.Select(p => p.Build!.Id));
+            Assert.Equal(["saw", "mines"], phone.Sim.Players[1].Weapons);
+            Assert.All(phone.Sim.Players, p => Assert.Equal((0, 0), (p.Rules.ExtraPowerSlots, p.Rules.ExtraProtocolSlots)));
+        }
+        Assert.Contains(table.Phones[0].Sim!.Players, p => p.Picks.Count > 0);
+        AssertSame(table);
+    }
+
+    /// <summary>The pause of one stops everybody at the same step, the time to choose included, and anybody lets the run go on.</summary>
+    [Fact]
+    public void The_pause_of_one_stops_everybody()
+    {
+        using var table = new Table(3);
+        table.Phones[0].Start();
+        table.Play(5);
+        table.Phones[2].Do(new Command(CommandKind.Hold, 1));
+        table.Play(1);
+        Assert.All(table.Phones, p => Assert.Equal(2, p.Sim!.Held));
+        float at = table.Phones[0].Sim!.TotalTime;
+        table.Play(5);
+        Assert.All(table.Phones, p => Assert.Equal(at, p.Sim!.TotalTime));
+        table.Phones[1].Do(new Command(CommandKind.Hold, 0));
+        table.Play(3);
+        Assert.All(table.Phones, p => Assert.Equal(-1, p.Sim!.Held));
+        Assert.True(table.Phones[0].Sim!.TotalTime > at + 1);
+        AssertSame(table);
+    }
+
     private static string Read(string file) => File.ReadAllText(Path.Combine(SimulationTests.FindContent(), file));
     /// <summary>These tests are about the connection, so the enemies are weak and the run lasts.</summary>
     private static string ReadWeak(string file) =>

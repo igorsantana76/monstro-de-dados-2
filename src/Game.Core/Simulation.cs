@@ -7,7 +7,7 @@ using Game.Core.Systems;
 namespace Game.Core;
 
 /// <summary>Who enters a run: a monster, what the shop allows and, in co-op, a name.</summary>
-public sealed record Entrant(MonsterDef Monster, RunRules Rules, string Name = "");
+public sealed record Entrant(MonsterDef Monster, RunRules Rules, string Name = "", string Build = Builds.Custom, string Weapons = "");
 
 /// <summary>
 /// One run: the world, its players and the pause-for-decision rule. Systems work on the player in use
@@ -17,7 +17,7 @@ public sealed partial class Simulation : IDisposable
 {
     public const float StepSeconds = 1f / 60f;
     /// <summary>Bump whenever a rule changes the run, so builds of the same game version only play together when the rules match.</summary>
-    public const int RulesVersion = 5;
+    public const int RulesVersion = 6;
 
     /// <summary>Names of the slots of <see cref="StepProfileSeconds"/>, in the order of the systems in <see cref="StepAll"/>.</summary>
     public static readonly string[] StepProfileNames =
@@ -216,8 +216,8 @@ public sealed partial class Simulation : IDisposable
     /// <summary>Minimum enemies per step for the parallel push; 0 computes it on the workers from the first enemy.</summary>
     public int MinSeparationEnemies { get; }
 
-    public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null, int map = 0, int difficulty = 0, Workers? workers = null, int? minSeparationEnemies = null)
-        : this(content, [new Entrant(monster, rules ?? new RunRules())], seed, map, difficulty, 0, workers, minSeparationEnemies) { }
+    public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null, int map = 0, int difficulty = 0, Workers? workers = null, int? minSeparationEnemies = null, string build = Builds.Custom, string weapons = "")
+        : this(content, [new Entrant(monster, rules ?? new RunRules(), "", build, weapons)], seed, map, difficulty, 0, workers, minSeparationEnemies) { }
 
     public Simulation(Content content, IReadOnlyList<Entrant> entrants, ulong seed, int map = 0, int difficulty = 0, int local = 0, Workers? workers = null, int? minSeparationEnemies = null, IReadOnlyList<int>? screens = null, IReadOnlyList<bool>? split = null)
     {
@@ -227,7 +227,7 @@ public sealed partial class Simulation : IDisposable
         Seed = seed;
         MapIndex = Math.Clamp(map, 0, content.Maps.Length - 1);
         DifficultyIndex = Math.Clamp(difficulty, 0, content.Difficulties.Length - 1);
-        Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules })];
+        Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules, Build = Builds.Find(content, e.Build), Weapons = Builds.Weapons(content, e.Weapons, e.Monster.Id) })];
         Screens = new int[Players.Length];
         for (int i = 0; i < Screens.Length; i++) Screens[i] = screens is not null && i < screens.Count ? screens[i] : i;
         int most = 0;
@@ -395,7 +395,12 @@ public sealed partial class Simulation : IDisposable
     public bool PausedForChoice => Coop ? EveryoneChoosing : Player.Choosing;
 
     /// <summary>The world stands still for cards or for the scene of a beaten map.</summary>
-    public bool WorldPaused => Cheering || PausedForChoice;
+    public bool WorldPaused => Held >= 0 || Cheering || PausedForChoice;
+
+    /// <summary>Co-op: who stopped the run for everybody with the pause, or -1. Not even the time to choose a card passes.</summary>
+    public int Held { get; private set; } = -1;
+
+    public void Hold(int player, bool on) => Held = !on || Outcome != Outcome.Running ? -1 : Held >= 0 ? Held : player;
 
     /// <summary>A decision shared by the group is open.</summary>
     public bool GroupDecisionOpen => _groupDecision is not null;
@@ -468,7 +473,7 @@ public sealed partial class Simulation : IDisposable
     // System order is declared here and nowhere else.
     public void StepAll(ReadOnlySpan<InputSnapshot> inputs)
     {
-        if (Outcome != Outcome.Running) return;
+        if (Outcome != Outcome.Running || Held >= 0) return;
         // The rules never read which player this device shows; make the starting player the same everywhere.
         Use(0);
         if (Cheering) { Cheer(); Use(Local); return; }
@@ -547,6 +552,7 @@ public sealed partial class Simulation : IDisposable
         Lap(22);
         EffectSystem.Run(this);
         if (Coop) ReviveSystem.Run(this);
+        Builds.Run(this);
         Lap(23);
         bool fell = false;
         foreach (PlayerState p in Players)
@@ -743,6 +749,14 @@ public sealed partial class Simulation : IDisposable
         if (Coop && p.Decision is null) p.DecisionSafety = Content.Coop.DecisionSafetySeconds;
         p.Autopilot.Forget();
         Player = caller;
+    }
+
+    /// <summary>A build takes a card by itself. There was no stop, so there is no protection after it either.</summary>
+    internal void TakeAlone(PlayerState p, Decision decision, int index)
+    {
+        float safety = p.DecisionSafety;
+        CloseDecision(p, decision, index);
+        p.DecisionSafety = safety;
     }
 
     /// <summary>

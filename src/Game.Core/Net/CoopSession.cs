@@ -9,9 +9,11 @@ namespace Game.Core.Net;
 public enum CoopStage : byte { Connecting, Lobby, Running, Closed }
 
 /// <summary>What a person brings to the room.</summary>
-public sealed record Guest(string Name, string Monster, RunRules Rules, bool Ready);
+/// <param name="Build">The id in builds.json that takes the cards by itself; empty is the one suggested for the character.</param>
+public sealed record Guest(string Name, string Monster, RunRules Rules, bool Ready, string Build = Builds.Custom, string Weapons = "");
 
-public sealed record RunSetup(ulong Seed, int Map, int Difficulty);
+/// <param name="Slots">Weapons and improvements that everybody may have, chosen by the host; 0 leaves to each one what was bought in the shop.</param>
+public sealed record RunSetup(ulong Seed, int Map, int Difficulty, int Slots = 0);
 
 /// <summary>
 /// A co-op room for up to eight. Every device runs the whole simulation; what travels is only what each person pressed.
@@ -22,7 +24,7 @@ public sealed class CoopSession
 {
     public const int MaxPlayers = 8;
     public const int MaxLocal = MaxPlayers;
-    private const byte Protocol = 4;
+    private const byte Protocol = 5;
     private const int CheckEvery = 120, PacketBytes = 1100, QueueLimit = 12, MaxCatchUp = 5, MaxPending = 120;
     // A reliable refusal is sent first; the connection closes only after this many seconds so the message can leave.
     private const double RefuseLingerSeconds = 0.5;
@@ -242,7 +244,8 @@ public sealed class CoopSession
         string monster = sent.Monster is { Length: > 0 } id && MonsterIds.Contains(id)
             ? id : previous?.Monster is { Length: > 0 } oldMonster && MonsterIds.Contains(oldMonster) ? oldMonster : _files.Load().Monsters[0].Id;
         RunRules rules = ownerRules ?? sent.Rules;
-        return new Guest(name, monster, rules, sent.Ready);
+        return new Guest(name, monster, rules, sent.Ready, Builds.Resolve(_files.Load(), sent.Build ?? "", monster),
+            string.Join(',', Builds.Weapons(_files.Load(), sent.Weapons ?? "", monster)));
     }
 
     /// <summary>Changes this person's name, monster or readiness.</summary>
@@ -439,7 +442,10 @@ public sealed class CoopSession
         Content content = IsHost ? _files.Load() : _files.LoadWith(_rules);
         Sim?.Dispose();
         Entrant[] entrants = [.. Members.Select(m => new Entrant(
-            content.Monsters.FirstOrDefault(d => d.Id == m.Guest.Monster) ?? content.Monsters[0], m.Guest.Rules, m.Guest.Name))];
+            content.Monsters.FirstOrDefault(d => d.Id == m.Guest.Monster) ?? content.Monsters[0], Setup.Slots <= 0 ? m.Guest.Rules : m.Guest.Rules with
+            {
+                ExtraPowerSlots = Math.Max(0, Setup.Slots - content.Balance.PowerSlots), ExtraProtocolSlots = Math.Max(0, Setup.Slots - content.Balance.ProtocolSlots),
+            }, m.Guest.Name, m.Guest.Build, m.Guest.Weapons))];
         int[] screens = [.. Members.Select(m => m.Screen)];
         bool[] splits = [.. Members.Select(m => m.Split)];
         Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot, _workers, null, screens, splits) { Cheers = true };
@@ -1247,6 +1253,7 @@ public sealed class CoopSession
         w.Write(Setup.Seed);
         w.Write((byte)Setup.Map);
         w.Write((byte)Setup.Difficulty);
+        w.Write((byte)Setup.Slots);
         w.Write((byte)Members.Count);
         foreach (Member m in Members) { WriteGuest(w, m.Guest); w.Write((byte)Math.Clamp(m.Screen, 0, 255)); w.Write((byte)(m.Split ? 1 : 0)); }
     }
@@ -1254,7 +1261,7 @@ public sealed class CoopSession
     private void ReadLobby(BinaryReader r)
     {
         int slot = r.ReadByte(), localCount = r.ReadByte();
-        var setup = new RunSetup(r.ReadUInt64(), r.ReadByte(), r.ReadByte());
+        var setup = new RunSetup(r.ReadUInt64(), r.ReadByte(), r.ReadByte(), r.ReadByte());
         int count = r.ReadByte();
         if (count is < 1 or > MaxPlayers || slot >= count || localCount < 1 || slot + localCount > count) throw new InvalidDataException("lobby");
         var members = new List<Member>();
@@ -1308,6 +1315,8 @@ public sealed class CoopSession
         w.Write(g.Name);
         w.Write(g.Monster);
         w.Write(g.Ready);
+        w.Write(g.Build);
+        w.Write(g.Weapons);
         w.Write((byte)g.Rules.ExtraPowerSlots);
         w.Write((byte)g.Rules.ExtraProtocolSlots);
         w.Write(g.Rules.CanReroll);
@@ -1321,6 +1330,7 @@ public sealed class CoopSession
     {
         string name = CleanName(r.ReadString()), monster = r.ReadString();
         bool ready = r.ReadBoolean();
+        string build = r.ReadString(), weapons = r.ReadString();
         byte powers = r.ReadByte(), protocols = r.ReadByte();
         bool reroll = r.ReadBoolean(), skip = r.ReadBoolean(), ban = r.ReadBoolean();
         var bonus = new Dictionary<string, float>();
@@ -1330,7 +1340,7 @@ public sealed class CoopSession
             float value = r.ReadSingle();
             if (Stats.Exists(stat) && float.IsFinite(value)) bonus[stat] = value;
         }
-        return new Guest(name, monster, new RunRules(powers, protocols, reroll, skip, ban) { Bonus = bonus }, ready);
+        return new Guest(name, monster, new RunRules(powers, protocols, reroll, skip, ban) { Bonus = bonus }, ready, build, weapons);
     }
 
     public static string CleanName(string name)

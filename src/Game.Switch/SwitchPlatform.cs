@@ -145,7 +145,7 @@ internal sealed class SwitchPlatform : Platform
             uint buttons = ButtonsOf(i);
             Vector2 left = new(Raylib.GetGamepadAxisMovement(i, GamepadAxis.LeftX), Raylib.GetGamepadAxisMovement(i, GamepadAxis.LeftY));
             Vector2 right = new(Raylib.GetGamepadAxisMovement(i, GamepadAxis.RightX), Raylib.GetGamepadAxisMovement(i, GamepadAxis.RightY));
-            into.Add(new PadState(i, _kinds[i], buttons, left, right));
+            into.Add(new PadState(i, _kinds[i], buttons, left, right, Look: PadState.LookOf("nintendo " + name)).LyingDown());
         }
     }
 

@@ -35,6 +35,12 @@ public sealed class PlayerState
     public string Name { get; init; } = "";
     public required MonsterDef Monster;
     public required RunRules Rules { get; init; }
+    /// <summary>The build that takes the cards by itself; none when the player chooses them.</summary>
+    public BuildDef? Build { get; init; }
+    /// <summary>The weapons that the build looks for first, by their ids.</summary>
+    public string[] Weapons { get; init; } = [];
+    /// <summary>The last things the build took, for the screen.</summary>
+    public readonly List<AutoPick> Picks = [];
     public Stats Stats = new();
     /// <summary>The quantity that cards, modules and towers gave, already within its ceiling. Evolutions come on top. Follows from the stats.</summary>
     public int Quantity;

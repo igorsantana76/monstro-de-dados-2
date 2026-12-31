@@ -327,7 +327,7 @@ public sealed partial class GameApp : IDisposable
         _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
         (_profile.LastMonster, _profile.LastMap, _profile.LastDifficulty) = (_monster, _map, _difficulty);
         Persist();
-        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty, _workers, MinSeparationEnemies) { Idle = autopilot, Cheers = true });
+        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty, _workers, MinSeparationEnemies, SoloBuild, _profile.SoloWeapons) { Idle = autopilot, Cheers = true });
         if (!_platform.DevTools) NewSeed(); // with no seed to choose, the next run must not be the same map
     }
 
@@ -427,6 +427,8 @@ public sealed partial class GameApp : IDisposable
         WatchFiles();
         InputSnapshot rawInput = ReadInput(nowSeconds);
         BeginCoopFrame();
+        // Who joins the room does it before the menu sees the button, or the one that joins would also press what is lit, or go back.
+        if (_scene == Scene.Room && _coop is { Stage: CoopStage.Lobby } lobby) { SyncLocalRoom(lobby); PickSeats(lobby); }
         if (InCoop)
         {
             SyncLocalRoom(_coop!);

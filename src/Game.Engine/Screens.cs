@@ -93,6 +93,8 @@ public sealed partial class GameApp
         Heading(_content.Text("choose"), mid, 7);
         _monster = Math.Min(_monster, _content.Monsters.Length - 1);
         int cell = (w - 8) / _content.Monsters.Length;
+        int turn = _ui.Tabs(new Rectangle(from + 4, 22, cell - 2, 36), new Rectangle(from + 4 + (_content.Monsters.Length - 1) * cell, 22, cell - 2, 36));
+        if (turn != 0) { _monster = (_monster + turn + _content.Monsters.Length) % _content.Monsters.Length; PlayChoice(_monster); }
         for (int i = 0; i < _content.Monsters.Length; i++)
         {
             bool open = _profile.MonsterOpen(_content, _content.Monsters[i]);
@@ -146,6 +148,7 @@ public sealed partial class GameApp
 
     private void DrawMapSelect()
     {
+        if (_buildPage) { Backdrop(60, _map); DrawBuildPage(null, 0); return; }
         // Wide: maps on the left, difficulty and start on the right.
         bool wide = _view.Wide;
         int w = wide ? _view.Width / 2 : _view.Width, from = wide ? w : 0;
@@ -175,6 +178,13 @@ public sealed partial class GameApp
         if (!_profile.DifficultyOpen(_content, _map, _difficulty)) _difficulty = 0;
         if (wide) y = 16;
         int third = (w - 16) / 3;
+        if (_ui.Tabs(new Rectangle(from + 6, y + 2, third, 40), new Rectangle(from + 6 + 2 * (third + 2), y + 2, third, 40)) is var turn && turn != 0)
+        {
+            int next = _difficulty;
+            do next = (next + turn + 3) % 3; while (!_profile.DifficultyOpen(_content, _map, next));
+            if (next == _difficulty) Play("deny"); else PlayChoice(next * 2);
+            _difficulty = next;
+        }
         for (int d = 0; d < 3; d++)
         {
             bool open = _profile.DifficultyOpen(_content, _map, d);
@@ -201,6 +211,7 @@ public sealed partial class GameApp
         for (int i = 0; i < Math.Min(5, about.Count); i++, y += 10) _font.Draw(about[i], from + 6 + shift, y, i < goalLines ? Ui.Gold : Ui.Soft);
 
         y = _view.Height - 55;
+        DrawSoloBuild(from + 8, _platform.DevTools ? y - 25 : y, w - 16);
         // Choosing the map's seed is for testing; the game everybody plays draws one for each run (asked for by Igor).
         if (_platform.DevTools && _ui.Button(from + 8, y, w - 16, 22, $"{_content.Text("seed")} {_seed}"))
         {
@@ -687,8 +698,7 @@ public sealed partial class GameApp
                     string score = $"{p.Kills} {_content.Text("killsShort")}  {(int)p.DamageBy.Values.Sum()}";
                     float scoreW = SmallWidth(score);
                     _smallFont.Draw(score, innerX + innerW - 4 - scoreW, y + 3, Ui.Bright);
-                    string name = SmallClip(p.Name, innerW - 4 - scoreW - 4 - 14);
-                    _smallFont.Draw($"{p.Index + 1} {name}", innerX + 14, y + 3, PlayerColors[p.Index % PlayerColors.Length]);
+                    _smallFont.Draw(SmallClip(Called(p), innerW - 4 - scoreW - 4 - 14), innerX + 14, y + 3, PlayerColors[p.Index % PlayerColors.Length]);
                     y += rowH + rowGap;
                 }
             }

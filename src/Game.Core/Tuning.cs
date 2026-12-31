@@ -456,6 +456,7 @@ public sealed record Economy(
 
 /// <summary>What changes when two to four people play together.</summary>
 public sealed record Coop(
+    int[] SlotChoices,
     float SpawnPerPlayer,
     float EnemyCapPerPlayer,
     float EnemyHpPerPlayer,

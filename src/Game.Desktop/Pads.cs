@@ -15,7 +15,7 @@ internal sealed unsafe class Pads : IDisposable
         SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_RIGHT,
     ];
 
-    private sealed record Opened(SDL_JoystickID Id, nint Pad, PadKind Kind);
+    private sealed record Opened(SDL_JoystickID Id, nint Pad, PadKind Kind, PadLook Look);
 
     private readonly List<Opened> _open = [];
     private readonly bool _ready;
@@ -57,7 +57,7 @@ internal sealed unsafe class Pads : IDisposable
             if (Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.5f) buttons |= 1u << 7;
             into.Add(new PadState((int)one.Id, one.Kind, buttons,
                 new Vector2(Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_LEFTX), Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_LEFTY)),
-                new Vector2(Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_RIGHTX), Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_RIGHTY))));
+                new Vector2(Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_RIGHTX), Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_RIGHTY)), Look: one.Look));
 
             float Axis(SDL_GamepadAxis axis) => Math.Max(-1, SDL_GetGamepadAxis(pad, axis) / 32767f);
         }
@@ -75,7 +75,8 @@ internal sealed unsafe class Pads : IDisposable
             if (_open.Exists(o => o.Id == id)) continue;
             SDL_Gamepad* pad = SDL_OpenGamepad(id);
             if (pad == null) continue;
-            _open.Add(new Opened(id, (nint)pad, PadState.KindOf($"{SDL_GetGamepadVendor(pad):x4} {SDL_GetGamepadName(pad)}")));
+            string name = $"{SDL_GetGamepadVendor(pad):x4} {SDL_GetGamepadProduct(pad):x4} {SDL_GetGamepadName(pad)}";
+            _open.Add(new Opened(id, (nint)pad, PadState.KindOf(name), PadState.LookOf(name)));
         }
         SDL_free(ids);
     }

@@ -127,6 +127,7 @@ public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int 
 [JsonSerializable(typeof(QualityDef[]))]
 [JsonSerializable(typeof(ThemeDef[]))]
 [JsonSerializable(typeof(StartDef[]))]
+[JsonSerializable(typeof(BuildRules))]
 [JsonSerializable(typeof(AudioDef))]
 [JsonSerializable(typeof(SoundDef[]))]
 internal sealed partial class ContentJson : JsonSerializerContext;
@@ -188,6 +189,7 @@ public sealed class Content
     public required QualityDef[] Quality { get; init; }
     public required ThemeDef[] Themes { get; init; }
     public required StartDef[] Starts { get; init; }
+    public required BuildRules Builds { get; init; }
     public required AudioDef Audio { get; init; }
     public required SoundDef[] Sounds { get; init; }
 
@@ -211,7 +213,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "statue.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "view.json", "tools.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
+        "builds.json", "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "view.json", "tools.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
         "beats_cabos.json", "beats_deserto.json", "beats_nucleo.json",
     ];
 
@@ -269,6 +271,7 @@ public sealed class Content
             Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
             Starts = Read("starts.json", ContentJson.Default.StartDefArray),
+            Builds = Read("builds.json", ContentJson.Default.BuildRules),
             Audio = Read("audio.json", ContentJson.Default.AudioDef),
             Sounds = Read("sounds.json", ContentJson.Default.SoundDefArray),
         };
@@ -326,6 +329,10 @@ public sealed class Content
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
         foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border, t.NightSun, t.NightSky, t.NightGround, t.NightShade, t.NightFog, t.NightSkyTop]) ThemeDef.Color(colour);
         foreach (MonsterDef m in Monsters) Check(Starts.Any(s => s.Id == m.Id), $"starts.json: no first screen for {m.Id}");
+        foreach (MonsterDef m in Monsters)
+            Check(Builds.Suggested.TryGetValue(m.Id, out string? build) && Game.Core.Builds.Find(this, build) is not null, $"builds.json suggested: no build for {m.Id}");
+        foreach (BuildDef b in Builds.Builds) foreach (string stat in b.Stats.Keys)
+            Check(Stats.Exists(stat) || PowerDef.Own.Contains(stat), $"builds.json {b.Id}: unknown attribute '{stat}'");
         foreach (StartDef s in Starts) Check(StartDef.Powers.Contains(s.Power), $"starts.json {s.Id}: unknown power '{s.Power}'");
         foreach (StartDef s in Starts) foreach (string colour in (string[])[s.Rays, s.Light, s.Lamp, s.LogoTop, s.LogoBottom, s.LogoSide, s.Panel, s.Border]) ThemeDef.Color(colour);
         foreach (ThemeDef t in Themes) Check(ThemeDef.Airs.Contains(t.Air), $"themes.json {t.Id}: unknown air '{t.Air}'");
@@ -338,7 +345,7 @@ public sealed class Content
         Check(Coop.DecisionSeconds > 0 && Coop.IdleDecisionSeconds >= 0 && Coop.ReviveSeconds > 0 && Coop.ReviveRadius > 0
             && Coop.ReviveHealth is > 0 and <= 1 && Coop.TowersPerPlayer is >= 0 and <= 1 && Coop.XpPerPlayer >= 0
             && Coop.DecisionSafetySeconds is >= 0 and <= 10 && Coop.TeamMaxDistance >= 0 && Coop.TeamSpawnClear >= 0
-            && Coop.JoinHoldSeconds is >= 0.1f and <= 5,
+            && Coop.JoinHoldSeconds is >= 0.1f and <= 5 && Coop.SlotChoices.Length > 0 && Coop.SlotChoices.All(n => n >= Math.Max(Balance.PowerSlots, Balance.ProtocolSlots) && n <= 8),
             "coop.json: values");
         Check(Network.BufferSteps is >= 0 and <= 30 && Network.AwaySeconds > 0 && Network.LostSeconds > Network.AwaySeconds && Network.ConnectSeconds > Network.RelayAfterSeconds && Network.RelayAfterSeconds >= 0,
             "network.json: times");

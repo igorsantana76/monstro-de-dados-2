@@ -222,6 +222,16 @@ public sealed class Ui(GameFont font)
         return true;
     }
 
+    /// <summary>A row of choices on top of the screen: the shoulder buttons walk through it from anywhere. Returns how far to go, and their marks sit over its two ends.</summary>
+    public int Tabs(Rectangle first, Rectangle last)
+    {
+        if (Covered) return 0;
+        (_cur.PreviousAt, _cur.NextAt) = (_cur.PreviousAt ?? first, _cur.NextAt ?? last);
+        if (!_cur.Lights || _cur.Took || _cur.Press.Page == 0) return 0;
+        _cur.Took = true;
+        return _cur.Press.Page;
+    }
+
     /// <summary>Whether a button of the controller is for this place.</summary>
     private bool Pressed(Area area)
     {

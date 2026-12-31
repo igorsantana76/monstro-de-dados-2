@@ -102,7 +102,7 @@ public sealed class ControllerTests(GameWindow window)
         if (pad) Press(p, 10); else Type(p, KeyboardKey.W, 2);
         p.Frames(2);
         Assert.Equal(2, Corner(p).Length);
-    }, touch: true, save: """{"version":1,"setupSeen":9}""");
+    }, touch: true, save: ByHand);
 
     private static (Rectangle Area, string Name)[] Corner(Player p) =>
         [.. p.Seen.Icons.Where(i => (i.Name == "roll" || i.Name.StartsWith("ult_", StringComparison.Ordinal)) && i.Area.Width == p.App.Content.Controls.CornerIconSize)];
@@ -140,7 +140,7 @@ public sealed class ControllerTests(GameWindow window)
         var name = p.Seen.Text.First(t => t.Text == shop[(shop.Length - 1) / 2].Name).At;
         Rectangle at = p.App.LitPlace!.Value;
         Assert.True(at.X <= name.X && at.Y <= name.Y && at.Y + at.Height >= name.Y);
-    }, touch: true, save: """{"version":1,"setupSeen":9}""");
+    }, touch: true, save: ByHand);
 
     [Theory]
     [InlineData(1334, 750, false)]
@@ -180,7 +180,7 @@ public sealed class ControllerTests(GameWindow window)
         Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Controle", StringComparison.Ordinal));
         p.Tap(new Vector2(3, 3));
         Assert.Equal(Device.Touch, p.App.Using);
-    }, touch: touch, save: """{"version":1,"setupSeen":9}""");
+    }, touch: touch, save: ByHand);
 
     [Theory]
     [InlineData(1334, 750)]
@@ -244,6 +244,26 @@ public sealed class ControllerTests(GameWindow window)
         Assert.Equal(Scene.Room, p.Seen.Scene);
     }
 
+    /// <summary>Everybody confirms the character and the build on their own card, and the run starts.</summary>
+    private static void StartLocal(Player p, params int[] only)
+    {
+        int[] ids = only.Length > 0 ? only : [.. p.Platform.Pads.Select(x => x.Id)];
+        foreach (int id in ids)
+            for (int i = 0; i < 2 && !p.Seen.Touch.Any(t => t.Label == "Jogar"); i++)
+            {
+                PadKind kind = p.Platform.Pads.First(x => x.Id == id).Kind;
+                void Set(uint buttons) { for (int k = 0; k < p.Platform.Pads.Count; k++) if (p.Platform.Pads[k].Id == id) p.Platform.Pads[k] = p.Platform.Pads[k] with { Buttons = buttons }; }
+                Set(0); p.Frames(2); Set(1u << PadState.Accept(kind)); p.Frames(); Set(0); p.Frames(2);
+            }
+        p.Tap("Jogar");
+    }
+
+    private static void TapIcon(Player p, string name)
+    {
+        Rectangle at = p.Seen.Icons.First(t => t.Name == name).Area;
+        p.Tap(new Vector2(at.X + at.Width / 2, at.Y + at.Height / 2));
+    }
+
     private static void OpenTwoDecisions(Player p)
     {
         Simulation sim = p.App.Run!;
@@ -264,7 +284,7 @@ public sealed class ControllerTests(GameWindow window)
         Pads(p, (5, 1u << 0, default, "")); p.Frames();
         Pads(p, (5, 0, default, "")); p.Frames(2); // pad 5 takes over seat 1
         HoldStart(p, 6, 5);                        // pad 6 joins as seat 2
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         Assert.Equal(2, sim.Players.Length);
@@ -279,14 +299,14 @@ public sealed class ControllerTests(GameWindow window)
         PressPad(p, 6, 0, 5);
         for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
         Assert.Null(sim.Players[1].Decision);
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     [Fact]
     public void ControlsForOneLocalSeatNeverAnswerAnotherSeatsCards() => window.Play(1334, 750, p =>
     {
         EnterLocalRoom(p);
         HoldStart(p, 6); // seat 2 belongs to pad 6; seat 1 stays with keyboard/touch
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         Assert.Equal(2, sim.Players.Length);
@@ -307,7 +327,7 @@ public sealed class ControllerTests(GameWindow window)
         Type(p, KeyboardKey.Enter);
         for (int i = 0; i < 30 && sim.Players[0].Decision is not null; i++) p.Frames();
         Assert.Null(sim.Players[0].Decision);
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     [Fact]
     public void SwappedControllersOnlyAnswerTheirOwnLocalSeat() => window.Play(1334, 750, p =>
@@ -316,7 +336,7 @@ public sealed class ControllerTests(GameWindow window)
         Pads(p, (5, 1u << 0, default, "")); p.Frames();
         Pads(p, (5, 0, default, "")); p.Frames(2); // pad 5 takes over seat 1
         HoldStart(p, 6, 5);                        // pad 6 joins as seat 2
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         Assert.Equal(2, sim.Players.Length);
@@ -329,7 +349,7 @@ public sealed class ControllerTests(GameWindow window)
         PressPad(p, 5, 0, 6);
         for (int i = 0; i < 30 && sim.Players[0].Decision is not null; i++) p.Frames();
         Assert.Null(sim.Players[0].Decision);
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     [Fact]
     public void MouseClicksDoNotCreateAPhantomPlayerAndExtraJoinIsExplicit() => window.Play(1334, 750, p =>
@@ -338,19 +358,19 @@ public sealed class ControllerTests(GameWindow window)
         // Clicking through the menus and then pressing a controller button stays one player (pad takes seat 1).
         PressPad(p, 3, 0);
         p.Frames(2);
-        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Jogador2");
+        Assert.Equal(1, Seats(p));
         // The same controller shown twice by the system, with the same button down, is not another person.
         Pads(p, (3, 0, default, ""), (4, 0, default, "")); p.Frames(2);
         Pads(p, (3, 1, default, ""), (4, 1, default, "")); p.Frames(2);
         Pads(p, (3, 0, default, ""), (4, 0, default, "")); p.Frames(2);
-        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Jogador2");
+        Assert.Equal(1, Seats(p));
         // Holding Start joins as another player, and the same press does not navigate anything.
         HoldStart(p, 4, 3);
-        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador2");
-        p.Tap("Jogar");
+        Assert.Equal(2, Seats(p));
+        StartLocal(p);
         p.Frames(5);
         Assert.Equal(2, p.App.Run!.Players.Length);
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     [Theory]
     [InlineData(1334, 750)]
@@ -358,16 +378,16 @@ public sealed class ControllerTests(GameWindow window)
     public void AButtonOnTheSecondControllerJoins(int width, int height) => window.Play(width, height, p =>
     {
         EnterLocalRoom(p);
-        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Dois controles"));
+        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Conecte os controles"));
         PressPad(p, 3, 0, 4); // player 1
-        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Jogador2");
+        Assert.Equal(1, Seats(p));
         PressPad(p, 4, 0, 3);
-        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador2");
+        Assert.Equal(2, Seats(p));
         PressPad(p, 4, 0, 3); // who is already in does not join again
         PressPad(p, 3, 3, 4);
-        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Jogador3");
+        Assert.Equal(2, Seats(p));
         Assert.Equal(Scene.Room, p.Seen.Scene);
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         Assert.Equal(2, sim.Players.Length);
@@ -376,7 +396,7 @@ public sealed class ControllerTests(GameWindow window)
         Pads(p, (3, 0, default, ""), (4, 0, new Vector2(1, 0), "")); p.Frames(20);
         Assert.True(Vector2.Distance(two, sim.Players[1].Position) > 1);
         Assert.True(Vector2.Distance(one, sim.Players[0].Position) < 1);
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     [Fact]
     public void WhoOpensTheRoomWithAControllerIsPlayerOneAndTheOtherJoinsWithItsFirstButton() => window.Play(1334, 750, p =>
@@ -391,8 +411,8 @@ public sealed class ControllerTests(GameWindow window)
         }
         Assert.Equal(Scene.Room, p.Seen.Scene);
         PressPad(p, 4, 0, 3);
-        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador2");
-    }, save: """{"version":1,"setupSeen":9}""");
+        Assert.Equal(2, Seats(p));
+    }, save: ByHand);
 
     [Fact]
     public void ALocalSeatCanBeRemovedInTheMiddleAndTheOthersKeepTheirController() => window.Play(1334, 750, p =>
@@ -400,16 +420,14 @@ public sealed class ControllerTests(GameWindow window)
         EnterLocalRoom(p);
         HoldStart(p, 4);
         HoldStart(p, 5, 4);
-        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador2");
-        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador3");
-        var remove = p.Seen.Touch.Where(t => t.Label == "x").OrderBy(t => t.Area.Y).ToList();
+        Assert.Equal(3, Seats(p));
+        var remove = p.Seen.Touch.Where(t => t.Label == "x").OrderBy(t => t.Area.Y).ThenBy(t => t.Area.X).ToList();
         Assert.Equal(2, remove.Count);
         Rectangle middle = remove[0].Area;
         p.Tap(new Vector2(middle.X + middle.Width / 2, middle.Y + middle.Height / 2));
         p.Frames(2);
-        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Jogador2");
-        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador3");
-        p.Tap("Jogar");
+        Assert.Equal(2, Seats(p));
+        StartLocal(p, 5);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         Assert.Equal(2, sim.Players.Length);
@@ -419,14 +437,14 @@ public sealed class ControllerTests(GameWindow window)
         Pads(p, (5, 0, new Vector2(1, 0), "")); p.Frames(20);
         Pads(p); p.Frames(2);
         Assert.True(Vector2.Distance(start, sim.Players[1].Position) > 1, "pad 5 still drives its player after the seat before it was removed");
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     [Fact]
     public void ALostControllerSeatIsReclaimedByANewIdWithoutPressingAnythingElse() => window.Play(1334, 750, p =>
     {
         EnterLocalRoom(p);
         HoldStart(p, 5);
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         Assert.Equal(2, sim.Players.Length);
@@ -446,7 +464,7 @@ public sealed class ControllerTests(GameWindow window)
         Pads(p, (9, 0, default, ""), (10, 1u << 0, default, "")); p.Frames();
         Pads(p, (9, 0, default, ""), (10, 0, default, "")); p.Frames(3);
         Assert.Equal(2, sim.Players.Length);
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     [Fact]
     public void TwoLostPadsTakeTheirSeatsInVisibleOrderAndPreferStableIdentity() => window.Play(1334, 750, p =>
@@ -455,7 +473,7 @@ public sealed class ControllerTests(GameWindow window)
         Pads(p, (5, 1u << 9, default, "A")); p.Frames(45);
         Pads(p, (5, 0, default, "A"), (6, 1u << 9, default, "B")); p.Frames(45);
         Pads(p, (5, 0, default, "A"), (6, 0, default, "B")); p.Frames(2);
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         Assert.Equal(3, sim.Players.Length);
@@ -472,7 +490,7 @@ public sealed class ControllerTests(GameWindow window)
         Assert.False(sim.Players[1].Away);
         Assert.False(sim.Players[2].Away);
         Assert.Equal(3, sim.Players.Length);
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     [Fact]
     public void EachLocalSeatPicksItsOwnCharacterAndNameWithItsOwnController()
@@ -482,7 +500,8 @@ public sealed class ControllerTests(GameWindow window)
         {
             EnterLocalRoom(p);
             HoldStart(p, 6);
-            var edits = p.Seen.Touch.Where(t => t.Label == "...").OrderBy(t => t.Area.Y).ToList();
+            PressPad(p, 6, 0); PressPad(p, 6, 0); // ready with what it had
+            var edits = p.Seen.Touch.Where(t => t.Label == "...").OrderBy(t => t.Area.Y).ThenBy(t => t.Area.X).ToList();
             Assert.Equal(2, edits.Count);
             Rectangle second = edits[1].Area;
             p.Tap(new Vector2(second.X + second.Width / 2, second.Y + second.Height / 2));
@@ -496,7 +515,8 @@ public sealed class ControllerTests(GameWindow window)
             string after = p.Seen.Text.First(t => monsterNames.Contains(t.Text)).Text;
             Assert.NotEqual(before, after);
             chosen = after;
-            // Down moves the focus to the name button, A opens the on-screen keyboard.
+            // Down moves the focus to the build and then to the name button, A opens the on-screen keyboard.
+            PressPad(p, 6, 13);
             PressPad(p, 6, 13);
             PressPad(p, 6, 0);
             p.Frames(2);
@@ -515,25 +535,28 @@ public sealed class ControllerTests(GameWindow window)
             Assert.NotEqual("Jogador2", Typed());
             PressPad(p, 6, 9);
             p.Frames(2);
-            // Back button (B) returns to the room; the new name and character are visible there.
+            // The new name and character are visible there; back button (B) returns to the room.
+            Assert.Contains(p.Seen.Text, t => t.Text.Contains("Jogador2") && t.Text != "Seu nome: Jogador2");
+            Assert.Contains(p.Seen.Text, t => t.Text == chosen);
             PressPad(p, 6, 1);
             p.Frames(2);
-            Assert.Contains(p.Seen.Text, t => t.Text.Contains("Jogador2") && t.Text != "Jogador2");
-            Assert.Contains(p.Seen.Text, t => t.Text == chosen);
-            p.Tap("Jogar");
+            Assert.Equal(2, Seats(p));
+            StartLocal(p);
             p.Frames(5);
             Simulation sim = p.App.Run!;
             Assert.Equal(chosen, sim.Players[1].Monster.Name);
             Assert.NotEqual("Jogador2", sim.Players[1].Name);
             saved = p.Save.Text!;
-        }, save: """{"version":1,"setupSeen":9}""");
+        }, save: ByHand);
         // A later room reloads the remembered extra seat.
         window.Play(1334, 750, q =>
         {
             EnterLocalRoom(q);
             HoldStart(q, 6);
-            Assert.Contains(q.Seen.Text, t => t.Text == chosen);
-            Assert.Contains(q.Seen.Text, t => t.Text.Contains("Jogador2") && t.Text != "Jogador2");
+            StartLocal(q);
+            q.Frames(5);
+            Assert.Equal(chosen, q.App.Run!.Players[1].Monster.Name);
+            Assert.NotEqual("Jogador2", q.App.Run!.Players[1].Name);
         }, saved);
     }
 
@@ -542,7 +565,7 @@ public sealed class ControllerTests(GameWindow window)
     {
         EnterLocalRoom(p);
         HoldStart(p, 6);
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         sim.Immortal = true;
@@ -592,14 +615,14 @@ public sealed class ControllerTests(GameWindow window)
         for (int i = 0; i < 30 && sim.Players[0].Decision is not null; i++) p.Frames();
         Assert.Null(sim.Players[0].Decision);
         Assert.NotNull(sim.Players[1].Decision);
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     [Fact]
     public void OneSeatsRevealDoesNotHoldAnotherSeatsCards() => window.Play(1334, 750, p =>
     {
         EnterLocalRoom(p);
         HoldStart(p, 6);
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         sim.Immortal = true;
@@ -615,21 +638,21 @@ public sealed class ControllerTests(GameWindow window)
         for (int i = 0; i < 600 && !p.App.CardsShownFor(1); i++) p.Frames();
         Assert.True(p.App.CardsShownFor(1));
         Assert.True(p.App.CardsShownFor(0));
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     [Theory]
     [InlineData(1334, 750)]
     [InlineData(1080, 2340)]
-    public void CompactPanelsFitForTwoAndEightLocalSeats(int width, int height)
+    public void CompactPanelsFitForTwoAndForAFullRoom(int width, int height)
     {
-        foreach (int seats in new[] { 2, 8 })
+        foreach (int seats in new[] { 2, width > height ? 8 : 4 }) // standing up, four at most (asked for by Igor)
             window.Play(width, height, p =>
             {
                 EnterLocalRoom(p);
                 for (int id = 2; id < seats + 1; id++) HoldStart(p, id - 1, [.. Enumerable.Range(1, id - 2)]);
                 p.App.LookFromAbove(); // test the shared compact panels; split view is tested separately
                 p.Frames(3);
-                p.Tap("Jogar");
+                StartLocal(p);
                 p.Frames(5);
                 Simulation sim = p.App.Run!;
                 Assert.Equal(seats, sim.Players.Length);
@@ -644,7 +667,7 @@ public sealed class ControllerTests(GameWindow window)
                 for (int i = 0; i < 900 && !AllShown(); i++) p.Frames();
                 Assert.True(AllShown());
                 ScreenTests.Fits(p);
-            }, save: """{"version":1,"setupSeen":9}""");
+            }, save: ByHand);
     }
 
     [Theory]
@@ -654,7 +677,7 @@ public sealed class ControllerTests(GameWindow window)
     {
         EnterLocalRoom(p);
         HoldStart(p, 6);
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         Assert.True(sim.IsSplit(sim.Screens[sim.Local]));
@@ -676,7 +699,7 @@ public sealed class ControllerTests(GameWindow window)
         Assert.False(sim.IsSplit(sim.Screens[sim.Local]));
         p.Frames(5);
         Assert.Equal(before, p.App.SplitFrames);
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     /// <summary>In these windows the pixels of a half are smaller than those of the whole, and the letters were painted again twice in each frame: 5 FPS on any PC.</summary>
     [Theory]
@@ -686,7 +709,7 @@ public sealed class ControllerTests(GameWindow window)
     {
         EnterLocalRoom(p);
         HoldStart(p, 6);
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(10);
         Assert.True(p.App.SplitFrames > 0);
         int before = GameApp.LetterPaintings, frames = p.App.SplitFrames;
@@ -694,7 +717,7 @@ public sealed class ControllerTests(GameWindow window)
         p.Frames(20);
         Assert.True(p.App.SplitFrames >= frames + 20);
         Assert.Equal(before, GameApp.LetterPaintings);
-    }, save: """{"version":1,"setupSeen":9}""");
+    }, save: ByHand);
 
     /// <summary>On every screen, every place can be reached with the cross alone.</summary>
     [Theory]
@@ -805,7 +828,7 @@ public sealed class ControllerTests(GameWindow window)
             p.Frames(2);
             p.Tap("Jogar");
             Assert.NotEmpty(p.Platform.Buzzes);
-        }, touch: true, save: """{"version":1,"setupSeen":9}""");
+        }, touch: true, save: ByHand);
         window.Play(2340, 1080, p =>
         {
             p.Frames(2);
@@ -925,7 +948,7 @@ public sealed class ControllerTests(GameWindow window)
         var ramp = p.Platform.Buzzes.Where(b => b.Count == 1 && b[0].Milliseconds is > 0 and < 100).ToList();
         Assert.True(ramp.Count > 10, $"{ramp.Count}");
         Assert.True(ramp[^1][0].Milliseconds >= ramp[0][0].Milliseconds);
-    }, touch: true, save: """{"version":1,"setupSeen":9}""");
+    }, touch: true, save: ByHand);
 
     [Fact]
     public void AStrongerVibrationIsNeverCutAndTheOneBehindComesBack()
@@ -997,7 +1020,12 @@ public sealed class ControllerTests(GameWindow window)
 
     // ---- Review of coop-8 (decision 132) -------------------------------------------------------------------------
 
-    private const string Friend = """{"version":2,"setupSeen":9,"name":"Ana"}""";
+    // Who plays with cards chosen by hand, in every place of the device.
+    private const string Hands = """ "coopBuild":"custom","extraSeats":[{"build":"custom"},{"build":"custom"},{"build":"custom"},{"build":"custom"},{"build":"custom"},{"build":"custom"},{"build":"custom"}]""";
+    private const string ByHand = """{"version":1,"setupSeen":9,""" + Hands + "}";
+    private const string Friend = """{"version":2,"setupSeen":9,"name":"Ana",""" + Hands + "}";
+    /// <summary>How many places of the room of this device are taken: each one has the button of its owner.</summary>
+    private static int Seats(Player p) => p.Seen.Touch.Count(t => t.Label == "...");
 
     private static Decision TwoCards(Player p)
     {
@@ -1058,8 +1086,8 @@ public sealed class ControllerTests(GameWindow window)
         EnterLocalRoom(p);
         PressPad(p, 6, 0); // the first press of player 2, which browsers ask for
         HoldStart(p, 6);
-        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador2");
-        p.Tap("Jogar");
+        Assert.Equal(2, Seats(p));
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         sim.Immortal = true;
@@ -1078,9 +1106,10 @@ public sealed class ControllerTests(GameWindow window)
         {
             EnterLocalRoom(p);
             HoldStart(p, 6);
-            Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Zeca", StringComparison.Ordinal));
             HoldStart(p, 7, 6);
-            Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Duda", StringComparison.Ordinal));
+            StartLocal(p);
+            p.Frames(5);
+            Assert.Equal(["Zeca", "Duda"], p.App.Run!.Players.Skip(1).Select(x => x.Name));
         }, save: """{"version":2,"setupSeen":9,"extraSeats":[{"name":"Zeca","monster":""},{"name":"Duda","monster":""}]}""");
     }
 
@@ -1093,7 +1122,7 @@ public sealed class ControllerTests(GameWindow window)
     {
         EnterLocalRoom(p);
         HoldStart(p, 6);
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         sim.Immortal = true;
@@ -1126,7 +1155,7 @@ public sealed class ControllerTests(GameWindow window)
         HoldStart(p, 6);
         p.App.LookFromBehind(0);
         p.Frames(3);
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         sim.Immortal = true;
@@ -1154,7 +1183,7 @@ public sealed class ControllerTests(GameWindow window)
         HoldStart(p, 6);
         p.App.LookFromAbove();
         p.Frames(3);
-        p.Tap("Jogar");
+        StartLocal(p);
         p.Frames(5);
         Simulation sim = p.App.Run!;
         sim.Immortal = true;
@@ -1183,7 +1212,7 @@ public sealed class ControllerTests(GameWindow window)
         HoldStart(p, 6);
         void Edit()
         {
-            Rectangle second = p.Seen.Touch.Where(t => t.Label == "...").OrderBy(t => t.Area.Y).Last().Area;
+            Rectangle second = p.Seen.Touch.Where(t => t.Label == "...").OrderBy(t => t.Area.Y).ThenBy(t => t.Area.X).Last().Area;
             p.Tap(new Vector2(second.X + second.Width / 2, second.Y + second.Height / 2));
             p.Frames(2);
             Assert.Contains(p.Seen.Text, t => t.Text == "Jogador 2");
@@ -1195,4 +1224,231 @@ public sealed class ControllerTests(GameWindow window)
         Pads(p); p.Frames(3); // its controller goes away
         Assert.Contains(p.Seen.Touch, t => t.Label == "...");
     }, save: Friend);
+
+    /// <summary>A screen standing up has room for four, one lying down for eight; who comes after that stays out.</summary>
+    [Theory]
+    [InlineData(1920, 1080, 8)]
+    [InlineData(1080, 2340, 4)]
+    public void TheRoomOfTheDeviceHasEightPlacesLyingDownAndFourStandingUp(int width, int height, int most) => window.Play(width, height, p =>
+    {
+        PadLook[] looks = [PadLook.Xbox, PadLook.DualShock, PadLook.JoyConLeft, PadLook.JoyConRight, PadLook.Pro, PadLook.DualSense, PadLook.JoyCons, PadLook.Handheld, PadLook.Other];
+        void All(int press) { p.Platform.Pads.Clear(); for (int k = 0; k < looks.Length; k++) p.Platform.Pads.Add(new PadState(k + 1, k is >= 2 and <= 7 && k != 5 ? PadKind.Nintendo : PadKind.Xbox, k == press ? 1u : 0, default, default, Look: looks[k])); p.Frames(2); }
+        EnterLocalRoom(p);
+        All(-1);
+        ScreenTests.Fits(p);
+        // Below is the button that goes back on a Nintendo controller: who is not in yet only comes in with it.
+        for (int i = 0; i < looks.Length; i++)
+        {
+            All(i); All(-1);
+            Assert.Equal(Scene.Room, p.Seen.Scene);
+            Assert.Equal(Math.Min(i + 1, most), Seats(p));
+        }
+        ScreenTests.Fits(p);
+        for (int i = 0; i < most; i++) Assert.Contains(p.Seen.Text, t => t.Text == $"Jogador {i + 1}");
+        StartLocal(p); p.Frames(5);
+        Assert.Equal(most, p.App.Run!.Players.Length);
+    }, save: ByHand);
+
+    /// <summary>With the controller each one chooses on their own card: the shoulders change, the button below confirms, first the character and then the build.</summary>
+    [Theory]
+    [InlineData(1334, 750)]
+    [InlineData(1080, 2340)]
+    public void EachControllerChoosesTheCharacterAndTheBuildOnItsOwnCard(int width, int height) => window.Play(width, height, p =>
+    {
+        bool Reads(string text) => p.Seen.Text.Any(t => t.Text == text);
+        EnterLocalRoom(p);
+        PressPad(p, 5, 0, 6); PressPad(p, 6, 0, 5); // both come in
+        Assert.Equal(2, Seats(p));
+        Assert.Equal(2, p.Seen.Text.Count(t => t.Text == "RB")); // the legend, one in each card
+        Assert.Equal(2, p.Seen.Text.Count(t => t.Text == "Escolher"));
+        ScreenTests.Fits(p);
+        Assert.DoesNotContain(p.Seen.Touch, t => t.Label == "Jogar");
+        PressPad(p, 6, 5, 5); // the next character, only of player 2
+        Assert.True(Reads("Brasito") && Reads("Voltik"));
+        PressPad(p, 6, 0, 5);
+        Assert.True(Reads("Pronto") && Reads("Agilidade")); // the one suggested for the character
+        PressPad(p, 6, 5, 5);
+        Assert.True(Reads("Aleatório"));
+        PressPad(p, 6, 3, 5); // the one above opens the weapons, for who holds this controller
+        Assert.Contains(p.Seen.Icons, t => t.Name == "power_saw");
+        PressPad(p, 6, 1, 5);
+        PressPad(p, 6, 0, 5);
+        Assert.True(Reads("OK: Aleatório"));
+        PressPad(p, 6, 1, 5); // going back is not ready any more, and once more is the character again
+        Assert.True(Reads("Pronto"));
+        PressPad(p, 6, 0, 5);
+        PressPad(p, 5, 0, 6); PressPad(p, 5, 0, 6);
+        Assert.Contains(p.Seen.Touch, t => t.Label == "Jogar");
+        ScreenTests.Fits(p);
+        p.Tap("Jogar"); p.Frames(5);
+        Assert.Equal([("brasito", "damage"), ("voltik", "random")], p.App.Run!.Players.Select(x => (x.Monster.Id, x.Build!.Id)));
+    }, save: """{"version":2,"setupSeen":9,"name":"Ana"}""");
+
+    /// <summary>Going back before choosing leaves: the others their place, and player 1 the room.</summary>
+    [Fact]
+    public void GoingBackBeforeChoosingLeavesThePlace() => window.Play(1334, 750, p =>
+    {
+        EnterLocalRoom(p);
+        PressPad(p, 5, 0, 6); PressPad(p, 6, 0, 5);
+        PressPad(p, 6, 1, 5);
+        Assert.Equal(1, Seats(p));
+        PressPad(p, 5, 1, 6);
+        Assert.Equal(Scene.Online, p.Seen.Scene);
+    }, save: ByHand);
+
+    /// <summary>The page of a place: its build and its weapons, and how many weapons everybody may have.</summary>
+    [Theory]
+    [InlineData(1334, 750)]
+    [InlineData(1080, 2340)]
+    public void EachPlaceChoosesItsBuildAndItsWeapons(int width, int height) => window.Play(width, height, p =>
+    {
+        EnterLocalRoom(p);
+        HoldStart(p, 6);
+        PressPad(p, 6, 0); PressPad(p, 6, 0);
+        Assert.True(p.Seen.Text.Any(t => t.Text == "Dano") && p.Seen.Text.Any(t => t.Text == "OK: Dano")); // the one suggested for the character
+        p.Tap("4 armas e melhorias");
+        Assert.Contains(p.Seen.Touch, t => t.Label == "3 armas e melhorias");
+        p.Tap("...");
+        p.Tap("Build: Dano (sugerida)");
+        ScreenTests.Fits(p);
+        p.Tap("Tanque");
+        TapIcon(p, "power_chain"); TapIcon(p, "power_saw"); TapIcon(p, "power_mines"); // the third takes the place of the first
+        Assert.Contains(p.Seen.Text, t => t.Text == "Serra de Dados, Minas de Bug");
+        ScreenTests.Fits(p);
+        p.Tap("Voltar"); p.Tap("Voltar");
+        Assert.Equal(2, Seats(p));
+        StartLocal(p); p.Frames(5);
+        Simulation sim = p.App.Run!;
+        Assert.Equal(["tank", "damage"], sim.Players.Select(x => x.Build!.Id));
+        Assert.Equal(["saw", "mines"], sim.Players[0].Weapons);
+        Assert.Empty(sim.Players[1].Weapons);
+        sim.Use(1);
+        Assert.Equal((3, 3), (sim.PowerSlots, sim.ProtocolSlots));
+        sim.Use(sim.Local);
+        // A level is taken at once: no panel, and a word over the hero of who it was.
+        sim.Immortal = true;
+        sim.Players[1].PendingLevels = 1;
+        for (int i = 0; i < 120 && sim.Players[1].Picks.Count == 0; i++) p.Frames();
+        AutoPick pick = Assert.Single(sim.Players[1].Picks);
+        p.Frames(2);
+        Assert.Null(sim.Players[1].Decision);
+        Assert.Contains(p.Seen.Text, t => t.Text == $"Nv {pick.Level} {pick.Card.Title}");
+    }, save: """{"version":2,"setupSeen":9,"name":"Ana"}""");
+
+    /// <summary>Alone, a build takes the cards only on a map with two of its difficulties beaten.</summary>
+    [Theory]
+    [InlineData(1334, 750)]
+    [InlineData(1080, 2340)]
+    public void AloneTheBuildOpensAfterTwoDifficultiesOfTheMap(int width, int height)
+    {
+        void Try(string cleared, bool open) => window.Play(width, height, p =>
+        {
+            p.App.Open("MapSelect"); p.Frames(2);
+            ScreenTests.Fits(p);
+            p.Tap(open ? "Build: Personalizado" : "Build automática: vença 2 dificuldades");
+            Assert.Equal(open, p.Seen.Touch.Any(t => t.Label == "Agilidade"));
+            if (open) { p.Tap("Agilidade"); ScreenTests.Fits(p); p.Tap("Voltar"); }
+            p.Tap("Jogar"); p.Frames(5);
+            Assert.Equal(open ? "agility" : null, p.App.Run!.Player.Build?.Id);
+        }, save: $$"""{"version":2,"setupSeen":9,"name":"Ana","cleared":{{cleared}}}""");
+        Try("""["cabos:1"]""", false);
+        Try("""["cabos:1","cabos:2"]""", true);
+    }
+
+    /// <summary>Who presses Start stops the run of everybody, and anybody lets it go on.</summary>
+    [Fact]
+    public void ThePauseOfOneStopsTheRunOfEverybody() => window.PlayTogether(1334, 750, "", (host, guest) =>
+    {
+        void Both(int frames) { for (int i = 0; i < frames; i++) { host.Frames(); guest.Frames(); } }
+        host.App.Open("Online"); guest.App.Open("Online"); Both(2);
+        host.Tap("Criar sala"); guest.Platform.Typed = "ABCDE"; guest.Tap("Entrar"); Both(30);
+        host.Tap("Aceitar"); Both(60);
+        guest.Tap("Pronto"); Both(10); host.Tap("Jogar"); Both(60);
+        host.App.Run!.Immortal = guest.App.Run!.Immortal = true;
+        Hold(guest); Both(2); Hold(guest, 1u << 9); Both(1); Hold(guest); Both(30);
+        Assert.Equal((Scene.Pause, Scene.Pause), (host.Seen.Scene, guest.Seen.Scene));
+        Assert.Contains(host.Seen.Text, t => t.Text == "PAUSADO POR Bia");
+        ScreenTests.Fits(host);
+        float at = host.App.Run!.TotalTime;
+        Both(40);
+        Assert.Equal(at, host.App.Run!.TotalTime);
+        // The options opened over the pause keep it.
+        guest.Tap("Opções"); Both(20);
+        Assert.Equal(at, host.App.Run!.TotalTime);
+        host.Tap("Continuar"); Both(40);
+        Assert.Equal((Scene.Play, Scene.Play), (host.Seen.Scene, guest.Seen.Scene));
+        Assert.True(host.App.Run!.TotalTime > at);
+        Assert.True(guest.App.Run!.TotalTime > at);
+    }, """{"version":2,"name":"Ana","gold":5000}""");
+
+    /// <summary>On the same device the pause says which player asked for it, by the number that the room gave.</summary>
+    [Fact]
+    [Trait("Group", "menus")]
+    public void ThePauseOnOneDeviceSaysWhichPlayerAsked() => window.Play(1334, 750, p =>
+    {
+        EnterLocalRoom(p);
+        HoldStart(p, 6); // seat 2; seat 1 stays with the keyboard
+        StartLocal(p); p.Frames(5);
+        p.App.Run!.Immortal = true;
+        Pads(p, (6, 1u << 9, default, "")); p.Frames(); Pads(p, (6, 0, default, "")); p.Frames(20);
+        Assert.Equal(Scene.Pause, p.Seen.Scene);
+        Assert.Contains(p.Seen.Text, t => t.Text == "PAUSADO POR Jogador 2");
+        float at = p.App.Run!.TotalTime; p.Frames(20);
+        Assert.Equal(at, p.App.Run!.TotalTime);
+        p.Tap("Continuar"); p.Frames(30);
+        Assert.True(p.App.Run!.TotalTime > at);
+    });
+
+    /// <summary>The shoulder buttons walk the row on top, and nothing marks how to accept or go back.</summary>
+    [Fact]
+    [Trait("Group", "menus")]
+    public void TheShoulderButtonsWalkTheRowOnTop() => window.Play(1334, 750, p =>
+    {
+        p.App.Open("MapSelect"); p.Frames(2);
+        p.Tap("Build: Personalizado");
+        void Press(int button) { Hold(p); p.Frames(2); Hold(p, 1u << button); p.Frames(1); Hold(p); p.Frames(2); }
+        Press(5); // from the last one, by hand, round to the first
+        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Bate mais forte", StringComparison.Ordinal));
+        Press(5);
+        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Aguenta mais", StringComparison.Ordinal));
+        Press(4);
+        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Bate mais forte", StringComparison.Ordinal));
+        Assert.Contains(p.Seen.Text, t => t.Text == "RB");
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text is "A" or "B");
+    }, save: """{"version":2,"setupSeen":9,"name":"Ana","cleared":["cabos:1","cabos:2"]}""");
+
+    [Fact]
+    [Trait("Group", "menus")]
+    public void AControllerSaysWhichModelItIs()
+    {
+        (string Name, PadLook Look)[] all =
+        [
+            ("Xbox 360 Controller (XInput STANDARD GAMEPAD)", PadLook.Xbox), ("Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)", PadLook.DualShock),
+            ("DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)", PadLook.DualSense), ("Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)", PadLook.Pro),
+            ("Joy-Con (L) (Vendor: 057e Product: 2006)", PadLook.JoyConLeft), ("Joy-Con (R) (Vendor: 057e Product: 2007)", PadLook.JoyConRight), ("Joy-Con L+R (STANDARD GAMEPAD Vendor: 057e Product: 200e)", PadLook.JoyCons),
+            ("nintendo Handheld Joy-Con controller", PadLook.Handheld), ("nintendo Dual Joy-Con controller", PadLook.JoyCons), ("nintendo Single Joy-Con left controller", PadLook.JoyConLeft),
+            ("nintendo Single Joy-Con right controller", PadLook.JoyConRight), ("nintendo Nintendo Switch Pro Controller", PadLook.Pro), ("USB Gamepad (Vendor: 0079 Product: 0011)", PadLook.Other),
+        ];
+        Assert.All(all, one => Assert.Equal(one.Look, PadState.LookOf(one.Name)));
+    }
+
+    /// <summary>The console tells a Joy-Con alone as if it stood up; in the hands it lies down with the rail above.</summary>
+    [Theory]
+    [Trait("Group", "menus")]
+    [InlineData(PadLook.JoyConLeft)]
+    [InlineData(PadLook.JoyConRight)]
+    public void AJoyConAloneTurnsWithTheHand(PadLook look)
+    {
+        bool left = look == PadLook.JoyConLeft;
+        PadState Told(uint buttons, Vector2 stick) => new PadState(1, PadKind.Nintendo, buttons, left ? stick : default, left ? default : stick, Look: look).LyingDown();
+        // Towards the rail is up: to the right of the left one, to the left of the right one.
+        Vector2 rail = new(left ? 1 : -1, 0);
+        Assert.Equal(new Vector2(0, -1), Told(0, rail).Left);
+        // The top of the left one is on the left of the hand, and that of the right one on the right.
+        Assert.Equal(new Vector2(left ? -1 : 1, 0), Told(0, new Vector2(0, -1)).Left);
+        // The same with the four buttons: towards the rail is the one above, and the top one follows the stick.
+        Assert.True(Told(1u << (left ? 15 : 2), default).Down(3));
+        Assert.True(Told(1u << (left ? 12 : 3), default).Down(left ? 2 : 1));
+        Assert.True(Told(1u << (left ? 8 : 9), default).Down(9));
+    }
 }

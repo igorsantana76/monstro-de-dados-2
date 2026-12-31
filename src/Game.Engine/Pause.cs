@@ -1,4 +1,5 @@
 using System.Numerics;
+using Game.Core.Net;
 using Game.Core;
 using Raylib_cs;
 
@@ -49,7 +50,7 @@ public sealed partial class GameApp
         bool wide = _view.Wide;
         int y = wide ? 16 : _view.Height < 360 ? 14 : 30; // a short phone needs the room
         Ui.Box(8, y - 8, _view.Width - 16, _view.Height - y - 6, Ui.Panel, Ui.Border);
-        _font.Center(_content.Text(InCoop ? "pauseCoop" : "pause"), _view.Width / 2, y - 3, Ui.Gold);
+        _font.Center(sim.Held >= 0 ? _content.Text("pauseCoop", AllHere ? Called(sim.Players[sim.Held]) : sim.Players[sim.Held].Name) : _content.Text("pause"), _view.Width / 2, y - 3, Ui.Gold);
 
         // Tall: two small buttons over the way back to the game. Wide: a row of three.
         int bottom = _view.Height - (wide ? 44 : 74), third = (_view.Width - 40) / 3, half = (_view.Width - 36) / 2;
@@ -88,7 +89,8 @@ public sealed partial class GameApp
             Persist();
             (_scene, _ending) = (Scene.Result, "");
             _coopDone = true;
-            if (InCoop) _coop!.Leave();
+            // Who goes away does not leave the others stopped.
+            if (InCoop) { _coop!.Do(new Command(CommandKind.Hold, 0)); _coop!.Leave(); }
         }
     }
 

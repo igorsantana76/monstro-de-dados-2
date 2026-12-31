@@ -21,6 +21,7 @@ public sealed partial class GameApp
     public Device Using => _input.Device;
 
     private bool _pausePressed;
+    private int _pauseBy; // the seat of this device that asked for the last pause
     private Scene _sceneWas;
     private double _sceneSince, _noticeUntil;
     private string _notice = "";
@@ -43,6 +44,11 @@ public sealed partial class GameApp
         _vibrator.Update(_now, _platform);
         (_input.StickShown, _input.ButtonsShown) = (ByTouch, ByTouch);
         _pausePressed = _input.Pause;
+        if (_pausePressed)
+        {
+            _pauseBy = 0;
+            for (int local = 1; InCoop && local < _coop!.LocalCount; local++) if (LocalSeatSource(local) is >= 0 and var id && PadFor(id)?.Pressed(9) == true) _pauseBy = local;
+        }
         if (_input.PadLost)
         {
             Notify(_content.Text("padLost"));
@@ -60,7 +66,7 @@ public sealed partial class GameApp
         // The owner of a screen went away with its controller: nobody else could leave it.
         bool alone = _coop is not { LocalCount: > 1 };
         if (!alone && _writing is { Source: >= 0 } lost && PadFor(lost.Source) is null) _writing = null;
-        if (_editLocal >= 0 && LocalSeatSource(_editLocal) is >= 0 and var editor && PadFor(editor) is null) { _editLocal = -1; _writing = null; }
+        if (_editLocal >= 0 && LocalSeatSource(_editLocal) is >= 0 and var editor && PadFor(editor) is null) { _editLocal = -1; _buildPage = false; _writing = null; }
         int localCount = InCoop ? _coop!.LocalCount : 1;
         int cardSeat = _scene == Scene.Play && !Staged && _sim is { } shown && localCount <= 1 ? ActiveCardSeat(shown) : -1;
         bool choosing = _writing is not null || _scene != Scene.Play || Staged || (_scene == Scene.Play && _sim is { } choosingSim && Choosing(choosingSim));
@@ -68,8 +74,10 @@ public sealed partial class GameApp
         Vector2? tap = TapIn(_view), backTap = null;
         int screen = _writing is null ? (int)_scene : -2;
         MenuPress press = _input.Menu;
-        if (_input.Pad is { } activePad && _padSwallow.Contains(activePad.State.Id)) press = default;
-        bool lights = _input.Device == Device.Pad && choosing && !_input.Listening;
+        bool swallowed = _input.Pad is { } activePad && _padSwallow.Contains(activePad.State.Id);
+        if (swallowed) press = default;
+        // Who still chooses on their own card does not walk through the room.
+        bool lights = _input.Device == Device.Pad && choosing && !_input.Listening && !(swallowed && _localMode && _scene == Scene.Room && _editLocal < 0);
         void RouteOwner(int source)
         {
             if (alone) return; // everything in the hands is of the same person
@@ -101,7 +109,7 @@ public sealed partial class GameApp
         }
         else if (_scene == Scene.Room && _editLocal >= 0 && _coop is { Stage: CoopStage.Lobby } editRoom && _editLocal < editRoom.LocalCount)
         {
-            screen = 1000 + _editLocal;
+            screen = (_buildPage ? 2000 : 1000) + _editLocal;
             RouteOwner(LocalSeatSource(_editLocal));
         }
         _ui.Begin(tap, screen, lights, press, backTap);
@@ -119,9 +127,7 @@ public sealed partial class GameApp
             Raylib.DrawRectangleLinesEx(new Rectangle(at.X - 2, at.Y - 2, at.Width + 4, at.Height + 4), 2, color);
             Raylib.DrawRectangleRec(at, color with { A = 26 });
             if (!focus.Main) continue;
-            // The button to press sits on a corner, where it covers the fewest words.
-            Corner(InputMap.Pad + PadState.Accept(_input.Kind), at.X + at.Width - 1, at.Y + at.Height);
-            if (focus.Back is { } back && !back.Equals(at)) Corner(InputMap.Pad + PadState.Return(_input.Kind), back.X + back.Width - 1, back.Y);
+            // Accepting and going back need no mark, everybody knows them (Igor). Only the shoulder buttons are shown, over what they turn.
             if (focus.Previous is { } previous) Corner(InputMap.Pad + 4, previous.X + previous.Width / 2, previous.Y - 2);
             if (focus.Next is { } next) Corner(InputMap.Pad + 5, next.X + next.Width / 2, next.Y - 2);
         }
@@ -412,6 +418,7 @@ public sealed partial class GameApp
             if (_keysOfPad) _keysKind = (PadKind)(((int)_keysKind + 1) % Enum.GetValues<PadKind>().Length);
             (_keysOfPad, _keysPage) = (true, 0);
         }
+        if (_ui.Tabs(new Rectangle(6, y, half, 20), new Rectangle(10 + half, y, half, 20)) != 0 && open) { Play("select"); (_keysOfPad, _keysPage) = (!_keysOfPad, 0); }
         y += 24;
 
         // Every action, then what belongs to the whole device.
