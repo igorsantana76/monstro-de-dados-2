@@ -82,7 +82,8 @@
     "count": 3, // meteoros, raios por pulso, drones ou saltos no grau 1
     "countPerRank": 1, // quantos a mais por grau
     "seconds": 0.45, // duração em segundos (guillotine: de cada salto)
-    "cooldown": 50, // segundos para recarregar
-    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+    "cooldown": 60, // segundos para recarregar
+    "secondsPerKill": 0.05, // segundos abatidos da recarga por inimigo derrotado
+    "leapInvulnerable": 0.15 // segundos de invulnerabilidade por salto (curto: não dá para emendar saltos para ficar imortal)
   }
 ]

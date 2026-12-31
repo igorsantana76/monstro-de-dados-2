@@ -42,13 +42,21 @@
       "maxLevel": 0, // níveis a mais no teto dos poderes
       "killCooldown": 0 // segundos de recarga reduzidos por abate
     },
-    "passiveStat": "damage", // passiva: atributo alterado: damage = dano (0.1 = +10%)
-    "passivePerLevel": 0.015, // quanto a passiva soma a cada nível
-    "passiveCap": 0.7, // teto da 1ª passiva: para de subir neste valor
-    "passiveStat2": "crit", // 2ª passiva: atributo alterado: chance de crítico (Chama Crítica)
-    "passivePerLevel2": 0.017, // quanto a 2ª passiva soma a cada nível
-    "passiveCap2": 0.68, // teto da 2ª passiva: para de subir neste valor
-    "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+    "passive": { // passiva inata única do personagem
+      "name": "Chama Crítica", // nome mostrado no jogo
+      "text": "Cada nível aumenta o dano e a chance de crítico.", // descrição mostrada no jogo
+      "effect": "crit_fire", // mecânica própria da passiva
+      "trigger": "onHit", // quando a mecânica dispara
+      "stat": "damage", // 1º atributo que cresce com o nível
+      "perLevel": 0.015, // quanto soma por nível
+      "cap": 0.7, // teto da 1ª parte (0 = sem teto)
+      "stat2": "crit", // 2º atributo que cresce com o nível
+      "perLevel2": 0.017, // quanto soma por nível
+      "cap2": 0.68, // teto da 2ª parte (0 = sem teto)
+      "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+      "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
+      "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    },
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
         "name": "Brasadon", // nome da forma evoluída
@@ -125,13 +133,21 @@
       "maxLevel": 0, // níveis a mais no teto dos poderes
       "killCooldown": 0 // segundos de recarga reduzidos por abate
     },
-    "passiveStat": "moveSpeed", // passiva: atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
-    "passivePerLevel": 0.007, // quanto a passiva soma a cada nível
-    "passiveCap": 0.3, // teto da 1ª passiva: para de subir neste valor
-    "passiveStat2": "shock", // 2ª passiva: atributo alterado: chance de choque em cadeia (Cadeia Condutora)
-    "passivePerLevel2": 0.026, // quanto a 2ª passiva soma a cada nível
-    "passiveCap2": 0.9, // teto da 2ª passiva: para de subir neste valor
-    "speedToDamage": 0.5, // fração da velocidade extra que vira dano (0 = não vira)
+    "passive": { // passiva inata única do personagem
+      "name": "Cadeia Condutora", // nome mostrado no jogo
+      "text": "Fica mais veloz; a velocidade vira dano e os golpes soltam choque.", // descrição mostrada no jogo
+      "effect": "speed_to_damage", // mecânica própria da passiva
+      "trigger": "onHit", // quando a mecânica dispara
+      "stat": "moveSpeed", // 1º atributo que cresce com o nível
+      "perLevel": 0.007, // quanto soma por nível
+      "cap": 0.3, // teto da 1ª parte (0 = sem teto)
+      "stat2": "shock", // 2º atributo que cresce com o nível
+      "perLevel2": 0.026, // quanto soma por nível
+      "cap2": 0.9, // teto da 2ª parte (0 = sem teto)
+      "speedToDamage": 0.5, // fração da velocidade extra que vira dano (0 = não vira)
+      "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
+      "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    },
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
         "name": "Teslon", // nome da forma evoluída
@@ -208,13 +224,21 @@
       "maxLevel": 0, // níveis a mais no teto dos poderes
       "killCooldown": 0 // segundos de recarga reduzidos por abate
     },
-    "passiveStat": "maxHp", // passiva: atributo alterado: maxHp = vida máxima (pontos)
-    "passivePerLevel": 0.6, // quanto a passiva soma a cada nível
-    "passiveCap": 25, // teto da 1ª passiva: para de subir neste valor
-    "passiveStat2": "freeze", // 2ª passiva: atributo alterado: chance de congelar (Toque Congelante)
-    "passivePerLevel2": 0.00015, // quanto a 2ª passiva soma a cada nível
-    "passiveCap2": 0.003, // teto da 2ª passiva: para de subir neste valor
-    "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+    "passive": { // passiva inata única do personagem
+      "name": "Toque Congelante", // nome mostrado no jogo
+      "text": "Muita vida e chance de congelar os inimigos.", // descrição mostrada no jogo
+      "effect": "freeze", // mecânica própria da passiva
+      "trigger": "onHit", // quando a mecânica dispara
+      "stat": "maxHp", // 1º atributo que cresce com o nível
+      "perLevel": 0.6, // quanto soma por nível
+      "cap": 25, // teto da 1ª parte (0 = sem teto)
+      "stat2": "freeze", // 2º atributo que cresce com o nível
+      "perLevel2": 0.00015, // quanto soma por nível
+      "cap2": 0.003, // teto da 2ª parte (0 = sem teto)
+      "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+      "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
+      "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    },
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
         "name": "Glaciur", // nome da forma evoluída
@@ -291,13 +315,21 @@
       "maxLevel": 0, // níveis a mais no teto dos poderes
       "killCooldown": 0 // segundos de recarga reduzidos por abate
     },
-    "passiveStat": "pickup", // passiva: atributo alterado: pickup = alcance de coleta (1 = +100%)
-    "passivePerLevel": 0.02, // quanto a passiva soma a cada nível
-    "passiveCap": 0.825, // teto da 1ª passiva: para de subir neste valor
-    "passiveStat2": "doubleAttack", // 2ª passiva: atributo alterado: chance de repetir o ataque (Bumerangue Duplo)
-    "passivePerLevel2": 0.016, // quanto a 2ª passiva soma a cada nível
-    "passiveCap2": 0.6, // teto da 2ª passiva: para de subir neste valor
-    "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+    "passive": { // passiva inata única do personagem
+      "name": "Bumerangue Duplo", // nome mostrado no jogo
+      "text": "Coleta mais longe e pode repetir o ataque.", // descrição mostrada no jogo
+      "effect": "double_attack", // mecânica própria da passiva
+      "trigger": "onAttack", // quando a mecânica dispara
+      "stat": "pickup", // 1º atributo que cresce com o nível
+      "perLevel": 0.02, // quanto soma por nível
+      "cap": 0.825, // teto da 1ª parte (0 = sem teto)
+      "stat2": "doubleAttack", // 2º atributo que cresce com o nível
+      "perLevel2": 0.016, // quanto soma por nível
+      "cap2": 0.6, // teto da 2ª parte (0 = sem teto)
+      "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+      "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
+      "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    },
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
         "name": "Glubão", // nome da forma evoluída
@@ -374,13 +406,21 @@
       "maxLevel": 0, // níveis a mais no teto dos poderes
       "killCooldown": 0 // segundos de recarga reduzidos por abate
     },
-    "passiveStat": "attackSpeed", // passiva: atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
-    "passivePerLevel": 0.024, // quanto a passiva soma a cada nível
-    "passiveCap": 0.8, // teto da 1ª passiva: para de subir neste valor
-    "passiveStat2": "killCooldown", // 2ª passiva: atributo alterado: segundos de recarga reduzidos por abate (Abate Acelera)
-    "passivePerLevel2": 0.004, // quanto a 2ª passiva soma a cada nível
-    "passiveCap2": 0.18, // teto da 2ª passiva: para de subir neste valor
-    "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+    "passive": { // passiva inata única do personagem
+      "name": "Abate Acelera", // nome mostrado no jogo
+      "text": "Ataca mais rápido; cada abate reduz recargas.", // descrição mostrada no jogo
+      "effect": "kill_cooldown", // mecânica própria da passiva
+      "trigger": "onKill", // quando a mecânica dispara
+      "stat": "attackSpeed", // 1º atributo que cresce com o nível
+      "perLevel": 0.024, // quanto soma por nível
+      "cap": 0.8, // teto da 1ª parte (0 = sem teto)
+      "stat2": "killCooldown", // 2º atributo que cresce com o nível
+      "perLevel2": 0.004, // quanto soma por nível
+      "cap2": 0.18, // teto da 2ª parte (0 = sem teto)
+      "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+      "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
+      "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    },
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
         "name": "Zunzal", // nome da forma evoluída
@@ -457,15 +497,21 @@
       "maxLevel": 0, // níveis a mais no teto dos poderes
       "killCooldown": 0 // segundos de recarga reduzidos por abate
     },
-    "passiveStat": "armor", // passiva: atributo alterado: armor = armadura
-    "passivePerLevel": 0.02, // quanto a passiva soma a cada nível
-    "passiveCap": 0.8, // teto da 1ª passiva: para de subir neste valor
-    "passiveStat2": "damage", // 2ª passiva: atributo alterado: damage = dano (Dano de Guerra)
-    "passivePerLevel2": 0.015, // quanto a 2ª passiva soma a cada nível
-    "passiveCap2": 0.5, // teto da 2ª passiva: para de subir neste valor
-    "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
-    "poseSeconds": 20, // Pose: segundos de recarga do bloqueio no nível 1 (0 = não faz pose)
-    "coinSeconds": 12, // Cara ou Coroa: segundos entre os sorteios da moeda (0 = não tem moeda)
+    "passive": { // passiva inata única do personagem
+      "name": "Pose de Guerra", // nome mostrado no jogo
+      "text": "Armadura, dano, pose que bloqueia golpes e moeda que sorteia o lado.", // descrição mostrada no jogo
+      "effect": "pose_coin", // mecânica própria da passiva
+      "trigger": "onHurt", // quando a mecânica dispara
+      "stat": "armor", // 1º atributo que cresce com o nível
+      "perLevel": 0.02, // quanto soma por nível
+      "cap": 0.8, // teto da 1ª parte (0 = sem teto)
+      "stat2": "damage", // 2º atributo que cresce com o nível
+      "perLevel2": 0.015, // quanto soma por nível
+      "cap2": 0.5, // teto da 2ª parte (0 = sem teto)
+      "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
+      "poseSeconds": 20, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
+      "coinSeconds": 12 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    },
     "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
       {
         "name": "Gigabraço", // nome da forma evoluída

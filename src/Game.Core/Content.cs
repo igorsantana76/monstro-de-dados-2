@@ -4,9 +4,22 @@ using System.Text.Json.Serialization;
 namespace Game.Core;
 
 public sealed record Branch(string Name, string Text, string Stat, float Value, string Stat2, float Value2);
-public sealed record MonsterDef(string Id, string Name, string Text, string Power, float MaxHp, string PassiveStat,
-    float PassivePerLevel, float SpeedToDamage, Dictionary<string, float> BaseStats, Branch[] Branches, string Unlock,
-    float PoseSeconds = 0, float CoinSeconds = 0, string PassiveStat2 = "", float PassivePerLevel2 = 0, float PassiveCap = 0, float PassiveCap2 = 0);
+/// <summary>One innate passive per hero: its own name and effect, with per-level scaling and optional special mechanics.</summary>
+public sealed record PassiveDef(string Name, string Text, string Effect, string Trigger, string Stat, float PerLevel, float Cap,
+    string Stat2 = "", float PerLevel2 = 0, float Cap2 = 0, float SpeedToDamage = 0, float PoseSeconds = 0, float CoinSeconds = 0);
+public sealed record MonsterDef(string Id, string Name, string Text, string Power, float MaxHp, PassiveDef Passive,
+    Dictionary<string, float> BaseStats, Branch[] Branches, string Unlock)
+{
+    [JsonIgnore] public string PassiveStat => Passive.Stat;
+    [JsonIgnore] public float PassivePerLevel => Passive.PerLevel;
+    [JsonIgnore] public float PassiveCap => Passive.Cap;
+    [JsonIgnore] public string PassiveStat2 => Passive.Stat2;
+    [JsonIgnore] public float PassivePerLevel2 => Passive.PerLevel2;
+    [JsonIgnore] public float PassiveCap2 => Passive.Cap2;
+    [JsonIgnore] public float SpeedToDamage => Passive.SpeedToDamage;
+    [JsonIgnore] public float PoseSeconds => Passive.PoseSeconds;
+    [JsonIgnore] public float CoinSeconds => Passive.CoinSeconds;
+}
 public sealed record StatueDef(string Stat, float Value);
 /// <param name="Upgrades">The two own attributes this power can improve, with the names its card shows. Together with damage and attack speed they make the four attributes of its upgrade cards.</param>
 /// <param name="UpgradeRank">Those two attributes in synergy order: high synergy (rare) first, medium synergy (uncommon) second.</param>
@@ -86,7 +99,7 @@ public sealed record SoundDef(string Id, float Volume, float Pitch, float Gap)
 /// <summary>Levels of everything that is heard, from 0 to 1.</summary>
 public sealed record AudioDef(float Music, float Sounds, float Low, float Fade);
 public sealed record UltDef(string Id, string Name, string Text, string Kind, float Damage, float DamagePerRank, float Radius, int Count,
-    int CountPerRank, float Seconds, float Cooldown, float SecondsPerKill);
+    int CountPerRank, float Seconds, float Cooldown, float SecondsPerKill, float LeapInvulnerable = 0);
 /// <summary>Atalhos do painel Teste: velocidades do botão Tempo e o pulo acelerado de alguns minutos.</summary>
 public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int SkipFps);
 
@@ -105,6 +118,7 @@ public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int 
 [JsonSerializable(typeof(StatueDef[]))]
 [JsonSerializable(typeof(MonsterDef[]))]
 [JsonSerializable(typeof(PowerDef[]))]
+[JsonSerializable(typeof(PassiveDef))]
 [JsonSerializable(typeof(EnemyDef[]))]
 [JsonSerializable(typeof(SkeletonRules))]
 [JsonSerializable(typeof(ProtocolDef[]))]
@@ -384,6 +398,7 @@ public sealed class Content
             Check(Powers.Any(p => p.Id == m.Power), $"monsters.json {m.Id}: power");
             Check(m.Branches.Length == 4, $"monsters.json {m.Id}: branches must have 4 entries");
             Check(m.PoseSeconds >= 0 && m.CoinSeconds >= 0, $"monsters.json {m.Id}: poseSeconds/coinSeconds");
+            Check(m.Passive.Name != "" && m.Passive.Text != "" && m.Passive.Effect != "", $"monsters.json {m.Id}: passive name/text/effect");
             Stat(m.PassiveStat, $"monsters.json {m.Id}");
             Check(m.PassivePerLevel2 >= 0 && (m.PassiveStat2 == "" ? m.PassivePerLevel2 == 0 : m.PassivePerLevel2 > 0)
                 && m.PassiveCap >= 0 && m.PassiveCap2 >= 0 && (m.PassiveCap == 0 || m.PassiveCap >= m.PassivePerLevel)
@@ -498,7 +513,7 @@ public sealed class Content
         foreach (int[] range in (int[][])[World.StatueCount, World.MiningCount, World.DownloadCount, World.SyncCount, World.PirateCount, World.QuarantineCount, World.SellerCount, World.NpcCount])
             Check(range is [>= 0 and var least, var most] && most >= least && most <= 12, "world.json: the counts that luck changes need the least and the most, up to 12");
         foreach (UltDef u in Ults)
-            Check(UltKinds.Contains(u.Kind) && u.Cooldown > 0 && u.Seconds > 0 && u.Count >= 0, $"ults.json {u.Id}: kind/cooldown/seconds");
+            Check(UltKinds.Contains(u.Kind) && u.Cooldown > 0 && u.Seconds > 0 && u.Count >= 0 && u.LeapInvulnerable >= 0 && u.LeapInvulnerable <= u.Seconds, $"ults.json {u.Id}: kind/cooldown/seconds/leapInvulnerable");
         foreach (MapDef m in Maps)
         {
             Check(m.Enemies.Length > 0 && m.Enemies.All(id => EnemyIndex(id) >= 0), $"maps.json {m.Id}: enemies");

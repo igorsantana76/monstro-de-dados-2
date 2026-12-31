@@ -107,7 +107,7 @@ public static class UltSystem
         p.LeapTime = p.LeapSeconds = sim.Ult.Seconds;
         p.UltTime = 1; // until the last leap lands
         p.UltAge = 0;
-        p.Invulnerable = MathF.Max(p.Invulnerable, sim.Ult.Seconds + sim.Balance.HurtSafetySeconds);
+        if (sim.Ult.LeapInvulnerable > 0) p.Invulnerable = MathF.Max(p.Invulnerable, sim.Ult.LeapInvulnerable);
         Vector2 way = prey.Position - p.Position;
         if (way.LengthSquared() > 1)
         {

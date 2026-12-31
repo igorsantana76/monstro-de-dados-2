@@ -11,7 +11,7 @@
   "hpCurve": 6, // curva da vida: quanto menor, mais rápido cresce
   "damageStart": 1.1, // sobrevivência: dano dos inimigos no começo sem chefe vivo
   "bossDamageStart": 1.0, // sobrevivência: dano dos inimigos no começo com chefe vivo (multiplicador base)
-  "damageCurve": 12, // curva do dano
+  "damageCurve": 6, // curva do dano (menor = sobe mais rápido; 6 dobra o ritmo do dano no fim)
   "speedSecondsStart": 5, // sobrevivência: segundos que um inimigo leva da distância média do anel de nascimento até o herói parado no começo
   "speedSecondsEnd": 0.25, // sobrevivência: os mesmos segundos no fim da rampa (o menor tempo); a velocidade fica nesse limite daí em diante
   "speedStepSeconds": 60, // sobrevivência: de quantos em quantos segundos a velocidade dos inimigos sobe um degrau
