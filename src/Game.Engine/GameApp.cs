@@ -416,7 +416,16 @@ public sealed partial class GameApp : IDisposable
             && (_localMode || !padSim.Player.Downed && !padSim.Player.Choosing) ? Layout() : null;
         _input.Expect(_platform.Touch);
         PrepareLook();
-        InputSnapshot input = Steer(_input.Read(_view, nowSeconds, _platform, _profile, _content.Controls));
+        InputSnapshot rawInput = _input.Read(_view, nowSeconds, _platform, _profile, _content.Controls);
+        BeginCoopFrame();
+        if (InCoop)
+        {
+            SyncLocalRoom(_coop!);
+            int owner = LocalSeatSource(0);
+            if (owner < 0) rawInput = _input.LocalInput;
+            else if (_padSwallow.Contains(owner) || PadFor(owner) is null) rawInput = default;
+        }
+        InputSnapshot input = Steer(rawInput);
         BeginDevices();
         _tapHeard = false;
 

@@ -231,9 +231,9 @@ public sealed class ControllerTests(GameWindow window)
             Both(); p.Frames(2);
         }
         Both(); p.Frames(2);
-        Press(5); // the first pad drives seat 1 and the keyboard/touch stays free
-        Press(6); // the second pad joins the same device
-        Both(); p.Frames(2);
+        Press(5); // a normal button lets the first pad take over seat 1 (no extra seat)
+        Both(0, 1u << 9); p.Frames(45); // holding Start lets the second pad join as seat 2
+        Both(); p.Frames(3);
         p.Tap("Jogar");
         p.Frames(5);
         Simulation sim = p.App.Run!;
@@ -258,6 +258,213 @@ public sealed class ControllerTests(GameWindow window)
         Press(6);
         for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
         Assert.Null(sim.Players[1].Decision);
+    }, save: """{"version":1,"setupSeen":9}""");
+
+    private static void Pads(Player p, params (int Id, uint Buttons, Vector2 Left, string Stable)[] pads)
+    {
+        p.Platform.Pads.Clear();
+        foreach (var pad in pads)
+            p.Platform.Pads.Add(new PadState(pad.Id, PadKind.Xbox, pad.Buttons, pad.Left, default, pad.Stable));
+    }
+
+    private static void HoldStart(Player p, int id, params int[] keep)
+    {
+        var all = keep.Select(k => (Id: k, Buttons: 0u, Left: Vector2.Zero, Stable: "")).Append((id, 1u << 9, Vector2.Zero, "")).ToArray();
+        Pads(p, all);
+        p.Frames(45);
+        Pads(p, [.. keep.Select(k => (k, 0u, Vector2.Zero, "")), (id, 0u, Vector2.Zero, "")]);
+        p.Frames(3);
+    }
+
+    private static void PressPad(Player p, int id, int button = 0, params int[] keep)
+    {
+        var rest = keep.Select(k => (k, 0u, Vector2.Zero, "")).ToArray();
+        Pads(p, [.. rest, (id, 0u, Vector2.Zero, "")]); p.Frames(2);
+        Pads(p, [.. rest, (id, 1u << button, Vector2.Zero, "")]);
+        p.Frames();
+        Pads(p, [.. rest, (id, 0u, Vector2.Zero, "")]);
+        p.Frames(2);
+    }
+
+    private static void EnterLocalRoom(Player p)
+    {
+        p.App.Open("Online");
+        p.Frames(2);
+        p.Tap("Jogar no mesmo aparelho");
+        p.Frames(5);
+        Assert.Equal(Scene.Room, p.Seen.Scene);
+    }
+
+    private static void OpenTwoDecisions(Player p)
+    {
+        Simulation sim = p.App.Run!;
+        sim.Immortal = true;
+        string module = p.App.Content.Modules[0].Id;
+        sim.Players[0].Decision = new Decision("Primeiro", [new Card(CardKind.Module, "AAA", "t", 0, module)], LevelUp: true);
+        sim.Players[1].Decision = new Decision("Segundo", [new Card(CardKind.Module, "BBB", "t", 0, module)], LevelUp: true);
+        for (int i = 0; i < 600 && !p.App.CardsShown; i++) p.Frames();
+        Assert.True(p.App.CardsShown);
+    }
+
+    [Fact]
+    public void ControlsForOneLocalSeatNeverAnswerAnotherSeatsCards() => window.Play(1334, 750, p =>
+    {
+        EnterLocalRoom(p);
+        HoldStart(p, 6); // seat 2 belongs to pad 6; seat 1 stays with keyboard/touch
+        p.Tap("Jogar");
+        p.Frames(5);
+        Simulation sim = p.App.Run!;
+        Assert.Equal(2, sim.Players.Length);
+        OpenTwoDecisions(p);
+        Assert.Contains(p.Seen.Text, t => t.Text == "AAA");
+        p.Frames(30);
+        // Pad 6 owns seat 2, not seat 1: its press does not answer seat 1's panel.
+        PressPad(p, 6, 0);
+        p.Frames(2);
+        Assert.NotNull(sim.Players[0].Decision);
+        // An unassigned third controller answers nobody either.
+        PressPad(p, 7, 0, 6);
+        p.Frames(2);
+        Assert.NotNull(sim.Players[0].Decision);
+        Assert.NotNull(sim.Players[1].Decision);
+        // Keyboard alone confirms seat 1.
+        Type(p, KeyboardKey.Enter);
+        for (int i = 0; i < 30 && sim.Players[0].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[0].Decision);
+        for (int i = 0; i < 600 && !p.App.CardsShown; i++) p.Frames();
+        Assert.True(p.App.CardsShown);
+        Assert.Contains(p.Seen.Text, t => t.Text == "BBB");
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "AAA");
+        p.Frames(30);
+        PressPad(p, 6, 0);
+        for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[1].Decision);
+    }, save: """{"version":1,"setupSeen":9}""");
+
+    [Fact]
+    public void SwappedControllersOnlyAnswerTheirOwnLocalSeat() => window.Play(1334, 750, p =>
+    {
+        EnterLocalRoom(p);
+        Pads(p, (5, 1u << 0, default, "")); p.Frames();
+        Pads(p, (5, 0, default, "")); p.Frames(2); // pad 5 takes over seat 1 without creating a seat
+        HoldStart(p, 6, 5);       // pad 6 joins as seat 2 while pad 5 stays
+        p.Tap("Jogar");
+        p.Frames(5);
+        Simulation sim = p.App.Run!;
+        Assert.Equal(2, sim.Players.Length);
+        OpenTwoDecisions(p);
+        p.Frames(30);
+        PressPad(p, 6, 0, 5);
+        p.Frames(2);
+        Assert.NotNull(sim.Players[0].Decision);
+        PressPad(p, 5, 0, 6);
+        for (int i = 0; i < 30 && sim.Players[0].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[0].Decision);
+        for (int i = 0; i < 600 && !p.App.CardsShown; i++) p.Frames();
+        Assert.True(p.App.CardsShown);
+        p.Frames(30);
+        PressPad(p, 5, 0, 6);
+        p.Frames(2);
+        Assert.NotNull(sim.Players[1].Decision);
+        PressPad(p, 6, 0, 5);
+        for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();
+        Assert.Null(sim.Players[1].Decision);
+    }, save: """{"version":1,"setupSeen":9}""");
+
+    [Fact]
+    public void MouseClicksDoNotCreateAPhantomPlayerAndExtraJoinIsExplicit() => window.Play(1334, 750, p =>
+    {
+        EnterLocalRoom(p);
+        // Clicking through the menus and then pressing a controller button stays one player (pad takes seat 1).
+        PressPad(p, 3, 0);
+        p.Frames(2);
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Jogador2");
+        // A second player joins only by holding Start, and the same press does not navigate anything.
+        HoldStart(p, 4, 3);
+        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador2");
+        p.Tap("Jogar");
+        p.Frames(5);
+        Assert.Equal(2, p.App.Run!.Players.Length);
+    }, save: """{"version":1,"setupSeen":9}""");
+
+    [Fact]
+    public void ALocalSeatCanBeRemovedInTheMiddleAndTheOthersKeepTheirController() => window.Play(1334, 750, p =>
+    {
+        EnterLocalRoom(p);
+        HoldStart(p, 4);
+        HoldStart(p, 5, 4);
+        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador2");
+        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador3");
+        var remove = p.Seen.Touch.Where(t => t.Label == "x").OrderBy(t => t.Area.Y).ToList();
+        Assert.Equal(2, remove.Count);
+        Rectangle middle = remove[0].Area;
+        p.Tap(new Vector2(middle.X + middle.Width / 2, middle.Y + middle.Height / 2));
+        p.Frames(2);
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Jogador2");
+        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador3");
+        p.Tap("Jogar");
+        p.Frames(5);
+        Simulation sim = p.App.Run!;
+        Assert.Equal(2, sim.Players.Length);
+        Assert.Equal("Jogador3", sim.Players[1].Name);
+        sim.Immortal = true;
+        Vector2 start = sim.Players[1].Position;
+        Pads(p, (5, 0, new Vector2(1, 0), "")); p.Frames(20);
+        Pads(p); p.Frames(2);
+        Assert.True(Vector2.Distance(start, sim.Players[1].Position) > 1, "pad 5 still drives its player after the seat before it was removed");
+    }, save: """{"version":1,"setupSeen":9}""");
+
+    [Fact]
+    public void ALostControllerSeatIsReclaimedByANewIdWithoutPressingAnythingElse() => window.Play(1334, 750, p =>
+    {
+        EnterLocalRoom(p);
+        HoldStart(p, 5);
+        p.Tap("Jogar");
+        p.Frames(5);
+        Simulation sim = p.App.Run!;
+        Assert.Equal(2, sim.Players.Length);
+        sim.Immortal = true;
+        p.Frames(5);
+        Pads(p); p.Frames(10);
+        Assert.True(sim.Players[1].Away, "losing the pad gives the seat to the autopilot");
+        // Reconnect with a new id while pressing A: it takes the lost seat back and does not roll or cast.
+        Pads(p, (9, 1u << 0, default, "")); p.Frames();
+        Pads(p, (9, 0, default, "")); p.Frames(4);
+        Assert.False(sim.Players[1].Away);
+        Assert.Equal(2, sim.Players.Length);
+        Assert.Equal(0, sim.Players[1].RollTime);
+        Assert.Equal(0, sim.Players[1].RollCooldown);
+        Assert.Equal(0, sim.Players[1].UltCooldown);
+        // An unowned pad while nobody is lost adds no seat.
+        Pads(p, (9, 0, default, ""), (10, 1u << 0, default, "")); p.Frames();
+        Pads(p, (9, 0, default, ""), (10, 0, default, "")); p.Frames(3);
+        Assert.Equal(2, sim.Players.Length);
+    }, save: """{"version":1,"setupSeen":9}""");
+
+    [Fact]
+    public void TwoLostPadsTakeTheirSeatsInVisibleOrderAndPreferStableIdentity() => window.Play(1334, 750, p =>
+    {
+        EnterLocalRoom(p);
+        Pads(p, (5, 1u << 9, default, "A")); p.Frames(45);
+        Pads(p, (5, 0, default, "A"), (6, 1u << 9, default, "B")); p.Frames(45);
+        Pads(p, (5, 0, default, "A"), (6, 0, default, "B")); p.Frames(2);
+        p.Tap("Jogar");
+        p.Frames(5);
+        Simulation sim = p.App.Run!;
+        Assert.Equal(3, sim.Players.Length);
+        sim.Immortal = true;
+        p.Frames(5);
+        Pads(p); p.Frames(10);
+        Assert.True(sim.Players[1].Away && sim.Players[2].Away);
+        // The pad with stable id B reclaims its own seat 3 first, even with a new numeric id.
+        Pads(p, (9, 1u << 0, default, "B")); p.Frames(); Pads(p, (9, 0, default, "B")); p.Frames(4);
+        Assert.True(sim.Players[1].Away);
+        Assert.False(sim.Players[2].Away);
+        Pads(p, (9, 0, default, "B"), (10, 1u << 0, default, "A")); p.Frames();
+        Pads(p, (9, 0, default, "B"), (10, 0, default, "A")); p.Frames(4);
+        Assert.False(sim.Players[1].Away);
+        Assert.False(sim.Players[2].Away);
+        Assert.Equal(3, sim.Players.Length);
     }, save: """{"version":1,"setupSeen":9}""");
 
     /// <summary>On every screen, every place can be reached with the cross alone.</summary>

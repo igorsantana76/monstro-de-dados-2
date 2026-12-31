@@ -471,7 +471,8 @@ public sealed record Coop(
     float CheerSeconds,
     float DecisionSafetySeconds,
     float TeamMaxDistance,
-    float TeamSpawnClear);
+    float TeamSpawnClear,
+    float JoinHoldSeconds);
 
 /// <summary>How the phones find and follow each other. The rules of the game never read it.</summary>
 /// <summary>The one-hand mode, and what a phone starts with each way up. It belongs to the person, not to the run.</summary>

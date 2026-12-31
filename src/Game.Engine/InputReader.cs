@@ -69,6 +69,8 @@ public sealed class InputReader
     public bool Listening { get; set; }
     /// <summary>What a controller asks of the menus.</summary>
     public MenuPress Menu { get; private set; }
+    /// <summary>What the keyboard alone asks of the menus: arrows/WASD, Enter/Space and Esc/Backspace.</summary>
+    public MenuPress KeyMenu { get; private set; }
     public bool View { get; private set; }
     public bool Pause { get; private set; }
     /// <summary>How fast a stick or the keys turn the camera, from -1 to 1 for the usual speed.</summary>
@@ -258,10 +260,28 @@ public sealed class InputReader
         Asked keys = _keys.Read(input => input >= InputMap.Mouse ? (mouse >> (input - InputMap.Mouse) & 1) : platform.KeyDown(input) ? 1 : 0, map, false, now, c.HoldForUlt, Gamepad is not null);
         bool escape = platform.KeyDown((int)KeyboardKey.Escape), leave = escape && !_keyWas[(int)KeyboardKey.Escape];
         if (keys.Used || leave) Device = Device.Keys;
+        bool FreshKey(int key) => key >= 32 && key < _keyWas.Length && platform.KeyDown(key) && !_keyWas[key];
+        Vector2 keyStep = Vector2.Zero;
+        if (!Listening)
+        {
+            bool Any(Act act)
+            {
+                foreach (int input in map.Of(act, false))
+                    if (input < InputMap.Mouse && FreshKey(input)) return true;
+                return false;
+            }
+            if (Any(Act.Up)) keyStep.Y -= 1;
+            if (Any(Act.Down)) keyStep.Y += 1;
+            if (Any(Act.Left)) keyStep.X -= 1;
+            if (Any(Act.Right)) keyStep.X += 1;
+        }
+        KeyMenu = new MenuPress(keyStep, !Listening && (FreshKey((int)KeyboardKey.Enter) || FreshKey(335) || FreshKey((int)KeyboardKey.Space)),
+            !Listening && (FreshKey((int)KeyboardKey.Escape) || FreshKey((int)KeyboardKey.Backspace)), 0);
+        if (KeyMenu != default) Device = Device.Keys;
         if (Listening)
             for (int k = 32; k < _keyWas.Length; k++)
                 if (platform.KeyDown(k) && !_keyWas[k]) Fresh = k;
-        for (int k = 32; k < _keyWas.Length; k++) _keyWas[k] = (Listening || k == (int)KeyboardKey.Escape) && platform.KeyDown(k);
+        for (int k = 32; k < _keyWas.Length; k++) _keyWas[k] = platform.KeyDown(k);
         ReadPads(platform, profile, c, now);
         Asked pad = Pad?.Asked ?? default;
         if (Listening && Pad is { Fresh: > 0 } fresh) Fresh = fresh.Fresh;

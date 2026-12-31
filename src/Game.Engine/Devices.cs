@@ -58,24 +58,25 @@ public sealed partial class GameApp
         Vector2? tap = _input.Tap;
         int screen = _writing is null ? (int)_scene : -2;
         MenuPress press = _input.Menu;
+        if (_input.Pad is { } activePad && _padSwallow.Contains(activePad.State.Id)) press = default;
         bool lights = _input.Device == Device.Pad && choosing && !_input.Listening;
         if (cardSeat >= 0)
         {
-            // The controller of this seat walks its own card panel; keyboard and touch belong to the first seat only.
+            // Only the owner of this seat answers its panel: its controller, or the keyboard/touch for the first seat.
             screen = (int)_scene * 16 + cardSeat;
             int source = LocalSeatSource(cardSeat);
             if (source >= 0)
             {
-                PadReader? pad = PadFor(source);
+                PadReader? pad = _padSwallow.Contains(source) ? null : PadFor(source);
                 press = pad is null ? default : pad.Menu;
                 lights = pad is not null && !_input.Listening;
+                tap = null;
             }
             else
             {
-                press = _input.Menu;
-                lights = _input.Device == Device.Pad && !_input.Listening;
+                press = _input.KeyMenu;
+                lights = _input.Device != Device.Touch && !_input.Listening;
             }
-            if (cardSeat != 0) tap = null;
         }
         _ui.Begin(tap, screen, lights, press);
     }

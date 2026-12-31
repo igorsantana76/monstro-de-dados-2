@@ -16,5 +16,6 @@
   "cheerSeconds": 15, // cena do mapa vencido: segundos que o grupo espera por quem ainda não tocou em Continuar
   "decisionSafetySeconds": 1.5, // segundos sem levar dano depois de fechar uma escolha
   "teamMaxDistance": 170, // tela compartilhada: distância máxima de um jogador ativo ao centro do grupo do mesmo aparelho, em pixels
-  "teamSpawnClear": 260 // tela compartilhada: raio, em pixels, em volta do centro do grupo local onde inimigos não nascem
+  "teamSpawnClear": 260, // tela compartilhada: raio, em pixels, em volta do centro do grupo local onde inimigos não nascem
+  "joinHoldSeconds": 0.6 // segundos segurando Iniciar/Menu no controle para entrar como jogador extra na sala
 }

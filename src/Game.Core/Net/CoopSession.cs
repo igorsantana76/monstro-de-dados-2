@@ -22,7 +22,7 @@ public sealed class CoopSession
 {
     public const int MaxPlayers = 8;
     public const int MaxLocal = MaxPlayers;
-    private const byte Protocol = 2;
+    private const byte Protocol = 3;
     private const int CheckEvery = 120, PacketBytes = 1100, QueueLimit = 12, MaxCatchUp = 5, MaxPending = 120;
     // A reliable refusal is sent first; the connection closes only after this many seconds so the message can leave.
     private const double RefuseLingerSeconds = 0.5;
@@ -240,7 +240,34 @@ public sealed class CoopSession
         _locals.Add(ready);
         LocalCount++;
         Array.Resize(ref _localAway, LocalCount);
-        _net.Send(0, Write(Note.Update, w => WriteLocals(w, _locals)), true);
+        _net.Send(0, Write(Note.Update, w => { WriteLocals(w, _locals); w.Write((byte)255); }), true);
+        return true;
+    }
+
+    /// <summary>
+    /// Removes one of this device's extra local seats (never seat 1), lobby only, on the host or on a guest.
+    /// The other seats keep their people, names, characters and controllers.
+    /// </summary>
+    public bool RemoveLocal(int localIndex)
+    {
+        if (Stage != CoopStage.Lobby || localIndex <= 0 || localIndex >= LocalCount) return false;
+        int at = Slot + localIndex;
+        _locals.RemoveAt(localIndex);
+        LocalCount--;
+        if (_localAway.Length > LocalCount)
+        {
+            var away = new bool[LocalCount];
+            for (int i = 0, j = 0; i < _localAway.Length && j < away.Length; i++) { if (i == localIndex) continue; away[j++] = _localAway[i]; }
+            _localAway = away;
+        }
+        if (at >= 0 && at < Members.Count) Members.RemoveAt(at);
+        if (IsHost)
+        {
+            ShareLobby();
+            return true;
+        }
+        if (!_connected) return false;
+        _net.Send(0, Write(Note.Update, w => { WriteLocals(w, _locals); w.Write((byte)localIndex); }), true);
         return true;
     }
 
@@ -276,7 +303,7 @@ public sealed class CoopSession
         // The ready button of a device shows for all the people playing on it.
         if (localIndex == 0) for (int i = 1; i < _locals.Count; i++) _locals[i] = _locals[i] with { Ready = me.Ready };
         if (!_connected) return;
-        _net.Send(0, Write(Note.Update, w => WriteLocals(w, _locals)), true);
+        _net.Send(0, Write(Note.Update, w => { WriteLocals(w, _locals); w.Write((byte)255); }), true);
     }
 
     public void Choose(RunSetup setup)
@@ -812,9 +839,16 @@ public sealed class CoopSession
                 if (Stage != CoopStage.Running)
                 {
                     List<Guest> guests = ReadLocals(r);
+                    int removed = r.ReadByte();
                     List<Member> seats = SeatsOf(peer);
                     if (seats.Count > 0)
                     {
+                        // A guest removed one of its extra local seats; remove the same seat here first.
+                        if (Stage == CoopStage.Lobby && removed != 255 && removed > 0 && removed < seats.Count)
+                        {
+                            Members.Remove(seats[removed]);
+                            seats.RemoveAt(removed);
+                        }
                         int shared = Math.Min(guests.Count, seats.Count);
                         for (int i = 0; i < shared; i++) seats[i].Guest = guests[i];
                         int extra = guests.Count - seats.Count;

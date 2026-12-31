@@ -120,11 +120,11 @@ public sealed class CoopTests
             Assert.Equal(phones, Phones[0].Members.Count);
         }
 
-        public CoopSession Add(int i, ContentStore? files = null)
+        public CoopSession Add(int i, ContentStore? files = null, IReadOnlyList<Guest>? locals = null)
         {
             var line = new FakeTransport(Net);
             var guest = new Guest("P" + i, _everyone ?? Data.Monsters[i % Data.Monsters.Length].Id, new RunRules(1, 1, true, true, true) { Bonus = { ["damage"] = 0.1f * i } }, true);
-            var phone = new CoopSession(line, files ?? new ContentStore(ReadWeak), Data.Network, guest, (ulong)i + 1, i == 0 ? null : Phones[0].Room, null, null, "dev", "main", i == 0 ? "" : Phones[0].Secret);
+            var phone = new CoopSession(line, files ?? new ContentStore(ReadWeak), Data.Network, guest, (ulong)i + 1, i == 0 ? null : Phones[0].Room, null, locals, "dev", "main", i == 0 ? "" : Phones[0].Secret);
             Lines.Add(line);
             Phones.Add(phone);
             phone.Advance(Now, default);
@@ -908,6 +908,54 @@ public sealed class CoopTests
         Assert.False(sim.GroupDecisionOpen);
         Assert.Equal(Outcome.Running, sim.Outcome);
         Assert.All(sim.Players, p => Assert.Null(p.Decision));
+    }
+
+    [Fact]
+    public void Removing_a_middle_local_seat_keeps_the_other_people_and_blocks_seat_one()
+    {
+        var files = new ContentStore(ReadWeak);
+        var host = new CoopSession(new FakeTransport(new FakeNetwork(4, delay: 0, jitter: 0, loss: 0)), files, Data.Network,
+            new Guest("A", Data.Monsters[0].Id, new RunRules(), true), 1, null, null,
+            [new Guest("A", "brasito", new RunRules(), true), new Guest("B", Data.Monsters[1].Id, new RunRules(), true), new Guest("C", Data.Monsters[2].Id, new RunRules(), true)],
+            "dev", "main", "");
+        host.Advance(0, default);
+        host.Advance(0, default);
+        Assert.Equal(CoopStage.Lobby, host.Stage);
+        Assert.False(host.RemoveLocal(0));
+        Assert.True(host.RemoveLocal(1));
+        Assert.Equal(2, host.LocalCount);
+        Assert.Equal(["A", "C"], host.Members.Select(m => m.Guest.Name));
+        Assert.Equal([Data.Monsters[0].Id, Data.Monsters[2].Id], host.Members.Select(m => m.Guest.Monster));
+        host.Start();
+        Assert.Equal(["A", "C"], host.Sim!.Players.Select(p => p.Name));
+        Assert.False(host.RemoveLocal(1));
+        host.DisposeRun();
+    }
+
+    [Fact]
+    public void A_guest_removing_a_middle_local_seat_keeps_identity_on_both_ends()
+    {
+        using var table = new Table(1);
+        CoopSession host = table.Phones[0];
+        Guest[] locals = [new("G0", "brasito", new RunRules(), true), new("G1", Data.Monsters[1].Id, new RunRules(), true), new("G2", Data.Monsters[2].Id, new RunRules(), true)];
+        CoopSession guest = table.Add(1, locals: locals);
+        table.Play(1);
+        Assert.Equal(4, host.Members.Count);
+        Assert.Equal(3, guest.LocalCount);
+        Assert.Equal(1, guest.Slot);
+        Assert.True(guest.RemoveLocal(1));
+        table.Play(1);
+        Assert.Equal(["P0", "G0", "G2"], host.Members.Select(m => m.Guest.Name));
+        Assert.Equal(["P0", "G0", "G2"], guest.Members.Select(m => m.Guest.Name));
+        Assert.Equal(2, guest.LocalCount);
+        Assert.Equal(1, guest.Slot);
+        Assert.Equal([Data.Monsters[0].Id, Data.Monsters[2].Id], guest.Members.Skip(1).Select(m => m.Guest.Monster));
+        table.Phones[0].Start();
+        table.Play(1);
+        Assert.Equal(["P0", "G0", "G2"], guest.Sim!.Players.Select(p => p.Name));
+        Assert.Equal(0, host.Resyncs);
+        host.DisposeRun();
+        guest.DisposeRun();
     }
 
     [Fact]
