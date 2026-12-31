@@ -174,6 +174,7 @@ Co-op (up to 8 seats, decisions 24-26 and 113-120):
 
 ## How to work
 
+- Every new task starts from the updated `main`: update `main`, create a new branch and open its git worktree in the same directory as the project (`~/code/<project>-<task>`), leaving the main checkout untouched (asked for by Igor).
 - At the start of each phase, give me a short task list. At the end, tell me how to run it, what to look for, and what is unfinished.
 - Keep changes small and the project compiling. Run build and tests before every commit. Commit at each working step.
 - Do not start the next phase until I say so.
