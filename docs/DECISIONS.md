@@ -753,3 +753,9 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 - With player 1 on the keyboard, the mouse or the touch, the first button of a controller still takes player 1, and holding Start still joins as another player.
 - A controller whose button is also down on another one does not join: some systems show the same controller twice. The `x` of the row takes out who joined by mistake.
 - The room says it: "Dois controles: aperte um botão em cada", upright and sideways.
+
+**144. The letters of two sizes of pixel stay painted (2026-12-31).** Told by Igor: third person with two people on a strong PC ran at 5 FPS with the graphics at the lowest. In many windows (1920x1080 among them) the pixels of a half are smaller than those of the whole, and `GlyphSheet` painted all the letters again twice in every frame, on the processor. It keeps the pictures of the last two sizes now (`Kept`). A test counts the paintings.
+
+**145. The Switch closed when the second controller joined, and did not save (2026-12-31).** From the logs of the console.
+- `Ran out of trampolines of type 2 ... (limit 512)`: the ahead-of-time compiler reserves a fixed number of bridges for calls through interfaces. `tools/switch/patches/nroforge.patch` asks for 8192 of them, and 16384 of type 1, in the core library. Only a new `.nro` on a console proves it.
+- `rename ... errno=17`: there a file cannot be renamed over another, so every save after the first failed. `FileSaveStore` with `renameReplaces: false` takes the old one away first and, when the console is turned off in between, reads the new one that waits beside it.

@@ -9,11 +9,17 @@ public interface ISaveStore
     void Keep(string old) { }
 }
 
-public sealed class FileSaveStore(string path) : ISaveStore
+/// <param name="renameReplaces">Whether the system lets a file be renamed over another; the Switch does not, and every save after the first was lost.</param>
+public sealed class FileSaveStore(string path, bool renameReplaces = true) : ISaveStore
 {
     public string? Load()
     {
-        try { return File.Exists(path) ? File.ReadAllText(path) : null; }
+        try
+        {
+            if (File.Exists(path)) return File.ReadAllText(path);
+            // Closed between taking the old one away and putting the new one in its place.
+            return !renameReplaces && File.Exists(path + ".tmp") ? File.ReadAllText(path + ".tmp") : null;
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
@@ -28,6 +34,7 @@ public sealed class FileSaveStore(string path) : ISaveStore
         try
         {
             File.WriteAllText(path + ".tmp", text);
+            if (!renameReplaces) File.Delete(path);
             File.Move(path + ".tmp", path, overwrite: true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Console.Error.WriteLine($"save failed: {e.Message}"); }

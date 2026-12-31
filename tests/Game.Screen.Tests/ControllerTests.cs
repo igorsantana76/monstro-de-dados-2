@@ -678,6 +678,24 @@ public sealed class ControllerTests(GameWindow window)
         Assert.Equal(before, p.App.SplitFrames);
     }, save: """{"version":1,"setupSeen":9}""");
 
+    /// <summary>In these windows the pixels of a half are smaller than those of the whole, and the letters were painted again twice in each frame: 5 FPS on any PC.</summary>
+    [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(1080, 1920)]
+    public void TheSplitScreenPaintsTheLettersOnlyOnce(int width, int height) => window.Play(width, height, p =>
+    {
+        EnterLocalRoom(p);
+        HoldStart(p, 6);
+        p.Tap("Jogar");
+        p.Frames(10);
+        Assert.True(p.App.SplitFrames > 0);
+        int before = GameApp.LetterPaintings, frames = p.App.SplitFrames;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        p.Frames(20);
+        Assert.True(p.App.SplitFrames >= frames + 20);
+        Assert.Equal(before, GameApp.LetterPaintings);
+    }, save: """{"version":1,"setupSeen":9}""");
+
     /// <summary>On every screen, every place can be reached with the cross alone.</summary>
     [Theory]
     [InlineData(1334, 750)]

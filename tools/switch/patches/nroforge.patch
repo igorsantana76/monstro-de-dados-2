@@ -690,3 +690,16 @@ index 160acda..ccce7f0 100644
      u_cleanup();
  
      // Free the ICU data
+diff --git a/tools/compile_full_aot.py b/tools/compile_full_aot.py
+index 7ee841c..9757b42 100644
+--- a/tools/compile_full_aot.py
++++ b/tools/compile_full_aot.py
+@@ -46,6 +46,8 @@ def compile(file):
+     if file.name == 'System.Private.CoreLib.dll':
+         # Loading the first chart also exhausted type 3's default 512 wrappers.
+         options += ',ntrampolines=65536,ngsharedvt-trampolines=8192'
++        # Type 2 (interface calls) ran out of its default 512 on the console when a second controller joined; type 1 has 4096 by default.
++        options += ',nimt-trampolines=8192,nrgctx-trampolines=16384'
+     with log.open('w') as stream:
+         result = subprocess.run([str(a.compiler)] + (['--llvm'] if a.llvm_tools else []) + ['--path=' + str(a.managed),
+             '--aot=' + options + ',tool-prefix=aarch64-none-elf-,outfile=' + str(obj),
