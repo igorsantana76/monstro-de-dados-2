@@ -616,6 +616,7 @@ public sealed class ControllerTests(GameWindow window)
         OpenTwoDecisions(p);
         Assert.Contains(p.Seen.Text, t => t.Text == "AAA");
         Assert.Contains(p.Seen.Text, t => t.Text == "BBB");
+        ScreenTests.Fits(p);
         p.Frames(30);
         PressPad(p, 6, 0);
         for (int i = 0; i < 30 && sim.Players[1].Decision is not null; i++) p.Frames();

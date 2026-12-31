@@ -394,8 +394,11 @@ public sealed partial class GameApp
             float beat = 0.5f + 0.5f * MathF.Sin((float)_now * 6);
             _stage.Ring(At(focus, 0.7f), 14 + beat * 3, mark, 2.6f, 0, 0.9f);
             _stage.Lamp(At(focus, 22), 48, mark, 0.4f + 0.25f * beat);
-            Vector2 tag = Screen(focus, body.Height + 13);
-            _font.Center($"{p.Index + 1} {_content.Text("choosing")}", tag.X, tag.Y - 8, mark);
+            if (!SplitActive || p.Index == sim.Local)
+            {
+                Vector2 tag = Screen(focus, body.Height + 13);
+                _font.Center($"{p.Index + 1} {_content.Text("choosing")}", tag.X, tag.Y - 8, mark);
+            }
         }
         if (p.Downed)
         {

@@ -18,7 +18,7 @@ public sealed partial class GameApp
     private Rectangle SplitCardRegion()
     {
         int w = _view.Width, h = _view.Height;
-        int panelW = Math.Min(w - 8, 230), panelH = Math.Min(h - 24, 155);
+        int panelW = Math.Min(w - 8, 230), panelH = Math.Min(Math.Max(80, h - 100), 112);
         return new Rectangle(4, h - panelH - 4, panelW, panelH);
     }
 
@@ -29,6 +29,28 @@ public sealed partial class GameApp
         if (flat.Id != 0) Raylib.UnloadRenderTexture(flat);
         flat = Raylib.LoadRenderTexture(width, height);
         Raylib.SetTextureFilter(flat.Texture, TextureFilter.Point);
+    }
+
+    private static void MapProbe(ScreenProbe probe, bool sideBySide, int view, int fullWidth, int fullHeight, int viewWidth, int viewHeight)
+    {
+        float halfW = sideBySide ? fullWidth / 2f : fullWidth, halfH = sideBySide ? fullHeight : fullHeight / 2f;
+        float sx = halfW / Math.Max(1, viewWidth), sy = halfH / Math.Max(1, viewHeight);
+        float ox = sideBySide && view == 1 ? fullWidth / 2f : 0, oy = !sideBySide && view == 1 ? fullHeight / 2f : 0;
+        Rectangle Rect(Rectangle r) => new(ox + r.X * sx, oy + r.Y * sy, r.Width * sx, r.Height * sy);
+        for (int i = 0; i < probe.Touch.Count; i++) probe.Touch[i] = (Rect(probe.Touch[i].Area), probe.Touch[i].Label);
+        float times = MathF.Min(sx, sy);
+        for (int i = 0; i < probe.Text.Count; i++)
+        {
+            var t = probe.Text[i];
+            probe.Text[i] = (t.Text, new Vector2(ox + t.At.X * sx, oy + t.At.Y * sy), t.Times * times * 0.97f);
+        }
+        for (int i = 0; i < probe.Icons.Count; i++) probe.Icons[i] = (Rect(probe.Icons[i].Area), probe.Icons[i].Name);
+        for (int i = 0; i < probe.Boxes.Count; i++) probe.Boxes[i] = Rect(probe.Boxes[i]);
+        for (int i = 0; i < probe.Bars.Count; i++)
+        {
+            var b = probe.Bars[i];
+            probe.Bars[i] = (Rect(b.Area), b.Color, b.Fill, b.ExtraColor, b.ExtraFill);
+        }
     }
 
     private void DrawSplitFrame(long started, float took, double nowSeconds, InputSnapshot input, int steps)
@@ -56,10 +78,25 @@ public sealed partial class GameApp
         if (!prepared) return; // shared scenes (fall, feast...) just ran full screen
         int percent = Math.Clamp(Math.Min(ChosenScale, g.SplitScale), 33, 200);
         _drawWorldPass = 0;
+        ScreenProbe? probe = Probe;
+        List<(Rectangle Area, string Label)> savedTouch = [];
+        List<(string Text, Vector2 At, float Times)> savedText = [];
+        List<(Rectangle Area, string Name)> savedIcons = [];
+        List<Rectangle> savedBoxes = [];
+        var savedBars = new List<(Rectangle Area, Color Color, float Fill, Color ExtraColor, float ExtraFill)>();
         try
         {
             for (int view = 0; view < 2; view++)
             {
+                if (probe is not null)
+                {
+                    if (view == 0) probe.Clear();
+                    else
+                    {
+                        savedTouch.AddRange(probe.Touch); savedText.AddRange(probe.Text); savedIcons.AddRange(probe.Icons); savedBoxes.AddRange(probe.Boxes); savedBars.AddRange(probe.Bars);
+                        probe.Clear();
+                    }
+                }
                 int seat = room.Slot + view;
                 _view = hv;
                 _font.Fit(hv.Scale);
@@ -91,6 +128,13 @@ public sealed partial class GameApp
                 Raylib.EndTextureMode();
                 stage.Finish();
                 stage.Render(_content.Graphics, _quality, _theme);
+                if (probe is not null) MapProbe(probe, sideBySide, view, full.Width, full.Height, hv.Width, hv.Height);
+            }
+            if (probe is not null)
+            {
+                // Keep both views' reading in full-screen coordinates: first half then second half.
+                probe.Touch.AddRange(savedTouch); probe.Text.AddRange(savedText); probe.Icons.AddRange(savedIcons); probe.Boxes.AddRange(savedBoxes); probe.Bars.AddRange(savedBars);
+                probe.View = full;
             }
         }
         finally
