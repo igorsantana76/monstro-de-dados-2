@@ -1,11 +1,11 @@
-// CONTROLES: o modo uma mão e o que vem ligado em cada posição do celular. O joystick fica sempre à esquerda (na horizontal, fixo até o jogador escolher invisível nas opções) e o modo uma mão é sempre visto de cima. Nada aqui muda as regras do jogo.
+// CONTROLES: o modo uma mão e o que vem ligado em cada posição do celular. O joystick fica sempre à esquerda (na horizontal, dinâmico até o jogador escolher fixo nas opções). Nada aqui muda as regras do jogo.
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
   "tallOneHand": 1, // celular na vertical, controle de quem nunca escolheu: 1 = uma mão, 0 = joystick
   "tallAbove": 1, // celular na vertical, câmera de quem nunca escolheu: 1 = de cima, 0 = 3a pessoa
   "wideAbove": 0, // celular na horizontal, câmera de quem nunca escolheu: 1 = de cima, 0 = 3a pessoa
-  "wideFreeAbove": 1, // horizontal e computador, joystick de quem nunca escolheu, vendo de cima: 1 = invisível, 0 = fixo
-  "wideFreeBehind": 0, // horizontal e computador, joystick de quem nunca escolheu, em 3a pessoa: 1 = invisível, 0 = fixo
+  "wideFreeAbove": 1, // horizontal e computador, joystick de quem nunca escolheu, vendo de cima: 1 = dinâmico (aparece onde o dedo toca), 0 = fixo
+  "wideFreeBehind": 1, // horizontal e computador, joystick de quem nunca escolheu, em 3a pessoa: 1 = dinâmico (aparece onde o dedo toca), 0 = fixo
   "stickMargin": 12, // joystick fixo: folga a mais até o canto de baixo à esquerda, em pixels virtuais (maior = mais longe do canto)
   "oneHandOpacity": 0.55, // uma mão: quanto aparecem os poderes no canto (0 = invisíveis, 1 = sólidos)
   "oneHandMargin": 3, // uma mão: folga dos ícones até o canto de baixo à direita, em pixels virtuais (menor = mais no canto)
@@ -21,6 +21,7 @@
   "ultCrowd": 12, // uma mão: inimigos em volta que pedem a ult
   "ultCrowdRange": 110, // uma mão: até que distância conta em volta, também para chefes e minichefes, em pixels
   "holdForUlt": 0.25, // teclado e controle: segundos segurando o botão "toque rola, segurar ulta" (Espaço) até sair a ult; soltar antes rola
+  "padEcho": 0.5, // controle: por quantos segundos depois de usá-lo as setas, Enter, Espaço, Esc, Apagar e o mouse não tomam o lugar dele, porque alguns aparelhos repetem o controle como teclado ou mouse (0 = tomam na hora)
   "padTurn": 170, // controle: graus por segundo que a câmera gira com o direcional direito todo inclinado
   "padDeadZone": 0.2, // controle: quanto o direcional precisa sair do centro para valer (0.2 = 20%); o jogador muda nas opções
   "padRepeatFirst": 0.35, // controle nos menus: segundos segurando o direcional até o destaque andar de novo
