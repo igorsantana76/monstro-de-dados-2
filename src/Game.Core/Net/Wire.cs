@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Game.Core.Net;
 
-public enum CommandKind : byte { Choose, Ban, Reroll, Skip, GoOn }
+public enum CommandKind : byte { Choose, Ban, Reroll, Skip, GoOn, Split }
 
 /// <summary>Something a player asked for besides moving. It travels inside the frames, so everyone does it at the same step.</summary>
 public readonly record struct Command(CommandKind Kind, byte Value, byte Serial = 0);
@@ -106,6 +106,7 @@ public static class Wire
             case CommandKind.Reroll: if (current) sim.Reroll(); break;
             case CommandKind.Skip: if (current) sim.Skip(); break;
             case CommandKind.GoOn: sim.GoOnPlaying(); break;
+            case CommandKind.Split: sim.SetSplit(player, command.Value != 0); break;
         }
         sim.Use(0);
     }

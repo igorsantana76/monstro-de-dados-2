@@ -1,5 +1,6 @@
 using System.Numerics;
 using Game.Core;
+using Game.Core.Net;
 using Raylib_cs;
 
 namespace Game.Engine;
@@ -14,6 +15,9 @@ public sealed partial class GameApp
     /// <summary>For automated checks: the place that the controller is on.</summary>
     public Content Content => _content;
     public Rectangle? LitPlace => _ui.Lit;
+    /// <summary>For automated checks: every focus border shown this frame.</summary>
+    public IReadOnlyList<Rectangle> FocusedPlaces => _focusSeen;
+    private readonly List<Rectangle> _focusSeen = [];
     public Device Using => _input.Device;
 
     private bool _pausePressed;
@@ -52,47 +56,74 @@ public sealed partial class GameApp
             (_scene, _pausePressed) = (Scene.Play, false);
             _clock.Reset();
         }
-        int cardSeat = _scene == Scene.Play && !Staged && _sim is { } shown ? ActiveCardSeat(shown) : -1;
-        bool choosing = _writing is not null || _scene != Scene.Play || Staged || cardSeat >= 0;
+        _focusSeen.Clear();
+        // The owner of a screen went away with its controller: nobody else could leave it.
+        bool alone = _coop is not { LocalCount: > 1 };
+        if (!alone && _writing is { Source: >= 0 } lost && PadFor(lost.Source) is null) _writing = null;
+        if (_editLocal >= 0 && LocalSeatSource(_editLocal) is >= 0 and var editor && PadFor(editor) is null) { _editLocal = -1; _writing = null; }
+        int localCount = InCoop ? _coop!.LocalCount : 1;
+        int cardSeat = _scene == Scene.Play && !Staged && _sim is { } shown && localCount <= 1 ? ActiveCardSeat(shown) : -1;
+        bool choosing = _writing is not null || _scene != Scene.Play || Staged || (_scene == Scene.Play && _sim is { } choosingSim && Choosing(choosingSim));
         _ui.BackWords = [_content.Text("back"), _content.Text("cancel"), _content.Text("resume")];
-        Vector2? tap = _input.Tap;
+        Vector2? tap = TapIn(_view), backTap = null;
         int screen = _writing is null ? (int)_scene : -2;
         MenuPress press = _input.Menu;
+        if (_input.Pad is { } activePad && _padSwallow.Contains(activePad.State.Id)) press = default;
         bool lights = _input.Device == Device.Pad && choosing && !_input.Listening;
-        if (cardSeat >= 0)
+        void RouteOwner(int source)
         {
-            // The controller of this seat walks its own card panel; keyboard and touch belong to the first seat only.
-            screen = (int)_scene * 16 + cardSeat;
-            int source = LocalSeatSource(cardSeat);
+            if (alone) return; // everything in the hands is of the same person
             if (source >= 0)
             {
-                PadReader? pad = PadFor(source);
+                PadReader? pad = _padSwallow.Contains(source) ? null : PadFor(source);
                 press = pad is null ? default : pad.Menu;
+                // Anybody may close what is not theirs, so nothing gets stuck.
+                press = press with { Back = press.Back || _input.KeyMenu.Back };
                 lights = pad is not null && !_input.Listening;
+                (tap, backTap) = (null, tap);
             }
             else
             {
-                press = _input.Menu;
-                lights = _input.Device == Device.Pad && !_input.Listening;
+                press = _input.KeyMenu;
+                lights = _input.Device != Device.Touch && !_input.Listening;
             }
-            if (cardSeat != 0) tap = null;
         }
-        _ui.Begin(tap, screen, lights, press);
+        if (_writing is { } typing)
+        {
+            screen = -2;
+            RouteOwner(typing.Source);
+        }
+        else if (cardSeat >= 0)
+        {
+            // Only the owner of this seat answers its panel: its controller, or the keyboard/touch for seat 1.
+            screen = (int)_scene * 16 + cardSeat;
+            RouteOwner(LocalSeatSource(cardSeat));
+        }
+        else if (_scene == Scene.Room && _editLocal >= 0 && _coop is { Stage: CoopStage.Lobby } editRoom && _editLocal < editRoom.LocalCount)
+        {
+            screen = 1000 + _editLocal;
+            RouteOwner(LocalSeatSource(_editLocal));
+        }
+        _ui.Begin(tap, screen, lights, press, backTap);
     }
 
     /// <summary>Over everything: the place that the controller is on, with the buttons that act on this screen.</summary>
     private void EndDevices()
     {
-        if (_ui.End() && _ui.Lit is { } at)
+        bool lit = _ui.End();
+        Color color = Raylib.ColorLerp(Ui.Gold, Lit, 0.5f + 0.5f * MathF.Sin((float)_now * 6));
+        foreach (Ui.Focus focus in _ui.Focused)
         {
-            Color color = Raylib.ColorLerp(Ui.Gold, Lit, 0.5f + 0.5f * MathF.Sin((float)_now * 6));
+            Rectangle at = focus.At;
+            _focusSeen.Add(at);
             Raylib.DrawRectangleLinesEx(new Rectangle(at.X - 2, at.Y - 2, at.Width + 4, at.Height + 4), 2, color);
             Raylib.DrawRectangleRec(at, color with { A = 26 });
+            if (!focus.Main) continue;
             // The button to press sits on a corner, where it covers the fewest words.
             Corner(InputMap.Pad, at.X + at.Width - 1, at.Y + at.Height);
-            if (_ui.BackAt is { } back && !back.Equals(at)) Corner(InputMap.Pad + 1, back.X + back.Width - 1, back.Y);
-            if (_ui.PreviousAt is { } previous) Corner(InputMap.Pad + 4, previous.X + previous.Width / 2, previous.Y - 2);
-            if (_ui.NextAt is { } next) Corner(InputMap.Pad + 5, next.X + next.Width / 2, next.Y - 2);
+            if (focus.Back is { } back && !back.Equals(at)) Corner(InputMap.Pad + 1, back.X + back.Width - 1, back.Y);
+            if (focus.Previous is { } previous) Corner(InputMap.Pad + 4, previous.X + previous.Width / 2, previous.Y - 2);
+            if (focus.Next is { } next) Corner(InputMap.Pad + 5, next.X + next.Width / 2, next.Y - 2);
         }
         if (_now < _noticeUntil)
         {
@@ -285,11 +316,12 @@ public sealed partial class GameApp
 
     // ---- Typing with a controller --------------------------------------------------------------------------------
 
-    private sealed class Typing(string title, string text, Action<string> done)
+    private sealed class Typing(string title, string text, Action<string> done, int source = -1)
     {
         public string Title => title;
         public string Text { get; set; } = text;
         public Action<string> Done => done;
+        public int Source => source;
         public bool Large { get; set; } = true;
     }
 
@@ -300,7 +332,12 @@ public sealed partial class GameApp
     /// <summary>Asks for a text: on a keyboard drawn on the screen for a controller, and in the box of the page for the others.</summary>
     private void AskText(string title, string current, Action<string> done)
     {
-        if (_input.Device == Device.Pad || !_platform.HasText) { _writing = new Typing(title, current, done); _ui.Relight(); }
+        if (_input.Device == Device.Pad || !_platform.HasText)
+        {
+            int source = _input.Device == Device.Pad && _input.Pad is { } pad ? pad.State.Id : -1;
+            _writing = new Typing(title, current, done, source);
+            _ui.Relight();
+        }
         else _platform.Ask(title, current, done);
     }
 
@@ -327,17 +364,19 @@ public sealed partial class GameApp
         if (_ui.Button(x, y, third - 2, tall - 2, typing.Large ? "ABC > abc" : "abc > ABC")) typing.Large = !typing.Large;
         if (_ui.Button(x + third, y, third - 2, tall - 2, _content.Text("keySpace"))) add = " ";
         bool erase = _ui.Button(x + third * 2, y, third - 2, tall - 2, _content.Text("keyBackspace"));
-        // What fingers expect of a controller: the button on the left erases.
-        if (_input.Device == Device.Pad && _input.Pad is { } pad)
+        // What fingers expect of a controller: the button on the left erases (only the owner of this typing).
+        PadReader? owner = typing.Source >= 0 ? PadFor(typing.Source) : null;
+        if (owner is not null)
         {
-            erase |= pad.Pressed(2);
-            DrawGlyph(InputMap.Pad + 2, _input.Kind, x + third * 3 - 6, y + 1);
+            erase |= owner.Pressed(2);
+            DrawGlyph(InputMap.Pad + 2, owner.State.Kind, x + third * 3 - 6, y + 1);
         }
         if (erase && typing.Text != "") typing.Text = typing.Text[..^1];
         if (add is not null && typing.Text.Length < MostTyped) { typing.Text += add; Play("tap"); }
         int bottom = _view.Height - 28;
         if (_ui.Button(8, bottom, 60, 24, _content.Text("cancel"))) { Play("back"); _writing = null; return; }
-        if (!_ui.Button(_view.Width - 88, bottom, 80, 24, _content.Text("typed"), Ui.Bright) && !_pausePressed) return;
+        bool confirmPause = typing.Source >= 0 ? owner is not null && owner.Pressed(9) : _pausePressed;
+        if (!_ui.Button(_view.Width - 88, bottom, 80, 24, _content.Text("typed"), Ui.Bright) && !confirmPause) return;
         Play("tap");
         _writing = null;
         typing.Done(typing.Text);

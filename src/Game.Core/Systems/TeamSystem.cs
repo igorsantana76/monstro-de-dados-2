@@ -19,6 +19,12 @@ public static class TeamSystem
             int count = 0;
             foreach (int s in sim.Screens) if (s == screen) count++;
             if (count < 2) continue;
+            if (sim.IsSplit(screen)) continue;
+            if (sim.GatherAt(screen))
+            {
+                if (sim.SplitPairApart(screen)) continue;
+                sim.GatherScreens[screen] = false;
+            }
             var players = new List<PlayerState>();
             foreach (PlayerState p in sim.Players) if (sim.Screens[p.Index] == screen) players.Add(p);
             var active = new List<PlayerState>();
@@ -40,17 +46,20 @@ public static class TeamSystem
                 }
             }
             // Whoever cannot walk is carried along by the screen edge, without damage.
-            Vector2 anchor = Vector2.Zero;
-            foreach (PlayerState p in active) anchor += p.Position;
+            Vector2 anchor = Vector2.Zero, before = Vector2.Zero;
+            foreach (PlayerState p in active) { anchor += p.Position; before += p.Previous; }
             anchor /= active.Count;
+            before /= active.Count;
             if (limit > 0)
                 foreach (PlayerState p in players)
                 {
                     if (!p.Downed && !p.Choosing) continue;
                     Vector2 off = p.Position - anchor;
                     float far = DetMath.Length(off);
-                    if (far <= limit) continue;
-                    Clamp(sim, p, anchor, off / far, limit);
+                    // The pair may already be a little farther apart than the limit, each on a side of the middle: that is kept, not cut in one step.
+                    float allowed = MathF.Max(limit, DetMath.Distance(p.Previous, before));
+                    if (far <= allowed) continue;
+                    Clamp(sim, p, anchor, off / far, allowed);
                     p.Previous = p.Position;
                 }
         }

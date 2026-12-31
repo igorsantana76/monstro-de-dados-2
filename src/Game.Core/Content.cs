@@ -299,6 +299,7 @@ public sealed class Content
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
         Check(g.AirAmount is >= 0 and <= 1 && g.AirOpacity is >= 0 and <= 1 && g.AirSize is >= 0.1f and <= 3, "graphics.json: air values");
         Check(g.Threads is >= 0 and <= 8 && g.ThreadsMinPoses is >= 0 and <= 100000 && g.ThreadsMinEnemies is >= 0 and <= 100000, "graphics.json: threads values");
+        Check(g.SplitDistance is >= 0.5f and <= 2.5f && g.SplitFov is >= 30 and <= 110 && g.SplitDivider is >= 0 and <= 8 && g.SplitScale is >= 33 and <= 200, "graphics.json: split screen values");
         ToolsDef tools = Tools;
         Check(tools.Speeds.Length > 0 && tools.Speeds[0] == 1 && tools.Speeds.All(s => s is >= 1 and <= 200) && tools.Speeds.Zip(tools.Speeds.Skip(1)).All(pair => pair.First < pair.Second),
             "tools.json: speeds must start at 1 and only go up (1 to 200)");
@@ -322,7 +323,8 @@ public sealed class Content
 
         Check(Coop.DecisionSeconds > 0 && Coop.IdleDecisionSeconds >= 0 && Coop.ReviveSeconds > 0 && Coop.ReviveRadius > 0
             && Coop.ReviveHealth is > 0 and <= 1 && Coop.TowersPerPlayer is >= 0 and <= 1 && Coop.XpPerPlayer >= 0
-            && Coop.DecisionSafetySeconds is >= 0 and <= 10 && Coop.TeamMaxDistance >= 0 && Coop.TeamSpawnClear >= 0,
+            && Coop.DecisionSafetySeconds is >= 0 and <= 10 && Coop.TeamMaxDistance >= 0 && Coop.TeamSpawnClear >= 0
+            && Coop.JoinHoldSeconds is >= 0.1f and <= 5,
             "coop.json: values");
         Check(Network.BufferSteps is >= 0 and <= 30 && Network.AwaySeconds > 0 && Network.LostSeconds > Network.AwaySeconds && Network.ConnectSeconds > Network.RelayAfterSeconds && Network.RelayAfterSeconds >= 0,
             "network.json: times");

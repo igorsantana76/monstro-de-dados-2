@@ -421,15 +421,16 @@ public sealed partial class GameApp
         _scene = Scene.Options;
     }
 
-    private void DrawCards(Simulation sim, Decision decision)
+    private void DrawCards(Simulation sim, Decision decision, int local)
     {
-        if (decision != _shownDecision) OpenReveal(sim, decision);
-        if (Revealing)
+        RevealState reveal = RevealOf(local);
+        if (decision != reveal.Shown) OpenReveal(sim, decision, local);
+        if (RevealingAt(local))
         {
-            DrawReveal(sim, decision);
+            DrawReveal(sim, decision, local);
             return;
         }
-        if (decision.Chest && !decision.PickOne) { DrawChest(sim, decision); return; }
+        if (decision.Chest && !decision.PickOne) { DrawChest(sim, decision, local); return; }
         // Tall: stacked. Wide: side by side.
         bool wide = _view.Wide;
         int count = Math.Max(1, decision.Cards.Length), full = Math.Min(_view.Width - 16, wide ? count * 150 : int.MaxValue), left = (_view.Width - full) / 2;
@@ -437,7 +438,7 @@ public sealed partial class GameApp
         int beside = wide ? 0 : SlotSize + 2, above = wide ? SlotSize + 2 : 0;
         string? speaker = SpeakerOf(sim, decision);
         int bar = speaker is null ? 18 : SlotSize + 2;
-        if (decision != _litDecision) { _litDecision = decision; _ui.Relight(); }
+        if (decision != reveal.LitDecision) { reveal.LitDecision = decision; _banningLocal[local] = false; _ui.Relight(); }
         // A controller starts on the offer in the middle, and on the first of the two when they are even.
         int center = (Math.Max(1, decision.Cards.Count(c => c.Kind != CardKind.Leave)) - 1) / 2;
         var cards = new List<(Card Card, List<string> Title, List<string> Text, List<string> Cost, int Height)>();
@@ -467,14 +468,14 @@ public sealed partial class GameApp
         y = Math.Max(top, Math.Min(y, _view.Height - use));
         Ui.Box(left, y - 4 - bar, full, bar, Ui.Panel, Ui.Gold);
         if (speaker is not null) Icon(speaker, left + 4, y - 1 - bar);
-        string head = (InCoop ? $"{sim.Player.Index + 1} " : "") + (_banning ? _content.Text("banPick") : decision.Title)
+        string head = (InCoop ? $"{sim.Player.Index + 1} " : "") + (_banningLocal[local] ? _content.Text("banPick") : decision.Title)
             + (InCoop ? $"  {Math.Max(0, (int)MathF.Ceiling(sim.Content.Coop.DecisionSeconds - sim.Player.DecisionAge))}s" : "");
         // Beside whoever speaks there is less room, and a long name takes two lines.
         List<string> heads = speaker is null ? [head] : GameFont.Wrap(head, full - SlotSize - 12);
         for (int i = 0; i < heads.Count; i++)
             _font.Center(heads[i], _view.Width / 2 + (speaker is null ? 0 : 13), y - 4 - bar / 2 - 1 - heads.Count * 5 + i * 10, Ui.Gold);
         // A short guard so a thumb already on the screen does not pick by accident.
-        bool armed = _now - _decisionOpened > 0.35;
+        bool armed = _now - _decisionOpenedAt[local] > 0.35;
         for (int i = 0; i < cards.Count; i++)
         {
             (Card card, List<string> title, List<string> text, List<string> cost, int height) = cards[i];
@@ -498,9 +499,9 @@ public sealed partial class GameApp
             // The guard holds the choice back, but the light of a controller is already in its place.
             if (_ui.Hit(x, y, width, height, main: i == center) && armed)
             {
-                if (!pays && !_banning) { Play("deny"); return; }
-                Play(_banning ? "tap" : "pick");
-                if (_banning) { _banning = false; Do(sim, CommandKind.Ban, i); }
+                if (!pays && !_banningLocal[local]) { Play("deny"); return; }
+                Play(_banningLocal[local] ? "tap" : "pick");
+                if (_banningLocal[local]) { _banningLocal[local] = false; Do(sim, CommandKind.Ban, i); }
                 else
                 {
                     Do(sim, CommandKind.Choose, i);
@@ -522,11 +523,10 @@ public sealed partial class GameApp
             if (tapped && armed) Do(sim, CommandKind.Reroll);
         }
         if (sim.Rules.CanSkip && _ui.Button(left + third + 14, y, third - 12, 22, _content.Text("skip")) && armed) Do(sim, CommandKind.Skip);
-        if (sim.Rules.CanBan && _ui.Button(left + 2 * third + 4, y, third, 22, _content.Text("ban"), _banning ? Color.Red : null) && armed) _banning = !_banning;
+        if (sim.Rules.CanBan && _ui.Button(left + 2 * third + 4, y, third, 22, _content.Text("ban"), _banningLocal[local] ? Color.Red : null) && armed) _banningLocal[local] = !_banningLocal[local];
     }
 
     private static readonly Color Won = new(150, 240, 150, 255), Lost = new(255, 110, 120, 255);
-    private Decision? _litDecision;
 
     /// <summary>What it costs, grey when there is no money for it.</summary>
     private void DrawPrice(Card card, int x, int y, bool pays)

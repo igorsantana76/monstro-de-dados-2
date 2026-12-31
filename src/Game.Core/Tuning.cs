@@ -471,7 +471,8 @@ public sealed record Coop(
     float CheerSeconds,
     float DecisionSafetySeconds,
     float TeamMaxDistance,
-    float TeamSpawnClear);
+    float TeamSpawnClear,
+    float JoinHoldSeconds);
 
 /// <summary>How the phones find and follow each other. The rules of the game never read it.</summary>
 /// <summary>The one-hand mode, and what a phone starts with each way up. It belongs to the person, not to the run.</summary>
@@ -634,7 +635,12 @@ public sealed record Graphics(
     int Threads,
     int ThreadsMinPoses,
     int ThreadsMinEnemies,
-    bool ThreadsPinCores);
+    bool ThreadsPinCores,
+    float SplitDistance,
+    float SplitFov,
+    int SplitDivider,
+    int SplitScale,
+    bool SplitSwitch);
 
 /// <summary>The first screen of one monster: the power behind it, its light and the metal of the game's name.</summary>
 public sealed record StartDef(string Id, string Power, float World, string Rays, string Light, string Lamp, float LightAngle, float LightHeight, string LogoTop, string LogoBottom, string LogoSide, string Panel, string Border)

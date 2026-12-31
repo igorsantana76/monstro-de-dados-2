@@ -99,5 +99,10 @@
   "threads": 0, // núcleos: 0 = automático, 1 = desligado, 2 a 8 = número fixo de threads contando a principal
   "threadsMinPoses": 200, // mínimo de corpos por quadro para usar os núcleos ao posar (0 = sempre)
   "threadsMinEnemies": 400, // mínimo de inimigos por passo para calcular o empurrão em paralelo (0 = sempre)
-  "threadsPinCores": false // núcleos: prende a principal e os workers em núcleos físicos diferentes (experimento; false = o sistema escolhe)
+  "threadsPinCores": false, // núcleos: prende a principal e os workers em núcleos físicos diferentes (experimento; false = o sistema escolhe)
+  "splitDistance": 1.25, // tela dividida: distância da câmera de trás em relação à normal (maior = vê mais longe)
+  "splitFov": 62, // tela dividida: campo de visão de cada vista em graus
+  "splitDivider": 2, // tela dividida: espessura da linha entre as duas vistas, em pixels virtuais
+  "splitScale": 80, // tela dividida: limite da resolução 3D em % do ajuste normal (menor = mais leve; não muda o ajuste salvo)
+  "splitSwitch": false // tela dividida no Switch: false = câmera compartilhada de cima até medir 30 FPS na console (true liga a tela dividida)
 }

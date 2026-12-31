@@ -22,8 +22,10 @@ public sealed class CoopSession
 {
     public const int MaxPlayers = 8;
     public const int MaxLocal = MaxPlayers;
-    private const byte Protocol = 2;
+    private const byte Protocol = 4;
     private const int CheckEvery = 120, PacketBytes = 1100, QueueLimit = 12, MaxCatchUp = 5, MaxPending = 120;
+    // A reliable refusal is sent first; the connection closes only after this many seconds so the message can leave.
+    private const double RefuseLingerSeconds = 0.5;
 
     private enum Note : byte { Hello, Refuse, Lobby, Update, Start, Command, Bye, Wait, Frames = 16, Inputs = 17 }
 
@@ -36,6 +38,7 @@ public sealed class CoopSession
         internal int Peer;
         internal ulong Device;
         internal string Path = "";
+        internal bool Split;
         internal List<Guest> Guests = [];
     }
 
@@ -50,6 +53,8 @@ public sealed class CoopSession
         public string Version = "";
         /// <summary>Which shared screen this seat belongs to; seats of the same device share one.</summary>
         public int Screen;
+        /// <summary>On a two-seat device: its two views are split third-person instead of shared top-down.</summary>
+        public bool Split;
         /// <summary>Host local co-op: this seat's controller is away, so the autopilot plays it.</summary>
         public bool LocalAway { get; internal set; }
         /// <summary>Whether this device is the one holding this seat.</summary>
@@ -70,11 +75,14 @@ public sealed class CoopSession
     private readonly ITransport _net;
     private readonly ContentStore _files;
     private readonly uint _rulesHash;
-    private readonly string _build, _channel, _joinSecret;
+    private readonly string _build, _channel;
+    private HashSet<string>? _monsterIds;
     private readonly ulong _device;
     private readonly List<PendingRequest> _requests = [];
     private readonly Dictionary<int, double> _strangers = []; // connected, but not introduced yet
     private readonly Dictionary<int, string> _paths = [];
+    private readonly HashSet<ulong> _blocked = [];
+    private readonly Dictionary<int, double> _dropAt = [];
     private readonly List<(int Player, Command Command)> _commands = [];
     private readonly List<byte[]> _frames = [];
     private readonly Dictionary<int, byte[]> _earlyFrames = [];
@@ -82,6 +90,7 @@ public sealed class CoopSession
     private Network _network;
     private List<Guest> _locals;
     private bool[] _localAway = [false];
+    private bool _localSplit;
     private double _now = double.NaN, _heardHost, _retryAt, _startedAt, _calmSince, _stepsDue;
     private readonly Workers _workers;
     private bool _connected, _solo;
@@ -91,13 +100,16 @@ public sealed class CoopSession
 
     public bool IsHost { get; }
     public string Room { get; private set; }
-    /// <summary>The long secret that lets a link or QR join without the host's approval; only the host knows it.</summary>
-    public string Secret { get; }
+    /// <summary>
+    /// The long secret that lets a link or QR join without the host's approval; rotated when the host removes somebody.
+    /// On a guest it is the secret it was given (or empty for a typed code), kept so the device has one source of truth.
+    /// </summary>
+    public string Secret { get; private set; }
     /// <summary>Who asked for approval to enter, on the host.</summary>
     public IReadOnlyList<PendingRequest> Pending => _requests;
     /// <summary>The build the other side said it was running, when that matters (refusal or newer guest).</summary>
     public string OtherVersion { get; private set; } = "";
-    /// <summary>On the host: somebody with a newer build tried to come in.</summary>
+    /// <summary>On the host: somebody with a newer build, that cannot play with this one, tried to come in.</summary>
     public bool HostOutdated { get; private set; }
     public string NewerVersion { get; private set; } = "";
     public CoopStage Stage { get; private set; } = CoopStage.Connecting;
@@ -112,10 +124,14 @@ public sealed class CoopSession
     public bool Hidden { get; set; }
     /// <summary>Host first. During a run, the order is the order of the players.</summary>
     public List<Member> Members { get; } = [];
+    /// <summary>This device's local players in local-seat order (seat 0 first).</summary>
+    public IReadOnlyList<Guest> Locals => _locals;
     /// <summary>The first seat of this device.</summary>
     public int Slot { get; private set; }
     /// <summary>How many seats this device controls; they are contiguous from <see cref="Slot"/>.</summary>
     public int LocalCount { get; private set; } = 1;
+    /// <summary>This device's two local seats use split view (only possible with exactly two).</summary>
+    public bool LocalSplit => LocalCount == 2 && (Slot < Members.Count ? Members[Slot].Split : _localSplit);
     public RunSetup Setup { get; private set; } = new(1, 0, 0);
     /// <summary>The run, from the moment it starts. The session steps it.</summary>
     public Simulation? Sim { get; private set; }
@@ -142,10 +158,10 @@ public sealed class CoopSession
     public bool Owns(int slot) => slot >= 0 && slot < Members.Count && Members[slot].Owned;
 
     public CoopSession(ITransport net, ContentStore files, Network network, Guest me, ulong device, string? room = null, Workers? workers = null, IReadOnlyList<Guest>? locals = null,
-        string build = "dev", string channel = "main", string secret = "", string hostRoom = "")
+        string build = "dev", string channel = "main", string secret = "", string hostRoom = "", bool split = false)
     {
         (_net, _files, _network, _device) = (net, files, network, device);
-        (_build, _channel, _joinSecret) = (build, channel, secret);
+        (_build, _channel) = (build, channel);
         _workers = workers ?? Workers.None;
         _rulesHash = files.RulesFingerprint();
         _locals = [.. locals ?? [me]];
@@ -154,13 +170,18 @@ public sealed class CoopSession
         if (LocalCount > MaxPlayers) { _locals.RemoveRange(MaxPlayers, LocalCount - MaxPlayers); LocalCount = MaxPlayers; }
         _localAway = new bool[LocalCount];
         IsHost = room is null;
-        Secret = IsHost ? (secret != "" ? secret : NewSecret()) : "";
+        _localSplit = split && LocalCount == 2;
+        // A local room has no remote guests, so it never needs a random secret (nor native crypto on the Switch).
+        Secret = IsHost ? (secret != "" ? secret : net is LocalTransport ? "" : NewSecret()) : secret;
         Step = IsHost ? "opening" : "searching";
         Room = room ?? (hostRoom != "" ? hostRoom : NewRoom());
         if (IsHost)
         {
             for (int i = 0; i < _locals.Count; i++)
-                Members.Add(new Member { Guest = _locals[i] with { Ready = true }, Device = device, Owned = true, Present = true, Version = build, Screen = 0 });
+            {
+                _locals[i] = _locals[i] with { Ready = true };
+                Members.Add(new Member { Guest = _locals[i], Device = device, Owned = true, Present = true, Version = build, Screen = 0, Split = _localSplit });
+            }
             Slot = 0;
             net.Host(Room, network);
         }
@@ -177,23 +198,21 @@ public sealed class CoopSession
         return Convert.ToBase64String(bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=');
     }
 
-    /// <summary>Compares the semantic part of two build stamps (vX.Y.Z[-...]); positive when a is newer.</summary>
-    public static int CompareVersion(string a, string b)
+    /// <summary>
+    /// Compares the numeric part (vX.Y.Z) of two build stamps; positive when a is newer. Equal numbers return 0 even
+    /// when the commit hashes differ: a hash has no chronological order.
+    /// </summary>
+    public static int CompareVersion(string a, string b) => PartVersion(a).CompareTo(PartVersion(b));
+
+    private static (int, int, int) PartVersion(string text)
     {
-        static (int, int, int) Part(string text)
-        {
-            ReadOnlySpan<char> s = text.AsSpan().Trim();
-            if (s.StartsWith("v") || s.StartsWith("V")) s = s[1..];
-            int end = 0;
-            while (end < s.Length && (char.IsAsciiDigit(s[end]) || s[end] == '.')) end++;
-            string[] bits = s[..end].ToString().Split('.');
-            int Get(int i) => i < bits.Length && int.TryParse(bits[i], NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
-            return (Get(0), Get(1), Get(2));
-        }
-        var pa = Part(a);
-        var pb = Part(b);
-        int cmp = pa.CompareTo(pb);
-        return cmp != 0 ? cmp : string.CompareOrdinal(a, b);
+        ReadOnlySpan<char> s = text.AsSpan().Trim();
+        while (s.Length > 0 && (s[0] == 'v' || s[0] == 'V')) s = s[1..];
+        int end = 0;
+        while (end < s.Length && (char.IsAsciiDigit(s[end]) || s[end] == '.')) end++;
+        string[] bits = s[..end].ToString().Split('.');
+        int Get(int i) => i < bits.Length && int.TryParse(bits[i], NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0;
+        return (Get(0), Get(1), Get(2));
     }
 
     private static string NewRoom()
@@ -213,6 +232,19 @@ public sealed class CoopSession
 
     // ---- The room ------------------------------------------------------------------------------------------------
 
+    private HashSet<string> MonsterIds => _monsterIds ??= [.. _files.Load().Monsters.Select(m => m.Id)];
+
+    /// <summary>Host-side sanitising of every value a device sends for one of its local seats.</summary>
+    private Guest CleanGuest(Guest sent, Guest? previous, RunRules? ownerRules)
+    {
+        string name = CleanName(sent.Name ?? "");
+        if (name == "") name = previous?.Name is { Length: > 0 } old ? old : "Jogador";
+        string monster = sent.Monster is { Length: > 0 } id && MonsterIds.Contains(id)
+            ? id : previous?.Monster is { Length: > 0 } oldMonster && MonsterIds.Contains(oldMonster) ? oldMonster : _files.Load().Monsters[0].Id;
+        RunRules rules = ownerRules ?? sent.Rules;
+        return new Guest(name, monster, rules, sent.Ready);
+    }
+
     /// <summary>Changes this person's name, monster or readiness.</summary>
     public void Update(Guest me) => UpdateLocal(0, me);
 
@@ -220,23 +252,64 @@ public sealed class CoopSession
     public bool AddLocal(Guest guest)
     {
         if (Stage != CoopStage.Lobby || LocalCount >= MaxPlayers) return false;
-        Guest ready = guest with { Ready = true };
+        Guest clean = CleanGuest(guest, null, LocalCount > 0 ? _locals[0].Rules : null);
         if (IsHost)
         {
             if (Members.Count(m => m.Owned || m.Peer >= 0) >= MaxPlayers) return false;
-            _locals.Add(ready);
-            Members.Insert(LocalCount, new Member { Guest = ready, Device = _device, Owned = true, Present = true, Version = _build, Screen = 0 });
+            _locals.Add(clean);
+            Members.Insert(LocalCount, new Member { Guest = clean, Device = _device, Owned = true, Present = true, Version = _build, Screen = 0, Split = _localSplit });
             LocalCount++;
             Array.Resize(ref _localAway, LocalCount);
             ShareLobby();
             return true;
         }
         if (!_connected || Members.Count >= MaxPlayers) return false;
-        _locals.Add(ready);
+        _locals.Add(clean);
         LocalCount++;
         Array.Resize(ref _localAway, LocalCount);
-        _net.Send(0, Write(Note.Update, w => WriteLocals(w, _locals)), true);
+        _net.Send(0, Write(Note.Update, w => { WriteLocals(w, _locals); w.Write((byte)255); w.Write((byte)(_localSplit ? 1 : 0)); }), true);
         return true;
+    }
+
+    /// <summary>
+    /// Removes one of this device's extra local seats (never seat 1), lobby only, on the host or on a guest.
+    /// The other seats keep their people, names, characters and controllers.
+    /// </summary>
+    public bool RemoveLocal(int localIndex)
+    {
+        if (Stage != CoopStage.Lobby || localIndex <= 0 || localIndex >= LocalCount) return false;
+        int at = Slot + localIndex;
+        _locals.RemoveAt(localIndex);
+        LocalCount--;
+        if (_localAway.Length > LocalCount)
+        {
+            var away = new bool[LocalCount];
+            for (int i = 0, j = 0; i < _localAway.Length && j < away.Length; i++) { if (i == localIndex) continue; away[j++] = _localAway[i]; }
+            _localAway = away;
+        }
+        if (at >= 0 && at < Members.Count) Members.RemoveAt(at);
+        if (LocalCount != 2) _localSplit = false;
+        if (IsHost)
+        {
+            foreach (Member m in Members) if (m.Owned) m.Split = _localSplit;
+            ShareLobby();
+            return true;
+        }
+        if (!_connected) return false;
+        _net.Send(0, Write(Note.Update, w => { WriteLocals(w, _locals); w.Write((byte)localIndex); w.Write((byte)(_localSplit ? 1 : 0)); }), true);
+        return true;
+    }
+
+    /// <summary>Two local seats may switch between split third-person views and the shared top-down camera in the lobby.</summary>
+    public void SetLocalSplit(bool on)
+    {
+        on &= LocalCount == 2;
+        if (Stage != CoopStage.Lobby || LocalSplit == on && _localSplit == on) return;
+        _localSplit = on;
+        if (Slot < Members.Count)
+            for (int i = 0; i < LocalCount && Slot + i < Members.Count; i++) Members[Slot + i].Split = on;
+        if (IsHost) { ShareLobby(); return; }
+        if (_connected) _net.Send(0, Write(Note.Update, w => { WriteLocals(w, _locals); w.Write((byte)255); w.Write((byte)(on ? 1 : 0)); }), true);
     }
 
     /// <summary>A local controller is gone, so the autopilot plays its seat until it presses a button again.</summary>
@@ -257,21 +330,27 @@ public sealed class CoopSession
     public bool IsLocalAway(int localIndex) =>
         localIndex >= 0 && localIndex < LocalCount && (IsHost ? localIndex < Members.Count && Members[localIndex].LocalAway : localIndex < _localAway.Length && _localAway[localIndex]);
 
-    /// <summary>Changes one of this device's local seats.</summary>
+    /// <summary>Changes one of this device's local seats; readiness and choices belong to that seat only.</summary>
     public void UpdateLocal(int localIndex, Guest me)
     {
         if (localIndex < 0 || localIndex >= _locals.Count) return;
-        _locals[localIndex] = me;
+        Guest clean = CleanGuest(me, _locals[localIndex], localIndex == 0 ? null : _locals[0].Rules);
+        _locals[localIndex] = clean;
+        // Every extra local seat of one owner uses the same RunRules as its seat 0.
+        if (localIndex == 0)
+            for (int i = 1; i < _locals.Count; i++)
+            {
+                _locals[i] = _locals[i] with { Rules = clean.Rules };
+                if (IsHost && i < Members.Count) Members[i].Guest = Members[i].Guest with { Rules = clean.Rules };
+            }
         if (IsHost)
         {
-            if (localIndex < Members.Count) Members[localIndex].Guest = me with { Ready = true };
+            if (localIndex < Members.Count) Members[localIndex].Guest = clean;
             ShareLobby();
             return;
         }
-        // The ready button of a device shows for all the people playing on it.
-        if (localIndex == 0) for (int i = 1; i < _locals.Count; i++) _locals[i] = _locals[i] with { Ready = me.Ready };
         if (!_connected) return;
-        _net.Send(0, Write(Note.Update, w => WriteLocals(w, _locals)), true);
+        _net.Send(0, Write(Note.Update, w => { WriteLocals(w, _locals); w.Write((byte)255); w.Write((byte)(_localSplit ? 1 : 0)); }), true);
     }
 
     public void Choose(RunSetup setup)
@@ -362,7 +441,8 @@ public sealed class CoopSession
         Entrant[] entrants = [.. Members.Select(m => new Entrant(
             content.Monsters.FirstOrDefault(d => d.Id == m.Guest.Monster) ?? content.Monsters[0], m.Guest.Rules, m.Guest.Name))];
         int[] screens = [.. Members.Select(m => m.Screen)];
-        Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot, _workers, null, screens) { Cheers = true };
+        bool[] splits = [.. Members.Select(m => m.Split)];
+        Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot, _workers, null, screens, splits) { Cheers = true };
         Runs++;
         _frames.Clear();
         _earlyFrames.Clear();
@@ -371,6 +451,7 @@ public sealed class CoopSession
         _pending = [.. Enumerable.Range(0, LocalCount).Select(_ => new List<ushort>())];
         _sampled = new uint[LocalCount];
         _ghosts = new PlayerState?[LocalCount];
+        _ghostOffsets = new Vector2[LocalCount];
         (_next, _stepsDue, _play, _extra, _solo) = (0, 0, 0, 0, false);
         _lastCheck = (-1, 0);
         _nextInputSend = 0;
@@ -401,6 +482,15 @@ public sealed class CoopSession
         _now = now;
         while (Stage != CoopStage.Closed && _net.Poll(out NetEvent e)) Handle(e);
         if (Stage == CoopStage.Closed) return 0;
+        if (_dropAt.Count > 0)
+        {
+            foreach ((int peer, double at) in _dropAt.ToArray())
+            {
+                if (now < at) continue;
+                _dropAt.Remove(peer);
+                _net.Drop(peer);
+            }
+        }
         if (!IsHost) KeepConnected();
         foreach ((int peer, double since) in _strangers.ToArray())
             if (now - since > 10) { _strangers.Remove(peer); _net.Drop(peer); }
@@ -549,13 +639,17 @@ public sealed class CoopSession
     /// The first local hero as the controls say it should be by now, ahead of the frames from the host. Null when there is
     /// nothing to predict. Only for drawing.
     /// </summary>
-    public PlayerState? Ghost => LocalCount == 1 && _ghosts[0] is not null && Predicting ? _ghosts[0] : null;
+    public PlayerState? Ghost => LocalCount == 1 && _ghosts[0] is not null && Predicting(0) ? _ghosts[0] : null;
+    /// <summary>Any local seat's predicted hero, for split view and shared screens with several local seats.</summary>
+    public PlayerState? GhostAt(int local) => local >= 0 && local < LocalCount && local < _ghosts.Length && _ghosts[local] is not null && Predicting(local) ? _ghosts[local] : null;
     public float GhostAlpha => (float)Math.Clamp(_stepsDue, 0, 1);
     /// <summary>What is left of the last correction; it fades instead of jumping.</summary>
-    public Vector2 GhostOffset { get; private set; }
+    public Vector2 GhostOffset => _ghostOffsets.Length > 0 ? _ghostOffsets[0] : Vector2.Zero;
+    public Vector2 GhostOffsetAt(int local) => local >= 0 && local < _ghostOffsets.Length ? _ghostOffsets[local] : Vector2.Zero;
+    private Vector2[] _ghostOffsets = new Vector2[1];
 
-    private bool Predicting => !IsHost && !_solo && !IsLocalAway(0) && Sim is { Outcome: Outcome.Running } sim
-        && sim.Players[Slot] is { Idle: false, Away: false, Downed: false, Choosing: false };
+    private bool Predicting(int local) => !IsHost && !_solo && !IsLocalAway(local) && Sim is { Outcome: Outcome.Running } sim
+        && Slot + local < sim.Players.Length && sim.Players[Slot + local] is { Idle: false, Away: false, Downed: false, Choosing: false };
 
     private int Follow(double passed, ReadOnlySpan<InputSnapshot> local)
     {
@@ -595,19 +689,17 @@ public sealed class CoopSession
             if (index >= sim.Players.Length) break;
             PlayerState me = sim.Players[index];
             bool had = _ghosts[l] is not null;
-            if (LocalCount == 1)
+            bool predicting = Predicting(l);
+            Vector2 before = _ghosts[l]?.Position ?? me.Position;
+            _ghosts[l] ??= new PlayerState { Monster = me.Monster, Rules = me.Rules };
+            if (steps > 0 || !had || !predicting)
             {
-                Vector2 before = _ghosts[l]?.Position ?? me.Position;
-                _ghosts[l] ??= new PlayerState { Monster = me.Monster, Rules = me.Rules };
-                if (steps > 0 || !had)
-                {
-                    _ghosts[l]!.CopyMotion(me);
-                    if (Predicting) foreach (ushort input in _pending[l]) PlayerSystem.Walk(sim, _ghosts[l]!, Wire.Unpack(input));
-                }
-                Vector2 offset = GhostOffset + (before - _ghosts[l]!.Position);
-                GhostOffset = !Predicting || DetMath.Length(offset) > 48 ? Vector2.Zero : offset * DetMath.Exp(-(float)passed * 12);
+                _ghosts[l]!.CopyMotion(me);
+                if (predicting) foreach (ushort input in _pending[l]) PlayerSystem.Walk(sim, _ghosts[l]!, Wire.Unpack(input));
             }
-            else _ghosts[l] = null;
+            Vector2 offset = _ghostOffsets[l] + (before - _ghosts[l]!.Position);
+            _ghostOffsets[l] = !predicting || DetMath.Length(offset) > 48 ? Vector2.Zero : offset * DetMath.Exp(-(float)passed * 12);
+            if (!predicting) _ghosts[l] = null;
         }
 
         _stepsDue += passed * 60;
@@ -625,7 +717,7 @@ public sealed class CoopSession
                 _sampled[l]++;
                 _pending[l].Add(packed);
                 while (_pending[l].Count > MaxPending) _pending[l].RemoveAt(0);
-                if (LocalCount == 1 && Predicting && _ghosts[l] is { } ghost) PlayerSystem.Walk(sim, ghost, Wire.Unpack(packed));
+                if (Predicting(l) && _ghosts[l] is { } ghost) PlayerSystem.Walk(sim, ghost, Wire.Unpack(packed));
             }
             sampled = true;
         }
@@ -735,13 +827,15 @@ public sealed class CoopSession
                     w.Write(_rulesHash);
                     w.Write(_channel);
                     w.Write(_build);
-                    w.Write(_joinSecret);
+                    w.Write(Secret);
                     w.Write(_device);
                     WriteLocals(w, _locals);
+                    w.Write((byte)(_localSplit ? 1 : 0));
                 }), true);
                 break;
             case NetEventKind.Left when IsHost:
                 _strangers.Remove(e.Peer);
+                _dropAt.Remove(e.Peer);
                 _requests.RemoveAll(p => p.Peer == e.Peer);
                 List<Member> gone = SeatsOf(e.Peer);
                 if (gone.Count == 0) break;
@@ -797,9 +891,19 @@ public sealed class CoopSession
                 if (Stage != CoopStage.Running)
                 {
                     List<Guest> guests = ReadLocals(r);
+                    int removed = r.ReadByte();
+                    bool split = r.ReadByte() != 0;
                     List<Member> seats = SeatsOf(peer);
                     if (seats.Count > 0)
                     {
+                        // A guest removed one of its extra local seats; remove the same seat here first.
+                        if (Stage == CoopStage.Lobby && removed != 255 && removed > 0 && removed < seats.Count)
+                        {
+                            Members.Remove(seats[removed]);
+                            seats.RemoveAt(removed);
+                        }
+                        for (int i = 0; i < guests.Count; i++)
+                            guests[i] = CleanGuest(guests[i], i < seats.Count ? seats[i].Guest : null, i == 0 ? null : guests[0].Rules);
                         int shared = Math.Min(guests.Count, seats.Count);
                         for (int i = 0; i < shared; i++) seats[i].Guest = guests[i];
                         int extra = guests.Count - seats.Count;
@@ -816,6 +920,8 @@ public sealed class CoopSession
                                     Path = seats[0].Path, Present = true, Version = seats[0].Version, Screen = seats[0].Screen,
                                 });
                         }
+                        bool canSplit = guests.Count == 2;
+                        foreach (Member m in Members) if (m.Peer == peer) m.Split = split && canSplit;
                     }
                     ShareLobby();
                 }
@@ -851,16 +957,28 @@ public sealed class CoopSession
         uint rules = r.ReadUInt32();
         string channel = r.ReadString();
         string build = r.ReadString();
+        void Refuse(string why) => _net.Send(peer, Write(Note.Refuse, w => { w.Write(why); w.Write(_build); w.Write(_channel); }), true);
+        void RefuseVersion()
+        {
+            // Only a build that cannot play here says that this game is old; another build of the same rules just comes in.
+            if (channel == _channel && CompareVersion(build, _build) > 0 && (HostOutdated || CompareVersion(build, NewerVersion) > 0))
+                (HostOutdated, NewerVersion) = (true, build);
+            Refuse(channel != _channel ? "net_channel" : "net_version");
+        }
+        // What comes after the build changes with the protocol, so another protocol is answered before reading it.
+        if (protocol != Protocol) { RefuseVersion(); return; }
         string secret = r.ReadString();
         ulong device = r.ReadUInt64();
         List<Guest> guests = ReadLocals(r);
-        void Refuse(string why) => _net.Send(peer, Write(Note.Refuse, w => { w.Write(why); w.Write(_build); w.Write(_channel); }), true);
-        if (CompareVersion(build, _build) > 0 && (HostOutdated || CompareVersion(build, NewerVersion) > 0))
+        bool split = r.ReadByte() != 0;
+        // A removed device is refused before secret or approval handling, on its own id even if it lies about nothing else.
+        if (_blocked.Contains(device))
         {
-            HostOutdated = true;
-            NewerVersion = build;
+            Refuse("net_removed");
+            _dropAt[peer] = _now + RefuseLingerSeconds;
+            return;
         }
-        if (protocol != Protocol || channel != _channel || rules != _rulesHash) { Refuse(channel != _channel ? "net_channel" : "net_version"); return; }
+        if (channel != _channel || rules != _rulesHash) { RefuseVersion(); return; }
         string path = _paths.GetValueOrDefault(peer, "");
         bool trusted = Secret.Length > 0 && string.Equals(secret, Secret, StringComparison.Ordinal);
         if (Stage == CoopStage.Running)
@@ -883,7 +1001,7 @@ public sealed class CoopSession
         if (stale.Count > 0 && stale.Count == guests.Count)
         {
             Members.RemoveAll(m => stale.Contains(m));
-            Admit(peer, device, guests, build, path);
+            Admit(peer, device, guests, build, path, split);
             return;
         }
         if (!trusted)
@@ -892,17 +1010,19 @@ public sealed class CoopSession
             _requests.RemoveAll(p => p.Peer == peer || p.Device == device);
             _requests.Add(new PendingRequest
             {
-                Peer = peer, Device = device, Guests = guests, Path = path, Version = build, Count = guests.Count,
+                Peer = peer, Device = device, Guests = guests, Path = path, Version = build, Count = guests.Count, Split = split,
                 Name = string.Join(", ", guests.Select(g => g.Name)),
             });
             _net.Send(peer, Write(Note.Wait, _ => { }), true);
             return;
         }
-        Admit(peer, device, guests, build, path);
+        Admit(peer, device, guests, build, path, split);
     }
 
-    private void Admit(int peer, ulong device, List<Guest> guests, string build, string path)
+    private void Admit(int peer, ulong device, List<Guest> guests, string build, string path, bool split = false)
     {
+        for (int i = 0; i < guests.Count; i++)
+            guests[i] = CleanGuest(guests[i], null, i == 0 ? null : guests[0].Rules);
         int used = Members.Count(m => m.Owned || m.Peer >= 0);
         if (used + guests.Count > MaxPlayers)
         {
@@ -911,8 +1031,9 @@ public sealed class CoopSession
         }
         int screen = 1;
         foreach (Member m in Members) if (m.Screen >= screen) screen = m.Screen + 1;
+        bool canSplit = guests.Count == 2;
         foreach (Guest g in guests)
-            Members.Add(new Member { Guest = g, Device = device, Peer = peer, HeardAt = _now, Path = path, Present = true, Version = build, Screen = screen });
+            Members.Add(new Member { Guest = g, Device = device, Peer = peer, HeardAt = _now, Path = path, Present = true, Version = build, Screen = screen, Split = split && canSplit });
         ShareLobby();
     }
 
@@ -922,7 +1043,7 @@ public sealed class CoopSession
         if (!IsHost || index < 0 || index >= _requests.Count) return;
         PendingRequest request = _requests[index];
         _requests.RemoveAt(index);
-        Admit(request.Peer, request.Device, request.Guests, request.Version, request.Path);
+        Admit(request.Peer, request.Device, request.Guests, request.Version, request.Path, request.Split);
     }
 
     /// <summary>Host: says no to a request entered by code.</summary>
@@ -934,16 +1055,34 @@ public sealed class CoopSession
         _net.Send(request.Peer, Write(Note.Refuse, w => { w.Write("net_denied"); w.Write(_build); w.Write(_channel); }), true);
     }
 
-    /// <summary>Host: removes a person (all seats of that device from the room); in a run the seats go to the autopilot.</summary>
+    /// <summary>
+    /// Host: removes a person (all seats of that device from the room) and keeps the device id blocked for the lifetime of
+    /// the room; in a run the seats go to the autopilot. Rotates the room secret so the old link stops being trusted.
+    /// Identity is client-supplied, so rotation plus host approval is the real protection.
+    /// </summary>
     public void Kick(int slot)
     {
         if (!IsHost || slot < 0 || slot >= Members.Count) return;
         Member member = Members[slot];
         if (member.Owned) return;
+        ulong device = member.Device;
         int peer = member.Peer;
-        List<Member> seats = [.. Members.Where(m => !m.Owned && m.Device == member.Device)];
-        if (peer >= 0)
-            _net.Send(peer, Write(Note.Refuse, w => { w.Write("net_removed"); w.Write(_build); w.Write(_channel); }), true);
+        List<Member> seats = [.. Members.Where(m => !m.Owned && m.Device == device)];
+        _blocked.Add(device);
+        void RefuseTo(int target, double after = 0)
+        {
+            if (target < 0) return;
+            _net.Send(target, Write(Note.Refuse, w => { w.Write("net_removed"); w.Write(_build); w.Write(_channel); }), true);
+            _dropAt[target] = _now + RefuseLingerSeconds + after;
+        }
+        RefuseTo(peer);
+        // Pending requests from the same device leave the queue and its connection is closed after the refusal.
+        foreach (PendingRequest pending in _requests.Where(p => p.Device == device || p.Peer == peer).ToArray())
+        {
+            _requests.Remove(pending);
+            if (pending.Peer != peer) RefuseTo(pending.Peer);
+        }
+        Secret = NewSecret();
         if (Stage == CoopStage.Running)
         {
             foreach (Member m in seats) { m.Peer = -1; m.Present = false; m.Device = 0; m.Inputs.Clear(); }
@@ -1109,7 +1248,7 @@ public sealed class CoopSession
         w.Write((byte)Setup.Map);
         w.Write((byte)Setup.Difficulty);
         w.Write((byte)Members.Count);
-        foreach (Member m in Members) { WriteGuest(w, m.Guest); w.Write((byte)Math.Clamp(m.Screen, 0, 255)); }
+        foreach (Member m in Members) { WriteGuest(w, m.Guest); w.Write((byte)Math.Clamp(m.Screen, 0, 255)); w.Write((byte)(m.Split ? 1 : 0)); }
     }
 
     private void ReadLobby(BinaryReader r)
@@ -1123,7 +1262,8 @@ public sealed class CoopSession
         {
             Guest g = ReadGuest(r);
             int screen = r.ReadByte();
-            members.Add(new Member { Guest = g, Owned = i >= slot && i < slot + localCount, Present = true, Screen = screen });
+            bool split = r.ReadByte() != 0;
+            members.Add(new Member { Guest = g, Owned = i >= slot && i < slot + localCount, Present = true, Screen = screen, Split = split });
         }
         (Slot, LocalCount, Setup) = (slot, localCount, setup);
         if (!IsHost)
@@ -1133,6 +1273,7 @@ public sealed class CoopSession
             for (int i = 0; i < LocalCount && i < _locals.Count; i++)
                 _locals[i] = _locals[i] with { Ready = members[slot + i].Guest.Ready };
             if (_localAway.Length != LocalCount) Array.Resize(ref _localAway, LocalCount);
+            _localSplit = members[slot].Split;
         }
         Members.Clear();
         Members.AddRange(members);

@@ -201,12 +201,14 @@ public sealed partial class GameApp
 
     private GamepadLayout Layout()
     {
-        int w = _view.Width, h = _view.Height;
+        // The cards of the others on this device push the controls aside.
+        (int cardsLeft, int cardsRight, int cardsBelow) = PanelRoom();
+        int w = _view.Width - cardsRight, h = _view.Height - cardsBelow;
         int edge = _view.Wide ? 12 : 0; // on its side, the thumbs come from the edges
         // The stick is on the left and the buttons on the right, always (asked for by Igor).
         bool laidDown = LaidDown(HeldWide);
         float margin = _content.Controls.StickMargin;
-        var stick = new Vector2(34 + edge + margin, h - 38 - edge / 2 - margin);
+        var stick = new Vector2(cardsLeft + 34 + edge + margin, h - 38 - edge / 2 - margin);
         // With one hand the two powers hug the bottom right corner, one over the other (asked for by Igor).
         if (Bare)
         {
@@ -219,7 +221,11 @@ public sealed partial class GameApp
 
     private void DrawGamepad(Simulation sim)
     {
-        if (!ByTouch) { DrawCorner(sim); return; }
+        if (!TouchSeat(Math.Max(0, _splitViewLocal)))
+        {
+            if (PanelRoom() == default) DrawCorner(sim);
+            return;
+        }
         GamepadLayout pad = Layout();
         PlayerState p = sim.Player;
         if (_input.StickActive)
@@ -325,7 +331,7 @@ public sealed partial class GameApp
             if (!SharedScreen && !OneHanded && !(sim.WorldPaused || sim.Player.Choosing))
             {
                 ViewButton(w - 4, 53); // the cards need the room
-                if (_input.View) { Play("tap"); SwitchView(); }
+                if (_input.View && FirstView) { Play("tap"); SwitchView(); }
             }
         }
         if (_debug && !InCoop && _ui.Button(4, 44, 44, 18, _content.Text("test"), Ui.Gold)) _scene = Scene.Tools;
@@ -340,7 +346,7 @@ public sealed partial class GameApp
         y = DrawGoal(sim, y);
         y = DrawAchievement(sim, y);
         // A message waits until the cards are gone: they need the room.
-        if (_now < _messageUntil && sim.Decision is not null) _messageUntil += _delta;
+        if (_now < _messageUntil && sim.Decision is not null) _messageUntil += FirstView ? _delta : 0;
         else if (_now < _messageUntil) Heading(_message, w / 2, y + 2, Ui.Gold);
         if (sim.Surviving && !sim.BossCalled && sim.Time < 12 && _now >= _messageUntil && !(sim.WorldPaused || sim.Player.Choosing)) Heading(_content.Text("survivalHint"), w / 2, y + 2, Ui.Bright);
         if (ByTouch && !_moved && _bigOnes.Count == 0 && sim.Entrance is null && !sim.Idle && sim.Time < 8 && !(sim.WorldPaused || sim.Player.Choosing))

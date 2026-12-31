@@ -36,6 +36,18 @@ public sealed partial class GameApp
         public double FormAt = -9;
         public Vector2 Shown, Dust, Drift, BarAt;
         public bool Ghost, Placed;
+        public double DriftAt = -1, WalkAt = -1, HpAt = -1;
+    }
+
+    /// <summary>False only while the second view of a split screen is drawn: what counts time in a frame counts it once.</summary>
+    private bool FirstView => _splitViewLocal <= 0;
+
+    /// <summary>The time of this frame for something that both views of a split screen may move, given to the first that asks.</summary>
+    private float Once(ref double at)
+    {
+        if (!FirstView && at == _now) return 0;
+        at = _now;
+        return _delta;
     }
 
     private HeroLook[] _looks = [];
@@ -84,13 +96,21 @@ public sealed partial class GameApp
     private void PlayFrame(InputSnapshot input, int steps)
     {
         Simulation sim = _sim!;
+        if (!PreparePlay(sim, input, steps, out float alpha)) return;
+        DrawPlayView(sim, alpha, steps);
+        _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
+    }
+
+    /// <summary>Runs what happens once in a played frame: sounds, messages, effects and camera-agnostic reactions.</summary>
+    private bool PreparePlay(Simulation sim, InputSnapshot input, int steps, out float alpha)
+    {
+        alpha = InCoop ? _coop!.Alpha : 1;
         // Only a frame that is played feels what goes on.
         _vibrator.Behind(null, 0, 0, 0, 0);
-        if (_falling) { DrawFall(sim); return; }
-        if (_leaving) { DrawFeast(sim); return; }
+        if (_falling) { DrawFall(sim); return false; }
+        if (_leaving) { DrawFeast(sim); return false; }
         _moved |= input.Move != Vector2.Zero;
 
-        float alpha = InCoop ? _coop!.Alpha : 1;
         if (!InCoop)
         {
             Batch shown = TakeSteps(sim, input, steps);
@@ -122,34 +142,82 @@ public sealed partial class GameApp
         }
         sim.Messages.Clear();
         if (_profile.NoShake) _shake = 0;
-        if (sim.Cheering) { DrawFeast(sim); return; }
+        if (sim.Cheering) { DrawFeast(sim); return false; }
         _feasting = false;
+        return true;
+    }
 
+    private void DrawPlayView(Simulation sim, float alpha, int steps)
+    {
         DrawWorld(sim, alpha);
-        _shake = MathF.Max(0, _shake - steps * Simulation.StepSeconds);
         DrawEntrancePanel(sim);
         DrawJourneyPanel(sim);
+        if (_drawingSplitView)
+        {
+            if (!NoHud)
+            {
+                // Each half shows only its own hero HUD and its own card panel, kept inside the half.
+                _ui.Aside = true;
+                DrawHud(sim);
+                _ui.Aside = false;
+                int local = _splitViewLocal;
+                bool open = SeatDecisionOpen(sim, local, out Decision decision);
+                DrawWaiting(sim, open);
+                if (open)
+                {
+                    PushSeatPanel(local);
+                    DrawCompactPanel(sim, local, decision, SplitCardRegion());
+                    _ui.Pop();
+                }
+                else if (!sim.Idle && !sim.Player.Choosing && !sim.Player.Downed) DrawGamepad(sim);
+            }
+            return;
+        }
+        int localCount = InCoop ? _coop!.LocalCount : 1;
+        bool compactCards = !NoHud && localCount > 1 && Choosing(sim);
         if (!NoHud)
         {
             _ui.Aside = true;
-            DrawHud(sim);
+            if (compactCards) DrawBesideCards(sim, localCount);
+            else DrawHud(sim);
             _ui.Aside = false;
         }
-        if (InCoop) DrawWaiting(sim);
+        if (InCoop) DrawWaiting(sim, compactCards);
         else if (sim.Outcome != Outcome.Running)
         {
             FinishRun(sim);
             return;
         }
-        int cardSeat = ActiveCardSeat(sim);
-        if (!NoHud && cardSeat >= 0)
+        if (!NoHud)
         {
-            int index = InCoop ? _coop!.Slot + cardSeat : sim.Local;
-            sim.Use(index);
-            DrawCards(sim, sim.Players[index].Decision!);
-            sim.Use(sim.Local);
+            if (localCount <= 1)
+            {
+                int cardSeat = ActiveCardSeat(sim);
+                if (cardSeat >= 0)
+                {
+                    int index = InCoop ? _coop!.Slot + cardSeat : sim.Local;
+                    sim.Use(index);
+                    DrawCards(sim, sim.Players[index].Decision!, cardSeat);
+                    sim.Use(sim.Local);
+                }
+                else if (!sim.Idle && !sim.Player.Choosing && !sim.Player.Downed) DrawGamepad(sim);
+            }
+            else
+            {
+                for (int local = 0; local < localCount; local++)
+                {
+                    if (!SeatDecisionOpen(sim, local, out Decision decision)) continue;
+                    int index = _coop!.Slot + local;
+                    sim.Use(index);
+                    PushSeatPanel(local);
+                    DrawCompactPanel(sim, local, decision, CompactRegion(local, localCount));
+                    _ui.Pop();
+                    sim.Use(sim.Local);
+                }
+                // Who is not choosing goes on playing.
+                if (!SeatDecisionOpen(sim, 0, out _) && !sim.Idle && !sim.Player.Choosing && !sim.Player.Downed) DrawGamepad(sim);
+            }
         }
-        else if (!NoHud && !sim.Idle && !sim.Player.Choosing && !sim.Player.Downed) DrawGamepad(sim);
     }
 
     /// <summary>The inner walls fall at the end of the clock: a tremor, and pieces flying where the near ones stood.</summary>
@@ -179,13 +247,14 @@ public sealed partial class GameApp
     private Vector2 Place(Simulation sim, PlayerState p, float alpha)
     {
         HeroLook look = _looks[p.Index];
-        PlayerState? ghost = InCoop && p.Index == sim.Local ? _coop!.Ghost : null;
+        int localSeat = InCoop ? p.Index - _coop!.Slot : -1;
+        PlayerState? ghost = InCoop && localSeat >= 0 ? _coop!.GhostAt(localSeat) : null;
         Vector2 at = ghost is null ? Vector2.Lerp(p.Previous, p.Position, alpha)
-            : Vector2.Lerp(ghost.Previous, ghost.Position, _coop!.GhostAlpha) + _coop.GhostOffset;
+            : Vector2.Lerp(ghost.Previous, ghost.Position, _coop!.GhostAlpha) + _coop.GhostOffsetAt(localSeat);
         // Switching between the two glides.
         if (look.Placed && ghost is not null != look.Ghost) look.Drift = look.Shown - at;
         if (look.Drift.Length() > 48) look.Drift = Vector2.Zero;
-        look.Drift *= MathF.Exp(-_delta * 12);
+        look.Drift *= MathF.Exp(-Once(ref look.DriftAt) * 12);
         (look.Ghost, look.Placed, look.Shown) = (ghost is not null, true, at + look.Drift);
         return look.Shown;
     }
@@ -219,7 +288,7 @@ public sealed partial class GameApp
         foreach (PlayerState p in sim.Players) Place(sim, p, alpha);
         Vector2 focus = _looks[sim.Local].Shown;
         float camWidth = SeenWidth(g);
-        bool shared = SharedScreen, chase = ChaseView && !shared;
+        bool shared = SharedScreen, chase = (ChaseView || SplitActive) && !shared;
         if (shared)
         {
             float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
@@ -247,14 +316,15 @@ public sealed partial class GameApp
         _shaken = chase ? shake * 0.5f : shake;
         if (_falling) FallCamera(g, sim, focus);
         else if (_feasting) FeastCamera(g, sim, focus);
-        else if (chase) ChaseCamera(g, focus, shake);
+        else if (chase) ChaseCamera(g, focus, shake, sim.Local);
         else _stage.Camera(At(focus, 6) + shake, camWidth, g.CameraPitch, 0, g.CameraFov);
         _stage.Time = time;
         DrawEvent(sim, focus, ahead, time);
         EntranceMood(sim, ahead);
         SurvivalMood(sim, ahead);
         _particles.Limit(_quality.Particles);
-        if ((_scene == Scene.Play || _trial is not null) && (!sim.PausedForChoice || Staged)) _particles.Advance(_falling ? _delta * 0.4f : _delta);
+        if (_drawWorldPass == 0 && (_scene == Scene.Play || _trial is not null) && (!sim.PausedForChoice || Staged)) _particles.Advance(_falling ? _delta * 0.4f : _delta);
+        _drawWorldPass++;
 
         _costs?.Mark(PartCosts.Camera);
         foreach (PlayerState p in sim.Players)
@@ -299,7 +369,7 @@ public sealed partial class GameApp
         _costs?.Mark(PartCosts.Air);
         _particles.Draw(_stage);
         _costs?.Mark(PartCosts.Particles);
-        Probe?.Text.Clear(); // names and numbers of the world are not part of the panel
+        if (!_drawingSplitView || _splitViewLocal == 0) Probe?.Text.Clear(); // names and numbers of the world are not part of the panel
     }
 
     // ---- Bodies --------------------------------------------------------------------------------------------------
@@ -339,8 +409,11 @@ public sealed partial class GameApp
             float beat = 0.5f + 0.5f * MathF.Sin((float)_now * 6);
             _stage.Ring(At(focus, 0.7f), 14 + beat * 3, mark, 2.6f, 0, 0.9f);
             _stage.Lamp(At(focus, 22), 48, mark, 0.4f + 0.25f * beat);
-            Vector2 tag = Screen(focus, body.Height + 13);
-            _font.Center($"{p.Index + 1} {_content.Text("choosing")}", tag.X, tag.Y - 8, mark);
+            if (!SplitActive || p.Index == sim.Local)
+            {
+                Vector2 tag = Screen(focus, body.Height + 13);
+                _font.Center($"{p.Index + 1} {_content.Text("choosing")}", tag.X, tag.Y - 8, mark);
+            }
         }
         if (p.Downed)
         {
@@ -358,7 +431,7 @@ public sealed partial class GameApp
 
         // Weights glide instead of switching, so the body never jumps from one clip to another.
         bool moving = motion.WalkTime > 0;
-        look.Walking += ((moving ? 1 : 0) - look.Walking) * (1 - MathF.Exp(-_delta / (g.BlendSeconds * 0.6f)));
+        look.Walking += ((moving ? 1 : 0) - look.Walking) * (1 - MathF.Exp(-Once(ref look.WalkAt) / (g.BlendSeconds * 0.6f)));
         // The pose is held between animation frames; the place, the turn and the effects are not.
         float clock = sim.Time + ahead, held = AnimationClock.Hold(clock, AnimationStep), lag = clock - held;
         int tick = AnimationClock.Tick(clock, AnimationStep);
@@ -418,7 +491,7 @@ public sealed partial class GameApp
         if (Vector2.Distance(at, look.BarAt) * _view.Scale > 0.75f) look.BarAt = at;
         at = look.BarAt;
         bool bars = !(local && sim.Decision is { Chest: true }); // the chest stands in front of the hero
-        look.SmoothHp += (p.Hp / sim.MaxHp - look.SmoothHp) * (1 - MathF.Exp(-_delta * 14));
+        look.SmoothHp += (p.Hp / sim.MaxHp - look.SmoothHp) * (1 - MathF.Exp(-Once(ref look.HpAt) * 14));
         if (bars) Bar(at.X - 10, at.Y + 9, 20, look.SmoothHp, new Color(100, 220, 100, 255));
         if (bars && motion.RollCooldown > 0) Bar(at.X - 10, at.Y + 12, 20, 1 - (motion.RollCooldown - ahead) / sim.Balance.RollCooldown, Ui.Soft);
         if (p.Shield > 0 || p.Proxy > 0)

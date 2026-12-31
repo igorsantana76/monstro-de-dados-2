@@ -128,6 +128,8 @@ public class Platform
 
     /// <summary>Whether this build is QA or main; the two never meet in the same room.</summary>
     public virtual string Channel => "main";
+    /// <summary>Most local seats this platform can take on one screen (4 on the Switch, 8 elsewhere).</summary>
+    public virtual int MaxLocalSeats => 8;
 
     /// <summary>The full address of an invitation, on the address the game is served from.</summary>
     public virtual string InviteUrl(string room, string secret) => $"?sala={room}#{secret}";
@@ -135,6 +137,8 @@ public class Platform
     /// <summary>Sends an invitation to a room. True when it was copied, for the person to paste somewhere.</summary>
     public virtual bool Invite(string room, string secret, string text) => false;
 
+    /// <summary>The build this device is running: the page's data-version in a browser, the assembly stamp elsewhere.</summary>
+    public virtual string Version => BuildStamp.Version;
     /// <summary>Asks the site or update service which build is the newest one.</summary>
     public virtual void RefreshVersion() { }
     public virtual string LatestVersion() => "";
@@ -142,6 +146,8 @@ public class Platform
     public virtual void RememberRoom(string room, string secret, bool host) { }
     public virtual bool RememberedRoom(out string room, out string secret, out bool host) { room = secret = ""; host = false; return false; }
     public virtual void ForgetRoom() { }
+    /// <summary>Whether updating can reload this build in place, as in a browser; a PC build is updated from outside.</summary>
+    public virtual bool UpdatesInPlace => false;
     public virtual void ReloadForUpdate() { }
 
     /// <summary>True when <see cref="Ask"/> and <see cref="Show"/> do something.</summary>

@@ -11,7 +11,7 @@ public enum PadKind { Xbox, PlayStation, Nintendo, Other }
 
 /// <summary>One controller now, in the order of the web's standard gamepad: 0 to 3 below, right, left and above; 4 to 7 shoulders and triggers;
 /// 8 and 9 select and start; 10 and 11 the sticks pressed; 12 to 15 the cross, up, down, left and right.</summary>
-public readonly record struct PadState(int Id, PadKind Kind, uint Buttons, Vector2 Left, Vector2 Right)
+public readonly record struct PadState(int Id, PadKind Kind, uint Buttons, Vector2 Left, Vector2 Right, string Stable = "")
 {
     /// <summary>From what a controller says of itself.</summary>
     public static PadKind KindOf(string name)
@@ -107,6 +107,8 @@ public sealed class PadReader
     public int Fresh { get; private set; }
     /// <summary>A button went down in this frame.</summary>
     public bool Pressed(int button) => State.Down(button) && (_was >> button & 1) == 0;
+    /// <summary>The pad appeared already holding a button: a press on a newly connected controller counts once.</summary>
+    public bool StartedPressed { get; private set; }
 
     private uint _before = uint.MaxValue;
     private int _tilted = -1;
@@ -132,6 +134,7 @@ public sealed class PadReader
         Menu = new MenuPress(step, Pressed(0), Pressed(1), Pressed(4) ? -1 : Pressed(5) ? 1 : 0);
         // A browser shows a controller only when one of its buttons is pressed: that press does nothing else, but it counts as use.
         bool any = _first ? s.Buttons != 0 : (s.Buttons & ~_was) != 0;
+        StartedPressed = _first && s.Buttons != 0;
         _first = false;
         Asked = Asked with { Used = Asked.Used || any };
 

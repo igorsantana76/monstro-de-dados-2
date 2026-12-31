@@ -183,18 +183,37 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(5);
         Assert.Equal(Scene.Room, p.Seen.Scene);
         Fits(p);
-        void Pads(uint pressed)
+        void Pads(uint start)
         {
             p.Platform.Pads.Clear();
-            for (int i = 0; i < 8; i++) p.Platform.Pads.Add(new PadState(20 + i, PadKind.Xbox, i == pressed ? 1u : 0u, default, default));
+            for (int i = 0; i < 8; i++) p.Platform.Pads.Add(new PadState(20 + i, PadKind.Xbox, (start >> i & 1) != 0 ? 1u << 9 : 0u, default, default));
         }
-        Pads(uint.MaxValue); p.Frames(2);
-        for (int i = 0; i < 8; i++)
+        Pads(0); p.Frames(2);
+        // Each further controller joins only by holding Start; seat 1 stays with keyboard/touch.
+        for (int i = 0; i < 7; i++)
         {
-            Pads((uint)i); p.Frames();
-            Pads(uint.MaxValue); p.Frames(2);
+            Pads(1u << i); p.Frames(45);
+            Pads(0); p.Frames(2);
         }
         Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Vaga livre");
+        Fits(p);
+    }, Friend);
+
+    /// <summary>The per-seat character/name/ready editor fits both shapes.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    [Trait("Group", "menus")]
+    public void TheSeatEditorFits(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.Open("Online");
+        p.Frames(2);
+        p.Tap("Jogar no mesmo aparelho");
+        p.Frames(5);
+        var edit = p.Seen.Touch.First(t => t.Label == "...").Area;
+        p.Tap(new Vector2(edit.X + edit.Width / 2, edit.Y + edit.Height / 2));
+        p.Frames(2);
+        Fits(p);
+        p.Tap("Esperar");
+        Assert.Contains(p.Seen.Touch, t => t.Label == "Pronto");
         Fits(p);
     }, Friend);
 

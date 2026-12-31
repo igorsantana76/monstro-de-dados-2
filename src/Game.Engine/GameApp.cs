@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using Game.Core;
+using Game.Core.Net;
 using Raylib_cs;
 
 namespace Game.Engine;
@@ -18,7 +19,12 @@ public sealed partial class GameApp : IDisposable
     private readonly InputReader _input = new();
     private readonly DebugStats _stats = new();
     private readonly Atlas _atlas;
-    private readonly Stage _stage;
+    private Stage _stage;
+    private Stage? _stageB;
+    private readonly RenderTexture2D[] _splitFlat = new RenderTexture2D[2];
+    private bool _drawingSplitView;
+    private int _splitViewLocal = -1;
+    private int _drawWorldPass;
     private readonly GameFont _font;
     private readonly Ui _ui;
     private readonly Platform _platform;
@@ -33,15 +39,16 @@ public sealed partial class GameApp : IDisposable
     private ulong _seed;
     private bool _debug, _moved;
     private int _monster, _map, _difficulty;
-    private double _now, _decisionOpened, _messageUntil;
+    private double _now, _messageUntil;
     private string _message = "";
-    private Decision? _shownDecision;
+    private readonly double[] _decisionOpenedAt = new double[CoopSession.MaxPlayers];
+    private readonly bool[] _banningLocal = new bool[CoopSession.MaxPlayers];
     private int _lastHurtSound, _earned, _runGold;
     private float _shake, _delta;
     private ThemeDef _theme = null!;
     private readonly ISaveStore _store;
     private Profile _profile;
-    private bool _banning, _confirmReset;
+    private bool _confirmReset;
     private Workers _workers = null!;
     private ICpuAffinity? _affinity;
     private CpuTopology? _topology;
@@ -113,7 +120,7 @@ public sealed partial class GameApp : IDisposable
         // Before anything else, also before the room of an invitation.
         if (SetupDue) OpenSetup(_scene);
         _input.Expect(_platform.Touch);
-        _input.Over = _ui.Over;
+        _input.Over = at => OverPanel(InWindow(at));
         if (_platform.FitsGraphics && FitDue) OpenFirstFit(_scene);
     }
 
@@ -335,13 +342,13 @@ public sealed partial class GameApp : IDisposable
     {
         _sim = sim;
         (_asked, _played) = (null, null);
-        _banning = false;
+        Array.Clear(_banningLocal);
+        Array.Clear(_decisionOpenedAt);
+        ResetAllReveals();
         _scene = Scene.Play;
         _moved = _falling = _feasting = _leaving = false;
         _message = "";
-        _shownDecision = null;
         Array.Fill(_answeredSeat, -1);
-        _cardSeat = -1;
         _shake = 0;
         _runLog.Clear();
         ResetJourney(sim);
@@ -412,11 +419,19 @@ public sealed partial class GameApp : IDisposable
         _stepTime = 0;
         UpdateViewport();
         WatchFiles();
-        _input.Gamepad = _scene == Scene.Play && !Staged && _sim is { } padSim && !padSim.WorldPaused && !padSim.Idle
-            && (_localMode || !padSim.Player.Downed && !padSim.Player.Choosing) ? Layout() : null;
-        _input.Expect(_platform.Touch);
-        PrepareLook();
-        InputSnapshot input = Steer(_input.Read(_view, nowSeconds, _platform, _profile, _content.Controls));
+        InputSnapshot rawInput = ReadInput(nowSeconds);
+        BeginCoopFrame();
+        if (InCoop)
+        {
+            SyncLocalRoom(_coop!);
+            UpdateSplitCameras();
+            // Alone on the device, everything in the hands is of the same person.
+            int owner = LocalSeatSource(0);
+            if (_coop!.LocalCount == 1) { }
+            else if (owner < 0) rawInput = _input.LocalInput;
+            else if (_padSwallow.Contains(owner) || PadFor(owner) is null) rawInput = default;
+        }
+        InputSnapshot input = Steer(rawInput);
         BeginDevices();
         _tapHeard = false;
 
@@ -433,6 +448,12 @@ public sealed partial class GameApp : IDisposable
         _stage.AnimationStep = AnimationStep;
         CalibrateGraphics();
         if (Probe is { } probe) { probe.Clear(); (probe.View, probe.Gamepad, probe.Scene, probe.Panel, probe.World) = (_view, _input.Gamepad, _scene, _target.Texture, _stage.Image); }
+        _drawWorldPass = 0;
+        if (SplitPlayNow)
+        {
+            DrawSplitFrame(started, took, nowSeconds, input, steps);
+            return true;
+        }
         bool covered = _scene == Scene.FirstFit;
         // The flat layer is drawn first, over nothing; bodies are only collected and drawn afterwards.
         Raylib.BeginTextureMode(_target);
@@ -571,10 +592,19 @@ public sealed partial class GameApp : IDisposable
     {
         get
         {
-            if (_scene != Scene.Play || _sim is not { } sim || ActiveCardSeat(sim) is var seat && seat < 0) return false;
-            int index = InCoop ? _coop!.Slot + seat : sim.Local;
-            return sim.Players[index].Decision is { } open && open == _shownDecision && !Revealing;
+            if (_scene != Scene.Play || _sim is not { } sim) return false;
+            int count = InCoop ? _coop!.LocalCount : 1;
+            for (int local = 0; local < count; local++)
+                if (SeatDecisionOpen(sim, local, out Decision decision) && RevealOf(local).Shown == decision && !RevealingAt(local)) return true;
+            return false;
         }
+    }
+
+    /// <summary>For checks: one local seat's panel is past its draw and waiting for this seat.</summary>
+    public bool CardsShownFor(int local)
+    {
+        if (_scene != Scene.Play || _sim is not { } sim) return false;
+        return SeatDecisionOpen(sim, local, out Decision decision) && RevealOf(local).Shown == decision && !RevealingAt(local);
     }
 
     /// <summary>For automated checks: draws as if the window had this size.</summary>
@@ -598,7 +628,7 @@ public sealed partial class GameApp : IDisposable
             _input.Clear();
             _page = 0;
             // Each way up may have its own camera.
-            if (ChaseView != behind) { ResetChase(); ResetThumb(); }
+            if (ChaseView != behind) { ResetChase(); ResetThumb(); SendSplit(); }
         }
         if (!newSize) return;
         _font.Fit(view.Scale);
@@ -613,7 +643,9 @@ public sealed partial class GameApp : IDisposable
         _workers.Join();
         _audio.Dispose();
         Raylib.UnloadRenderTexture(_target);
+        _stageB?.Dispose(false);
         _stage.Dispose();
+        foreach (RenderTexture2D flat in _splitFlat) if (flat.Id != 0) Raylib.UnloadRenderTexture(flat);
         _atlas.Dispose();
         _icons.Dispose();
         foreach (Texture2D view in _setupViews) if (view.Id != 0) Raylib.UnloadTexture(view);

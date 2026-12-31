@@ -173,3 +173,12 @@ worker's first core, and deletes `stress.txt` so the next
 launch is normal. `UserData/switch.log` also records the core list and thread count.
 The Gráficos > Avançado page has `Núcleos: Automático / Desligado`; on the Switch
 Automatic is on, and changing it takes effect the next time the game opens.
+
+
+## Local co-op on the console (2026-12-31)
+
+- Up to 4 local players (`SwitchPlatform.MaxLocalSeats = 4`; raylib-nx exposes 4 slots). Online co-op is unavailable on Switch and its actions are hidden.
+- A local room needs no room secret, so `CoopSession` does not call native crypto for `LocalTransport`.
+- Controller style on a slot is refreshed when the name changes (handheld, detached Joy-Con, Pro Controller). Single sideways Joy-Con SL/SR mapping and stick rotation still need verification on real hardware; raylib-nx currently exposes no SL/SR buttons.
+- Split screen is controlled by `graphics.json "splitSwitch"` (false by default until 2–4 player FPS is measured at 30 or more on the console); with false, two local seats use the shared top-down camera.
+- Test script to run on the console: launch the new QA `.nro`, open Online > "Jogar no mesmo aparelho", hold Start/Menu on each controller to join (2–4 seats), choose characters/names, start a run on map 1 Normal, play a heavy wave and report FPS, camera, and any controller issue. Read `/switch/monstro-de-dados-2-qa/UserData/switch.log` for controller connect/change lines and FPS.

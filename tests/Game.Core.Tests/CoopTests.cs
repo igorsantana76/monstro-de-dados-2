@@ -120,11 +120,11 @@ public sealed class CoopTests
             Assert.Equal(phones, Phones[0].Members.Count);
         }
 
-        public CoopSession Add(int i, ContentStore? files = null)
+        public CoopSession Add(int i, ContentStore? files = null, IReadOnlyList<Guest>? locals = null)
         {
             var line = new FakeTransport(Net);
             var guest = new Guest("P" + i, _everyone ?? Data.Monsters[i % Data.Monsters.Length].Id, new RunRules(1, 1, true, true, true) { Bonus = { ["damage"] = 0.1f * i } }, true);
-            var phone = new CoopSession(line, files ?? new ContentStore(ReadWeak), Data.Network, guest, (ulong)i + 1, i == 0 ? null : Phones[0].Room, null, null, "dev", "main", i == 0 ? "" : Phones[0].Secret);
+            var phone = new CoopSession(line, files ?? new ContentStore(ReadWeak), Data.Network, guest, (ulong)i + 1, i == 0 ? null : Phones[0].Room, null, locals, "dev", "main", i == 0 ? "" : Phones[0].Secret);
             Lines.Add(line);
             Phones.Add(phone);
             phone.Advance(Now, default);
@@ -454,6 +454,86 @@ public sealed class CoopTests
     }
 
     [Fact]
+    public void A_removed_device_stays_blocked_the_secret_rotates_and_pending_requests_drop()
+    {
+        using var table = new Table(2);
+        CoopSession host = table.Phones[0];
+        string oldSecret = host.Secret, room = host.Room;
+        var pendingLine = new FakeTransport(table.Net);
+        var pendingSameDevice = new CoopSession(pendingLine, new ContentStore(ReadWeak), Data.Network,
+            new Guest("Pendente", Data.Monsters[1].Id, new RunRules(), true), 2, room, null, null, "dev", "main");
+        table.Phones.Add(pendingSameDevice);
+        table.Play(1);
+        Assert.Single(host.Pending);
+
+        host.Kick(1);
+        table.Play(1);
+        Assert.Equal((CoopStage.Closed, "net_removed"), (table.Phones[1].Stage, table.Phones[1].Reason));
+        Assert.Equal((CoopStage.Closed, "net_removed"), (pendingSameDevice.Stage, pendingSameDevice.Reason));
+        Assert.Empty(host.Pending);
+        Assert.NotEqual(oldSecret, host.Secret);
+
+        // The old link is no longer trusted: it waits for the host instead of entering.
+        var oldLine = new FakeTransport(table.Net);
+        var oldLink = new CoopSession(oldLine, new ContentStore(ReadWeak), Data.Network,
+            new Guest("LinkVelho", Data.Monsters[1].Id, new RunRules(), true), 99, room, null, null, "dev", "main", oldSecret);
+        table.Phones.Add(oldLink);
+        table.Play(1);
+        Assert.Equal("net_waiting", oldLink.Step);
+        Assert.Single(host.Pending);
+
+        // The new link enters directly.
+        var newLine = new FakeTransport(table.Net);
+        var newLink = new CoopSession(newLine, new ContentStore(ReadWeak), Data.Network,
+            new Guest("LinkNovo", Data.Monsters[1].Id, new RunRules(), true), 100, room, null, null, "dev", "main", host.Secret);
+        table.Phones.Add(newLink);
+        table.Play(1);
+        Assert.Equal(CoopStage.Lobby, newLink.Stage);
+        Assert.Single(host.Pending);
+
+        // A blocked device id is refused before secret or approval, even with the new secret.
+        var blockedLine = new FakeTransport(table.Net);
+        var blocked = new CoopSession(blockedLine, new ContentStore(ReadWeak), Data.Network,
+            new Guest("Bloqueado", Data.Monsters[1].Id, new RunRules(), true), 2, room, null, null, "dev", "main", host.Secret);
+        table.Phones.Add(blocked);
+        table.Play(1);
+        Assert.Equal((CoopStage.Closed, "net_removed"), (blocked.Stage, blocked.Reason));
+        Assert.Single(host.Pending);
+    }
+
+    [Fact]
+    public void A_removed_device_stays_blocked_after_returning_to_the_lobby()
+    {
+        using var table = new Table(2);
+        CoopSession host = table.Phones[0];
+        host.Start();
+        table.Play(3);
+        host.Kick(1);
+        table.Play(1);
+        Assert.Equal((CoopStage.Closed, "net_removed"), (table.Phones[1].Stage, table.Phones[1].Reason));
+        var duringRun = new CoopSession(new FakeTransport(table.Net), new ContentStore(ReadWeak), Data.Network,
+            new Guest("Volta", Data.Monsters[1].Id, new RunRules(), true), 2, host.Room, null, null, "dev", "main", host.Secret);
+        table.Phones.Add(duringRun);
+        table.Play(1);
+        Assert.Equal((CoopStage.Closed, "net_removed"), (duringRun.Stage, duringRun.Reason));
+        // Wait until the run ends and the host returns to the room.
+        for (int i = 0; i < 120 && host.Stage == CoopStage.Running; i++)
+        {
+            host.Sim!.Players[0].Hp = -1000;
+            table.Play(0.5);
+        }
+        host.BackToRoom();
+        table.Play(1);
+        Assert.Equal(CoopStage.Lobby, host.Stage);
+        var after = new CoopSession(new FakeTransport(table.Net), new ContentStore(ReadWeak), Data.Network,
+            new Guest("Volta2", Data.Monsters[1].Id, new RunRules(), true), 2, host.Room, null, null, "dev", "main", host.Secret);
+        table.Phones.Add(after);
+        table.Play(1);
+        Assert.Equal((CoopStage.Closed, "net_removed"), (after.Stage, after.Reason));
+        Assert.Empty(host.Pending);
+    }
+
+    [Fact]
     public void Qa_and_production_never_meet_and_a_newer_guest_tells_the_host()
     {
         using var table = new Table(1);
@@ -468,6 +548,12 @@ public sealed class CoopTests
         table.Phones.Add(newer);
         table.Play(1);
         Assert.Equal(CoopStage.Lobby, newer.Stage);
+        Assert.False(table.Phones[0].HostOutdated, "it plays with this build, so nothing has to be updated");
+        // One with other rules cannot come in, and then the host is told.
+        var other = new ContentStore(path => path == "coop.json" ? ReadWeak(path).Replace("\"teamMaxDistance\": 170", "\"teamMaxDistance\": 171", StringComparison.Ordinal) : ReadWeak(path));
+        table.Phones.Add(new CoopSession(new FakeTransport(table.Net), other, Data.Network, new Guest("Regras", Data.Monsters[1].Id, new RunRules(), true), 23, table.Phones[0].Room, null, null, "v0.6.0-abcde", "main", table.Phones[0].Secret));
+        table.Play(1);
+        Assert.Equal("net_version", table.Phones[^1].Reason);
         Assert.True(table.Phones[0].HostOutdated);
         Assert.Equal("v0.6.0-abcde", table.Phones[0].NewerVersion);
     }
@@ -679,6 +765,459 @@ public sealed class CoopTests
     }
 
     private static Simulation Pair() => new(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 7);
+
+    private static Simulation Coop(int players, int seed = 7) => new(Data,
+        [.. Enumerable.Range(0, players).Select(i => new Entrant(Data.Monsters[i % Data.Monsters.Length], new RunRules()))], (ulong)seed);
+
+    private static Structure PortalOf(Simulation sim) => sim.Map.Structures.Single(s => s.Kind == StructureKind.Portal);
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(8)]
+    public void An_absent_player_does_not_block_the_portal_vote(int players)
+    {
+        using Simulation sim = Coop(players);
+        sim.Players[players - 1].Away = true;
+        sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+        Assert.Null(sim.Players[players - 1].Decision);
+        for (int i = 0; i < players - 1; i++) Assert.NotNull(sim.Players[i].Decision);
+        for (int i = 0; i < players - 1; i++) { sim.Use(i); sim.Choose(0); }
+        Assert.Equal(Outcome.Won, sim.Outcome);
+        Assert.False(sim.GroupDecisionOpen);
+        Assert.All(sim.Players, p => Assert.Null(p.Decision));
+    }
+
+    [Fact]
+    public void Present_voters_split_gives_the_safe_option_and_protects_the_holders()
+    {
+        using Simulation sim = Coop(3);
+        sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+        sim.Use(0); sim.Choose(0);
+        sim.Use(1); sim.Choose(1);
+        sim.Use(2); sim.Choose(0);
+        Assert.Equal(Outcome.Running, sim.Outcome);
+        Assert.False(sim.GroupDecisionOpen);
+        Assert.All(sim.Players, p => Assert.True(p.DecisionSafety > 0));
+        Assert.All(sim.Players, p => Assert.Null(p.Decision));
+    }
+
+    [Fact]
+    public void A_voter_who_leaves_before_or_after_voting_does_not_block()
+    {
+        using (Simulation sim = Coop(3))
+        {
+            sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+            sim.Use(1); sim.Choose(0);
+            sim.Players[1].Away = true;
+            Assert.True(sim.GroupDecisionOpen);
+            sim.Use(0); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen, "the third present player has not voted yet");
+            sim.Use(2); sim.Choose(0);
+            Assert.Equal(Outcome.Won, sim.Outcome);
+        }
+        using (Simulation sim = Coop(3))
+        {
+            sim.Players[1].Away = true;
+            sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+            Assert.Null(sim.Players[1].Decision);
+            sim.Use(0); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen, "player 2 is still present and has not voted");
+            sim.Players[2].Away = true;
+            var still = new InputSnapshot[3];
+            sim.StepAll(still);
+            Assert.Equal(Outcome.Won, sim.Outcome);
+        }
+    }
+
+    [Fact]
+    public void A_returning_voter_and_a_revived_player_join_the_open_vote()
+    {
+        var still = new InputSnapshot[3];
+        using (Simulation sim = Coop(3))
+        {
+            sim.Players[2].Away = true;
+            sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+            sim.Use(0); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen);
+            sim.Players[2].Away = false;
+            sim.StepAll(still);
+            Assert.NotNull(sim.Players[2].Decision);
+            Assert.False(sim.Players[2].DecisionVoted);
+            sim.Use(2); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen, "player 1 has not voted yet");
+            sim.Use(1); sim.Choose(0);
+            Assert.Equal(Outcome.Won, sim.Outcome);
+        }
+        using (Simulation sim = Coop(3))
+        {
+            sim.Players[2].Downed = true;
+            sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+            Assert.Null(sim.Players[2].Decision);
+            sim.Use(0); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen);
+            sim.Players[2].Downed = false;
+            sim.StepAll(still);
+            Assert.NotNull(sim.Players[2].Decision);
+            sim.Use(2); sim.Choose(0);
+            Assert.True(sim.GroupDecisionOpen, "player 1 has not voted yet");
+            sim.Use(1); sim.Choose(0);
+            Assert.Equal(Outcome.Won, sim.Outcome);
+        }
+    }
+
+    [Fact]
+    public void An_absent_player_keeps_a_personal_decision_when_the_group_opens()
+    {
+        using Simulation sim = Coop(2);
+        var personal = new Decision("nivel", [new Card(CardKind.Heal, "curar", "")], LevelUp: true);
+        sim.Players[1].Away = true;
+        sim.Use(1);
+        sim.Decision = personal;
+        sim.Use(0);
+        sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+        Assert.Same(personal, sim.Players[1].Decision);
+        Assert.NotNull(sim.Players[0].Decision);
+        sim.Use(0); sim.Choose(0);
+        Assert.Equal(Outcome.Won, sim.Outcome);
+        Assert.Same(personal, sim.Players[1].Decision);
+    }
+
+    [Fact]
+    public void An_autopilot_only_run_resolves_the_group_choice_without_deadlock()
+    {
+        using Simulation sim = Coop(4);
+        foreach (PlayerState p in sim.Players) p.Idle = true;
+        Structure portal = PortalOf(sim);
+        foreach (PlayerState p in sim.Players) p.Position = p.Previous = portal.Position;
+        sim.OpenGroupDecision(Offers.Portal(sim, portal));
+        float before = sim.Time;
+        var still = new InputSnapshot[4];
+        sim.StepAll(still);
+        sim.StepAll(still);
+        Assert.False(sim.GroupDecisionOpen);
+        Assert.False(sim.BossCalled);
+        Assert.True(sim.Time > before);
+        Assert.All(sim.Players, p => Assert.Null(p.Decision));
+        Assert.All(sim.Players, p => Assert.True(portal.Declined(p)));
+    }
+
+    [Fact]
+    public void A_present_voter_who_times_out_counts_as_the_safe_option()
+    {
+        using Simulation sim = Coop(3);
+        sim.OpenGroupDecision(Offers.WayOut(sim, PortalOf(sim)));
+        sim.Use(0); sim.Choose(0);
+        sim.Use(1); sim.Choose(0);
+        var still = new InputSnapshot[3];
+        for (int i = 0; i < (int)(60 * (Data.Coop.DecisionSeconds + 0.2f)) && sim.GroupDecisionOpen; i++) sim.StepAll(still);
+        Assert.False(sim.GroupDecisionOpen);
+        Assert.Equal(Outcome.Running, sim.Outcome);
+        Assert.All(sim.Players, p => Assert.Null(p.Decision));
+    }
+
+    [Fact]
+    public void Removing_a_middle_local_seat_keeps_the_other_people_and_blocks_seat_one()
+    {
+        var files = new ContentStore(ReadWeak);
+        var host = new CoopSession(new FakeTransport(new FakeNetwork(4, delay: 0, jitter: 0, loss: 0)), files, Data.Network,
+            new Guest("A", Data.Monsters[0].Id, new RunRules(), true), 1, null, null,
+            [new Guest("A", "brasito", new RunRules(), true), new Guest("B", Data.Monsters[1].Id, new RunRules(), true), new Guest("C", Data.Monsters[2].Id, new RunRules(), true)],
+            "dev", "main", "");
+        host.Advance(0, default);
+        host.Advance(0, default);
+        Assert.Equal(CoopStage.Lobby, host.Stage);
+        Assert.False(host.RemoveLocal(0));
+        Assert.True(host.RemoveLocal(1));
+        Assert.Equal(2, host.LocalCount);
+        Assert.Equal(["A", "C"], host.Members.Select(m => m.Guest.Name));
+        Assert.Equal([Data.Monsters[0].Id, Data.Monsters[2].Id], host.Members.Select(m => m.Guest.Monster));
+        host.Start();
+        Assert.Equal(["A", "C"], host.Sim!.Players.Select(p => p.Name));
+        Assert.False(host.RemoveLocal(1));
+        host.DisposeRun();
+    }
+
+    [Fact]
+    public void A_guest_removing_a_middle_local_seat_keeps_identity_on_both_ends()
+    {
+        using var table = new Table(1);
+        CoopSession host = table.Phones[0];
+        Guest[] locals = [new("G0", "brasito", new RunRules(), true), new("G1", Data.Monsters[1].Id, new RunRules(), true), new("G2", Data.Monsters[2].Id, new RunRules(), true)];
+        CoopSession guest = table.Add(1, locals: locals);
+        table.Play(1);
+        Assert.Equal(4, host.Members.Count);
+        Assert.Equal(3, guest.LocalCount);
+        Assert.Equal(1, guest.Slot);
+        Assert.True(guest.RemoveLocal(1));
+        table.Play(1);
+        Assert.Equal(["P0", "G0", "G2"], host.Members.Select(m => m.Guest.Name));
+        Assert.Equal(["P0", "G0", "G2"], guest.Members.Select(m => m.Guest.Name));
+        Assert.Equal(2, guest.LocalCount);
+        Assert.Equal(1, guest.Slot);
+        Assert.Equal([Data.Monsters[0].Id, Data.Monsters[2].Id], guest.Members.Skip(1).Select(m => m.Guest.Monster));
+        table.Phones[0].Start();
+        table.Play(1);
+        Assert.Equal(["P0", "G0", "G2"], guest.Sim!.Players.Select(p => p.Name));
+        Assert.Equal(0, host.Resyncs);
+        host.DisposeRun();
+        guest.DisposeRun();
+    }
+
+    [Fact]
+    public void Local_seats_keep_their_own_ready_name_and_character_and_repeat_is_allowed()
+    {
+        var files = new ContentStore(ReadWeak);
+        var host = new CoopSession(new FakeTransport(new FakeNetwork(9, delay: 0, jitter: 0, loss: 0)), files, Data.Network,
+            new Guest("A", Data.Monsters[0].Id, new RunRules(1, 1, true, true, true), false), 1);
+        host.Advance(0, default);
+        host.Advance(0, default);
+        Assert.True(host.AddLocal(new Guest("B", Data.Monsters[1].Id, new RunRules(), false)));
+        Assert.False(host.Locals[1].Ready);
+        Assert.False(host.Members[1].Guest.Ready);
+        host.UpdateLocal(0, host.Locals[0] with { Ready = true });
+        Assert.False(host.Locals[1].Ready);
+        // Host validates unknown characters, empty names and keeps the owner's RunRules on every local seat.
+        host.UpdateLocal(1, new Guest("", "nao-existe", new RunRules(9, 9, true, true, true), true));
+        Assert.Equal("B", host.Locals[1].Name);
+        Assert.Equal(Data.Monsters[1].Id, host.Locals[1].Monster);
+        Assert.Equal(host.Locals[0].Rules, host.Locals[1].Rules);
+        // A repeated character is allowed, and one seat's edit leaves the other seat alone.
+        host.UpdateLocal(1, new Guest("Bia", Data.Monsters[0].Id, new RunRules(), true));
+        Assert.Equal(("Bia", Data.Monsters[0].Id, true), (host.Locals[1].Name, host.Locals[1].Monster, host.Locals[1].Ready));
+        Assert.Equal(("A", Data.Monsters[0].Id), (host.Locals[0].Name, host.Locals[0].Monster));
+        host.DisposeRun();
+    }
+
+    [Fact]
+    public void A_guest_local_seat_edit_reaches_the_host_and_is_validated()
+    {
+        using var table = new Table(1);
+        CoopSession host = table.Phones[0];
+        CoopSession guest = table.Add(1, locals: [new("G0", Data.Monsters[0].Id, new RunRules(), false), new("G1", Data.Monsters[1].Id, new RunRules(), false)]);
+        table.Play(1);
+        Assert.Equal(3, host.Members.Count);
+        Assert.False(guest.Locals[1].Ready);
+        guest.UpdateLocal(1, new Guest("Bia", Data.Monsters[0].Id, new RunRules(), true));
+        table.Play(1);
+        Assert.Equal(("Bia", Data.Monsters[0].Id, true), (host.Members[2].Guest.Name, host.Members[2].Guest.Monster, host.Members[2].Guest.Ready));
+        Assert.Equal(host.Members[1].Guest.Rules, host.Members[2].Guest.Rules);
+        Assert.False(host.Members[1].Guest.Ready);
+        Assert.Equal(("G0", Data.Monsters[0].Id, false), (host.Members[1].Guest.Name, host.Members[1].Guest.Monster, host.Members[1].Guest.Ready));
+        // Bad values from the guest are sanitised by the host before everyone sees them.
+        guest.UpdateLocal(1, new Guest("Bia2", "desconhecido", new RunRules(), true));
+        table.Play(1);
+        Assert.Equal(Data.Monsters[0].Id, host.Members[2].Guest.Monster);
+        Assert.Equal("Bia2", host.Members[2].Guest.Name);
+        host.DisposeRun();
+        guest.DisposeRun();
+    }
+
+    [Fact]
+    public void A_split_pair_is_exempt_from_team_distance_and_spawn_clearance_and_gathers_safely()
+    {
+        var files = new ContentStore(ReadWeak);
+        var split = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 11, 0, 0, 0, null, null, [0, 0], [true, true]);
+        Assert.True(split.IsSplit(0));
+        Vector2 start = split.Players[0].Position;
+        split.Players[0].Position = split.Players[0].Previous = start;
+        split.Players[1].Position = split.Players[1].Previous = start + new Vector2(2 * Data.Coop.TeamMaxDistance + 120, 0);
+        Vector2 far = split.Players[1].Position;
+        var still = new InputSnapshot[2];
+        split.StepAll(still);
+        Assert.Equal(far, split.Players[1].Position);
+        Assert.False(split.TeamSpawnBlocked((split.Players[0].Position + split.Players[1].Position) / 2));
+
+        // Turning split off while far apart enters a safe gather: no clamp, no teleport, no spawn block until they meet.
+        Assert.True(split.SetSplit(0, false));
+        Assert.False(split.IsSplit(0));
+        Assert.True(split.GatherAt(0));
+        split.StepAll(still);
+        Assert.Equal(far, split.Players[1].Position);
+        Assert.False(split.TeamSpawnBlocked((split.Players[0].Position + split.Players[1].Position) / 2));
+        // Coming close naturally ends the gather, then the shared limit applies again.
+        split.Players[1].Position = split.Players[1].Previous = split.Players[0].Position + new Vector2(20, 0);
+        split.StepAll(still);
+        Assert.False(split.GatherAt(0));
+        split.Players[1].Position = split.Players[1].Previous = split.Players[0].Position + new Vector2(2 * Data.Coop.TeamMaxDistance + 80, 0);
+        split.StepAll(still);
+        Assert.True(DetMath.Distance(split.Players[1].Position, split.Players[0].Position) <= 2 * Data.Coop.TeamMaxDistance + 1);
+
+        // The shared screen still blocks spawns near the group centre.
+        var shared = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 11, 0, 0, 0, null, null, [0, 0], [false, false]);
+        shared.Players[0].Position = shared.Players[0].Previous = start;
+        shared.Players[1].Position = shared.Players[1].Previous = start + new Vector2(20, 0);
+        Assert.True(shared.TeamSpawnBlocked(start + new Vector2(10, 0)));
+    }
+
+    /// <summary>Whoever is choosing or fallen when the split ends stays where they are: nobody is pulled across the map.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Leaving_the_split_never_pulls_who_is_choosing_or_fallen(bool before, bool fallen)
+    {
+        var sim = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules())], 11, 0, 0, 0, null, null, [0, 0], [true, true]) { Immortal = true };
+        PlayerState far = sim.Players[1];
+        far.Position = far.Previous = sim.Players[0].Position + new Vector2(600, 0);
+        Vector2 at = far.Position;
+        string module = Data.Modules[0].Id;
+        void Stop() { if (fallen) far.Downed = true; else far.Decision = new Decision("X", [new Card(CardKind.Module, "A", "t", 0, module)], LevelUp: true); }
+        if (before) Stop();
+        Assert.True(sim.SetSplit(0, false));
+        Assert.True(sim.GatherAt(0));
+        sim.StepAll(new InputSnapshot[2]);
+        if (!before) Stop();
+        for (int i = 0; i < 30; i++) sim.StepAll(new InputSnapshot[2]);
+        Assert.True(DetMath.Distance(at, far.Position) < 30, $"moved {DetMath.Distance(at, far.Position)}");
+    }
+
+    /// <summary>A build of another protocol sends other fields after its version: it is told so, and not left waiting.</summary>
+    [Fact]
+    public void A_build_of_another_protocol_is_answered_at_once()
+    {
+        using var table = new Table(1);
+        CoopSession host = table.Phones[0];
+        var line = new FakeTransport(table.Net);
+        line.Join(host.Room, Data.Network);
+        var hello = new MemoryStream();
+        using (var w = new BinaryWriter(hello))
+        {
+            w.Write((byte)0); // Hello
+            w.Write((byte)2);
+            w.Write(123u);
+            w.Write("main");
+            w.Write("v0.1.0");
+        }
+        line.Send(0, hello.ToArray(), true);
+        table.Play(1);
+        var heard = new List<NetEvent>();
+        while (line.Poll(out NetEvent e)) heard.Add(e);
+        Assert.Contains(heard, e => e.Kind == NetEventKind.Data && System.Text.Encoding.UTF8.GetString(e.Data!).Contains("net_version", StringComparison.Ordinal));
+        Assert.Empty(host.Pending);
+    }
+
+    [Fact]
+    public void Only_a_two_seat_screen_changes_split_through_an_ordered_command()
+    {
+        var files = new ContentStore(ReadWeak);
+        var sim = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules()), new(Data.Monsters[2], new RunRules())], 12, 0, 0, 0, null, null, [0, 0, 1], [true, true, false]);
+        Assert.True(sim.CanSetSplit(0));
+        Assert.False(sim.CanSetSplit(2));
+        Assert.False(sim.SetSplit(2, true));
+        Assert.False(sim.IsSplit(1));
+        Assert.True(sim.IsSplit(0));
+        uint before = sim.Checksum();
+        var frame = Wire.Frame([Wire.Pack(default), Wire.Pack(default), Wire.Pack(default)], [0, 0, 0], [(0, new Command(CommandKind.Split, 0))]);
+        Wire.Play(sim, frame);
+        Assert.False(sim.IsSplit(0));
+        Assert.NotEqual(before, sim.Checksum());
+        // A second identical simulation applying the same frame ends with the same checksum.
+        var other = new Simulation(Data, [new(Data.Monsters[0], new RunRules()), new(Data.Monsters[1], new RunRules()), new(Data.Monsters[2], new RunRules())], 12, 0, 0, 0, null, null, [0, 0, 1], [true, true, false]);
+        Assert.Equal(before, other.Checksum());
+        Wire.Play(other, frame);
+        Assert.Equal(sim.Checksum(), other.Checksum());
+    }
+
+    [Fact]
+    public void A_guest_receives_the_host_split_mode_and_sends_its_own_in_the_lobby()
+    {
+        using var table = new Table(1);
+        CoopSession host = table.Phones[0];
+        // Host gets a second local seat and enables split.
+        Assert.True(host.AddLocal(new Guest("Local2", Data.Monsters[1].Id, new RunRules(), true)));
+        host.SetLocalSplit(true);
+        CoopSession guest = table.Add(1, locals: [new("G0", Data.Monsters[0].Id, new RunRules(), true), new("G1", Data.Monsters[1].Id, new RunRules(), true)]);
+        table.Play(1);
+        guest.SetLocalSplit(true);
+        table.Play(1);
+        Assert.True(host.Members[2].Split);
+        host.Start();
+        table.Play(1);
+        Simulation hs = host.Sim!, gs = guest.Sim!;
+        Assert.True(hs.IsSplit(hs.Screens[0]));
+        Assert.True(gs.IsSplit(gs.Screens[0]));
+        Assert.True(hs.IsSplit(hs.Screens[1]));
+        Assert.True(gs.IsSplit(gs.Screens[1]));
+        AssertSame(table);
+        host.DisposeRun();
+        guest.DisposeRun();
+    }
+
+    [Fact]
+    public void A_local_room_needs_no_random_secret()
+    {
+        var host = new CoopSession(new LocalTransport(), new ContentStore(ReadWeak), Data.Network, new Guest("A", "brasito", new RunRules(), true), 1);
+        host.Advance(0, default);
+        Assert.Equal("", host.Secret);
+        Assert.Equal(CoopStage.Lobby, host.Stage);
+        host.DisposeRun();
+    }
+
+    [Fact]
+    public void Host_and_guest_agree_with_an_absent_active_voter_in_a_group_decision()
+    {
+        var net = new FakeNetwork(3, delay: 0, jitter: 0, loss: 0);
+        var files = new ContentStore(ReadWeak);
+        var host = new CoopSession(new FakeTransport(net), files, Data.Network, new Guest("P0", Data.Monsters[0].Id, new RunRules(), true), 1);
+        host.Advance(0, default);
+        host.AddLocal(new Guest("Local2", Data.Monsters[1].Id, new RunRules(), true));
+        host.SetLocalAway(1, true);
+        var guest = new CoopSession(new FakeTransport(net), files, Data.Network, new Guest("P2", Data.Monsters[2].Id, new RunRules(), true), 2, host.Room, null, null, "dev", "main", host.Secret);
+        double now = 0;
+        void Pump()
+        {
+            net.Advance(now);
+            host.AdvanceMany(now, [default, default]);
+            net.Advance(now);
+            guest.Advance(now, default);
+            net.Advance(now);
+        }
+        for (int i = 0; i < 10 && (host.Stage != CoopStage.Lobby || guest.Stage != CoopStage.Lobby); i++) Pump();
+        Assert.Equal(CoopStage.Lobby, host.Stage);
+        Assert.Equal(CoopStage.Lobby, guest.Stage);
+        Assert.Equal(3, host.Members.Count);
+        host.Start();
+        net.Advance(now);
+        guest.Advance(now, default);
+        Assert.NotNull(host.Sim);
+        Assert.NotNull(guest.Sim);
+        // Both agree at frame 0; now they open the same group decision before any frame advances.
+        host.Sim!.OpenGroupDecision(Offers.WayOut(host.Sim, PortalOf(host.Sim)));
+        guest.Sim!.OpenGroupDecision(Offers.WayOut(guest.Sim, PortalOf(guest.Sim)));
+        int serial0 = host.Sim.Players[0].DecisionSerial, serial2 = guest.Sim.Players[2].DecisionSerial;
+        host.Do(0, new Command(CommandKind.Choose, 0, (byte)serial0));
+        var hostSums = new Dictionary<int, uint>();
+        var guestSums = new Dictionary<int, uint>();
+        void Ticks(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                now += 1 / 60.0;
+                Pump();
+                hostSums[host.Played] = host.Sim.Checksum();
+                guestSums[guest.Played] = guest.Sim.Checksum();
+            }
+        }
+        Ticks(150);
+        Assert.Equal(Outcome.Running, host.Sim.Outcome);
+        Assert.True(host.Sim.GroupDecisionOpen);
+        guest.Do(2, new Command(CommandKind.Choose, 0, (byte)serial2));
+        Ticks(60);
+        for (int i = 0; i < 30 && guest.Played < host.Played; i++) Ticks(1);
+        Assert.Equal(Outcome.Won, host.Sim.Outcome);
+        Assert.Equal(Outcome.Won, guest.Sim.Outcome);
+        Assert.Null(host.Sim.Players[1].Decision);
+        Assert.True(host.Sim.Players[1].Away);
+        Assert.True(guest.Sim.Players[1].Away);
+        int[] shared = [.. hostSums.Keys.Where(guestSums.ContainsKey)];
+        Assert.True(shared.Length > 60, $"{shared.Length} shared frames");
+        Assert.All(shared, f => Assert.Equal(hostSums[f], guestSums[f]));
+        Assert.Equal(host.Sim.Checksum(), guest.Sim.Checksum());
+        Assert.Equal(0, host.Resyncs);
+        host.DisposeRun();
+        guest.DisposeRun();
+    }
 
     [Fact]
     public void A_fallen_friend_gets_up_with_help_and_the_run_ends_when_all_fall()
