@@ -3,7 +3,7 @@
 
 import { idLength, RelayLine, Relays } from './relay.js';
 
-const prefix = 'monstro-de-dados-2-', hostTopic = 'host';
+const prefix = () => 'monstro-de-dados-2-' + (globalThis.gameChannel?.isQa?.() ? 'qa-' : ''), hostTopic = 'host';
 const Kind = { open: 0, joined: 1, left: 2, data: 3, failed: 4, step: 5, path: 6 };
 let emit = () => {};
 let current = null; // the room being hosted or joined
@@ -17,6 +17,13 @@ function iceServers(config) {
         const urls = s.urls.split(',').map(u => u.trim());
         return s.username ? { urls, username: s.username, credential: s.credential } : { urls };
     });
+}
+
+function addServer(list, server) {
+    if (!server?.urls) return;
+    const urls = Array.isArray(server.urls) ? server.urls : String(server.urls).split(',').map(u => u.trim()).filter(Boolean);
+    if (urls.length === 0) return;
+    list.push(server.username ? { urls, username: server.username, credential: server.credential } : { urls });
 }
 
 /** Which way the data takes: 'pathLocal', 'pathInternet' or 'pathRelay'. */
@@ -197,7 +204,14 @@ class Line {
 /** A room, hosted or joined, with every way to meet: the meeting service and all the relays, used at the same time. */
 class Room {
     constructor(isHost, code, config) {
-        Object.assign(this, { isHost, code, config, target: prefix + code, lines: new Map(), servers: iceServers(config), expired: 0, expiredAt: 0 });
+        Object.assign(this, { isHost, code, config, target: prefix() + code, lines: new Map(), servers: iceServers(config), expired: 0, expiredAt: 0 });
+        // Short-lived TURN credentials from our own endpoint; public servers stay as fallback.
+        this.serversReady = config.turnEndpoint
+            ? fetch(config.turnEndpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"ttl":900}' })
+                .then(answer => answer.ok ? answer.json() : null)
+                .then(data => { const s = data?.iceServers; if (Array.isArray(s)) s.forEach(one => addServer(this.servers, one)); else addServer(this.servers, s); })
+                .catch(() => {})
+            : Promise.resolve();
         this.id = isHost ? this.target : random().padEnd(idLength, '0');
         this.signal = new Signal(this.id, config, {
             open: () => this.met(),
@@ -250,6 +264,7 @@ class Room {
         const link = payload?.connectionId;
         if (typeof src !== 'string' || typeof link !== 'string') return;
         if (type === 'OFFER' || type === 'KNOCK') {
+            await this.serversReady;
             const line = this.lineOf(src, link);
             if (!line) return;
             if (type === 'KNOCK') { this.relays.note(way, src, { type: 'HERE', payload: { connectionId: link } }); return; }
@@ -292,6 +307,7 @@ class Room {
     }
     /** A guest calls the host by every way at once. */
     async call() {
+        await this.serversReady;
         this.lines.get(0)?.end(true);
         this.answered = false;
         try {
@@ -346,6 +362,10 @@ function join(code, config) {
 /** @param {(kind: number, peer: number, data: Uint8Array | null, text: string) => void} deliver */
 export function startNet(deliver) { emit = deliver; }
 
+const roomCode = text => /^[a-z]{5}$/i.test(text ?? '') ? text.toUpperCase() : '';
+const pendingKey = () => `monstro-de-dados-2-pending-room${globalThis.gameChannel?.isQa?.() ? '-qa' : ''}`;
+let latestVersion = '';
+
 globalThis.gameNet = {
     // A page inside Claude may not open connections.
     can: () => typeof RTCPeerConnection === 'function' && typeof WebSocket === 'function' && !globalThis.claude
@@ -355,14 +375,40 @@ globalThis.gameNet = {
     send: (peer, data, reliable) => current?.lines.get(peer)?.send(new Uint8Array(data), reliable),
     drop: peer => current?.lines.get(peer)?.end(true),
     close,
-    /** The room named in the link that opened the page. */
-    invited: () => /^#sala-([a-z]{5})$/i.exec(location.hash)?.[1].toUpperCase() ?? '',
+    /** The room named in the link that opened the page: ?sala=XXXXX or the old #sala-XXXXX. */
+    invited: () => roomCode(new URLSearchParams(location.search).get('sala')) || roomCode(/^#sala-([a-z]{5})$/i.exec(location.hash)?.[1]),
+    /** The secret after # in a new link; empty for a typed code or an old link. */
+    invitedSecret: () => {
+        const asked = roomCode(new URLSearchParams(location.search).get('sala'));
+        if (!asked || /^#sala-[a-z]{5}$/i.test(location.hash)) return '';
+        const secret = location.hash.slice(1);
+        return /^[A-Za-z0-9_-]{16,64}$/.test(secret) ? secret : '';
+    },
+    /** The full invitation for this address. */
+    inviteUrl: (code, secret) => `${location.href.split(/[?#]/)[0]}?sala=${encodeURIComponent(code)}#${encodeURIComponent(secret)}`,
     /** Hands the invitation over; true when it went to the clipboard instead of a share sheet. */
-    share: (code, text) => {
-        const url = `${location.href.split('#')[0]}#sala-${code}`;
+    share: (code, secret, text) => {
+        const url = `${location.href.split(/[?#]/)[0]}?sala=${encodeURIComponent(code)}#${encodeURIComponent(secret)}`;
         if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ text, url }).catch(() => {}); return false; }
         navigator.clipboard?.writeText(`${text} ${url}`).catch(() => {});
         return true;
     },
+    /** Asks the site which build is the newest one, for the online screen. */
+    refreshVersion: async () => {
+        try {
+            const answer = await fetch(new URL('../version.json', import.meta.url), { cache: 'no-store' });
+            if (!answer.ok) return;
+            const data = await answer.json();
+            latestVersion = typeof data.version === 'string' ? data.version : '';
+        } catch { /* offline or no file */ }
+    },
+    version: () => latestVersion,
+    /** Remembers the room through a reload, for updating and coming back. */
+    rememberRoom: (code, secret, isHost) => {
+        try { sessionStorage.setItem(pendingKey(), `${code}|${secret}|${isHost ? 1 : 0}`); } catch { /* not kept */ }
+    },
+    rememberedRoom: () => { try { return sessionStorage.getItem(pendingKey()) ?? ''; } catch { return ''; } },
+    forgetRoom: () => { try { sessionStorage.removeItem(pendingKey()); } catch { /* nothing kept */ } },
+    reload: () => location.reload(),
 };
 addEventListener('hashchange', () => { if (globalThis.gameNet.invited()) location.reload(); });
