@@ -172,6 +172,32 @@ public sealed class ScreenTests(GameWindow window)
         Fits(p);
     }, Friend);
 
+    /// <summary>The local room in both shapes, with one seat and with all eight seats filled by controllers.</summary>
+    [Theory, MemberData(nameof(BothWays))]
+    [Trait("Group", "menus")]
+    public void TheLocalRoomFits(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.Open("Online");
+        p.Frames(2);
+        p.Tap("Jogar no mesmo aparelho");
+        p.Frames(5);
+        Assert.Equal(Scene.Room, p.Seen.Scene);
+        Fits(p);
+        void Pads(uint pressed)
+        {
+            p.Platform.Pads.Clear();
+            for (int i = 0; i < 8; i++) p.Platform.Pads.Add(new PadState(20 + i, PadKind.Xbox, i == pressed ? 1u : 0u, default, default));
+        }
+        Pads(uint.MaxValue); p.Frames(2);
+        for (int i = 0; i < 8; i++)
+        {
+            Pads((uint)i); p.Frames();
+            Pads(uint.MaxValue); p.Frames(2);
+        }
+        Assert.DoesNotContain(p.Seen.Text, t => t.Text == "Vaga livre");
+        Fits(p);
+    }, Friend);
+
     /// <summary>The pause late in a run, with all that the hero carries, and the choice of a map with everything open.</summary>
     [Theory, MemberData(nameof(Sizes))]
     [Trait("Group", "menus")]

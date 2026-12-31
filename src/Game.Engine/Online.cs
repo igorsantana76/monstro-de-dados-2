@@ -382,13 +382,9 @@ public sealed partial class GameApp
             _font.Center(_content.Text(room.Step) + new string('.', (int)(_now * 2) % 4), mid, h / 2, Ui.Bright);
             return;
         }
-        int inviteW = room.IsHost ? (w - 28) / 2 : w - 16;
-        if (_localMode)
+        if (!_localMode)
         {
-            _font.Center(GameFont.Clip(_content.Text("localJoinHint"), w - 12), from + w / 2, 43, Ui.Soft);
-        }
-        else
-        {
+            int inviteW = room.IsHost ? (w - 28) / 2 : w - 16;
             if (_ui.Button(from + 8, 40, inviteW, 22, _content.Text("invite"), room.IsHost && room.Members.Count == 1 ? Ui.Gold : null))
             {
                 Play("tap");
@@ -397,40 +393,147 @@ public sealed partial class GameApp
             if (room.IsHost && _ui.Button(from + 12 + inviteW, 40, inviteW, 22, _content.Text("net_qr"))) { Play("tap"); _showQr = true; }
         }
 
-        int top = wide ? (_localMode ? 62 : 40) : 67, row = Math.Clamp((h - 28 - (wide ? 8 : 96) - top) / CoopSession.MaxPlayers, 27, 44);
-        for (int i = 0; i < CoopSession.MaxPlayers; i++)
+        bool host = room.IsHost;
+        int buttonY = h - 28;
+        int rowsTop, rowsBottom, controlsTop, monsterY, mapY = 0, diffY = 0, infoY = 0;
+        if (wide)
         {
-            int y = top + i * row;
-            // Open frames, so the body behind them shows.
-            Raylib.DrawRectangle(44, y, w - 50, row - 3, Ui.Panel with { A = 190 });
-            Raylib.DrawRectangleLines(6, y, w - 12, row - 3, i < room.Members.Count ? PlayerColors[i] : Ui.Border);
-            if (i >= room.Members.Count) { _font.Draw(_content.Text("freeSlot"), 50, y + row / 2 - 7, Ui.Soft); continue; }
-            Guest guest = room.Members[i].Guest;
-            int kind = Math.Max(0, Array.FindIndex(_content.Monsters, m => m.Id == guest.Monster));
-            Show(_monsters[kind][0], new(25, y + row - 7), row / 40f, guest.Ready ? "walk" : "idle", 0.3f);
-            _font.Draw(guest.Name + (i == room.Slot ? $" ({_content.Text("you")})" : ""), 50, y + 3, PlayerColors[i]);
-            _font.Draw(_content.Monsters[kind].Name, 50, y + 13, Ui.Bright);
-            string state = _content.Text(i == 0 ? "hostName" : guest.Ready ? "ready" : "choosing");
-            string path = i == room.Slot ? room.Path : room.Members[i].Path;
-            if (path != "" && row >= 38) _font.Draw(_content.Text(path), 50, y + row - 14, Ui.Soft);
-            bool canKick = room.IsHost && !room.Owns(i);
-            _font.Draw(state, w - (canKick ? 28 : 12) - GameFont.Width(state), y + row - 14, guest.Ready ? Ui.Gold : Ui.Soft);
-            if (canKick && _ui.Button(w - 26, y + 2, 18, 18, _content.Text("net_kick"))) { Play("back"); room.Kick(i); return; }
+            rowsTop = 40;
+            rowsBottom = h - 34;
+            monsterY = 66;
+            mapY = 90;
+            diffY = 114;
+            infoY = 96;
+            controlsTop = host ? diffY + 20 : infoY + 20;
+        }
+        else
+        {
+            if (_localMode)
+            {
+                var hint = GameFont.Wrap(_content.Text("localJoinShort"), w - 12);
+                int y = 39;
+                foreach (string line in hint) { _font.Center(line, from + w / 2, y, Ui.Soft); y += 10; }
+                rowsTop = Math.Max(54, y + 2);
+            }
+            else rowsTop = 67;
+            if (host)
+            {
+                // Room for the controller button hints between the last row of choices and the bottom buttons.
+                diffY = buttonY - 34;
+                mapY = diffY - 24;
+                monsterY = mapY - 24;
+                controlsTop = monsterY;
+            }
+            else
+            {
+                infoY = buttonY - 26;
+                monsterY = infoY - 25;
+                controlsTop = monsterY;
+            }
+            rowsBottom = controlsTop - 4;
         }
 
-        int at = wide ? 66 : top + CoopSession.MaxPlayers * row + 2;
+        int shown = Math.Min(CoopSession.MaxPlayers, room.Members.Count + (room.Members.Count < CoopSession.MaxPlayers ? 1 : 0));
+        int avail = Math.Max(1, rowsBottom - rowsTop);
+        int row = Math.Min(44, avail / Math.Max(1, shown));
+        if (rowsTop + row * shown > rowsBottom) row = Math.Max(10, avail / shown);
+        for (int i = 0; i < shown; i++)
+        {
+            int y = rowsTop + i * row;
+            bool compact = row < 24;
+            int x = compact ? 8 : 44, innerW = w - (compact ? 16 : 50);
+            Raylib.DrawRectangle(x, y, Math.Max(1, innerW), Math.Max(1, row - 2), Ui.Panel with { A = 190 });
+            Raylib.DrawRectangleLines(6, y, w - 12, Math.Max(1, row - 2), i < room.Members.Count ? PlayerColors[i] : Ui.Border);
+            if (i >= room.Members.Count)
+            {
+                _font.Draw(GameFont.Clip(_content.Text("freeSlot"), Math.Max(20, innerW - 8)), x + (compact ? 4 : 6), y + Math.Max(1, (row - 11) / 2), Ui.Soft);
+                continue;
+            }
+            Guest guest = room.Members[i].Guest;
+            int kind = Math.Max(0, Array.FindIndex(_content.Monsters, m => m.Id == guest.Monster));
+            if (!compact) Show(_monsters[kind][0], new(25, y + row - 5), row / 40f, guest.Ready ? "walk" : "idle", 0.3f);
+            string name = guest.Name + (i == room.Slot ? $" ({_content.Text("you")})" : "");
+            string state = _content.Text(i == 0 ? "hostName" : guest.Ready ? "ready" : "choosing");
+            Color stateColor = guest.Ready ? Ui.Gold : Ui.Soft;
+            bool canKick = room.IsHost && !room.Owns(i);
+            int right = w - (canKick ? 28 : 10), stateW = GameFont.Width(state), textX = compact ? 12 : 50;
+            if (row >= 38)
+            {
+                int line1 = y + 3, line2 = y + 14, line3 = y + row - 14;
+                _font.Draw(GameFont.Clip(name, Math.Max(10, right - 4 - textX)), textX, line1, PlayerColors[i]);
+                _font.Draw(GameFont.Clip(_content.Monsters[kind].Name, Math.Max(10, right - textX)), textX, line2, Ui.Bright);
+                string path = i == room.Slot ? room.Path : room.Members[i].Path;
+                if (path != "")
+                {
+                    string pathText = _content.Text(path);
+                    if (GameFont.Width(pathText) <= right - 4 - stateW - textX) _font.Draw(pathText, textX, line3, Ui.Soft);
+                }
+                _font.Draw(state, right - stateW, line3, stateColor);
+            }
+            else if (row >= 24)
+            {
+                int line1 = y + 3, line2 = y + row - 12;
+                _font.Draw(GameFont.Clip(name, Math.Max(10, right - 4 - textX)), textX, line1, PlayerColors[i]);
+                _font.Draw(GameFont.Clip(_content.Monsters[kind].Name, Math.Max(10, right - 4 - stateW - textX)), textX, line2, Ui.Bright);
+                _font.Draw(state, right - stateW, line2, stateColor);
+            }
+            else
+            {
+                int ty = y + Math.Max(1, (row - 11) / 2);
+                _font.Draw(GameFont.Clip(name, Math.Max(6, right - 4 - stateW - textX)), textX, ty, PlayerColors[i]);
+                _font.Draw(state, right - stateW, ty, stateColor);
+            }
+            if (canKick)
+            {
+                int kickY = row >= 38 ? y + 2 : y + Math.Max(0, (row - 18) / 2);
+                if (_ui.Button(w - 26, kickY, 18, 18, _content.Text("net_kick"))) { Play("back"); room.Kick(i); return; }
+            }
+        }
+
+        // A short hint in the spare room, and the temporary message instead when there is one.
+        string? words = null;
+        Color wordsColor = Ui.Soft;
+        if (_now < _messageUntil) { words = _message; wordsColor = Ui.Gold; }
+        else if (_localMode && wide) words = w >= 300 ? _content.Text("localJoinHint") : _content.Text("localMore");
+        else if (!_localMode && !wide && room.Stage == CoopStage.Lobby && room.LocalCount < CoopSession.MaxPlayers && room.Members.Count < CoopSession.MaxPlayers) words = _content.Text("localMore");
+        else if (!_localMode && wide && room.Stage == CoopStage.Lobby && room.LocalCount < CoopSession.MaxPlayers && room.Members.Count < CoopSession.MaxPlayers) words = _content.Text("localMore");
+        if (words is not null)
+        {
+            if (wide)
+            {
+                int bottom = buttonY - 4, top = controlsTop + 4;
+                var lines = GameFont.Wrap(words, w - 16);
+                if (lines.Count * 10 <= bottom - top)
+                {
+                    int y = bottom - lines.Count * 10;
+                    foreach (string line in lines) { _font.Center(line, from + w / 2, y, wordsColor); y += 10; }
+                }
+                else if (bottom - 10 >= top) _font.Center(GameFont.Clip(words, w - 16), from + w / 2, bottom - 10, wordsColor);
+            }
+            else
+            {
+                int top = rowsTop + shown * row + 2, bottom = controlsTop - 2;
+                var lines = GameFont.Wrap(words, w - 12);
+                if (top + lines.Count * 10 <= bottom)
+                {
+                    int y = top;
+                    foreach (string line in lines) { _font.Center(line, from + w / 2, y, wordsColor); y += 10; }
+                }
+                else if (top + 10 <= bottom) _font.Center(GameFont.Clip(words, w - 12), from + w / 2, top, wordsColor);
+            }
+        }
+
         _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
-        int change = Picker(at, _content.Monsters[_monster].Name);
+        int change = Picker(monsterY, _content.Monsters[_monster].Name);
         if (change != 0)
         {
             do _monster = (_monster + change + _content.Monsters.Length) % _content.Monsters.Length;
             while (!_profile.MonsterOpen(_content, _content.Monsters[_monster]));
             room.Update(Me(room.Members[room.Slot].Guest.Ready));
         }
-        at += 24;
-        if (room.IsHost)
+        if (host)
         {
-            change = Picker(at, _content.Maps[_map].Name);
+            change = Picker(mapY, _content.Maps[_map].Name);
             if (change != 0)
             {
                 do _map = (_map + change + _content.Maps.Length) % _content.Maps.Length;
@@ -441,10 +544,10 @@ public sealed partial class GameApp
             for (int d = 0; d < 3; d++)
             {
                 bool open = _profile.DifficultyOpen(_content, _map, d);
-                if (_ui.Button(from + 6 + d * (third + 2), at + 24, third, 20, open ? _content.Difficulties[d].Name : "-", d == _difficulty ? Ui.Gold : null) && open) { PlayChoice(d * 2); _difficulty = d; }
+                if (_ui.Button(from + 6 + d * (third + 2), diffY, third, 20, open ? _content.Difficulties[d].Name : "-", d == _difficulty ? Ui.Gold : null) && open) { PlayChoice(d * 2); _difficulty = d; }
             }
             room.Choose(new RunSetup(_seed, _map, _difficulty));
-            if (_ui.Button(from + (wide ? 8 : 64), h - 28, w - (wide ? 16 : 72), 24, _content.Text(room.CanStart ? "play" : room.Members.Count < 2 ? "waitFriends" : "waitReady"), room.CanStart ? Ui.Gold : null) && room.CanStart)
+            if (_ui.Button(from + (wide ? 8 : 64), buttonY, w - (wide ? 16 : 72), 24, _content.Text(room.CanStart ? "play" : room.Members.Count < 2 ? "waitFriends" : "waitReady"), room.CanStart ? Ui.Gold : null) && room.CanStart)
             {
                 Play("start");
                 room.Start();
@@ -454,13 +557,11 @@ public sealed partial class GameApp
         else
         {
             bool ready = room.Members[room.Slot].Guest.Ready;
-            _font.Center($"{_content.Maps[Math.Min(room.Setup.Map, _content.Maps.Length - 1)].Name} - {_content.Difficulties[Math.Min(room.Setup.Difficulty, 2)].Name}", from + w / 2, at + 6, Ui.Bright);
-            _font.Center(_content.Text(ready ? "waitHost" : "tapReady"), from + w / 2, at + 24, Ui.Soft);
-            if (_ui.Button(from + (wide ? 8 : 64), h - 28, w - (wide ? 16 : 72), 24, _content.Text(ready ? "notReady" : "ready"), ready ? null : Ui.Gold)) { PlaySwitch(!ready); room.Update(Me(!ready)); }
+            string place = $"{_content.Maps[Math.Min(room.Setup.Map, _content.Maps.Length - 1)].Name} - {_content.Difficulties[Math.Min(room.Setup.Difficulty, 2)].Name}";
+            _font.Center(GameFont.Clip(place, w - 12), from + w / 2, infoY, Ui.Bright);
+            _font.Center(GameFont.Clip(_content.Text(ready ? "waitHost" : "tapReady"), w - 12), from + w / 2, infoY + 10, Ui.Soft);
+            if (_ui.Button(from + (wide ? 8 : 64), buttonY, w - (wide ? 16 : 72), 24, _content.Text(ready ? "notReady" : "ready"), ready ? null : Ui.Gold)) { PlaySwitch(!ready); room.Update(Me(!ready)); }
         }
-        if (!_localMode && room.Stage == CoopStage.Lobby && room.LocalCount < CoopSession.MaxPlayers && room.Members.Count < CoopSession.MaxPlayers)
-            _font.Center(GameFont.Clip(_content.Text("localMore"), w - 12), from + w / 2, h - 52, Ui.Soft);
-        if (_now < _messageUntil) _font.Center(_message, from + w / 2, h - 42, Ui.Gold);
         if (room.Pending.Count > 0) DrawPending(room, mid, h);
         if (_showQr) DrawQr(room, mid, h);
         bool hostOutdated = room.IsHost && (room.HostOutdated || _latestVersion != "" && CoopSession.CompareVersion(BuildStamp.Version, _latestVersion) < 0);
@@ -476,7 +577,7 @@ public sealed partial class GameApp
         int Picker(int y, string label)
         {
             Ui.Box(from + 38, y, w - 76, 21, Ui.Panel, Ui.Border);
-            _font.Center(label, from + w / 2, y + 5, Ui.Bright);
+            _font.Center(GameFont.Clip(label, w - 84), from + w / 2, y + 5, Ui.Bright);
             int step = _ui.Button(from + 8, y, 28, 21, "<") ? -1 : _ui.Button(from + w - 36, y, 28, 21, ">") ? 1 : 0;
             if (step != 0) Play("select", step * 2);
             return step;
