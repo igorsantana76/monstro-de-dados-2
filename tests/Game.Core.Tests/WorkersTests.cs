@@ -124,10 +124,14 @@ public sealed class WorkersTests
     {
         int main = Environment.CurrentManagedThreadId;
         var pinned = new ConcurrentDictionary<int, int>();
+        // A worker pins itself as its thread starts. Each one waits here for the others, or two quick ones could do all the work before the third exists.
+        using var all = new CountdownEvent(3);
         using var workers = new Workers(4, pinCpu: cpu =>
         {
             Assert.NotEqual(main, Environment.CurrentManagedThreadId);
             pinned.TryAdd(cpu, Environment.CurrentManagedThreadId);
+            all.Signal();
+            all.Wait(TimeSpan.FromSeconds(30));
             return true;
         }, workerCpus: [2, 4, 6]);
         int[] seen = new int[40];

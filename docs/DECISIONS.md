@@ -742,3 +742,6 @@ Where it goes is looked at again only every `enemyLookSteps` steps, taking turns
 - Every distance now has it. The fog belongs to the place, not to the camera: it begins before the edge and hides all a little beyond it (`rim*` in `view.json`, `shore` in the shaders), and what is near the hero stays clear, as in Baixo. The ink goes with it.
 - The forest is drawn for more rows, but not where that fog already hides it. In the maps with only sky around, the fog closes at the edge itself.
 - A far edge is seen almost flat, so its fog begins earlier the further it is (`rimGrow`).
+
+**141. Luck and Dificuldade are two attributes (2026-12-31).** Asked for by Igor. The list "Status" of the pause has a line for each, with the whole amount whatever it came from: a tome, an item, a trade, Mineração or the shop. Before, only what came outside the items was there, and both under one name.
+What raises Dificuldade still raises luck by as much; the card of Malware and Mineração now say both numbers.

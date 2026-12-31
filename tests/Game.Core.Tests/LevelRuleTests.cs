@@ -71,6 +71,20 @@ public sealed class LevelRuleTests
     }
 
     [Fact]
+    public void The_card_of_malware_tells_difficulty_and_luck_in_lines_of_their_own()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 7);
+        sim.Bonus.Add("luck", 0.5f);
+        sim.RecomputeStats();
+        Card? card = null;
+        for (int i = 0; i < 3000 && card is null; i++) card = Offers.LevelUp(sim).Cards.FirstOrDefault(c => c.Id == "malware");
+        string[] lines = card!.Text.Split('\n');
+        Assert.Equal(2, lines.Length);
+        Assert.Contains("de Dificuldade (0 > ", lines[0]);
+        Assert.Contains("de sorte (50 > ", lines[1]);
+    }
+
+    [Fact]
     public void The_shared_attributes_appear_less_then_the_others()
     {
         Assert.True(Data.Protocols.First(p => p.Id == "multitask").Weight <= 0.25f);

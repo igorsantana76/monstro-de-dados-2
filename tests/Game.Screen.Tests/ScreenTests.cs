@@ -261,7 +261,12 @@ public sealed class ScreenTests(GameWindow window)
         sim.Player.Modules.AddRange(sim.Content.Modules);
         sim.Player.Modules.AddRange(sim.Content.Modules);
         foreach (Core.DealDef deal in sim.Content.Deals) sim.Player.Deals.Add(deal.Id);
-        foreach (string stat in sim.Content.Statues.Select(u => u.Stat).Append("difficulty")) sim.Player.Gained.Add(stat, -1);
+        foreach (string stat in sim.Content.Statues.Select(u => u.Stat).Append("difficulty"))
+        {
+            sim.Player.Gained.Add(stat, -1);
+            if (stat is "luck" or "difficulty") sim.Bonus.Add(stat, -9); // these two are told whole, with what the items gave
+        }
+        sim.RecomputeStats();
         var told = new HashSet<string>();
         var gained = new HashSet<string>();
         for (int page = 0; page < 8; page++)
@@ -286,6 +291,34 @@ public sealed class ScreenTests(GameWindow window)
         Assert.All(sim.Content.Deals, d => Assert.Contains("deal_" + d.Id, told));
         Assert.Equal(sim.Content.Statues.Length + 1, gained.Count);
     }, """{"version":2,"bought":{"slot_protocol":1}}""");
+
+    /// <summary>Asked for by Igor: luck and difficulty are two attributes, and the pause tells both whatever they came from.</summary>
+    [Theory, MemberData(nameof(Sizes))]
+    [Trait("Group", "menus")]
+    public void ThePauseTellsLuckAndDifficultyApart(int width, int height) => window.Play(width, height, p =>
+    {
+        p.App.AutoStart(0, autopilot: true);
+        p.App.Open("Pause");
+        Core.Simulation sim = p.App.Run!;
+        string[] Told()
+        {
+            sim.RecomputeStats();
+            p.Frames(2);
+            Fits(p);
+            string[] words = [.. p.Seen.Text.Select(t => t.Text)];
+            return [.. words.Skip(Array.IndexOf(words, "Status") + 1).Where(t => t.EndsWith("% de sorte", StringComparison.Ordinal) || t.EndsWith("% de Dificuldade", StringComparison.Ordinal)).Order()];
+        }
+        Assert.Empty(Told());
+        // An item of luck alone.
+        sim.Player.Modules.Add(sim.Content.Modules.First(m => m.Id == "lucky"));
+        Assert.Equal(["+12% de sorte"], Told());
+        // Malware raises both, each in its own line.
+        sim.Player.Protocols.Add(sim.Content.Protocols.First(o => o.Id == "malware"), 4);
+        Assert.Equal(["+14% de Dificuldade", "+26% de sorte"], Told());
+        // Mining goes straight to the attributes.
+        sim.Bonus.Add("difficulty", 0.03f);
+        Assert.Equal(["+17% de Dificuldade", "+29% de sorte"], Told());
+    });
 
     /// <summary>Asked for by Igor: the fourth slot of each kind is sold on its own, and only after the first map is beaten on Desafio.</summary>
     [Theory, MemberData(nameof(Sizes))]

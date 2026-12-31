@@ -333,7 +333,14 @@ public static class Offers
     /// <summary>One line of the card of a tome: what comes and, when it is a share, from how much to how much.</summary>
     private static string Told(Simulation sim, string stat, float value)
     {
-        string text = Named(sim.Content, stat).Replace("{0}", Format(stat, value));
+        // Difficulty brings the same of luck, and each is an attribute of its own with its own numbers.
+        if (stat == "difficulty") return Line(sim, stat, sim.Content.Text("st_difficulty"), value) + "\n" + Line(sim, "luck", sim.Content.Text("st_luck"), value);
+        return Line(sim, stat, Named(sim.Content, stat), value);
+    }
+
+    private static string Line(Simulation sim, string stat, string name, float value)
+    {
+        string text = name.Replace("{0}", Format(stat, value));
         float now = stat == "maxHp" ? sim.MaxHp : sim.Stats[stat];
         return $"{text} ({Format(stat, now)} > {Format(stat, now + value)}{(Plain(stat) ? "" : "%")})";
     }
