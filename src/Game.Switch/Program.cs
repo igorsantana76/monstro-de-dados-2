@@ -14,7 +14,7 @@ public static class Program
     private readonly record struct StressRequest(int Enemies, int Steps, int Threads, int WarmupSteps, int RulesPerFrame, bool? Ahead);
 
     [DllImport("libnx", EntryPoint = "appletGetOperationMode", CallingConvention = CallingConvention.Cdecl)]
-    private static extern int AppletGetOperationMode();
+    internal static extern int AppletGetOperationMode();
 
     [DllImport("libnx", EntryPoint = "svcGetCurrentProcessorNumber", CallingConvention = CallingConvention.Cdecl)]
     private static extern uint SvcGetCurrentProcessorNumber();

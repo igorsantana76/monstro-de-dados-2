@@ -608,7 +608,7 @@ public sealed class ScreenTests(GameWindow window)
 
     private static void UntilTested(Player p)
     {
-        for (int i = 0; i < 1500; i++)
+        for (int i = 0; i < 4500; i++)
         {
             p.Frames();
             if (p.Seen.Touch.Any(t => t.Label == "Voltar")) { p.Frames(2); return; }
@@ -624,7 +624,7 @@ public sealed class ScreenTests(GameWindow window)
         string Words() => string.Join(' ', p.Seen.Text.Select(t => t.Text));
         void Try(float light, float heavy)
         {
-            p.App.PretendWork = (level, percent) => level > 2 || percent > 75 ? heavy : light;
+            p.App.PretendWork = (level, percent, _) => level > 2 || percent > 75 ? heavy : light;
             p.Tap("Usar o vídeo ideal");
             Fits(p);
             Assert.Equal(["Cancelar"], p.Seen.Touch.Select(t => t.Label));
@@ -632,7 +632,7 @@ public sealed class ScreenTests(GameWindow window)
         // The choices of both pages.
         string[] Chosen()
         {
-            string[] simple = [.. p.Seen.Touch.Take(4).Select(t => t.Label)];
+            string[] simple = [.. p.Seen.Touch.Take(5).Select(t => t.Label)];
             p.Tap("Avançado");
             string[] all = [.. simple, .. p.Seen.Touch.Take(9).Select(t => t.Label)];
             p.Tap("Voltar");
@@ -640,8 +640,7 @@ public sealed class ScreenTests(GameWindow window)
         }
         p.App.Open("Graphics");
         p.Frames(2);
-        p.Tap("FPS máximo"); // from 120: the most the screen shows
-        p.Tap("FPS máximo"); // unlimited
+        p.Tap("FPS máximo"); // from what the screen shows: unlimited
         p.Tap("FPS máximo"); // 30
         p.Tap("Avançado");
         p.Tap("Sombras"); // a part changed by hand
@@ -662,7 +661,7 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Contains("Qualidade geral: Alta", Chosen());
         Assert.Contains("Resolução 3D: 67%", Chosen());
         Assert.Contains($"Sombras: {p.App.Content.Quality[2].Shadows}", Chosen());
-        Assert.Contains("FPS máximo: 120", Chosen()); // the limit goes to what the device starts with
+        Assert.Contains(Chosen(), l => l.StartsWith("FPS máximo: tela", StringComparison.Ordinal)); // the limit goes to what the device starts with
 
         Try(0.05f, 0.05f);
         UntilTested(p);
@@ -684,7 +683,7 @@ public sealed class ScreenTests(GameWindow window)
         Vector2 hero = p.App.Hero!.Value;
         uint run = p.App.Checksum;
         string music = p.App.MusicWanted;
-        p.App.PretendWork = (_, _) => 0.004f;
+        p.App.PretendWork = (_, _, _) => 0.004f;
         p.Tap("Usar o vídeo ideal");
         p.Frames(100);
         Assert.NotEqual(run, p.App.Checksum); // another scene is playing

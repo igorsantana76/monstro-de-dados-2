@@ -163,20 +163,21 @@ public static class Poser
 }
 
 /// <summary>Loads the models once and builds their meshes from rounded boxes.</summary>
-public sealed class ModelLibrary : IDisposable
+public sealed partial class ModelLibrary : IDisposable
 {
     private const float TexelsPerUnit = 3;
     private readonly ModelFile _file;
     private readonly Dictionary<string, Model3D> _models = [];
     private readonly List<MeshBatch> _batches = [];
     public Texture2D Texture { get; }
+    private float _textureSize;
     public IReadOnlyList<MeshBatch> Batches => _batches;
 
     public ModelLibrary(string jsonPath)
     {
         _file = JsonSerializer.Deserialize(File.ReadAllText(jsonPath), ModelJson.Default.ModelFile) ?? throw new InvalidDataException($"{jsonPath}: file is empty");
         string image = Path.Combine(Path.GetDirectoryName(jsonPath)!, _file.Image);
-        Texture = Raylib.LoadTexture(image);
+        Texture = LoadWithPictures(image);
         if (Texture.Id == 0) throw new InvalidDataException($"{jsonPath}: image: cannot load {image}");
         Raylib.SetTextureFilter(Texture, TextureFilter.Bilinear);
         foreach ((string name, ModelData data) in _file.Models) _models[name] = Build(name, data);
@@ -185,7 +186,42 @@ public sealed class ModelLibrary : IDisposable
     /// <summary>Looks a model up by name. Do this once at load, not per frame.</summary>
     public Model3D Get(string name) => _models.TryGetValue(name, out Model3D? model) ? model : throw new KeyNotFoundException($"no 3D model '{name}'");
 
-    private Model3D Build(string name, ModelData data)
+    /// <summary>The same scenery for far away: one piece that does not move, made only of the shapes that give it its outline, with flat sides.</summary>
+    public Model3D Simple(string name)
+    {
+        List<ShapeData> shapes = AtRest(_file.Models[name]);
+        float largest = shapes.Max(Side);
+        shapes.RemoveAll(s => Side(s) < largest * SimpleShare);
+        for (int i = 0; i < shapes.Count; i++)
+        {
+            // Only the corners of a round shape are left, so it grows to keep its size to the eye.
+            ShapeData s = shapes[i];
+            float corner = 1 - s.Round + s.Round / MathF.Sqrt(3), grown = (1 + corner) / 2 / corner;
+            shapes[i] = s with { Seg = 1, Size = [.. s.Size.Select(v => v * grown)] };
+        }
+        return Build(name + "_simple", new ModelData([new PartData("body", -1, [0, 0, 0], [.. shapes])], []), shadow: false);
+
+        // How much of the picture a shape takes, from the side.
+        static float Side(ShapeData s) => MathF.Max(s.Size[0], s.Size[2]) * s.Size[1];
+    }
+
+    private const float SimpleShare = 0.14f;
+
+    /// <summary>All the shapes of a body, each where it is while nothing moves.</summary>
+    private static List<ShapeData> AtRest(ModelData data)
+    {
+        var shapes = new List<ShapeData>();
+        var rest = new Vector3[data.Parts.Length];
+        for (int i = 0; i < data.Parts.Length; i++)
+        {
+            PartData part = data.Parts[i];
+            rest[i] = Vec(part.Pivot) + (part.Parent < 0 ? Vector3.Zero : rest[part.Parent]);
+            foreach (ShapeData s in part.Shapes) shapes.Add(s with { At = [s.At[0] + rest[i].X, s.At[1] + rest[i].Y, s.At[2] + rest[i].Z] });
+        }
+        return shapes;
+    }
+
+    private Model3D Build(string name, ModelData data, bool shadow = true)
     {
         if (data.Parts.Length > Model3D.MaxBones) throw new InvalidDataException($"{name}: too many bones");
         bool floor = data.Parts[0].Shapes.Length > 0 && data.Parts[0].Shapes[0].Flat;
@@ -199,7 +235,7 @@ public sealed class ModelLibrary : IDisposable
             var vertices = new List<Vertex>();
             foreach (ShapeData shape in part.Shapes) Add(vertices, shape);
             foreach (Vertex v in vertices) height = MathF.Max(height, rest[i].Y + v.Position.Y);
-            if (vertices.Count > 0) meshes[i] = Batch(vertices, !floor);
+            if (vertices.Count > 0) meshes[i] = Batch(vertices, shadow && !floor);
         }
         var model = new Model3D
         {
@@ -239,7 +275,7 @@ public sealed class ModelLibrary : IDisposable
     /// <summary>The middle of the plain light texture, for meshes made by hand.</summary>
     public Vector2 PlainUv
     {
-        get { int[] r = _file.Textures["glow:snow"]; return new Vector2(r[0] + r[2] / 2f, r[1] + r[3] / 2f) / Texture.Width; }
+        get { int[] r = _file.Textures["glow:snow"]; return new Vector2(r[0] + r[2] / 2f, r[1] + r[3] / 2f) / _textureSize; }
     }
 
     private static Vector3 Vec(float[] v) => new(v[0], v[1], v[2]);
@@ -306,7 +342,7 @@ public sealed class ModelLibrary : IDisposable
                     normal = Vector3.Normalize(normal + new Vector3(0, slope * MathF.Sqrt(normal.X * normal.X + normal.Z * normal.Z), 0));
                 }
                 return new Vertex(Vector3.Transform(position, turn) + at, Vector3.TransformNormal(normal, turn),
-                    new Vector2(tx + 0.02f + u * (tw - 0.04f), ty + 0.02f + (1 - v) * (th - 0.04f)) / Texture.Width);
+                    new Vector2(tx + 0.02f + u * (tw - 0.04f), ty + 0.02f + (1 - v) * (th - 0.04f)) / _textureSize);
             }
         }
     }
@@ -314,7 +350,7 @@ public sealed class ModelLibrary : IDisposable
     private void Quad(List<Vertex> output, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal, int[] r)
     {
         const float e = 0.02f;
-        Vertex V(Vector3 p, float u, float v) => new(p, normal, new Vector2(r[0] + e + u * (r[2] - 2 * e), r[1] + e + v * (r[3] - 2 * e)) / Texture.Width);
+        Vertex V(Vector3 p, float u, float v) => new(p, normal, new Vector2(r[0] + e + u * (r[2] - 2 * e), r[1] + e + v * (r[3] - 2 * e)) / _textureSize);
         Vertex va = V(a, 0, 0), vb = V(b, 0, 1), vc = V(c, 1, 1), vd = V(d, 1, 0);
         output.Add(va); output.Add(vb); output.Add(vc); output.Add(va); output.Add(vc); output.Add(vd);
     }

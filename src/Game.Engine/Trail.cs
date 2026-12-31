@@ -227,13 +227,4 @@ public sealed partial class GameApp
             _stage.Cube(At(s.Position + new Vector2(MathF.Cos(a), MathF.Sin(a)) * r, 3 + 34 * t), new Vector3(1.6f) * (1 - t * 0.6f), Mix(TrailRed, Spark, 1 - t), (1 - t) * seen, a);
         }
     }
-
-    /// <summary>The ground that fell into the pit takes its plants and stones along.</summary>
-    private bool InPit(Simulation sim, Vector2 place)
-    {
-        float reach = 24 * _content.Graphics.PortalSize + 8;
-        foreach (Structure s in sim.Map.Structures)
-            if (s.Kind == StructureKind.Portal && Vector2.DistanceSquared(s.Position, place) < reach * reach) return true;
-        return false;
-    }
 }

@@ -95,6 +95,16 @@ internal sealed class SwitchPlatform : Platform
 #endif
     public override bool HasFullscreen => false;
     public override bool FitsGraphics => false;
+    /// <summary>Média, 60 frames per second and 67% in the hands or 100% on the television (asked for by Igor). Asked for at every frame: the console goes in and out of the dock while the game runs.</summary>
+    public override (int Level, int Percent, int Fps)? Preset => (2, Docked ? 100 : 67, 60);
+    private static bool Docked
+    {
+        get
+        {
+            try { return Program.AppletGetOperationMode() == 1; }
+            catch (Exception e) when (e is EntryPointNotFoundException or DllNotFoundException) { return false; }
+        }
+    }
     public override string About => "Nintendo Switch (raylib-nx)";
     public override string ScreenState => _size;
 
@@ -122,14 +132,14 @@ internal sealed class SwitchPlatform : Platform
             {
                 _seen[i] = true;
                 _names[i] = name;
-                _kinds[i] = PadState.KindOf(name);
+                _kinds[i] = PadKind.Nintendo; // whatever its name, on the console the letters are those of the console
                 SwitchLog.Line($"controller {i} connected: \"{name}\" ({_kinds[i]})");
             }
             else if (!string.Equals(_names[i], name, StringComparison.Ordinal))
             {
                 // Handheld, detached Joy-Con and Pro Controller can share a slot; refresh the kind when the style changes.
                 _names[i] = name;
-                _kinds[i] = PadState.KindOf(name);
+                _kinds[i] = PadKind.Nintendo; // whatever its name, on the console the letters are those of the console
                 SwitchLog.Line($"controller {i} changed: \"{name}\" ({_kinds[i]})");
             }
             uint buttons = ButtonsOf(i);

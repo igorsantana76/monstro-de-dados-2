@@ -134,6 +134,7 @@ public sealed partial class GameApp
                 if (Option("autoUlt", _profile.NoAutoUlt ? "off" : "on")) { _profile.NoAutoUlt = !_profile.NoAutoUlt; PlaySwitch(!_profile.NoAutoUlt); Persist(); }
             }
         }
+        if (Option("bossBars", hold.BossBarsLow ? "bossBarsLow" : "bossBarsTop")) { hold.BossBarsLow = !hold.BossBarsLow; Changed(); }
         if (_platform.PhoneVibrates && Option("phoneVibration", "vibration" + _profile.PhoneVibration)) { _profile.PhoneVibration = Softer(_profile.PhoneVibration); Vibrate("hit", -1, _profile.PhoneVibration); Changed(); }
         if (Option("padVibration", "vibration" + _profile.PadVibration))
         {

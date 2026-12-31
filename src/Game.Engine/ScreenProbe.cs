@@ -22,7 +22,7 @@ public sealed class ScreenProbe
     public Scene Scene { get; internal set; }
 
     /// <summary>Leaves the 3D scene out, which is slow without a graphics card.</summary>
-    public bool FlatOnly { get; init; } = true;
+    public bool FlatOnly { get; set; } = true;
 
     internal void Clear() { Touch.Clear(); Text.Clear(); Icons.Clear(); Boxes.Clear(); Bars.Clear(); }
 }

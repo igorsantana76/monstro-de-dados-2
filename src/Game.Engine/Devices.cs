@@ -120,8 +120,8 @@ public sealed partial class GameApp
             Raylib.DrawRectangleRec(at, color with { A = 26 });
             if (!focus.Main) continue;
             // The button to press sits on a corner, where it covers the fewest words.
-            Corner(InputMap.Pad, at.X + at.Width - 1, at.Y + at.Height);
-            if (focus.Back is { } back && !back.Equals(at)) Corner(InputMap.Pad + 1, back.X + back.Width - 1, back.Y);
+            Corner(InputMap.Pad + PadState.Accept(_input.Kind), at.X + at.Width - 1, at.Y + at.Height);
+            if (focus.Back is { } back && !back.Equals(at)) Corner(InputMap.Pad + PadState.Return(_input.Kind), back.X + back.Width - 1, back.Y);
             if (focus.Previous is { } previous) Corner(InputMap.Pad + 4, previous.X + previous.Width / 2, previous.Y - 2);
             if (focus.Next is { } next) Corner(InputMap.Pad + 5, next.X + next.Width / 2, next.Y - 2);
         }

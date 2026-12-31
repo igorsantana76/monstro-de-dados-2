@@ -23,6 +23,10 @@ public readonly record struct PadState(int Id, PadKind Kind, uint Buttons, Vecto
         return Has("045e", "xbox", "xinput", "x-box") ? PadKind.Xbox : PadKind.Other;
     }
 
+    /// <summary>The buttons that accept and go back in the menus: below and right, and the other way round on a Nintendo controller, where A is the one on the right.</summary>
+    public static int Accept(PadKind kind) => kind == PadKind.Nintendo ? 1 : 0;
+    public static int Return(PadKind kind) => 1 - Accept(kind);
+
     public bool Down(int button) => (Buttons >> button & 1) != 0;
 
     /// <summary>How far an input is pressed, from 0 to 1.</summary>
@@ -131,7 +135,7 @@ public sealed class PadReader
         if (way != _way) { step = way; _next = now + c.PadRepeatFirst; }
         else if (way != Vector2.Zero && now >= _next) { step = way; _next = now + c.PadRepeat; }
         _way = way;
-        Menu = new MenuPress(step, Pressed(0), Pressed(1), Pressed(4) ? -1 : Pressed(5) ? 1 : 0);
+        Menu = new MenuPress(step, Pressed(PadState.Accept(s.Kind)), Pressed(PadState.Return(s.Kind)), Pressed(4) ? -1 : Pressed(5) ? 1 : 0);
         // A browser shows a controller only when one of its buttons is pressed: that press does nothing else, but it counts as use.
         bool any = _first ? s.Buttons != 0 : (s.Buttons & ~_was) != 0;
         StartedPressed = _first && s.Buttons != 0;

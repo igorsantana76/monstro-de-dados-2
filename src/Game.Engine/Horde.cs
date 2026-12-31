@@ -24,10 +24,12 @@ public sealed partial class GameApp
         private Simulation _sim = null!;
         private float _alpha, _ahead;
         private Color _pawn;
+        private float _rises; // seconds that a new enemy takes to come up from the ground; 0 when it only fades in
 
         public void Draw(Simulation sim, float alpha, float ahead)
         {
             (_sim, _alpha, _ahead, _pawn) = (sim, alpha, ahead, PawnColor(sim.Area));
+            _rises = app._stage.Chasing && app.Sight != app._content.View.Levels[0] ? app._content.View.RiseSeconds : 0;
             int block = 0;
             foreach (ref Chunk chunk in sim.World.Query(in GridSystem.Enemies))
             {
@@ -70,6 +72,12 @@ public sealed partial class GameApp
                 float rise = e.Miniboss ? _sim.Content.Survival.MinibossRiseSeconds : _sim.Combat.PopupWarning;
                 float up = Math.Clamp(age / MathF.Max(0.01f, rise), 0, 1);
                 lift = (Ease(up) - 1) * tall * size;
+                opacity = 1;
+            }
+            else if (_rises > 0 && age < _rises)
+            {
+                // Seen from far, who arrives simply comes up from the ground (asked for by Igor).
+                lift = (Ease(age / _rises) - 1) * tall * size;
                 opacity = 1;
             }
             if (!def.IsBig) lift += app._afloat * (5 + 2.5f * MathF.Sin((_sim.Time + _ahead) * 1.7f + OffsetOf(id)));

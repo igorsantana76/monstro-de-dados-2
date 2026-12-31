@@ -707,3 +707,22 @@ Where it goes is looked at again only every `enemyLookSteps` steps, taking turns
 - A request, or the QR code, over the room takes the taps first (`Ui.Covered`). Anybody may go back from the editor of another player, and it closes when its controller goes away. The names of players 3 to 8 are kept when they are not there.
 - A build of another protocol is refused before the fields that changed are read. A newer build that can play with this one no longer asks the host to update.
 - There is no online play on the PC for now: `DesktopPlatform` does not offer `NativeTransport`, which stays in the code. Playing on the same device stays.
+
+**133. Life of the bosses in one place (2026-12-31).** Asked for by Igor: "principal + mini barras".
+- `Hud.DrawBosses` shows up to 4 of the bosses, minibosses and guardians: the strongest with its name and the life in percent, the others as a portrait and a mini bar. Sizes are the `boss*` values of `graphics.json`; widths follow the screen.
+- At the top by default. The bottom is an option in Jogabilidade, apart for upright and sideways (`Hold.BossBarsLow`); there the bars stay over the thumbs. The marks at the edge go around them.
+
+**134. Automatic graphics, new limits (2026-12-31).** Asked for by Igor; replaces the limits of decisions 68 and 84.
+- Never under 50% with Baixa. Phones and tablets go up to 80% with Ultra and always limit to 60 FPS; a computer goes up to 200% with the best level and always follows the screen. 33% stays as a choice by hand. The goal is still 30 FPS in a heavy fight.
+- When it ends at the least, it is tried again, up to 3 times (`trialTimes`), and the best is kept.
+- It is needed again on every new version (`Profile.FitVersion`, vX.Y.Z without the commit), and then replaces what was chosen by hand.
+- In third person it then tries the distances Alto, Médio and Baixo on the map where they weigh most. That never takes anything from the size or the level.
+- The Switch has no test: 67% in the hands and 100% on the dock, Média, 60 FPS (`Platform.Preset`), until the person chooses a size.
+
+**135. Distance of the view (2026-12-31).** Asked for by Igor; only drawing, only in third person.
+- Five levels in `content/view.json`: Baixo is what the game always did (the default), Médio is twice that with fog, Alto and Ultra go to the edge with simpler models far away, Máximo goes to the edge with full models.
+- Walls, trees and rocks have three models: full, simple (their boxes only), and a picture facing the camera, as on the Nintendo 64. The pictures are drawn once at load into the empty part of the texture (`ModelPictures.cs`). One gives way to the other by dither over `swap`.
+- Triangles in third person, close to the ground, Aurora: 40k, 57k, 65k, 87k and 192k. Alto and Máximo look almost the same.
+- Above Baixo an enemy comes up out of the ground in `riseSeconds`, as one far away would otherwise pop up in sight.
+
+**136. A confirms and B goes back on a Nintendo controller (2026-12-31).** Asked for by Igor: raylib names buttons by place, so they were swapped in the menus. `PadState.Accept/Return` go by the kind of controller, and so do the drawn keys. The actions of the run stay by place.

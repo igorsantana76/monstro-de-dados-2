@@ -5,8 +5,8 @@ using Raylib_cs;
 namespace Game.Engine;
 
 /// <summary>What a body is to the light: Body has a lit rim, Plant is lit like the ground, Ground carries the patches and trails of the map, Distant stands on the horizon,
-/// Air is scenery that anything standing on the floor covers, however high it flies; a Flyer is the same and casts its whole shadow, however faint it is itself.</summary>
-public enum Surface : byte { Plain = 0, Spark = 16, Air = 32, Flyer = 48, Distant = 64, Ground = 128, Plant = 192, Hero = 240, Body = 255 }
+/// Air is scenery that anything standing on the floor covers, however high it flies; a Flyer is the same and casts its whole shadow, however faint it is itself. A Picture is a flat drawing of scenery too far for its shapes to be seen.</summary>
+public enum Surface : byte { Plain = 0, Spark = 16, Air = 32, Flyer = 48, Distant = 64, Picture = 96, Ground = 128, Plant = 192, Hero = 240, Body = 255 }
 
 /// <summary>How a body is drawn: tint, white flash, own light and opacity (dithered).</summary>
 public readonly record struct Look(Color Tint, float Flash = 0, float Light = 0, float Opacity = 1, Surface Surface = Surface.Body)
@@ -57,6 +57,7 @@ public sealed unsafe class Stage : IDisposable
     public const int MaxLights = 6;
     private const float TopNear = 40, ChaseNear = 6, Horizon = 1900; // the last one reaches the landmarks beyond any corner of the map
     private float _land;
+    private Vector2 _chaseFog, _inkFade;
     private float _near = TopNear, _slope;
     private readonly ModelLibrary _library;
     private readonly Shader _body, _glow, _finish, _smooth, _behind, _spotlight;
@@ -223,11 +224,15 @@ public sealed unsafe class Stage : IDisposable
     }
 
     /// <summary>A camera low behind the hero, that sees up to the horizon.</summary>
-    /// <param name="sight">World units from the focus to where the fog hides everything.</param>
-    public void Chase(Vector3 focus, float distance, float pitch, float yaw, float fov, float sight)
+    /// <param name="view">How far it sees: where the fog begins and hides everything, if there is any.</param>
+    /// <param name="inkEnd">Where the ink is gone when there is no fog to take it.</param>
+    public void Chase(Vector3 focus, float distance, float pitch, float yaw, float fov, ViewLevel view, float inkEnd)
     {
-        (Chasing, _near, _far) = (true, ChaseNear, distance + sight + Horizon);
-        _land = sight;
+        (Chasing, _near, _far) = (true, ChaseNear, distance + view.Sight + Horizon);
+        _land = view.Sight;
+        bool fog = view.FogEnd > 0;
+        _chaseFog = fog ? new Vector2(view.FogStart, view.FogEnd) : new Vector2(1e5f, 2e5f);
+        _inkFade = fog ? new Vector2(view.FogStart * 0.5f, view.FogEnd * 0.8f) : new Vector2(inkEnd * 0.3f, inkEnd);
         Aim(focus, distance, pitch, yaw, fov);
         _slope = FloorSlope(fov);
     }
@@ -608,7 +613,7 @@ public sealed unsafe class Stage : IDisposable
         Set(_body, "uTuning", new Vector4(g.LightEdge, g.RimLight, g.ShadowDark, 1f / _shadowMap.Texture.Width));
         Set(_body, "uShade", Rgb(theme.Shade));
         Set(_body, "uPixel", 2 * _tan / _scene.Texture.Height);
-        Set(_body, "uFogRange", Fog ? FogSpan ?? (Chasing ? new Vector2(g.ChaseFogStart, g.ChaseFogEnd) : new Vector2(g.FogStart, g.FogEnd)) : new Vector2(1e5f, 2e5f));
+        Set(_body, "uFogRange", Fog ? FogSpan ?? (Chasing ? _chaseFog : new Vector2(g.FogStart, g.FogEnd)) : new Vector2(1e5f, 2e5f));
         Set(_body, "uMist", Chasing ? 0.62f : 0.5f);
         Set(_body, "uPatch", Rgb(theme.Patch));
         Set(_body, "uPath", new Vector4(Rgb(theme.Path), theme.PathWidth));
@@ -643,7 +648,7 @@ public sealed unsafe class Stage : IDisposable
         // The ink is as wide on every window and scene size.
         Set(_finish, "uInk", new Vector3(g.OutlineWidth * Math.Min(_scene.Texture.Width, _scene.Texture.Height) / 720f, g.OutlineFold, quality.Outline > 1 ? 1 : 0));
         Set(_finish, "uRange", new Vector4(_near, _far, g.Vignette, _slope));
-        Set(_finish, "uFade", Chasing ? new Vector2(FocusDepth + g.ChaseFogStart * 0.5f, FocusDepth + g.ChaseFogEnd * 0.8f) : new Vector2(1e5f, 2e5f));
+        Set(_finish, "uFade", Chasing ? _inkFade + new Vector2(FocusDepth) : new Vector2(1e5f, 2e5f));
         Set(_finish, "uAhead", _ahead);
         Set(_finish, "uRight", _half);
         Set(_finish, "uUp", _tall);

@@ -122,6 +122,7 @@ public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int 
 [JsonSerializable(typeof(VibrationDef[]))]
 [JsonSerializable(typeof(Beats))]
 [JsonSerializable(typeof(Graphics))]
+[JsonSerializable(typeof(ViewRules))]
 [JsonSerializable(typeof(ToolsDef))]
 [JsonSerializable(typeof(QualityDef[]))]
 [JsonSerializable(typeof(ThemeDef[]))]
@@ -182,6 +183,7 @@ public sealed class Content
     public required Beats[] Beats { get; init; }
     public VibrationDef Vibration(string id) => Vibrations.First(v => v.Id == id);
     public required Graphics Graphics { get; init; }
+    public required ViewRules View { get; init; }
     public required ToolsDef Tools { get; init; }
     public required QualityDef[] Quality { get; init; }
     public required ThemeDef[] Themes { get; init; }
@@ -209,7 +211,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "statue.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "tools.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
+        "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "view.json", "tools.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
         "beats_cabos.json", "beats_deserto.json", "beats_nucleo.json",
     ];
 
@@ -262,6 +264,7 @@ public sealed class Content
             Vibrations = Read("vibration.json", ContentJson.Default.VibrationDefArray),
             Beats = [.. Files.Where(f => f.StartsWith("beats_", StringComparison.Ordinal)).Select(f => Read(f, ContentJson.Default.Beats))],
             Graphics = Read("graphics.json", ContentJson.Default.Graphics),
+            View = Read("view.json", ContentJson.Default.ViewRules),
             Tools = Read("tools.json", ContentJson.Default.ToolsDef),
             Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
@@ -287,16 +290,18 @@ public sealed class Content
             "graphics.json: camera values");
         Check(g.ChaseDistance is >= 30 and <= 300 && g.ChaseDistanceTall is >= 30 and <= 300 && g.ChaseHeight is >= 0 and <= 80 && g.ChasePitchMin is >= 2 and <= 85 && g.ChasePitchMax is >= 2 and <= 85
             && g.ChasePitch >= g.ChasePitchMin && g.ChasePitch <= g.ChasePitchMax && g.ChaseFov is >= 20 and <= 110 && g.ChaseFovTall is >= 20 and <= 110
-            && g.ChaseFogStart >= 0 && g.ChaseFogEnd > g.ChaseFogStart && g.ChaseFogEnd <= 500 && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
+            && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
         Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0 && g.FeastBoss is >= 0 and <= 10 && g.FeastZoom is >= 0.2f and <= 2 && g.FeastRays is >= 0 and <= 1 && g.FeastConfetti is >= 0 and <= 400
             && g.PortalSize is >= 0.3f and <= 4 && g.BalloonWidth is >= 30 and <= 300 && g.PauseText is >= 0.3f and <= 1 && g.TrailOpacity is >= 0 and <= 1 && g.TrailWidth is >= 0 and <= 30
             && g.TrailStart >= 0 && g.TrailReach is >= 20 and <= 1000 && g.TrailFar is >= 0 and <= 1 && g.TrailNearAt >= 0 && g.TrailFarAt > g.TrailNearAt && g.TrailSpeed is >= 0 and <= 500 && g.TrailGap is >= 20 and <= 1000, "graphics.json: fall values");
         Check(g.RevealMin is >= 0 and <= 10 && g.RevealMax >= g.RevealMin && g.RevealMax <= 10 && g.RevealHold is >= 0.05f and <= 0.9f && g.RevealTap >= 0 && g.RevealSpeed is >= 1 and <= 100 && g.RevealRays is >= 0 and <= 1 && g.RevealDim is >= 0 and <= 1, "graphics.json: reveal values");
         Check(g.TouchPixels is 0 or (>= 360 and <= 4320), "graphics.json: touchPixels must be 0 or from 360 to 4320");
         Check(g.TrialRoom is >= 0.2f and <= 1 && g.TrialLate is >= 0 and <= 0.5f && g.TrialSeconds is >= 0.3f and <= 10 && g.TrialConfirm is >= 0.3f and <= 30
-            && g.TrialFps is >= 15 and <= 240 && g.TrialTopTouch is >= 33 and <= 200 && g.TrialTopDesk is >= 33 and <= 200 && g.TrialMost is >= 5 and <= 300 && g.TrialEnemies is >= 0 and <= 1000 && g.TrialPowers is >= 1 and <= 20 && g.TrialMap >= 1 && g.TrialMap <= Maps.Length, "graphics.json: trial values");
+            && g.TrialFps is >= 15 and <= 240 && g.TrialLow is >= 33 and <= 200 && g.TrialTopTouch >= g.TrialLow && g.TrialTopTouch <= 200 && g.TrialTopDesk >= g.TrialLow && g.TrialTopDesk <= 200 && g.TrialLevelTouch is >= 1 and <= 10 && g.TrialSight >= 1 && g.TrialSight <= View.Levels.Length && g.TrialSightMap >= 1 && g.TrialSightMap <= Maps.Length && g.TrialTimes is >= 1 and <= 10 && g.TrialMost is >= 5 and <= 300 && g.TrialEnemies is >= 0 and <= 1000 && g.TrialPowers is >= 1 and <= 20 && g.TrialMap >= 1 && g.TrialMap <= Maps.Length, "graphics.json: trial values");
         Check(g.LightEdge is >= -1 and <= 1 && g.OutlineWidth is >= 0 and <= 6 && g.OutlineDepth > 0 && g.FogEnd > g.FogStart
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
+        Check(g.BossBarWide is >= 0.2f and <= 1 && g.BossBarTall is >= 0.3f and <= 1 && g.BossBarHeight is >= 9 and <= 24 && g.BossMiniWide is >= 24 and <= 200 && g.BossMiniHeight is >= 3 and <= 16
+            && g.BossBarLow is >= 0 and <= 200 && g.BossBarThumbs is >= 0 and <= 300 && g.BossBarOpacity is >= 0 and <= 1, "graphics.json: boss bar values");
         Check(g.AirAmount is >= 0 and <= 1 && g.AirOpacity is >= 0 and <= 1 && g.AirSize is >= 0.1f and <= 3, "graphics.json: air values");
         Check(g.Threads is >= 0 and <= 8 && g.ThreadsMinPoses is >= 0 and <= 100000 && g.ThreadsMinEnemies is >= 0 and <= 100000, "graphics.json: threads values");
         Check(g.SplitDistance is >= 0.5f and <= 2.5f && g.SplitFov is >= 30 and <= 110 && g.SplitDivider is >= 0 and <= 8 && g.SplitScale is >= 33 and <= 200, "graphics.json: split screen values");
@@ -305,6 +310,11 @@ public sealed class Content
             "tools.json: speeds must start at 1 and only go up (1 to 200)");
         Check(tools.SkipMinutes is >= 1 and <= 60 && tools.SkipSpeed is >= 1 and <= 200 && tools.SkipFps is >= 5 and <= 60,
             "tools.json: skipMinutes (1 to 60), skipSpeed (1 to 200) and skipFps (5 to 60)");
+        Check(View.Levels.Select(l => l.Id).SequenceEqual(["low", "normal", "high", "ultra", "max"]), "view.json: the levels are low, normal, high, ultra and max, in this order");
+        foreach (ViewLevel l in View.Levels)
+            Check(l.Name != "" && l.Sight is 0 or (>= 100 and <= 1500) && l.FogStart >= 0 && (l.FogEnd == 0 ? l.Sight == 0 : l.FogEnd > l.FogStart && (l.Sight == 0 || l.FogEnd <= l.Sight))
+                && l.Full >= 0 && (l.Full == 0 || l.Simple >= l.Full) && l.Ground is 0 or >= 60 && l.Rows is >= 0 and <= 12, $"view.json: {l.Id}");
+        Check(View.Swap is >= 0 and <= 200 && View.Labels >= 0 && View.Lights >= 0 && View.InkEnd >= 100 && View.RiseSeconds is >= 0 and <= 5, "view.json: values");
         Check(Quality.Length > 0, "quality.json: no levels");
         foreach (QualityDef q in Quality)
             Check(q.Shadows is >= 512 and <= 4096 && q.Lights is >= 0 and <= 6

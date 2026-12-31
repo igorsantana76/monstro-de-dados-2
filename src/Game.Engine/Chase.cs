@@ -172,16 +172,16 @@ public sealed partial class GameApp
         {
             int local = Math.Clamp(viewSeat - room.Slot, 0, 1);
             _stage.Chase(At(focus, g.ChaseHeight) + shake * 0.5f, (_view.Wide ? g.ChaseDistance : g.ChaseDistanceTall) * g.SplitDistance,
-                _splitPitch[local], _splitYaw[local], g.SplitFov, g.ChaseFogEnd);
+                _splitPitch[local], _splitYaw[local], g.SplitFov, Sight, _content.View.InkEnd);
             return;
         }
-        _stage.Chase(At(focus, g.ChaseHeight) + shake * 0.5f, _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, _chasePitch, _chaseYaw, _view.Wide ? g.ChaseFov : g.ChaseFovTall, g.ChaseFogEnd);
+        _stage.Chase(At(focus, g.ChaseHeight) + shake * 0.5f, _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, _chasePitch, _chaseYaw, _view.Wide ? g.ChaseFov : g.ChaseFovTall, Sight, _content.View.InkEnd);
     }
 
     /// <summary>Whether something on the floor may be in sight of the camera behind the hero.</summary>
     private bool ChaseSees(Vector2 place, float margin)
     {
-        if (Vector2.Distance(place, _looks[_sim!.Local].Shown) > _content.Graphics.ChaseFogEnd + margin) return false;
+        if (Sight.Sight > 0 && Vector2.Distance(place, _looks[_sim!.Local].Shown) > Sight.Sight + margin) return false;
         Vector3 at = At(place);
         float depth = _stage.Depth(at);
         if (depth < -margin) return false;

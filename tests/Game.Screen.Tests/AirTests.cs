@@ -26,7 +26,7 @@ public class AirTests(GameWindow window)
         {
             stage.Begin(view, quality, 100);
             if (above) stage.Camera(new(0, 6, 0), 158, g.CameraPitch, 0, g.CameraFov);
-            else stage.Chase(new(0, g.ChaseHeight, 0), g.ChaseDistance, g.ChasePitch, 0, g.ChaseFov, g.ChaseFogEnd);
+            else stage.Chase(new(0, g.ChaseHeight, 0), g.ChaseDistance, g.ChasePitch, 0, g.ChaseFov, content.View.Levels[0], content.View.InkEnd);
             for (int i = 0; i < 900; i++) stage.Add(stage.Models.Get("floor_cabos_0"), new Vector3(i % 30 * 16 - 240, 0, i / 30 * 16 - 320), 0, 0, new Look(Color.White, 0, 0, 1, Surface.Ground));
             if (bodies)
                 foreach (Vector3 at in (Vector3[])[new(0, 0, 0), new(-30, 0, 30), new(30, 0, -40)]) stage.Add(stage.Models.Get("e_tank"), at, 0.4f, 0, Look.Plain);

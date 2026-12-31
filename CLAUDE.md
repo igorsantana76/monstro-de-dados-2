@@ -103,6 +103,7 @@ Cel shading (decision 51): low-poly 3D bodies in flat colours, one lit tone and 
   pixels. New content without one shows a question mark, and a test names it.
 - The first screen shows one monster, another each time it opens (asked for by Igor), close and in focus, under the name of the game (`StartScreen.cs`). Each monster has its power, light and metal in `content/starts.json`; blur and darkness are in `graphics.json` (`start*`).
 - Cards that come by chance are preceded by a draw in the colour of the best rarity (`Reveal.cs`, decision 59). It never changes the run.
+- In third person the far scenery uses simpler models and pictures, by the levels of `content/view.json` (`ModelPictures.cs`, `Landscape.DrawFar`, decision 135). A new wall gets both by itself; look at it with each level.
 - Draw through `Stage` (one instanced batch per bone mesh). Separate raylib draw calls are slow on the web.
 - Models are looked up by name at load, so a missing model fails at start, not in the middle of a run.
 

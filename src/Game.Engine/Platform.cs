@@ -173,6 +173,8 @@ public class Platform
 
     /// <summary>Whether the graphics are fitted to the device the first time the game opens.</summary>
     public virtual bool FitsGraphics => false;
+    /// <summary>The graphics of a device that is always the same, in place of the fitting: the level from 1, the size of the scene in percent now, and the most frames per second.</summary>
+    public virtual (int Level, int Percent, int Fps)? Preset => null;
 
     /// <summary>Shows text that the person can copy.</summary>
     public virtual void Show(string title, string text) { }

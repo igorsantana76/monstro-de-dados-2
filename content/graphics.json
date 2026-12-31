@@ -42,8 +42,6 @@
   "chaseMouseDelay": 0.1, // terceira pessoa: atraso suave da câmera ao girar com o mouse, em segundos (0 = segue na hora; maior = mais macia)
   "chaseFollow": 55, // terceira pessoa: graus por segundo que a câmera gira sozinha quando o monstro anda de lado (0 = nunca)
   "chaseFollowDelay": 1.2, // terceira pessoa: segundos sem girar a câmera na mão até ela voltar a girar sozinha
-  "chaseFogStart": 120, // terceira pessoa: distância do monstro onde a neblina começa
-  "chaseFogEnd": 215, // terceira pessoa: distância onde a neblina cobre tudo; inimigos surgem a partir de spawnMinDistance (balance.json)
   "chaseWarn": 75, // terceira pessoa: distância em que um inimigo fora da vista ganha um aviso na borda da tela (0 = nenhum)
   "startBlur": 0.45, // tela inicial: desfoque do que está atrás do personagem (0 = nítido)
   "startDim": 0.3, // tela inicial: quanto o cenário escurece para o personagem saltar (0 = nada, 1 = preto)
@@ -82,9 +80,14 @@
   "trialSeconds": 2.5, // aplicar gráficos sugeridos: segundos de teste de cada opção
   "trialConfirm": 5, // aplicar gráficos sugeridos: segundos do teste final, com a opção escolhida
   "trialFps": 30, // aplicar gráficos sugeridos: FPS que a luta cheia precisa segurar para os gráficos serem escolhidos (15 a 240)
-  "trialTopTouch": 67, // aplicar gráficos sugeridos: maior resolução 3D que o automático escolhe em celular e tablet, em % (na mão dá para passar disso)
+  "trialLow": 50, // aplicar gráficos sugeridos: menor resolução 3D que o automático escolhe, em % (na mão dá para passar disso)
+  "trialTopTouch": 80, // aplicar gráficos sugeridos: maior resolução 3D que o automático escolhe em celular e tablet, em % (na mão dá para passar disso)
+  "trialLevelTouch": 4, // aplicar gráficos sugeridos: melhor qualidade que o automático escolhe em celular e tablet (1 = Baixa, 4 = Ultra, 5 = Máxima)
   "trialTopDesk": 200, // aplicar gráficos sugeridos: maior resolução 3D que o automático escolhe no computador, em %
-  "trialMost": 40, // primeira abertura: segundos até o teste parar e ficar com o melhor que já passou
+  "trialSight": 3, // aplicar gráficos sugeridos: maior distância de visão que o automático tenta, só na terceira pessoa (1 = Baixo, 2 = Médio, 3 = Alto; 1 não testa)
+  "trialSightMap": 1, // aplicar gráficos sugeridos: mapa em que a distância é testada, o que mais pesa com ela (1 = Campos da Aurora)
+  "trialTimes": 3, // aplicar gráficos sugeridos: quantas vezes o teste tenta quando cai no mínimo (a menor resolução com a qualidade Baixa), ficando com o melhor
+  "trialMost": 40, // primeira abertura: segundos até cada tentativa do teste parar e ficar com o melhor que já passou
   "trialEnemies": 110, // aplicar gráficos sugeridos: inimigos em volta do monstro na cena de teste, além dos chefes (uma partida tem uns 85 por perto e, nos piores momentos, até 200)
   "trialPowers": 6, // aplicar gráficos sugeridos: poderes que o monstro usa na cena de teste
   "trialMap": 3, // aplicar gráficos sugeridos: mapa da cena de teste (1, 2 ou 3)
@@ -95,6 +98,14 @@
   "balloonWidth": 66, // fala de um morador ou do vendedor: largura do balão antes de quebrar a linha
   "pauseText": 0.6, // pausa e balões de fala: tamanho da letra (1 = igual ao resto do jogo)
   "gearOpacity": 0.8, // partida: quanto a engrenagem aparece (0 = invisível, 1 = sólida)
+  "bossBarWide": 0.54, // vida dos chefes: largura da barra principal com a tela deitada, em partes da largura da tela
+  "bossBarTall": 0.93, // vida dos chefes: largura da barra principal com a tela em pé, em partes da largura da tela
+  "bossBarHeight": 10, // vida dos chefes: altura da barra principal, em pixels virtuais (o nome e a % ficam dentro)
+  "bossMiniWide": 56, // vida dos chefes: largura de cada barra pequena com a tela deitada, com o retrato; em pé elas dividem a largura da principal
+  "bossMiniHeight": 6, // vida dos chefes: altura das barras pequenas, em pixels virtuais
+  "bossBarLow": 6, // vida dos chefes embaixo: distância até a borda de baixo da tela, em pixels virtuais
+  "bossBarThumbs": 108, // vida dos chefes embaixo, no toque com a tela em pé: distância até a borda de baixo, acima de onde ficam os polegares
+  "bossBarOpacity": 0.95, // vida dos chefes: quanto as barras aparecem (0 = invisíveis, 1 = sólidas)
   "seedOpacity": 0.3, // opções na pausa: quanto a seed do mapa aparece no canto de cima (0 = invisível, 1 = sólida)
   "threads": 0, // núcleos: 0 = automático, 1 = desligado, 2 a 8 = número fixo de threads contando a principal
   "threadsMinPoses": 200, // mínimo de corpos por quadro para usar os núcleos ao posar (0 = sempre)

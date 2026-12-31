@@ -535,6 +535,12 @@ public sealed record IceServer(string Urls, string Username, string Credential);
 /// <summary>One level of graphics quality: how much work the 3D scene may be. The simulation never reads it.</summary>
 public sealed record QualityDef(string Id, string Name, int Shadows, int Lights, int Glow, int Outline, int Smooth, int Particles, int Details);
 
+/// <summary>How far the scenery is drawn in third person, and how simple it gets on the way. The view from above and the simulation never read it.</summary>
+public sealed record ViewLevel(string Id, string Name, float Sight, float FogStart, float FogEnd, float Full, float Simple, float Ground, int Rows);
+
+/// <summary>The levels of "Distância de visão", from the lightest, and what they share.</summary>
+public sealed record ViewRules(ViewLevel[] Levels, float Swap, float Labels, float Lights, float InkEnd, float RiseSeconds);
+
 /// <summary>How the 3D scene looks. The simulation never reads it.</summary>
 public sealed record Graphics(
     float CameraWidth,
@@ -578,8 +584,6 @@ public sealed record Graphics(
     float ChaseMouseDelay,
     float ChaseFollow,
     float ChaseFollowDelay,
-    float ChaseFogStart,
-    float ChaseFogEnd,
     float ChaseWarn,
     float StartBlur,
     float StartDim,
@@ -618,8 +622,13 @@ public sealed record Graphics(
     float TrialSeconds,
     float TrialConfirm,
     float TrialFps,
+    int TrialLow,
     int TrialTopTouch,
+    int TrialLevelTouch,
     int TrialTopDesk,
+    int TrialSight,
+    int TrialSightMap,
+    int TrialTimes,
     float TrialMost,
     int TrialEnemies,
     int TrialPowers,
@@ -631,6 +640,14 @@ public sealed record Graphics(
     float BalloonWidth,
     float PauseText,
     float GearOpacity,
+    float BossBarWide,
+    float BossBarTall,
+    int BossBarHeight,
+    int BossMiniWide,
+    int BossMiniHeight,
+    int BossBarLow,
+    int BossBarThumbs,
+    float BossBarOpacity,
     float SeedOpacity,
     int Threads,
     int ThreadsMinPoses,

@@ -67,6 +67,9 @@ public sealed partial class GameApp : IDisposable
         string? saved = store.Load();
         if (Profile.StartsOver(saved)) store.Keep(saved!);
         _profile = Profile.Parse(saved);
+        // A console is always the same, so it starts with what is known to be right for it, and the person may change it (asked for by Igor).
+        if (_platform.Preset is { } preset && _profile is { FitTries: 0, Quality: Profile.DefaultQuality, Resolution: 100, Looks.Count: 0 })
+            (_profile.Quality, _profile.MaxFps, _profile.FitTries) = (preset.Level, preset.Fps, Profile.Fitted);
         if (_profile.MaxFps == Profile.NoFps) _profile.MaxFps = FramePacer.Default(_platform.Touch);
         _seed = seed % 1_000_000;
         OpenContent();
@@ -279,7 +282,10 @@ public sealed partial class GameApp : IDisposable
         FastForward(seconds);
     }
 
-    /// <summary>For automated checks: puts the hero at "x,y".</summary>
+    /// <summary>For automated checks: how many triangles the last picture of the scene had.</summary>
+    public int Triangles => _stage.Triangles;
+
+    /// <summary>For pictures and automated checks: the hero at this place of the map, "x,y".</summary>
     public void PutHero(string place)
     {
         float[] at = [.. place.Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture))];

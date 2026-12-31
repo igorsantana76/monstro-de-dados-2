@@ -78,7 +78,8 @@ public sealed partial class GameApp
         _towers = [.. new[] { "mining", "download", "sync", "pirate", "quarantine" }.Select(t => m.Get("tower_" + t))];
         _pickups = [.. Enum.GetNames<PickupKind>().Select(n => m.Get("p_" + n.ToLowerInvariant()))];
         _worlds = [.. _content.Maps.Select(w => new WorldModels(Set("floor", w.Id, 6), Set("wall", w.Id, 7), Set("prop", w.Id, 4), Set("tuft", w.Id, 2), Set("far", w.Id, 3),
-            m.Get("base_" + w.Id), m.Get("edge_" + w.Id), m.Get("critter_" + w.Id), m.Get("flyer_" + w.Id), m.Get("scrap_" + w.Id)))];
+            m.Get("base_" + w.Id), m.Get("edge_" + w.Id), m.Get("critter_" + w.Id), m.Get("flyer_" + w.Id), m.Get("scrap_" + w.Id),
+            [.. Enumerable.Range(0, 7).Select(i => m.Simple($"wall_{w.Id}_{i}"))], [.. Enumerable.Range(0, 7).Select(i => m.Picture($"wall_{w.Id}_{i}"))]))];
         _people = _content.Npcs.ToDictionary(n => n.Id, n => m.Get(n.Model));
 
         Model3D[] Set(string kind, string world, int count) => [.. Enumerable.Range(0, count).Select(i => m.Get($"{kind}_{world}_{i}"))];
@@ -642,8 +643,8 @@ public sealed partial class GameApp
                 _stage.Ring(At(s.Position, 0.8f), sim.World_.TowerArea, color, 1.4f, time * 0.4f);
                 if (s.Charge > 0) _stage.Disc(At(s.Position, 0.5f), sim.World_.TowerArea * MathF.Min(1, s.Charge / need), color, 0.3f);
             }
-            if (!s.Used && s.Kind != StructureKind.Cache) _stage.Lamp(At(s.Position, 22), 60, color, 0.55f + 0.1f * MathF.Sin(time * 3 + offset));
-            if (_stage.Chasing && Vector2.Distance(s.Position, p.Position) > _content.Graphics.ChaseFogStart) continue; // in the fog
+            if (!s.Used && s.Kind != StructureKind.Cache && LampNear(s.Position)) _stage.Lamp(At(s.Position, 22), 60, color, 0.55f + 0.1f * MathF.Sin(time * 3 + offset));
+            if (_stage.Chasing && Vector2.Distance(s.Position, p.Position) > _content.View.Labels) continue; // too far to be read
             Vector2 label = Screen(s.Position);
             if (s.Kind == StructureKind.Zip && !s.Used && !_stressNoRender)
                 _font.Center(p.FreeZips > 0 ? _content.Text("freeZip") : $"¢{Offers.ZipPrice(sim)}", label.X, label.Y + 5, p.FreeZips > 0 || p.Bits >= Offers.ZipPrice(sim) ? Ui.Token : Ui.Short);

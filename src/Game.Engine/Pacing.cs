@@ -27,7 +27,7 @@ public sealed class FramePacer
     public static int[] Choices(int refresh) => refresh >= FastScreen ? [30, 40, 60, 120, Screen, Unlimited] : [30, 60, 120, Screen, Unlimited];
 
     /// <summary>What each kind of device starts with (asked for by Igor).</summary>
-    public static int Default(bool touch) => touch ? 60 : 120;
+    public static int Default(bool touch) => touch ? 60 : Screen;
 
     /// <summary>The most frames per second a choice allows.</summary>
     public static int Limit(int choice, int refresh) => choice switch { Unlimited => int.MaxValue, Screen => refresh, _ => choice };

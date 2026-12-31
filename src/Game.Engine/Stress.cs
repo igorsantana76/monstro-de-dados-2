@@ -58,7 +58,7 @@ public sealed partial class GameApp
         _profile.Resolution = SceneScale.Nearest(options.Scale);
         _profile.MaxFps = FramePacer.Unlimited;
         _profile.FpsCorner = 0;
-        _profile.FitTries = Profile.Fitted;
+        (_profile.FitTries, _profile.FitVersion) = (Profile.Fitted, FitVersion);
         _scene = Scene.Play;
         _sim = null;
         long started = Stopwatch.GetTimestamp();

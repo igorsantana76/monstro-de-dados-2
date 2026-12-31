@@ -79,17 +79,18 @@ public sealed class QualityPilotTests
         Assert.Equal((4, true), (pilot.Found, pilot.Holds));
     }
 
-    /// <summary>Asked for by Igor: the size weighs more than the level, a phone never gets more than 67% by itself, and a computer may get 200%.</summary>
+    /// <summary>Asked for by Igor: the size weighs more than the level. By itself a phone gets from 50% to 80% and at most Ultra, and a computer up to 200% and the best.</summary>
     [Fact]
-    public void ThePhoneStopsAt67AndTheComputerGoesTo200()
+    public void ThePhoneStopsAt80AndTheComputerGoesTo200()
     {
         Content content = Content.Load(SimulationTests.FindContent());
         Graphics g = content.Graphics;
-        (int Level, int Percent)[] phone = GameApp.Rungs(content.Quality, g.TrialTopTouch), desk = GameApp.Rungs(content.Quality, g.TrialTopDesk);
-        Assert.Equal([67, 50, 33], phone.Select(r => r.Percent).Distinct());
-        Assert.Equal([200, 150, 100, 80, 67, 50, 33], desk.Select(r => r.Percent).Distinct());
-        Assert.Equal((15, 35), (phone.Length, desk.Length));
-        Assert.Equal([4, 3, 2, 1, 0], phone.Take(5).Select(r => r.Level));
+        (int Level, int Percent)[] phone = GameApp.Rungs(content.Quality, g, touch: true), desk = GameApp.Rungs(content.Quality, g, touch: false);
+        Assert.Equal([80, 67, 50], phone.Select(r => r.Percent).Distinct());
+        Assert.Equal([200, 150, 100, 80, 67, 50], desk.Select(r => r.Percent).Distinct());
+        Assert.Equal((12, 30), (phone.Length, desk.Length));
+        Assert.Equal([3, 2, 1, 0], phone.Take(4).Select(r => r.Level));
+        Assert.Equal((0, 50), phone[^1]);
         Assert.Equal(30, g.TrialFps);
     }
 

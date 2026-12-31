@@ -105,7 +105,7 @@ public sealed partial class GameApp
         float distance = Mix(far * 0.85f, far * g.FallZoom, near), pitch = Mix(30, 17, near), height = Mix(g.ChaseHeight, _view.Wide ? 9 : 12, near), side = MathF.CopySign(60, turn) * (near - 1) + t * 7;
         // ...and the way into it.
         _stage.Chase(At(focus, Mix(_fallFrom.Height, height, into)), Mix(_fallFrom.Distance, distance, into), Mix(_fallFrom.Pitch, pitch, into),
-            _fallFrom.Yaw + (turn + side) * into, Mix(_fallFrom.Fov, wide, into), g.ChaseFogEnd);
+            _fallFrom.Yaw + (turn + side) * into, Mix(_fallFrom.Fov, wide, into), Sight, _content.View.InkEnd);
 
         static float Mix(float a, float b, float t) => a + (b - a) * t;
     }

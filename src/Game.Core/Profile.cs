@@ -32,6 +32,8 @@ public sealed class Hold
 {
     public ControlsChoice Controls { get; set; }
     public CameraChoice Camera { get; set; }
+    /// <summary>The life of the bosses at the bottom of the screen instead of the top.</summary>
+    public bool BossBarsLow { get; set; }
     internal void Mend(bool above)
     {
         if (!Enum.IsDefined(Controls)) Controls = ControlsChoice.Automatic;
@@ -120,15 +122,19 @@ public sealed class Profile
     public Dictionary<string, int> Looks { get; set; } = [];
     /// <summary>Size of the 3D scene in percent of the window. A new name in the save, so that sizes chosen by the old automatic are forgotten.</summary>
     public int Resolution { get; set; } = 100;
-    /// <summary>How often the first fitting of the graphics to this device was begun, or <see cref="Fitted"/> once it is over.</summary>
+    /// <summary>How far the third person sees: a level of view.json counted from 1. The view from above has no such choice.</summary>
+    public int Sight { get; set; } = 1;
+    /// <summary>On a console that has a size of its own for each way of using it: the person chose another.</summary>
+    public bool OwnResolution { get; set; }
+    /// <summary>How often the fitting of the graphics to this device was begun by the version <see cref="FitVersion"/>, or <see cref="Fitted"/> once it is over.</summary>
     public int FitTries { get; set; }
     public const int Fitted = 102, MostFitTries = 2;
-    /// <summary>From here to <see cref="Fitted"/>, fitted by older rules. What they chose is chosen again; what a person chose is not.</summary>
-    public const int FittedBefore = 100;
+    /// <summary>The version of the game that last fitted the graphics.</summary>
+    public string FitVersion { get; set; } = "";
     /// <summary>What the last fitting measured, for the text of the speed test.</summary>
     public string FitReport { get; set; } = "";
-    /// <summary>Whether to fit the graphics when the game opens. Whoever chose their own keeps them, and a device that stops half way twice is left alone.</summary>
-    public bool FitDue => FitTries < MostFitTries && Quality == DefaultQuality && Resolution == 100 && Looks.Count == 0;
+    /// <summary>Whether to fit the graphics when the game opens: once for every version (asked for by Igor). A device that stops half way twice is left alone until the next.</summary>
+    public bool FitDue(string version) => FitVersion != version || FitTries < MostFitTries;
     /// <summary>Corner that shows the frame rate; 0 is none.</summary>
     public int FpsCorner { get; set; }
     /// <summary>Its size: 0 small, 1 medium, 2 large.</summary>
@@ -190,6 +196,7 @@ public sealed class Profile
         Looks ??= [];
         Name ??= "";
         FitReport ??= "";
+        FitVersion ??= "";
         ExtraSeats = [.. (ExtraSeats ?? []).Where(s => s is not null).Take(7)];
         foreach (CoopSeat seat in ExtraSeats)
         {
