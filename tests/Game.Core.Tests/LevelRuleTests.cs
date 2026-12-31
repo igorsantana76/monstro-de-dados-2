@@ -61,36 +61,35 @@ public sealed class LevelRuleTests
     }
 
     [Fact]
-    public void Raising_difficulty_raises_luck_by_the_same_amount()
+    public void Difficulty_and_luck_are_independent_stats()
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 7);
         sim.Bonus.Add("difficulty", 0.2f);
         sim.RecomputeStats();
-        Assert.Equal(0.2f, sim.Stats["luck"], 3);
+        Assert.Equal(0f, sim.Stats["luck"], 3);
         Assert.Equal(0.2f, sim.Stats["difficulty"], 3);
     }
 
     [Fact]
-    public void The_card_of_malware_tells_difficulty_and_luck_in_lines_of_their_own()
+    public void The_only_luck_tome_is_the_tigrinho_and_old_malware_is_gone()
     {
+        ProtocolDef luck = Data.Protocols.Single(p => p.Id == "tigrinho");
+        Assert.Equal("Tenho a senha do Tigrinho", luck.Name);
+        Assert.Equal("luck", luck.Stat);
+        Assert.Equal(0.08f, luck.Value, 4);
+        Assert.DoesNotContain(Data.Protocols, p => p.Id is "malware" or "algorithm");
         using var sim = new Simulation(Data, Data.Monsters[0], 7);
-        sim.Bonus.Add("luck", 0.5f);
-        sim.RecomputeStats();
         Card? card = null;
-        for (int i = 0; i < 3000 && card is null; i++) card = Offers.LevelUp(sim).Cards.FirstOrDefault(c => c.Id == "malware");
-        string[] lines = card!.Text.Split('\n');
-        Assert.Equal(2, lines.Length);
-        Assert.Contains("de Dificuldade (0 > ", lines[0]);
-        Assert.Contains("de sorte (50 > ", lines[1]);
+        for (int i = 0; i < 3000 && card is null; i++) card = Offers.LevelUp(sim).Cards.FirstOrDefault(c => c.Id == "tigrinho");
+        Assert.NotNull(card);
+        Assert.Contains("sorte", card!.Text);
+        Assert.DoesNotContain("Dificuldade", card.Text);
     }
 
     [Fact]
-    public void The_shared_attributes_appear_less_then_the_others()
+    public void All_improvements_have_equal_weight()
     {
-        Assert.True(Data.Protocols.First(p => p.Id == "multitask").Weight <= 0.25f);
-        Assert.True(Data.Protocols.First(p => p.Id == "drain").Weight <= 0.25f);
-        Assert.True(Data.Protocols.First(p => p.Id == "resolution").Weight <= 0.5f);
-        Assert.Equal(1f, Data.Protocols.First(p => p.Id == "potency").Weight);
+        Assert.All(Data.Protocols, p => Assert.Equal(1f, p.Weight));
     }
 
     [Fact]
@@ -107,28 +106,16 @@ public sealed class LevelRuleTests
     }
 
     [Fact]
-    public void An_item_stops_coming_at_fifteen_copies()
+    public void Items_have_no_copy_cap()
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 7);
-        ModuleDef[] modules = Data.Modules;
-        foreach (ModuleDef module in modules.Where(m => m.Id != "ram"))
-            for (int i = 0; i < Data.Balance.MaxModuleCopies; i++) sim.Player.Modules.Add(module);
-        Assert.True(Offers.ModuleAtCap(sim, modules.First(m => m.Id != "ram").Id));
-        Assert.False(Offers.ModuleAtCap(sim, "ram"));
-        for (int i = 0; i < Data.Balance.MaxModuleCopies; i++)
-        {
-            sim.Decision = null;
-            Offers.FreeModule(sim);
-            Assert.NotNull(sim.Decision);
-            Card card = Assert.Single(sim.Decision!.Cards);
-            Assert.Equal(CardKind.Module, card.Kind);
-            Assert.Equal("ram", card.Id);
-            sim.Choose(0);
-        }
-        Assert.Equal(Data.Balance.MaxModuleCopies, sim.Player.Modules.Count(m => m.Id == "ram"));
-        Assert.True(Offers.ModuleAtCap(sim, "ram"));
+        ModuleDef ram = Data.Modules.First(m => m.Id == "ram");
+        sim.Player.Modules.AddRange(Enumerable.Repeat(ram, 60));
         sim.Decision = null;
         Offers.FreeModule(sim);
-        Assert.Equal(CardKind.Bits, Assert.Single(sim.Decision!.Cards).Kind);
+        Assert.NotNull(sim.Decision);
+        Assert.Equal(CardKind.Module, Assert.Single(sim.Decision!.Cards).Kind);
+        sim.Choose(0);
+        Assert.True(sim.Player.Modules.Count > 60);
     }
 }

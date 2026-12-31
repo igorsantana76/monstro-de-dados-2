@@ -111,10 +111,10 @@ public class GroundTests
     }
 
     [Fact]
-    public void New_powers_come_a_fifth_more_often_until_half_of_the_run()
+    public void New_powers_appear_with_the_same_weight_throughout_the_run()
     {
         float early = NewPowers(0.1f), late = NewPowers(0.6f);
-        Assert.InRange(early / late, 1.15f, 1.24f);
+        Assert.InRange(early / late, 0.95f, 1.05f);
         Assert.Equal(early, NewPowers(0.45f), 0.02f);
     }
 

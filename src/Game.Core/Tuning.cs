@@ -14,7 +14,6 @@ public sealed record Balance(
     int ProtocolSlots,
     int MaxPowerLevel,
     int MaxProtocolLevel,
-    int MaxModuleCopies,
     int MaxLevel,
     int[] XpPerLevel,
     int[] EvolutionLevels,
@@ -302,9 +301,6 @@ public sealed record Survival(
 public sealed record Drops(
     int EliteXpMultiplier,
     int ChestOptions,
-    int ChestMinRarity,
-    int MinibossChestMinRarity,
-    int BossChestMinRarity,
     int ChestBits,
     int BossChestBits,
     float ChestReach,
@@ -388,35 +384,21 @@ public sealed record WorldConfig(
     float GuardianHp,
     float GuardianRange);
 
+/// <summary>One row of the Luck table: chance of each rarity tier at this Luck percentage.</summary>
+public sealed record LuckChance(float Luck, float Common, float Rare, float Epic, float Legendary);
+
 public sealed record Cards(
     float[] RarityScale,
-    float[] RarityChances,
-    float[] ModuleChances,
-    float[] UpgradeOne,
-    float[] UpgradeTwo,
-    float[] UpgradeThree,
+    LuckChance[] LuckTable,
     float UpgradeMin,
-    float UpgradeHigh,
-    float[] UpgradeReward,
-    float UpgradeRank1Share,
     int UpgradeQuantityMax,
     int NewPowerRarity,
-    float NewPowerBoost,
-    float NewPowerBoostUntil,
     int EvolutionRarity,
     int HealCardValue,
     int BitsCardValue,
-    int PityRareAfter,
-    int PityRareGuarantee,
-    float PityRareStep,
-    int PityLegendAfter,
-    int PityWeaponAfter,
-    int PityChestAfter,
     int RerollBaseCost,
     int RerollStepCost,
-    int SkipBits,
-    float NewPowerWeight,
-    float PowerUpWeight);
+    int SkipBits);
 
 public sealed record Pilot(float ObjectiveValue, 
     float ChestValue,

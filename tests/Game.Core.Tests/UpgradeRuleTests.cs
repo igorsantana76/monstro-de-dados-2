@@ -18,14 +18,14 @@ public sealed class UpgradeRuleTests
     }
 
     [Fact]
-    public void The_composition_of_the_gains_gives_the_rarity_of_the_weapon_card()
+    public void Weapon_cards_roll_one_or_two_lines_and_rarity_multiplies_the_gain()
     {
         using var sim = new Simulation(Data, Data.Monsters[0], 11);
         PlayerState p = sim.Player;
-        foreach (PowerDef def in Data.Powers.Skip(1).Take(2)) p.Powers.Add(new PowerSlot { Def = def });
+        foreach (PowerDef def in Data.Powers.Skip(1).Take(Math.Max(0, Data.Balance.PowerSlots - 1))) p.Powers.Add(new PowerSlot { Def = def });
         foreach (ProtocolDef protocol in Data.Protocols) sim.Banned.Add(protocol.Id);
         var seen = new bool[5];
-        for (int round = 0; round < 1000; round++)
+        for (int round = 0; round < 2500; round++)
         {
             Decision decision = Offers.LevelUp(sim);
             foreach (Card card in decision.Cards)
@@ -33,42 +33,20 @@ public sealed class UpgradeRuleTests
                 if (card.Kind != CardKind.PowerUp) continue;
                 seen[card.Rarity] = true;
                 PowerDef def = Data.Powers.First(d => d.Id == card.Id);
-                string rank1 = def.UpgradeRank[0], rank2 = def.UpgradeRank[1];
                 var gains = card.Gains.ToDictionary(g => g.Stat, g => g.Value);
-                int specials = (gains.ContainsKey(rank1) ? 1 : 0) + (gains.ContainsKey(rank2) ? 1 : 0);
-                bool common = gains.ContainsKey("damage") || gains.ContainsKey("attackSpeed");
-                float min = Data.Cards.UpgradeMin * Data.Cards.UpgradeReward[card.Rarity];
-                bool above = gains.Any(g => g.Key != "count" ? g.Value > min + 0.0001f : g.Value > 1);
-                switch (card.Rarity)
+                Assert.InRange(gains.Count, 1, 2);
+                if (card.Rarity > 0) Assert.Equal(2, gains.Count);
+                Assert.Equal(gains.Count, gains.Keys.Distinct().Count());
+                foreach ((string stat, float value) in gains)
                 {
-                    case 0:
-                        Assert.Equal(0, specials);
-                        Assert.True(common);
-                        Assert.False(above);
-                        break;
-                    case 1:
-                        Assert.Equal(1, specials);
-                        Assert.False(common);
-                        Assert.False(above);
-                        break;
-                    case 2:
-                        Assert.Single(gains);
-                        Assert.True(above, $"{def.Id}: {string.Join(", ", gains)}");
-                        break;
-                    case 3:
-                        Assert.Equal(1, specials);
-                        Assert.True(common);
-                        break;
-                    case 4:
-                        Assert.Equal(2, specials);
-                        break;
+                    if (stat == "count") Assert.InRange(value, 1, Data.Cards.UpgradeQuantityMax);
+                    else Assert.Equal(Data.Cards.UpgradeMin * Data.Cards.RarityScale[card.Rarity], value, 3);
                 }
-                foreach (float value in gains.Values) Assert.True(value > 0);
-                if (gains.TryGetValue("count", out float count)) Assert.InRange(count, 1, Data.Cards.UpgradeQuantityMax);
+                Assert.All(gains.Keys, stat => Assert.True(stat is "damage" or "attackSpeed" || def.UpgradeRank.Contains(stat)));
             }
         }
         Assert.Contains(true, seen);
-        Assert.True(seen.Count(x => x) >= 4, "expected most rarity levels to show up");
+        Assert.Equal(5, seen.Count(x => x));
     }
 
     [Fact]

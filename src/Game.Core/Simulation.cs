@@ -461,8 +461,7 @@ public sealed partial class Simulation : IDisposable
         if (Player.Coin == CoinSide.Machine) { s.Add("damage", Combat.CoinDamage); s.Add("area", Combat.CoinArea); }
         // Voltik's extra speed turns into damage.
         if (Monster.SpeedToDamage > 0) s.Add("damage", s["moveSpeed"] * Monster.SpeedToDamage);
-        // Raising the difficulty always raises luck by the same amount (Malware, Mining and anything else).
-        s.Add("luck", s["difficulty"]);
+        // Difficulty and Luck are independent stats.
         Player.Stats = s;
         if (s["maxHp"] > before) Player.Hp = MathF.Min(MaxHp, Player.Hp + s["maxHp"] - before);
         Player.Hp = MathF.Min(Player.Hp, MaxHp);
@@ -672,7 +671,7 @@ public sealed partial class Simulation : IDisposable
             Mix(BitConverter.SingleToUInt32Bits(p.LeapTime));
             Mix(BitConverter.SingleToUInt32Bits(p.Mire.Wait) ^ BitConverter.SingleToUInt32Bits(p.Mire.Left) * 31);
             Mix(BitConverter.SingleToUInt32Bits(p.ShockWait));
-            Mix((uint)(p.DryRare + p.DryLegend * 64 + p.DryWeapon * 4096 + p.DryChest * 65536));
+            Mix((uint)(p.DecisionSerial + p.PendingLevels * 4096));
             Mix(BitConverter.SingleToUInt32Bits(p.Shove.X) ^ BitConverter.SingleToUInt32Bits(p.Shove.Y) * 31);
             Mix(BitConverter.SingleToUInt32Bits(p.Knock.X) ^ BitConverter.SingleToUInt32Bits(p.KnockLeft) * 31);
             Mix((uint)(p.DecisionSerial * 31 + (p.Choosing ? 1 : 0) + (p.DecisionVoted ? 2 : 0) + (p.Downed ? 4 : 0)));
@@ -743,7 +742,6 @@ public sealed partial class Simulation : IDisposable
         PlayerState caller = Player;
         Use(p.Index);
         p.Decision = null;
-        Offers.Settle(this, decision);
         if (decision.Chest && !decision.PickOne) foreach (Card card in decision.Cards) Offers.Apply(this, decision, card);
         else if (index >= 0) Offers.Apply(this, decision, decision.Cards[index]);
         if (Coop && p.Decision is null) p.DecisionSafety = Content.Coop.DecisionSafetySeconds;
@@ -781,7 +779,6 @@ public sealed partial class Simulation : IDisposable
         PlayerState before = Player;
         Use(caller.Index);
         foreach (PlayerState p in holders) p.Decision = null;
-        Offers.Settle(this, decision);
         Card card = decision.Cards[choose];
         Offers.Apply(this, decision, card);
         if (card.Kind == CardKind.Leave && decision.Source is { } source)
@@ -822,7 +819,6 @@ public sealed partial class Simulation : IDisposable
         if (p.Decision is not { LevelUp: true } decision || !p.Rules.CanSkip) return;
         PlayerState caller = Player;
         Use(p.Index);
-        Offers.Settle(this, decision);
         p.Bits += CardRules.SkipBits;
         p.Decision = null;
         if (Coop) p.DecisionSafety = Content.Coop.DecisionSafetySeconds;

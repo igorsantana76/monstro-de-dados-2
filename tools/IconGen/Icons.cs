@@ -134,14 +134,13 @@ internal static class Icons
         New_("protocol_retaliation").Part(Bone, Star(12, 13, 11.4f, 6, 10), 2.4f).Part(Green, Ball(12, 13, 6.4f), 4).Flat(Green[1], Join(Box(12, 13, 0.5f, 5), Box(12, 13, 5, 0.5f))).Dots(Green[5], 9, 9, 10, 9);
         New_("protocol_learning").Part(Blue, Box(12, 13, 10.6f, 8, 1), 2).Part(Paper, Join(Poly(2.6f, 5, 9, 4, 12, 6, 12, 19.4f, 9, 17.6f, 2.6f, 18.4f), Poly(21.4f, 5, 15, 4, 12, 6, 12, 19.4f, 15, 17.6f, 21.4f, 18.4f)), 2)
             .Flat(Paper[1], Join(Box(12, 12.6f, 0.5f, 6.6f), Box(7, 8.4f, 2.6f, 0.5f), Box(7, 11.4f, 2.6f, 0.5f), Box(7, 14.4f, 2.6f, 0.5f), Box(17, 8.4f, 2.6f, 0.5f), Box(17, 11.4f, 2.6f, 0.5f), Box(17, 14.4f, 2.6f, 0.5f)));
-        New_("protocol_algorithm").Clover(12, 10.6f, 9.6f, Green);
+        New_("protocol_tigrinho").Part(Gold, Ball(12, 12, 10.4f), 2).Part(Paper, Ball(12, 12, 8.2f), 2).Clover(12, 12, 6.6f, Green);
         New_("protocol_monetize").Crystal(7.4f, 14.6f, 7.4f).Crystal(16, 10.6f, 9);
         New_("protocol_dividends").Part(Green, Join(Box(5, 18.6f, 2, 3), Box(10.6f, 16.4f, 2, 5.2f), Box(16.2f, 13.8f, 2, 7.8f)), 1.8f).Part(Gold, Path(1.1f, 2.6f, 12, 8, 8, 12, 9.6f, 19, 3.6f), 1.4f)
             .Part(Gold, Poly(15.4f, 1.4f, 22, 1.4f, 21.4f, 8), 2);
         New_("protocol_latency").Boot(Red, Gold).Part(Bone, Join(Oval(5, 7, 4.4f, 1.7f), Oval(5.4f, 10, 3.6f, 1.6f), Oval(6, 13, 2.6f, 1.4f)), 1.6f);
         New_("protocol_signal").Glow(Teal, Join(Arc(12, 9, 9.6f, 0.9f, 140, 220), Arc(12, 9, 6, 0.9f, 140, 220), Arc(12, 9, 9.6f, 0.9f, -40, 40), Arc(12, 9, 6, 0.9f, -40, 40)), 1.4f)
             .Part(Steel, Poly(11, 9, 13, 9, 16.6f, 22, 14, 22, 12, 15, 10, 22, 7.4f, 22), 2).Part(Red, Ball(12, 8.6f, 2.7f), 2.6f);
-        New_("protocol_malware").Skull(Purple, Red[4]);
         New_("protocol_random").Part(Red, Box(12, 12, 9.4f, 9.4f, 2.4f, 12), 4).Flat(White, Turned(12, 12, 12, Join(Ball(7.4f, 7.4f, 1.6f), Ball(16.6f, 7.4f, 1.6f), Ball(12, 12, 1.6f), Ball(7.4f, 16.6f, 1.6f), Ball(16.6f, 16.6f, 1.6f))));
 
         // Items (modules.json).

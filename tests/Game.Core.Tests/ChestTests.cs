@@ -83,7 +83,7 @@ public sealed class ChestTests
             Assert.All(cards, c =>
             {
                 Assert.True(c.Kind is CardKind.PowerUp or CardKind.NewPower or CardKind.Protocol or CardKind.Stat);
-                if (c.Kind != CardKind.NewPower) Assert.True(c.Rarity >= Data.Drops.BossChestMinRarity, $"{c.Title}: rarity {c.Rarity}");
+                Assert.InRange(c.Rarity, c.Kind == CardKind.NewPower ? -1 : 0, 4);
             });
             Assert.Equal(bits + Data.Drops.BossChestBits, sim.Player.Bits);
             sim.Choose(0);

@@ -35,7 +35,7 @@
     "value": 1, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
     "text": "+{0} de quantidade", // descrição; {0} vira o valor
     "family": "", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 0.2 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
   },
   {
     "id": "resolution", // identificador usado pelo código; não mude
@@ -44,7 +44,7 @@
     "value": 0.1, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
     "text": "+{0}% de área", // descrição; {0} vira o valor
     "family": "alcance", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 0.35 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
   },
   {
     "id": "persistence", // identificador usado pelo código; não mude
@@ -95,8 +95,8 @@
     "id": "repair", // identificador usado pelo código; não mude
     "name": "Autorreparo", // nome mostrado no jogo
     "stat": "regen", // atributo alterado: regen = vida por segundo
-    "value": 0.4, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0} de vida por segundo", // descrição; {0} vira o valor
+    "value": 0.6667, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
+    "text": "+{0}/min de vida", // descrição; {0} vira o valor
     "family": "defesa", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
     "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
   },
@@ -122,10 +122,10 @@
     "id": "drain", // identificador usado pelo código; não mude
     "name": "Drenagem", // nome mostrado no jogo
     "stat": "lifesteal", // atributo alterado: lifesteal = chance de recuperar vida ao acertar
-    "value": 0.05, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
+    "value": 0.1, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
     "text": "+{0}% de roubo de vida", // descrição; {0} vira o valor
     "family": "defesa", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 0.2 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
   },
   {
     "id": "retaliation", // identificador usado pelo código; não mude
@@ -142,15 +142,6 @@
     "stat": "xp", // atributo alterado: xp = fragmentos ganhos
     "value": 0.07, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
     "text": "+{0}% de fragmentos", // descrição; {0} vira o valor
-    "family": "ganhos", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
-  },
-  {
-    "id": "algorithm", // identificador usado pelo código; não mude
-    "name": "Algoritmo", // nome mostrado no jogo
-    "stat": "luck", // atributo alterado: luck = sorte: melhora raridades
-    "value": 0.08, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de sorte", // descrição; {0} vira o valor
     "family": "ganhos", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
     "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
   },
@@ -191,21 +182,21 @@
     "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
   },
   {
-    "id": "malware", // identificador usado pelo código; não mude
-    "name": "Malware", // nome mostrado no jogo
-    "stat": "difficulty", // atributo alterado: difficulty = Dificuldade: inimigos mais fortes, que dão mais XP, e a Sorte sobe junto
-    "value": 0.035, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de Dificuldade e +{0}% de sorte", // descrição; {0} vira o valor
-    "family": "", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
-  },
-  {
     "id": "random", // identificador usado pelo código; não mude
     "name": "Número Aleatório", // nome mostrado no jogo
     "stat": "random", // atributo alterado: random = um atributo de combate sorteado
     "value": 0.1, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
     "text": "Atributo sorteado +{0}%", // descrição; {0} vira o valor
     "family": "", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
+    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+  },
+  {
+    "id": "tigrinho", // identificador usado pelo código; não mude
+    "name": "Tenho a senha do Tigrinho", // nome mostrado no jogo
+    "stat": "luck", // atributo alterado: luck = sorte: decide a raridade das cartas e dos itens
+    "value": 0.08, // quanto soma na carta Comum de 1 atributo; a raridade multiplica (1,0 a 2,0)
+    "text": "+{0}% de sorte", // descrição; {0} vira o valor
+    "family": "", // família não usada: cada melhoria dá um atributo só
     "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
   }
 ]

@@ -37,9 +37,14 @@ public static class Builds
         return new BuildDef(Custom, "", "", rules.NewPower, rules.PowerUp, rules.Other, stats);
     }
 
+    /// <summary>Old ids of the two removed luck/difficulty tomes now point to the Tigrinho luck tome.</summary>
+    public static string MigrateImprovements(string wanted) =>
+        string.Join(',', wanted.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(id => id is "algorithm" or "malware" ? "tigrinho" : id));
+
     /// <summary>The improvements asked for, as many as anybody may have.</summary>
     public static string[] Improvements(Content content, string wanted) =>
-        [.. wanted.Split(',').Where(id => Array.Exists(content.Protocols, d => d.Id == id)).Distinct().Take(content.Coop.SlotChoices.Max())];
+        [.. wanted.Split(',').Select(id => id is "algorithm" or "malware" ? "tigrinho" : id)
+            .Where(id => Array.Exists(content.Protocols, d => d.Id == id)).Distinct().Take(content.Coop.SlotChoices.Max())];
 
     /// <summary>The attributes to look for in everything, by their ids.</summary>
     public static string[] Focus(Content content, string wanted) =>

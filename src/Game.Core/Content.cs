@@ -94,6 +94,7 @@ public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int 
 [JsonSerializable(typeof(Drops))]
 [JsonSerializable(typeof(WorldConfig))]
 [JsonSerializable(typeof(Cards))]
+[JsonSerializable(typeof(LuckChance[]))]
 [JsonSerializable(typeof(Pilot))]
 [JsonSerializable(typeof(Economy))]
 [JsonSerializable(typeof(StatueDef[]))]
@@ -412,7 +413,7 @@ public sealed class Content
             Check(m.Rarity is >= 0 and <= 3, $"modules.json {m.Id}: rarity");
         }
         Check(Balance.ZipPrices.Length > 0, "balance.json: zipPrices");
-        Check(Balance.MaxPowerLevel >= 1 && Balance.MaxProtocolLevel >= 1 && Balance.MaxModuleCopies >= 1, "balance.json: maxPowerLevel, maxProtocolLevel and maxModuleCopies must be at least 1");
+        Check(Balance.MaxPowerLevel >= 1 && Balance.MaxProtocolLevel >= 1, "balance.json: maxPowerLevel and maxProtocolLevel must be at least 1");
         Check(Balance.MaxLevel >= 2 && Balance.XpPerLevel.Length == Balance.MaxLevel, "balance.json: xpPerLevel needs one entry for each level up to maxLevel");
         Check(Balance.XpPerLevel.All(v => v >= 1) && Enumerable.Range(1, Balance.XpPerLevel.Length - 1).All(i => Balance.XpPerLevel[i] >= Balance.XpPerLevel[i - 1]),
             "balance.json: xpPerLevel must be positive and never go down");
@@ -434,16 +435,14 @@ public sealed class Content
             && Combat.BossConeReach > 0 && Combat.BossConeAngle is > 0 and < 360 && Combat.BossEnragedCones >= 1 && Combat.BossSlamReach > 0
             && Combat.BossHaloInner >= 0 && Combat.BossHaloReach > Combat.BossHaloInner && Combat.BossPetalReach > 0 && Combat.BossPetals is >= 1 and <= 12
             && Combat.BossPetalAngle > 0 && Combat.BossPetalAngle * Combat.BossPetals < 360 && Combat.BossPetalVolleys >= 1, "combat.json: marked attacks of the bosses");
-        Check(Cards.RarityScale.Length == 5 && Cards.RarityChances.Length == 4, "cards.json: rarityScale needs 5 and rarityChances 4 entries");
-        Check(Cards.UpgradeOne.Length == 5 && Cards.UpgradeTwo.Length == 5 && Cards.UpgradeThree.Length == 5, "cards.json: upgradeOne, upgradeTwo and upgradeThree need 5 entries");
-        Check(Cards.UpgradeOne[0] > 0 && Cards.UpgradeTwo.All(v => v > 0) && Cards.UpgradeOne.Concat(Cards.UpgradeThree).All(v => v >= 0), "cards.json: upgradeOne must start above 0, upgradeTwo is always above 0 and nothing is negative");
-        Check(Cards.UpgradeMin > 0 && Cards.UpgradeHigh > Cards.UpgradeMin && Cards.UpgradeReward.Length == 5 && Cards.UpgradeReward.All(v => v > 0) && Cards.UpgradeRank1Share is > 0 and <= 1,
-            "cards.json: upgradeMin, upgradeHigh, upgradeReward and upgradeRank1Share");
-        Check(Cards.ModuleChances.Length == 3, "cards.json: moduleChances needs 3 entries");
+        Check(Cards.RarityScale.Length == 5 && Cards.RarityScale.All(v => v > 0), "cards.json: rarityScale needs 5 positive entries");
+        Check(Cards.LuckTable.Length >= 2 && Cards.LuckTable[0].Luck == 0 && Cards.LuckTable.Zip(Cards.LuckTable.Skip(1)).All(p => p.First.Luck < p.Second.Luck)
+            && Cards.LuckTable.All(l => l.Common >= 0 && l.Rare >= 0 && l.Epic >= 0 && l.Legendary >= 0 && MathF.Abs(l.Common + l.Rare + l.Epic + l.Legendary - 1) < 0.001f),
+            "cards.json: luckTable needs increasing luck points with chances summing to 1");
+        Check(Cards.UpgradeMin > 0, "cards.json: upgradeMin must be above 0");
+        Check(Cards.UpgradeQuantityMax >= 1, "cards.json: upgradeQuantityMax");
         Check(Cards.NewPowerRarity is >= 0 and <= 4 && Cards.EvolutionRarity is >= 0 and <= 4, "cards.json: newPowerRarity and evolutionRarity from 0 to 4");
-        Check(Cards.NewPowerWeight is > 0 and <= 10 && Cards.PowerUpWeight is > 0 and <= 10, "cards.json: newPowerWeight and powerUpWeight from above 0 to 10");
-        Check(Drops.ChestOptions is >= 1 and <= 6 && Drops.ChestMinRarity is >= 0 and <= 4 && Drops.MinibossChestMinRarity is >= 0 and <= 4
-            && Drops.BossChestMinRarity is >= 0 and <= 4 && Drops.ChestReach >= 4 && Drops.BossChestWait >= 0, "drops.json: chest values");
+        Check(Drops.ChestOptions is >= 1 and <= 6 && Drops.ChestReach >= 4 && Drops.BossChestWait >= 0, "drops.json: chest values");
         Check(Autopilot.Fear.Length == 3 && Autopilot.StatueMinHealth.Length == 3 && Autopilot.PortalTime.Length == 3,
             "autopilot.json: fear, statueMinHealth and portalTime need 3 entries");
         Check(Economy is { LossMinutesPerGold: > 0, KillsPerGold: > 0, LevelsPerGold: > 0, MaxRunGold: >= 0 }, "economy.json: gold values");
@@ -455,7 +454,6 @@ public sealed class Content
         }
         Check(World.SandSpeed is > 0 and <= 1 && World.SandTick is >= 0 and <= 30 && World.SandSlowSeconds is >= 0 and <= 30 && World.ShockTick is >= 0 and <= 30 && Combat.ShockTileDamage >= 0,
             "world.json: sandSpeed above 0, up to 1; sandTick, sandSlowSeconds and shockTick from 0 to 30");
-        Check(Cards.NewPowerBoost is >= 0 and <= 10 && Cards.NewPowerBoostUntil is >= 0 and <= 1, "cards.json: newPowerBoost from 0 to 10 and newPowerBoostUntil from 0 to 1");
         Check(World.PortalReach is >= 5 and <= 200, "world.json: portalReach must be 5 to 200");
         Check(World.ClearStartTiles is >= 1 and <= 20, "world.json: clearStartTiles must be 1 to 20");
         Check(new[] { World.StatueSeconds, World.MiningSeconds, World.SyncSeconds, World.DownloadSeconds, World.QuarantineSeconds, World.PirateSeconds }

@@ -13,7 +13,6 @@
   "protocolSlots": 3, // slots de melhoria sem compras na loja
   "maxPowerLevel": 15, // nível máximo de um poder
   "maxProtocolLevel": 15, // nível máximo de uma melhoria
-  "maxModuleCopies": 15, // cópias (nível) máximas de cada item; não há máximo no total
   "maxLevel": 80, // teto de nível interno em cada mapa; ao viajar para outro mapa o interno volta ao 1 e o visual continua somando
   "xpPerLevel": [
     4, 4, 6, 8, 10, 14, 18, 24, 30, 36, // níveis 1 a 10

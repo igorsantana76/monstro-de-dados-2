@@ -231,7 +231,7 @@ public sealed class Profile
         CoopBuild ??= "";
         SoloBuild ??= Builds.Manual;
         MyBuilds = [.. (MyBuilds ?? []).Where(b => b is not null)];
-        foreach (SavedBuild b in MyBuilds) (b.Name, b.Weapons, b.Improvements, b.Focus) = (b.Name ?? "", b.Weapons ?? "", b.Improvements ?? "", b.Focus ?? "");
+        foreach (SavedBuild b in MyBuilds) (b.Name, b.Weapons, b.Improvements, b.Focus) = (b.Name ?? "", b.Weapons ?? "", Builds.MigrateImprovements(b.Improvements ?? ""), b.Focus ?? "");
         MyBuild = Math.Clamp(MyBuild, 0, Math.Max(0, MyBuilds.Count - 1));
         // Until 0.7.4 this word was choosing by hand.
         if (SoloBuild == Builds.Custom && MyBuilds.Count == 0) SoloBuild = Builds.Manual;

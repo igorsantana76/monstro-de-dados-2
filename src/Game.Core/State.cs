@@ -109,8 +109,6 @@ public sealed class PlayerState
     /// <summary>What is left of a push that is not a blow, in pixels.</summary>
     public Vector2 Shove;
     /// <summary>What is left of being thrown back by a blow: how far, and in how long.</summary>
-    /// <summary>Level-ups and chests in a row without what luck owes: an epic or legendary card, a legendary one, a weapon, an epic module.</summary>
-    public int DryRare, DryLegend, DryWeapon, DryChest;
     public Vector2 Knock;
     public float KnockLeft;
     public Vector2 Position, Previous, Facing = Vector2.UnitX, RollFrom, RollTo;

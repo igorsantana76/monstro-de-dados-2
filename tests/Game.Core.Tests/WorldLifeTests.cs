@@ -168,13 +168,13 @@ public class WorldLifeTests
     }
 
     [Fact]
-    public void A_download_tower_with_every_item_at_its_cap_offers_only_leaving()
+    public void A_download_tower_still_offers_items_after_many_copies()
     {
         using Simulation sim = At(StructureKind.Download, out Structure place);
         foreach (ModuleDef module in Data.Modules)
-            for (int i = 0; i < Data.Balance.MaxModuleCopies; i++) sim.Player.Modules.Add(module);
+            sim.Player.Modules.AddRange(Enumerable.Repeat(module, 30));
         Decision decision = Offers.Download(sim, place);
-        Assert.Equal(CardKind.Leave, Assert.Single(decision.Cards).Kind);
+        Assert.Contains(decision.Cards, c => c.Kind == CardKind.Buy);
     }
 
     [Fact]
