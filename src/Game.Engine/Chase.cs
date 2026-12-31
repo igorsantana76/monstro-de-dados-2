@@ -19,7 +19,7 @@ public sealed partial class GameApp
     private Vector2 ChaseBack => new(MathF.Sin(_chaseYaw * MathF.PI / 180), MathF.Cos(_chaseYaw * MathF.PI / 180));
 
     /// <summary>The camera of the person chosen for this way of holding the phone, by the name of its text.</summary>
-    private string ViewName(bool wide) => !UsesChase(wide) ? "viewTop" : HoldOf(wide).FirstPerson ? "viewFirst" : "viewChase";
+    private string ViewName(bool wide) => !UsesChase(wide) ? "viewTop" : EyesChosen(wide) ? "viewFirst" : "viewChase";
 
     /// <summary>From above, behind the hero, through its eyes, and again. The button in the run only goes between the first and the last chosen of the others.</summary>
     private void NextView(bool wide)
@@ -28,7 +28,7 @@ public sealed partial class GameApp
         (hold.Camera, hold.FirstPerson) = ViewName(wide) switch
         {
             "viewTop" => (CameraChoice.Behind, false),
-            "viewChase" => (CameraChoice.Behind, true),
+            "viewChase" when EyesAllowed(wide) => (CameraChoice.Behind, true),
             _ => (CameraChoice.Above, false),
         };
         _input.Clear();
@@ -39,7 +39,11 @@ public sealed partial class GameApp
     }
 
     /// <summary>The view is through the eyes of the hero. Scenes, tests and a shared or split screen are always seen from outside.</summary>
-    private bool FirstPerson => Behind && HoldOf(HeldWide).FirstPerson && !Staged && _trial is null && _sim is { Player.Downed: false };
+    private bool FirstPerson => Behind && _view.Wide && EyesChosen(HeldWide) && !Staged && _trial is null && _sim is { Player.Downed: false };
+
+    /// <summary>Still being worked on, so only the test build has it, and only sideways (asked for by Igor). What was saved elsewhere counts as the third person.</summary>
+    private bool EyesAllowed(bool wide) => wide && _platform.DevTools;
+    private bool EyesChosen(bool wide) => EyesAllowed(wide) && HoldOf(wide).FirstPerson;
 
     /// <summary>The camera turns with the person, and with it what the stick means.</summary>
     private bool Behind => ChaseView && !SharedScreen && !SplitActive;
@@ -92,7 +96,7 @@ public sealed partial class GameApp
 
     private void ResetChase()
     {
-        (_chaseYaw, _chasePitch, _lookedAt) = (0, ChaseView && HoldOf(HeldWide).FirstPerson ? _content.Graphics.FirstPitch : _content.Graphics.ChasePitch, -9);
+        (_chaseYaw, _chasePitch, _lookedAt) = (0, ChaseView && EyesChosen(HeldWide) ? _content.Graphics.FirstPitch : _content.Graphics.ChasePitch, -9);
         for (int i = 0; i < _splitYaw.Length; i++) { _splitYaw[i] = 0; _splitPitch[i] = _content.Graphics.ChasePitch; }
         _glide.Stop();
     }
@@ -213,7 +217,7 @@ public sealed partial class GameApp
                 _splitPitch[local], _splitYaw[local], g.SplitFov, Sight, _content.View.InkEnd);
             return;
         }
-        if (FirstPerson) { _stage.Eyes(At(focus, g.FirstHeight) + shake * 0.5f, g.ChaseDistance, _chasePitch, _chaseYaw, ChaseLens, Sight, _content.View.InkEnd); return; }
+        if (FirstPerson) { _stage.Eyes(At(focus, g.FirstHeight) + shake * 0.5f, g.ChaseDistance, _chasePitch, _chaseYaw, EyesLens, Sight, _content.View.InkEnd); return; }
         _stage.Chase(At(focus, g.ChaseHeight) + shake * 0.5f, _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, _chasePitch, _chaseYaw, ChaseLens, Sight, _content.View.InkEnd);
     }
 

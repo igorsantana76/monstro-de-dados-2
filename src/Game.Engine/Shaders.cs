@@ -101,6 +101,14 @@ uniform float uMist;      // how much air lies between here and the horizon
 uniform vec3 uPatch;      // tint of the darker patches of the ground
 uniform vec4 uPath;       // colour of the trails, and their width
 uniform vec4 uAir;        // shadow of the clouds, how far they have drifted, and strength of the lamps
+uniform vec4 uRim;       // fog at the edge of the map: how far inside it begins and how far outside it hides all, and the distances from the hero where it starts to count and counts whole
+uniform vec2 uMap;       // size of the map, and how much earlier the fog of a far edge begins, by the distance
+float shore(vec2 p, vec2 hero)
+{
+    vec2 beyond = max(-p, p - uMap.x);
+    float far = length(p - hero), inside = max(uRim.x, far * uMap.y);
+    return clamp((max(beyond.x, beyond.y) + inside) / (inside + uRim.y), 0.0, 1.0) * clamp((far - uRim.z) / (uRim.w - uRim.z), 0.0, 1.0);
+}
 uniform vec3 uDrain;      // how far around the focus the colour is gone, and the light left in the grey (third)
 // A hard edge with one soft pixel; 'soft' is how much the value changes over a pixel.
 float edge(float at, float value, float soft) { return clamp((value - at) / soft + 0.5, 0.0, 1.0); }
@@ -162,6 +170,7 @@ void main()
     final = mix(final, color * 1.12, lit);
     final = mix(final, vec3(1.0, 0.98, 0.94), vLook.x);
     float far = clamp((length(vWorld.xz - uFocus.xz) - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);
+    if (uRim.y > -1000.0) far = max(far, shore(vWorld.xz, uFocus.xz));
     if (distant) far = mix(1.0, uMist, clamp(vWorld.y / 70.0, 0.0, 1.0)); // the feet are lost in the mist
     final = mix(final, uFog, far);
     // Surfaces 0.94 (the hero) and 0.06 (its sparks) keep their colours.
@@ -342,6 +351,14 @@ vec3 sky(vec2 at)
     if (uNight > 0.0) color = mix(color, vec3(0.92, 0.9, 1.0), uNight * cut(0.9975, dot(way, uSunWay), 0.08));
     return clouds(color, way, mix(vec3(1.0, 0.74, 0.72), vec3(0.42, 0.34, 0.68), uNight), mix(vec3(0.72, 0.46, 0.74), vec3(0.26, 0.2, 0.48), uNight));
 }
+uniform vec4 uRim;       // fog at the edge of the map: how far inside it begins and how far outside it hides all, and the distances from the hero where it starts to count and counts whole
+uniform vec2 uMap;       // size of the map, and how much earlier the fog of a far edge begins, by the distance
+float shore(vec2 p, vec2 hero)
+{
+    vec2 beyond = max(-p, p - uMap.x);
+    float far = length(p - hero), inside = max(uRim.x, far * uMap.y);
+    return clamp((max(beyond.x, beyond.y) + inside) / (inside + uRim.y), 0.0, 1.0) * clamp((far - uRim.z) / (uRim.w - uRim.z), 0.0, 1.0);
+}
 float deep(float z) { return 2.0 * uRange.x * uRange.y / (uRange.y + uRange.x - (z * 2.0 - 1.0) * (uRange.y - uRange.x)); }
 float raw(vec2 at) { return texture2D(uDepth, at).r; }
 // The nearest and the farthest neighbours on a line through here, and how much the surface bends along it.
@@ -365,6 +382,7 @@ void main()
     else if (uTuning.x > 0.0)
     {
         float here = deep(z), fade = clamp((uFade.y - here) / (uFade.y - uFade.x), 0.0, 1.0);
+        if (uRim.y > -1000.0) fade *= 1.0 - min(shore((uEye + (uAhead + uRight * (fragTexCoord.x * 2.0 - 1.0) + uUp * (fragTexCoord.y * 2.0 - 1.0)) * here).xz, uLand.xy) * 1.6, 1.0);
         if (fade > 0.0)
         {
             // Lines are thicker on what is close.

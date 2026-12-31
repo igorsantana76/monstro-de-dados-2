@@ -272,7 +272,7 @@
   "lensWide": "16:9", // página Câmera: formato da tela
   "lensUltra": "21:9", // página Câmera: formato da tela
   "lensReset": "Restaurar padrão", // página Câmera: botão
-  "lensHelp": "FOV: 3a e 1a pessoa. Zoom: visão de cima. Em dourado, o formato da sua tela agora.", // página Câmera: ajuda
+  "lensHelp": "FOV: 3a pessoa. Zoom: visão de cima. Em dourado, o formato da sua tela agora.", // página Câmera: ajuda
   "hintLook": "Arraste à direita para olhar", // texto "hintLook"
   "stick": "Direcional", // texto "stick"
   "controls": "Controles", // texto "controls"

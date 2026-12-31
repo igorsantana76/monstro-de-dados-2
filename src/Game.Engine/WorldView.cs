@@ -315,6 +315,8 @@ public sealed partial class GameApp
             shake = new Vector3(MathF.Sin((float)_now * 71), 0, MathF.Sin((float)_now * 59 + 1)) * power;
         }
         _shaken = chase ? shake * 0.5f : shake;
+        _stage.Rim = new(_content.View.RimInside, RimOutside, _content.View.RimNear, _content.View.RimFar);
+        _stage.RimGrow = _content.View.RimGrow;
         if (_falling) FallCamera(g, sim, focus);
         else if (_feasting) FeastCamera(g, sim, focus);
         else if (chase) ChaseCamera(g, focus, shake, sim.Local);

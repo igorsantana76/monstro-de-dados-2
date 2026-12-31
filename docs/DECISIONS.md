@@ -732,8 +732,13 @@ Where it goes is looked at again only every `enemyLookSteps` steps, taking turns
 - The zoom of the view from above goes from 75% to 150%. Further than that, enemies would be seen being born; under 100% they come up from the ground.
 - A split screen and a shared one keep their own.
 
-**138. First person, for fun (2026-12-31).** Asked for by Igor as an experiment that may be released. `Hold.FirstPerson` turns the camera behind the hero into its eyes (`Stage.Eyes`), so everything that asks for the third person holds for it too. It is chosen in Jogabilidade or in the options of the run, never in the first questions. The scenes, the tests of the graphics and a split or shared screen are seen from outside.
+**138. First person, for fun (2026-12-31).** Asked for by Igor as an experiment that may be released. `Hold.FirstPerson` turns the camera behind the hero into its eyes (`Stage.Eyes`), so everything that asks for the third person holds for it too. It is chosen in Jogabilidade or in the options of the run, never in the first questions. It still needs work, so only the test build has it (`Platform.DevTools`) and only sideways, with a fixed field of view of 110 degrees across the screen (`firstFov`). The scenes, the tests of the graphics and a split or shared screen are seen from outside.
 
 **139. The dynamic stick (2026-12-31).** Asked for by Igor.
 - "Invisível" is now "Dinâmico": it works as before, and its picture stays under the finger, also past the edge. A phone on its side starts with it in both cameras (`wideFreeBehind`), replacing the fixed one of decision 53.
 - One hand also plays in third person when upright, chosen in Jogabilidade; before, the third person brought the stick. The thumb steers as from above, turned by the camera, which comes round by itself, and the same stick is drawn under it. From above nothing is drawn. The first questions still give one hand the view from above.
+
+**140. Fog at the edge of the map (2026-12-31).** Asked for by Igor, who liked how Baixo ends: some of the land beyond the edge and then fog.
+- Every distance now has it. The fog belongs to the place, not to the camera: it begins before the edge and hides all a little beyond it (`rim*` in `view.json`, `shore` in the shaders), and what is near the hero stays clear, as in Baixo. The ink goes with it.
+- The forest is drawn for more rows, but not where that fog already hides it. In the maps with only sky around, the fog closes at the edge itself.
+- A far edge is seen almost flat, so its fog begins earlier the further it is (`rimGrow`).

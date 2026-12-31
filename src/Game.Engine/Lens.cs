@@ -25,6 +25,9 @@ public sealed partial class GameApp
         ? MathF.Atan(MathF.Tan(FovOf(shape) * MathF.PI / 360) / (shape == 1 ? WideShape : UltraShape)) * 360 / MathF.PI
         : FovOf(0);
 
+    /// <summary>The first person has one field of view across the screen, whatever its shape.</summary>
+    private float EyesLens => MathF.Atan(MathF.Tan(_content.Graphics.FirstFov * MathF.PI / 360) * _view.Height / _view.Width) * 360 / MathF.PI;
+
     private void DrawLens()
     {
         if (!VideoPage("lens", _view.Wide ? 25 : 27)) return;

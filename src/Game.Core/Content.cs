@@ -292,7 +292,7 @@ public sealed class Content
             && g.ChasePitch >= g.ChasePitchMin && g.ChasePitch <= g.ChasePitchMax && g.FovMin >= 20 && g.FovMax is <= 140 && g.FovMin < g.FovMax && g.FovStep > 0
             && g.FovWide >= g.FovMin && g.FovWide <= g.FovMax && g.FovUltra >= g.FovMin && g.FovUltra <= g.FovMax && g.FovTall >= g.FovMin && g.FovTall <= g.FovMax
             && g.ZoomMin is >= 40 and <= 100 && g.ZoomMax is >= 100 and <= 400 && g.ZoomStep > 0
-            && g.FirstPitchMin > -89 && g.FirstPitchMax < 89 && g.FirstPitch >= g.FirstPitchMin && g.FirstPitch <= g.FirstPitchMax
+            && g.FirstFov is >= 40 and <= 140 && g.FirstPitchMin > -89 && g.FirstPitchMax < 89 && g.FirstPitch >= g.FirstPitchMin && g.FirstPitch <= g.FirstPitchMax
             && g.ChaseFollow >= 0 && g.ChaseMouseDelay is >= 0 and <= 1, "graphics.json: chase camera out of range");
         Check(g.FallSeconds is 0 or (>= 1 and <= 20) && g.FallGray is >= 0 and <= 20 && g.FallZoom is >= 0.2f and <= 2 && g.FallSkip >= 0 && g.FeastBoss is >= 0 and <= 10 && g.FeastZoom is >= 0.2f and <= 2 && g.FeastRays is >= 0 and <= 1 && g.FeastConfetti is >= 0 and <= 400
             && g.PortalSize is >= 0.3f and <= 4 && g.BalloonWidth is >= 30 and <= 300 && g.PauseText is >= 0.3f and <= 1 && g.TrailOpacity is >= 0 and <= 1 && g.TrailWidth is >= 0 and <= 30
@@ -316,8 +316,9 @@ public sealed class Content
         Check(View.Levels.Select(l => l.Id).SequenceEqual(["low", "normal", "high", "ultra", "max"]), "view.json: the levels are low, normal, high, ultra and max, in this order");
         foreach (ViewLevel l in View.Levels)
             Check(l.Name != "" && l.Sight is 0 or (>= 100 and <= 1500) && l.FogStart >= 0 && (l.FogEnd == 0 ? l.Sight == 0 : l.FogEnd > l.FogStart && (l.Sight == 0 || l.FogEnd <= l.Sight))
-                && l.Full >= 0 && (l.Full == 0 || l.Simple >= l.Full) && l.Ground is 0 or >= 60 && l.Rows is >= 0 and <= 12, $"view.json: {l.Id}");
-        Check(View.Swap is >= 0 and <= 200 && View.Labels >= 0 && View.Lights >= 0 && View.InkEnd >= 100 && View.RiseSeconds is >= 0 and <= 5, "view.json: values");
+                && l.Full >= 0 && (l.Full == 0 || l.Simple >= l.Full) && l.Ground is 0 or >= 60 && l.Rows is >= 0 and <= 20, $"view.json: {l.Id}");
+        Check(View.Swap is >= 0 and <= 200 && View.Labels >= 0 && View.Lights >= 0 && View.InkEnd >= 100 && View.RiseSeconds is >= 0 and <= 5
+            && View.RimInside is >= 0 and <= 400 && View.RimOutside is >= 0 and <= 300 && View.RimGrow is >= 0 and <= 1 && View.RimInside + View.RimOutside > 0 && View.RimNear >= 0 && View.RimFar > View.RimNear, "view.json: values");
         Check(Quality.Length > 0, "quality.json: no levels");
         foreach (QualityDef q in Quality)
             Check(q.Shadows is >= 512 and <= 4096 && q.Lights is >= 0 and <= 6

@@ -35,7 +35,7 @@
   "chasePitch": 20, // terceira pessoa: inclinação inicial em graus (0 = rente ao chão, 90 = de cima)
   "chasePitchMin": 6, // terceira pessoa: menor inclinação que o jogador consegue
   "chasePitchMax": 62, // terceira pessoa: maior inclinação que o jogador consegue
-  "fovWide": 82, // terceira e primeira pessoa: campo de visão em telas 16:9, em graus na largura (o jogador muda em Avançado > Câmera)
+  "fovWide": 82, // terceira pessoa: campo de visão em telas 16:9, em graus na largura (o jogador muda em Avançado > Câmera)
   "fovUltra": 97, // o mesmo em telas 21:9, também em graus na largura
   "fovTall": 78, // o mesmo com a tela em pé, em graus na altura
   "fovUltraFrom": 2, // largura dividida pela altura a partir da qual a tela conta como 21:9 (16:9 = 1.78, 21:9 = 2.33; um celular deitado passa de 2)
@@ -45,6 +45,7 @@
   "zoomMin": 75, // visão de cima: menor zoom que o jogador escolhe, em % (100 = o normal; menor = mais longe)
   "zoomMax": 150, // visão de cima: maior zoom que o jogador escolhe, em % (maior = mais perto)
   "zoomStep": 5, // quanto cada toque muda o zoom, em %
+  "firstFov": 110, // primeira pessoa (só no QA e na horizontal): campo de visão fixo, em graus na largura da tela
   "firstHeight": 15, // primeira pessoa: altura dos olhos, em pixels virtuais
   "firstPitch": 4, // primeira pessoa: inclinação inicial em graus (negativo = olha para cima)
   "firstPitchMin": -40, // primeira pessoa: até onde dá para olhar para cima, em graus

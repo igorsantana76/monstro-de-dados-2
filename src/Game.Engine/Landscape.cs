@@ -206,6 +206,7 @@ public sealed partial class GameApp
     {
         ViewLevel view = Sight;
         Survey(sim.Map);
+        ViewRules rules = _content.View;
         float reach = view.Sight > 0 ? view.Sight + 12 : float.MaxValue, corner = Block * Map.TileSize * 0.71f;
         (int left, int back) = (-view.Rows, -view.Rows);
         (int right, int front) = (Map.Size - 1 + view.Rows, Map.Size - 1 + view.Rows);
@@ -229,12 +230,17 @@ public sealed partial class GameApp
                         Vector2 center = Map.Center(x, y);
                         float far = Vector2.Distance(center, focus);
                         bool wall = sim.Map[x, y] == Tile.Cable;
+                        // Behind the fog of the edge there is nothing to see.
+                        if (far > rules.RimFar && Outside(x, y) && MathF.Max(MathF.Max(-center.X, center.X - Map.Pixels), MathF.Max(-center.Y, center.Y - Map.Pixels)) > RimOutside + Map.TileSize) continue;
                         if (whole && !wall || far >= reach || !ChaseSees(center, 14)) continue;
                         if (wall) DrawFarWall(world, PlanOf(sim.Map, x, y), center, focus, far, view, !whole, time);
                         else DrawTile(sim, world, x, y, focus, time, bare: view.Ground > 0 && far > view.Ground);
                     }
             }
     }
+
+    /// <summary>The forest goes on for a while beyond the edge and ends in fog; where there is only sky beyond it, the fog closes at the edge itself.</summary>
+    private float RimOutside => _theme.Air == "day" ? _content.View.RimOutside : 0;
 
     private bool PitNear(Vector2 place, float room)
     {
