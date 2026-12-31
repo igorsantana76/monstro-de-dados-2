@@ -430,6 +430,7 @@ public sealed partial class Simulation : IDisposable
     {
         if (m.Kind == "conditional") return;
         string stat = m.Effect != "" && Stats.Exists(m.Effect) ? m.Effect : m.Stat;
+        if (m.Kind == "proc" && !ItemRules.TriggerMatches(stat, m.Trigger)) return;
         if (m.Stack == "hyperbolic")
         {
             float p = Math.Clamp(m.Value, 0f, 1f);

@@ -52,6 +52,20 @@ public sealed record ProtocolDef(string Id, string Name, string Stat, float Valu
 public sealed record ModuleDef(string Id, string Name, int Rarity, string Stat, float Value, string Text,
     string? Stat2 = null, float Value2 = 0, string Kind = "stat", string Trigger = "", string Effect = "", string Stack = "linear", string Condition = "");
 
+/// <summary>The trigger each item effect is consumed by in the rules.</summary>
+public static class ItemRules
+{
+    public static bool TriggerMatches(string effect, string trigger) => effect switch
+    {
+        "shock" or "freeze" or "fatal" => trigger == "onHit",
+        "deathBlast" or "killCooldown" => trigger == "onKill",
+        "doubleAttack" => trigger == "onAttack",
+        "freeZip" => trigger == "onChest",
+        "revive" => trigger == "onHurt",
+        _ => true,
+    };
+}
+
 public sealed record ShopDef(string Id, string Name, string Text, string Needs, int[] Costs, string Stat, float Value)
 {
     /// <summary>The map and the difficulty (1 to 3) to beat before it is sold.</summary>
@@ -451,7 +465,7 @@ public sealed class Content
             Check(m.Kind != "conditional" || (m.Condition != "" && m.Effect == "damage"), $"modules.json {m.Id}: conditional needs condition and damage effect");
             Check(m.Condition is "" or "elite", $"modules.json {m.Id}: condition");
             if (m.Stack == "hyperbolic") Check(Stats.Exists(m.Effect != "" ? m.Effect : m.Stat), $"modules.json {m.Id}: hyperbolic effect");
-            if (m.Kind == "proc") Check(m.Trigger != "", $"modules.json {m.Id}: proc trigger");
+            if (m.Kind == "proc") Check(m.Trigger != "" && ItemRules.TriggerMatches(m.Effect, m.Trigger), $"modules.json {m.Id}: proc trigger does not match effect");
         }
         Check(Balance.ZipPrices.Length > 0, "balance.json: zipPrices");
         Check(Balance.MaxPowerLevel >= 1 && Balance.MaxProtocolLevel >= 1, "balance.json: maxPowerLevel and maxProtocolLevel must be at least 1");
