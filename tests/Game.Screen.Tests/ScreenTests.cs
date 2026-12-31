@@ -755,8 +755,8 @@ public sealed class ScreenTests(GameWindow window)
         Fits(p);
         p.Turn(1280, 720);
         for (int i = 0; i < 100 && p.Platform.Text == ""; i++) p.Frames(60);
-        Assert.Equal(2, p.Platform.Text.Split("luta, max 67%:").Length - 1);
-        Assert.Equal(2, p.Platform.Text.Split("luta, low 33%:").Length - 1);
+        Assert.Equal(2, p.Platform.Text.Split("luta, ultra 67%:").Length - 1);
+        Assert.Equal(2, p.Platform.Text.Split("luta, low 50%:").Length - 1);
         Assert.Equal(2, p.Platform.Text.Split("limite 60:").Length - 1);
         Assert.Contains("tempo do jogo 1.0", p.Platform.Text);
         Assert.Contains("[vertical]", p.Platform.Text);

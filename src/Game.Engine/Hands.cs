@@ -107,10 +107,11 @@ public sealed partial class GameApp
             if (_ui.Button(left + half + 4, y, half, 22, _content.Text("sideways"), wide ? Ui.Gold : null)) { Play("select"); _controlsWide = true; }
             y += 28;
         }
+        int pitch = Math.Min(24, (_view.Height - 32 - y) / 10); // up to ten rows over the button that goes back
         bool Row(string text)
         {
             int i = next++;
-            return _view.Wide ? _ui.Button(left + i % 2 * (half + 4), y + i / 2 * 23, half, 21, text) : _ui.Button(left, y + i * 24, full, 22, text);
+            return _view.Wide ? _ui.Button(left + i % 2 * (half + 4), y + i / 2 * 23, half, 21, text) : _ui.Button(left, y + i * pitch, full, pitch - 2, text);
         }
         bool Option(string label, string value) => Row($"{_content.Text(label)}: {_content.Text(value)}");
         // A phone on its side has nothing to choose but the camera.
@@ -144,7 +145,7 @@ public sealed partial class GameApp
         if (Row(_content.Text("keys") + " >>")) { Play("tap"); OpenKeys(); return; }
         if (_platform.Touch && !MenuOverRun && Row(_content.Text("setupAgain"))) { Play("tap"); OpenSetup(Scene.Controls); return; }
 
-        y += _view.Wide ? (next + 1) / 2 * 23 + 4 : next * 24 + 6;
+        y += _view.Wide ? (next + 1) / 2 * 23 + 4 : next * pitch + 6;
         if (fixedWay || UsesOneHand(wide))
             foreach (string key in fixedWay ? ["sidewaysHint"] : (string[])["hintSlide", "hintTap", "hintTwice", "hintPause"])
                 foreach (string line in GameFont.Wrap(_content.Text(key), _view.Width - 28))
