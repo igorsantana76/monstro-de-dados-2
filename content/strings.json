@@ -493,6 +493,7 @@
   "net_scan": "Aponte o celular para o QR ou use o código.", // texto do co-op "net_scan"
   "localPlay": "Jogar no mesmo aparelho", // texto do co-op "localPlay"
   "localJoinHint": "Pressione um botão no seu controle para entrar. O teclado e o toque são o jogador 1.", // texto do co-op "localJoinHint"
+  "localJoinShort": "Aperte um botão no controle", // texto do co-op "localJoinShort"
   "localMore": "Controle: aperte um botão para jogar neste aparelho", // texto do co-op "localMore"
   "netUsage": "{0}: {1} KB envia, {2} KB recebe", // texto do co-op "netUsage"
   "net_started": "A partida dessa sala já começou.", // texto do co-op "net_started"
