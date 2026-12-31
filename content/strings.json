@@ -309,6 +309,7 @@
   "unlockMonster": "Missão para liberar:", // texto "unlockMonster"
   "unlockHeroLevel": "Libera no nível {0} da conta", // texto "unlockHeroLevel"
   "accountLevel": "Conta nível {0}", // texto "accountLevel"
+  "accountLevelShort": "Nv {0}", // texto "accountLevelShort"
   "slotNeedsAccount": "Libera o 3º espaço no nível {0} da conta", // texto "slotNeedsAccount"
   "damageBy": "Dano por poder", // texto "damageBy"
   "file_maps": "Mapas", // texto "file_maps"

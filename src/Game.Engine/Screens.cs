@@ -53,7 +53,7 @@ public sealed partial class GameApp
     private Sheet Header(string title)
     {
         Backdrop(0);
-        return OpenSheet(_content.Text(title), note: MenuOverRun ? "" : $"${_profile.Gold}  |  {_content.Text("accountLevel", _profile.AccountLevel(_content))}");
+        return OpenSheet(_content.Text(title), note: MenuOverRun ? "" : $"${_profile.Gold}  {_content.Text("accountLevelShort", _profile.AccountLevel(_content))}");
     }
 
     private bool BackButton()

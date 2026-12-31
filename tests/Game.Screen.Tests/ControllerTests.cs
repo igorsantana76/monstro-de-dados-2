@@ -1342,8 +1342,7 @@ public sealed class ControllerTests(GameWindow window)
         EnterLocalRoom(p);
         HoldStart(p, 6);
         PressPad(p, 6, 0); PressPad(p, 6, 0);
-        p.Tap("4 armas e melhorias");
-        Assert.Contains(p.Seen.Touch, t => t.Label == "3 armas e melhorias");
+        Assert.Contains(p.Seen.Touch, t => t.Label == "4 armas e melhorias");
         // The arrows of the card of player 1 are the two rows on top: the character and the build.
         void Arrow(string label, int row) { Rectangle at = p.Seen.Touch.Where(t => t.Label == label).OrderBy(t => t.Area.Y).ElementAt(row).Area; p.Tap(new Vector2(at.X + 5, at.Y + 5)); p.Frames(2); }
         Arrow(">", 1);
@@ -1356,7 +1355,7 @@ public sealed class ControllerTests(GameWindow window)
         Assert.Equal([Builds.Custom, "damage"], sim.Players.Select(x => x.Build!.Id));
         Assert.Empty(sim.Players[1].Weapons);
         sim.Use(1);
-        Assert.Equal((3, 3), (sim.PowerSlots, sim.ProtocolSlots));
+        Assert.Equal((4, 4), (sim.PowerSlots, sim.ProtocolSlots));
         sim.Use(sim.Local);
         // A level is taken at once: no panel, and a word over the hero of who it was.
         sim.Immortal = true;
@@ -1428,7 +1427,7 @@ public sealed class ControllerTests(GameWindow window)
         Assert.Equal(["mines"], me.Weapons);
         Assert.Equal(["repair"], me.Improvements);
         Assert.Equal(p.App.Content.Builds.Custom.Focus, me.Build.Stats["crit"]);
-    }, save: """{"version":2,"setupSeen":9,"name":"Ana","cleared":["cabos:1","cabos:2"]}""");
+    }, save: """{"version":2,"setupSeen":9,"name":"Ana","goldEarned":10,"cleared":["cabos:1","cabos:2"]}""");
 
     /// <summary>Who presses Start stops the run of everybody, and anybody lets it go on.</summary>
     [Fact]

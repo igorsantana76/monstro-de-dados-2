@@ -274,7 +274,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(2);
         Fits(p);
         string[] words = [.. p.Seen.Text.Select(t => t.Text)];
-        foreach ((string title, string count) in new[] { ("Poderes", "1/3"), ("Melhorias", "0/4"), ("Itens", "Nada ainda"), ("Status", "Nada ainda") })
+        foreach ((string title, string count) in new[] { ("Poderes", "1/2"), ("Melhorias", "0/3"), ("Itens", "Nada ainda"), ("Status", "Nada ainda") })
             Assert.Equal(count, words[Array.IndexOf(words, title) + 1]);
 
         // With everything there is, what does not fit is on further pages, all of it can be reached, and each text is there to its last word.
@@ -333,12 +333,12 @@ public sealed class ScreenTests(GameWindow window)
         // An item of luck alone.
         sim.Player.Modules.Add(sim.Content.Modules.First(m => m.Id == "lucky"));
         Assert.Equal(["+12% de sorte"], Told());
-        // Malware raises both, each in its own line.
-        sim.Player.Protocols.Add(sim.Content.Protocols.First(o => o.Id == "malware"), 4);
-        Assert.Equal(["+14% de Dificuldade", "+26% de sorte"], Told());
+        // The Tigrinho tome raises only luck; difficulty is a separate stat and raises its own line only.
+        sim.Player.Protocols.Add(sim.Content.Protocols.First(o => o.Id == "tigrinho"), 4);
+        Assert.Equal(["+44% de sorte"], Told());
         // Mining goes straight to the attributes.
         sim.Bonus.Add("difficulty", 0.03f);
-        Assert.Equal(["+17% de Dificuldade", "+29% de sorte"], Told());
+        Assert.Equal(["+3% de Dificuldade", "+44% de sorte"], Told());
     });
 
     /// <summary>Asked for by Igor: the fourth slot of each kind is sold on its own, and only after the first map is beaten on Desafio.</summary>
@@ -349,7 +349,8 @@ public sealed class ScreenTests(GameWindow window)
         p.App.Open("Shop");
         p.Frames(2);
         Fits(p);
-        Assert.Contains(p.Seen.Text, t => t.Text.Contains("ase 1"));
+        Assert.Contains(p.Seen.Text, t => t.Text.Contains("4º"));
+        Assert.Contains(p.Seen.Text, t => t.Text.Contains("$80"));
     }, Friend);
 
     [Theory, MemberData(nameof(OneOfEach))]
