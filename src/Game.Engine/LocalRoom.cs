@@ -174,12 +174,15 @@ public sealed partial class GameApp
         // A Joy-Con alone has its two shoulders on the rail: its stick is clearer.
         bool alone = pad.Shape is PadLook.JoyConLeft or PadLook.JoyConRight;
         int before = InputMap.Pad + (alone ? 14 : 4), after = InputMap.Pad + (alone ? 15 : 5), accept = InputMap.Pad + PadState.Accept(pad.Kind), mid = x + w / 2, pitch = Math.Min(16, high / 3);
-        int sideA = GlyphWidth(before, pad.Kind), sideB = GlyphWidth(after, pad.Kind), top = y + (high - 3 * pitch) / 2 + pitch / 2;
+        int sideA = GlyphWidth(before, pad.Kind), sideB = GlyphWidth(after, pad.Kind), top = y + (high - 3 * pitch) / 2 + pitch / 2, under = top + 2 * pitch;
+        // On a low card the buttons go to its edges, to leave the words alone.
+        if (pitch < 14) (top, under) = (y + 6, y + high - 6);
         DrawGlyph(before, pad.Kind, x + sideA / 2f, top);
         DrawGlyph(after, pad.Kind, x + w - sideB / 2f, top);
-        _font.CenterWithin(value, mid, top + pitch - 4, w, Ui.Bright);
-        DrawGlyph(accept, pad.Kind, x + 7, top + 2 * pitch);
-        _font.CenterWithin(confirm, x + 15 + (w - 15) / 2f, top + 2 * pitch - 4, w - 16, Ui.Gold);
+        DrawGlyph(accept, pad.Kind, x + 7, under);
+        if (high < 34) { _font.CenterWithin(value, x + 15 + (w - 15) / 2f, under - 4, w - 16, Ui.Bright); return; } // no row left for what the button does
+        _font.CenterWithin(value, mid, (top + under) / 2 - 5, w, Ui.Bright);
+        _font.CenterWithin(confirm, x + 15 + (w - 15) / 2f, under - 4, w - 16, Ui.Gold);
     }
 
     /// <summary>A controller that the game already sees and that belongs to nobody yet: which button to press.</summary>

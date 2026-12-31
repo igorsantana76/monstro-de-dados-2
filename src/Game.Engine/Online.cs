@@ -898,14 +898,17 @@ public sealed partial class GameApp
         y += wide != 0 ? 27 : 30;
         if (_ui.Button(from, y, w, 24, BuildLabel(guest.Build, guest.Monster))) { Play("tap"); (_buildPage, _buildFromRoom) = (true, false); _ui.Relight(); return; }
         y += wide != 0 ? 27 : 30;
-        string nameText = GameFont.Clip($"{_content.Text("yourName")}: {guest.Name}", w - 8);
-        if (_ui.Button(from, y, w, 24, nameText))
+        // On a very low screen these two share a row.
+        bool shared = h < 220;
+        int part = shared ? (w - 4) / 2 : w;
+        string nameText = GameFont.Clip($"{_content.Text("yourName")}: {guest.Name}", part - 8);
+        if (_ui.Button(from, y, part, 24, nameText))
         {
             Play("tap");
             AskSeatName(room, local);
         }
-        y += wide != 0 ? 27 : 30;
-        if (_ui.Button(from, y, w, 24, _content.Text(guest.Ready ? "notReady" : "ready"), guest.Ready ? null : Ui.Gold))
+        y += shared ? 0 : wide != 0 ? 27 : 30;
+        if (_ui.Button(from + w - part, y, part, 24, _content.Text(guest.Ready ? "notReady" : "ready"), guest.Ready ? null : Ui.Gold))
         {
             PlaySwitch(!guest.Ready);
             UpdateLocalSeat(room, local, ready: !guest.Ready);

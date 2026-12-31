@@ -1192,7 +1192,7 @@ public sealed class ControllerTests(GameWindow window)
         ScreenTests.Fits(p);
         Assert.NotNull(p.Seen.Gamepad);
         Assert.Contains(p.Seen.Icons, i => i.Name == "roll");
-        Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("1 ", StringComparison.Ordinal));
+        Assert.Contains(p.Seen.Text, t => t.Text == "Jogador 1");
     }, save: Friend, touch: true);
 
     [Fact]
