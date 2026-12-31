@@ -98,7 +98,7 @@ public sealed partial class GameApp
         string chips = $"{_content.Text("gold")} ${_profile.Gold}";
         int chipsY = y - 13;
         Ui.Box(x - 6, chipsY - 6, w + 12, h - 12 - (chipsY - 6), Ui.Panel, Ui.Border);
-        _font.Center(chips, x + w / 2, chipsY - 1, Ui.Gold);
+        _font.Center(chips, x + w / 2, chipsY - 2, Ui.Gold);
 
         if (_ui.Button(x, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
         if (_ui.Button(x, y + 32, w, 22, _content.Text("online"), Ui.Bright)) { Play("tap"); _scene = Scene.Online; }

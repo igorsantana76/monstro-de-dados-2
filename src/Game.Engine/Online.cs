@@ -93,7 +93,8 @@ public sealed partial class GameApp
             _coop.Choose(new RunSetup(_seed, _map, _difficulty, CoopSlots));
         }
         if (!local) _platform.RememberRoom(_coop.Room, _coop.Secret, room is null);
-        _padBuilds.Clear();
+        _padSteps.Clear();
+        _padWeapons.Clear();
         if (opener is not null) { _padSwallow.Add(opener.State.Id); StartPicking(_coop, 0); }
         _scene = Scene.Room;
     }
@@ -394,6 +395,51 @@ public sealed partial class GameApp
         Play("level");
     }
 
+    private double _swapUntil;
+    private readonly HashSet<(int, int)> _swapRefused = [];
+
+    /// <summary>
+    /// Where the controllers have lights with their number, the one of player 1 becomes the first, and so on (asked for by Igor). One exchange at a time,
+    /// with no button down so that none is felt twice. True while the console makes it: a controller that is missing then was not lost.
+    /// </summary>
+    private bool MatchLights(CoopSession room)
+    {
+        if (_now < _swapUntil) return true;
+        if (!_platform.PadLights || !_localMode || room.Stage != CoopStage.Lobby) return false;
+        for (int s = 0; s < room.LocalCount && s < _localSources.Count; s++)
+        {
+            int id = _localSources[s];
+            if (id < 0 || id == s || _swapRefused.Contains((id, s))) continue;
+            PadReader? mine = PadFor(id), other = PadFor(s);
+            // The controller that is part of the console is always the first and has no lights.
+            if (mine is null || mine.State.Shape == PadLook.Handheld || other?.State.Shape == PadLook.Handheld) continue;
+            if (mine.State.Buttons != 0 || other is { } there && there.State.Buttons != 0) continue;
+            if (!_platform.SwapPads(id, s)) { _swapRefused.Add((id, s)); continue; }
+            for (int i = 0; i < _localSources.Count; i++) _localSources[i] = Now(_localSources[i]);
+            foreach (HashSet<int> set in (HashSet<int>[])[_padSwallow, _joinSpent])
+            {
+                int[] all = [.. set.Select(Now)];
+                set.Clear();
+                set.UnionWith(all);
+            }
+            Exchange(_padSteps);
+            Exchange(_padWeapons);
+            _joinHeld.Clear();
+            _swapUntil = _now + 0.25;
+            return true;
+
+            int Now(int old) => old == id ? s : old == s ? id : old;
+
+            void Exchange<T>(Dictionary<int, T> by)
+            {
+                bool a = by.Remove(id, out T? one), b = by.Remove(s, out T? two);
+                if (a) by[s] = one!;
+                if (b) by[id] = two!;
+            }
+        }
+        return false;
+    }
+
     /// <summary>
     /// Local seats and their owners. Keyboard/mouse/touch own seat 1 until a controller takes it over with a normal
     /// button; from then on a button on any other controller joins as one more player. Holding Start (joinHoldSeconds) joins
@@ -402,6 +448,7 @@ public sealed partial class GameApp
     private void SyncLocalRoom(CoopSession room)
     {
         if (room.Stage is not (CoopStage.Lobby or CoopStage.Running)) return;
+        if (MatchLights(room)) return;
         while (_localSources.Count < room.LocalCount) { _localSources.Add(-1); _localStable.Add(""); }
         if (_localSources.Count > room.LocalCount)
         {
@@ -798,11 +845,12 @@ public sealed partial class GameApp
                 while (!_profile.MapOpen(_content, _map));
             }
             if (!_profile.DifficultyOpen(_content, _map, _difficulty)) _difficulty = 0;
-            int third = (w - 4) / 3;
+            string[] names = [.. Enumerable.Range(0, 3).Select(d => _profile.DifficultyOpen(_content, _map, d) ? _content.Difficulties[d].Name : "-")];
+            var places = PartsFor(from, w, 2, names);
             for (int d = 0; d < 3; d++)
             {
                 bool open = _profile.DifficultyOpen(_content, _map, d);
-                if (_ui.Button(d == 2 ? from + w - third : from + d * (third + 2), diffY, third, 20, open ? _content.Difficulties[d].Name : "-", d == _difficulty ? Ui.Gold : null) && open) { PlayChoice(d * 2); _difficulty = d; }
+                if (_ui.Button(places[d].X, diffY, places[d].Width, 20, names[d], d == _difficulty ? Ui.Gold : null) && open) { PlayChoice(d * 2); _difficulty = d; }
             }
             room.Choose(new RunSetup(_seed, _map, _difficulty, CoopSlots));
             if (FootGo(_content.Text(room.CanStart ? "play" : room.Members.Count < 2 ? "waitFriends" : "waitReady"), room.CanStart ? Ui.Gold : null) && room.CanStart)
@@ -842,7 +890,7 @@ public sealed partial class GameApp
         int Picker(int y, string label)
         {
             Ui.Box(from + 28, y, w - 56, 21, SlotFill with { A = 120 }, Ui.Border);
-            _font.CenterWithin(label, from + w / 2, y + 6, w - 62, Ui.Bright);
+            _font.CenterIn(label, from + 28, y, w - 56, 21, Ui.Bright);
             int step = _ui.Button(from, y, 26, 21, "<") ? -1 : _ui.Button(from + w - 26, y, 26, 21, ">") ? 1 : 0;
             if (step != 0) Play("select", step * 2);
             return step;
@@ -865,7 +913,7 @@ public sealed partial class GameApp
         Show(_monsters[kind][0], new(s.Left + stand / 2, s.Top + standH - 12), MathF.Min(2.4f, (standH - 20) / 44f), guest.Ready ? "walk" : "idle", 0.3f);
         int y = wide ? s.Top : s.Top + standH + 5;
         Ui.Box(from + 30, y, w - 60, 24, SlotFill with { A = 120 }, Ui.Border);
-        _font.CenterWithin(_content.Monsters[kind].Name, mid, y + 8, w - 66, Ui.Bright);
+        _font.CenterIn(_content.Monsters[kind].Name, from + 30, y, w - 60, 24, Ui.Bright);
         int step = _ui.Button(from, y, 28, 24, "<") ? -1 : _ui.Button(from + w - 28, y, 28, 24, ">") ? 1 : 0;
         if (step == 0) step = _ui.Tabs(new Rectangle(from, y, 28, 24), new Rectangle(from + w - 28, y, 28, 24));
         if (step != 0)
@@ -1011,7 +1059,7 @@ public sealed partial class GameApp
             int height = lines.Length * 11 + 8;
             int width = Math.Min(_view.Width - 28 - side * 2, 260);
             Ui.Box(mid - width / 2, y, width, height, Ui.Panel, Ui.Border);
-            for (int i = 0; i < lines.Length; i++) _font.CenterWithin(lines[i], mid, y + 5 + i * 11, width - 6, i == 0 ? Ui.Gold : Ui.Bright);
+            for (int i = 0; i < lines.Length; i++) _font.CenterWithin(lines[i], mid, y + 4 + i * 11, width - 6, i == 0 ? Ui.Gold : Ui.Bright);
         }
         if (_coop!.Silence > 1.2) { Panel(_content.Text("waitSignal"), $"{Math.Max(0, (int)(_content.Network.LostSeconds - _coop.Silence))} s"); return; }
         if (_coop.Backlog > 150) { Panel(_content.Text("catchingUp"), $"{100L * _coop.Played / (_coop.Played + _coop.Backlog)}%"); return; }

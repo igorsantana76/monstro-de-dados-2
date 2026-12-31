@@ -174,6 +174,27 @@ internal sealed class SwitchPlatform : Platform
         return buttons;
     }
 
+    // Slot i of raylib-nx is the controller i + 1 of the console, whose lights the console itself turns on.
+    public override bool PadLights => true;
+
+    [DllImport("libnx", EntryPoint = "hidSwapNpadAssignment", CallingConvention = CallingConvention.Cdecl)]
+    private static extern uint HidSwapNpadAssignment(uint one, uint other);
+
+    public override bool SwapPads(int one, int other)
+    {
+        try
+        {
+            uint result = HidSwapNpadAssignment((uint)one, (uint)other); // HidNpadIdType_No1 is 0
+            SwitchLog.Line($"controllers {one} and {other} swapped: 0x{result:x8}");
+            return result == 0;
+        }
+        catch (Exception e) when (e is EntryPointNotFoundException or DllNotFoundException)
+        {
+            SwitchLog.Exception("hidSwapNpadAssignment", e);
+            return false;
+        }
+    }
+
     // raylib-nx has no vibration yet; the game keeps working without it.
     public override void Rumble(int pad, float heavy, float light, float seconds) { }
 }

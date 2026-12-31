@@ -114,6 +114,11 @@ public sealed class TestPlatform : Platform
     public List<IReadOnlyList<(int Milliseconds, int Strength)>> Buzzes { get; } = [];
     public override bool KeyDown(int key) => Keys.Contains(key);
     public override void ReadPads(List<PadState> into) => into.AddRange(Pads);
+    /// <summary>As on the Switch, whose controllers have lights with their number.</summary>
+    public bool Lights { get; set; }
+    public List<(int, int)> Swaps { get; } = [];
+    public override bool PadLights => Lights;
+    public override bool SwapPads(int one, int other) { Swaps.Add((one, other)); return true; }
     public override void Rumble(int pad, float heavy, float light, float seconds) => Rumbles.Add((pad, heavy, light));
     public override void VibratePhone(IReadOnlyList<(int Milliseconds, int Strength)> pulses) => Buzzes.Add(pulses);
     public override bool PhoneVibrates => Touch;

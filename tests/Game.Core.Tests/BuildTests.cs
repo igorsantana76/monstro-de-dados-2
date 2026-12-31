@@ -83,6 +83,45 @@ public sealed class BuildTests
     }
 
     [Fact]
+    public void ACustomBuildLooksForWhatThePersonChose()
+    {
+        float Speed(string focus)
+        {
+            float all = 0;
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                using var sim = new Simulation(Data, Data.Monsters[0], seed, build: Builds.Custom, weapons: "saw,mines", improvements: "repair,drain", focus: focus) { Immortal = true, SpawnsPaused = true };
+                for (int s = 0; s < 1200; s++)
+                {
+                    if (s % 40 == 0) sim.Player.PendingLevels++;
+                    sim.Step(default);
+                }
+                Assert.Equal(0, sim.Player.PendingLevels);
+                Assert.Equal(["fire_arc", "mines", "saw"], sim.Player.Powers.Select(p => p.Def.Id).Order());
+                Assert.Superset(new HashSet<string> { "repair", "drain" }, sim.Player.Protocols.Keys.Select(d => d.Id).ToHashSet());
+                all += sim.Stats["attackSpeed"] - sim.Stats["maxHp"] / 200;
+            }
+            return all;
+        }
+        Assert.True(Speed("attackSpeed") > Speed("maxHp"));
+    }
+
+    [Fact]
+    public void WithFriendsACustomBuildIsOnlyItsWeapons()
+    {
+        using Simulation sim = Run(Builds.Custom, "saw,mines", levels: 25, monster: "nevi");
+        Assert.Contains(sim.Player.Powers, p => p.Def.Id == "saw");
+        Assert.Equal(Data.Builds.Builds.First(b => b.Id == "tank").Stats, sim.Player.Build!.Stats);
+    }
+
+    [Fact]
+    public void ChoosingByHandOfBeforeIsNotACustomBuild()
+    {
+        Assert.Equal(Builds.Manual, Profile.Parse("""{"version":2,"soloBuild":"custom"}""").SoloBuild);
+        Assert.Equal(Builds.Custom, Profile.Parse("""{"version":2,"soloBuild":"custom","myBuilds":[{"name":"A","weapons":"saw"}]}""").SoloBuild);
+    }
+
+    [Fact]
     public void TheSameRunIsTheSameEverywhere()
     {
         using Simulation one = Run("random", "saw"), two = Run("random", "saw");
@@ -92,9 +131,10 @@ public sealed class BuildTests
     [Fact]
     public void AnUnknownBuildIsByHandAndNoneIsTheSuggestedOne()
     {
-        Assert.Equal(Builds.Custom, Builds.Resolve(Data, "gone", "nevi"));
+        Assert.Equal(Builds.Manual, Builds.Resolve(Data, "gone", "nevi"));
+        Assert.Equal(Builds.Custom, Builds.Resolve(Data, "custom", "nevi"));
         Assert.Equal("tank", Builds.Resolve(Data, "", "nevi"));
-        Assert.All(Data.Monsters, m => Assert.NotEqual(Builds.Custom, Builds.Resolve(Data, "", m.Id)));
+        Assert.All(Data.Monsters, m => Assert.NotEqual(Builds.Manual, Builds.Resolve(Data, "", m.Id)));
     }
 
     [Fact]

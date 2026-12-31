@@ -95,6 +95,12 @@ public class Platform
     /// <summary>The controllers connected now, as many as the host allows.</summary>
     public virtual void ReadPads(List<PadState> into) { }
 
+    /// <summary>Whether each controller shows the number of its place in lights, as those of the Switch do. The Id is then that place, from 0.</summary>
+    public virtual bool PadLights => false;
+
+    /// <summary>Exchanges the places of two controllers, and with them their lights and their Ids. False when it could not.</summary>
+    public virtual bool SwapPads(int one, int other) => false;
+
     /// <summary>Makes a controller vibrate at once, in place of what it was doing. Strengths go from 0 to 1.</summary>
     public virtual void Rumble(int pad, float heavy, float light, float seconds) { }
 

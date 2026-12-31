@@ -112,7 +112,7 @@ public sealed partial class GameApp
         const int arrow = 28;
         int right = _sheet.Right, y = _sheet.Foot;
         if (_ui.Button(right - 2 * arrow - 32, y, arrow, FootHeight, "<<")) { Play("select"); page = (page + pages - 1) % pages; }
-        _font.Center($"{page + 1}/{pages}", right - arrow - 16, y + (FootHeight - 10) / 2, Ui.Bright);
+        _font.CenterIn($"{page + 1}/{pages}", right - arrow - 32, y, 32, FootHeight, Ui.Bright);
         if (_ui.Button(right - arrow, y, arrow, FootHeight, ">>")) { Play("select"); page = (page + 1) % pages; }
         return page;
     }

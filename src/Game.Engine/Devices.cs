@@ -17,6 +17,8 @@ public sealed partial class GameApp
     public Rectangle? LitPlace => _ui.Lit;
     /// <summary>For automated checks: every focus border shown this frame.</summary>
     public IReadOnlyList<Rectangle> FocusedPlaces => _focusSeen;
+    /// <summary>How many places of this device are taken in the room, for checks.</summary>
+    public int SeatsTaken => _coop?.LocalCount ?? 0;
     private readonly List<Rectangle> _focusSeen = [];
     public Device Using => _input.Device;
 
@@ -136,7 +138,7 @@ public sealed partial class GameApp
             var lines = GameFont.Wrap(_notice, Math.Min(_view.Width - 24, 260));
             int w = lines.Max(l => GameFont.Width(l)) + 14, x = (_view.Width - w) / 2, y = _view.Height / 3;
             Ui.Box(x, y, w, lines.Count * 11 + 8, Ui.Panel with { A = 250 }, Ui.Gold);
-            for (int i = 0; i < lines.Count; i++) _font.Center(lines[i], _view.Width / 2, y + 5 + i * 11, Ui.Gold);
+            for (int i = 0; i < lines.Count; i++) _font.Center(lines[i], _view.Width / 2f, y + 4 + i * 11, Ui.Gold);
         }
 
         void Corner(int input, float x, float y)
@@ -228,56 +230,57 @@ public sealed partial class GameApp
     private static bool RoundButton(int input) => input is >= InputMap.Pad and < InputMap.Pad + 4;
     private static bool Picture(int input) => input is >= 262 and <= 265 or >= InputMap.Mouse and < InputMap.Mouse + 3 or >= InputMap.Pad + 12 and <= InputMap.Pad + 15;
 
-    private int GlyphWidth(int input, PadKind kind) => RoundButton(input) || Picture(input) ? 13 : input >= InputMap.Stick ? 19 : Math.Max(13, GameFont.Width(NameOf(input, kind)) + 6);
+    private int GlyphWidth(int input, PadKind kind) => RoundButton(input) || Picture(input) ? GlyphTall : input >= InputMap.Stick ? 20 : Math.Max(GlyphTall, (int)MathF.Ceiling(_font.InkWidth(NameOf(input, kind))) + 8);
 
-    /// <summary>A key or button as the person sees it on the device, 13 tall, around this place.</summary>
+    private const int GlyphTall = 14;
+
+    /// <summary>A key or button as the person sees it on the device, around this place: its edges on whole pixels, one pixel of border all around and what it says in its exact middle.</summary>
     private void DrawGlyph(int input, PadKind kind, float cx, float cy)
     {
         int width = GlyphWidth(input, kind);
-        cx = MathF.Round(cx);
-        cy = MathF.Round(cy);
-        var at = new Vector2(cx, cy);
+        float left = MathF.Round(cx - width / 2f), top = MathF.Round(cy - GlyphTall / 2f);
+        Vector2 at = new(left + width / 2f, top + GlyphTall / 2f);
+        (cx, cy) = (at.X, at.Y);
         Color dark = new(18, 20, 34, 255), edge = new(230, 234, 246, 255);
         if (RoundButton(input))
         {
             int place = input - InputMap.Pad;
-            Raylib.DrawCircleV(at, 7.5f, edge);
-            Raylib.DrawCircleV(at, 6.5f, dark);
+            Raylib.DrawCircleV(at, GlyphTall / 2f, edge);
+            Raylib.DrawCircleV(at, GlyphTall / 2f - 1, dark);
             if (kind == PadKind.PlayStation) { Shape(place, at); return; }
             Color own = kind == PadKind.Nintendo ? edge : place switch { 0 => new(120, 220, 120, 255), 1 => new(255, 110, 100, 255), 2 => new(110, 180, 255, 255), _ => new(255, 214, 90, 255) };
-            _font.Center(NameOf(input, kind), (int)cx + 1, (int)cy - 5, own);
+            _font.CenterIn(NameOf(input, kind), left, top, width, GlyphTall, own, 1);
             return;
         }
         if (input is >= InputMap.Mouse and < InputMap.Mouse + 3)
         {
             // A mouse with one of its buttons lit.
-            Raylib.DrawRectangleRounded(new Rectangle(cx - 6, cy - 7, 12, 15), 0.8f, 6, edge);
-            Raylib.DrawRectangleRounded(new Rectangle(cx - 5, cy - 6, 10, 13), 0.8f, 6, dark);
+            Raylib.DrawRectangleRounded(new Rectangle(cx - 6, top, 12, GlyphTall), 0.8f, 6, edge);
+            Raylib.DrawRectangleRounded(new Rectangle(cx - 5, top + 1, 10, GlyphTall - 2), 0.8f, 6, dark);
             (float x, float w) = (input - InputMap.Mouse) switch { 0 => (cx - 4.5f, 4f), 1 => (cx + 0.5f, 4f), _ => (cx - 1.5f, 3f) };
-            Raylib.DrawRectangleRec(new Rectangle(cx - 5, cy - 1, 10, 0.7f), edge);
-            Raylib.DrawRectangleRec(new Rectangle(x, cy - 5, w, 3.6f), Ui.Gold);
+            Raylib.DrawRectangleRec(new Rectangle(cx - 5, cy - 0.5f, 10, 0.7f), edge);
+            Raylib.DrawRectangleRec(new Rectangle(x, top + 2, w, 3.6f), Ui.Gold);
             return;
         }
-        float left = cx - width / 2f;
-        Raylib.DrawRectangleRounded(new Rectangle(left, cy - 7, width, 14), 0.4f, 4, edge);
-        Raylib.DrawRectangleRounded(new Rectangle(left + 1, cy - 6, width - 2, 11), 0.4f, 4, dark);
-        if (input is >= 262 and <= 265) { Arrow(at - new Vector2(0, 0.5f), input switch { 262 => 3, 263 => 2, 264 => 1, _ => 0 }, 4, edge); return; }
+        Raylib.DrawRectangleRounded(new Rectangle(left, top, width, GlyphTall), 0.4f, 4, edge);
+        Raylib.DrawRectangleRounded(new Rectangle(left + 1, top + 1, width - 2, GlyphTall - 2), 0.4f, 4, dark);
+        if (input is >= 262 and <= 265) { Arrow(at, input switch { 262 => 3, 263 => 2, 264 => 1, _ => 0 }, 4, edge); return; }
         if (input is >= InputMap.Pad + 12 and <= InputMap.Pad + 15)
         {
             Color rest = new(110, 116, 140, 255);
-            Raylib.DrawRectangleRec(new Rectangle(cx - 4.5f, cy - 2, 9, 3), rest);
-            Raylib.DrawRectangleRec(new Rectangle(cx - 1.5f, cy - 5, 3, 9), rest);
+            Raylib.DrawRectangleRec(new Rectangle(cx - 4.5f, cy - 1.5f, 9, 3), rest);
+            Raylib.DrawRectangleRec(new Rectangle(cx - 1.5f, cy - 4.5f, 3, 9), rest);
             Vector2 way = Way(input - InputMap.Pad - 12);
-            Raylib.DrawRectangleRec(new Rectangle(cx - 1.5f + way.X * 3, cy - 2 + way.Y * 3, 3, 3), Ui.Gold);
+            Raylib.DrawRectangleRec(new Rectangle(cx - 1.5f + way.X * 3, cy - 1.5f + way.Y * 3, 3, 3), Ui.Gold);
             return;
         }
         if (input >= InputMap.Stick)
         {
-            _font.Center(NameOf(input, kind), (int)cx - 3, (int)cy - 6, edge);
-            Arrow(at + new Vector2(4.5f, -0.5f), (input - InputMap.Stick) % 4, 3, Ui.Gold);
+            _font.CenterIn(NameOf(input, kind), left + 2, top, 9, GlyphTall, edge, 0);
+            Arrow(at + new Vector2(4.5f, 0), (input - InputMap.Stick) % 4, 3, Ui.Gold);
             return;
         }
-        _font.Center(NameOf(input, kind), (int)cx + (width % 2), (int)cy - 6, edge);
+        _font.CenterIn(NameOf(input, kind), left, top, width, GlyphTall, edge, 1);
     }
 
     private static Vector2 Way(int way) => way switch { 0 => new(0, -1), 1 => new(0, 1), 2 => new(-1, 0), _ => new(1, 0) };
@@ -475,7 +478,7 @@ public sealed partial class GameApp
             int at = first + i * slot;
             Ui.Box(at, y, slot - 2, 20, Ui.Panel, _choosing == (act, i) ? Ui.Gold : Ui.Border);
             if (i < inputs.Length) DrawGlyph(inputs[i], _keysKind, at + (slot - 2) / 2f, y + 10);
-            else _font.Center("+", at + (slot - 2) / 2, y + 5, Ui.Soft);
+            else _font.CenterIn("+", at, y, slot - 2, 20, Ui.Soft);
             if (!_ui.Hit(at, y, slot - 2, 20, $"{act}{i}") || !open) continue;
             Play("tap");
             (_choosing, _choosingSince) = ((act, i), _now);
@@ -510,6 +513,6 @@ public sealed partial class GameApp
         int h = lines.Count * 12 + 12, x = (_view.Width - w) / 2, y = (_view.Height - h) / 2;
         Raylib.DrawRectangle(0, 0, _view.Width, _view.Height, Color.Black with { A = 140 });
         Ui.Box(x, y, w, h, Ui.Panel with { A = 252 }, Ui.Gold);
-        for (int i = 0; i < lines.Count; i++) _font.Center(lines[i], _view.Width / 2, y + 7 + i * 12, i == 0 ? Ui.Gold : Ui.Bright);
+        for (int i = 0; i < lines.Count; i++) _font.Center(lines[i], _view.Width / 2f, y + 6.5f + i * 12, i == 0 ? Ui.Gold : Ui.Bright);
     }
 }

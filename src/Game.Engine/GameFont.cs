@@ -43,13 +43,36 @@ public sealed class GameFont : IDisposable
     public void CenterWithin(ReadOnlySpan<char> text, float centerX, float y, float room, Color color)
     {
         (int screen, float times) = (_screen, _times);
+        float middle = y + Fall;
         float wide = Measure(text), less = MathF.Min(1, room / MathF.Max(1, wide));
         if (less < 1) Fit(screen, times * less);
-        Center(text, centerX, y + LineHeight * (1 - less) / 2, color);
+        Center(text, centerX, middle - Fall, color);
         Fit(screen, times);
     }
 
-    public void Center(ReadOnlySpan<char> text, float centerX, float y, Color color) => Draw(text, centerX - Measure(text) / 2f, y, color);
+    /// <summary>What is seen of the text has its middle here, whatever room its first and last letters keep beside them.</summary>
+    public void Center(ReadOnlySpan<char> text, float centerX, float y, Color color) => Draw(text, centerX - GlyphSheet.Middle(text, Tall).X, y, color);
+
+    /// <summary>In the exact middle of a box, both ways: words by the height of a capital, signs by their own. Smaller when it is wider than the room.</summary>
+    public void CenterIn(ReadOnlySpan<char> text, float x, float y, float w, float h, Color color, float side = 3) =>
+        CenterWithin(text, x + w / 2, y + h / 2 - Fall - GlyphSheet.Middle(text, Tall).Y, w - 2 * side, color);
+
+    /// <summary>With the ink of the first letter starting here, and the middle of a capital at this height.</summary>
+    public void StartAt(ReadOnlySpan<char> text, float x, float middle, float room, Color color)
+    {
+        float ink = InkWidth(text), less = MathF.Min(1, room / MathF.Max(1, Measure(text)));
+        CenterWithin(text, x + ink * less / 2, middle - Fall, room, color);
+    }
+
+    /// <summary>The width of what is seen, in the size most recently fitted.</summary>
+    public float InkWidth(ReadOnlySpan<char> text)
+    {
+        (float left, float right) = GlyphSheet.Seen(text, Tall);
+        return right - left;
+    }
+
+    /// <summary>From where a text is written down to the middle of its capitals.</summary>
+    private float Fall => 2 * (_small ? 1 : _times) + Tall / 2;
 
     /// <summary>The start of a text that is too long for the width.</summary>
     public static string Clip(string text, int width) => Clip(text, width, GlyphSheet.Normal);

@@ -362,7 +362,7 @@ public sealed partial class GameApp
             bool less = _ui.Button(x, y, step, h, "-", percent > 0 ? Ui.Bright : null), more = _ui.Button(x + w - step, y, step, h, "+", percent < 100 ? Ui.Bright : null);
             Ui.Box(x + step + 2, y, w - 2 * step - 4, h, SlotFill with { A = 120 }, Ui.Border);
             Raylib.DrawRectangle(x + step + 3, y + 1, (w - 2 * step - 6) * percent / 100, h - 2, Ui.Border with { A = 110 });
-            _font.Center($"{label}: {percent}%", x + w / 2, y + (h - 8) / 2, percent > 0 ? Ui.Bright : Ui.Soft);
+            _font.CenterIn($"{label}: {percent}%", x + step + 2, y, w - 2 * step - 4, h, percent > 0 ? Ui.Bright : Ui.Soft);
             return less || more ? Math.Clamp(percent + (more ? 1 : -1) * Profile.VolumeStep, 0, 100) : null;
         }
         if (Volume(_content.Text("sound"), _profile.SoundVolume) is { } sounds)

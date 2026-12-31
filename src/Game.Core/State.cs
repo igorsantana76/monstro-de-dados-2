@@ -39,6 +39,8 @@ public sealed class PlayerState
     public BuildDef? Build { get; init; }
     /// <summary>The weapons that the build looks for first, by their ids.</summary>
     public string[] Weapons { get; init; } = [];
+    /// <summary>The improvements that a custom build looks for first.</summary>
+    public string[] Improvements { get; init; } = [];
     /// <summary>The last things the build took, for the screen.</summary>
     public readonly List<AutoPick> Picks = [];
     public Stats Stats = new();

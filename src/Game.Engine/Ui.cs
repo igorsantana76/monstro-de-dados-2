@@ -247,15 +247,15 @@ public sealed class Ui(GameFont font)
     public bool Button(int x, int y, int w, int h, string label, Color? border = null)
     {
         Box(x, y, w, h, Panel, border ?? Border);
-        int cut = label.IndexOf(": ", StringComparison.Ordinal), line = y + (h - GameFont.LineHeight) / 2;
-        // What is being chosen on the left and what it is now on the right, as the rows of a table.
+        int cut = label.IndexOf(": ", StringComparison.Ordinal);
+        // What is being chosen on the left and what it is now on the right, as the rows of a table, with the same margin on both sides.
         if (cut > 0 && GameFont.Width(label) + 16 <= w)
         {
             string value = label[(cut + 2)..];
-            font.Draw(label.AsSpan(0, cut), x + 6, line, Bright);
-            font.Draw(value, x + w - 6 - GameFont.Width(value), line, Gold);
+            font.StartAt(label.AsSpan(0, cut), x + 7, y + h / 2f, w, Bright);
+            font.StartAt(value, x + w - 7 - font.InkWidth(value), y + h / 2f, w, Gold);
         }
-        else font.CenterWithin(label, x + w / 2, line, w - 4, Bright);
+        else font.CenterIn(label, x, y, w, h, Bright, 2);
         return Hit(x, y, w, h, label, border is { } own && own.Equals(Gold));
     }
 }

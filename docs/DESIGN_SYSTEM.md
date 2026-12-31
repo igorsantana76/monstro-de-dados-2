@@ -65,6 +65,21 @@ Raridade usa `RarityColors` e cada jogador usa `PlayerColors`. A cor nunca é a 
 - O texto que não cabe no botão diminui sozinho (`CenterWithin`). Se diminuir muito, use uma versão curta em `strings.json`.
 - Todo texto vem de `content/strings.json`.
 
+### Alinhamento por pixel
+
+Pedido do Igor (2026-12-31, decisão 152): nada é alinhado a olho. O meio é o meio do que se **vê**, não do espaço que a letra ocupa.
+
+| Para | Use |
+|---|---|
+| Texto no meio de uma caixa | `_font.CenterIn(texto, x, y, w, h, cor)`: mede a tinta das letras e deixa a mesma sobra dos dois lados |
+| Texto que começa numa borda | `_font.StartAt(texto, x, meio, largura, cor)`: a primeira letra encosta em `x` |
+| Partes iguais lado a lado | `Part(esquerda, largura, i, quantas, vão)`: a última termina na borda exata |
+| Botões com palavras de tamanhos diferentes | `PartsFor(esquerda, largura, vão, palavras)`: a mesma margem em volta de cada palavra |
+| Botão de controle (A, LB, R1) | `DrawGlyph`: 14 de altura, borda de 1 pixel, letra no meio |
+
+- Dentro de um cartão a margem é `CardMargin` (4) em volta de tudo e entre as linhas. Não cabe? Tire uma linha, não a margem.
+- `AlignmentTests` desenha os botões e mede os pixels: a sobra de um lado e a do outro não podem diferir em mais de 3 pixels da tela, ou seja, 1,5 fora do meio.
+
 ## 5. Fontes
 
 - `GameFont` escreve, `GlyphSheet` pinta as letras uma vez por escala, com contorno e sombra, numa textura só. Cada letra é um retângulo: não desenhe contorno à parte.

@@ -101,7 +101,7 @@ public sealed class CoopTests
     public void Builds_weapons_and_slots_of_the_host_are_the_same_on_every_phone()
     {
         using var table = new Table(3);
-        string[] builds = ["damage", "tank", "random"];
+        string[] builds = ["damage", Builds.Custom, "random"]; // only the custom one has weapons that were chosen
         for (int i = 0; i < 3; i++) table.Phones[i].Update(table.Phones[i].Locals[0] with { Build = builds[i], Weapons = i == 1 ? "saw,mines" : "" });
         table.Phones[0].Choose(new RunSetup(42, 0, 0, 3));
         table.Play(1);

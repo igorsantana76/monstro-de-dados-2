@@ -42,7 +42,7 @@ public sealed partial class GameApp
             bool less = _ui.Button(x, y, side, h, "-", value > least ? Ui.Bright : null), more = _ui.Button(x + w - side, y, side, h, "+", value < most ? Ui.Bright : null);
             bool own = shape == LensShape;
             Ui.Box(x + side + 2, y, w - 2 * side - 4, h, SlotFill with { A = 120 }, own ? Ui.Gold : Ui.Border);
-            _font.Center($"{_content.Text(zoom ? "lensZoom" : "lensFov")} {_content.Text(Shapes[shape])}: {value}{(zoom ? "%" : "°")}", x + w / 2, y + (h - 8) / 2, own ? Ui.Gold : Ui.Bright);
+            _font.CenterIn($"{_content.Text(zoom ? "lensZoom" : "lensFov")} {_content.Text(Shapes[shape])}: {value}{(zoom ? "%" : "°")}", x + side + 2, y, w - 2 * side - 4, h, own ? Ui.Gold : Ui.Bright);
             if (!less && !more) continue;
             // To the next round number, also from one that is not.
             int next = Math.Clamp(more ? (value / step + 1) * step : (value - 1) / step * step, least, most);

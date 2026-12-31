@@ -7,7 +7,7 @@ using Game.Core.Systems;
 namespace Game.Core;
 
 /// <summary>Who enters a run: a monster, what the shop allows and, in co-op, a name.</summary>
-public sealed record Entrant(MonsterDef Monster, RunRules Rules, string Name = "", string Build = Builds.Custom, string Weapons = "");
+public sealed record Entrant(MonsterDef Monster, RunRules Rules, string Name = "", string Build = Builds.Manual, string Weapons = "", string Improvements = "", string Focus = "");
 
 /// <summary>
 /// One run: the world, its players and the pause-for-decision rule. Systems work on the player in use
@@ -216,8 +216,8 @@ public sealed partial class Simulation : IDisposable
     /// <summary>Minimum enemies per step for the parallel push; 0 computes it on the workers from the first enemy.</summary>
     public int MinSeparationEnemies { get; }
 
-    public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null, int map = 0, int difficulty = 0, Workers? workers = null, int? minSeparationEnemies = null, string build = Builds.Custom, string weapons = "")
-        : this(content, [new Entrant(monster, rules ?? new RunRules(), "", build, weapons)], seed, map, difficulty, 0, workers, minSeparationEnemies) { }
+    public Simulation(Content content, MonsterDef monster, ulong seed, RunRules? rules = null, int map = 0, int difficulty = 0, Workers? workers = null, int? minSeparationEnemies = null, string build = Builds.Manual, string weapons = "", string improvements = "", string focus = "")
+        : this(content, [new Entrant(monster, rules ?? new RunRules(), "", build, weapons, improvements, focus)], seed, map, difficulty, 0, workers, minSeparationEnemies) { }
 
     public Simulation(Content content, IReadOnlyList<Entrant> entrants, ulong seed, int map = 0, int difficulty = 0, int local = 0, Workers? workers = null, int? minSeparationEnemies = null, IReadOnlyList<int>? screens = null, IReadOnlyList<bool>? split = null)
     {
@@ -227,7 +227,7 @@ public sealed partial class Simulation : IDisposable
         Seed = seed;
         MapIndex = Math.Clamp(map, 0, content.Maps.Length - 1);
         DifficultyIndex = Math.Clamp(difficulty, 0, content.Difficulties.Length - 1);
-        Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules, Build = Builds.Find(content, e.Build), Weapons = Builds.Weapons(content, e.Weapons, e.Monster.Id) })];
+        Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules, Build = Builds.For(content, e), Weapons = Builds.Weapons(content, e.Weapons, e.Monster.Id), Improvements = Builds.Improvements(content, e.Improvements) })];
         Screens = new int[Players.Length];
         for (int i = 0; i < Screens.Length; i++) Screens[i] = screens is not null && i < screens.Count ? screens[i] : i;
         int most = 0;

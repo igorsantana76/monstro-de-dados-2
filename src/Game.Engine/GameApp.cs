@@ -327,7 +327,7 @@ public sealed partial class GameApp : IDisposable
         _monster = Math.Clamp(_monster, 0, _content.Monsters.Length - 1);
         (_profile.LastMonster, _profile.LastMap, _profile.LastDifficulty) = (_monster, _map, _difficulty);
         Persist();
-        Begin(new Simulation(_content, _content.Monsters[_monster], _seed, _profile.Rules(_content), _map, _difficulty, _workers, MinSeparationEnemies, SoloBuild, _profile.SoloWeapons) { Idle = autopilot, Cheers = true });
+        Begin(new Simulation(_content, [Alone()], _seed, _map, _difficulty, 0, _workers, MinSeparationEnemies) { Idle = autopilot, Cheers = true });
         if (!_platform.DevTools) NewSeed(); // with no seed to choose, the next run must not be the same map
     }
 
