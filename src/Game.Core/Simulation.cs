@@ -424,6 +424,21 @@ public sealed partial class Simulation : IDisposable
 
     public float MaxHp => Monster.MaxHp + Stats["maxHp"];
 
+    /// <summary>One item and all its copies: linear, hyperbolic chance or a single unique copy.</summary>
+    private static void ApplyItem(Stats s, ModuleDef m, int copies)
+    {
+        if (m.Stack == "hyperbolic")
+        {
+            float p = Math.Clamp(m.Value, 0f, 1f);
+            s.Add(m.Stat, 1f - DetMath.Pow(1f - p, copies));
+            if (m.Stat2 is { } second) s.Add(second, m.Value2 * copies);
+            return;
+        }
+        float times = m.Stack == "unique" ? 1 : copies;
+        s.Add(m.Stat, m.Value * times);
+        if (m.Stat2 is { } other) s.Add(other, m.Value2 * times);
+    }
+
     /// <summary>Rebuilds the attribute list from everything that feeds it.</summary>
     public void RecomputeStats()
     {
@@ -443,11 +458,8 @@ public sealed partial class Simulation : IDisposable
         }
         foreach ((ProtocolDef p, int level) in Player.Protocols)
             if (p.Stat != "random") s.Add(p.Stat, p.Value * level); // random rolls are added to Bonus when picked
-        foreach (ModuleDef m in Player.Modules)
-        {
-            s.Add(m.Stat, m.Value);
-            if (m.Stat2 is { } second) s.Add(second, m.Value2);
-        }
+        foreach (IGrouping<string, ModuleDef> group in Player.Modules.GroupBy(m => m.Id).OrderBy(g => g.Key, StringComparer.Ordinal))
+            ApplyItem(s, group.First(), group.Count());
         Player.Quantity = Math.Clamp((int)DetMath.Round(s["count"]), 0, Combat.QuantityMax);
         s.Add("count", Player.Quantity - s["count"]);
         for (int stage = 0; stage < Player.Stage; stage++)

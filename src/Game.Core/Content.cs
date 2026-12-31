@@ -31,8 +31,13 @@ public sealed record EnemyDef(string Id, string Name, string Sprite, float Hp, f
 }
 /// <param name="Family">Those of the same family may come along on its cards; empty = always alone.</param>
 public sealed record ProtocolDef(string Id, string Name, string Stat, float Value, string Text, string Family = "", float Weight = 1);
+/// <param name="Kind">stat, chance, proc, conditional, aura or passive.</param>
+/// <param name="Trigger">When a proc happens: onHit, onKill, onHurt, onRoll, onPickup, onChest, periodic, onDraft, onLevelUp or onAttack.</param>
+/// <param name="Effect">What the item does; when it feeds an existing attribute it names that attribute.</param>
+/// <param name="Stack">linear, hyperbolic or unique.</param>
+/// <param name="Condition">When a conditional applies, such as elite.</param>
 public sealed record ModuleDef(string Id, string Name, int Rarity, string Stat, float Value, string Text,
-    string? Stat2 = null, float Value2 = 0);
+    string? Stat2 = null, float Value2 = 0, string Kind = "stat", string Trigger = "", string Effect = "", string Stack = "linear", string Condition = "");
 
 public sealed record ShopDef(string Id, string Name, string Text, string Needs, int[] Costs, string Stat, float Value)
 {
@@ -406,11 +411,19 @@ public sealed class Content
             if (p.Stat != "random") Stat(p.Stat, $"protocols.json {p.Id}");
             Check(p.Weight > 0, $"protocols.json {p.Id}: weight must be above 0");
         }
+        string[] kinds = ["stat", "chance", "proc", "conditional", "aura", "passive"];
+        string[] triggers = ["", "onHit", "onKill", "onHurt", "onRoll", "onPickup", "onChest", "periodic", "onDraft", "onLevelUp", "onAttack"];
+        string[] stacks = ["linear", "hyperbolic", "unique"];
         foreach (ModuleDef m in Modules)
         {
             Stat(m.Stat, $"modules.json {m.Id}");
             Stat(m.Stat2, $"modules.json {m.Id}");
             Check(m.Rarity is >= 0 and <= 3, $"modules.json {m.Id}: rarity");
+            Check(kinds.Contains(m.Kind), $"modules.json {m.Id}: kind");
+            Check(triggers.Contains(m.Trigger), $"modules.json {m.Id}: trigger");
+            Check(stacks.Contains(m.Stack), $"modules.json {m.Id}: stack");
+            Check(m.Kind == "stat" || m.Effect != "" || m.Stat != "", $"modules.json {m.Id}: effect");
+            Check(m.Value >= 0 || m.Kind == "stat", $"modules.json {m.Id}: only a stat penalty may be negative");
         }
         Check(Balance.ZipPrices.Length > 0, "balance.json: zipPrices");
         Check(Balance.MaxPowerLevel >= 1 && Balance.MaxProtocolLevel >= 1, "balance.json: maxPowerLevel and maxProtocolLevel must be at least 1");
