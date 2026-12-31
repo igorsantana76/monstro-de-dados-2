@@ -1,8 +1,55 @@
 # Revisão de código: megabonk-refactor
 
-Last reviewed commit: 0118973
+Last reviewed commit: 6e5b19f
 Current branch checked: megabonk-refactor
 Review window: 2026-12-31 19:33 a 21:33 (America/Sao_Paulo)
+
+## Rodada 2 (4d2e1a9 e 6e5b19f), 2026-12-31 por volta de 20:50 (America/Sao_Paulo)
+
+Testes em `6e5b19f` (`tools/test.sh`): `rules` 582/582, `menus` 101/101, `graphics` 50/50, `rest` 171/171,
+**`run` 95/101, 6 falhas**. Veredito da rodada: **Needs changes**.
+
+Situação dos achados da rodada 1:
+
+| # | Achado | Situação |
+|---|---|---|
+| 1 | Saves perdem heróis | Corrigido para save lido por `Profile.Parse`; ver R2-2 e R2-3 |
+| 2 | Espaço comprado perdido | Corrigido (mesma ressalva) |
+| 3 | `Protocol` do co-op | Corrigido (6) |
+| 4 | Bloqueados escolhíveis | Corrigido: agora ficam escondidos; ver R2-4 |
+| 5 | Armas na sala local | Corrigido |
+| 6 | Campos dos itens e passivas sem uso | Parcial: ver R2-5 |
+| 7 | Falta de testes | Corrigido em parte (`RefactorFixTests`, `MarombyteTests`) |
+
+### 4d2e1a9: Corrige achados do code review
+
+- Arquivos: `modules.json`, `strings.json`, `docs/{BALANCE,DECISIONS}.md`, `Account.cs`, `Builds.cs`, `Content.cs`,
+  `CoopSession.cs`, `Profile.cs`, `Simulation.cs`, `State.cs`, `DamageSystem.cs`, `BuildScreens.cs`, `LocalRoom.cs`,
+  `Screens.cs`, testes.
+- Achados:
+  - **R2-1, Blocker**: `ThePauseShowsEachKindAndTheSlots` falha nos 6 tamanhos (`ScreenTests.cs:277`): espera "1/2" e
+    vem "1/3". O save do teste não tem `accountVersion`, vira `LegacyUnlocked` e ganha o 3º espaço. O workflow de
+    publicação roda esse grupo, então não publicaria.
+  - **R2-2, Important**: `Profile.Parse` marca como legado um save que acabou de ser zerado. `Usable()` chama
+    `StartOver()` para versão antiga e põe `Version = CurrentVersion`; logo depois `p.Version == CurrentVersion` é
+    verdadeiro e o perfil zerado ganha tudo liberado. Guardar a versão original antes de `Usable()`. `StartOver()`
+    também deveria limpar `LegacyUnlocked`.
+  - **R2-3, Important**: importar um backup antigo passa por `Backup.Read`, que desserializa e chama só `Usable()`,
+    sem a migração. Sem `accountVersion`, o campo fica 1 por padrão e `LegacyUnlocked` fica falso: perde heróis e
+    espaços. A migração deveria ficar em um lugar usado pelos dois caminhos, com teste.
+  - R2-4, Minor: uma build salva com arma ou melhoria bloqueada ainda ocupa vaga na contagem, mas o item não aparece na
+    grade para ser retirado (`BuildScreens.cs`).
+  - R2-6, Minor: `ConditionalBonus` percorre todos os itens a cada golpe (`Simulation.cs`), e agora não há teto de
+    cópias. O total pode ser calculado em `RecomputeStats`.
+
+### 6e5b19f: Gatilho dos itens confere com o efeito
+
+- Arquivos: `Content.cs`, `Simulation.cs`.
+- Achados:
+  - R2-5, Minor: `trigger` e o `effect` das passivas agora são validados na carga, mas o comportamento continua saindo
+    do atributo. Trocar o gatilho no JSON dá erro de carga em vez de mudar o jogo. Vale registrar isso como limite na
+    especificação, que pede despacho genérico.
+- Veredito: **OK with notes**.
 
 ## Resumo da rodada 1 (8 commits, b8eaaf6 a 0118973)
 
