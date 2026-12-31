@@ -1,0 +1,14 @@
+// FERRAMENTAS DE TESTE: atalhos do botão Teste, com Debug ligado em Opções > Outros.
+// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+{
+  "speeds": [
+    1, // Tempo x1: velocidade normal do jogo
+    2, // Tempo x2: o dobro da velocidade normal
+    4, // Tempo x4: quatro vezes a velocidade normal
+    8, // Tempo x8: oito vezes a velocidade normal
+    16 // Tempo x16: dezesseis vezes a velocidade normal; o botão Tempo passa por esta lista em ordem
+  ],
+  "skipMinutes": 1, // Pular: quantos minutos de jogo o atalho adianta correndo o tempo (1 a 60)
+  "skipSpeed": 75, // Pular: quantas vezes o tempo corre durante o pulo (sugerido de 50 a 100)
+  "skipFps": 15 // Pular: FPS máximo durante o pulo, para sobrar esforço para a simulação (5 a 60)
+}

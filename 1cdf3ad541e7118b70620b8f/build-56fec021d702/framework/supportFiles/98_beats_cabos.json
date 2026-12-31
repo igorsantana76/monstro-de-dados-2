@@ -1,0 +1,22 @@
+// BATIDAS da música do mapa "cabos", para vibrar no ritmo dela na luta contra o chefe. Escrito por tools/SoundGen, da mesma partitura da música.
+{
+  "bpm": 102, // batidas por minuto da música; só mude junto com ela
+  "bars": 44, // compassos da música inteira, que se repete
+  "parts": [ // trechos em que o tambor grave toca
+    {
+      "bar": 8, // compasso em que o trecho começa, a partir de 0
+      "bars": 4, // quantos compassos dura
+      "pattern": "X.........x....." // 16 letras por compasso: x ou X onde bate, ponto onde não bate
+    },
+    {
+      "bar": 12, // compasso em que o trecho começa, a partir de 0
+      "bars": 12, // quantos compassos dura
+      "pattern": "X.....x...X....." // 16 letras por compasso: x ou X onde bate, ponto onde não bate
+    },
+    {
+      "bar": 28, // compasso em que o trecho começa, a partir de 0
+      "bars": 16, // quantos compassos dura
+      "pattern": "X.....x...X..x.." // 16 letras por compasso: x ou X onde bate, ponto onde não bate
+    }
+  ]
+}

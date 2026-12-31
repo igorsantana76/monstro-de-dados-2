@@ -1,0 +1,72 @@
+// DISTÂNCIA DE VISÃO: até onde o cenário aparece na terceira pessoa. A visão de cima nunca usa nada daqui.
+// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar. As regras do jogo não mudam com a distância.
+// Paredes, árvores e pedras têm três modelos: completo, simples (poucos polígonos) e imagem (um desenho 2D virado para a câmera). Inimigos, chefes, torres e estátuas são sempre completos.
+{
+  "levels": [ // do mais leve ao mais pesado, na ordem da opção Gráficos > Distância de visão
+    {
+      "id": "low", // identificador usado pelo código; não mude
+      "name": "Baixo", // nome mostrado no jogo
+      "sight": 215, // até onde o cenário é desenhado, em pixels virtuais a partir do monstro (0 = até a borda do mapa)
+      "fogStart": 120, // distância onde a neblina começa
+      "fogEnd": 215, // distância onde a neblina cobre tudo (0 = sem neblina)
+      "full": 0, // até esta distância o cenário usa o modelo completo (0 = sempre completo)
+      "simple": 0, // dali até esta distância usa o modelo simples, e mais longe a imagem 2D
+      "ground": 0, // a partir desta distância o chão é feito de blocos grandes, sem grama nem objetos (0 = nunca)
+      "rows": 0 // fileiras de floresta desenhadas além da borda, no mapa que tem floresta em volta (0 = todas as que a distância alcança)
+    },
+    {
+      "id": "normal", // identificador usado pelo código; não mude
+      "name": "Médio", // nome mostrado no jogo
+      "sight": 430, // até onde o cenário é desenhado, em pixels virtuais a partir do monstro (0 = até a borda do mapa)
+      "fogStart": 270, // distância onde a neblina começa
+      "fogEnd": 430, // distância onde a neblina cobre tudo (0 = sem neblina)
+      "full": 215, // até esta distância o cenário usa o modelo completo (0 = sempre completo)
+      "simple": 300, // dali até esta distância usa o modelo simples, e mais longe a imagem 2D
+      "ground": 250, // a partir desta distância o chão é feito de blocos grandes, sem grama nem objetos (0 = nunca)
+      "rows": 14 // fileiras de floresta depois da borda, no mapa que tem floresta em volta; as que a névoa da borda já cobriu não são desenhadas (0 = todas as que a distância alcança)
+    },
+    {
+      "id": "high", // identificador usado pelo código; não mude
+      "name": "Alto", // nome mostrado no jogo
+      "sight": 0, // até onde o cenário é desenhado, em pixels virtuais a partir do monstro (0 = até a borda do mapa)
+      "fogStart": 0, // distância onde a neblina começa
+      "fogEnd": 0, // distância onde a neblina cobre tudo (0 = sem neblina)
+      "full": 215, // até esta distância o cenário usa o modelo completo (0 = sempre completo)
+      "simple": 330, // dali até esta distância usa o modelo simples, e mais longe a imagem 2D
+      "ground": 250, // a partir desta distância o chão é feito de blocos grandes, sem grama nem objetos (0 = nunca)
+      "rows": 14 // fileiras de floresta depois da borda, no mapa que tem floresta em volta; as que a névoa da borda já cobriu não são desenhadas (0 = todas as que a distância alcança)
+    },
+    {
+      "id": "ultra", // identificador usado pelo código; não mude
+      "name": "Ultra", // nome mostrado no jogo
+      "sight": 0, // até onde o cenário é desenhado, em pixels virtuais a partir do monstro (0 = até a borda do mapa)
+      "fogStart": 0, // distância onde a neblina começa
+      "fogEnd": 0, // distância onde a neblina cobre tudo (0 = sem neblina)
+      "full": 330, // até esta distância o cenário usa o modelo completo (0 = sempre completo)
+      "simple": 560, // dali até esta distância usa o modelo simples, e mais longe a imagem 2D
+      "ground": 400, // a partir desta distância o chão é feito de blocos grandes, sem grama nem objetos (0 = nunca)
+      "rows": 14 // fileiras de floresta depois da borda, no mapa que tem floresta em volta; as que a névoa da borda já cobriu não são desenhadas (0 = todas as que a distância alcança)
+    },
+    {
+      "id": "max", // identificador usado pelo código; não mude
+      "name": "Máximo", // nome mostrado no jogo
+      "sight": 0, // até onde o cenário é desenhado, em pixels virtuais a partir do monstro (0 = até a borda do mapa)
+      "fogStart": 0, // distância onde a neblina começa
+      "fogEnd": 0, // distância onde a neblina cobre tudo (0 = sem neblina)
+      "full": 0, // até esta distância o cenário usa o modelo completo (0 = sempre completo)
+      "simple": 0, // dali até esta distância usa o modelo simples, e mais longe a imagem 2D
+      "ground": 0, // a partir desta distância o chão é feito de blocos grandes, sem grama nem objetos (0 = nunca)
+      "rows": 14 // fileiras de floresta depois da borda, no mapa que tem floresta em volta; as que a névoa da borda já cobriu não são desenhadas (0 = todas as que a distância alcança)
+    }
+  ],
+  "swap": 24, // largura da faixa em que um modelo dá lugar ao outro aos poucos, sem pulo, em pixels virtuais (0 = troca seca)
+  "labels": 120, // até que distância aparecem os textos e barras das torres e baús na terceira pessoa
+  "lights": 215, // até que distância as torres, moradores e baús acendem luz própria; o jogo só tem 6 luzes ao mesmo tempo
+  "inkEnd": 620, // sem neblina: distância em que o contorno de tinta some, para o fundo não virar um rabisco
+  "riseSeconds": 0.7, // segundos que um inimigo leva para subir do chão ao surgir, quando a distância não é Baixo (0 = aparece aos poucos, como no Baixo)
+  "rimInside": 90, // névoa da borda do mapa, igual em todas as opções: quantos pixels antes do limite ela começa
+  "rimGrow": 0.35, // névoa da borda: para uma borda longe, ela começa antes, nesta parte da distância até ela (0.35 = 35%), senão viraria um risco no horizonte
+  "rimOutside": 70, // névoa da borda: quantos pixels depois do limite ela cobre tudo, no mapa que tem floresta em volta (nos outros ela fecha no próprio limite)
+  "rimNear": 120, // névoa da borda: distância do monstro onde ela começa a aparecer; mais perto que isso a borda é vista limpa
+  "rimFar": 215 // névoa da borda: distância do monstro onde ela aparece inteira
+}
