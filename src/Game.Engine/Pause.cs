@@ -136,10 +136,13 @@ public sealed partial class GameApp
         var gained = new List<(string, bool)>();
         foreach (string stat in Stats.All.ToArray())
         {
-            if (p.Gained[stat] == 0) continue;
+            // Luck and difficulty are told whole, whatever they came from: a tome, an item, a trade, the shop. Of the others, only what has no place above.
+            float value = stat is "luck" or "difficulty" ? p.Stats[stat] : p.Gained[stat];
+            string amount = Offers.Format(stat, value);
+            if (value == 0 || amount is "0" or "-0") continue;
             // People also take some of an attribute away.
-            bool less = p.Gained[stat] < 0;
-            string told = _content.Text("st_" + stat, Offers.Format(stat, p.Gained[stat]));
+            bool less = value < 0;
+            string told = _content.Text("st_" + stat, amount);
             gained.Add((less ? told.TrimStart('+') : told, less));
         }
         return gained;
