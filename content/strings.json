@@ -546,7 +546,7 @@
   "focus_damage": "Dano", // montar build: nome curto do status
   "focus_attackSpeed": "Cadência", // montar build: nome curto do status
   "focus_area": "Área", // montar build: nome curto do status
-  "focus_moveSpeed": "Velocidade", // montar build: nome curto do status
+  "focus_moveSpeed": "Movimento", // montar build: nome curto do status
   "focus_maxHp": "Vida", // montar build: nome curto do status
   "focus_crit": "Crítico", // montar build: nome curto do status
   "focus_armor": "Armadura", // montar build: nome curto do status

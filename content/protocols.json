@@ -60,7 +60,7 @@
     "name": "Banda Larga", // nome mostrado no jogo
     "stat": "projSpeed", // atributo alterado: projSpeed = velocidade dos projéteis
     "value": 0.15, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% vel. de projétil", // descrição; {0} vira o valor
+    "text": "+{0}% de velocidade do projétil", // descrição; {0} vira o valor
     "family": "alcance", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
     "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
   },

@@ -96,7 +96,7 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 1.4, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 150, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": {"range": "Distância", "speed": "Velocidade"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgrades": {"range": "Distância", "speed": "Velocidade do projétil"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
     "upgradeRank": ["range", "speed"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
@@ -110,7 +110,7 @@
     "count": 1, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 3.5, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 70, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": {"seconds": "Duração", "speed": "Velocidade"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgrades": {"seconds": "Duração", "speed": "Velocidade do projétil"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
     "upgradeRank": ["seconds", "speed"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
