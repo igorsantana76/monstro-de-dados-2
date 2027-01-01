@@ -132,6 +132,8 @@ public sealed class PlayerState
     public readonly List<ModuleDef> Modules = [];
     /// <summary>How many copies of each item are carried; refilled by RecomputeStats without allocating.</summary>
     public readonly Dictionary<string, int> ModuleCounts = new(StringComparer.Ordinal);
+    /// <summary>Damage conditional items give per condition ("elite"), refilled by RecomputeStats.</summary>
+    public readonly Dictionary<string, float> ConditionalBonuses = new(StringComparer.Ordinal);
     /// <summary>What the shady seller sold, the Zips still free, and the wait of the magnet.</summary>
     public readonly HashSet<string> Deals = [];
     public int FreeZips;

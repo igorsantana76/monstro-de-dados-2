@@ -21,8 +21,10 @@ public sealed class Backup
         if (string.IsNullOrWhiteSpace(text)) return null;
         try
         {
-            Backup? b = JsonSerializer.Deserialize(text.Trim().TrimStart('\uFEFF'), ProfileJson.Default.Backup);
-            if (b is not { Game: ThisGame, Save: not null } || !b.Save.Usable()) return null;
+            string body = text.Trim().TrimStart('\uFEFF');
+            bool hadAccount = Profile.HasAccountVersion(body);
+            Backup? b = JsonSerializer.Deserialize(body, ProfileJson.Default.Backup);
+            if (b is not { Game: ThisGame, Save: not null } || !b.Save.Usable(hadAccount)) return null;
             b.Changes ??= "";
             return b;
         }

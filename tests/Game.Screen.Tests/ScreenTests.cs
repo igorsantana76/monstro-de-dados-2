@@ -262,7 +262,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Tap("Desafio");
         Fits(p);
         Assert.Contains(p.Seen.Icons, i => i.Name.StartsWith("objective_", StringComparison.Ordinal));
-    }, """{"version":2,"cleared":["cabos:1"]}""");
+    }, """{"version":2,"accountVersion":1,"cleared":["cabos:1"]}""");
 
     /// <summary>Asked for by Igor: the pause tells apart each kind of thing, and shows the slots still empty.</summary>
     [Theory, MemberData(nameof(Sizes))]
@@ -274,7 +274,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(2);
         Fits(p);
         string[] words = [.. p.Seen.Text.Select(t => t.Text)];
-        foreach ((string title, string count) in new[] { ("Poderes", "1/2"), ("Melhorias", "0/3"), ("Itens", "Nada ainda"), ("Status", "Nada ainda") })
+        foreach ((string title, string count) in new[] { ("Poderes", "1/3"), ("Melhorias", "0/4"), ("Itens", "Nada ainda"), ("Status", "Nada ainda") })
             Assert.Equal(count, words[Array.IndexOf(words, title) + 1]);
 
         // With everything there is, what does not fit is on further pages, all of it can be reached, and each text is there to its last word.
@@ -311,7 +311,7 @@ public sealed class ScreenTests(GameWindow window)
         Assert.All(sim.Content.Modules, m => Assert.Contains("module_" + m.Id, told));
         Assert.All(sim.Content.Deals, d => Assert.Contains("deal_" + d.Id, told));
         Assert.Equal(sim.Content.Statues.Length + 1, gained.Count);
-    }, """{"version":2,"bought":{"slot_protocol":1}}""");
+    }, """{"version":2,"accountVersion":1,"goldEarned":25,"bought":{"slot_protocol":1}}""");
 
     /// <summary>Asked for by Igor: luck and difficulty are two attributes, and the pause tells both whatever they came from.</summary>
     [Theory, MemberData(nameof(Sizes))]
@@ -1353,7 +1353,7 @@ public sealed class ScreenTests(GameWindow window)
             }, save);
             return end;
         }
-        Assert.Equal(Run("""{"version":1}"""), Run("""{"version":2,"topView":true}"""));
+        Assert.Equal(Run("""{"version":1}"""), Run("""{"version":2,"accountVersion":1,"topView":true}"""));
     }
 
     private static (Color[] Pixels, int Width) Pixels(Texture2D texture)

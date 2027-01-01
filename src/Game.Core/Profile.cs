@@ -205,16 +205,9 @@ public sealed class Profile
         if (string.IsNullOrWhiteSpace(json)) return new Profile();
         try
         {
-            bool hadAccount = json.Contains("\"accountVersion\"", StringComparison.Ordinal);
+            bool hadAccount = HasAccountVersion(json);
             Profile? p = JsonSerializer.Deserialize(json, ProfileJson.Default.Profile);
-            if (p is null || !p.Usable()) return new Profile();
-            if (!hadAccount && p.Version == CurrentVersion)
-            {
-                // Saves from before the account refactor had all content and three base slots; keep them.
-                p.LegacyUnlocked = true;
-                p.AccountVersion = 1;
-                if (p.GoldEarned == 0) p.GoldEarned = p.Gold;
-            }
+            if (p is null || !p.Usable(hadAccount)) return new Profile();
             return p;
         }
         catch (JsonException) { return new Profile(); }
@@ -225,7 +218,11 @@ public sealed class Profile
     {
         (Version, Gold, GoldEarned, Kills, LastMonster, LastMap, LastDifficulty) = (CurrentVersion, 0, 0, 0, 0, 0, 0);
         (Cleared, Bought, Missions) = ([], [], []);
+        (LegacyUnlocked, AccountVersion) = (false, 1);
     }
+
+    /// <summary>Whether a serialized save already has the account progression marker.</summary>
+    internal static bool HasAccountVersion(string json) => json.Contains("\"accountVersion\"", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether a saved text holds progress that reading it will throw away.</summary>
     public static bool StartsOver(string? json)
@@ -236,11 +233,18 @@ public sealed class Profile
     }
 
     /// <summary>Fills in what an older save lacks. False when it cannot be used.</summary>
-    internal bool Usable()
+    internal bool Usable(bool hadAccount = true)
     {
         if (Version is < 1 or > CurrentVersion) return false;
-        if (Version < CurrentVersion) StartOver();
+        bool wasOld = Version < CurrentVersion;
+        if (wasOld) StartOver();
         if (Bought is null || Missions is null || Gold < 0 || GoldEarned < 0 || Kills < 0) return false;
+        if (!wasOld && !hadAccount)
+        {
+            // Saves from before the account refactor had all content and three base slots; keep them.
+            LegacyUnlocked = true;
+            AccountVersion = 1;
+        }
         if (GoldEarned == 0) GoldEarned = Gold;
         Cleared ??= [];
         Looks ??= [];

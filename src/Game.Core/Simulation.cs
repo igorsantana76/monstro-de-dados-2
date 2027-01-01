@@ -444,13 +444,7 @@ public sealed partial class Simulation : IDisposable
     }
 
     /// <summary>Bonus damage from carried conditional items that match a condition.</summary>
-    public float ConditionalBonus(string condition)
-    {
-        float total = 0;
-        foreach (ModuleDef m in Player.Modules)
-            if (m.Kind == "conditional" && m.Condition == condition && m.Effect == "damage") total += m.Value;
-        return total;
-    }
+    public float ConditionalBonus(string condition) => Player.ConditionalBonuses.GetValueOrDefault(condition);
 
     /// <summary>Rebuilds the attribute list from everything that feeds it.</summary>
     public void RecomputeStats()
@@ -475,9 +469,12 @@ public sealed partial class Simulation : IDisposable
         Player.ModuleCounts.Clear();
         foreach (ModuleDef module in Player.Modules)
             Player.ModuleCounts[module.Id] = Player.ModuleCounts.TryGetValue(module.Id, out int copies) ? copies + 1 : 1;
+        Player.ConditionalBonuses.Clear();
         foreach ((string id, int copies) in Player.ModuleCounts)
         {
             ModuleDef module = Content.Modules.First(m => m.Id == id);
+            if (module.Kind == "conditional" && module.Effect == "damage")
+                Player.ConditionalBonuses[module.Condition] = Player.ConditionalBonuses.GetValueOrDefault(module.Condition) + module.Value * copies;
             ApplyItem(s, module, copies);
         }
         Player.Quantity = Math.Clamp((int)DetMath.Round(s["count"]), 0, Combat.QuantityMax);

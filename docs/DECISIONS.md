@@ -810,3 +810,9 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 **156. Account progression by Ouro and slots 2 to 4 (2026-12-31).** Asked for by Igor; spec `docs/MEGABONK_REFACTOR.md`.
 - `content/account.json`: level rises with lifetime Ouro (`GoldEarned`, also `Gold + spent in shop`); old saves without `accountVersion` get `LegacyUnlocked` (all content, 3 base slots) and convert Gold; slots start at 2+2 and max 4+4. The cycle unlocks 3rd weapon slot, 3rd improvement slot, then hero, weapon, improvement repeating; 4th slots are shop-only (80 Ouro) after the 3rd. Co-op is fixed 4+4 (`coop.json` `slotChoices: [4]`). Initial account: 2 heroes, 8/17 weapons, 11/22 improvements. Level stops when everything is unlocked.
 - `CoopSession` protocol is 6 (guest `LockedIds` serialized). Build screens and local-room weapon choice filter locked entries; old saves with bought slots keep 4 via `LegacyUnlocked`.
+
+**157. Ajustes da rodada 2 do code review do refactor Megabonk (2026-12-31).**
+- Save antigo (v2 sem `accountVersion`) só recebe `LegacyUnlocked` quando de fato vem de antes da progressão de conta, tanto em `Profile.Parse` quanto em `Backup.Read`; `StartOver()` limpa `LegacyUnlocked`.
+- `ConditionalBonuses` é calculado em `RecomputeStats`, não a cada golpe.
+- Builds salvas não contam armas/melhorias bloqueadas como escolhidas.
+- Limite conhecido: o `trigger` das passivas heroicas é descritivo/validado; a mecânica vem de `effect` e dos atributos (ver `docs/MEGABONK_REFACTOR.md`).

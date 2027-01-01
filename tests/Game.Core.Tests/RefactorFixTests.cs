@@ -72,6 +72,49 @@ public sealed class RefactorFixTests
     }
 
     [Fact]
+    public void Backups_of_old_saves_are_migrated_too_and_fresh_saves_are_not_legacy()
+    {
+        Profile? fromBackup = Backup.Read("""{"game":"monstro-de-dados-2","save":{"version":2,"gold":40,"bought":{"slot_protocol":1}}}""")?.Save;
+        Assert.NotNull(fromBackup);
+        Assert.True(fromBackup!.LegacyUnlocked);
+        Assert.All(Data.Monsters, m => Assert.True(fromBackup.MonsterOpen(Data, m)));
+        RunRules rules = fromBackup.Rules(Data);
+        Assert.Equal(3, Data.Balance.PowerSlots + rules.ExtraPowerSlots); // legacy 3rd, no bought weapon slot
+        Assert.Equal(4, Data.Balance.ProtocolSlots + rules.ExtraProtocolSlots); // legacy 3rd + old bought 4th
+
+        Profile fresh = new();
+        Assert.False(fresh.LegacyUnlocked);
+        Profile roundTrip = Profile.Parse(fresh.Serialize());
+        Assert.False(roundTrip.LegacyUnlocked);
+        Assert.Equal(2, Data.Balance.PowerSlots + roundTrip.Rules(Data).ExtraPowerSlots);
+        Profile fromFreshBackup = Backup.Read(Backup.Write(fresh, ""))!.Save!;
+        Assert.False(fromFreshBackup.LegacyUnlocked);
+        Assert.Equal(2, Data.Balance.PowerSlots + fromFreshBackup.Rules(Data).ExtraPowerSlots);
+
+        // A save from before 0.2.0 is zeroed, never made legacy.
+        Profile reset = Profile.Parse("""{"version":1,"gold":99}""");
+        Assert.False(reset.LegacyUnlocked);
+        Assert.Equal(0, reset.Gold);
+        Assert.Equal(2, Data.Balance.PowerSlots + reset.Rules(Data).ExtraPowerSlots);
+        Profile resetBackup = Backup.Read("""{"game":"monstro-de-dados-2","save":{"version":1,"gold":99}}""")!.Save!;
+        Assert.False(resetBackup.LegacyUnlocked);
+        Assert.Equal(0, resetBackup.Gold);
+    }
+
+    [Fact]
+    public void Conditional_bonus_is_rebuilt_by_RecomputeStats()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 7);
+        Assert.Equal(0f, sim.ConditionalBonus("elite"));
+        sim.Player.Modules.Add(Item("capture"));
+        sim.RecomputeStats();
+        Assert.Equal(0.25f, sim.ConditionalBonus("elite"), 4);
+        sim.Player.Modules.Clear();
+        sim.RecomputeStats();
+        Assert.Equal(0f, sim.ConditionalBonus("elite"));
+    }
+
+    [Fact]
     public void Old_saves_keep_all_content_and_bought_slots_and_count_spent_gold()
     {
         Profile old = Profile.Parse("""{"version":2,"gold":25,"bought":{"slot_power":1}}""");

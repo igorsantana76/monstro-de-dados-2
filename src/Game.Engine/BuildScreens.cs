@@ -300,7 +300,8 @@ public sealed partial class GameApp
             (_content.Text("buildImprovements"), _content.Balance.ProtocolSlots + rules.ExtraProtocolSlots, draft.Improvements, [.. _content.Protocols.Where(p => p.Stat != "random" && _profile.UpgradeUnlocked(_content, p.Id)).Select(p => ("protocol_" + p.Id, p.Id))]),
             (_content.Text("buildFocus"), _content.Builds.Custom.FocusMost, draft.Focus, [.. _content.Statues.Select(u => ("stat_" + u.Stat, u.Stat))]),
         ];
-        string Count(int i) => $"{Math.Min(parts[i].Most, Ids(parts[i].Chosen).Length)}/{parts[i].Most}";
+        string[] Valid(int i) => [.. Ids(parts[i].Chosen).Where(id => parts[i].All.Any(a => a.Id == id))];
+        string Count(int i) => $"{Math.Min(parts[i].Most, Valid(i).Length)}/{parts[i].Most}";
         // How many were chosen goes in the button where all of them have room for it, and else in the text below.
         string[] labels = [.. parts.Select((p, i) => $"{p.Name} {Count(i)}")];
         bool counted = labels.Sum(l => GameFont.Width(l) + 8) + 6 <= tabsW;
@@ -319,7 +320,7 @@ public sealed partial class GameApp
         }
         y += 24;
         var part = parts[_draftPart];
-        string[] chosen = [.. Ids(part.Chosen).Where(id => part.All.Any(a => a.Id == id)).Take(part.Most)];
+        string[] chosen = [.. Valid(_draftPart).Take(part.Most)];
         // Below, what the last one touched is and does.
         if (Grid(s, y, bottom - (low ? 1 : 3) * (int)SmallLine - 2, part.All, chosen) is { } id)
         {

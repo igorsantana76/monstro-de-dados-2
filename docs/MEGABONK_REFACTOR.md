@@ -168,6 +168,11 @@ Extend `ModuleDef` (and shared passive effect definitions for heroes) with JSON-
 - Add only the item variety needed to cover the chosen effect categories; no need to copy all 85 Megabonk items or names.
 - Icons: any new item id needs an icon in `IconGen`.
 
+> **Limitação registrada no code review (rodada 2, R2-5):** o campo `trigger` das passivas é validado contra o vocabulário
+> `onHit/onAttack/onKill/onHurt/periodic`, mas o comportamento continua vindo dos atributos e de `effect`
+> (`crit_fire`, `speed_to_damage`, `freeze`, `double_attack`, `kill_cooldown`, `pose_coin`). Trocar apenas o `trigger` não
+> muda a mecânica; um despacho genérico por gatilho fica para uma fase futura.
+
 ## 3. Heroes and innate passives (`content/monsters.json`)
 
 - Each hero has **one unique innate passive**, data-driven inside `monsters.json` (no item dependency), keeping the
