@@ -1,31 +1,31 @@
 ---
 name: inicio-personalizado
-description: Cria uma build web de teste com um início de jogo personalizado (relógio, quantidade e nível de poderes e protocolos), usando o catálogo de presets em presets/*.mk, o alvo make preset-web e a skill de túnel. Use quando o usuário pedir para começar o jogo em um tempo/estado específico, um preset de início, ou uma versão de teste para jogar no celular/PC.
+description: Makes a web test build that starts the game in a chosen state (clock, number and level of weapons and improvements), from the preset catalogue in presets/*.mk, the make preset-web target and the tunnel skill. Use when the user asks to start the game at a given time or state, for a start preset ("início personalizado", "preset de início"), or for a test version to play on phone or PC.
 ---
 
-# Início de jogo personalizado
+# Custom start of the game
 
-Fluxo para gerar uma versão web de teste que já começa em um estado escolhido. Os presets ficam no catálogo `presets/*.mk` e são reutilizáveis.
+Flow to make a web test version that starts in a chosen state. Presets live in the catalogue `presets/*.mk` and are reusable. Write to the user in Portuguese.
 
-## 1. Ver o catálogo e perguntar
+## 1. Show the catalogue and ask
 
-Rode `make preset-list` e mostre as opções ao usuário. **Pergunte** (use a ferramenta de pergunta/opções do agente):
+Run `make preset-list` and show the options to the user. **Ask** (with the agent's question tool):
 
-1. Usar um preset existente do catálogo (liste nome + descrição);
-2. Criar um novo e **salvar** no catálogo para reutilizar depois;
-3. Criar um novo **sem salvar** (só para esta build).
+1. Use an existing preset of the catalogue (list name + description);
+2. Create a new one and **save** it in the catalogue for later;
+3. Create a new one **without saving** (only for this build).
 
-Se for criar um novo, pergunte:
-- nome curto e descrição;
-- relógio no formato `m:ss` (ex.: `7:15`);
-- quantidade e nível dos poderes (padrão `3` e `10`);
-- quantidade e nível dos protocolos (padrão `3` e `10`).
+For a new one, ask:
+- a short name and a description;
+- the clock as `m:ss` (e.g. `7:15`);
+- number and level of weapons (default `3` and `10`);
+- number and level of improvements (default `3` and `10`).
 
-Formato da consulta (`PRESET_QUERY`): `relógio,poderes,nívelPoderes,protocolos,nívelProtocolos`, por exemplo `7:15,3,10,3,10`. O atalho `1` no lugar da consulta usa exatamente `7:15,3,10,3,10`.
+Format of the query (`PRESET_QUERY`): `clock,weapons,weaponLevel,improvements,improvementLevel`, for example `7:15,3,10,3,10`. The shortcut `1` in place of the query means exactly `7:15,3,10,3,10`.
 
-## 2. Salvar o preset (somente se o usuário pediu)
+## 2. Save the preset (only if the user asked)
 
-Crie `presets/<slug>.mk` com slug ASCII em kebab-case (ex.: `rapido-5-00-2-drones-8.mk`):
+Create `presets/<slug>.mk` with an ASCII kebab-case slug (e.g. `rapido-5-00-2-drones-8.mk`). The name and description are shown to the user, so they are in Portuguese:
 
 ```make
 # Preset ...
@@ -34,30 +34,30 @@ PRESET_DESC := O que esse começo tem de diferente.
 PRESET_QUERY := 7:15,3,10,3,10
 ```
 
-Não crie arquivo se o usuário escolheu "criar sem salvar".
+Do not create a file if the user chose "without saving".
 
-## 3. Montar a build web
+## 3. Make the web build
 
-- Preset salvo: `make preset-web PRESET=<slug>`
-- Preset novo sem salvar: `make preset-web QUERY='<consulta>' PRESET_NAME='<nome>'`
-- O resultado fica em `artifacts/preview-web` e o Make imprime `Consulta: ?teste=<query>`.
+- Saved preset: `make preset-web PRESET=<slug>`
+- New preset without saving: `make preset-web QUERY='<query>' PRESET_NAME='<name>'`
+- The result is in `artifacts/preview-web` and Make prints `Query: ?teste=<query>`.
 
-## 4. Subir o túnel e entregar
+## 4. Open the tunnel and deliver
 
-Use a skill/script de túnel existente, sempre pelo IP (o Igor prefere IP; não use MagicDNS):
+Use the existing tunnel skill/script, always by IP (Igor prefers the IP; do not use MagicDNS):
 
 ```bash
 .claude/skills/tunnel/scripts/tunnel.sh --path artifacts/preview-web --minutes 15
 ```
 
-Padrão é Tailscale privado; só use `--via tunnel` (público) se o usuário pedir explicitamente. Pegue a URL de IP impressa e monte o link:
+The default is private Tailscale; only use `--via tunnel` (public) if the user explicitly asks. Take the printed IP URL and build the link:
 
-`<url-de-ip>index.html?teste=<PRESET_QUERY>`
+`<ip-url>index.html?teste=<PRESET_QUERY>`
 
-Responda com:
-- o link de IP com `?teste=...`;
-- o nome/descrição do preset e o que ele faz (tempo, poderes, protocolos);
-- que o link expira em 15 minutos e é privado no Tailscale;
-- se salvou um preset novo, diga o arquivo criado em `presets/`.
+Answer, in Portuguese, with:
+- the IP link with `?teste=...`;
+- the name/description of the preset and what it does (time, weapons, improvements);
+- that the link expires in 15 minutes and is private to Tailscale;
+- if a new preset was saved, the file created in `presets/`.
 
-Não mexa em `main`, `qa` nem no site publicado; esta skill só gera build local em `artifacts/preview-web`.
+Do not touch `main`, `qa` nor the published site; this skill only makes a local build in `artifacts/preview-web`.

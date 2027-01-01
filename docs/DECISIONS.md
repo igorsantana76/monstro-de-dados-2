@@ -811,20 +811,20 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 - `content/account.json`: level rises with lifetime Ouro (`GoldEarned`, also `Gold + spent in shop`); old saves without `accountVersion` get `LegacyUnlocked` (all content, 3 base slots) and convert Gold; slots start at 2+2 and max 4+4. The cycle unlocks 3rd weapon slot, 3rd improvement slot, then hero, weapon, improvement repeating; 4th slots are shop-only (80 Ouro) after the 3rd. Co-op is fixed 4+4 (`coop.json` `slotChoices: [4]`). Initial account: 2 heroes, 8/17 weapons, 11/22 improvements. Level stops when everything is unlocked.
 - `CoopSession` protocol is 6 (guest `LockedIds` serialized). Build screens and local-room weapon choice filter locked entries; old saves with bought slots keep 4 via `LegacyUnlocked`.
 
-**157. Ajustes da rodada 2 do code review do refactor Megabonk (2026-12-31).**
-- Save antigo (v2 sem `accountVersion`) só recebe `LegacyUnlocked` quando de fato vem de antes da progressão de conta, tanto em `Profile.Parse` quanto em `Backup.Read`; `StartOver()` limpa `LegacyUnlocked`.
-- `ConditionalBonuses` é calculado em `RecomputeStats`, não a cada golpe.
-- Builds salvas não contam armas/melhorias bloqueadas como escolhidas.
-- Limite conhecido: o `trigger` das passivas heroicas é descritivo/validado; a mecânica vem de `effect` e dos atributos (ver `docs/MEGABONK_REFACTOR.md`).
+**157. Fixes of round 2 of the code review of the Megabonk refactor (2026-12-31).**
+- An old save (v2 without `accountVersion`) only gets `LegacyUnlocked` when it really comes from before the account progression, in `Profile.Parse` and in `Backup.Read` alike; `StartOver()` clears `LegacyUnlocked`.
+- `ConditionalBonuses` is computed in `RecomputeStats`, not at each hit.
+- Saved builds do not count shut weapons or improvements as chosen.
+- Known limit: the `trigger` of the heroes' passives is descriptive and checked; the mechanic comes from `effect` and from the attributes (see `docs/MEGABONK_REFACTOR.md`).
 
-**158. Novas fórmulas de dano, vida e armadura (2027-01-01).** Pedido por Igor.
-- Dano dos inimigos perdeu o termo de tempo (`damagePerMinute` removido); multiplicador de dano dos modos passou a Normal 0,75 / Desafio 1,0 / Hardcore 1,25. O atributo Dificuldade continua entrando inteiro.
-- Vida dos chefes ficou fixa no valor do momento de 7:00 (`bossHpBase` 60, antigo máximo); sem multiplicador de tempo. Mini-chefes mantêm o momento do jogo dividido por 6, com +10% (`minibossHpBonus` 1,1). Inimigos normais +10% (`normalHp` 1,1).
-- Todo personagem ganha +1 de vida máxima (`hpPerLevel`) por nível acima do 1. Armadura limitada a `armorMax` 0,99 (nunca 100%).
-- Itens: texto diferencia velocidade de movimento e de ataque; ofertas de baú/nível/torre não repetem o mesmo atributo; novo item comum `turbo` reduz a recarga da ult em 2 s por cópia.
+**158. New formulas of damage, health and armour (2027-01-01).** Asked for by Igor.
+- Enemy damage lost its term of time (`damagePerMinute` removed); the damage multiplier of the modes became Normal 0.75 / Desafio 1.0 / Hardcore 1.25. The Dificuldade attribute still counts in full.
+- Boss health is fixed at the value of the moment of 7:00 (`bossHpBase` 60, the old maximum), with no multiplier of time. Minibosses keep the moment of the run divided by 6, with +10% (`minibossHpBonus` 1.1). Normal enemies +10% (`normalHp` 1.1).
+- Every character gains +1 maximum health (`hpPerLevel`) per level above 1. Armour is capped at `armorMax` 0.99 (never 100%).
+- Items: the text tells movement speed from attack speed; offers of chest, level and tower do not repeat the same attribute; the new common item `turbo` takes 2 s off the cooldown of the ult per copy.
 
-**159. Roubo de vida em níveis como o Megabonk (2027-01-01).** Pedido por Igor.
-- Cada 100% de roubo de vida garante 1 de vida por acerto; a fração restante é a chance de curar mais 1 no mesmo acerto (1,4 = 1 garantido + 40% para um segundo; 2,0 = 2 garantidos). Cura limitada pela vida máxima.
+**159. Life steal in levels, as in Megabonk (2027-01-01).** Asked for by Igor.
+- Each 100% of life steal guarantees 1 health per hit; the fraction left is the chance of 1 more on the same hit (1.4 = 1 guaranteed + 40% for a second; 2.0 = 2 guaranteed). Healing is capped by the maximum health.
 
 **160. What the account opens, on the screen; the pause, turning the phone, and distance by quality (2027-01-01).** Asked for by Igor, from approved pictures.
 - *Account:* each run ends with the bar being filled (`accountFill`), a card for each new level and a summary with what comes next. The start screen has the same bar, and a touch opens the Account screen: the whole way, in order, from `Account.Rewards` (`AccountScreens.cs`). What is still shut is shown in the dark with its level, never hidden: characters, builds, shop.
@@ -840,3 +840,11 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 - XP only raises the level; Ouro is only for the shop. Every run gives XP, won or lost: minutes, kills, level reached and maps beaten, times `xp` of the difficulty (`account.json`, `difficulties.json`); missions pay both (`missions.json`). Before, a defeat paid 3 of Ouro at the most and the bar stood still.
 - Level n costs `xpFirstLevel + (n - 2) * xpStep`: 26,975 XP for all 27. Measured with 72 runs of the autopilot and 400 careers drawn from them: 6 levels in the first hour, everything in about 19 h for a beginner, 16 h for a regular player and 13 h for a good one. By Ouro it was over 50 h.
 - An older save is turned into XP once, at the same level and the same part of the way (`Profile.XpOf`, `accountVersion` 2).
+
+**162. Comics, collection, looks and pets (2027-01-01).** Asked for by Igor, from an approved plan: opening everything by levels took too long and told nothing. Replaces the account levels of 156, 160 and 161; XP and Ouro stay apart.
+- One comic per hero with 6 panels (`comics.json`): the cover is the hero and its weapon, the last has the whole look and the pet, and every weapon, improvement and item is in one of them or in the starting kit. XP goes to one comic at a time; switching loses nothing. The first hero is chosen by the player. Model and values: `docs/PROGRESSION.md`.
+- Looks (`cosmetics.json`) never change strength. A hat belongs to its hero and a whole look replaces the body, with one body for the 5 forms, scaled by the neck, to keep models small.
+- Pets wander freely around the hero with habits of their own (asked for by Igor after seeing the first plan, in which they followed close). They exist only in the drawing code, so co-op and replays do not change.
+- The save keeps what was opened (`Opened`), so content can move between comics without shutting anything.
+
+**163. English for everything that is not shown to the players (2027-01-01).** Asked for by Igor: documents, skills, comments of `content/` and of the code are written by AI for AI. Texts of the game and replies to Igor stay in Portuguese. Ajustes shows the comments of the files, so its explanations are in English too.

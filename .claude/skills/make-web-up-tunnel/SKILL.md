@@ -1,41 +1,41 @@
 ---
 name: make-web-up-tunnel
-description: Gera o build web do jogo (`make web`), sincroniza para `artifacts/tunnel-web` e sobe ou atualiza o túnel Tailscale privado, reaproveitando o link ativo e sem encerramento automático. Use sempre que o usuário disser `/make-web-up-tunnel`, "sobe o build web no túnel", "atualiza o jogo no túnel", "coloca pra jogar via Tailscale" ou pedir para compartilhar o build web atual. Nunca abre túnel público (`--via tunnel`, localhost.run, cloudflared, ngrok) sem pedido explícito na conversa.
+description: Makes the web build of the game (`make web`), syncs it to `artifacts/tunnel-web` and opens or updates the private Tailscale tunnel, reusing the active link and with no automatic end. Use whenever the user says `/make-web-up-tunnel`, "sobe o build web no túnel", "atualiza o jogo no túnel", "coloca pra jogar via Tailscale" or asks to share the current web build. Never opens a public tunnel (`--via tunnel`, localhost.run, cloudflared, ngrok) without an explicit request in the conversation.
 ---
 
 # make-web-up-tunnel
 
-Publica o build web da branch/worktree atual no túnel **privado do Tailscale**, mantendo o mesmo link quando já existe um túnel ativo.
+Publishes the web build of the current branch/worktree on the **private Tailscale** tunnel, keeping the same link when a tunnel is already active.
 
-## Regras
+## Rules
 
-- **Somente Tailscale (privado).** Nunca use `--via tunnel`, `--via auto`, localhost.run, cloudflared ou ngrok sem o usuário pedir explicitamente um link público na conversa. Se não houver Tailscale, mostre o erro e pare.
-- A pasta servida é `artifacts/tunnel-web`. Atualizações futuras devem copiar o novo build para essa mesma pasta, sem derrubar o servidor, para o link continuar valendo.
-- O Igor prefere o link por IP (`http://100.x.x.x:porta/`); mostre esse, não precisa mostrar o MagicDNS.
-- Não use expiração curta: use `--minutes 5256000` (cerca de 10 anos) ao iniciar um túnel novo.
+- **Tailscale only (private).** Never use `--via tunnel`, `--via auto`, localhost.run, cloudflared or ngrok unless the user explicitly asks for a public link in the conversation. If there is no Tailscale, show the error and stop.
+- The served folder is `artifacts/tunnel-web`. Later updates copy the new build into that same folder, without stopping the server, so that the link stays valid.
+- Igor prefers the link by IP (`http://100.x.x.x:port/`); show that one, MagicDNS is not needed.
+- Do not use a short expiry: use `--minutes 5256000` (about 10 years) when starting a new tunnel.
 
-## Fluxo
+## Flow
 
-Rode o script pronto de dentro da raiz do projeto/worktree atual:
+Run the ready script from the root of the current project/worktree:
 
 ```bash
 .claude/skills/make-web-up-tunnel/scripts/share.sh
 ```
 
-O script:
+The script:
 
-1. encerra túneis públicos antigos que encontrar (`localhost.run`, `cloudflared`, `ngrok`);
-2. roda `make web` e copia `artifacts/web/app` para `artifacts/tunnel-web`;
-3. se já existir um servidor `serve.py` servindo `artifacts/tunnel-web`, reaproveita o IP e a porta atuais;
-4. senão, chama `.claude/skills/tunnel/scripts/tunnel.sh --via tailscale --path artifacts/tunnel-web --minutes 5256000`;
-5. confere com `curl` que a página responde e imprime a URL.
+1. ends the old public tunnels it finds (`localhost.run`, `cloudflared`, `ngrok`);
+2. runs `make web` and copies `artifacts/web/app` to `artifacts/tunnel-web`;
+3. if a `serve.py` server already serves `artifacts/tunnel-web`, reuses its IP and port;
+4. otherwise calls `.claude/skills/tunnel/scripts/tunnel.sh --via tailscale --path artifacts/tunnel-web --minutes 5256000`;
+5. checks with `curl` that the page answers and prints the URL.
 
-## Resposta ao usuário
+## Answer to the user
 
-Responda em português, curto, com:
+Answer in Portuguese, short, with:
 
-- o link por IP impresso pelo script;
-- que o túnel é privado no Tailscale (só abre em aparelhos do tailnet);
-- se o link já existia, diga que é o mesmo link, atualizado com o build novo;
-- que não tem data de encerramento;
-- se o build falhou, mostre o erro e não diga que subiu.
+- the IP link printed by the script;
+- that the tunnel is private to Tailscale (it opens only on devices of the tailnet);
+- if the link already existed, that it is the same link, updated with the new build;
+- that it has no end date;
+- if the build failed, show the error and do not say that it went up.

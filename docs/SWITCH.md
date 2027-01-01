@@ -35,7 +35,7 @@ from Nintendo.
 ## Build
 
 ```bash
-make switch          # compila e copia o .nro para artifacts/switch/monstro-de-dados-2.nro
+make switch          # builds and copies the .nro to artifacts/switch/monstro-de-dados-2.nro
 tools/switch/build.sh
 make switch-qa       # .nro de QA (mapas abertos, Debug e Ajustes) -> artifacts/switch/monstro-de-dados-2-qa.nro
 ```

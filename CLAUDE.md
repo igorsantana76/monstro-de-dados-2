@@ -8,6 +8,8 @@ repository and must never be changed from here.
 C# on .NET 10, raylib-cs for window/GPU/input/audio, Arch for ECS, our own engine. Desktop for
 development, mobile browser (WebAssembly) for release. Full plan: `docs/PLAN.md`, extended by the approved design in decision 7 of `docs/DECISIONS.md`. Decisions: `docs/DECISIONS.md`.
 
+Documents, skills, config comments and code are in English, written by AI for AI (asked for by Igor, decision 163). Only what the players read (`name`, `text`, `strings.json`) and the replies to Igor are in Portuguese.
+
 ## Commands
 
 ```bash
@@ -21,18 +23,18 @@ dotnet run --project tools/SpriteGen               # regenerate the panel sprite
 dotnet run -c Release --project tools/SoundGen     # regenerate sounds and music, 2 minutes; name some to make only those (needs fluidsynth, ffmpeg, musescore-general-soundfont)
 dotnet publish src/Game.Web -c Release             # web build, about a minute
 npx http-server src/Game.Web/bin/Release/net10.0/browser-wasm/AppBundle   # serve it
-make web                                           # web build + zip em artifacts/web
-make web-qa                                        # web em modo QA (mapas abertos, Debug e Ajustes) para túneis de teste
-make windows                                       # build Windows x64 + zip em artifacts/windows
-make windows-qa                                    # Windows x64 de QA (mapas abertos) em artifacts/windows/qa
-make linux                                         # build Linux x64 + zip em artifacts/linux
-make linux-qa                                      # Linux x64 de QA (mapas abertos) em artifacts/linux/qa
-make switch                                        # .nro do Switch em artifacts/switch/monstro-de-dados-2.nro
-make switch-qa                                     # .nro de QA do Switch (mapas abertos, Debug e Ajustes) em artifacts/switch/monstro-de-dados-2-qa.nro
-make all                                           # os quatro builds
-make test                                          # todos os testes
-make preset-list                                   # catálogo de inícios personalizados em presets/*.mk
-make preset-web PRESET=padrao-7-15                 # build web de teste do preset em artifacts/preview-web (use com a skill inicio-personalizado)
+make web                                           # web build + zip in artifacts/web
+make web-qa                                        # web in QA mode (every map open, Debug and Ajustes) for test tunnels
+make windows                                       # Windows x64 build + zip in artifacts/windows
+make windows-qa                                    # QA Windows x64 (every map open) in artifacts/windows/qa
+make linux                                         # Linux x64 build + zip in artifacts/linux
+make linux-qa                                      # QA Linux x64 (every map open) in artifacts/linux/qa
+make switch                                        # Switch .nro in artifacts/switch/monstro-de-dados-2.nro
+make switch-qa                                     # Switch QA .nro (every map open, Debug and Ajustes) in artifacts/switch/monstro-de-dados-2-qa.nro
+make all                                           # the four builds
+make test                                          # every test
+make preset-list                                   # catalogue of custom starts in presets/*.mk
+make preset-web PRESET=padrao-7-15                 # web test build of the preset in artifacts/preview-web (use with the skill inicio-personalizado)
 ```
 
 Screenshot from desktop: `dotnet run --project src/Game.Desktop -- --size 360x800 --frames 120 --screenshot out.png`
@@ -157,6 +159,7 @@ Rules:
 - Avoid allocations in the per-frame path. Pool projectiles, particles and damage numbers.
 - The floor is a chunked tile array, not entities.
 - Adding, changing or removing a **monster or a map** also changes the first screen: follow `docs/START_SCREEN.md` in the same commit (asked for by Igor).
+- Adding anything to play with (hero, weapon, improvement, item, colour, hat, weapon effect, whole look, pet, panel of a comic): follow `docs/CONTENT_GUIDE.md`. How the player opens it all: `docs/PROGRESSION.md` (decision 162). Looks and pets never touch the run.
 - Adding an enemy, weapon or upgrade that reuses existing behaviors must require only JSON, a model in `tools/ModelGen` and an icon in `tools/IconGen`.
 
 Co-op (up to 8 seats, decisions 24-26 and 113-120):

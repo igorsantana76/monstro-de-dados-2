@@ -1,237 +1,239 @@
-# Revisão de código: megabonk-refactor
+# Code review: megabonk-refactor
 
 Last reviewed commit: a2c250d
 Current branch checked: megabonk-refactor
-Review window: 2026-12-31 19:33 a 21:33 (America/Sao_Paulo)
+Review window: 2026-12-31 19:33 to 21:33 (America/Sao_Paulo)
 
-## Rodada 4 (e3de62e a a2c250d) e avaliação de UX/UI, 2027-01-01 (America/Sao_Paulo)
+What follows is the record of the review as it was at each round. Everything after `a2c250d` (account screens, pause, graphics, XP, comics) was built by the reviewer and is described in `docs/DECISIONS.md` (160 to 163) and `docs/PROGRESSION.md`.
 
-Testes em `a2c250d`: `rules` 593/593, `menus` 101/101, `graphics` 50/50, `run` 101/101, `rest` 171/171 (1016, sem falhas).
+## Round 4 (e3de62e to a2c250d) and assessment of UX/UI, 2027-01-01 (America/Sao_Paulo)
 
-### Os 12 commits
+Tests at `a2c250d`: `rules` 593/593, `menus` 101/101, `graphics` 50/50, `run` 101/101, `rest` 171/171 (1016, no failures).
 
-Arquivos: `content/*.json`, `Game.Core` (dano, armas, ofertas, roubo de vida, assassino na derrota), `Game.Engine`,
-testes, `docs/` e a skill `make-web-up-tunnel`. Veredito: **OK with notes**.
+### The 12 commits
 
-- `43c77c7` fecha o R2-4.
-- **R4-1, Important** (`.claude/skills/make-web-up-tunnel/scripts/share.sh`): o script encerra qualquer `ssh` para
-  localhost.run, `cloudflared` e `ngrok` da máquina, mesmo de outro projeto, e cria o link com validade de 5256000
-  minutos (10 anos), contra a expiração de 10 minutos da skill `tunnel`. O acesso continua restrito ao Tailscale.
-- R4-2, Nit: a revisão desta rodada foi por leitura do diff e testes. Os números de equilíbrio não foram medidos.
+Files: `content/*.json`, `Game.Core` (damage, weapons, offers, life steal, killer on defeat), `Game.Engine`,
+tests, `docs/` and the skill `make-web-up-tunnel`. Verdict: **OK with notes**.
 
-### UX/UI dos níveis de conta e desbloqueios
+- `43c77c7` closes R2-4.
+- **R4-1, Important** (`.claude/skills/make-web-up-tunnel/scripts/share.sh`): the script ends any `ssh` to
+  localhost.run, `cloudflared` and `ngrok` of the machine, even those of another project, and creates the link with a validity of 5256000
+  minutes (10 years), against the 10-minute expiry of the skill `tunnel`. Access is still restricted to Tailscale.
+- R4-2, Nit: the review of this round was by reading the diff and by tests. The balance numbers were not measured.
 
-Base: capturas do desktop em 390x844 e 844x390 com conta nova e conta nível 3, e leitura do código. Não vi em celular real.
+### UX/UI of the account levels and unlocks
 
-| # | Severidade | O que o jogador encontra |
+Basis: desktop captures at 390x844 and 844x390 with a new account and a level 3 account, and reading the code. Not seen on a real phone.
+
+| # | Severity | What the player finds |
 |---|---|---|
-| U1 | Important | A tela de resultado mostra o Ouro, mas não o nível da conta, o progresso nem o que foi liberado (`DrawResult` não consulta a conta). O desbloqueio passa sem aviso. |
-| U2 | Important | Missões ainda dizem "(libera Glub)", "(libera Zunzo)" e "(libera Marombyte)" (`missions.json:13,34,41`). Não libera mais: `MonsterOpen` ignora missões. |
-| U3 | Important | Armas e melhorias bloqueadas somem das telas. Não há onde ver o que existe, o que falta e em que nível vem. |
-| U4 | Important | Só aparece "Nv 1" no canto da Loja e das Missões. Sem Ouro para o próximo nível, sem próxima recompensa, e "Nv" se confunde com o nível da partida. |
-| U5 | Important | Na escolha de monstro, bloqueado e liberado quase não se distinguem: não há cadeado e todos os retratos não escolhidos ficam escurecidos. O nível exigido só aparece ao tocar. Nas salas local e online os bloqueados nem aparecem. |
-| U6 | Minor | Na Loja, "Slot de Poder: Libera o 3º espaço no nível 2" está no cartão que vende o 4º. Com o 3º liberado, o cartão mostra "0/1" e não diz quantos espaços a pessoa tem. |
-| U7 | Minor | Conta antiga tem tudo liberado, mas vê "Nv 1" e níveis que não significam nada para ela. |
-| U8 | Minor | Na partida, a pausa mostra 2/2 sem dizer que existem 3º e 4º espaços. |
+| U1 | Important | The result screen shows the Ouro, but not the account level, the progress nor what was opened (`DrawResult` does not look at the account). The unlock goes by without notice. |
+| U2 | Important | Missions still say "(libera Glub)", "(libera Zunzo)" and "(libera Marombyte)" (`missions.json:13,34,41`). They no longer do: `MonsterOpen` ignores missions. |
+| U3 | Important | Shut weapons and improvements vanish from the screens. There is nowhere to see what exists, what is missing and at which level it comes. |
+| U4 | Important | Only "Nv 1" shows up in the corner of the Shop and of the Missions. No Ouro to the next level, no next reward, and "Nv" is mistaken for the level of the run. |
+| U5 | Important | When choosing a monster, shut and open ones are barely told apart: there is no padlock and every portrait that is not chosen is darkened. The required level only shows up on touch. In the local and online rooms the shut ones do not even show up. |
+| U6 | Minor | In the Shop, "Slot de Poder: Libera o 3º espaço no nível 2" is on the card that sells the 4th. With the 3rd open, the card shows "0/1" and does not say how many places the person has. |
+| U7 | Minor | An old account has everything open, but sees "Nv 1" and levels that mean nothing to it. |
+| U8 | Minor | In the run, the pause shows 2/2 without saying that a 3rd and a 4th place exist. |
 
-Ritmo: são 26 recompensas (nível 27), 1.885 de Ouro no total. Uma derrota paga até 3 antes da dificuldade e uma partida
-paga no máximo 20, ou seja, pelo menos 95 partidas no teto. Vale decidir se é o ritmo desejado.
+Pace: there are 26 rewards (level 27), 1,885 Ouro in all. A defeat pays up to 3 before the difficulty and a run
+pays at most 20, that is, at least 95 runs at the cap. Worth deciding whether that is the wanted pace.
 
-### Proposta de ordem (nada foi construído)
+### Proposed order (nothing was built)
 
-1. Resultado da partida: barra de Ouro até o próximo nível e um cartão "Liberado" com ícone e nome.
-2. Corrigir os textos das missões.
-3. Uma tela "Conta": nível, barra, próxima recompensa e a trilha completa com cadeados. A loja e o cabeçalho levam a ela.
-4. Cadeado e nível exigido nos monstros, e armas e melhorias bloqueadas visíveis com cadeado nas telas de build.
-5. Loja: mostrar "Espaços: 2 de 4" e de onde vem cada um.
-6. Conta antiga: mostrar "tudo liberado" no lugar do nível.
+1. Result of the run: an Ouro bar to the next level and an "opened" card with icon and name.
+2. Fix the texts of the missions.
+3. An "Account" screen: level, bar, next reward and the whole way with padlocks. The shop and the header lead to it.
+4. Padlock and required level on the monsters, and shut weapons and improvements shown with a padlock on the build screens.
+5. Shop: show "Places: 2 of 4" and where each comes from.
+6. Old account: show "everything open" in place of the level.
 
-## Rodada 3 (ee80d4c), 2026-12-31 por volta de 21:50 (America/Sao_Paulo), encerramento
+## Round 3 (ee80d4c), 2026-12-31 around 21:50 (America/Sao_Paulo), closing
 
-### ee80d4c: Corrige achados da rodada 2
+### ee80d4c: Fixes findings of round 2
 
-- Arquivos: `docs/{DECISIONS,MEGABONK_REFACTOR}.md`, `Backup.cs`, `Profile.cs`, `Simulation.cs`, `State.cs`,
+- Files: `docs/{DECISIONS,MEGABONK_REFACTOR}.md`, `Backup.cs`, `Profile.cs`, `Simulation.cs`, `State.cs`,
   `BuildScreens.cs`, `RefactorFixTests.cs`, `ScreenTests.cs`.
-- Resumo: migração de save antigo unificada entre `Profile.Parse` e `Backup.Read`, save zerado não vira legado,
-  bônus condicional calculado em `RecomputeStats`, contagem de build sem itens bloqueados.
-- Achados da rodada 2: R2-1, R2-2, R2-3 e R2-6 corrigidos; R2-5 registrado como limite na especificação.
-  - R2-4, Minor, parcial: o editor solo foi corrigido, mas a página da sala local (`BuildScreens.cs:136-139`) ainda
-    conta armas bloqueadas que a grade não mostra.
-  - Nit: o save padrão dos testes de tela não tem `accountVersion`, então a maioria das telas é testada como conta
-    antiga (tudo liberado). Vale um teste de tela com conta nova.
-- Testes em `ee80d4c`: `rules` 584/584, `menus` 101/101, `graphics` 50/50, `run` 101/101, `rest` 171/171 (1007, sem falhas).
-- Veredito: **OK with notes**. Nenhum Blocker ou Important aberto desta revisão.
+- Summary: moving old saves is the same in `Profile.Parse` and `Backup.Read`, a save started over does not become legacy,
+  the conditional bonus is computed in `RecomputeStats`, the count of a build leaves out shut items.
+- Findings of round 2: R2-1, R2-2, R2-3 and R2-6 fixed; R2-5 noted as a limit in the spec.
+  - R2-4, Minor, partial: the solo editor was fixed, but the page of the local room (`BuildScreens.cs:136-139`) still
+    counts shut weapons that the grid does not show.
+  - Nit: the default save of the screen tests has no `accountVersion`, so most screens are tested as an old
+    account (everything open). A screen test with a new account is worth adding.
+- Tests at `ee80d4c`: `rules` 584/584, `menus` 101/101, `graphics` 50/50, `run` 101/101, `rest` 171/171 (1007, no failures).
+- Verdict: **OK with notes**. No Blocker or Important of this review is open.
 
-Não verificado nesta revisão: build web e Switch, jogo na mão, co-op contra os serviços reais
-(`tools/net-check`, pedido pelo `CLAUDE.md` em mudança de conexão). A calibração de equilíbrio segue adiada e os
-números registrados estão fora dos alvos.
+Not checked in this review: web and Switch builds, playing by hand, co-op against the real services
+(`tools/net-check`, asked for by `CLAUDE.md` in connection changes). Balance calibration is still postponed and the
+numbers on record are off the targets.
 
-## Rodada 2 (4d2e1a9 e 6e5b19f), 2026-12-31 por volta de 20:50 (America/Sao_Paulo)
+## Round 2 (4d2e1a9 and 6e5b19f), 2026-12-31 around 20:50 (America/Sao_Paulo)
 
-Testes em `6e5b19f` (`tools/test.sh`): `rules` 582/582, `menus` 101/101, `graphics` 50/50, `rest` 171/171,
-**`run` 95/101, 6 falhas**. Veredito da rodada: **Needs changes**.
+Tests at `6e5b19f` (`tools/test.sh`): `rules` 582/582, `menus` 101/101, `graphics` 50/50, `rest` 171/171,
+**`run` 95/101, 6 failures**. Verdict of the round: **Needs changes**.
 
-Situação dos achados da rodada 1:
+State of the findings of round 1:
 
-| # | Achado | Situação |
+| # | Finding | State |
 |---|---|---|
-| 1 | Saves perdem heróis | Corrigido para save lido por `Profile.Parse`; ver R2-2 e R2-3 |
-| 2 | Espaço comprado perdido | Corrigido (mesma ressalva) |
-| 3 | `Protocol` do co-op | Corrigido (6) |
-| 4 | Bloqueados escolhíveis | Corrigido: agora ficam escondidos; ver R2-4 |
-| 5 | Armas na sala local | Corrigido |
-| 6 | Campos dos itens e passivas sem uso | Parcial: ver R2-5 |
-| 7 | Falta de testes | Corrigido em parte (`RefactorFixTests`, `MarombyteTests`) |
+| 1 | Saves lose heroes | Fixed for a save read by `Profile.Parse`; see R2-2 and R2-3 |
+| 2 | Bought place lost | Fixed (same caveat) |
+| 3 | `Protocol` of co-op | Fixed (6) |
+| 4 | Shut ones can be chosen | Fixed: now they are hidden; see R2-4 |
+| 5 | Weapons in the local room | Fixed |
+| 6 | Unused fields of items and passives | Partial: see R2-5 |
+| 7 | Missing tests | Partly fixed (`RefactorFixTests`, `MarombyteTests`) |
 
-### 4d2e1a9: Corrige achados do code review
+### 4d2e1a9: Fixes findings of the code review
 
-- Arquivos: `modules.json`, `strings.json`, `docs/{BALANCE,DECISIONS}.md`, `Account.cs`, `Builds.cs`, `Content.cs`,
+- Files: `modules.json`, `strings.json`, `docs/{BALANCE,DECISIONS}.md`, `Account.cs`, `Builds.cs`, `Content.cs`,
   `CoopSession.cs`, `Profile.cs`, `Simulation.cs`, `State.cs`, `DamageSystem.cs`, `BuildScreens.cs`, `LocalRoom.cs`,
-  `Screens.cs`, testes.
-- Achados:
-  - **R2-1, Blocker**: `ThePauseShowsEachKindAndTheSlots` falha nos 6 tamanhos (`ScreenTests.cs:277`): espera "1/2" e
-    vem "1/3". O save do teste não tem `accountVersion`, vira `LegacyUnlocked` e ganha o 3º espaço. O workflow de
-    publicação roda esse grupo, então não publicaria.
-  - **R2-2, Important**: `Profile.Parse` marca como legado um save que acabou de ser zerado. `Usable()` chama
-    `StartOver()` para versão antiga e põe `Version = CurrentVersion`; logo depois `p.Version == CurrentVersion` é
-    verdadeiro e o perfil zerado ganha tudo liberado. Guardar a versão original antes de `Usable()`. `StartOver()`
-    também deveria limpar `LegacyUnlocked`.
-  - **R2-3, Important**: importar um backup antigo passa por `Backup.Read`, que desserializa e chama só `Usable()`,
-    sem a migração. Sem `accountVersion`, o campo fica 1 por padrão e `LegacyUnlocked` fica falso: perde heróis e
-    espaços. A migração deveria ficar em um lugar usado pelos dois caminhos, com teste.
-  - R2-4, Minor: uma build salva com arma ou melhoria bloqueada ainda ocupa vaga na contagem, mas o item não aparece na
-    grade para ser retirado (`BuildScreens.cs`).
-  - R2-6, Minor: `ConditionalBonus` percorre todos os itens a cada golpe (`Simulation.cs`), e agora não há teto de
-    cópias. O total pode ser calculado em `RecomputeStats`.
+  `Screens.cs`, tests.
+- Findings:
+  - **R2-1, Blocker**: `ThePauseShowsEachKindAndTheSlots` fails at the 6 sizes (`ScreenTests.cs:277`): it expects "1/2" and
+    gets "1/3". The save of the test has no `accountVersion`, becomes `LegacyUnlocked` and gains the 3rd place. The publishing
+    workflow runs this group, so it would not publish.
+  - **R2-2, Important**: `Profile.Parse` marks as legacy a save that was just started over. `Usable()` calls
+    `StartOver()` for an old version and sets `Version = CurrentVersion`; right after, `p.Version == CurrentVersion` is
+    true and the emptied profile gets everything open. Keep the original version before `Usable()`. `StartOver()`
+    should also clear `LegacyUnlocked`.
+  - **R2-3, Important**: importing an old backup goes through `Backup.Read`, which deserialises and only calls `Usable()`,
+    without the move. Without `accountVersion`, the field defaults to 1 and `LegacyUnlocked` stays false: heroes and
+    places are lost. The move should live in one place used by both ways, with a test.
+  - R2-4, Minor: a saved build with a shut weapon or improvement still takes a place in the count, but the item does not show in the
+    grid to be taken out (`BuildScreens.cs`).
+  - R2-6, Minor: `ConditionalBonus` goes through every item at each hit (`Simulation.cs`), and now there is no cap of
+    copies. The total can be computed in `RecomputeStats`.
 
-### 6e5b19f: Gatilho dos itens confere com o efeito
+### 6e5b19f: The trigger of items matches the effect
 
-- Arquivos: `Content.cs`, `Simulation.cs`.
-- Achados:
-  - R2-5, Minor: `trigger` e o `effect` das passivas agora são validados na carga, mas o comportamento continua saindo
-    do atributo. Trocar o gatilho no JSON dá erro de carga em vez de mudar o jogo. Vale registrar isso como limite na
-    especificação, que pede despacho genérico.
-- Veredito: **OK with notes**.
+- Files: `Content.cs`, `Simulation.cs`.
+- Findings:
+  - R2-5, Minor: `trigger` and the `effect` of the passives are now checked at load, but the behaviour still comes
+    from the attribute. Changing the trigger in the JSON gives a load error instead of changing the game. Worth noting this as a limit in the
+    spec, which asks for a generic dispatch.
+- Verdict: **OK with notes**.
 
-## Resumo da rodada 1 (8 commits, b8eaaf6 a 0118973)
+## Summary of round 1 (8 commits, b8eaaf6 to 0118973)
 
-Testes no estado de `0118973`, em clone na nuvem (.NET 10.0.116, Linux): `rules` 577/577, `menus` 101/101,
-`graphics` 50/50, `run` 101/101, `rest` 171/171. Total 1000, nenhuma falha. Build web/Switch não foi feito.
+Tests at `0118973`, in a cloud clone (.NET 10.0.116, Linux): `rules` 577/577, `menus` 101/101,
+`graphics` 50/50, `run` 101/101, `rest` 171/171. Total 1000, no failures. Web/Switch builds were not made.
 
-Corrigir antes do merge:
+Fix before the merge:
 
-| # | Severidade | Problema | Commit |
+| # | Severity | Problem | Commit |
 |---|---|---|---|
-| 1 | Blocker | Saves existentes perdem os heróis já liberados | 35236ef |
-| 2 | Important | Quem comprou espaço na loja antiga perde um espaço | 35236ef |
-| 3 | Important | Formato do co-op mudou sem subir `Protocol` | 35236ef |
-| 4 | Important | Armas e melhorias bloqueadas continuam escolhíveis nas telas | 35236ef |
-| 5 | Important | Sala local em cartão baixo não deixa mais escolher armas | 0118973 |
-| 6 | Important | `kind/trigger/effect/condition` dos itens e passivas não são usados pelo código | fd035fc, cce0231 |
-| 7 | Important | Sem testes para empilhamento de itens, passivas, correção da ult e migrações | fd035fc, cce0231 |
+| 1 | Blocker | Existing saves lose the heroes already open | 35236ef |
+| 2 | Important | Whoever bought a place in the old shop loses a place | 35236ef |
+| 3 | Important | The co-op format changed without raising `Protocol` | 35236ef |
+| 4 | Important | Shut weapons and improvements can still be chosen on the screens | 35236ef |
+| 5 | Important | The local room with a low card no longer lets weapons be chosen | 0118973 |
+| 6 | Important | `kind/trigger/effect/condition` of items and passives are not used by the code | fd035fc, cce0231 |
+| 7 | Important | No tests for stacking of items, passives, the ult fix and moving saves | fd035fc, cce0231 |
 
-Revisado em 2026-12-31, por volta de 19:50 (America/Sao_Paulo).
+Reviewed on 2026-12-31, around 19:50 (America/Sao_Paulo).
 
-## b8eaaf6: Especificacao da refatorada estilo Megabonk
+## b8eaaf6: Spec of the Megabonk-style refactor
 
-- Arquivos: `CLAUDE.md`, `docs/MEGABONK_REFACTOR.md`.
-- Resumo: especificação e regra de worktree por tarefa.
-- Achados:
-  - Nit: a especificação cita caminhos locais (`/home/igor-dev/...`) que não valem em outras máquinas.
-- Testes: não se aplica.
-- Veredito: **OK**.
+- Files: `CLAUDE.md`, `docs/MEGABONK_REFACTOR.md`.
+- Summary: spec and the rule of a worktree per task.
+- Findings:
+  - Nit: the spec names local paths (`/home/igor-dev/...`) that do not hold on other machines.
+- Tests: not applicable.
+- Verdict: **OK**.
 
-## a58e3bd: sorte pela tabela, sem piedade, Tigrinho, teto de itens removido
+## a58e3bd: luck by the table, no pity, Tigrinho, cap of items removed
 
-- Arquivos: `content/{balance,cards,drops,protocols}.json`, `Offers.cs`, `Builds.cs`, `Content.cs`, `Profile.cs`,
-  `Simulation.cs`, `State.cs`, `Tuning.cs`, ícones e testes de regras.
-- Resumo: tabela de Sorte interpolada, raridade sorteada depois da carta, pesos iguais, fim da piedade e dos pisos de baú,
-  `malware`/`algorithm` viram `tigrinho`.
-- Achados:
-  - Minor: quantidade fracionada. `RecomputeStats` usa arredondamento (`Simulation.cs` ~466), não "acumula até fechar um
-    inteiro" como a especificação prefere. A carta mostra o ganho e o "antes > depois" arredondados, que podem não bater
-    com o resultado. A especificação pede teste e não há.
-  - Minor: o +1 de quantidade das cartas de arma (`Offers.Improve`) não é multiplicado pela raridade. Se for intencional,
-    registrar na especificação.
-  - Minor: `docs/BALANCE.md` linhas 72 e 100 ainda descrevem `rarityChances`, `moduleChances`, `powerUpWeight` e piedade.
-  - Minor: `docs/DECISIONS.md` não foi atualizado em nenhum commit da branch (a especificação, seção 5, pede).
-- Conferido sem problema: interpolação e limite em 1000%, sorteio só com `CardRng`, divisão 2/3 e 1/3 da faixa Rara,
-  migração das builds salvas.
-- Testes: `LuckTests`, `LevelRuleTests` e `UpgradeRuleTests` atualizados.
-- Veredito: **OK with notes**.
+- Files: `content/{balance,cards,drops,protocols}.json`, `Offers.cs`, `Builds.cs`, `Content.cs`, `Profile.cs`,
+  `Simulation.cs`, `State.cs`, `Tuning.cs`, icons and rule tests.
+- Summary: interpolated Luck table, rarity drawn after the card, equal weights, end of pity and of chest floors,
+  `malware`/`algorithm` become `tigrinho`.
+- Findings:
+  - Minor: fractional quantity. `RecomputeStats` rounds (`Simulation.cs` ~466), it does not "add up until a whole one is
+    complete" as the spec prefers. The card shows the gain and the rounded "before > after", which may not match
+    the result. The spec asks for a test and there is none.
+  - Minor: the +1 quantity of weapon cards (`Offers.Improve`) is not multiplied by the rarity. If intended,
+    note it in the spec.
+  - Minor: `docs/BALANCE.md` lines 72 and 100 still describe `rarityChances`, `moduleChances`, `powerUpWeight` and pity.
+  - Minor: `docs/DECISIONS.md` was not updated in any commit of the branch (the spec, section 5, asks for it).
+- Checked without problems: interpolation and limit at 1000%, draws only with `CardRng`, split 2/3 and 1/3 of the Rara band,
+  moving saved builds.
+- Tests: `LuckTests`, `LevelRuleTests` and `UpgradeRuleTests` updated.
+- Verdict: **OK with notes**.
 
-## fd035fc: itens com efeitos variados
+## fd035fc: items with varied effects
 
-- Arquivos: `content/modules.json`, `Content.cs`, `Simulation.cs`.
-- Resumo: campos novos nos itens e `ApplyItem` com empilhamento linear, hiperbólico e único.
-- Achados:
-  - Important: `Kind`, `Trigger`, `Effect` e `Condition` só são validados na carga (`Content.cs`), nenhum sistema os lê.
-    Mudar `trigger` ou `condition` no JSON não muda o jogo. A especificação (seção 2, "Effect model") pede despacho
-    genérico por esses campos. Na prática só `stat` e `stack` têm efeito. O `docs` marca a conversão como concluída.
-  - Minor: `ApplyItem` usa `GroupBy/OrderBy` dentro de `RecomputeStats`, que roda no meio da partida (moeda, nível,
-    reviver). Aloca memória a cada chamada.
-- Testes: nenhum teste novo para hiperbólico, único ou cópias acima de 15.
-- Veredito: **Needs changes**.
+- Files: `content/modules.json`, `Content.cs`, `Simulation.cs`.
+- Summary: new fields in the items and `ApplyItem` with linear, hyperbolic and unique stacking.
+- Findings:
+  - Important: `Kind`, `Trigger`, `Effect` and `Condition` are only checked at load (`Content.cs`), no system reads them.
+    Changing `trigger` or `condition` in the JSON does not change the game. The spec (section 2, "Effect model") asks for a
+    generic dispatch by these fields. In practice only `stat` and `stack` have an effect. The `docs` mark the conversion as done.
+  - Minor: `ApplyItem` uses `GroupBy/OrderBy` inside `RecomputeStats`, which runs in the middle of the run (coin, level,
+    revive). It allocates memory at each call.
+- Tests: no new test for hyperbolic, unique or copies above 15.
+- Verdict: **Needs changes**.
 
-## cce0231: passivas inatas, ult do Marombyte e sobrevivência
+## cce0231: innate passives, Marombyte's ult and survival
 
-- Arquivos: `content/{monsters,survival,ults}.json`, `Content.cs`, `UltSystem.cs`.
-- Resumo: um objeto `passive` por herói; ult com recarga 60 s, 0,05 s por abate, invulnerabilidade de 0,15 s; curva de
-  dano da sobrevivência de 12 para 6.
-- Achados:
-  - Important: a passiva é o mesmo par de atributos por nível com outro formato. `Passive.Effect` e `Passive.Trigger` não
-    são lidos, e não vi `Passive.Name/Text` em nenhuma tela. A especificação (seção 3) pede mecânica real.
-  - Minor: `damageCurve` afeta todos os heróis, não só o caso Marombyte/Tank. A medição do conserto tem 5 sementes.
-- Testes: nenhum teste para a invulnerabilidade do salto nem para as passivas.
-- Veredito: **Needs changes**.
+- Files: `content/{monsters,survival,ults}.json`, `Content.cs`, `UltSystem.cs`.
+- Summary: a `passive` object per hero; ult with a 60 s cooldown, 0.05 s per kill, 0.15 s of invulnerability; damage
+  curve of the survival from 12 to 6.
+- Findings:
+  - Important: the passive is the same pair of attributes per level in another format. `Passive.Effect` and `Passive.Trigger` are
+    not read, and `Passive.Name/Text` was not seen on any screen. The spec (section 3) asks for a real mechanic.
+  - Minor: `damageCurve` affects every hero, not only the Marombyte/Tank case. The measurement of the fix has 5 seeds.
+- Tests: no test for the invulnerability of the leap nor for the passives.
+- Verdict: **Needs changes**.
 
-## 35236ef: progressão da conta, espaços 2 a 4, co-op com 4
+## 35236ef: account progression, places 2 to 4, co-op with 4
 
-- Arquivos: `content/{account,balance,coop,shop,strings}.json`, `Account.cs`, `Profile.cs`, `CoopSession.cs`,
-  `Screens.cs`, testes.
-- Achados:
-  - **Blocker**: saves existentes perdem heróis. Em `main`, `unlockContent` é 1, então todos os heróis estavam liberados.
-    Aqui passa a 0 (`content/balance.json:77`) e `MonsterOpen` (`Profile.cs:319`) ignora `Missions` e o que já foi jogado.
-    Um save com pouco Ouro guardado volta a ter só Brasito e Voltik. A especificação (seção 4) manda preservar o
-    conteúdo liberado.
-  - Important: `Profile.cs:231` converte só o Ouro em caixa. O Ouro já gasto na loja não conta para o nível da conta.
-    A especificação fala em "Ouro acumulado"; vale somar o preço das compras salvas em `Bought`.
-  - Important: espaço comprado perde valor. Antes: 3 base + 1 comprado = 4. Agora: 2 base + 1 comprado = 3 enquanto o
-    nível da conta não der o 3º (`Profile.cs:328`).
-  - Important: `WriteGuest/ReadGuest` ganharam `LockedIds` (`CoopSession.cs:1327`), mas `Protocol` continua 5
-    (linha 27). O host lê os convidados antes de comparar o hash das regras; um convidado antigo gera erro de leitura,
-    que é engolido, e fica sem o aviso de "atualize o jogo". Subir para 6.
-  - Important: nada em `src/Game.Engine` consulta `WeaponUnlocked/UpgradeUnlocked`. A tela de build deixa escolher arma
-    ou melhoria bloqueada, que depois nunca é oferecida. A especificação pede mostrar liberado e bloqueado.
-  - Minor: `unlockMonster` em `strings.json` e o campo `unlock` de `monsters.json` ficaram sem uso na tela de heróis.
-  - Minor: `Account.LevelOfSlot` usa `MaxLevel + 1` e `UnlockLevel` usa `MaxLevel` quando não acham (`Account.cs`).
-- Testes: `AccountTests` cobre ciclo, nível e bloqueios. Falta migração de save antigo com heróis e espaços comprados.
-- Veredito: **Needs changes**.
+- Files: `content/{account,balance,coop,shop,strings}.json`, `Account.cs`, `Profile.cs`, `CoopSession.cs`,
+  `Screens.cs`, tests.
+- Findings:
+  - **Blocker**: existing saves lose heroes. In `main`, `unlockContent` is 1, so every hero was open.
+    Here it becomes 0 (`content/balance.json:77`) and `MonsterOpen` (`Profile.cs:319`) ignores `Missions` and what was already played.
+    A save with little Ouro kept goes back to only Brasito and Voltik. The spec (section 4) says to keep the
+    content that was open.
+  - Important: `Profile.cs:231` converts only the Ouro in hand. Ouro already spent in the shop does not count for the account level.
+    The spec says "accumulated Ouro"; worth adding the price of the purchases kept in `Bought`.
+  - Important: a bought place loses its worth. Before: 3 base + 1 bought = 4. Now: 2 base + 1 bought = 3 until the
+    account level gives the 3rd (`Profile.cs:328`).
+  - Important: `WriteGuest/ReadGuest` gained `LockedIds` (`CoopSession.cs:1327`), but `Protocol` is still 5
+    (line 27). The host reads the guests before comparing the hash of the rules; an old guest causes a read error,
+    which is swallowed, and does not get the "update the game" notice. Raise it to 6.
+  - Important: nothing in `src/Game.Engine` looks at `WeaponUnlocked/UpgradeUnlocked`. The build screen lets a shut weapon
+    or improvement be chosen, which is then never offered. The spec asks to show open and shut.
+  - Minor: `unlockMonster` in `strings.json` and the field `unlock` of `monsters.json` are no longer used on the heroes screen.
+  - Minor: `Account.LevelOfSlot` uses `MaxLevel + 1` and `UnlockLevel` uses `MaxLevel` when they find nothing (`Account.cs`).
+- Tests: `AccountTests` covers cycle, level and locks. Moving an old save with heroes and bought places is missing.
+- Verdict: **Needs changes**.
 
-## 399bb5c: documentação e laboratório
+## 399bb5c: documentation and lab
 
-- Arquivos: `docs/BALANCE*.md`, `docs/MEGABONK_REFACTOR.md`, `tools/Balance/*`.
-- Achados:
-  - Minor: os números registrados estão longe dos alvos (parado 60 s: 10 a 97 sobreviventes em 100, alvo 0; Normal até
-    88,7%, teto 80%). A calibração está marcada como adiada; não liberar antes dela sem o Igor saber.
-  - Minor: o status diz que itens e passivas foram convertidos, o que só vale para os dados (ver fd035fc e cce0231).
-- Testes: o laboratório compila junto com a solução; os cenários não foram rodados nesta revisão.
-- Veredito: **OK with notes**.
+- Files: `docs/BALANCE*.md`, `docs/MEGABONK_REFACTOR.md`, `tools/Balance/*`.
+- Findings:
+  - Minor: the numbers on record are far from the targets (standing still 60 s: 10 to 97 survivors in 100, target 0; Normal up to
+    88.7%, ceiling 80%). Calibration is marked as postponed; do not release before it without Igor knowing.
+  - Minor: the status says that items and passives were converted, which only holds for the data (see fd035fc and cce0231).
+- Tests: the lab builds with the solution; the scenarios were not run in this review.
+- Verdict: **OK with notes**.
 
-## 04ba56a: testes de tela para as novas regras
+## 04ba56a: screen tests for the new rules
 
-- Arquivos: `strings.json`, `Screens.cs`, `ControllerTests.cs`, `ScreenTests.cs`.
-- Achados:
-  - Minor: o teste de co-op local deixou de trocar a opção de 3 para 4 armas, já que só existe 4. Coerente com a regra.
-- Testes: os grupos de tela passam.
-- Veredito: **OK**.
+- Files: `strings.json`, `Screens.cs`, `ControllerTests.cs`, `ScreenTests.cs`.
+- Findings:
+  - Minor: the local co-op test no longer changes the option from 3 to 4 weapons, since there is only 4. Consistent with the rule.
+- Tests: the screen groups pass.
+- Verdict: **OK**.
 
-## 0118973: layout do cartão local com 4 espaços
+## 0118973: layout of the local card with 4 places
 
-- Arquivos: `LocalRoom.cs`.
-- Achados:
-  - Important: quando a build é personalizada e o cartão não comporta três linhas (`custom && !all`), a linha de armas
-    não é mais desenhada (`LocalRoom.cs`, `return rows == 3 && Weapons(at)`). Antes as armas entravam no lugar do
-    personagem. Nesses tamanhos não há como escolher as armas na sala local.
-- Testes: passam, mas nenhum cobre a escolha de armas em cartão baixo.
-- Veredito: **Needs changes**.
+- Files: `LocalRoom.cs`.
+- Findings:
+  - Important: when the build is custom and the card does not hold three lines (`custom && !all`), the weapons line
+    is no longer drawn (`LocalRoom.cs`, `return rows == 3 && Weapons(at)`). Before, the weapons took the place of the
+    character. At those sizes there is no way to choose the weapons in the local room.
+- Tests: they pass, but none covers choosing weapons on a low card.
+- Verdict: **Needs changes**.

@@ -11,26 +11,26 @@ DEFAULT_URL_PATTERN='https://[a-z0-9][a-z0-9.-]*\.(app\.lhr\.life|lhr\.life)'
 
 usage() {
     cat <<'USAGE'
-Uso: tunnel.sh [opções] [CAMINHO]
+Usage: tunnel.sh [options] [PATH]
 
-Expoe uma pasta ou arquivo temporariamente na rede privada Tailscale.
-Por padrao NUNCA abre tunel publico: se o Tailscale nao existir, o script
-falha e pede --via tunnel explicitamente. O servidor e encerrado sozinho na
-expiracao.
+Temporarily exposes a folder or file on the private Tailscale network.
+By default it NEVER opens a public tunnel: without Tailscale the script fails
+and asks for an explicit --via tunnel. The server ends by itself when the time
+is over.
 
-Opcoes:
-  -p, --path CAMINHO    Pasta ou arquivo a expor
-  -t, --minutes N       Minutos ate expirar (padrao: 10; aceita decimal)
-      --via MODO        tailscale (padrao), tunnel (publico, explicito) ou auto
-  -i, --interactive     Pergunta o que expor e por quanto tempo
-      --force           Permite expor pasta com .git, HOME ou raiz
-  -h, --help            Mostra esta ajuda
+Options:
+  -p, --path PATH       Folder or file to expose
+  -t, --minutes N       Minutes until it expires (default: 10; takes decimals)
+      --via MODE        tailscale (default), tunnel (public, explicit) or auto
+  -i, --interactive     Asks what to expose and for how long
+      --force           Allows a folder with .git, HOME or the root
+  -h, --help            Shows this help
 
-Tunel publico so com --via tunnel (ou --via auto para tentar Tailscale e cair no publico).
+Public tunnel only with --via tunnel (or --via auto, which tries Tailscale first).
 USAGE
 }
 
-die() { echo "Erro: $*" >&2; exit 1; }
+die() { echo "Error: $*" >&2; exit 1; }
 
 path=""
 minutes=""
@@ -40,13 +40,13 @@ force=0
 while [ $# -gt 0 ]; do
     case "$1" in
         -p|--path)
-            [ $# -ge 2 ] || die "--path precisa de um valor"
+            [ $# -ge 2 ] || die "--path needs a value"
             path="$2"; shift 2 ;;
         -t|--minutes|--time)
-            [ $# -ge 2 ] || die "--minutes precisa de um valor"
+            [ $# -ge 2 ] || die "--minutes needs a value"
             minutes="$2"; shift 2 ;;
         --via)
-            [ $# -ge 2 ] || die "--via precisa de auto, tailscale ou tunnel"
+            [ $# -ge 2 ] || die "--via needs auto, tailscale or tunnel"
             via="$2"; shift 2 ;;
         --tailscale)
             via="tailscale"; shift ;;
@@ -61,40 +61,40 @@ while [ $# -gt 0 ]; do
         --)
             shift; break ;;
         -*)
-            echo "Opcao desconhecida: $1" >&2; usage >&2; exit 2 ;;
+            echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
         *)
-            if [ -z "$path" ]; then path="$1"; else die "argumento extra: $1"; fi
+            if [ -z "$path" ]; then path="$1"; else die "extra argument: $1"; fi
             shift ;;
     esac
 done
 if [ $# -gt 0 ]; then
-    if [ -z "$path" ] && [ $# -eq 1 ]; then path="$1"; else die "argumentos extras: $*"; fi
+    if [ -z "$path" ] && [ $# -eq 1 ]; then path="$1"; else die "extra arguments: $*"; fi
 fi
 
 case "$via" in
     auto|tailscale|tunnel) ;;
-    *) die "--via invalido: $via (use auto, tailscale ou tunnel)" ;;
+    *) die "bad --via: $via (use auto, tailscale or tunnel)" ;;
 esac
 
 if [ "$interactive" = 1 ]; then
     if [ -z "$path" ]; then
-        printf 'Exemplos: artifacts/switch/test-web, artifacts/switch/monstro-de-dados-2-web.zip\n'
-        read -r -p 'O que voce quer expor? (caminho de pasta ou arquivo): ' path || true
+        printf 'Examples: artifacts/switch/test-web, artifacts/switch/monstro-de-dados-2-web.zip\n'
+        read -r -p 'What do you want to expose? (path of a folder or file): ' path || true
     fi
     if [ -z "$minutes" ]; then
-        read -r -p "Tempo de expiracao em minutos [${DEFAULT_MINUTES}]: " minutes || true
+        read -r -p "Minutes until it expires [${DEFAULT_MINUTES}]: " minutes || true
     fi
 fi
 
-[ -n "$path" ] || die "informe o que expor com --path CAMINHO (ou use --interactive)"
+[ -n "$path" ] || die "say what to expose with --path PATH (or use --interactive)"
 path="${path%$'\r'}"
 [ -n "$minutes" ] || minutes="$DEFAULT_MINUTES"
 minutes="${minutes%$'\r'}"
 minutes="${minutes:-$DEFAULT_MINUTES}"
 
-[ -e "$path" ] || die "caminho nao encontrado: $path"
-command -v python3 >/dev/null 2>&1 || die "python3 nao encontrado"
-command -v timeout >/dev/null 2>&1 || die "timeout nao encontrado"
+[ -e "$path" ] || die "path not found: $path"
+command -v python3 >/dev/null 2>&1 || die "python3 not found"
+command -v timeout >/dev/null 2>&1 || die "timeout not found"
 
 seconds=$(python3 - "$minutes" <<'PY'
 import sys
@@ -106,7 +106,7 @@ if not (m > 0):
     raise SystemExit(1)
 print(max(1, int(round(m * 60))))
 PY
-) || die "tempo invalido em minutos: $minutes"
+) || die "bad time in minutes: $minutes"
 
 if [ -d "$path" ]; then
     serve_dir=$(cd "$path" && pwd)
@@ -118,10 +118,10 @@ fi
 
 if [ "$force" != 1 ]; then
     if [ "$serve_dir" = "/" ] || [ "$serve_dir" = "${HOME:-/nonexistent}" ]; then
-        die "recusando expor $serve_dir sem --force"
+        die "refusing to expose $serve_dir without --force"
     fi
     if [ -z "$single_file" ] && [ -d "$serve_dir/.git" ]; then
-        die "recusando expor a raiz de um repositorio (.git) sem --force: $serve_dir"
+        die "refusing to expose the root of a repository (.git) without --force: $serve_dir"
     fi
 fi
 
@@ -150,12 +150,12 @@ tailscale_ip=""
 if [ "$via" != "tunnel" ]; then
     tailscale_ip=$(detect_tailscale_ip)
     if [ "$via" = "tailscale" ] && [ -z "$tailscale_ip" ]; then
-        die "Tailscale nao encontrado: nenhum IP 100.64.0.0/10 ativo (use --via tunnel somente se quiser link publico)"
+        die "Tailscale not found: no active IP in 100.64.0.0/10 (use --via tunnel only for a public link)"
     fi
 fi
 if [ -z "$tailscale_ip" ]; then via="tunnel"; fi
 if [ "$via" = "tailscale" ] && [ -z "$tailscale_ip" ]; then
-    die "Tailscale nao encontrado: nenhum IP 100.64.0.0/10 ativo (use --via tunnel somente se quiser link publico)"
+    die "Tailscale not found: no active IP in 100.64.0.0/10 (use --via tunnel only for a public link)"
 fi
 
 log_dir=$(mktemp -d "${TMPDIR:-/tmp}/tunnel.XXXXXX")
@@ -200,7 +200,7 @@ if [ -n "$tailscale_ip" ]; then
         python3 "$script_dir/serve.py" "$port" "$tailscale_ip" "$serve_dir" \
         </dev/null >"$log_dir/server.log" 2>&1 &
     server_pid=$!
-    wait_port "$tailscale_ip" || { cat "$log_dir/server.log" >&2 || true; die "servidor local nao subiu"; }
+    wait_port "$tailscale_ip" || { cat "$log_dir/server.log" >&2 || true; die "the local server did not start"; }
     magic=""
     if command -v getent >/dev/null 2>&1; then
         magic=$(getent hosts "$tailscale_ip" 2>/dev/null | awk '{print $2}' | grep -E '\.' | head -1 || true)
@@ -208,23 +208,23 @@ if [ -n "$tailscale_ip" ]; then
     trap - EXIT
     exp_local=$(date -d "+${seconds} seconds" '+%Y-%m-%d %H:%M:%S %z')
     exp_utc=$(date -u -d "+${seconds} seconds" '+%Y-%m-%d %H:%M:%S UTC')
-    printf 'Modo: Tailscale (privado)\n'
+    printf 'Mode: Tailscale (private)\n'
     printf 'URL: %s\n' "$url"
     [ -n "$magic" ] && printf 'URL MagicDNS: http://%s:%s/\n' "$magic" "$port"
-    printf 'Exposto: %s\n' "$serve_dir"
-    printf 'Expira em: %s s (%s / %s)\n' "$seconds" "$exp_local" "$exp_utc"
+    printf 'Exposed: %s\n' "$serve_dir"
+    printf 'Expires in: %s s (%s / %s)\n' "$seconds" "$exp_local" "$exp_utc"
     printf 'Logs: %s\n' "$log_dir"
     exit 0
 fi
 
-command -v ssh >/dev/null 2>&1 || die "ssh nao encontrado (necessario no modo tunnel)"
+command -v ssh >/dev/null 2>&1 || die "ssh not found (needed in tunnel mode)"
 mode="tunnel"
 # Local HTTP server: only loopback; dies shortly after the tunnel timeout as a safety net.
 setsid timeout --kill-after=5s "$((seconds + 5))s" \
     python3 "$script_dir/serve.py" "$port" 127.0.0.1 "$serve_dir" \
     </dev/null >"$log_dir/server.log" 2>&1 &
 server_pid=$!
-wait_port 127.0.0.1 || { cat "$log_dir/server.log" >&2 || true; die "servidor local nao subiu"; }
+wait_port 127.0.0.1 || { cat "$log_dir/server.log" >&2 || true; die "the local server did not start"; }
 
 # Public SSH tunnel; timeout ends it automatically after the chosen time.
 setsid timeout --kill-after=5s "${seconds}s" \
@@ -242,7 +242,7 @@ for _ in $(seq 1 300); do
 done
 
 if [ -z "$url" ]; then
-    echo "Falha ao criar o tunel. Log:" >&2
+    echo "Could not create the tunnel. Log:" >&2
     cat "$log_dir/tunnel.log" >&2 || true
     exit 1
 fi
@@ -250,8 +250,8 @@ fi
 trap - EXIT
 exp_local=$(date -d "+${seconds} seconds" '+%Y-%m-%d %H:%M:%S %z')
 exp_utc=$(date -u -d "+${seconds} seconds" '+%Y-%m-%d %H:%M:%S UTC')
-printf 'Modo: tunel publico (localhost.run)\n'
+printf 'Mode: public tunnel (localhost.run)\n'
 printf 'URL: %s\n' "$url"
-printf 'Exposto: %s\n' "$serve_dir"
-printf 'Expira em: %s s (%s / %s)\n' "$seconds" "$exp_local" "$exp_utc"
+printf 'Exposed: %s\n' "$serve_dir"
+printf 'Expires in: %s s (%s / %s)\n' "$seconds" "$exp_local" "$exp_utc"
 printf 'Logs: %s\n' "$log_dir"

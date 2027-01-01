@@ -1,6 +1,6 @@
 # PLAN: Digital-monster survivors game (C#, custom engine, portrait and landscape, mobile and PC)
 
-> Plano original do primeiro jogo (2D). As regras do jogo continuam valendo; o visual 3D está em `CLAUDE.md` e nas decisões 14 a 18.
+> Original plan of the first game (2D). The rules of the game still count; the 3D look is in `CLAUDE.md` and in decisions 14 to 18.
 
 You are building this game with me in Claude Code. Read this whole file first, then work **one phase at a time**.
 

@@ -1,95 +1,103 @@
-# Modelagem e texturas 3D
+# 3D modelling and textures
 
-Todos os corpos, texturas e animações saem do código de `tools/ModelGen`, que escreve `assets/models/models.json` e `models.png`. Não há arquivos de Blender nem modelos importados.
-O estilo é o das decisões 37 (três mundos), 51 (cel shading) e 135 (distância) em `docs/DECISIONS.md`. A interface está em `docs/DESIGN_SYSTEM.md`.
+Every body, texture and animation comes from the code of `tools/ModelGen`, which writes `assets/models/models.json` and `models.png`. There are no Blender files nor imported models.
+The style is that of decisions 37 (three worlds), 51 (cel shading) and 135 (distance) in `docs/DECISIONS.md`. The interface is in `docs/DESIGN_SYSTEM.md`. To add a hero, hat, look or pet step by step, see `docs/CONTENT_GUIDE.md`.
 
-## 1. Estilo
+## 1. Style
 
-- **Formas simples e cor chapada.** Um tom na luz, um na sombra, com corte duro entre os dois, e contorno de tinta. Quem faz isso é o shader: não pinte sombra nem brilho na textura.
-- **Silhueta primeiro.** Cada inimigo é reconhecido só pelo contorno, visto de trás e de cima. Se dois se confundem em preto, mude a forma, não a cor.
-- **Proporção de personagem.** Cabeça, mãos e arma maiores que o natural. Detalhe que some a 3 metros do celular não vale o custo.
-- **Cada mapa tem o seu material.** Campos da Aurora: pedra clara com musgo, madeira e folhas. Acrópole Neon: mármore e luz de neon. Órbita Partida: metal, ferrugem e cabos.
+- **Simple shapes and flat colour.** One tone in the light, one in the shade, with a hard cut between them, and an ink outline. The shader does that: do not paint shade or shine on the texture.
+- **Silhouette first.** Each enemy is recognised by its outline alone, seen from behind and from above. If two are mistaken for each other in black, change the shape, not the colour.
+- **Proportions of a character.** Hands and weapon larger than life. Heads of heroes stay small (asked for by Igor: less cute). A detail that is lost at arm's length on a phone is not worth its cost.
+- **Each map has its material.** Campos da Aurora: light stone with moss, wood and leaves. Acrópole Neon: marble and neon light. Órbita Partida: metal, rust and cables.
 
-## 2. Medidas
+## 2. Measures
 
-- 1 unidade do mundo = 1 pixel virtual. O corpo olha para +Z, o chão é y = 0 e y aponta para cima.
-- Marombyte é só 5% mais alto que os outros heróis (regra do Igor).
-- A hitbox não vem do modelo: fica no conteúdo. Mudou o tamanho visível, confira o arquivo do inimigo.
+- 1 unit of the world = 1 virtual pixel. The body faces +Z, the floor is y = 0 and y points up.
+- Marombyte is only 5% taller than the other heroes, in every look (Igor's rule).
+- The hitbox does not come from the model: it is in the content. If the visible size changed, check the file of the enemy.
 
-## 3. Como se monta um corpo
+## 3. How a body is put together
 
-Um `Rig` é uma árvore de ossos (`Bone`), e cada osso leva caixas (`Box`) ou bolas (`Ball`):
+A `Rig` is a tree of bones (`Bone`), and each bone carries boxes (`Box`) or balls (`Ball`):
 
 ```csharp
 var rig = new Rig(sheet, scale: 1, light: false, fine: false);
 Part body = rig.Bone("body", "root", 0, 8, 0);
-body.Box("skin:teal", 9, 8, 7, y: 3, round: 0.6f, taper: 0.85f)   // material, largura, altura, fundura
+body.Box("skin:teal", 9, 8, 7, y: 3, round: 0.6f, taper: 0.85f)   // material, width, height, depth
     .Ball("glow:cyan", 2, 0, 5, 4);
 rig.Clip("idle", "idle").Clip("walk", "walk");
 ```
 
-- A **caixa arredondada** é a única forma. `round` vai de 0 (caixote) a 1 (bola), `taper` afina o topo e `seg` diz quantas divisões, se o automático não servir.
-- `front`, `back` e `top` põem um desenho numa face, como o rosto.
-- `light: true` para o que aparece às centenas; `fine: true` só para heróis e chefes, que são vistos de perto.
-- Use os nomes de osso que já existem (`root`, `body`, `head`, `armL`, `armR`, `legL`, `legR`, `tail`, `wingL`, `wingR`): assim as animações prontas funcionam sem escrever nenhuma.
+- The **rounded box** is the only shape. `round` goes from 0 (crate) to 1 (ball), `taper` narrows the top and `seg` says how many divisions, if the automatic one will not do.
+- `front`, `back` and `top` put a drawing on one face, such as the face.
+- `light: true` for what shows up by the hundreds; `fine: true` only for heroes and bosses, which are seen up close.
+- Use the bone names that already exist (`root`, `body`, `head`, `armL`, `armR`, `legL`, `legR`, `tail`, `wingL`, `wingR`): then the ready animations work without writing any.
 
-## 4. Quanto pode custar
+### What is worn over a hero
 
-Triângulos por corpo, medidos nos modelos de hoje (2026-12-31). Um corpo novo fica dentro da faixa do seu grupo.
+- **Hats**: `<id>_<form>` has the bones of the hero and only the shapes of the hat, drawn over the hero with the same pose; `hat_<id>` is the hat alone, for its icon. What would come through it is left out of the hero by the name of its bone (`Rig.Hides`).
+- **Colours**: `<id>_<form>`, the same body painted again with other ramps (`Colours`).
+- **Whole looks**: `<id>`, one complete body for the 5 forms, scaled by the game so that the neck is as high as that of the form. Same bone names, all the actions of a hero.
+- **Weapon effects**, only when they need a body: `fx_<id>` (what flies) or `<id>_<form>` and `<id>_look` (what is in the hand).
+- **Pets**: `pet_<id>`, about a third of a hero, with `idle`, `walk`, `win` and their habits.
 
-| Grupo | Triângulos | Formas |
+## 4. What it may cost
+
+Triangles per body, measured on the models of 2026-12-31. A new body stays within the range of its group.
+
+| Group | Triangles | Shapes |
 |---|---|---|
-| Heróis | 6 mil a 18,5 mil | 24 a 78 |
-| Chefes | 6 mil a 18,5 mil | 31 a 71 |
-| Minichefes | 1,7 mil a 3,3 mil | 21 a 34 |
-| Inimigos comuns | 170 a 4 mil | 11 a 45 |
-| Pessoas | 1 mil a 1,4 mil | 15 a 22 |
-| Torres | 600 a 900 | 21 a 26 |
-| Paredes e enfeites | 24 a 600 | 2 a 14 |
-| Moitas | 24 a 100 | 2 a 8 |
-| Piso | 2 | 1 |
+| Heroes | 6k to 18.5k | 24 to 78 |
+| Bosses | 6k to 18.5k | 31 to 71 |
+| Minibosses | 1.7k to 3.3k | 21 to 34 |
+| Common enemies | 170 to 4k | 11 to 45 |
+| People | 1k to 1.4k | 15 to 22 |
+| Towers | 600 to 900 | 21 to 26 |
+| Walls and decoration | 24 to 600 | 2 to 14 |
+| Tufts | 24 to 100 | 2 to 8 |
+| Floor | 2 | 1 |
 
-- Uma caixa custa 12 × `seg`² triângulos. Dividir menos é a primeira economia.
-- Cada osso é uma chamada de desenho por grupo de corpos iguais. Junte no mesmo osso o que nunca se mexe separado.
-- O inimigo que vem em multidão usa `light` e poucos ossos.
+- A box costs 12 × `seg`² triangles. Dividing less is the first saving.
+- Each bone is one draw call per group of equal bodies. Join in the same bone what never moves apart.
+- An enemy that comes in crowds uses `light` and few bones.
 
-## 5. Texturas
+## 5. Textures
 
-- Uma folha só, de 1024x1024, para o jogo inteiro. Os materiais se repetem em quadros de 48x48; `Smooth` dobra a folha e arredonda os degraus.
-- O material tem dois nomes, **padrão:rampa**, como `stone:granite`. Ele é pintado na primeira vez em que alguém pede.
+- A single sheet, of 1024x1024, for the whole game. Materials repeat in squares of 48x48; `Smooth` doubles the sheet and rounds the steps.
+- A material has two names, **pattern:ramp**, such as `stone:granite`. It is painted the first time somebody asks for it.
 
-| Uso | Padrões |
+| Use | Patterns |
 |---|---|
-| Bichos | `skin`, `fur`, `scale`, `goo` |
-| Tecido e corda | `cloth`, `stripe`, `rope` |
-| Metal e máquina | `plate`, `vent`, `cable` |
-| Pedra | `stone`, `rock`, `marble`, `flute` |
-| Planta | `leaf`, `grass` |
-| Luz | `glow`, `crystal`, `lava` |
+| Creatures | `skin`, `fur`, `scale`, `goo` |
+| Cloth and rope | `cloth`, `stripe`, `rope` |
+| Metal and machine | `plate`, `vent`, `cable` |
+| Stone | `stone`, `rock`, `marble`, `flute` |
+| Plant | `leaf`, `grass` |
+| Light | `glow`, `crystal`, `lava` |
 
-- As rampas têm 5 tons, do escuro ao claro, e a **matiz muda** junto: a sombra nunca é a mesma cor mais escura. Estão em `Ramps.All` (`Paint.cs`); prefira uma pronta.
-- Cor chapada com poucas marcas grandes. Sem ruído fino, sem degradê, sem foto.
-- `glow` acende por dentro (metade do alfa é o sinal para o shader). Guarde para olhos, núcleos e tiros.
-- Tiros de inimigo, tiros do jogador e itens do chão têm famílias de cor separadas. Não misture.
-- O mesmo corpo com outras cores usa `Ramps.Dye`, sem modelar de novo.
+- Ramps have 5 tones, from dark to light, and the **hue changes** with them: the shade is never the same colour darker. They are in `Ramps.All` (`Paint.cs`); prefer a ready one.
+- Flat colour with a few large marks. No fine noise, no gradients, no photos.
+- `glow` is lit from inside (half the alpha is the sign for the shader). Keep it for eyes, cores and shots.
+- Enemy shots, player shots and items on the floor have separate colour families. Do not mix them.
+- The same body in other colours uses `Ramps.Dye`, without modelling again.
 
-## 6. Animações
+## 6. Animations
 
-- Um `Clip` mexe ossos pelo nome, então serve a todos os corpos que os têm. Prontos em `Clips.cs`; as ações de um herói são `idle`, `walk`, `attack`, `roll`, `ult`, `win` e `lose`.
-- `Swing` balança, `Bob` sobe e desce, `Breathe` respira; `Turn`, `Move` e `Size` são quadros-chave de 0 a 1 do tempo do clipe.
-- As poses mudam a cada 66 ms (`animationStep`, pedido do Igor). Lugar, giro e câmera são contínuos. Não corrija isso no clipe.
-- Golpe: preparo curto para trás, ação rápida, volta mais lenta.
+- A `Clip` moves bones by name, so it serves every body that has them. Ready ones are in `Clips.cs`; the actions of a hero are `idle`, `walk`, `attack`, `roll`, `ult`, `win` and `lose`.
+- `Swing` swings, `Bob` goes up and down, `Breathe` breathes; `Turn`, `Move` and `Size` are keyframes from 0 to 1 of the time of the clip.
+- Poses change every 66 ms (`animationStep`, asked for by Igor). Place, turn and camera are continuous. Do not correct that in the clip.
+- A hit: short wind-up backwards, fast action, slower return.
 
-## 7. Passo a passo de um corpo novo
+## 7. Step by step of a new body
 
-1. Escreva a função em `Creatures.cs`, `Captains.cs`, `Worlds.cs` ou num arquivo próprio, e ponha o nome em `Program.cs`.
-2. `dotnet run --project tools/ModelGen`, depois `dotnet run --project tools/IconGen` para o retrato.
-3. Veja o corpo: `dotnet run --project src/Game.Desktop -- --show e_novo,e_tank --action walk --yaw 0.5`.
-4. Veja numa partida, de trás e de cima (`--chase 90` e `--above`), e em multidão.
-5. Confira cada nível de distância: paredes, árvores e pedras ganham sozinhas a versão simples e a figura de longe.
-6. Herói ou mapa: siga também `docs/START_SCREEN.md`.
-7. `tools/test.sh`, e imagens para o Igor antes de publicar.
+1. Write the function in `Creatures.cs`, `Captains.cs`, `Worlds.cs`, `Looks.cs` (hats and whole looks), `Companions.cs` (pets) or a file of its own, and put the name in `Program.cs`.
+2. `dotnet run --project tools/ModelGen`, then `dotnet run --project tools/IconGen` for the portrait.
+3. Look at the body: `dotnet run --project src/Game.Desktop -- --show e_new,e_tank --action walk --yaw 0.5`.
+4. Look at it in a run, from behind and from above (`--chase 90` and `--above`), and in a crowd.
+5. Check each level of distance: walls, trees and stones get the simple version and the far picture by themselves.
+6. A hero or a map: also follow `docs/START_SCREEN.md`.
+7. `tools/test.sh`, and pictures for Igor before publishing.
 
-## 8. O que ainda pode evoluir
+## 8. What can still grow
 
-Ideias, nenhuma aprovada: dedos e mãos que seguram a arma, expressões do rosto por ação, materiais com desgaste próprio de cada mapa e versões simples dos inimigos para longe.
+Ideas, none approved: fingers and hands that hold the weapon, facial expressions per action, materials with wear of their own on each map, and simple versions of the enemies for far away.

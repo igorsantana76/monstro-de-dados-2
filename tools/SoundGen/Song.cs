@@ -110,19 +110,19 @@ public sealed class Song(string name, double bpm, int bars, int seed)
     public string Score(string map)
     {
         var text = new System.Text.StringBuilder($$"""
-            // BATIDAS da música do mapa "{{map}}", para vibrar no ritmo dela na luta contra o chefe. Escrito por tools/SoundGen, da mesma partitura da música.
+            // BEATS of the music of the map "{{map}}", to vibrate in its rhythm in the boss fight. Written by tools/SoundGen, from the same score as the music.
             {
-              "bpm": {{bpm}}, // batidas por minuto da música; só mude junto com ela
-              "bars": {{bars}}, // compassos da música inteira, que se repete
-              "parts": [ // trechos em que o tambor grave toca
+              "bpm": {{bpm}}, // beats per minute of the music; change it only together with the music
+              "bars": {{bars}}, // bars of the whole tune, which repeats
+              "parts": [ // stretches in which the bass drum plays
 
             """);
         for (int i = 0; i < Beats.Count; i++)
             text.Append($$"""
                     {
-                      "bar": {{Beats[i].Bar}}, // compasso em que o trecho começa, a partir de 0
-                      "bars": {{Beats[i].Count}}, // quantos compassos dura
-                      "pattern": "{{Beats[i].Pattern}}" // 16 letras por compasso: x ou X onde bate, ponto onde não bate
+                      "bar": {{Beats[i].Bar}}, // bar where the stretch starts, from 0
+                      "bars": {{Beats[i].Count}}, // how many bars it lasts
+                      "pattern": "{{Beats[i].Pattern}}" // 16 letters per bar: x or X where it hits, a dot where it does not
                     }{{(i < Beats.Count - 1 ? "," : "")}}
 
                 """);
