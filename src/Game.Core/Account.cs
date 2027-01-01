@@ -3,7 +3,11 @@ using System.Runtime.CompilerServices;
 namespace Game.Core;
 
 /// <summary>One thing unlocked by an account level: a slot, a hero, a weapon or an improvement.</summary>
-public sealed record AccountReward(string Type, string Id);
+public sealed record AccountReward(string Type, string Id)
+{
+    /// <summary>How account.json and the save name it.</summary>
+    public string Key => $"{Type}:{Id}";
+}
 
 /// <summary>Account progression: permanent Ouro buys levels, and every level unlocks one thing.</summary>
 public static class Account
@@ -28,42 +32,24 @@ public static class Account
         return level;
     }
 
+    /// <summary>All that the levels open, whatever its turn.</summary>
+    public static IEnumerable<AccountReward> Everything(Content c)
+    {
+        AccountDef a = c.Account;
+        return [new("slot_weapon", "slot_power"), new("slot_upgrade", "slot_protocol"),
+            .. c.Monsters.Where(m => !a.InitialHeroes.Contains(m.Id)).Select(m => new AccountReward("hero", m.Id)),
+            .. c.Powers.Where(p => !a.InitialWeapons.Contains(p.Id)).Select(p => new AccountReward("weapon", p.Id)),
+            .. c.Protocols.Where(p => !a.InitialUpgrades.Contains(p.Id)).Select(p => new AccountReward("upgrade", p.Id))];
+    }
+
     public static IReadOnlyList<AccountReward> Rewards(Content c)
     {
         if (Cache.TryGetValue(c, out List<AccountReward>? cached)) return cached;
-        AccountDef a = c.Account;
-        var heroes = c.Monsters.Select(m => m.Id).Where(id => !a.InitialHeroes.Contains(id)).ToList();
-        var weapons = c.Powers.Select(p => p.Id).Where(id => !a.InitialWeapons.Contains(id)).ToList();
-        var upgrades = c.Protocols.Select(p => p.Id).Where(id => !a.InitialUpgrades.Contains(id)).ToList();
-        int hi = 0, wi = 0, ui = 0;
-        bool weaponSlot = false, upgradeSlot = false;
+        // What the file does not name goes to the end: new content never pushes down what somebody has already opened.
+        Dictionary<string, AccountReward> left = Everything(c).ToDictionary(r => r.Key);
         var list = new List<AccountReward>();
-        int guard = 0;
-        while ((hi < heroes.Count || wi < weapons.Count || ui < upgrades.Count || !weaponSlot || !upgradeSlot) && guard++ < 1000)
-        {
-            bool added = false;
-            foreach (string token in a.Cycle)
-            {
-                AccountReward? reward = token switch
-                {
-                    "slot_weapon" when !weaponSlot => new AccountReward("slot_weapon", "slot_power"),
-                    "slot_upgrade" when !upgradeSlot => new AccountReward("slot_upgrade", "slot_protocol"),
-                    "hero" when hi < heroes.Count => new AccountReward("hero", heroes[hi]),
-                    "weapon" when wi < weapons.Count => new AccountReward("weapon", weapons[wi]),
-                    "upgrade" when ui < upgrades.Count => new AccountReward("upgrade", upgrades[ui]),
-                    _ => null,
-                };
-                if (reward is null) continue;
-                if (token == "slot_weapon") weaponSlot = true;
-                else if (token == "slot_upgrade") upgradeSlot = true;
-                else if (token == "hero") hi++;
-                else if (token == "weapon") wi++;
-                else if (token == "upgrade") ui++;
-                list.Add(reward);
-                added = true;
-            }
-            if (!added) break;
-        }
+        foreach (string key in c.Account.Order) if (left.Remove(key, out AccountReward? reward)) list.Add(reward);
+        list.AddRange(Everything(c).Where(r => left.ContainsKey(r.Key)));
         Cache.Add(c, list);
         return list;
     }
@@ -76,15 +62,6 @@ public static class Account
         IReadOnlyList<AccountReward> rewards = Rewards(c);
         for (int i = 0; i < Math.Min(rewards.Count, Math.Max(0, level - 1)); i++)
             if (rewards[i].Type == type && rewards[i].Id == id) return true;
-        return false;
-    }
-
-    public static bool HasSlotBonus(Content c, int level, string shopId)
-    {
-        string type = shopId == "slot_power" ? "slot_weapon" : "slot_upgrade";
-        IReadOnlyList<AccountReward> rewards = Rewards(c);
-        for (int i = 0; i < Math.Min(rewards.Count, Math.Max(0, level - 1)); i++)
-            if (rewards[i].Type == type) return true;
         return false;
     }
 

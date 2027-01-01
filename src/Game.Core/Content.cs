@@ -117,7 +117,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 /// <summary>Atalhos do painel Teste: velocidades do botão Tempo e o pulo acelerado de alguns minutos.</summary>
 public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int SkipFps);
 /// <summary>Account progression: gold curve, initial unlocks and the unlock cycle.</summary>
-public sealed record AccountDef(int GoldFirstLevel, int GoldStep, string[] InitialHeroes, string[] InitialWeapons, string[] InitialUpgrades, string[] Cycle);
+public sealed record AccountDef(int GoldFirstLevel, int GoldStep, string[] InitialHeroes, string[] InitialWeapons, string[] InitialUpgrades, string[] Order);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, RespectRequiredConstructorParameters = true,
     // Comments document every value; an unknown field is a typo and is reported.
@@ -342,7 +342,8 @@ public sealed class Content
         Check(g.RevealMin is >= 0 and <= 10 && g.RevealMax >= g.RevealMin && g.RevealMax <= 10 && g.RevealHold is >= 0.05f and <= 0.9f && g.RevealTap >= 0 && g.RevealSpeed is >= 1 and <= 100 && g.RevealRays is >= 0 and <= 1 && g.RevealDim is >= 0 and <= 1, "graphics.json: reveal values");
         Check(g.TouchPixels is 0 or (>= 360 and <= 4320), "graphics.json: touchPixels must be 0 or from 360 to 4320");
         Check(g.TrialRoom is >= 0.2f and <= 1 && g.TrialLate is >= 0 and <= 0.5f && g.TrialSeconds is >= 0.3f and <= 10 && g.TrialConfirm is >= 0.3f and <= 30
-            && g.TrialFps is >= 15 and <= 240 && g.TrialLow is >= 33 and <= 200 && g.TrialTopTouch >= g.TrialLow && g.TrialTopTouch <= 200 && g.TrialTopDesk >= g.TrialLow && g.TrialTopDesk <= 200 && g.TrialLevelTouch is >= 1 and <= 10 && g.TrialSight >= 1 && g.TrialSight <= View.Levels.Length && g.TrialSightMap >= 1 && g.TrialSightMap <= Maps.Length && g.TrialTimes is >= 1 and <= 10 && g.TrialMost is >= 5 and <= 300 && g.TrialEnemies is >= 0 and <= 1000 && g.TrialPowers is >= 1 and <= 20 && g.TrialMap >= 1 && g.TrialMap <= Maps.Length, "graphics.json: trial values");
+            && g.TrialFps is >= 15 and <= 240 && g.TrialLow is >= 33 and <= 200 && g.TrialLowTouch is >= 33 and <= 200 && g.TrialTopTouch >= g.TrialLowTouch && g.TrialTopTouch <= 200 && g.TrialTopDesk >= g.TrialLow && g.TrialTopDesk <= 200 && g.TrialLevelTouch is >= 1 and <= 10 && g.TrialSightMap >= 1 && g.TrialSightMap <= Maps.Length && g.TrialTimes is >= 1 and <= 10 && g.TrialMost is >= 5 and <= 300 && g.TrialEnemies is >= 0 and <= 1000 && g.TrialPowers is >= 1 and <= 20 && g.TrialMap >= 1 && g.TrialMap <= Maps.Length, "graphics.json: trial values");
+        Check(g.AccountFill is >= 0 and <= 10, "graphics.json: accountFill must be from 0 to 10");
         Check(g.LightEdge is >= -1 and <= 1 && g.OutlineWidth is >= 0 and <= 6 && g.OutlineDepth > 0 && g.FogEnd > g.FogStart
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
         Check(g.BossBarWide is >= 0.2f and <= 1 && g.BossBarTall is >= 0.3f and <= 1 && g.BossBarHeight is >= 9 and <= 24 && g.BossMiniWide is >= 24 and <= 200 && g.BossMiniHeight is >= 3 and <= 16
@@ -363,7 +364,7 @@ public sealed class Content
             && View.RimInside is >= 0 and <= 400 && View.RimOutside is >= 0 and <= 300 && View.RimGrow is >= 0 and <= 1 && View.RimInside + View.RimOutside > 0 && View.RimNear >= 0 && View.RimFar > View.RimNear, "view.json: values");
         Check(Quality.Length > 0, "quality.json: no levels");
         foreach (QualityDef q in Quality)
-            Check(q.Shadows is >= 512 and <= 4096 && q.Lights is >= 0 and <= 6
+            Check(q.Sight >= 1 && q.Sight <= View.Levels.Length && q.Shadows is >= 512 and <= 4096 && q.Lights is >= 0 and <= 6
                 && q.Particles is >= 0 and <= 4000 && q.Details is >= 0 and <= 2, $"quality.json: {q.Id}");
         foreach (MapDef m in Maps) Check(Themes.Any(t => t.Id == m.Id), $"themes.json: no colours for map {m.Id}");
         foreach (ThemeDef t in Themes) foreach (string colour in (string[])[t.Sun, t.Sky, t.Ground, t.Fog, t.Motes, t.SkyTop, t.Patch, t.Path, t.Panel, t.Border, t.NightSun, t.NightSky, t.NightGround, t.NightShade, t.NightFog, t.NightSkyTop]) ThemeDef.Color(colour);
@@ -611,8 +612,8 @@ public sealed class Content
         AccountDef ac = Account;
         Check(ac.GoldFirstLevel >= 1 && ac.GoldStep >= 0 && ac.InitialHeroes.Length >= 2 && ac.InitialWeapons.Length > 0 && ac.InitialUpgrades.Length > 0, "account.json: gold curve and initial unlocks");
         Check(ac.InitialHeroes.All(id => Monsters.Any(m => m.Id == id)) && ac.InitialWeapons.All(id => Powers.Any(p => p.Id == id)) && ac.InitialUpgrades.All(id => Protocols.Any(p => p.Id == id)), "account.json: unknown initial unlock");
-        Check(ac.Cycle.Contains("slot_weapon") && ac.Cycle.Contains("slot_upgrade") && ac.Cycle.Contains("hero") && ac.Cycle.Contains("weapon") && ac.Cycle.Contains("upgrade")
-            && ac.Cycle.All(t => t is "slot_weapon" or "slot_upgrade" or "hero" or "weapon" or "upgrade"), "account.json: cycle");
+        HashSet<string> rewards = [.. Game.Core.Account.Everything(this).Select(r => r.Key)];
+        foreach (string key in ac.Order) Check(rewards.Remove(key), $"account.json: order has '{key}' twice, or it is unknown or initial");
         foreach (ShopDef s in Shop)
         {
             Check(s.Costs.Length > 0, $"shop.json {s.Id}: costs");

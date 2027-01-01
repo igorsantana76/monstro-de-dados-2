@@ -87,6 +87,8 @@ public sealed class Profile
     public bool LegacyUnlocked { get; set; }
     /// <summary>Account progression data version; saves without it are migrated to LegacyUnlocked.</summary>
     public int AccountVersion { get; set; } = 1;
+    /// <summary>What the levels have opened so far ("type:id"): it stays open even if a later version changes the order (decision 160).</summary>
+    public List<string> Opened { get; set; } = [];
     public int Kills { get; set; }
     /// <summary>Beaten challenges, as "map:difficulty" with the difficulty counted from 1.</summary>
     public List<string> Cleared { get; set; } = [];
@@ -151,8 +153,6 @@ public sealed class Profile
     public Dictionary<string, int> Looks { get; set; } = [];
     /// <summary>Size of the 3D scene in percent of the window. A new name in the save, so that sizes chosen by the old automatic are forgotten.</summary>
     public int Resolution { get; set; } = 100;
-    /// <summary>How far the third person sees: a level of view.json counted from 1. The view from above has no such choice.</summary>
-    public int Sight { get; set; } = 1;
     /// <summary>On a console that has a size of its own for each way of using it: the person chose another.</summary>
     public bool OwnResolution { get; set; }
     /// <summary>How often the fitting of the graphics to this device was begun by the version <see cref="FitVersion"/>, or <see cref="Fitted"/> once it is over.</summary>
@@ -218,7 +218,7 @@ public sealed class Profile
     {
         (Version, Gold, GoldEarned, Kills, LastMonster, LastMap, LastDifficulty) = (CurrentVersion, 0, 0, 0, 0, 0, 0);
         (Cleared, Bought, Missions) = ([], [], []);
-        (LegacyUnlocked, AccountVersion) = (false, 1);
+        (LegacyUnlocked, AccountVersion, Opened) = (false, 1, []);
     }
 
     /// <summary>Whether a serialized save already has the account progression marker.</summary>
@@ -247,6 +247,7 @@ public sealed class Profile
         }
         if (GoldEarned == 0) GoldEarned = Gold;
         Cleared ??= [];
+        Opened ??= [];
         Looks ??= [];
         Name ??= "";
         FitReport ??= "";
@@ -293,7 +294,7 @@ public sealed class Profile
     /// <summary>Whether what the item asks for ("map:difficulty") was beaten, there or on a harder one; 4th slots also need the 3rd from the account.</summary>
     public bool CanSell(ShopDef item, Content content)
     {
-        if (item.Id is "slot_power" or "slot_protocol" && !LegacyUnlocked && AccountLevel(content) < Account.LevelOfSlot(content, item.Id)) return false;
+        if (item.Id is "slot_power" or "slot_protocol" && !LegacyUnlocked && !HasThird(content, item.Id)) return false;
         if (item.Needs == "") return true;
         (string map, int difficulty) = item.Need;
         return Cleared.Any(c => c.Split(':') is [var at, var level] && at == map && int.TryParse(level, out int beaten) && beaten >= difficulty);
@@ -320,9 +321,24 @@ public sealed class Profile
         return Math.Max(GoldEarned, Gold + spent);
     }
 
+    /// <summary>Whether there is nothing left to open: an account with every level, or one from before the levels.</summary>
+    public bool AllUnlocked(Content content, int gold) => LegacyUnlocked || Account.Level(content, gold) >= Account.MaxLevel(content);
+
     public int AccountLevel(Content content) => Account.Level(content, LifetimeGold(content));
-    public bool WeaponUnlocked(Content content, string id) => LegacyUnlocked || Account.Unlocked(content, AccountLevel(content), "weapon", id);
-    public bool UpgradeUnlocked(Content content, string id) => LegacyUnlocked || Account.Unlocked(content, AccountLevel(content), "upgrade", id);
+    public bool WeaponUnlocked(Content content, string id) => Has(content, "weapon", id);
+    public bool UpgradeUnlocked(Content content, string id) => Has(content, "upgrade", id);
+    /// <summary>The 3rd place of a kind, by its id in the shop, where the 4th is sold.</summary>
+    public bool HasThird(Content content, string shopId) => Has(content, shopId == "slot_power" ? "slot_weapon" : "slot_upgrade", shopId);
+
+    public bool Has(Content content, string type, string id) =>
+        LegacyUnlocked || Opened.Contains($"{type}:{id}") || Account.Unlocked(content, AccountLevel(content), type, id);
+
+    /// <summary>Writes down what the level has opened. Called when the save is read and after each run.</summary>
+    public void KeepOpened(Content content)
+    {
+        foreach (AccountReward r in Account.Rewards(content).Take(AccountLevel(content) - 1))
+            if (!Opened.Contains(r.Key)) Opened.Add(r.Key);
+    }
 
     public bool IsCleared(string map, int difficulty) => Cleared.Contains($"{map}:{difficulty + 1}");
 
@@ -346,15 +362,14 @@ public sealed class Profile
         MapOpen(content, map) && (difficulty == 0 || AllMapsOpen || content.Balance.UnlockMaps != 0 || Enumerable.Range(difficulty - 1, content.Difficulties.Length - difficulty + 1).Any(d => IsCleared(content.Maps[map].Id, d)));
 
     public bool MonsterOpen(Content content, MonsterDef monster) =>
-        content.Balance.UnlockContent != 0 || LegacyUnlocked || Account.Unlocked(content, AccountLevel(content), "hero", monster.Id);
+        content.Balance.UnlockContent != 0 || Has(content, "hero", monster.Id);
 
     public RunRules Rules(Content content)
     {
         var bonus = new Dictionary<string, float>();
         foreach (ShopDef item in content.Shop)
             if (item.Stat != "" && Owned(item.Id) > 0) bonus[item.Stat] = item.Value * Owned(item.Id);
-        int level = AccountLevel(content);
-        int Slots(string id) => Math.Min(2, (LegacyUnlocked || Account.HasSlotBonus(content, level, id) ? 1 : 0)
+        int Slots(string id) => Math.Min(2, (HasThird(content, id) ? 1 : 0)
             + Math.Min(Owned(id), content.Shop.FirstOrDefault(s => s.Id == id)?.Costs.Length ?? 0));
         string[] locked = [.. content.Powers.Select(p => p.Id).Where(id => !WeaponUnlocked(content, id)),
             .. content.Protocols.Select(p => p.Id).Where(id => !UpgradeUnlocked(content, id))];
@@ -426,6 +441,7 @@ public sealed class Profile
         Kills += sim.Player.Kills;
         Gold += run;
         GoldEarned += run;
+        KeepOpened(content);
         return run + missions;
     }
 }

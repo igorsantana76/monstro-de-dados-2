@@ -8,7 +8,7 @@ namespace Game.Screen.Tests;
 [Collection("window")]
 public sealed class ViewTests(GameWindow window)
 {
-    private const string Behind = """{"version":2,"quality":4,"sight":SIGHT,"upright":{"controls":2,"camera":1},"sideways":{"camera":1}}""";
+    private const string Behind = """{"version":2,"quality":4,"looks":{"sight":SIGHT},"upright":{"controls":2,"camera":1},"sideways":{"camera":1}}""";
 
     /// <summary>The picture has more in it at each step, and the simple models and the drawings keep it far below the full ones.</summary>
     [Theory, InlineData(1280, 720), InlineData(720, 1280)]
@@ -44,7 +44,7 @@ public sealed class ViewTests(GameWindow window)
         {
             int found = 0;
             window.Play(720, 1280, p => { p.App.AutoStart(0, autopilot: false); p.Seen.FlatOnly = false; p.Frames(5); found = p.App.Triangles; },
-                """{"version":2,"quality":4,"sight":SIGHT,"upright":{"controls":2,"camera":2},"sideways":{"camera":2}}""".Replace("SIGHT", $"{sight}"));
+                """{"version":2,"quality":4,"looks":{"sight":SIGHT},"upright":{"controls":2,"camera":2},"sideways":{"camera":2}}""".Replace("SIGHT", $"{sight}"));
             return found;
         }
         Assert.InRange(Cost(1), 1000, 1_000_000);
@@ -55,14 +55,25 @@ public sealed class ViewTests(GameWindow window)
     [Trait("Group", "graphics")]
     public void TheDistanceIsChosenInTheVideoOptions(int width, int height) => window.Play(width, height, p =>
     {
-        p.App.Open("Graphics");
+        p.App.Open("Advanced");
         p.Frames(2);
-        foreach (string name in (string[])["Médio", "Alto", "Ultra", "Máximo", "Baixo"])
+        foreach (string name in (string[])["Alto", "Ultra", "Máximo", "Baixo", "Médio"])
         {
             p.Tap("Distância");
             Assert.Contains(p.Seen.Touch, t => t.Label.StartsWith("Distância", StringComparison.Ordinal) && t.Label.EndsWith(name, StringComparison.Ordinal));
             ScreenTests.Fits(p);
         }
-        Assert.Equal(1, Profile.Parse(p.Save.Text).Sight);
+        Assert.Equal(2, Profile.Parse(p.Save.Text).Looks["sight"]);
+        // Asked for by Igor: a new quality brings its own distance.
+        foreach (string name in (string[])["Alto", "Ultra", "Baixo", "Baixo", "Médio"])
+        {
+            p.App.Open("Graphics");
+            p.Frames(2);
+            Assert.DoesNotContain(p.Seen.Touch, t => t.Label.StartsWith("Distância", StringComparison.Ordinal));
+            p.Tap("Qualidade");
+            p.App.Open("Advanced");
+            p.Frames(2);
+            Assert.Contains(p.Seen.Touch, t => t.Label == $"Distância de visão: {name}");
+        }
     });
 }

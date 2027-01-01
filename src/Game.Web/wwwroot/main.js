@@ -235,6 +235,37 @@ async function fill(on) {
         else if (!on && isFull()) await (document.exitFullscreen ?? document.webkitExitFullscreen).call(document);
     } catch { /* refused here: play in the page */ }
 }
+/**
+ * The button of the pause that lays the game down or stands it up. Android turns the screen itself, which it only allows in full screen.
+ * Where a page may not (iPhone), the picture is turned inside the page, until the person turns the phone to the same side.
+ */
+let wanted = null;
+const lying = () => root.clientWidth > root.clientHeight;
+const spun = () => wanted !== null && wanted !== lying();
+function spin() {
+    if (wanted === lying()) wanted = null; // the phone is that way already: it is free again
+    canvas.classList.toggle('spun', spun());
+    root.style.setProperty('--wide', `${document.body.clientWidth}px`);
+    root.style.setProperty('--high', `${document.body.clientHeight}px`);
+}
+async function turn(wide) {
+    if (screen.orientation?.lock && Boolean(document.fullscreenEnabled ?? document.webkitFullscreenEnabled)) {
+        await fill(true);
+        try {
+            await screen.orientation.lock(wide ? 'landscape' : 'portrait');
+            wanted = null;
+            return spin();
+        } catch { /* refused here: the picture turns */ }
+    }
+    wanted = wide;
+    spin();
+}
+addEventListener('resize', spin);
+/** Where an event falls on the canvas, in CSS pixels of the picture as it is drawn. */
+function placeOf(event) {
+    const bounds = canvas.getBoundingClientRect();
+    return spun() ? [event.clientY - bounds.top, bounds.right - event.clientX] : [event.clientX - bounds.left, event.clientY - bounds.top];
+}
 async function stayAwake() {
     if (document.hidden || asking || (lock && !lock.released)) return;
     asking = true;
@@ -270,6 +301,7 @@ globalThis.gameScreen = {
     holdsClock: () => held,
     screenClock: () => handed,
     fill: on => { fill(on); },
+    turn: wide => { turn(wide); },
     // For the speed test, whose text the person sees and decides whether to send.
     build: () => /build-[0-9a-f]+/.exec(import.meta.url)?.[0] ?? 'local',
     machine: () => {
@@ -412,9 +444,8 @@ async function start() {
     // Our own pointer events, one stream per finger: the stick and both buttons work together.
     const fingers = new Set();
     const send = (phase, event) => {
-        const bounds = canvas.getBoundingClientRect();
-        const ratio = pixelRatio();
-        host.Pointer(phase, (event.clientX - bounds.left) * ratio, (event.clientY - bounds.top) * ratio, event.timeStamp, event.pointerId, event.pointerType === 'mouse');
+        const [x, y] = placeOf(event), ratio = pixelRatio();
+        host.Pointer(phase, x * ratio, y * ratio, event.timeStamp, event.pointerId, event.pointerType === 'mouse');
     };
     canvas.addEventListener('pointerdown', event => {
         if (mouseHeld()) return;

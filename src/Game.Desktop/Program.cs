@@ -202,6 +202,12 @@ internal sealed class DesktopPlatform(Pads pads) : Platform
         if (_held) return; // held is hidden already
         if (PointerHidden) Raylib.HideCursor(); else Raylib.ShowCursor();
     }
+    public override bool CanTurn => Touch; // --touch plays as a phone: the window changes its sides
+    public override void Turn(bool wide)
+    {
+        int w = Raylib.GetScreenWidth(), h = Raylib.GetScreenHeight();
+        if (w > h != wide) Raylib.SetWindowSize(h, w);
+    }
     public override bool HasFullscreen => true;
     public override bool Fullscreen
     {

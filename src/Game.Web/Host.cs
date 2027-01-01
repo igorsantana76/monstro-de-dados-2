@@ -154,6 +154,9 @@ public static partial class Host
     [JSImport("globalThis.gameScreen.state")]
     internal static partial string StateOfScreen();
 
+    [JSImport("globalThis.gameScreen.turn")]
+    internal static partial void TurnScreen(bool wide);
+
     [JSImport("globalThis.gameScreen.fill")]
     internal static partial void Fill(bool on);
 
@@ -289,6 +292,8 @@ public static partial class Host
         public override bool AllMapsOpen => IsQaPage();
         public override bool DevTools => IsQaPage();
         public override bool HasFullscreen => CanFill();
+        public override bool CanTurn => Touch;
+        public override void Turn(bool wide) => TurnScreen(wide);
         public override bool Fullscreen { get => IsFull(); set => Fill(value); }
         public override void Ask(string title, string current, Action<string> done)
         {

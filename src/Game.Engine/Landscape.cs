@@ -198,8 +198,8 @@ public sealed partial class GameApp
         foreach (Structure s in sim.Map.Structures) if (s.Kind == StructureKind.Portal) _pits.Add(s.Position);
     }
 
-    /// <summary>The level of "Distância de visão" in use. Only a run played from behind the hero has one; the scenes of any other are as near as ever.</summary>
-    private ViewLevel Sight => _content.View.Levels[_trial is not null && _pilot.Testing ? _trialSight : UsesChase(HeldWide) ? Math.Clamp(_profile.Sight, 1, _content.View.Levels.Length) - 1 : 0];
+    /// <summary>The level of "Distância de visão" in use, which comes with the quality unless it was chosen apart. Only a run played from behind the hero has one; the scenes of any other are as near as ever.</summary>
+    private ViewLevel Sight => _content.View.Levels[UsesChase(HeldWide) ? Math.Clamp(_quality.Sight, 1, _content.View.Levels.Length) - 1 : 0];
 
     /// <summary>The ground and the walls around the hero, simpler the further they are (view.json).</summary>
     private void DrawFar(Simulation sim, WorldModels world, Vector2 focus, float time)

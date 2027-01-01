@@ -93,17 +93,18 @@
   "trialSeconds": 2.5, // aplicar gráficos sugeridos: segundos de teste de cada opção
   "trialConfirm": 5, // aplicar gráficos sugeridos: segundos do teste final, com a opção escolhida
   "trialFps": 30, // aplicar gráficos sugeridos: FPS que a luta cheia precisa segurar para os gráficos serem escolhidos (15 a 240)
-  "trialLow": 50, // aplicar gráficos sugeridos: menor resolução 3D que o automático escolhe, em % (na mão dá para passar disso)
-  "trialTopTouch": 80, // aplicar gráficos sugeridos: maior resolução 3D que o automático escolhe em celular e tablet, em % (na mão dá para passar disso)
+  "trialLow": 50, // aplicar gráficos sugeridos: menor resolução 3D que o automático escolhe no computador, em % (na mão dá para passar disso)
+  "trialLowTouch": 33, // aplicar gráficos sugeridos: menor resolução 3D que o automático escolhe em celular e tablet, em %
+  "trialTopTouch": 67, // aplicar gráficos sugeridos: maior resolução 3D que o automático escolhe em celular e tablet, em % (na mão dá para passar disso)
   "trialLevelTouch": 4, // aplicar gráficos sugeridos: melhor qualidade que o automático escolhe em celular e tablet (1 = Baixa, 4 = Ultra, 5 = Máxima)
   "trialTopDesk": 200, // aplicar gráficos sugeridos: maior resolução 3D que o automático escolhe no computador, em %
-  "trialSight": 3, // aplicar gráficos sugeridos: maior distância de visão que o automático tenta, só na terceira pessoa (1 = Baixo, 2 = Médio, 3 = Alto; 1 não testa)
-  "trialSightMap": 1, // aplicar gráficos sugeridos: mapa em que a distância é testada, o que mais pesa com ela (1 = Campos da Aurora)
+  "trialSightMap": 1, // aplicar gráficos sugeridos: mapa do teste na terceira pessoa, o que mais pesa com a distância de visão (1 = Campos da Aurora)
   "trialTimes": 3, // aplicar gráficos sugeridos: quantas vezes o teste tenta quando cai no mínimo (a menor resolução com a qualidade Baixa), ficando com o melhor
   "trialMost": 40, // primeira abertura: segundos até cada tentativa do teste parar e ficar com o melhor que já passou
   "trialEnemies": 110, // aplicar gráficos sugeridos: inimigos em volta do monstro na cena de teste, além dos chefes (uma partida tem uns 85 por perto e, nos piores momentos, até 200)
   "trialPowers": 6, // aplicar gráficos sugeridos: poderes que o monstro usa na cena de teste
-  "trialMap": 3, // aplicar gráficos sugeridos: mapa da cena de teste (1, 2 ou 3)
+  "trialMap": 3, // aplicar gráficos sugeridos: mapa da cena de teste na vista de cima (1, 2 ou 3)
+  "accountFill": 1.4, // fim da partida: segundos que a barra da conta leva para encher um nível inteiro (0 = pula a animação)
   "loadingSlide": 4, // primeira abertura: segundos de cada imagem que cobre o teste dos gráficos
   "loadingFade": 0.7, // primeira abertura: segundos da passagem de uma imagem para a outra (0 = troca seca)
   "loadingZoom": 0.06, // primeira abertura: quanto cada imagem se aproxima enquanto aparece (0 = parada)

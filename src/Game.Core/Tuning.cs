@@ -525,7 +525,7 @@ public sealed record Network(
 public sealed record IceServer(string Urls, string Username, string Credential);
 
 /// <summary>One level of graphics quality: how much work the 3D scene may be. The simulation never reads it.</summary>
-public sealed record QualityDef(string Id, string Name, int Shadows, int Lights, int Glow, int Outline, int Smooth, int Particles, int Details);
+public sealed record QualityDef(string Id, string Name, int Shadows, int Lights, int Glow, int Outline, int Smooth, int Particles, int Details, int Sight);
 
 /// <summary>How far the scenery is drawn in third person, and how simple it gets on the way. The view from above and the simulation never read it.</summary>
 public sealed record ViewLevel(string Id, string Name, float Sight, float FogStart, float FogEnd, float Full, float Simple, float Ground, int Rows);
@@ -628,16 +628,17 @@ public sealed record Graphics(
     float TrialConfirm,
     float TrialFps,
     int TrialLow,
+    int TrialLowTouch,
     int TrialTopTouch,
     int TrialLevelTouch,
     int TrialTopDesk,
-    int TrialSight,
     int TrialSightMap,
     int TrialTimes,
     float TrialMost,
     int TrialEnemies,
     int TrialPowers,
     int TrialMap,
+    float AccountFill,
     float LoadingSlide,
     float LoadingFade,
     float LoadingZoom,

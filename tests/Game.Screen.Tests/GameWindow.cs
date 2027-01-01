@@ -128,6 +128,9 @@ public sealed class TestPlatform : Platform
     public override void Quit() => Closed = true;
 
     public override bool HasFullscreen => true;
+    public override bool CanTurn => Touch;
+    public bool? Turned { get; private set; }
+    public override void Turn(bool wide) => Turned = wide;
     public override bool Fullscreen { get; set; }
     public override bool HasText => true;
     public override void Show(string title, string text) => Text = text;

@@ -79,18 +79,19 @@ public sealed class QualityPilotTests
         Assert.Equal((4, true), (pilot.Found, pilot.Holds));
     }
 
-    /// <summary>Asked for by Igor: the size weighs more than the level. By itself a phone gets from 50% to 80% and at most Ultra, and a computer up to 200% and the best.</summary>
+    /// <summary>Asked for by Igor: the size weighs more than the level. By itself a phone gets from 33% to 67% and at most Ultra, and a computer up to 200% and the best.</summary>
     [Fact]
-    public void ThePhoneStopsAt80AndTheComputerGoesTo200()
+    public void ThePhoneStopsAt67AndTheComputerGoesTo200()
     {
         Content content = Content.Load(SimulationTests.FindContent());
         Graphics g = content.Graphics;
         (int Level, int Percent)[] phone = GameApp.Rungs(content.Quality, g, touch: true), desk = GameApp.Rungs(content.Quality, g, touch: false);
-        Assert.Equal([80, 67, 50], phone.Select(r => r.Percent).Distinct());
+        Assert.Equal([67, 50, 33], phone.Select(r => r.Percent).Distinct());
         Assert.Equal([200, 150, 100, 80, 67, 50], desk.Select(r => r.Percent).Distinct());
         Assert.Equal((12, 30), (phone.Length, desk.Length));
         Assert.Equal([3, 2, 1, 0], phone.Take(4).Select(r => r.Level));
-        Assert.Equal((0, 50), phone[^1]);
+        Assert.Equal((0, 33), phone[^1]);
+        Assert.Equal([1, 1, 2, 3, 4], content.Quality.Select(q => q.Sight)); // asked for by Igor
         Assert.Equal(30, g.TrialFps);
     }
 

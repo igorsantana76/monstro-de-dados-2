@@ -32,7 +32,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Frames();
         Assert.Equal(Wide.Contains((width, height)), p.View.Wide);
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Account, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -47,7 +47,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Platform.Compact = true;
         p.Frames();
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Account, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -69,7 +69,7 @@ public sealed class ScreenTests(GameWindow window)
         foreach (Core.LetterFont font in Enum.GetValues<Core.LetterFont>())
             window.Play(width, height, p =>
             {
-                foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+                foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Account, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
                 {
                     p.App.Open(scene.ToString());
                     p.Frames(2);
@@ -274,7 +274,7 @@ public sealed class ScreenTests(GameWindow window)
         p.Frames(2);
         Fits(p);
         string[] words = [.. p.Seen.Text.Select(t => t.Text)];
-        foreach ((string title, string count) in new[] { ("Poderes", "1/3"), ("Melhorias", "0/4"), ("Itens", "Nada ainda"), ("Status", "Nada ainda") })
+        foreach ((string title, string count) in new[] { ("Poderes", "1 de 4"), ("Melhorias", "0 de 4"), ("Itens", "Nada ainda"), ("Status", "Nada ainda") })
             Assert.Equal(count, words[Array.IndexOf(words, title) + 1]);
 
         // With everything there is, what does not fit is on further pages, all of it can be reached, and each text is there to its last word.
@@ -924,7 +924,7 @@ public sealed class ScreenTests(GameWindow window)
             Fits(p);
             Assert.DoesNotContain(p.Seen.Text, t => t.Text == "DADOS PERDIDOS");
             Assert.Contains(phrase, string.Join(' ', p.Seen.Text.Select(t => t.Text)));
-            Assert.DoesNotContain(p.Seen.Touch, t => t.Label == "Jogar de novo");
+            Assert.Contains(p.Seen.Touch, t => t.Label == "Jogar de novo"); // back since decision 160
         }
         // Colours come back.
         p.Tap("Menu");

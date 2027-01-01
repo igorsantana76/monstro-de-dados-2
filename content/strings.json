@@ -311,8 +311,42 @@
   "unlockHeroLevel": "Libera no nível {0} da conta", // texto "unlockHeroLevel"
   "kindPassive": "Passiva", // texto "kindPassive"
   "accountLevel": "Conta nível {0}", // texto "accountLevel"
-  "accountLevelShort": "Nv {0}", // texto "accountLevelShort"
-  "slotNeedsAccount": "Libera o 3º espaço no nível {0} da conta", // texto "slotNeedsAccount"
+  "accountLevelShort": "Conta {0}", // nível da conta ao lado do dinheiro e embaixo de um espaço bloqueado na pausa
+  "levelShort": "Nv {0}", // nível da conta que libera um monstro, poder ou melhoria
+  "account": "Conta", // tela da conta
+  "accountSee": "Ver a conta", // botão que abre a tela da conta
+  "accountAll": "Tudo liberado", // conta que não tem mais nada a liberar
+  "accountLeft": "falta ${0}", // conta: quanto falta para um nível ($ vira a moeda de Ouro)
+  "accountNewLevel": "CONTA NÍVEL {0}", // cartão de nível novo
+  "accountOpened": "{0} de {1}", // tela da conta: quantos prêmios já vieram
+  "accountWay": "Caminho", // tela da conta: a lista dos prêmios
+  "accountHow": "Todo Ouro que você ganha conta para o nível. Gastar na loja não diminui o nível.", // tela da conta: como funciona
+  "unlockLevel": "{0}: libera no nível {1} da conta", // build: poder ou melhoria ainda bloqueado
+  "openedNow": "Liberado nesta partida", // fim da partida: o que os níveis novos trouxeram
+  "opened_slot_weapon": "ESPAÇO LIBERADO", // cartão de nível novo: 3º espaço de poder
+  "opened_slot_upgrade": "ESPAÇO LIBERADO", // cartão de nível novo: 3º espaço de melhoria
+  "opened_hero": "MONSTRO LIBERADO", // cartão de nível novo: monstro
+  "opened_weapon": "PODER LIBERADO", // cartão de nível novo: poder
+  "opened_upgrade": "MELHORIA LIBERADA", // cartão de nível novo: melhoria
+  "rewardSlot": "Espaço novo", // tipo de prêmio da conta
+  "rewardHero": "Monstro novo", // tipo de prêmio da conta
+  "rewardPower": "Poder novo", // tipo de prêmio da conta
+  "rewardProtocol": "Melhoria nova", // tipo de prêmio da conta
+  "slotPower": "{0}º espaço de poder", // espaço de poder, pelo número
+  "slotProtocol": "{0}º espaço de melhoria", // espaço de melhoria, pelo número
+  "slotPowerText": "Leve mais um poder em toda partida.", // conta: o que o espaço de poder faz
+  "slotProtocolText": "Leve mais uma melhoria em toda partida.", // conta: o que o espaço de melhoria faz
+  "slotCount": "{0} de 4", // loja: quantos espaços há
+  "slotOf": "{0} de {1}", // pausa: quantos espaços estão em uso
+  "slotFree": "Livre", // pausa: espaço vazio
+  "slotShop": "Loja", // pausa: espaço que se compra na loja
+  "slotNext": "Próxima", // pausa: espaço que já é da conta e vale a partir da próxima partida
+  "slotNeeds": "Libera no nível {0} da conta: falta ${1}.", // pausa: como abrir o 3º espaço
+  "slotSold": "À venda na loja por ${0}.", // pausa: como abrir o 4º espaço
+  "slotLater": "Já é seu: vale a partir da próxima partida.", // pausa: espaço ganho durante a partida
+  "again": "Jogar de novo", // fim da partida: mesmo monstro, mapa e dificuldade
+  "quitShort": "Sair", // pausa: sair da partida
+  "slotNeedsAccount": "{1} de 4. O 3º vem no nível {0} da conta", // texto "slotNeedsAccount"
   "damageBy": "Dano por poder", // texto "damageBy"
   "file_maps": "Mapas", // texto "file_maps"
   "file_difficulties": "Dificuldades", // texto "file_difficulties"
@@ -326,8 +360,7 @@
   "file_themes": "Luz do mapa", // texto "file_themes"
   "file_starts": "Tela inicial", // texto "file_starts"
   "graphics": "Vídeo", // texto "graphics"
-  "sight": "Distância (3a pessoa)", // Gráficos: até onde o cenário aparece na terceira pessoa; os nomes dos níveis estão em view.json
-  "sightShort": "distância", // o mesmo, no resultado do teste de gráficos
+  "sight": "Distância de visão", // Vídeo avançado: até onde o cenário aparece na terceira pessoa; os nomes dos níveis estão em view.json
   "quality": "Qualidade geral", // texto "quality"
   "shadows": "Sombras", // texto "shadows"
   "lights": "Luzes", // texto "lights"

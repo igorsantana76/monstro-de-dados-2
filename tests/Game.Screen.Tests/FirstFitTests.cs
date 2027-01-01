@@ -23,7 +23,7 @@ public sealed class FirstFitTests(GameWindow window)
         string? saved = null;
         window.Play(width, height, p =>
         {
-            p.App.PretendWork = (level, percent, sight) => level > 1 || percent > 67 || sight > 1 ? 0.04f : 0.02f;
+            p.App.PretendWork = (level, percent, sight) => level > 1 || percent > 67 || sight > 0 ? 0.04f : 0.02f;
             p.Frames(2);
             Assert.Equal(Scene.FirstFit, p.Seen.Scene);
             ScreenTests.Fits(p);
@@ -42,9 +42,9 @@ public sealed class FirstFitTests(GameWindow window)
             Assert.Equal((2, 67, false), (kept.Quality, kept.Resolution, kept.FitDue(GameApp.FitVersion)));
             Assert.Contains("medium 67%", kept.FitReport);
             Assert.Equal(touch ? 60 : FramePacer.Screen, kept.MaxFps);
-            // A phone held upright sees from above, which has no distance to try.
+            // The distance is that of the level; a phone held upright sees from above, which has none.
             bool behind = !touch || width > height;
-            Assert.Equal(behind ? 2 : 1, kept.Sight);
+            Assert.Empty(kept.Looks);
             Assert.Equal(behind, kept.FitReport.Contains("distancia", StringComparison.Ordinal));
             saved = p.Save.Text;
         }, touch: touch, fits: true);
@@ -60,11 +60,11 @@ public sealed class FirstFitTests(GameWindow window)
         p.Frames(3 * 41 * 60); // it lands on the least of all, so it is tried three times
         Assert.NotEqual(Scene.FirstFit, p.Seen.Scene);
         Profile kept = Profile.Parse(p.Save.Text);
-        Assert.Equal((1, 50, 1, false), (kept.Quality, kept.Resolution, kept.Sight, kept.FitDue(GameApp.FitVersion)));
+        Assert.Equal((1, 33, false), (kept.Quality, kept.Resolution, kept.FitDue(GameApp.FitVersion)));
     }, touch: true, fits: true);
 
-    /// <summary>Asked for by Igor: a phone goes from 50% with Baixa to 80% with Ultra, a computer up to 200% with the best.</summary>
-    [Theory, InlineData(true, 4, 80), InlineData(false, 5, 200)]
+    /// <summary>Asked for by Igor: a phone goes from 33% with Baixa to 67% with Ultra, a computer up to 200% with the best.</summary>
+    [Theory, InlineData(true, 4, 67), InlineData(false, 5, 200)]
     [Trait("Group", "graphics")]
     public void AStrongDeviceGetsTheBestOfItsKind(bool touch, int quality, int percent) => window.Play(1280, 720, p =>
     {
@@ -73,7 +73,7 @@ public sealed class FirstFitTests(GameWindow window)
         UntilDone(p);
         p.Frames(2);
         Profile kept = Profile.Parse(p.Save.Text);
-        Assert.Equal((quality, percent, 3), (kept.Quality, kept.Resolution, kept.Sight)); // Alto is the furthest it goes by itself
+        Assert.Equal((quality, percent), (kept.Quality, kept.Resolution));
     }, touch: touch, fits: true);
 
     /// <summary>Asked for by Igor: when the test lands on the least of all it may have been a bad moment, so it is tried again, up to three times, and the best stays.</summary>

@@ -31,6 +31,9 @@ A folha devolve `Left`, `Right`, `Top`, `Bottom` e `Foot`. Nada é desenhado for
 |---|---|---|
 | Nome de grupo | `Section`, `RowGroup` | Letras pequenas: dourado no primeiro grupo, claro no segundo |
 | Linha fina | `Divide` | Entre grupos, em pé ou deitada; meio pixel, `PauseLine` |
+| Espaço trancado | `Cross` | Espaço de poder ou melhoria que a conta ainda não tem: caixa com X, e embaixo onde se libera |
+| Cadeado | `Padlock` | Algo que existe e ainda não pode ser usado: desenho escuro, cadeado e o nível da conta |
+| Barra da conta | `AccountBar` | Ouro ganho até o próximo nível; a parte clara é o Ouro desta partida |
 | Linha de opção | `OptionRow`, ou `Ui.Button` com `"Nome: valor"` | O nome vai à esquerda e o valor à direita, em dourado |
 | Texto que explica | `Explain` | Letras pequenas, `Ui.Soft`; corta no fim da folha |
 | Voltar | `FootBack` | Sempre embaixo, à esquerda |

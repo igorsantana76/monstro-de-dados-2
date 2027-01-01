@@ -95,10 +95,21 @@ public sealed partial class GameApp
         FullscreenButton(_view.Width - (wide ? 12 : 8), 5, 20, true);
         // The buttons are on a sheet like that of the pause, with the money on top.
         FitSmall();
-        string chips = $"{_content.Text("gold")} ${_profile.Gold}";
-        int chipsY = y - 13;
+        int chipsY = y - 24;
         Ui.Box(x - 6, chipsY - 6, w + 12, h - 12 - (chipsY - 6), Ui.Panel, Ui.Border);
-        _font.Center(chips, x + w / 2, chipsY - 2, Ui.Gold);
+        // The account on top: how far it is and what comes next. A touch opens its screen.
+        int gold = _profile.LifetimeGold(_content);
+        bool all = _profile.AllUnlocked(_content, gold);
+        string coins = $"${_profile.Gold}";
+        _smallFont.Draw(SmallClip(_content.Text(all ? "accountAll" : "accountLevel", _profile.AccountLevel(_content)), w - SmallWidth(coins) - 4), x, chipsY - 2, Ui.Gold);
+        _smallFont.Draw(coins, x + w - SmallWidth(coins), chipsY - 2, Ui.Gold);
+        if (all) { _smallFont.Draw(_content.Text("accountSee"), x, chipsY + 9, Ui.Soft); }
+        else
+        {
+            AccountBar(x, chipsY + 7, w - 20, 11, gold, gold);
+            Icon(RewardOf(Account.Rewards(_content)[_profile.AccountLevel(_content) - 1]).Icon, x + w - 17, chipsY + 5, size: 16);
+        }
+        if (_ui.Hit(x, chipsY - 3, w, 24, _content.Text("account"))) OpenAccount(Scene.Title);
 
         if (_ui.Button(x, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
         if (_ui.Button(x, y + 32, w, 22, _content.Text("online"), Ui.Bright)) { Play("tap"); _scene = Scene.Online; }

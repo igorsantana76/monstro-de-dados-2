@@ -15,15 +15,13 @@ public sealed partial class GameApp
     // What belongs to the run behind the options, to be given back afterwards.
     private (Simulation? Sim, HeroLook[] Looks, Particles Particles, float Yaw, float Pitch, float Shake) _aside;
     private string _trialResult = "";
-    private int _trialSight; // the distance under test, counted from 0
 
-    // The search goes in two parts: the size and the level, more than once if it ends at the least, and then how far the third person sees.
+    // Size and level, more than once if the search ends at the least. Each level brings how far the third person sees (decision 160).
     private int _trialTime;
     private (int Rung, bool Holds, int Rate)? _trialFound; // the best so far
-    private bool _tryingSight;
     private readonly List<string> _trialNotes = [];
 
-    /// <summary>For automated checks: seconds of work a frame of the trial is said to take, by level, size of the scene and distance (from 0), instead of measuring.</summary>
+    /// <summary>For automated checks: seconds of work a frame of the trial is said to take, by level, size of the scene and distance of the level (from 0), instead of measuring.</summary>
     public Func<int, int, int, float>? PretendWork { get; set; }
 
     /// <summary>The run on the screen, also while the trial has its place.</summary>
@@ -36,20 +34,20 @@ public sealed partial class GameApp
     /// <param name="touch">A phone or a tablet, which have limits of their own.</param>
     public static (int Level, int Percent)[] Rungs(QualityDef[] levels, Graphics g, bool touch)
     {
-        int best = touch ? Math.Min(g.TrialLevelTouch, levels.Length) : levels.Length, most = touch ? g.TrialTopTouch : g.TrialTopDesk;
-        return [.. SceneScale.Steps.Where(s => s >= g.TrialLow && s <= most).DefaultIfEmpty(SceneScale.Nearest(g.TrialLow)).OrderDescending()
+        int best = touch ? Math.Min(g.TrialLevelTouch, levels.Length) : levels.Length, most = touch ? g.TrialTopTouch : g.TrialTopDesk, low = touch ? g.TrialLowTouch : g.TrialLow;
+        return [.. SceneScale.Steps.Where(s => s >= low && s <= most).DefaultIfEmpty(SceneScale.Nearest(low)).OrderDescending()
             .SelectMany(s => Enumerable.Range(1, best).Select(i => (best - i, s)))];
     }
 
     /// <summary>The level and the size under test.</summary>
-    private (int Level, int Percent) TrialRung => _rungs[_tryingSight ? _trialFound!.Value.Rung : _pilot.Rung];
+    private (int Level, int Percent) TrialRung => _rungs[_pilot.Rung];
 
     private string WithRate(string text, int rate) => _content.Text(text).Replace("{fps}", rate.ToString());
 
     private void StartTrial()
     {
         _rungs = Rungs(_content.Quality, _content.Graphics, _platform.Touch);
-        (_trialResult, _trialTime, _trialFound, _tryingSight, _trialSight) = ("", 1, null, false, 0);
+        (_trialResult, _trialTime, _trialFound) = ("", 1, null);
         _trialNotes.Clear();
         SearchTrial([.. _rungs.Select(r => r.Percent)]);
     }
@@ -64,7 +62,6 @@ public sealed partial class GameApp
     private void CancelTrial()
     {
         _pilot.Cancel();
-        (_tryingSight, _trialSight) = (false, 0);
         CloseTrial();
     }
 
@@ -73,55 +70,33 @@ public sealed partial class GameApp
     {
         if (_pilot.Testing || _speedTest.Fight) { if (_trial is null) OpenTrial(); }
         else CloseTrial();
-        if (_tryingSight && _pilot.Testing) _trialSight = _content.Graphics.TrialSight - 1 - _pilot.Rung;
         if (_pilot.Found is not { } found) return;
         Graphics g = _content.Graphics;
-        int sight = 0;
-        if (_tryingSight)
+        _trialNotes.AddRange(_pilot.Tests.Select(t => $"{_content.Quality[_rungs[t.Rung].Level].Id} {_rungs[t.Rung].Percent}% {t.Rate} fps{(t.Passed ? "" : " (nao)")}"));
+        if (_trialFound is not { } before || found < before.Rung || found == before.Rung && _pilot.Holds && !before.Holds) _trialFound = (found, _pilot.Holds, _pilot.Rate);
+        // One bad moment of the device can throw the graphics to the least of all: then it is tried again (asked for by Igor).
+        if (found == _rungs.Length - 1 && _trialTime < g.TrialTimes)
         {
-            if (_pilot.Holds) sight = g.TrialSight - 1 - found;
-            _trialNotes.AddRange(_pilot.Tests.Select(t => $"distancia {_content.View.Levels[g.TrialSight - 1 - t.Rung].Id} {t.Rate} fps{(t.Passed ? "" : " (nao)")}"));
-        }
-        else
-        {
-            _trialNotes.AddRange(_pilot.Tests.Select(t => $"{_content.Quality[_rungs[t.Rung].Level].Id} {_rungs[t.Rung].Percent}% {t.Rate} fps{(t.Passed ? "" : " (nao)")}"));
-            if (_trialFound is not { } before || found < before.Rung || found == before.Rung && _pilot.Holds && !before.Holds) _trialFound = (found, _pilot.Holds, _pilot.Rate);
-            // One bad moment of the device can throw the graphics to the least of all: then it is tried again (asked for by Igor).
-            if (found == _rungs.Length - 1 && _trialTime < g.TrialTimes)
-            {
-                _trialTime++;
-                _trialNotes.Add("de novo");
-                SearchTrial([.. _rungs.Select(r => r.Percent)]);
-                OpenTrial(); // in the same picture, so the options never flash by
-                return;
-            }
-            // How far one sees only exists in third person. It never takes anything from the size and the level.
-            if (ChaseView && g.TrialSight > 1 && _trialFound.Value.Holds)
-            {
-                _tryingSight = true;
-                _trialSight = g.TrialSight - 1;
-                CloseTrial(); // the map where it weighs most
-                SearchTrial([.. Enumerable.Range(0, g.TrialSight - 1).Select(i => 1000 - i)]); // each a size of its own, so they go from the furthest
-                OpenTrial();
-                return;
-            }
+            _trialTime++;
+            _trialNotes.Add("de novo");
+            SearchTrial([.. _rungs.Select(r => r.Percent)]);
+            OpenTrial(); // in the same picture, so the options never flash by
+            return;
         }
         (int rung, bool holds, int pace) = _trialFound!.Value;
         (int level, int percent) = _rungs[rung];
         _profile.Quality = level + 1;
         _profile.Looks.Clear();
         _profile.Resolution = percent;
-        if (ChaseView) _profile.Sight = sight + 1;
         (_profile.FitTries, _profile.FitVersion) = (Profile.Fitted, FitVersion);
         SetFps(FramePacer.Default(_platform.Touch));
         int rate = (int)_pilot.Goal;
-        string seen = ChaseView ? $", distancia {_content.View.Levels[sight].Id}" : "";
+        string seen = ChaseView ? $", distancia {_content.View.Levels[_content.Quality[level].Sight - 1].Id}" : "";
         _profile.FitReport = $"{_view.Width * _view.Scale}x{_view.Height * _view.Scale}: {string.Join(", ", _trialNotes)} -> {_content.Quality[level].Id} {percent}%{seen}";
         Persist();
-        _trialResult = $"{_content.Text("suggestDone")} {_content.Quality[level].Name} {percent}%{(ChaseView ? $", {_content.Text("sightShort")} {_content.View.Levels[sight].Name}" : "")}. "
+        _trialResult = $"{_content.Text("suggestDone")} {_content.Quality[level].Name} {percent}%. "
             + (holds ? WithRate("suggestHolds", rate) : WithRate("suggestLess", Math.Min(pace, rate)));
         _pilot.Cancel();
-        _tryingSight = false;
         CloseTrial();
         if (_scene != Scene.FirstFit) Play("select");
     }
@@ -129,7 +104,7 @@ public sealed partial class GameApp
     private void OpenTrial()
     {
         _aside = (_sim, _looks, _particles, _chaseYaw, _chasePitch, _shake);
-        _trial = new LoadScene(_content, _content.Monsters[Math.Clamp(_profile.LastMonster, 0, _content.Monsters.Length - 1)], workers: _workers, minSeparationEnemies: MinSeparationEnemies, map: _tryingSight ? _content.Graphics.TrialSightMap - 1 : null);
+        _trial = new LoadScene(_content, _content.Monsters[Math.Clamp(_profile.LastMonster, 0, _content.Monsters.Length - 1)], workers: _workers, minSeparationEnemies: MinSeparationEnemies, map: ChaseView ? _content.Graphics.TrialSightMap - 1 : null);
         _sim = _trial.Sim;
         _looks = [new HeroLook()];
         _particles = new Particles();
@@ -168,7 +143,7 @@ public sealed partial class GameApp
         ScreenProbe? probe = _font.Probe;
         if (covered) _font.Probe = null;
         Heading(_pilot.Confirming ? WithRate("suggestSure", (int)_pilot.Goal) : _content.Text("suggestTest"), middle, 14, Ui.Gold);
-        Heading($"{_content.Quality[level].Name} {percent}%{(_tryingSight ? $", {_content.Text("sightShort")} {_content.View.Levels[_trialSight].Name}" : "")}", middle, 32);
+        Heading($"{_content.Quality[level].Name} {percent}%", middle, 32);
         if (!covered && _ui.Button(8, _view.Height - 28, 60, 24, _content.Text("cancel"))) { Play("back"); _pilot.Cancel(); }
         _font.Probe = probe;
     }
@@ -184,7 +159,7 @@ public sealed partial class GameApp
         WaitForChip();
         float work = (float)Stopwatch.GetElapsedTime(started).TotalSeconds;
         (int level, int percent) = TrialRung;
-        _pilot.Update(PretendWork?.Invoke(level, percent, _trialSight) ?? work);
+        _pilot.Update(PretendWork?.Invoke(level, percent, _quality.Sight - 1) ?? work);
         while (PretendWork is null && Stopwatch.GetElapsedTime(started).TotalSeconds < 0.012)
         {
             _stage.Render(_content.Graphics, _quality, _theme);

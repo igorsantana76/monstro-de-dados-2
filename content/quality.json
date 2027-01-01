@@ -10,7 +10,8 @@
     "outline": 1, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
     "smooth": 0, // bordas suavizadas ao ir para a tela (1 = ligado, 0 = desligado)
     "particles": 120, // máximo de cubinhos voando ao mesmo tempo
-    "details": 0 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+    "details": 0, // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+    "sight": 1 // distância de visão na terceira pessoa que vem com este nível: 1 = Baixo, 2 = Médio, 3 = Alto, 4 = Ultra, 5 = Máximo (view.json); em Avançado o jogador muda só ela
   },
   {
     "id": "medium", // identificador usado pelo código; não mude
@@ -21,7 +22,8 @@
     "outline": 1, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
     "smooth": 1, // bordas suavizadas ao ir para a tela (1 = ligado, 0 = desligado)
     "particles": 240, // máximo de cubinhos voando ao mesmo tempo
-    "details": 1 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+    "details": 1, // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+    "sight": 1 // distância de visão na terceira pessoa que vem com este nível: 1 = Baixo, 2 = Médio, 3 = Alto, 4 = Ultra, 5 = Máximo (view.json); em Avançado o jogador muda só ela
   },
   {
     "id": "high", // identificador usado pelo código; não mude
@@ -32,7 +34,8 @@
     "outline": 2, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
     "smooth": 1, // bordas suavizadas ao ir para a tela (1 = ligado, 0 = desligado)
     "particles": 420, // máximo de cubinhos voando ao mesmo tempo
-    "details": 2 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+    "details": 2, // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+    "sight": 2 // distância de visão na terceira pessoa que vem com este nível: 1 = Baixo, 2 = Médio, 3 = Alto, 4 = Ultra, 5 = Máximo (view.json); em Avançado o jogador muda só ela
   },
   {
     "id": "ultra", // identificador usado pelo código; não mude
@@ -43,7 +46,8 @@
     "outline": 2, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
     "smooth": 1, // bordas suavizadas ao ir para a tela (1 = ligado, 0 = desligado)
     "particles": 700, // máximo de cubinhos voando ao mesmo tempo
-    "details": 2 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+    "details": 2, // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+    "sight": 3 // distância de visão na terceira pessoa que vem com este nível: 1 = Baixo, 2 = Médio, 3 = Alto, 4 = Ultra, 5 = Máximo (view.json); em Avançado o jogador muda só ela
   },
   {
     "id": "max", // identificador usado pelo código; não mude
@@ -54,6 +58,7 @@
     "outline": 2, // contorno de tinta (2 = completo, 1 = simples e mais leve, 0 = desligado)
     "smooth": 1, // bordas suavizadas ao ir para a tela (1 = ligado, 0 = desligado)
     "particles": 1200, // máximo de cubinhos voando ao mesmo tempo
-    "details": 2 // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+    "details": 2, // enfeites: 0 = nenhum, 1 = objetos no chão, 2 = objetos e poeira de luz
+    "sight": 4 // distância de visão na terceira pessoa que vem com este nível: 1 = Baixo, 2 = Médio, 3 = Alto, 4 = Ultra, 5 = Máximo (view.json); em Avançado o jogador muda só ela
   }
 ]

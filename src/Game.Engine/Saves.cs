@@ -13,6 +13,7 @@ public sealed partial class GameApp
     /// <summary>Puts the profile to use: at the start and after an import.</summary>
     private void UseProfile()
     {
+        _profile.KeepOpened(_content);
         GlyphSheet.Choose(_profile.Font);
         _profile.AllMapsOpen = _platform.AllMapsOpen;
         _debug = _platform.DevTools && _profile.TestTools;

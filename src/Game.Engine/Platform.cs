@@ -73,6 +73,11 @@ public class Platform
     /// <summary>Whether the game covers the whole screen now. A browser may refuse, or leave it on its own.</summary>
     public virtual bool Fullscreen { get => false; set { } }
 
+    /// <summary>Whether the game can change a phone from upright to its side and back.</summary>
+    public virtual bool CanTurn => false;
+    /// <summary>Called from a touch. Phones that do not let a page turn the screen get the picture turned instead.</summary>
+    public virtual void Turn(bool wide) { }
+
     /// <summary>Whether the game wants the mouse for turning the camera.</summary>
     public bool WantsMouse { get; private set; }
 

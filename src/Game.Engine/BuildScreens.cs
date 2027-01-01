@@ -136,7 +136,7 @@ public sealed partial class GameApp
         string[] weapons = [.. Builds.Weapons(_content, guest!.Weapons, monster).Where(id => _profile.WeaponUnlocked(_content, id)).Take(most)];
         y = Section(_content.Text("buildWeapons"), from, y, w, count: $"{weapons.Length}/{most}");
         string own = _content.Monsters.First(m => m.Id == monster).Power;
-        if (Grid(s, y, s.Bottom, [.. _content.Powers.Where(p => p.Id != own && _profile.WeaponUnlocked(_content, p.Id)).Select(p => ("power_" + p.Id, p.Id))], weapons) is { } picked)
+        if (Grid(s, y, s.Bottom, [.. _content.Powers.Where(p => p.Id != own).OrderBy(p => WeaponShut(p.Id)).Select(p => ("power_" + p.Id, p.Id))], weapons, WeaponShut) is { } picked)
             UpdateLocalSeat(room, local, weapons: string.Join(',', Toggle(weapons, picked, most)));
 
         void Choose(string id) { _profile.SoloBuild = id; Persist(); _ui.Relight(); }
@@ -161,8 +161,9 @@ public sealed partial class GameApp
     private static string[] Toggle(string[] chosen, string id, int most) =>
         chosen.Contains(id) ? [.. chosen.Where(c => c != id)] : [.. chosen.Take(most).TakeLast(Math.Max(0, most - 1)), id];
 
+    /// <param name="shut">The level of the account that opens each one, or 0 when it is open: the others are shown in the dark with that level, and a touch only tells.</param>
     /// <summary>Icons to choose from, as many in each row as fit, in the middle of the sheet. Returns the one that was touched.</summary>
-    private string? Grid(Sheet s, int y, int bottom, (string Icon, string Id)[] choices, string[] chosen)
+    private string? Grid(Sheet s, int y, int bottom, (string Icon, string Id)[] choices, string[] chosen, Func<string, int>? shut = null)
     {
         int perRow = Math.Min(choices.Length, Math.Max(1, (s.Width + 4) / (SlotSize + 4)));
         // Full rows look better than a last one with a single icon.
@@ -172,19 +173,32 @@ public sealed partial class GameApp
         for (int i = 0; i < choices.Length; i++)
         {
             int x = left + i % perRow * (SlotSize + 4), at = y + i / perRow * cell, place = Array.IndexOf(chosen, choices[i].Id);
+            int level = shut?.Invoke(choices[i].Id) ?? 0;
+            if (level > 0)
+            {
+                IconSlot(choices[i].Icon, x, at, Dim, Shut);
+                string need = _content.Text("levelShort", level);
+                _smallFont.Draw(need, x + (SlotSize - SmallWidth(need)) / 2, at + SlotSize - 10, Ui.Gold, flat: true);
+                if (_ui.Hit(x, at, SlotSize, SlotSize)) { Play("deny"); _shutSeen = choices[i].Id; }
+                continue;
+            }
             IconSlot(choices[i].Icon, x, at, place >= 0 ? Ui.Gold : Ui.Border);
             // What was chosen has a frame of two pixels and a light behind; what was not is a little darker once there is something chosen.
             if (place >= 0) { Raylib.DrawRectangleLines(x + 1, at + 1, SlotSize - 2, SlotSize - 2, Ui.Gold); Raylib.DrawRectangle(x + 2, at + 2, SlotSize - 4, SlotSize - 4, Ui.Gold with { A = 45 }); }
             else if (chosen.Length > 0) Raylib.DrawRectangle(x + 1, at + 1, SlotSize - 2, SlotSize - 2, Ui.Panel with { A = 110 });
             if (!_ui.Hit(x, at, SlotSize, SlotSize)) continue;
             PlaySwitch(place < 0);
-            touched = choices[i].Id;
+            (touched, _shutSeen) = (choices[i].Id, "");
         }
         _gridEnd = y + rows * cell;
         return touched;
     }
 
     private int _gridEnd;
+    private string _shutSeen = ""; // the one still shut that was touched last
+
+    private int WeaponShut(string id) => _profile.WeaponUnlocked(_content, id) ? 0 : Account.UnlockLevel(_content, "weapon", id);
+    private int UpgradeShut(string id) => _profile.UpgradeUnlocked(_content, id) ? 0 : Account.UnlockLevel(_content, "upgrade", id);
 
     // ---- Alone: the builds of the person, each with what it looks for and a name ----
 
@@ -296,11 +310,11 @@ public sealed partial class GameApp
         string own = _content.Monsters[_monster].Power;
         (string Name, int Most, string Chosen, (string Icon, string Id)[] All)[] parts =
         [
-            (_content.Text("buildWeapons"), Math.Min(Builds.MostWeapons(_content), _content.Balance.PowerSlots + rules.ExtraPowerSlots - 1), draft.Weapons, [.. _content.Powers.Where(p => p.Id != own && _profile.WeaponUnlocked(_content, p.Id)).Select(p => ("power_" + p.Id, p.Id))]),
-            (_content.Text("buildImprovements"), _content.Balance.ProtocolSlots + rules.ExtraProtocolSlots, draft.Improvements, [.. _content.Protocols.Where(p => p.Stat != "random" && _profile.UpgradeUnlocked(_content, p.Id)).Select(p => ("protocol_" + p.Id, p.Id))]),
+            (_content.Text("buildWeapons"), Math.Min(Builds.MostWeapons(_content), _content.Balance.PowerSlots + rules.ExtraPowerSlots - 1), draft.Weapons, [.. _content.Powers.Where(p => p.Id != own).OrderBy(p => WeaponShut(p.Id)).Select(p => ("power_" + p.Id, p.Id))]),
+            (_content.Text("buildImprovements"), _content.Balance.ProtocolSlots + rules.ExtraProtocolSlots, draft.Improvements, [.. _content.Protocols.Where(p => p.Stat != "random").OrderBy(p => UpgradeShut(p.Id)).Select(p => ("protocol_" + p.Id, p.Id))]),
             (_content.Text("buildFocus"), _content.Builds.Custom.FocusMost, draft.Focus, [.. _content.Statues.Select(u => ("stat_" + u.Stat, u.Stat))]),
         ];
-        string[] Valid(int i) => [.. Ids(parts[i].Chosen).Where(id => parts[i].All.Any(a => a.Id == id))];
+        string[] Valid(int i) => [.. Ids(parts[i].Chosen).Where(id => parts[i].All.Any(a => a.Id == id) && (i == 0 ? WeaponShut(id) : i == 1 ? UpgradeShut(id) : 0) == 0)];
         string Count(int i) => $"{Math.Min(parts[i].Most, Valid(i).Length)}/{parts[i].Most}";
         // How many were chosen goes in the button where all of them have room for it, and else in the text below.
         string[] labels = [.. parts.Select((p, i) => $"{p.Name} {Count(i)}")];
@@ -314,7 +328,7 @@ public sealed partial class GameApp
         if (turn != 0)
         {
             _draftPart = (_draftPart + turn + parts.Length) % parts.Length;
-            _draftSeen = "";
+            _draftSeen = _shutSeen = "";
             PlayChoice(_draftPart);
             return;
         }
@@ -322,14 +336,15 @@ public sealed partial class GameApp
         var part = parts[_draftPart];
         string[] chosen = [.. Valid(_draftPart).Take(part.Most)];
         // Below, what the last one touched is and does.
-        if (Grid(s, y, bottom - (low ? 1 : 3) * (int)SmallLine - 2, part.All, chosen) is { } id)
+        if (Grid(s, y, bottom - (low ? 1 : 3) * (int)SmallLine - 2, part.All, chosen, _draftPart switch { 0 => WeaponShut, 1 => UpgradeShut, _ => null }) is { } id)
         {
             _draftSeen = id;
             string now = string.Join(',', Toggle(chosen, id, part.Most));
             if (_draftPart == 0) draft.Weapons = now; else if (_draftPart == 1) draft.Improvements = now; else draft.Focus = now;
         }
         string seen = _draftSeen != "" ? _draftSeen : chosen.LastOrDefault() ?? "";
-        string about = seen == "" ? _content.Text("buildHow" + _draftPart)
+        string about = _shutSeen != "" ? _content.Text("unlockLevel", $"{(_draftPart == 0 ? Array.Find(_content.Powers, p => p.Id == _shutSeen)?.Name : Array.Find(_content.Protocols, p => p.Id == _shutSeen)?.Name)}")
+                .Replace("{1}", $"{(_draftPart == 0 ? WeaponShut(_shutSeen) : UpgradeShut(_shutSeen))}") : seen == "" ? _content.Text("buildHow" + _draftPart)
             : _draftPart == 0 && Array.Find(_content.Powers, p => p.Id == seen) is { } power ? $"{power.Name}: {power.Text}"
             : _draftPart == 1 && Array.Find(_content.Protocols, p => p.Id == seen) is { } improvement ? $"{improvement.Name}: {PerLevel(improvement)}"
             : _content.Text("buildFocusOn", _content.Text("focus_" + seen));

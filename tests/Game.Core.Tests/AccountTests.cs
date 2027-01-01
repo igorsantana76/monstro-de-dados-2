@@ -46,4 +46,42 @@ public sealed class AccountTests
         Assert.Contains(Data.Powers.First(p => !profile.WeaponUnlocked(Data, p.Id)).Id, sim.Banned);
         Assert.DoesNotContain("fire_arc", sim.Banned);
     }
+
+    private static Content With(Func<string, string, string> change)
+    {
+        string folder = SimulationTests.FindContent(), copy = Directory.CreateTempSubdirectory().FullName;
+        foreach (string file in Directory.GetFiles(folder))
+            File.WriteAllText(Path.Combine(copy, Path.GetFileName(file)), change(Path.GetFileName(file), File.ReadAllText(file)));
+        try { return Content.Load(copy); }
+        finally { Directory.Delete(copy, true); }
+    }
+
+    /// <summary>Asked for by Igor: what arrives later is opened after all the rest, and nobody loses a thing.</summary>
+    [Fact]
+    public void New_content_goes_to_the_end_of_the_way()
+    {
+        // As if the last two of the order had just been made, without a place in the file.
+        string[] fresh = Data.Account.Order[2..4];
+        Content later = With((name, text) => name == "account.json" ? fresh.Aggregate(text, (t, key) => t.Replace($"\"{key}\", ", "")) : text);
+        string[] before = [.. Account.Rewards(Data).Select(r => r.Key).Except(fresh)], after = [.. Account.Rewards(later).Select(r => r.Key)];
+        Assert.Equal(before, after[..^2]);
+        Assert.Equal(fresh.Order(), after[^2..].Order());
+    }
+
+    [Fact]
+    public void What_was_opened_stays_open_when_the_order_changes()
+    {
+        var profile = new Profile();
+        profile.Gold = profile.GoldEarned = Account.GoldForLevel(Data, 4);
+        profile.KeepOpened(Data);
+        AccountReward third = Account.Rewards(Data)[2], last = Account.Rewards(Data)[^1];
+        // The last one comes first: the third is now of level 5.
+        Content moved = With((name, text) => name == "account.json" ? text.Replace($", \"{last.Key}\"", "").Replace("\"order\": [", $"\"order\": [\"{last.Key}\", ") : text);
+        Assert.Equal(5, Account.UnlockLevel(moved, third.Type, third.Id));
+        Profile read = Profile.Parse(profile.Serialize());
+        Assert.Equal(4, read.AccountLevel(moved));
+        Assert.True(read.Has(moved, third.Type, third.Id));
+        Assert.True(read.Has(moved, last.Type, last.Id));
+        Assert.False(new Profile { Gold = profile.Gold, GoldEarned = profile.Gold }.Has(moved, third.Type, third.Id));
+    }
 }

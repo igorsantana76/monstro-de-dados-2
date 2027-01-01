@@ -8,7 +8,7 @@ public sealed partial class GameApp
 {
     // The steps each part of the graphics can be set to.
     private static readonly int[] ShadowSteps = [512, 1024, 2048, 4096], LightSteps = [0, 2, 4, 6], Switch = [0, 1], OutlineSteps = [0, 1, 2],
-        ParticleSteps = [0, 120, 240, 420, 700, 1200], DetailSteps = [0, 1, 2];
+        ParticleSteps = [0, 120, 240, 420, 700, 1200], DetailSteps = [0, 1, 2], SightSteps = [1, 2, 3, 4, 5];
 
     private readonly RefreshMeter _meter = new();
     private readonly QualityPilot _pilot = new();
@@ -46,6 +46,7 @@ public sealed partial class GameApp
             Outline = Part("outline", OutlineSteps, q.Outline),
             Particles = Part("particles", ParticleSteps, q.Particles),
             Details = Part("details", DetailSteps, q.Details),
+            Sight = Part("sight", SightSteps, q.Sight),
         };
         _quality = _speedTest.Quality(_quality, _content.Quality[0]);
     }
@@ -215,7 +216,7 @@ public sealed partial class GameApp
     /// <summary>The simple page (asked for by Igor): what anyone may want to choose. Everything else is under "Avançado".</summary>
     private void DrawGraphics()
     {
-        if (!VideoPage("graphics", _view.Wide ? 4 : 7, 3)) return;
+        if (!VideoPage("graphics", _view.Wide ? 3 : 6, 3)) return;
         if (VideoRow("quality", _quality.Name))
         {
             // A new quality takes every part with it.
@@ -223,10 +224,6 @@ public sealed partial class GameApp
             _profile.Looks.Clear();
             Persist();
         }
-        // Only the third person has it: from above, the map is always seen as it is.
-        ViewLevel[] far = _content.View.Levels;
-        int sight = Math.Clamp(_profile.Sight, 1, far.Length);
-        if (VideoRow("sight", far[sight - 1].Name)) { _profile.Sight = sight % far.Length + 1; Persist(); }
         if (VideoRow("fps", RateName)) { SetFps(FramePacer.After(_profile.MaxFps, Refresh)); }
         int corner = Math.Clamp(_profile.FpsCorner, 0, Corners.Length - 1);
         if (VideoRow("showFps", _content.Text(Corners[corner]))) { _profile.FpsCorner = (corner + 1) % Corners.Length; Persist(); }
@@ -251,7 +248,7 @@ public sealed partial class GameApp
     /// <summary>Each part of the picture alone, how the frame rate looks, and the speed test.</summary>
     private void DrawAdvanced()
     {
-        const int cells = 11;
+        const int cells = 12;
         if (!VideoPage("videoAdvanced", _view.Wide ? (cells + 1) / 2 : cells, _view.Wide ? 2 : 3 + (_platform.HasText ? 4 : 0))) return;
         // A tap goes to the next step, and a gold border marks a part that no longer follows the quality.
         void Part(string id, int[] steps, int value, string shown)
@@ -262,6 +259,8 @@ public sealed partial class GameApp
         }
         int chosen = ChosenScale;
         if (VideoRow("scale", $"{chosen}%")) { (_profile.Resolution, _profile.OwnResolution) = (SceneScale.After(chosen), true); Persist(); }
+        // It comes with the quality (decision 160). Only the third person has it: from above, the map is always seen as it is.
+        Part("sight", SightSteps, _quality.Sight, _content.View.Levels[Math.Clamp(_quality.Sight, 1, _content.View.Levels.Length) - 1].Name);
         Part("shadows", ShadowSteps, _quality.Shadows, $"{_quality.Shadows}");
         Part("lights", LightSteps, _quality.Lights, $"{_quality.Lights}");
         Part("glow", Switch, _quality.Glow, _content.Text(_quality.Glow != 0 ? "on" : "off"));
