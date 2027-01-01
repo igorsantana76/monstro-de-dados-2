@@ -133,7 +133,7 @@ public sealed partial class GameApp
         if (room is null) { DrawMyBuilds(s, y); return; }
 
         int most = CoopPicks(room);
-        string[] weapons = [.. Builds.Weapons(_content, guest!.Weapons, monster).Take(most)];
+        string[] weapons = [.. Builds.Weapons(_content, guest!.Weapons, monster).Where(id => _profile.WeaponUnlocked(_content, id)).Take(most)];
         y = Section(_content.Text("buildWeapons"), from, y, w, count: $"{weapons.Length}/{most}");
         string own = _content.Monsters.First(m => m.Id == monster).Power;
         if (Grid(s, y, s.Bottom, [.. _content.Powers.Where(p => p.Id != own && _profile.WeaponUnlocked(_content, p.Id)).Select(p => ("power_" + p.Id, p.Id))], weapons) is { } picked)
