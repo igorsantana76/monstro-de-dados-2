@@ -28,20 +28,20 @@ public sealed partial class GameApp
         }
     }
 
-    /// <summary>The Ouro still missing for a level of the account.</summary>
-    private int GoldTo(int level) => Math.Max(0, Account.GoldForLevel(_content, level) - _profile.LifetimeGold(_content));
+    /// <summary>The XP still missing for a level of the account.</summary>
+    private int XpTo(int level) => Math.Max(0, Account.XpForLevel(_content, level) - _profile.XpOf(_content));
 
     /// <summary>The bar of a level: what there was before in a darker gold, what came now in a brighter one, and the count over them.</summary>
-    private void AccountBar(int x, int y, int w, int h, float gold, float before)
+    private void AccountBar(int x, int y, int w, int h, float xp, float before)
     {
-        int level = Account.Level(_content, (int)gold);
+        int level = Account.Level(_content, (int)xp);
         bool whole = level >= Account.MaxLevel(_content);
-        int from = Account.GoldForLevel(_content, level), size = Math.Max(1, Account.GoldForLevel(_content, level + 1) - from);
-        float now = whole ? 1 : Math.Clamp((gold - from) / size, 0, 1), old = Math.Clamp((before - from) / size, 0, now);
+        int from = Account.XpForLevel(_content, level), size = Math.Max(1, Account.XpForLevel(_content, level + 1) - from);
+        float now = whole ? 1 : Math.Clamp((xp - from) / size, 0, 1), old = Math.Clamp((before - from) / size, 0, now);
         Ui.Box(x, y, w, h, SlotFill, Ui.Gold);
         Raylib.DrawRectangleRec(new Rectangle(x + 2, y + 2, (w - 4) * now, h - 4), Ui.Gold);
         Raylib.DrawRectangleRec(new Rectangle(x + 2, y + 2, (w - 4) * old, h - 4), BarOld);
-        string count = whole ? _content.Text("max") : $"{(int)gold - from} / {size}";
+        string count = whole ? _content.Text("max") : $"{(int)xp - from} / {size}";
         _smallFont.Draw(count, x + (w - SmallWidth(count)) / 2, y + (h - SmallLine) / 2 + 0.5f, Color.White);
     }
 
@@ -59,37 +59,37 @@ public sealed partial class GameApp
         Raylib.DrawRectangleRec(new Rectangle(middle - 4, y + 4, 8, 6), Ui.Bright);
     }
 
-    // ---- The end of a run: the bar fills with the Ouro of the run, and stops at each new level for its card ----
+    // ---- The end of a run: the bar fills with the XP of the run, and stops at each new level for its card ----
 
     private Simulation? _countedRun;
-    private float _goldBefore, _goldShown, _goldTick;
-    private int _goldAfter, _newLevel; // the level whose card is open, or 0
-    private bool Counting => _goldShown < _goldAfter;
+    private float _xpBefore, _xpShown, _xpTick;
+    private int _xpAfter, _newLevel; // the level whose card is open, or 0
+    private bool Counting => _xpShown < _xpAfter;
 
-    private void CountGold(Simulation sim)
+    private void CountXp(Simulation sim)
     {
         if (!ReferenceEquals(_countedRun, sim))
         {
             _countedRun = sim;
-            (_goldAfter, _newLevel, _goldTick) = (_profile.LifetimeGold(_content), 0, 0);
-            _goldBefore = _goldShown = Math.Max(0, _goldAfter - _earned);
-            if (_profile.AllUnlocked(_content, (int)_goldBefore)) _goldShown = _goldAfter;
+            (_xpAfter, _newLevel, _xpTick) = (_profile.XpOf(_content), 0, 0);
+            _xpBefore = _xpShown = Math.Max(0, _xpAfter - _profile.XpGained);
+            if (_profile.AllUnlocked(_content, (int)_xpBefore)) _xpShown = _xpAfter;
         }
         if (!Counting || _newLevel > 0) return;
-        int level = Account.Level(_content, (int)_goldShown);
-        float seconds = _content.Graphics.AccountFill, next = Account.GoldForLevel(_content, level + 1);
-        float step = seconds <= 0 ? float.MaxValue : (next - Account.GoldForLevel(_content, level)) * _delta / seconds;
-        FillTo(MathF.Min(_goldAfter, _goldShown + step));
-        if ((_goldTick -= _delta) <= 0 && Counting && _newLevel == 0) { _goldTick = 0.09f; Play("coin"); }
+        int level = Account.Level(_content, (int)_xpShown);
+        float seconds = _content.Graphics.AccountFill, next = Account.XpForLevel(_content, level + 1);
+        float step = seconds <= 0 ? float.MaxValue : (next - Account.XpForLevel(_content, level)) * _delta / seconds;
+        FillTo(MathF.Min(_xpAfter, _xpShown + step));
+        if ((_xpTick -= _delta) <= 0 && Counting && _newLevel == 0) { _xpTick = 0.09f; Play("coin"); }
     }
 
     /// <summary>As far as this, or only to the next level, whose card comes first.</summary>
-    private void FillTo(float gold)
+    private void FillTo(float xp)
     {
-        int level = Account.Level(_content, (int)_goldShown);
-        float next = level < Account.MaxLevel(_content) ? Account.GoldForLevel(_content, level + 1) : float.MaxValue;
-        _goldShown = MathF.Min(gold, next);
-        if (_goldShown < next) return;
+        int level = Account.Level(_content, (int)_xpShown);
+        float next = level < Account.MaxLevel(_content) ? Account.XpForLevel(_content, level + 1) : float.MaxValue;
+        _xpShown = MathF.Min(xp, next);
+        if (_xpShown < next) return;
         _newLevel = level + 1;
         Play("evolve");
         _ui.Relight();
@@ -147,29 +147,29 @@ public sealed partial class GameApp
     private bool DoneCounting()
     {
         if (!Counting) return true;
-        FillTo(_goldAfter);
+        FillTo(_xpAfter);
         return _newLevel == 0;
     }
 
     /// <summary>How tall the box of the account is, with the picture of what comes next or in two lines.</summary>
-    private int AccountHeight(bool full) => _profile.AllUnlocked(_content, (int)_goldShown) ? 30 : full ? 78 : 44;
+    private int AccountHeight(bool full) => _profile.AllUnlocked(_content, (int)_xpShown) ? 30 : full ? 78 : 44;
 
     private void DrawEarned(int x, int y, int w, bool full)
     {
-        int level = Account.Level(_content, (int)_goldShown), h = AccountHeight(full);
-        bool all = _profile.AllUnlocked(_content, (int)_goldShown);
+        int level = Account.Level(_content, (int)_xpShown), h = AccountHeight(full);
+        bool all = _profile.AllUnlocked(_content, (int)_xpShown);
         Ui.Box(x, y, w, h, Mix(Ui.Panel, Ui.Gold, 0.08f) with { A = 240 }, Ui.Gold);
-        string plus = $"$+{_earned}";
+        string plus = $"+{_profile.XpGained} XP";
         int plusW = GameFont.Width(plus);
         _font.Draw(plus, x + w - 6 - plusW, y + 4, Ui.Bright);
         string title = _content.Text(all ? "accountAll" : "accountLevel", level);
         float room = w - 18 - plusW;
         _font.StartAt(title, x + 6, y + 9, room, Ui.Gold);
-        string from = SmallClip(_content.Text("goldFrom", _runGold).Replace("{1}", (_earned - _runGold).ToString()), w - 12);
+        string from = SmallClip(_content.Text("goldFrom", _earned) + (_earned > _runGold ? _content.Text("goldMissions", _earned - _runGold) : ""), w - 12);
         if (all) { _smallFont.Draw(from, x + 6, y + 18, Ui.Soft); return; }
-        AccountBar(x + 6, y + 18, w - 12, 13, _goldShown, _goldBefore);
+        AccountBar(x + 6, y + 18, w - 12, 13, _xpShown, _xpBefore);
         var next = RewardOf(Account.Rewards(_content)[level - 1]);
-        int left = Account.GoldForLevel(_content, level + 1) - (int)_goldShown;
+        int left = Account.XpForLevel(_content, level + 1) - (int)_xpShown;
         if (!full) { _smallFont.Draw(SmallClip($"{_content.Text("accountLeft", left)}: {next.Name}", w - 12), x + 6, y + 34, Ui.Bright); return; }
         _smallFont.Draw(from, x + 6, y + 33, Ui.Soft);
         Divide(x + 6, y + 43, w - 12);
@@ -212,14 +212,14 @@ public sealed partial class GameApp
         Sheet s = OpenSheet(_content.Text("account"), note: $"${_profile.Gold}");
         bool wide = _view.Wide;
         IReadOnlyList<AccountReward> rewards = Account.Rewards(_content);
-        int gold = _profile.LifetimeGold(_content), level = Account.Level(_content, gold), open = _profile.LegacyUnlocked ? rewards.Count : level - 1;
+        int xp = _profile.XpOf(_content), level = Account.Level(_content, xp), open = _profile.LegacyUnlocked ? rewards.Count : level - 1;
         bool all = open >= rewards.Count;
         int w = wide ? s.Width * 2 / 5 : s.Width, y = s.Top + 1;
         string count = _content.Text("accountOpened", open).Replace("{1}", rewards.Count.ToString());
         _font.StartAt(_content.Text(all ? "accountAll" : "accountLevel", level), s.Left, y + 5, w - SmallWidth(count) - 6, Ui.Gold);
         _smallFont.Draw(count, s.Left + w - SmallWidth(count), y + 2, Ui.Soft);
         y += 14;
-        if (!all) { AccountBar(s.Left, y, w, 13, gold, gold); y += 17; }
+        if (!all) { AccountBar(s.Left, y, w, 13, xp, xp); y += 17; }
 
         // The one touched last, or the next to come.
         int seen = _rewardSeen >= 0 && _rewardSeen < rewards.Count ? _rewardSeen : Math.Min(open, rewards.Count - 1);
@@ -230,7 +230,7 @@ public sealed partial class GameApp
         IconSlot(told.Icon, s.Left + 5, y + 5, have || seen == open ? Ui.Gold : Dim);
         int tx = s.Left + 5 + SlotSize + 5, tw = s.Left + w - 4 - tx;
         _font.StartAt(told.Name, tx, y + 10, tw, Ui.Gold);
-        string state = have ? told.Kind : $"{_content.Text("levelShort", seen + 2)}: {_content.Text("accountLeft", GoldTo(seen + 2))}";
+        string state = have ? told.Kind : $"{_content.Text("levelShort", seen + 2)}: {_content.Text("accountLeft", XpTo(seen + 2))}";
         _smallFont.Draw(SmallClip(state, tw), tx, y + 17, have ? Ui.Soft : Ui.Bright);
         if (wide) Explain(told.Text, s.Left + 5, y + 36, w - 10, Ui.Bright, y + high - 1);
         else Explain(told.Text, tx, y + 26, tw, Ui.Bright, y + high - 1);

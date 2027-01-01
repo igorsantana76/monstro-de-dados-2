@@ -246,7 +246,7 @@ public sealed partial class GameApp
         {
             (string under, string text) =
                 number <= mine ? (_content.Text("slotNext"), _content.Text("slotLater"))
-                : number == start + 1 && !third ? (_content.Text("accountLevelShort", level), _content.Text("slotNeeds", level).Replace("{1}", $"{GoldTo(level)}"))
+                : number == start + 1 && !third ? (_content.Text("accountLevelShort", level), _content.Text("slotNeeds", level).Replace("{1}", $"{XpTo(level)}"))
                 : (_content.Text("slotShop"), _content.Text("slotSold", _content.Shop.First(i => i.Id == shopId).Costs[0]));
             shut.Add(new Carried($"{ShutIcon}{shopId}_{number}", under, _content.Text(shopId == "slot_power" ? "slotPower" : "slotProtocol", number), _content.Text("locked"), text, Dim));
         }

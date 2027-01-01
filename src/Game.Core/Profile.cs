@@ -86,7 +86,9 @@ public sealed class Profile
     /// <summary>Old saves from before the account progression keep everything they had unlocked.</summary>
     public bool LegacyUnlocked { get; set; }
     /// <summary>Account progression data version; saves without it are migrated to LegacyUnlocked.</summary>
-    public int AccountVersion { get; set; } = 1;
+    public int AccountVersion { get; set; } = XpVersion;
+    /// <summary>Raises the level of the account and nothing else; read it with <see cref="XpOf"/>.</summary>
+    public int AccountXp { get; set; }
     /// <summary>What the levels have opened so far ("type:id"): it stays open even if a later version changes the order (decision 160).</summary>
     public List<string> Opened { get; set; } = [];
     public int Kills { get; set; }
@@ -218,7 +220,7 @@ public sealed class Profile
     {
         (Version, Gold, GoldEarned, Kills, LastMonster, LastMap, LastDifficulty) = (CurrentVersion, 0, 0, 0, 0, 0, 0);
         (Cleared, Bought, Missions) = ([], [], []);
-        (LegacyUnlocked, AccountVersion, Opened) = (false, 1, []);
+        (LegacyUnlocked, AccountVersion, AccountXp, Opened) = (false, XpVersion, 0, []);
     }
 
     /// <summary>Whether a serialized save already has the account progression marker.</summary>
@@ -238,7 +240,7 @@ public sealed class Profile
         if (Version is < 1 or > CurrentVersion) return false;
         bool wasOld = Version < CurrentVersion;
         if (wasOld) StartOver();
-        if (Bought is null || Missions is null || Gold < 0 || GoldEarned < 0 || Kills < 0) return false;
+        if (Bought is null || Missions is null || Gold < 0 || GoldEarned < 0 || AccountXp < 0 || Kills < 0) return false;
         if (!wasOld && !hadAccount)
         {
             // Saves from before the account refactor had all content and three base slots; keep them.
@@ -309,22 +311,45 @@ public sealed class Profile
         return true;
     }
 
-    /// <summary>Total Ouro ever earned, including what was spent in the shop.</summary>
-    public int LifetimeGold(Content content)
+    /// <summary>
+    /// The XP of the account. Until 0.8 the level came from all the Ouro ever won: the first time such a save is asked,
+    /// it gets the XP of the same level and of the same part of the way to the next.
+    /// </summary>
+    public int XpOf(Content content)
     {
-        int spent = 0;
-        foreach (ShopDef item in content.Shop)
-        {
-            int owned = Math.Min(Owned(item.Id), item.Costs.Length);
-            for (int i = 0; i < owned; i++) spent += item.Costs[i];
-        }
-        return Math.Max(GoldEarned, Gold + spent);
+        if (AccountVersion >= XpVersion) return AccountXp;
+        int gold = Math.Max(GoldEarned, Gold + content.Shop.Sum(item => item.Costs.Take(Owned(item.Id)).Sum()));
+        int level = 1, cost = OldFirstLevel;
+        for (; gold >= cost; cost += OldStep, level++) gold -= cost;
+        int from = Account.XpForLevel(content, level);
+        AccountXp = Math.Max(AccountXp, from + (int)((long)(Account.XpForLevel(content, level + 1) - from) * gold / cost));
+        AccountVersion = XpVersion;
+        return AccountXp;
+    }
+
+    private const int XpVersion = 2, OldFirstLevel = 10, OldStep = 5;
+
+    private void GainXp(Content content, int xp)
+    {
+        AccountXp = XpOf(content) + xp;
+        XpGained += xp;
+    }
+
+    /// <summary>The XP won since it was last set to zero: that of the run on the screen.</summary>
+    [JsonIgnore]
+    public int XpGained { get; set; }
+
+    /// <summary>The XP of a run, without missions. Every run gives some, won or lost: for the time, the kills, the level and the maps beaten.</summary>
+    public static int RunXp(Simulation sim, Content content)
+    {
+        AccountDef a = content.Account;
+        return (int)((sim.TotalTime / 60 * a.XpPerMinute + sim.Player.Kills / a.KillsPerXp + (sim.Player.TotalLevel - 1) * a.XpPerRunLevel + sim.Beaten.Count * a.XpPerMap) * sim.Difficulty.Xp);
     }
 
     /// <summary>Whether there is nothing left to open: an account with every level, or one from before the levels.</summary>
-    public bool AllUnlocked(Content content, int gold) => LegacyUnlocked || Account.Level(content, gold) >= Account.MaxLevel(content);
+    public bool AllUnlocked(Content content, int xp) => LegacyUnlocked || Account.Level(content, xp) >= Account.MaxLevel(content);
 
-    public int AccountLevel(Content content) => Account.Level(content, LifetimeGold(content));
+    public int AccountLevel(Content content) => Account.Level(content, XpOf(content));
     public bool WeaponUnlocked(Content content, string id) => Has(content, "weapon", id);
     public bool UpgradeUnlocked(Content content, string id) => Has(content, "upgrade", id);
     /// <summary>The 3rd place of a kind, by its id in the shop, where the 4th is sold.</summary>
@@ -392,7 +417,7 @@ public sealed class Profile
     /// <summary>Pays the missions met at this moment of the run, once each. Returns their Ouro.</summary>
     public int Achieve(Simulation sim, Content content)
     {
-        int monster = -1, gold = 0;
+        int monster = -1, gold = 0, xp = 0;
         bool won = sim.Beaten.Count > 0;
         foreach (MissionDef m in content.Missions)
         {
@@ -412,7 +437,9 @@ public sealed class Profile
             Missions.Add(m.Id);
             Fresh.Add(m);
             gold += m.Reward;
+            xp += m.Xp;
         }
+        GainXp(content, xp); // before the Ouro, which an older save still counts its level by
         Gold += gold;
         GoldEarned += gold;
         return gold;
@@ -439,6 +466,7 @@ public sealed class Profile
         // Before the kills join the total, or the missions would count them twice.
         int missions = Secure(sim, content), run = RunGold(sim, content);
         Kills += sim.Player.Kills;
+        GainXp(content, RunXp(sim, content));
         Gold += run;
         GoldEarned += run;
         KeepOpened(content);

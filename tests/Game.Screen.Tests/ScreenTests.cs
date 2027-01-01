@@ -302,10 +302,10 @@ public sealed class ScreenTests(GameWindow window)
                 string all = string.Join(' ', p.Seen.Text.Select(t => t.Text)), text = sim.Content.Modules.FirstOrDefault(m => "module_" + m.Id == name)?.Text ?? sim.Content.Deals.FirstOrDefault(d => "deal_" + d.Id == name)?.Text ?? "";
                 Assert.Contains(text.Replace('\n', ' '), all);
             }
-            gained.UnionWith(p.Seen.Text.Select(t => t.Text).Where(t => t.StartsWith('-')));
+            gained.UnionWith(p.Seen.Text.Select(t => t.Text).Where(t => t.StartsWith('-') && !sim.Content.Modules.Any(m => m.Text.StartsWith(t, StringComparison.Ordinal))));
             // The last cell of the modules and the list of attributes turn their pages.
             foreach (string mark in p.Seen.Text.Select(t => t.Text).Where(t => t.EndsWith(" >", StringComparison.Ordinal) || t.Length == 3 && t[1] == '/').ToArray())
-                if (p.Seen.Text.LastOrDefault(t => t.Text == mark) is { Text: not null } next && next.At.Y > p.Seen.Text.First(t => t.Text == "Itens").At.Y + 5) p.Tap(next.At + new Vector2(2, 3));
+                if (p.Seen.Text.LastOrDefault(t => t.Text == mark) is { Text: not null } next) p.Tap(next.At + new Vector2(2, 3));
             p.Frames(2);
         }
         Assert.All(sim.Content.Modules, m => Assert.Contains("module_" + m.Id, told));
@@ -967,7 +967,8 @@ public sealed class ScreenTests(GameWindow window)
         Assert.Equal(Scene.Result, p.Seen.Scene);
         Fits(p);
         Assert.Contains("para abrir", string.Join(' ', p.Seen.Text.Select(t => t.Text)));
-        p.Tap("Menu");
+        // The levels of the account that came with it are told first.
+        for (int i = 0; i < 30 && p.Seen.Scene == Scene.Result; i++) p.Tap(p.Seen.Touch.Any(t => t.Label == "Menu") ? "Menu" : "Continuar");
         p.Frames(2);
         Fits(p);
         Rectangle card = p.Seen.Touch.Where(t => t.Label == "").MaxBy(t => t.Area.Width).Area;

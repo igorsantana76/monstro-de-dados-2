@@ -827,7 +827,7 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 - Cada 100% de roubo de vida garante 1 de vida por acerto; a fração restante é a chance de curar mais 1 no mesmo acerto (1,4 = 1 garantido + 40% para um segundo; 2,0 = 2 garantidos). Cura limitada pela vida máxima.
 
 **160. What the account opens, on the screen; the pause, turning the phone, and distance by quality (2027-01-01).** Asked for by Igor, from approved pictures.
-- *Account:* each run ends with the bar being filled by its Ouro (`accountFill`), a card for each new level and a summary with what comes next. The start screen has the same bar, and a touch opens the Account screen: the whole way, in order, from `Account.Rewards` (`AccountScreens.cs`). What is still shut is shown in the dark with its level, never hidden: characters, builds, shop.
+- *Account:* each run ends with the bar being filled (`accountFill`), a card for each new level and a summary with what comes next. The start screen has the same bar, and a touch opens the Account screen: the whole way, in order, from `Account.Rewards` (`AccountScreens.cs`). What is still shut is shown in the dark with its level, never hidden: characters, builds, shop.
 - *Play again* is back on the result (it had been taken out on 2026-12-28): same character, map and difficulty.
 - *Pause:* always 4 places for each kind. One that is shut has a cross and, under it, where it is opened (a level of the account, or the shop); a touch explains it. Buttons of the foot share their edges; one row when the screen is on its side, with three columns above it.
 - *Turning:* on a phone the pause has a button for upright and sideways (`Platform.Turn`). Android locks the orientation, which needs full screen; Safari on iPhone has no such lock, so the page turns its own picture and the touches with it (`gameScreen.turn` in `main.js`).
@@ -835,3 +835,8 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 - *Automatic graphics on a phone:* 33%, 50% and 67%, from Baixa to Ultra (`trialLowTouch`, `trialTopTouch` in `graphics.json`); replaces the 50% to 80% of before. A PC keeps 50% to 200%. The distance is no longer tried apart: it comes with the quality.
 - *New content:* `order` in `account.json` says what each level opens, replacing the cycle of decision 156 (same result today). Whatever it does not name goes to the end by itself, and the save keeps what was opened (`Opened`), so an update never shuts anything again.
 - Starting over now also clears the lifetime Ouro and the "everything open" of older accounts.
+
+**161. XP of the account, apart from Ouro (2027-01-01).** Asked for by Igor. Replaces the gold curve of decision 156.
+- XP only raises the level; Ouro is only for the shop. Every run gives XP, won or lost: minutes, kills, level reached and maps beaten, times `xp` of the difficulty (`account.json`, `difficulties.json`); missions pay both (`missions.json`). Before, a defeat paid 3 of Ouro at the most and the bar stood still.
+- Level n costs `xpFirstLevel + (n - 2) * xpStep`: 26,975 XP for all 27. Measured with 72 runs of the autopilot and 400 careers drawn from them: 6 levels in the first hour, everything in about 19 h for a beginner, 16 h for a regular player and 13 h for a good one. By Ouro it was over 50 h.
+- An older save is turned into XP once, at the same level and the same part of the way (`Profile.XpOf`, `accountVersion` 2).

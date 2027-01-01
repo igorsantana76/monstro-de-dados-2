@@ -25,6 +25,7 @@ public sealed partial class GameApp
     private void ResetJourney(Simulation sim)
     {
         (_mapShown, _secured, _missionGold, _lastBeat) = (sim.MapIndex, 0, 0, -1);
+        _profile.XpGained = 0;
         (_arrivedAt, _thunderAt, _boltAge) = (-9, 0, 9);
         _achievedLeft = 0;
         _profile.Fresh.Clear();
@@ -87,7 +88,7 @@ public sealed partial class GameApp
             if (_profile.Fresh.Count == 0) return y;
             MissionDef m = _profile.Fresh[0];
             _profile.Fresh.RemoveAt(0);
-            (_achieved, _achievedLeft) = ($"{_content.Text("achieved")} $+{m.Reward}", AchievementSeconds);
+            (_achieved, _achievedLeft) = ($"{_content.Text("achieved")} $+{m.Reward} +{m.Xp} XP", AchievementSeconds);
             Play("jackpot");
         }
         if (FirstView) _achievedLeft -= _delta;

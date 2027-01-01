@@ -139,8 +139,8 @@ public sealed class RefactorFixTests
         Assert.Equal(1, fresh.AccountLevel(Data));
         fresh.Gold = 0;
         fresh.Bought["slot_power"] = 1;
-        Assert.Equal(80, fresh.LifetimeGold(Data));
-        Assert.Equal(Account.Level(Data, 80), fresh.AccountLevel(Data));
+        Assert.Equal(1, fresh.AccountLevel(Data)); // what was spent is no longer worth a level
+        Assert.Equal(5, Profile.Parse("""{"version":2,"accountVersion":1,"bought":{"slot_power":1}}""").AccountLevel(Data)); // 80 of Ouro spent, before decision 161
         Assert.Equal("tigrinho,repair", Builds.MigrateImprovements("malware,algorithm,repair"));
     }
     [Fact]

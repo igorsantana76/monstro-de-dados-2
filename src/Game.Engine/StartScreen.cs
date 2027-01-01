@@ -98,15 +98,15 @@ public sealed partial class GameApp
         int chipsY = y - 24;
         Ui.Box(x - 6, chipsY - 6, w + 12, h - 12 - (chipsY - 6), Ui.Panel, Ui.Border);
         // The account on top: how far it is and what comes next. A touch opens its screen.
-        int gold = _profile.LifetimeGold(_content);
-        bool all = _profile.AllUnlocked(_content, gold);
+        int xp = _profile.XpOf(_content);
+        bool all = _profile.AllUnlocked(_content, xp);
         string coins = $"${_profile.Gold}";
         _smallFont.Draw(SmallClip(_content.Text(all ? "accountAll" : "accountLevel", _profile.AccountLevel(_content)), w - SmallWidth(coins) - 4), x, chipsY - 2, Ui.Gold);
         _smallFont.Draw(coins, x + w - SmallWidth(coins), chipsY - 2, Ui.Gold);
         if (all) { _smallFont.Draw(_content.Text("accountSee"), x, chipsY + 9, Ui.Soft); }
         else
         {
-            AccountBar(x, chipsY + 7, w - 20, 11, gold, gold);
+            AccountBar(x, chipsY + 7, w - 20, 11, xp, xp);
             Icon(RewardOf(Account.Rewards(_content)[_profile.AccountLevel(_content) - 1]).Icon, x + w - 17, chipsY + 5, size: 16);
         }
         if (_ui.Hit(x, chipsY - 3, w, 24, _content.Text("account"))) OpenAccount(Scene.Title);

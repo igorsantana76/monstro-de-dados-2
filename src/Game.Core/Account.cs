@@ -9,26 +9,26 @@ public sealed record AccountReward(string Type, string Id)
     public string Key => $"{Type}:{Id}";
 }
 
-/// <summary>Account progression: permanent Ouro buys levels, and every level unlocks one thing.</summary>
+/// <summary>Account progression: XP, which only raises levels, and every level unlocks one thing. Ouro is for the shop (decision 161).</summary>
 public static class Account
 {
     private static readonly ConditionalWeakTable<Content, List<AccountReward>> Cache = [];
 
-    public static int GoldForLevel(Content c, int level)
+    public static int XpForLevel(Content c, int level)
     {
         AccountDef a = c.Account;
         int total = 0;
         for (int i = 2; i <= level; i++)
-            total += a.GoldFirstLevel + (i - 2) * a.GoldStep;
+            total += a.XpFirstLevel + (i - 2) * a.XpStep;
         return total;
     }
 
     public static int MaxLevel(Content c) => 1 + Rewards(c).Count;
 
-    public static int Level(Content c, int goldEarned)
+    public static int Level(Content c, int xp)
     {
         int level = 1;
-        while (level < MaxLevel(c) && goldEarned >= GoldForLevel(c, level + 1)) level++;
+        while (level < MaxLevel(c) && xp >= XpForLevel(c, level + 1)) level++;
         return level;
     }
 

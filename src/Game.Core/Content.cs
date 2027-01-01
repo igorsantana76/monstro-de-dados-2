@@ -71,13 +71,13 @@ public sealed record ShopDef(string Id, string Name, string Text, string Needs, 
     /// <summary>The map and the difficulty (1 to 3) to beat before it is sold.</summary>
     public (string Map, int Difficulty) Need => Needs.Split(':') is [var map, var level] && int.TryParse(level, out int difficulty) ? (map, difficulty) : ("", 0);
 }
-public sealed record MissionDef(string Id, string Name, string Type, int Target, int Reward);
+public sealed record MissionDef(string Id, string Name, string Type, int Target, int Reward, int Xp);
 /// <summary>One world. The order in the file is the order they unlock.</summary>
 public sealed record MapDef(string Id, string Name, string Text, int CableRuns, int WallMin, int WallMax, int ShockPatches, int ShockSize, int SandPatches, int SandSize, int IcePatches,
     int FanPatches, int ExtraZips, string[] Enemies, string Miniboss, string Boss1, string Boss2, string Objective, int ObjectiveCount,
     float ObjectiveSeconds, string ObjectiveName, float EnemyHp, float EnemyDamage, string Entrance, float EntranceSeconds, string[] MinibossNames, string PawnName, int[] PawnColor);
 public sealed record DifficultyDef(string Id, string Name, string Text, float EnemyHp, float EnemyDamage, float EnemySpeed, float SpawnRate,
-    float BossHp, float Chips, float HealDrops, int CanRevive, int Objective, int Boss1, int Boss2, int NextMap);
+    float BossHp, float Chips, float Xp, float HealDrops, int CanRevive, int Objective, int Boss1, int Boss2, int NextMap);
 /// <param name="Hitbox">How close to the middle it hurts to be, for those without boxes.</param>
 /// <param name="Boxes">The parts of its body, one row each: see <see cref="Box"/>.</param>
 public sealed record BossDef(string Id, float Hitbox, float[][] Boxes, string[] Attacks, float Tempo, string Summon, float EnrageAt, float EnrageTempo,
@@ -117,7 +117,7 @@ public sealed record UltDef(string Id, string Name, string Text, string Kind, fl
 /// <summary>Atalhos do painel Teste: velocidades do botão Tempo e o pulo acelerado de alguns minutos.</summary>
 public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int SkipFps);
 /// <summary>Account progression: gold curve, initial unlocks and the unlock cycle.</summary>
-public sealed record AccountDef(int GoldFirstLevel, int GoldStep, string[] InitialHeroes, string[] InitialWeapons, string[] InitialUpgrades, string[] Order);
+public sealed record AccountDef(int XpFirstLevel, int XpStep, float XpPerMinute, float KillsPerXp, float XpPerRunLevel, float XpPerMap, string[] InitialHeroes, string[] InitialWeapons, string[] InitialUpgrades, string[] Order);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, RespectRequiredConstructorParameters = true,
     // Comments document every value; an unknown field is a typo and is reported.
@@ -610,7 +610,7 @@ public sealed class Content
         Check(Powers.Length >= 1 && Enemies.Any(e => e.From <= 0 && e.Weight > 0), "enemies.json: one enemy must appear from second 0");
         foreach (string id in (string[])["chaser", "swarm", "tank"]) Check(EnemyIndex(id) >= 0, $"enemies.json: '{id}' is required");
         AccountDef ac = Account;
-        Check(ac.GoldFirstLevel >= 1 && ac.GoldStep >= 0 && ac.InitialHeroes.Length >= 2 && ac.InitialWeapons.Length > 0 && ac.InitialUpgrades.Length > 0, "account.json: gold curve and initial unlocks");
+        Check(ac is { XpFirstLevel: >= 1, XpStep: >= 0, XpPerMinute: >= 0, KillsPerXp: > 0, XpPerRunLevel: >= 0, XpPerMap: >= 0 } && ac.InitialHeroes.Length >= 2 && ac.InitialWeapons.Length > 0 && ac.InitialUpgrades.Length > 0, "account.json: XP values and initial unlocks");
         Check(ac.InitialHeroes.All(id => Monsters.Any(m => m.Id == id)) && ac.InitialWeapons.All(id => Powers.Any(p => p.Id == id)) && ac.InitialUpgrades.All(id => Protocols.Any(p => p.Id == id)), "account.json: unknown initial unlock");
         HashSet<string> rewards = [.. Game.Core.Account.Everything(this).Select(r => r.Key)];
         foreach (string key in ac.Order) Check(rewards.Remove(key), $"account.json: order has '{key}' twice, or it is unknown or initial");

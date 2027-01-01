@@ -9,7 +9,7 @@ namespace Game.Screen.Tests;
 [Collection("window")]
 public sealed class AccountTests(GameWindow window)
 {
-    private const string New = """{"version":2,"accountVersion":1,"setupSeen":9,"gold":6,"goldEarned":6}""";
+    private const string New = """{"version":2,"accountVersion":1,"setupSeen":9,"gold":6,"goldEarned":6}"""; // an account whose level still came from its Ouro: 6 of 10
 
     private static bool Says(Player p, string text) => p.Seen.Text.Any(t => t.Text.Contains(text, StringComparison.Ordinal));
 
@@ -28,10 +28,11 @@ public sealed class AccountTests(GameWindow window)
     {
         p.App.AutoStart(0, autopilot: false);
         p.Frames(3);
-        p.App.Run!.Player.Kills = 1500; // a mission, and its Ouro
+        p.App.Run!.Player.Kills = 1500; // two missions, and their XP
         p.App.Run.Player.Level = 30;
         Lose(p);
         ScreenTests.Fits(p);
+        Assert.True(Says(p, "XP") && Says(p, "Ouro ganho"));
         var cards = new List<string>();
         for (int i = 0; i < 1500 && (cards.Count == 0 || i % 300 != 299); i++)
         {

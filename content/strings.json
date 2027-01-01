@@ -84,7 +84,8 @@
   "waitCheer": "Esperando o grupo:", // cena do mapa vencido, no co-op: para quem já tocou em Continuar
   "nextStep": "Vença no {0} para abrir {1}", // cartão dourado do resultado e do menu, para quem só venceu o mapa na primeira dificuldade
   "achieved": "Conquista", // aviso no alto da tela quando uma conquista é concluída
-  "goldFrom": "Partida ${0} · Conquistas ${1}", // tela final: de onde veio o Ouro
+  "goldFrom": "Ouro ganho: ${0}", // tela final: o Ouro da partida, com o das conquistas
+  "goldMissions": " (${0} de conquistas)", // tela final: a parte do Ouro que veio das conquistas
   "buy": "Comprar", // texto "buy"
   "max": "MÁXIMO", // texto "max"
   "done": "FEITA", // texto "done"
@@ -316,11 +317,11 @@
   "account": "Conta", // tela da conta
   "accountSee": "Ver a conta", // botão que abre a tela da conta
   "accountAll": "Tudo liberado", // conta que não tem mais nada a liberar
-  "accountLeft": "falta ${0}", // conta: quanto falta para um nível ($ vira a moeda de Ouro)
+  "accountLeft": "falta {0} XP", // conta: quanto falta para um nível
   "accountNewLevel": "CONTA NÍVEL {0}", // cartão de nível novo
   "accountOpened": "{0} de {1}", // tela da conta: quantos prêmios já vieram
   "accountWay": "Caminho", // tela da conta: a lista dos prêmios
-  "accountHow": "Todo Ouro que você ganha conta para o nível. Gastar na loja não diminui o nível.", // tela da conta: como funciona
+  "accountHow": "Toda partida dá XP, mesmo perdendo: tempo, abates, nível e mapas vencidos. O Ouro é só para a loja.", // tela da conta: como funciona
   "unlockLevel": "{0}: libera no nível {1} da conta", // build: poder ou melhoria ainda bloqueado
   "openedNow": "Liberado nesta partida", // fim da partida: o que os níveis novos trouxeram
   "opened_slot_weapon": "ESPAÇO LIBERADO", // cartão de nível novo: 3º espaço de poder
@@ -341,7 +342,7 @@
   "slotFree": "Livre", // pausa: espaço vazio
   "slotShop": "Loja", // pausa: espaço que se compra na loja
   "slotNext": "Próxima", // pausa: espaço que já é da conta e vale a partir da próxima partida
-  "slotNeeds": "Libera no nível {0} da conta: falta ${1}.", // pausa: como abrir o 3º espaço
+  "slotNeeds": "Libera no nível {0} da conta: falta {1} XP.", // pausa: como abrir o 3º espaço
   "slotSold": "À venda na loja por ${0}.", // pausa: como abrir o 4º espaço
   "slotLater": "Já é seu: vale a partir da próxima partida.", // pausa: espaço ganho durante a partida
   "again": "Jogar de novo", // fim da partida: mesmo monstro, mapa e dificuldade

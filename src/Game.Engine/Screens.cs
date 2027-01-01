@@ -163,8 +163,8 @@ public sealed partial class GameApp
         if (!available)
         {
             // How far it is, and the way to see the rest.
-            int gold = _profile.LifetimeGold(_content);
-            AccountBar((int)stand.X + 5, (int)(stand.Y + stand.Height) - 16, (int)stand.Width - 10, 11, gold, gold);
+            int xp = _profile.XpOf(_content);
+            AccountBar((int)stand.X + 5, (int)(stand.Y + stand.Height) - 16, (int)stand.Width - 10, 11, xp, xp);
             if (FootGo(_content.Text("accountSee"), Ui.Bright)) { OpenAccount(Scene.Select); return; }
         }
         else if (FootGo(_content.Text("map") + " >>", Ui.Gold)) { Play("tap"); _scene = Scene.MapSelect; }
@@ -330,7 +330,7 @@ public sealed partial class GameApp
             Icon("mission_" + mission.Id, x + 3, y + (height - IconSize) / 2, done ? null : new Color(190, 196, 215, 255));
             int line = y + 2;
             foreach (string text in lines) { _font.Draw(text, x + 31, line, Ui.Bright); line += 10; }
-            _font.Draw(done ? _content.Text("done") : $"$+{mission.Reward}", x + 31, line, Ui.Gold);
+            _font.Draw(done ? _content.Text("done") : $"$+{mission.Reward}  +{mission.Xp} XP", x + 31, line, Ui.Gold);
         }
         BackButton();
     }
@@ -425,8 +425,8 @@ public sealed partial class GameApp
             {
                 _confirmReset = false;
                 var fresh = new Profile();
-                (_profile.Opened, _profile.Gold, _profile.GoldEarned, _profile.LegacyUnlocked, _profile.Kills, _profile.Cleared, _profile.Bought, _profile.Missions) =
-                    (fresh.Opened, fresh.Gold, fresh.GoldEarned, fresh.LegacyUnlocked, fresh.Kills, fresh.Cleared, fresh.Bought, fresh.Missions);
+                (_profile.Opened, _profile.Gold, _profile.GoldEarned, _profile.AccountXp, _profile.AccountVersion, _profile.LegacyUnlocked, _profile.Kills, _profile.Cleared, _profile.Bought, _profile.Missions) =
+                    (fresh.Opened, fresh.Gold, fresh.GoldEarned, fresh.AccountXp, fresh.AccountVersion, fresh.LegacyUnlocked, fresh.Kills, fresh.Cleared, fresh.Bought, fresh.Missions);
                 Persist();
             }
         }
@@ -624,7 +624,7 @@ public sealed partial class GameApp
     private void DrawResult()
     {
         if (_sim is not { } sim) { _scene = Scene.Title; return; }
-        CountGold(sim);
+        CountXp(sim);
         Backdrop(0, sim.MapIndex);
         if (DrawNewLevel()) return;
         Sheet s = Measure();
@@ -634,7 +634,7 @@ public sealed partial class GameApp
         string titleText = !won && _ending != "" ? _ending : _content.Text(won ? "win" : "lose");
         string goal = sim.ObjectiveRequired ? $"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}" : "";
         if (sim.Beaten.Count > 0 && sim.Difficulty.NextMap != 0) goal = $"{_content.Text("mapsBeaten")} {sim.Beaten.Count}";
-        int levelBefore = Account.Level(_content, (int)_goldBefore), levelNow = Account.Level(_content, (int)_goldShown);
+        int levelBefore = Account.Level(_content, (int)_xpBefore), levelNow = Account.Level(_content, (int)_xpShown);
         bool opened = !_profile.LegacyUnlocked && levelNow > levelBefore;
         const int cellH = 15, gap = 2, rowH = 15, rowGap = 1, openedH = SectionGap + 34;
         // Wide: the hero in a window on the left. Tall: over what happened, in the room that the rest leaves.
@@ -676,7 +676,7 @@ public sealed partial class GameApp
         if (y + accountH <= maxBottom)
         {
             DrawEarned(innerX, y, innerW, full);
-            if (Counting && _ui.Hit(innerX, y, innerW, accountH, _content.Text("account"))) FillTo(_goldAfter);
+            if (Counting && _ui.Hit(innerX, y, innerW, accountH, _content.Text("account"))) FillTo(_xpAfter);
             y += accountH + 4;
         }
         if (opened && y + openedH - 4 <= maxBottom)
