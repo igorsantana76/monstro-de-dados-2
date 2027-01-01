@@ -32,7 +32,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Frames();
         Assert.Equal(Wide.Contains((width, height)), p.View.Wide);
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Account, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Begin, Scene.Comics, Scene.Comic, Scene.Collection, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -47,7 +47,7 @@ public sealed class ScreenTests(GameWindow window)
     {
         p.Platform.Compact = true;
         p.Frames();
-        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Account, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+        foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Begin, Scene.Comics, Scene.Comic, Scene.Collection, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
         {
             p.App.Open(scene.ToString());
             p.Frames(2);
@@ -69,7 +69,7 @@ public sealed class ScreenTests(GameWindow window)
         foreach (Core.LetterFont font in Enum.GetValues<Core.LetterFont>())
             window.Play(width, height, p =>
             {
-                foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Account, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
+                foreach (Scene scene in (Scene[])[Scene.Title, Scene.Select, Scene.MapSelect, Scene.Shop, Scene.Begin, Scene.Comics, Scene.Comic, Scene.Collection, Scene.Missions, Scene.Options, Scene.Controls, Scene.Setup, Scene.Save, Scene.Graphics, Scene.Advanced, Scene.Lens, Scene.Online, Scene.Tune, Scene.Sets, Scene.Others])
                 {
                     p.App.Open(scene.ToString());
                     p.Frames(2);
@@ -1418,7 +1418,9 @@ public sealed class ScreenTests(GameWindow window)
             if (!Inside(a, screen)) wrong.Add($"\"{label}\" {a} leaves the screen");
             // Some words are written smaller, so that they fit.
             float times = p.Seen.Text.Where(t => t.Text == label && Raylib.CheckCollisionPointRec(t.At, a)).Select(t => MathF.Min(1, t.Times)).DefaultIfEmpty(1).Min();
-            if (GameFont.Width(label) * times > a.Width - 2) wrong.Add($"\"{label}\" is wider than its button {a}");
+            // A picture to touch says its name only here and to a reader of the screen.
+            bool picture = p.Seen.Icons.Any(c => Raylib.CheckCollisionRecs(c.Item1, a)) && !p.Seen.Text.Any(t => t.Text == label && Raylib.CheckCollisionPointRec(t.At, a));
+            if (!picture && GameFont.Width(label) * times > a.Width - 2) wrong.Add($"\"{label}\" is wider than its button {a}");
             for (int j = 0; j < i; j++)
                 if (Raylib.CheckCollisionRecs(a, touch[j].Area)) wrong.Add($"\"{label}\" {a} covers \"{touch[j].Label}\" {touch[j].Area}");
         }

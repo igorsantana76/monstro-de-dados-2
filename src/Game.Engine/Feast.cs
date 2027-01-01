@@ -82,16 +82,16 @@ public sealed partial class GameApp
     }
 
     /// <summary>The hero dances in front of the rays, under falling paper.</summary>
-    private void DrawFeasting(PlayerState p, Model3D body, Vector2 focus, Color aura)
+    private void DrawFeasting(PlayerState p, Dressed hero, Vector2 focus, Color aura)
     {
         float held = AnimationClock.Hold(_feastAge, AnimationStep), near = FeastNear, party = MathF.Max(0, _feastAge - BossPart);
         float hop = MathF.Abs(MathF.Sin(party * 5)) * 2.4f * near;
         Matrix4x4 world = Matrix4x4.CreateRotationY(p.Yaw) * Matrix4x4.CreateTranslation(At(focus, hop));
-        _stage.Add(body, world, [new Play(body.Clip("win", "idle"), held, near), new Play(body.Clip("idle"), held, 1 - near), new Play(body.Clips.GetValueOrDefault("always"), held, 1, true)], new Look(Color.White, 0, 0, 1, Surface.Hero));
+        Add(hero, world, [new Play(hero.Body.Clip("win", "idle"), held, near), new Play(hero.Body.Clip("idle"), held, 1 - near), new Play(hero.Body.Clips.GetValueOrDefault("always"), held, 1, true)], new Look(Color.White, 0, 0, 1, Surface.Hero));
         _stage.Lamp(At(focus, 24), 100, Ui.Gold, 0.5f + 0.9f * near);
         if (near <= 0) return;
         Graphics g = _content.Graphics;
-        Vector3 heart = At(focus, body.Height * 0.5f), away = Vector3.Normalize(new Vector3(heart.X - _stage.Eye.X, 0, heart.Z - _stage.Eye.Z)), side = Vector3.Normalize(Vector3.Cross(away, Vector3.UnitY));
+        Vector3 heart = At(focus, hero.Height * 0.5f), away = Vector3.Normalize(new Vector3(heart.X - _stage.Eye.X, 0, heart.Z - _stage.Eye.Z)), side = Vector3.Normalize(Vector3.Cross(away, Vector3.UnitY));
         if (g.FeastRays > 0 && p.Index == _sim!.Local)
             for (int i = 0; i < 14; i++)
             {

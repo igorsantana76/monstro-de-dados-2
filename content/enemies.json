@@ -1,615 +1,615 @@
-// INIMIGOS E CHEFES. Um monstro de 100 de vida no nível 1 morre com 5 golpes de 21.
-// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// ENEMIES AND BOSSES. A monster with 100 health at level 1 dies with 5 hits of 21.
+// Edit and save. In debug mode the game reloads by itself, without a rebuild.
 [
   {
-    "id": "chaser", // identificador usado pelo código; não mude
-    "name": "Esqueleto Andarilho", // nome mostrado no jogo
-    "sprite": "e_skeleton", // desenho usado (nome no atlas)
-    "hp": 12, // vida no minuto 0
-    "speed": 19.2, // velocidade em pixels por segundo (com duas pernas; o resto está em skeletons.json)
-    "damage": 21, // dano por golpe no minuto 0
-    "xp": 1, // fragmentos que solta
-    "radius": 6, // raio do corpo para colisão
-    "behavior": "skeleton", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 10 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "chaser", // identifier used by the code; do not change it
+    "name": "Esqueleto Andarilho", // name shown in the game
+    "sprite": "e_skeleton", // drawing used (name in the atlas)
+    "hp": 12, // health at minute 0
+    "speed": 19.2, // speed in pixels per second (with two legs; the rest is in skeletons.json)
+    "damage": 21, // damage per hit at minute 0
+    "xp": 1, // fragments it drops
+    "radius": 6, // body radius for collisions
+    "behavior": "skeleton", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 10 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "swarm", // identificador usado pelo código; não mude
-    "name": "Morcego Voraz", // nome mostrado no jogo
-    "sprite": "e_swarm", // desenho usado (nome no atlas)
-    "hp": 6, // vida no minuto 0
-    "speed": 31.8, // velocidade em pixels por segundo
-    "damage": 21, // dano por golpe no minuto 0
-    "xp": 1, // fragmentos que solta
-    "radius": 4, // raio do corpo para colisão
-    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 45, // segundo em que começa a surgir
-    "weight": 7 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "swarm", // identifier used by the code; do not change it
+    "name": "Morcego Voraz", // name shown in the game
+    "sprite": "e_swarm", // drawing used (name in the atlas)
+    "hp": 6, // health at minute 0
+    "speed": 31.8, // speed in pixels per second
+    "damage": 21, // damage per hit at minute 0
+    "xp": 1, // fragments it drops
+    "radius": 4, // body radius for collisions
+    "behavior": "chase", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 45, // second at which it starts to spawn
+    "weight": 7 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "exploder", // identificador usado pelo código; não mude
-    "name": "Fênix Instável", // nome mostrado no jogo
-    "sprite": "e_exploder", // desenho usado (nome no atlas)
-    "hp": 12, // vida no minuto 0
-    "speed": 43, // velocidade em pixels por segundo
-    "damage": 30, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta
-    "radius": 6, // raio do corpo para colisão
-    "behavior": "explode", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 90, // segundo em que começa a surgir
-    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "exploder", // identifier used by the code; do not change it
+    "name": "Fênix Instável", // name shown in the game
+    "sprite": "e_exploder", // drawing used (name in the atlas)
+    "hp": 12, // health at minute 0
+    "speed": 43, // speed in pixels per second
+    "damage": 30, // damage per hit at minute 0
+    "xp": 2, // fragments it drops
+    "radius": 6, // body radius for collisions
+    "behavior": "explode", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 90, // second at which it starts to spawn
+    "weight": 3 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "splitter", // identificador usado pelo código; não mude
-    "name": "Anfisbena", // nome mostrado no jogo
-    "sprite": "e_splitter", // desenho usado (nome no atlas)
-    "hp": 30, // vida no minuto 0
-    "speed": 29, // velocidade em pixels por segundo
-    "damage": 21, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "split", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 135, // segundo em que começa a surgir
-    "weight": 4 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "splitter", // identifier used by the code; do not change it
+    "name": "Anfisbena", // name shown in the game
+    "sprite": "e_splitter", // drawing used (name in the atlas)
+    "hp": 30, // health at minute 0
+    "speed": 29, // speed in pixels per second
+    "damage": 21, // damage per hit at minute 0
+    "xp": 2, // fragments it drops
+    "radius": 7, // body radius for collisions
+    "behavior": "split", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 135, // second at which it starts to spawn
+    "weight": 4 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "shooter", // identificador usado pelo código; não mude
-    "name": "Mantícora", // nome mostrado no jogo
-    "sprite": "e_shooter", // desenho usado (nome no atlas)
-    "hp": 20, // vida no minuto 0
-    "speed": 26, // velocidade em pixels por segundo
-    "damage": 21, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta
-    "radius": 6, // raio do corpo para colisão
-    "behavior": "shoot", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 180, // segundo em que começa a surgir
-    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "shooter", // identifier used by the code; do not change it
+    "name": "Mantícora", // name shown in the game
+    "sprite": "e_shooter", // drawing used (name in the atlas)
+    "hp": 20, // health at minute 0
+    "speed": 26, // speed in pixels per second
+    "damage": 21, // damage per hit at minute 0
+    "xp": 2, // fragments it drops
+    "radius": 6, // body radius for collisions
+    "behavior": "shoot", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 180, // second at which it starts to spawn
+    "weight": 3 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "popup", // identificador usado pelo código; não mude
-    "name": "Lebre Pop-up", // nome mostrado no jogo
-    "sprite": "e_popup", // desenho usado (nome no atlas)
-    "hp": 24, // vida no minuto 0
-    "speed": 36, // velocidade em pixels por segundo
-    "damage": 24, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta
-    "radius": 6, // raio do corpo para colisão
-    "behavior": "popup", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 225, // segundo em que começa a surgir
-    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "popup", // identifier used by the code; do not change it
+    "name": "Lebre Pop-up", // name shown in the game
+    "sprite": "e_popup", // drawing used (name in the atlas)
+    "hp": 24, // health at minute 0
+    "speed": 36, // speed in pixels per second
+    "damage": 24, // damage per hit at minute 0
+    "xp": 2, // fragments it drops
+    "radius": 6, // body radius for collisions
+    "behavior": "popup", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 225, // second at which it starts to spawn
+    "weight": 3 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "tank", // identificador usado pelo código; não mude
-    "name": "Javali Blindado", // nome mostrado no jogo
-    "sprite": "e_tank", // desenho usado (nome no atlas)
-    "hp": 90, // vida no minuto 0
-    "speed": 20, // velocidade em pixels por segundo
-    "damage": 30, // dano por golpe no minuto 0
-    "xp": 5, // fragmentos que solta
-    "radius": 9, // raio do corpo para colisão
-    "behavior": "chase", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 270, // segundo em que começa a surgir
-    "weight": 2 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "tank", // identifier used by the code; do not change it
+    "name": "Javali Blindado", // name shown in the game
+    "sprite": "e_tank", // drawing used (name in the atlas)
+    "hp": 90, // health at minute 0
+    "speed": 20, // speed in pixels per second
+    "damage": 30, // damage per hit at minute 0
+    "xp": 5, // fragments it drops
+    "radius": 9, // body radius for collisions
+    "behavior": "chase", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 270, // second at which it starts to spawn
+    "weight": 2 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "charger", // identificador usado pelo código; não mude
-    "name": "Cervo Espectral", // nome mostrado no jogo
-    "sprite": "e_charger", // desenho usado (nome no atlas)
-    "hp": 26, // vida no minuto 0
-    "speed": 29, // velocidade em pixels por segundo
-    "damage": 24, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "charger", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 90, // segundo em que começa a surgir
-    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "charger", // identifier used by the code; do not change it
+    "name": "Cervo Espectral", // name shown in the game
+    "sprite": "e_charger", // drawing used (name in the atlas)
+    "hp": 26, // health at minute 0
+    "speed": 29, // speed in pixels per second
+    "damage": 24, // damage per hit at minute 0
+    "xp": 2, // fragments it drops
+    "radius": 7, // body radius for collisions
+    "behavior": "charger", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 90, // second at which it starts to spawn
+    "weight": 3 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "thief", // identificador usado pelo código; não mude
-    "name": "Tanuki de Cache", // nome mostrado no jogo
-    "sprite": "e_thief", // desenho usado (nome no atlas)
-    "hp": 18, // vida no minuto 0
-    "speed": 55, // velocidade em pixels por segundo
-    "damage": 21, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta
-    "radius": 6, // raio do corpo para colisão
-    "behavior": "thief", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 135, // segundo em que começa a surgir
-    "weight": 2 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "thief", // identifier used by the code; do not change it
+    "name": "Tanuki de Cache", // name shown in the game
+    "sprite": "e_thief", // drawing used (name in the atlas)
+    "hp": 18, // health at minute 0
+    "speed": 55, // speed in pixels per second
+    "damage": 21, // damage per hit at minute 0
+    "xp": 2, // fragments it drops
+    "radius": 6, // body radius for collisions
+    "behavior": "thief", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 135, // second at which it starts to spawn
+    "weight": 2 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "rage", // identificador usado pelo código; não mude
-    "name": "Ouriço de Lava", // nome mostrado no jogo
-    "sprite": "e_rage", // desenho usado (nome no atlas)
-    "hp": 30, // vida no minuto 0
-    "speed": 26, // velocidade em pixels por segundo
-    "damage": 22, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "rage", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 90, // segundo em que começa a surgir
-    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "rage", // identifier used by the code; do not change it
+    "name": "Ouriço de Lava", // name shown in the game
+    "sprite": "e_rage", // drawing used (name in the atlas)
+    "hp": 30, // health at minute 0
+    "speed": 26, // speed in pixels per second
+    "damage": 22, // damage per hit at minute 0
+    "xp": 2, // fragments it drops
+    "radius": 7, // body radius for collisions
+    "behavior": "rage", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 90, // second at which it starts to spawn
+    "weight": 3 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "zombie", // identificador usado pelo código; não mude
-    "name": "Crocodilo Zumbi", // nome mostrado no jogo
-    "sprite": "e_zombie", // desenho usado (nome no atlas)
-    "hp": 34, // vida no minuto 0
-    "speed": 23, // velocidade em pixels por segundo
-    "damage": 24, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "zombie", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 180, // segundo em que começa a surgir
-    "weight": 3 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "zombie", // identifier used by the code; do not change it
+    "name": "Crocodilo Zumbi", // name shown in the game
+    "sprite": "e_zombie", // drawing used (name in the atlas)
+    "hp": 34, // health at minute 0
+    "speed": 23, // speed in pixels per second
+    "damage": 24, // damage per hit at minute 0
+    "xp": 2, // fragments it drops
+    "radius": 7, // body radius for collisions
+    "behavior": "zombie", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 180, // second at which it starts to spawn
+    "weight": 3 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "root", // identificador usado pelo código; não mude
-    "name": "Krakenildo", // nome mostrado no jogo
-    "sprite": "boss", // desenho usado (nome no atlas)
-    "hp": 2600, // vida no minuto 0
-    "speed": 20, // velocidade em pixels por segundo
-    "damage": 42, // dano por golpe no minuto 0
-    "xp": 40, // fragmentos que solta
-    "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "root", // identifier used by the code; do not change it
+    "name": "Krakenildo", // name shown in the game
+    "sprite": "boss", // drawing used (name in the atlas)
+    "hp": 2600, // health at minute 0
+    "speed": 20, // speed in pixels per second
+    "damage": 42, // damage per hit at minute 0
+    "xp": 40, // fragments it drops
+    "radius": 22, // body radius for collisions
+    "behavior": "boss", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "thorn", // identificador usado pelo código; não mude
-    "name": "Hidra Tagarela", // nome mostrado no jogo
-    "sprite": "boss_thorn", // desenho usado (nome no atlas)
-    "hp": 3120, // vida no minuto 0
-    "speed": 23.0, // velocidade em pixels por segundo
-    "damage": 46, // dano por golpe no minuto 0
-    "xp": 0, // fragmentos que solta
-    "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "thorn", // identifier used by the code; do not change it
+    "name": "Hidra Tagarela", // name shown in the game
+    "sprite": "boss_thorn", // drawing used (name in the atlas)
+    "hp": 3120, // health at minute 0
+    "speed": 23.0, // speed in pixels per second
+    "damage": 46, // damage per hit at minute 0
+    "xp": 0, // fragments it drops
+    "radius": 22, // body radius for collisions
+    "behavior": "boss", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "pharaoh", // identificador usado pelo código; não mude
-    "name": "Esfinge Sem Rede", // nome mostrado no jogo
-    "sprite": "boss_pharaoh", // desenho usado (nome no atlas)
-    "hp": 2860, // vida no minuto 0
-    "speed": 20, // velocidade em pixels por segundo
-    "damage": 42, // dano por golpe no minuto 0
-    "xp": 0, // fragmentos que solta
-    "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "pharaoh", // identifier used by the code; do not change it
+    "name": "Esfinge Sem Rede", // name shown in the game
+    "sprite": "boss_pharaoh", // drawing used (name in the atlas)
+    "hp": 2860, // health at minute 0
+    "speed": 20, // speed in pixels per second
+    "damage": 42, // damage per hit at minute 0
+    "xp": 0, // fragments it drops
+    "radius": 22, // body radius for collisions
+    "behavior": "boss", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "worm", // identificador usado pelo código; não mude
-    "name": "Vermelson", // nome mostrado no jogo
-    "sprite": "boss_worm", // desenho usado (nome no atlas)
-    "hp": 3250, // vida no minuto 0
-    "speed": 26.0, // velocidade em pixels por segundo
-    "damage": 42, // dano por golpe no minuto 0
-    "xp": 0, // fragmentos que solta
-    "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "worm", // identifier used by the code; do not change it
+    "name": "Vermelson", // name shown in the game
+    "sprite": "boss_worm", // drawing used (name in the atlas)
+    "hp": 3250, // health at minute 0
+    "speed": 26.0, // speed in pixels per second
+    "damage": 42, // damage per hit at minute 0
+    "xp": 0, // fragments it drops
+    "radius": 22, // body radius for collisions
+    "behavior": "boss", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "zero", // identificador usado pelo código; não mude
-    "name": "Behemoth Fofo", // nome mostrado no jogo
-    "sprite": "boss_zero", // desenho usado (nome no atlas)
-    "hp": 3380, // vida no minuto 0
-    "speed": 18.0, // velocidade em pixels por segundo
-    "damage": 46, // dano por golpe no minuto 0
-    "xp": 0, // fragmentos que solta
-    "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "zero", // identifier used by the code; do not change it
+    "name": "Behemoth Fofo", // name shown in the game
+    "sprite": "boss_zero", // drawing used (name in the atlas)
+    "hp": 3380, // health at minute 0
+    "speed": 18.0, // speed in pixels per second
+    "damage": 46, // damage per hit at minute 0
+    "xp": 0, // fragments it drops
+    "radius": 22, // body radius for collisions
+    "behavior": "boss", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "cooler", // identificador usado pelo código; não mude
-    "name": "Dona Roca Turbo", // nome mostrado no jogo
-    "sprite": "boss_cooler", // desenho usado (nome no atlas)
-    "hp": 3770, // vida no minuto 0
-    "speed": 20, // velocidade em pixels por segundo
-    "damage": 48, // dano por golpe no minuto 0
-    "xp": 0, // fragmentos que solta
-    "radius": 22, // raio do corpo para colisão
-    "behavior": "boss", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "cooler", // identifier used by the code; do not change it
+    "name": "Dona Roca Turbo", // name shown in the game
+    "sprite": "boss_cooler", // drawing used (name in the atlas)
+    "hp": 3770, // health at minute 0
+    "speed": 20, // speed in pixels per second
+    "damage": 48, // damage per hit at minute 0
+    "xp": 0, // fragments it drops
+    "radius": 22, // body radius for collisions
+    "behavior": "boss", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "titan_cabos", // identificador usado pelo código; não mude
-    "name": "Gorgonzola", // nome mostrado no jogo
-    "sprite": "e_titan_cabos", // desenho usado (nome no atlas)
-    "hp": 640, // vida no minuto 0
-    "speed": 11, // velocidade em pixels por segundo
-    "damage": 30, // dano por golpe no minuto 0
-    "xp": 5, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 15, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "titan_cabos", // identifier used by the code; do not change it
+    "name": "Gorgonzola", // name shown in the game
+    "sprite": "e_titan_cabos", // drawing used (name in the atlas)
+    "hp": 640, // health at minute 0
+    "speed": 11, // speed in pixels per second
+    "damage": 30, // damage per hit at minute 0
+    "xp": 5, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 15, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "titan_deserto", // identificador usado pelo código; não mude
-    "name": "Colossinho", // nome mostrado no jogo
-    "sprite": "e_titan_deserto", // desenho usado (nome no atlas)
-    "hp": 640, // vida no minuto 0
-    "speed": 11, // velocidade em pixels por segundo
-    "damage": 30, // dano por golpe no minuto 0
-    "xp": 5, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 15, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "titan_deserto", // identifier used by the code; do not change it
+    "name": "Colossinho", // name shown in the game
+    "sprite": "e_titan_deserto", // drawing used (name in the atlas)
+    "hp": 640, // health at minute 0
+    "speed": 11, // speed in pixels per second
+    "damage": 30, // damage per hit at minute 0
+    "xp": 5, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 15, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "titan_nucleo", // identificador usado pelo código; não mude
-    "name": "Zé Sucata", // nome mostrado no jogo
-    "sprite": "e_titan_nucleo", // desenho usado (nome no atlas)
-    "hp": 640, // vida no minuto 0
-    "speed": 11, // velocidade em pixels por segundo
-    "damage": 30, // dano por golpe no minuto 0
-    "xp": 5, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 15, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "titan_nucleo", // identifier used by the code; do not change it
+    "name": "Zé Sucata", // name shown in the game
+    "sprite": "e_titan_nucleo", // drawing used (name in the atlas)
+    "hp": 640, // health at minute 0
+    "speed": 11, // speed in pixels per second
+    "damage": 30, // damage per hit at minute 0
+    "xp": 5, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 15, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_cabos_1", // identificador usado pelo código; não mude
-    "name": "Tomatão", // nome mostrado no jogo
-    "sprite": "e_order_cabos_1", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_cabos_1", // identifier used by the code; do not change it
+    "name": "Tomatão", // name shown in the game
+    "sprite": "e_order_cabos_1", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_cabos_2", // identificador usado pelo código; não mude
-    "name": "Mirtilo", // nome mostrado no jogo
-    "sprite": "e_order_cabos_2", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_cabos_2", // identifier used by the code; do not change it
+    "name": "Mirtilo", // name shown in the game
+    "sprite": "e_order_cabos_2", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_cabos_3", // identificador usado pelo código; não mude
-    "name": "Brócolis", // nome mostrado no jogo
-    "sprite": "e_order_cabos_3", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_cabos_3", // identifier used by the code; do not change it
+    "name": "Brócolis", // name shown in the game
+    "sprite": "e_order_cabos_3", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_cabos_4", // identificador usado pelo código; não mude
-    "name": "Pão de Queijo", // nome mostrado no jogo
-    "sprite": "e_order_cabos_4", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_cabos_4", // identifier used by the code; do not change it
+    "name": "Pão de Queijo", // name shown in the game
+    "sprite": "e_order_cabos_4", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_cabos_5", // identificador usado pelo código; não mude
-    "name": "Beterraba", // nome mostrado no jogo
-    "sprite": "e_order_cabos_5", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_cabos_5", // identifier used by the code; do not change it
+    "name": "Beterraba", // name shown in the game
+    "sprite": "e_order_cabos_5", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_deserto_1", // identificador usado pelo código; não mude
-    "name": "Pimentão", // nome mostrado no jogo
-    "sprite": "e_order_deserto_1", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_deserto_1", // identifier used by the code; do not change it
+    "name": "Pimentão", // name shown in the game
+    "sprite": "e_order_deserto_1", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_deserto_2", // identificador usado pelo código; não mude
-    "name": "Anil", // nome mostrado no jogo
-    "sprite": "e_order_deserto_2", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_deserto_2", // identifier used by the code; do not change it
+    "name": "Anil", // name shown in the game
+    "sprite": "e_order_deserto_2", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_deserto_3", // identificador usado pelo código; não mude
-    "name": "Pepino", // nome mostrado no jogo
-    "sprite": "e_order_deserto_3", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_deserto_3", // identifier used by the code; do not change it
+    "name": "Pepino", // name shown in the game
+    "sprite": "e_order_deserto_3", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_deserto_4", // identificador usado pelo código; não mude
-    "name": "Quindim", // nome mostrado no jogo
-    "sprite": "e_order_deserto_4", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_deserto_4", // identifier used by the code; do not change it
+    "name": "Quindim", // name shown in the game
+    "sprite": "e_order_deserto_4", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_deserto_5", // identificador usado pelo código; não mude
-    "name": "Repolho Roxo", // nome mostrado no jogo
-    "sprite": "e_order_deserto_5", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_deserto_5", // identifier used by the code; do not change it
+    "name": "Repolho Roxo", // name shown in the game
+    "sprite": "e_order_deserto_5", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_nucleo_1", // identificador usado pelo código; não mude
-    "name": "Ketchup", // nome mostrado no jogo
-    "sprite": "e_order_nucleo_1", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_nucleo_1", // identifier used by the code; do not change it
+    "name": "Ketchup", // name shown in the game
+    "sprite": "e_order_nucleo_1", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_nucleo_2", // identificador usado pelo código; não mude
-    "name": "Chiclete", // nome mostrado no jogo
-    "sprite": "e_order_nucleo_2", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_nucleo_2", // identifier used by the code; do not change it
+    "name": "Chiclete", // name shown in the game
+    "sprite": "e_order_nucleo_2", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_nucleo_3", // identificador usado pelo código; não mude
-    "name": "Abacate", // nome mostrado no jogo
-    "sprite": "e_order_nucleo_3", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_nucleo_3", // identifier used by the code; do not change it
+    "name": "Abacate", // name shown in the game
+    "sprite": "e_order_nucleo_3", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_nucleo_4", // identificador usado pelo código; não mude
-    "name": "Gema", // nome mostrado no jogo
-    "sprite": "e_order_nucleo_4", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_nucleo_4", // identifier used by the code; do not change it
+    "name": "Gema", // name shown in the game
+    "sprite": "e_order_nucleo_4", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "order_nucleo_5", // identificador usado pelo código; não mude
-    "name": "Jabuticaba", // nome mostrado no jogo
-    "sprite": "e_order_nucleo_5", // desenho usado (nome no atlas)
-    "hp": 190, // vida no minuto 0
-    "speed": 15, // velocidade em pixels por segundo
-    "damage": 26, // dano por golpe no minuto 0
-    "xp": 2, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 7, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "order_nucleo_5", // identifier used by the code; do not change it
+    "name": "Jabuticaba", // name shown in the game
+    "sprite": "e_order_nucleo_5", // drawing used (name in the atlas)
+    "hp": 190, // health at minute 0
+    "speed": 15, // speed in pixels per second
+    "damage": 26, // damage per hit at minute 0
+    "xp": 2, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 7, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "cyclops_cabos_1", // identificador usado pelo código; não mude
-    "name": "Caolho", // nome mostrado no jogo
-    "sprite": "e_cyclops_cabos_1", // desenho usado (nome no atlas)
-    "hp": 420, // vida no minuto 0
-    "speed": 17, // velocidade em pixels por segundo
-    "damage": 30, // dano por golpe no minuto 0
-    "xp": 3, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 12, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "cyclops_cabos_1", // identifier used by the code; do not change it
+    "name": "Caolho", // name shown in the game
+    "sprite": "e_cyclops_cabos_1", // drawing used (name in the atlas)
+    "hp": 420, // health at minute 0
+    "speed": 17, // speed in pixels per second
+    "damage": 30, // damage per hit at minute 0
+    "xp": 3, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 12, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "cyclops_cabos_2", // identificador usado pelo código; não mude
-    "name": "Zarolho", // nome mostrado no jogo
-    "sprite": "e_cyclops_cabos_2", // desenho usado (nome no atlas)
-    "hp": 420, // vida no minuto 0
-    "speed": 17, // velocidade em pixels por segundo
-    "damage": 30, // dano por golpe no minuto 0
-    "xp": 3, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 12, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "cyclops_cabos_2", // identifier used by the code; do not change it
+    "name": "Zarolho", // name shown in the game
+    "sprite": "e_cyclops_cabos_2", // drawing used (name in the atlas)
+    "hp": 420, // health at minute 0
+    "speed": 17, // speed in pixels per second
+    "damage": 30, // damage per hit at minute 0
+    "xp": 3, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 12, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "cyclops_deserto_1", // identificador usado pelo código; não mude
-    "name": "Pisca", // nome mostrado no jogo
-    "sprite": "e_cyclops_deserto_1", // desenho usado (nome no atlas)
-    "hp": 420, // vida no minuto 0
-    "speed": 17, // velocidade em pixels por segundo
-    "damage": 30, // dano por golpe no minuto 0
-    "xp": 3, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 12, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "cyclops_deserto_1", // identifier used by the code; do not change it
+    "name": "Pisca", // name shown in the game
+    "sprite": "e_cyclops_deserto_1", // drawing used (name in the atlas)
+    "hp": 420, // health at minute 0
+    "speed": 17, // speed in pixels per second
+    "damage": 30, // damage per hit at minute 0
+    "xp": 3, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 12, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "cyclops_deserto_2", // identificador usado pelo código; não mude
-    "name": "Piscadela", // nome mostrado no jogo
-    "sprite": "e_cyclops_deserto_2", // desenho usado (nome no atlas)
-    "hp": 420, // vida no minuto 0
-    "speed": 17, // velocidade em pixels por segundo
-    "damage": 30, // dano por golpe no minuto 0
-    "xp": 3, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 12, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "cyclops_deserto_2", // identifier used by the code; do not change it
+    "name": "Piscadela", // name shown in the game
+    "sprite": "e_cyclops_deserto_2", // drawing used (name in the atlas)
+    "hp": 420, // health at minute 0
+    "speed": 17, // speed in pixels per second
+    "damage": 30, // damage per hit at minute 0
+    "xp": 3, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 12, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "cyclops_nucleo_1", // identificador usado pelo código; não mude
-    "name": "Lente", // nome mostrado no jogo
-    "sprite": "e_cyclops_nucleo_1", // desenho usado (nome no atlas)
-    "hp": 420, // vida no minuto 0
-    "speed": 17, // velocidade em pixels por segundo
-    "damage": 30, // dano por golpe no minuto 0
-    "xp": 3, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 12, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "cyclops_nucleo_1", // identifier used by the code; do not change it
+    "name": "Lente", // name shown in the game
+    "sprite": "e_cyclops_nucleo_1", // drawing used (name in the atlas)
+    "hp": 420, // health at minute 0
+    "speed": 17, // speed in pixels per second
+    "damage": 30, // damage per hit at minute 0
+    "xp": 3, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 12, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "cyclops_nucleo_2", // identificador usado pelo código; não mude
-    "name": "Lentilha", // nome mostrado no jogo
-    "sprite": "e_cyclops_nucleo_2", // desenho usado (nome no atlas)
-    "hp": 420, // vida no minuto 0
-    "speed": 17, // velocidade em pixels por segundo
-    "damage": 30, // dano por golpe no minuto 0
-    "xp": 3, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 12, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "cyclops_nucleo_2", // identifier used by the code; do not change it
+    "name": "Lentilha", // name shown in the game
+    "sprite": "e_cyclops_nucleo_2", // drawing used (name in the atlas)
+    "hp": 420, // health at minute 0
+    "speed": 17, // speed in pixels per second
+    "damage": 30, // damage per hit at minute 0
+    "xp": 3, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 12, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "young_root", // identificador usado pelo código; não mude
-    "name": "Krakeninho", // nome mostrado no jogo
-    "sprite": "boss_young_root", // desenho usado (nome no atlas)
-    "hp": 1250, // vida no minuto 0
-    "speed": 18, // velocidade em pixels por segundo
-    "damage": 34, // dano por golpe no minuto 0
-    "xp": 6, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 15, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "young_root", // identifier used by the code; do not change it
+    "name": "Krakeninho", // name shown in the game
+    "sprite": "boss_young_root", // drawing used (name in the atlas)
+    "hp": 1250, // health at minute 0
+    "speed": 18, // speed in pixels per second
+    "damage": 34, // damage per hit at minute 0
+    "xp": 6, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 15, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "young_thorn", // identificador usado pelo código; não mude
-    "name": "Hidrinha", // nome mostrado no jogo
-    "sprite": "boss_young_thorn", // desenho usado (nome no atlas)
-    "hp": 1250, // vida no minuto 0
-    "speed": 18, // velocidade em pixels por segundo
-    "damage": 34, // dano por golpe no minuto 0
-    "xp": 6, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 15, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "young_thorn", // identifier used by the code; do not change it
+    "name": "Hidrinha", // name shown in the game
+    "sprite": "boss_young_thorn", // drawing used (name in the atlas)
+    "hp": 1250, // health at minute 0
+    "speed": 18, // speed in pixels per second
+    "damage": 34, // damage per hit at minute 0
+    "xp": 6, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 15, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "young_pharaoh", // identificador usado pelo código; não mude
-    "name": "Esfinginha", // nome mostrado no jogo
-    "sprite": "boss_young_pharaoh", // desenho usado (nome no atlas)
-    "hp": 1250, // vida no minuto 0
-    "speed": 18, // velocidade em pixels por segundo
-    "damage": 34, // dano por golpe no minuto 0
-    "xp": 6, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 15, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "young_pharaoh", // identifier used by the code; do not change it
+    "name": "Esfinginha", // name shown in the game
+    "sprite": "boss_young_pharaoh", // drawing used (name in the atlas)
+    "hp": 1250, // health at minute 0
+    "speed": 18, // speed in pixels per second
+    "damage": 34, // damage per hit at minute 0
+    "xp": 6, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 15, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "young_worm", // identificador usado pelo código; não mude
-    "name": "Minhoquinha", // nome mostrado no jogo
-    "sprite": "boss_young_worm", // desenho usado (nome no atlas)
-    "hp": 1250, // vida no minuto 0
-    "speed": 18, // velocidade em pixels por segundo
-    "damage": 34, // dano por golpe no minuto 0
-    "xp": 6, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 15, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "young_worm", // identifier used by the code; do not change it
+    "name": "Minhoquinha", // name shown in the game
+    "sprite": "boss_young_worm", // drawing used (name in the atlas)
+    "hp": 1250, // health at minute 0
+    "speed": 18, // speed in pixels per second
+    "damage": 34, // damage per hit at minute 0
+    "xp": 6, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 15, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "young_zero", // identificador usado pelo código; não mude
-    "name": "Behebê", // nome mostrado no jogo
-    "sprite": "boss_young_zero", // desenho usado (nome no atlas)
-    "hp": 1250, // vida no minuto 0
-    "speed": 18, // velocidade em pixels por segundo
-    "damage": 34, // dano por golpe no minuto 0
-    "xp": 6, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 15, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "young_zero", // identifier used by the code; do not change it
+    "name": "Behebê", // name shown in the game
+    "sprite": "boss_young_zero", // drawing used (name in the atlas)
+    "hp": 1250, // health at minute 0
+    "speed": 18, // speed in pixels per second
+    "damage": 34, // damage per hit at minute 0
+    "xp": 6, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 15, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   },
   {
-    "id": "young_cooler", // identificador usado pelo código; não mude
-    "name": "Roquinha", // nome mostrado no jogo
-    "sprite": "boss_young_cooler", // desenho usado (nome no atlas)
-    "hp": 1250, // vida no minuto 0
-    "speed": 18, // velocidade em pixels por segundo
-    "damage": 34, // dano por golpe no minuto 0
-    "xp": 6, // fragmentos que solta (minichefes soltam vezes "eliteXpMultiplier", em drops.json)
-    "radius": 15, // raio do corpo para colisão
-    "behavior": "captain", // comportamento: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss ou captain (minichefe dos eventos)
-    "from": 0, // segundo em que começa a surgir
-    "weight": 0 // frequência em relação aos outros (0 = nunca surge sozinho)
+    "id": "young_cooler", // identifier used by the code; do not change it
+    "name": "Roquinha", // name shown in the game
+    "sprite": "boss_young_cooler", // drawing used (name in the atlas)
+    "hp": 1250, // health at minute 0
+    "speed": 18, // speed in pixels per second
+    "damage": 34, // damage per hit at minute 0
+    "xp": 6, // fragments it drops (minibosses drop this times "eliteXpMultiplier", in drops.json)
+    "radius": 15, // body radius for collisions
+    "behavior": "captain", // behaviour: chase, explode, split, shoot, popup, charger, thief, rage, zombie, skeleton, boss or captain (miniboss of the events)
+    "from": 0, // second at which it starts to spawn
+    "weight": 0 // frequency relative to the others (0 = never spawns by itself)
   }
 ]

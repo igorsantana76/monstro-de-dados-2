@@ -1,555 +1,555 @@
-// MONSTROS JOGÁVEIS. baseStats: atributos com que o monstro já começa (0 = nada).
-// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// PLAYABLE MONSTERS. baseStats: attributes the monster already starts with (0 = nothing).
+// Edit and save. In debug mode the game reloads by itself, without a rebuild.
 [
   {
-    "id": "brasito", // identificador usado pelo código; não mude
-    "name": "Brasito", // nome mostrado no jogo
-    "text": "Dragão. Arco de fogo. Mais dano e crítico a cada nível.", // descrição mostrada no jogo
-    "power": "fire_arc", // poder inicial (id em powers.json)
-    "maxHp": 90, // vida máxima inicial
-    "unlock": "", // missão que libera o monstro (id em missions.json); vazio = liberado
-    "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
-      "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
-      "area": 0, // tamanho das áreas de ataque
-      "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
-      "maxHp": 0, // vida máxima (pontos)
-      "regen": 0, // vida por segundo
-      "armor": 0, // armadura
-      "pickup": 0, // alcance de coleta (1 = +100%)
-      "xp": 0, // fragmentos ganhos
-      "luck": 0, // sorte: melhora raridades
-      "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
-      "freeze": 0, // chance de congelar
-      "deathBlast": 0, // chance de o inimigo explodir ao morrer
-      "fatal": 0, // chance de Erro Fatal
-      "revive": 0, // reviver (1 = uma vez)
-      "difficulty": 0, // Dificuldade: inimigos mais fortes, que dão mais XP
-      "duration": 0, // duração dos efeitos
-      "projSpeed": 0, // velocidade dos projéteis
-      "knockback": 0, // empurrão
-      "shield": 0, // escudo (pontos)
-      "lifesteal": 0, // chance de recuperar vida ao acertar
-      "evasion": 0, // esquiva
-      "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Fichas ganhos
-      "chips": 0, // Ouro ganhos
-      "shock": 0, // chance de choque em cadeia
-      "freeZip": 0, // chance de Zip grátis
-      "doubleAttack": 0, // chance de repetir o ataque
-      "eliteDamage": 0, // dano extra em elites
-      "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0, // segundos de recarga reduzidos por abate
-      "ultCooldown": 0 // segundos a menos na recarga da ult
+    "id": "brasito", // identifier used by the code; do not change it
+    "name": "Brasito", // name shown in the game
+    "text": "Dragão. Arco de fogo. Mais dano e crítico a cada nível.", // description shown in the game
+    "power": "fire_arc", // starting weapon (id in powers.json)
+    "maxHp": 90, // starting maximum health
+    "unlock": "", // mission that opens the monster (id in missions.json); empty = open
+    "baseStats": { // starting attributes
+      "damage": 0, // damage (0.1 = +10%)
+      "attackSpeed": 0, // attack speed (0.1 = +10%)
+      "area": 0, // size of the attack areas
+      "moveSpeed": 0, // movement speed (0.1 = +10%)
+      "maxHp": 0, // maximum health (points)
+      "regen": 0, // health per second
+      "armor": 0, // armour
+      "pickup": 0, // pickup reach (1 = +100%)
+      "xp": 0, // fragments gained
+      "luck": 0, // luck: improves rarities
+      "crit": 0, // critical chance (1 = 100%)
+      "count": 0, // quantity: more shots, hits, orbs or targets
+      "freeze": 0, // chance of freezing
+      "deathBlast": 0, // chance of the enemy exploding on death
+      "fatal": 0, // chance of Fatal Error
+      "revive": 0, // revive (1 = once)
+      "difficulty": 0, // Difficulty: stronger enemies, which give more XP
+      "duration": 0, // duration of effects
+      "projSpeed": 0, // projectile speed
+      "knockback": 0, // knockback
+      "shield": 0, // shield (points)
+      "lifesteal": 0, // chance of recovering health on a hit
+      "evasion": 0, // evasion
+      "thorns": 0, // thorn damage (points)
+      "bits": 0, // Fichas gained
+      "chips": 0, // Ouro gained
+      "shock": 0, // chance of chain shock
+      "freeZip": 0, // chance of a free Zip
+      "doubleAttack": 0, // chance of repeating the attack
+      "eliteDamage": 0, // extra damage to elites
+      "maxLevel": 0, // more levels in the cap of the weapons
+      "killCooldown": 0, // seconds of cooldown taken off per kill
+      "ultCooldown": 0 // seconds taken off the cooldown of the ult
     },
-    "passive": { // passiva inata única do personagem
-      "name": "Chama Crítica", // nome mostrado no jogo
-      "text": "Cada nível aumenta o dano e a chance de crítico.", // descrição mostrada no jogo
-      "effect": "crit_fire", // mecânica própria da passiva
-      "trigger": "onHit", // quando a mecânica dispara
-      "stat": "damage", // 1º atributo que cresce com o nível
-      "perLevel": 0.015, // quanto soma por nível
-      "cap": 0.7, // teto da 1ª parte (0 = sem teto)
-      "stat2": "crit", // 2º atributo que cresce com o nível
-      "perLevel2": 0.017, // quanto soma por nível
-      "cap2": 0.68, // teto da 2ª parte (0 = sem teto)
-      "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
-      "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
-      "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    "passive": { // innate passive that only this character has
+      "name": "Chama Crítica", // name shown in the game
+      "text": "Cada nível aumenta o dano e a chance de crítico.", // description shown in the game
+      "effect": "crit_fire", // the passive's own mechanic
+      "trigger": "onHit", // when the mechanic goes off
+      "stat": "damage", // 1st attribute that grows with the level
+      "perLevel": 0.015, // how much it adds per level
+      "cap": 0.7, // cap of the 1st part (0 = no cap)
+      "stat2": "crit", // 2nd attribute that grows with the level
+      "perLevel2": 0.017, // how much it adds per level
+      "cap2": 0.68, // cap of the 2nd part (0 = no cap)
+      "speedToDamage": 0, // fraction of the extra speed that becomes damage (0 = none)
+      "poseSeconds": 0, // Pose: cooldown of the block at level 1 (0 = does not pose)
+      "coinSeconds": 0 // Heads or Tails: seconds between the tosses (0 = has no coin)
     },
-    "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
+    "branches": [ // evolutions: the first 2 are offered at the 1st evolution, the last 2 at the 2nd
       {
-        "name": "Brasadon", // nome da forma evoluída
-        "text": "Arco duplo: ataca para os dois lados.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
-        "value": 1, // quanto soma no 1º atributo
-        "stat2": "maxHp", // 2º atributo alterado: maxHp = vida máxima (pontos)
-        "value2": 20 // quanto soma no 2º atributo
+        "name": "Brasadon", // name of the evolved form
+        "text": "Arco duplo: ataca para os dois lados.", // description shown in the game
+        "stat": "count", // 1st attribute changed: count = more quantity in every weapon
+        "value": 1, // how much it adds to the 1st attribute
+        "stat2": "maxHp", // 2nd attribute changed: maxHp = maximum health (points)
+        "value2": 20 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Cometix", // nome da forma evoluída
-        "text": "Arco enorme e veloz.", // descrição mostrada no jogo
-        "stat": "area", // 1º atributo alterado: area = tamanho das áreas de ataque
-        "value": 0.4, // quanto soma no 1º atributo
-        "stat2": "moveSpeed", // 2º atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
-        "value2": 0.1 // quanto soma no 2º atributo
+        "name": "Cometix", // name of the evolved form
+        "text": "Arco enorme e veloz.", // description shown in the game
+        "stat": "area", // 1st attribute changed: area = size of the attack areas
+        "value": 0.4, // how much it adds to the 1st attribute
+        "stat2": "moveSpeed", // 2nd attribute changed: moveSpeed = movement speed (0.1 = +10%)
+        "value2": 0.1 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Vulkaron", // nome da forma evoluída
-        "text": "Muito mais dano.", // descrição mostrada no jogo
-        "stat": "damage", // 1º atributo alterado: damage = dano (0.1 = +10%)
-        "value": 0.6, // quanto soma no 1º atributo
-        "stat2": "maxHp", // 2º atributo alterado: maxHp = vida máxima (pontos)
-        "value2": 30 // quanto soma no 2º atributo
+        "name": "Vulkaron", // name of the evolved form
+        "text": "Muito mais dano.", // description shown in the game
+        "stat": "damage", // 1st attribute changed: damage = damage (0.1 = +10%)
+        "value": 0.6, // how much it adds to the 1st attribute
+        "stat2": "maxHp", // 2nd attribute changed: maxHp = maximum health (points)
+        "value2": 30 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Solarix", // nome da forma evoluída
-        "text": "Ataca bem mais rápido.", // descrição mostrada no jogo
-        "stat": "attackSpeed", // 1º atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
-        "value": 0.45, // quanto soma no 1º atributo
-        "stat2": "area", // 2º atributo alterado: area = tamanho das áreas de ataque
-        "value2": 0.2 // quanto soma no 2º atributo
+        "name": "Solarix", // name of the evolved form
+        "text": "Ataca bem mais rápido.", // description shown in the game
+        "stat": "attackSpeed", // 1st attribute changed: attackSpeed = attack speed (0.1 = +10%)
+        "value": 0.45, // how much it adds to the 1st attribute
+        "stat2": "area", // 2nd attribute changed: area = size of the attack areas
+        "value2": 0.2 // how much it adds to the 2nd attribute
       }
     ]
   },
   {
-    "id": "voltik", // identificador usado pelo código; não mude
-    "name": "Voltik", // nome mostrado no jogo
-    "text": "Raposa de várias caudas. Raio em cadeia. Fica mais veloz, a velocidade vira dano e os golpes soltam choque.", // descrição mostrada no jogo
-    "power": "chain", // poder inicial (id em powers.json)
-    "maxHp": 90, // vida máxima inicial
-    "unlock": "", // missão que libera o monstro (id em missions.json); vazio = liberado
-    "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
-      "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
-      "area": 0, // tamanho das áreas de ataque
-      "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
-      "maxHp": 0, // vida máxima (pontos)
-      "regen": 0, // vida por segundo
-      "armor": 0, // armadura
-      "pickup": 0, // alcance de coleta (1 = +100%)
-      "xp": 0, // fragmentos ganhos
-      "luck": 0, // sorte: melhora raridades
-      "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
-      "freeze": 0, // chance de congelar
-      "deathBlast": 0, // chance de o inimigo explodir ao morrer
-      "fatal": 0, // chance de Erro Fatal
-      "revive": 0, // reviver (1 = uma vez)
-      "difficulty": 0, // Dificuldade: inimigos mais fortes, que dão mais XP
-      "duration": 0, // duração dos efeitos
-      "projSpeed": 0, // velocidade dos projéteis
-      "knockback": 0, // empurrão
-      "shield": 0, // escudo (pontos)
-      "lifesteal": 0, // chance de recuperar vida ao acertar
-      "evasion": 0, // esquiva
-      "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Fichas ganhos
-      "chips": 0, // Ouro ganhos
-      "shock": 0, // chance de choque em cadeia
-      "freeZip": 0, // chance de Zip grátis
-      "doubleAttack": 0, // chance de repetir o ataque
-      "eliteDamage": 0, // dano extra em elites
-      "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0, // segundos de recarga reduzidos por abate
-      "ultCooldown": 0 // segundos a menos na recarga da ult
+    "id": "voltik", // identifier used by the code; do not change it
+    "name": "Voltik", // name shown in the game
+    "text": "Raposa de várias caudas. Raio em cadeia. Fica mais veloz, a velocidade vira dano e os golpes soltam choque.", // description shown in the game
+    "power": "chain", // starting weapon (id in powers.json)
+    "maxHp": 90, // starting maximum health
+    "unlock": "", // mission that opens the monster (id in missions.json); empty = open
+    "baseStats": { // starting attributes
+      "damage": 0, // damage (0.1 = +10%)
+      "attackSpeed": 0, // attack speed (0.1 = +10%)
+      "area": 0, // size of the attack areas
+      "moveSpeed": 0, // movement speed (0.1 = +10%)
+      "maxHp": 0, // maximum health (points)
+      "regen": 0, // health per second
+      "armor": 0, // armour
+      "pickup": 0, // pickup reach (1 = +100%)
+      "xp": 0, // fragments gained
+      "luck": 0, // luck: improves rarities
+      "crit": 0, // critical chance (1 = 100%)
+      "count": 0, // quantity: more shots, hits, orbs or targets
+      "freeze": 0, // chance of freezing
+      "deathBlast": 0, // chance of the enemy exploding on death
+      "fatal": 0, // chance of Fatal Error
+      "revive": 0, // revive (1 = once)
+      "difficulty": 0, // Difficulty: stronger enemies, which give more XP
+      "duration": 0, // duration of effects
+      "projSpeed": 0, // projectile speed
+      "knockback": 0, // knockback
+      "shield": 0, // shield (points)
+      "lifesteal": 0, // chance of recovering health on a hit
+      "evasion": 0, // evasion
+      "thorns": 0, // thorn damage (points)
+      "bits": 0, // Fichas gained
+      "chips": 0, // Ouro gained
+      "shock": 0, // chance of chain shock
+      "freeZip": 0, // chance of a free Zip
+      "doubleAttack": 0, // chance of repeating the attack
+      "eliteDamage": 0, // extra damage to elites
+      "maxLevel": 0, // more levels in the cap of the weapons
+      "killCooldown": 0, // seconds of cooldown taken off per kill
+      "ultCooldown": 0 // seconds taken off the cooldown of the ult
     },
-    "passive": { // passiva inata única do personagem
-      "name": "Cadeia Condutora", // nome mostrado no jogo
-      "text": "Fica mais veloz; a velocidade vira dano e os golpes soltam choque.", // descrição mostrada no jogo
-      "effect": "speed_to_damage", // mecânica própria da passiva
-      "trigger": "onHit", // quando a mecânica dispara
-      "stat": "moveSpeed", // 1º atributo que cresce com o nível
-      "perLevel": 0.00714, // quanto soma por nível
-      "cap": 0.306, // teto da 1ª parte (0 = sem teto)
-      "stat2": "shock", // 2º atributo que cresce com o nível
-      "perLevel2": 0.02652, // quanto soma por nível
-      "cap2": 0.918, // teto da 2ª parte (0 = sem teto)
-      "speedToDamage": 0.51, // fração da velocidade extra que vira dano (0 = não vira)
-      "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
-      "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    "passive": { // innate passive that only this character has
+      "name": "Cadeia Condutora", // name shown in the game
+      "text": "Fica mais veloz; a velocidade vira dano e os golpes soltam choque.", // description shown in the game
+      "effect": "speed_to_damage", // the passive's own mechanic
+      "trigger": "onHit", // when the mechanic goes off
+      "stat": "moveSpeed", // 1st attribute that grows with the level
+      "perLevel": 0.00714, // how much it adds per level
+      "cap": 0.306, // cap of the 1st part (0 = no cap)
+      "stat2": "shock", // 2nd attribute that grows with the level
+      "perLevel2": 0.02652, // how much it adds per level
+      "cap2": 0.918, // cap of the 2nd part (0 = no cap)
+      "speedToDamage": 0.51, // fraction of the extra speed that becomes damage (0 = none)
+      "poseSeconds": 0, // Pose: cooldown of the block at level 1 (0 = does not pose)
+      "coinSeconds": 0 // Heads or Tails: seconds between the tosses (0 = has no coin)
     },
-    "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
+    "branches": [ // evolutions: the first 2 are offered at the 1st evolution, the last 2 at the 2nd
       {
-        "name": "Teslon", // nome da forma evoluída
-        "text": "A cadeia salta em mais inimigos.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
-        "value": 2, // quanto soma no 1º atributo
-        "stat2": "damage", // 2º atributo alterado: damage = dano (0.1 = +10%)
-        "value2": 0.1 // quanto soma no 2º atributo
+        "name": "Teslon", // name of the evolved form
+        "text": "A cadeia salta em mais inimigos.", // description shown in the game
+        "stat": "count", // 1st attribute changed: count = more quantity in every weapon
+        "value": 2, // how much it adds to the 1st attribute
+        "stat2": "damage", // 2nd attribute changed: damage = damage (0.1 = +10%)
+        "value2": 0.1 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Raiopé", // nome da forma evoluída
-        "text": "Muito mais veloz.", // descrição mostrada no jogo
-        "stat": "moveSpeed", // 1º atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
-        "value": 0.2, // quanto soma no 1º atributo
-        "stat2": "damage", // 2º atributo alterado: damage = dano (0.1 = +10%)
-        "value2": 0.15 // quanto soma no 2º atributo
+        "name": "Raiopé", // name of the evolved form
+        "text": "Muito mais veloz.", // description shown in the game
+        "stat": "moveSpeed", // 1st attribute changed: moveSpeed = movement speed (0.1 = +10%)
+        "value": 0.2, // how much it adds to the 1st attribute
+        "stat2": "damage", // 2nd attribute changed: damage = damage (0.1 = +10%)
+        "value2": 0.15 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Tempestrix", // nome da forma evoluída
-        "text": "Raios o tempo todo.", // descrição mostrada no jogo
-        "stat": "attackSpeed", // 1º atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
-        "value": 0.5, // quanto soma no 1º atributo
-        "stat2": "area", // 2º atributo alterado: area = tamanho das áreas de ataque
-        "value2": 0.15 // quanto soma no 2º atributo
+        "name": "Tempestrix", // name of the evolved form
+        "text": "Raios o tempo todo.", // description shown in the game
+        "stat": "attackSpeed", // 1st attribute changed: attackSpeed = attack speed (0.1 = +10%)
+        "value": 0.5, // how much it adds to the 1st attribute
+        "stat2": "area", // 2nd attribute changed: area = size of the attack areas
+        "value2": 0.15 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Fulgurão", // nome da forma evoluída
-        "text": "Golpes críticos.", // descrição mostrada no jogo
-        "stat": "crit", // 1º atributo alterado: crit = chance de crítico (1 = 100%)
-        "value": 0.35, // quanto soma no 1º atributo
-        "stat2": "damage", // 2º atributo alterado: damage = dano (0.1 = +10%)
-        "value2": 0.25 // quanto soma no 2º atributo
+        "name": "Fulgurão", // name of the evolved form
+        "text": "Golpes críticos.", // description shown in the game
+        "stat": "crit", // 1st attribute changed: crit = critical chance (1 = 100%)
+        "value": 0.35, // how much it adds to the 1st attribute
+        "stat2": "damage", // 2nd attribute changed: damage = damage (0.1 = +10%)
+        "value2": 0.25 // how much it adds to the 2nd attribute
       }
     ]
   },
   {
-    "id": "nevi", // identificador usado pelo código; não mude
-    "name": "Nevi", // nome mostrado no jogo
-    "text": "Unicórnio. Orbes de gelo. Muita vida e orbes que congelam.", // descrição mostrada no jogo
-    "power": "ice_orbit", // poder inicial (id em powers.json)
-    "maxHp": 120, // vida máxima inicial
-    "unlock": "", // missão que libera o monstro (id em missions.json); vazio = liberado
-    "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
-      "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
-      "area": 0, // tamanho das áreas de ataque
-      "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
-      "maxHp": 0, // vida máxima (pontos)
-      "regen": 0, // vida por segundo
-      "armor": 0, // armadura
-      "pickup": 0, // alcance de coleta (1 = +100%)
-      "xp": 0, // fragmentos ganhos
-      "luck": 0, // sorte: melhora raridades
-      "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
-      "freeze": 0, // chance de congelar
-      "deathBlast": 0, // chance de o inimigo explodir ao morrer
-      "fatal": 0, // chance de Erro Fatal
-      "revive": 0, // reviver (1 = uma vez)
-      "difficulty": 0, // Dificuldade: inimigos mais fortes, que dão mais XP
-      "duration": 0, // duração dos efeitos
-      "projSpeed": 0, // velocidade dos projéteis
-      "knockback": 0, // empurrão
-      "shield": 0, // escudo (pontos)
-      "lifesteal": 0, // chance de recuperar vida ao acertar
-      "evasion": 0, // esquiva
-      "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Fichas ganhos
-      "chips": 0, // Ouro ganhos
-      "shock": 0, // chance de choque em cadeia
-      "freeZip": 0, // chance de Zip grátis
-      "doubleAttack": 0, // chance de repetir o ataque
-      "eliteDamage": 0, // dano extra em elites
-      "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0, // segundos de recarga reduzidos por abate
-      "ultCooldown": 0 // segundos a menos na recarga da ult
+    "id": "nevi", // identifier used by the code; do not change it
+    "name": "Nevi", // name shown in the game
+    "text": "Unicórnio. Orbes de gelo. Muita vida e orbes que congelam.", // description shown in the game
+    "power": "ice_orbit", // starting weapon (id in powers.json)
+    "maxHp": 120, // starting maximum health
+    "unlock": "", // mission that opens the monster (id in missions.json); empty = open
+    "baseStats": { // starting attributes
+      "damage": 0, // damage (0.1 = +10%)
+      "attackSpeed": 0, // attack speed (0.1 = +10%)
+      "area": 0, // size of the attack areas
+      "moveSpeed": 0, // movement speed (0.1 = +10%)
+      "maxHp": 0, // maximum health (points)
+      "regen": 0, // health per second
+      "armor": 0, // armour
+      "pickup": 0, // pickup reach (1 = +100%)
+      "xp": 0, // fragments gained
+      "luck": 0, // luck: improves rarities
+      "crit": 0, // critical chance (1 = 100%)
+      "count": 0, // quantity: more shots, hits, orbs or targets
+      "freeze": 0, // chance of freezing
+      "deathBlast": 0, // chance of the enemy exploding on death
+      "fatal": 0, // chance of Fatal Error
+      "revive": 0, // revive (1 = once)
+      "difficulty": 0, // Difficulty: stronger enemies, which give more XP
+      "duration": 0, // duration of effects
+      "projSpeed": 0, // projectile speed
+      "knockback": 0, // knockback
+      "shield": 0, // shield (points)
+      "lifesteal": 0, // chance of recovering health on a hit
+      "evasion": 0, // evasion
+      "thorns": 0, // thorn damage (points)
+      "bits": 0, // Fichas gained
+      "chips": 0, // Ouro gained
+      "shock": 0, // chance of chain shock
+      "freeZip": 0, // chance of a free Zip
+      "doubleAttack": 0, // chance of repeating the attack
+      "eliteDamage": 0, // extra damage to elites
+      "maxLevel": 0, // more levels in the cap of the weapons
+      "killCooldown": 0, // seconds of cooldown taken off per kill
+      "ultCooldown": 0 // seconds taken off the cooldown of the ult
     },
-    "passive": { // passiva inata única do personagem
-      "name": "Toque Congelante", // nome mostrado no jogo
-      "text": "Muita vida e chance de congelar os inimigos.", // descrição mostrada no jogo
-      "effect": "freeze", // mecânica própria da passiva
-      "trigger": "onHit", // quando a mecânica dispara
-      "stat": "maxHp", // 1º atributo que cresce com o nível
-      "perLevel": 0.612, // quanto soma por nível
-      "cap": 25.5, // teto da 1ª parte (0 = sem teto)
-      "stat2": "freeze", // 2º atributo que cresce com o nível
-      "perLevel2": 0.000153, // quanto soma por nível
-      "cap2": 0.00306, // teto da 2ª parte (0 = sem teto)
-      "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
-      "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
-      "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    "passive": { // innate passive that only this character has
+      "name": "Toque Congelante", // name shown in the game
+      "text": "Muita vida e chance de congelar os inimigos.", // description shown in the game
+      "effect": "freeze", // the passive's own mechanic
+      "trigger": "onHit", // when the mechanic goes off
+      "stat": "maxHp", // 1st attribute that grows with the level
+      "perLevel": 0.612, // how much it adds per level
+      "cap": 25.5, // cap of the 1st part (0 = no cap)
+      "stat2": "freeze", // 2nd attribute that grows with the level
+      "perLevel2": 0.000153, // how much it adds per level
+      "cap2": 0.00306, // cap of the 2nd part (0 = no cap)
+      "speedToDamage": 0, // fraction of the extra speed that becomes damage (0 = none)
+      "poseSeconds": 0, // Pose: cooldown of the block at level 1 (0 = does not pose)
+      "coinSeconds": 0 // Heads or Tails: seconds between the tosses (0 = has no coin)
     },
-    "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
+    "branches": [ // evolutions: the first 2 are offered at the 1st evolution, the last 2 at the 2nd
       {
-        "name": "Glaciur", // nome da forma evoluída
-        "text": "Mais um orbe e armadura.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
-        "value": 2, // quanto soma no 1º atributo
-        "stat2": "armor", // 2º atributo alterado: armor = armadura
-        "value2": 0.2 // quanto soma no 2º atributo
+        "name": "Glaciur", // name of the evolved form
+        "text": "Mais um orbe e armadura.", // description shown in the game
+        "stat": "count", // 1st attribute changed: count = more quantity in every weapon
+        "value": 2, // how much it adds to the 1st attribute
+        "stat2": "armor", // 2nd attribute changed: armor = armour
+        "value2": 0.2 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Nevasca", // nome da forma evoluída
-        "text": "Orbes giram mais longe.", // descrição mostrada no jogo
-        "stat": "area", // 1º atributo alterado: area = tamanho das áreas de ataque
-        "value": 0.45, // quanto soma no 1º atributo
-        "stat2": "regen", // 2º atributo alterado: regen = vida por segundo
-        "value2": 1 // quanto soma no 2º atributo
+        "name": "Nevasca", // name of the evolved form
+        "text": "Orbes giram mais longe.", // description shown in the game
+        "stat": "area", // 1st attribute changed: area = size of the attack areas
+        "value": 0.45, // how much it adds to the 1st attribute
+        "stat2": "regen", // 2nd attribute changed: regen = health per second
+        "value2": 1 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Icebergon", // nome da forma evoluída
-        "text": "Uma muralha de gelo.", // descrição mostrada no jogo
-        "stat": "maxHp", // 1º atributo alterado: maxHp = vida máxima (pontos)
-        "value": 80, // quanto soma no 1º atributo
-        "stat2": "armor", // 2º atributo alterado: armor = armadura
-        "value2": 0.3 // quanto soma no 2º atributo
+        "name": "Icebergon", // name of the evolved form
+        "text": "Uma muralha de gelo.", // description shown in the game
+        "stat": "maxHp", // 1st attribute changed: maxHp = maximum health (points)
+        "value": 80, // how much it adds to the 1st attribute
+        "stat2": "armor", // 2nd attribute changed: armor = armour
+        "value2": 0.3 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Zerion", // nome da forma evoluída
-        "text": "Frio que corta: muito dano.", // descrição mostrada no jogo
-        "stat": "damage", // 1º atributo alterado: damage = dano (0.1 = +10%)
-        "value": 0.55, // quanto soma no 1º atributo
-        "stat2": "attackSpeed", // 2º atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
-        "value2": 0.2 // quanto soma no 2º atributo
+        "name": "Zerion", // name of the evolved form
+        "text": "Frio que corta: muito dano.", // description shown in the game
+        "stat": "damage", // 1st attribute changed: damage = damage (0.1 = +10%)
+        "value": 0.55, // how much it adds to the 1st attribute
+        "stat2": "attackSpeed", // 2nd attribute changed: attackSpeed = attack speed (0.1 = +10%)
+        "value2": 0.2 // how much it adds to the 2nd attribute
       }
     ]
   },
   {
-    "id": "glub", // identificador usado pelo código; não mude
-    "name": "Glub", // nome mostrado no jogo
-    "text": "Kappa. Bumerangue de Bits. Coleta mais longe e às vezes arremessa o bumerangue duas vezes.", // descrição mostrada no jogo
-    "power": "boomerang", // poder inicial (id em powers.json)
-    "maxHp": 100, // vida máxima inicial
-    "unlock": "kills1500", // missão que libera o monstro (id em missions.json); vazio = liberado
-    "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
-      "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
-      "area": 0, // tamanho das áreas de ataque
-      "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
-      "maxHp": 0, // vida máxima (pontos)
-      "regen": 0, // vida por segundo
-      "armor": 0, // armadura
-      "pickup": 0, // alcance de coleta (1 = +100%)
-      "xp": 0, // fragmentos ganhos
-      "luck": 0, // sorte: melhora raridades
-      "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
-      "freeze": 0, // chance de congelar
-      "deathBlast": 0, // chance de o inimigo explodir ao morrer
-      "fatal": 0, // chance de Erro Fatal
-      "revive": 0, // reviver (1 = uma vez)
-      "difficulty": 0, // Dificuldade: inimigos mais fortes, que dão mais XP
-      "duration": 0, // duração dos efeitos
-      "projSpeed": 0, // velocidade dos projéteis
-      "knockback": 0, // empurrão
-      "shield": 0, // escudo (pontos)
-      "lifesteal": 0, // chance de recuperar vida ao acertar
-      "evasion": 0, // esquiva
-      "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Fichas ganhos
-      "chips": 0, // Ouro ganhos
-      "shock": 0, // chance de choque em cadeia
-      "freeZip": 0, // chance de Zip grátis
-      "doubleAttack": 0, // chance de repetir o ataque
-      "eliteDamage": 0, // dano extra em elites
-      "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0, // segundos de recarga reduzidos por abate
-      "ultCooldown": 0 // segundos a menos na recarga da ult
+    "id": "glub", // identifier used by the code; do not change it
+    "name": "Glub", // name shown in the game
+    "text": "Kappa. Bumerangue de Bits. Coleta mais longe e às vezes arremessa o bumerangue duas vezes.", // description shown in the game
+    "power": "boomerang", // starting weapon (id in powers.json)
+    "maxHp": 100, // starting maximum health
+    "unlock": "kills1500", // mission that opens the monster (id in missions.json); empty = open
+    "baseStats": { // starting attributes
+      "damage": 0, // damage (0.1 = +10%)
+      "attackSpeed": 0, // attack speed (0.1 = +10%)
+      "area": 0, // size of the attack areas
+      "moveSpeed": 0, // movement speed (0.1 = +10%)
+      "maxHp": 0, // maximum health (points)
+      "regen": 0, // health per second
+      "armor": 0, // armour
+      "pickup": 0, // pickup reach (1 = +100%)
+      "xp": 0, // fragments gained
+      "luck": 0, // luck: improves rarities
+      "crit": 0, // critical chance (1 = 100%)
+      "count": 0, // quantity: more shots, hits, orbs or targets
+      "freeze": 0, // chance of freezing
+      "deathBlast": 0, // chance of the enemy exploding on death
+      "fatal": 0, // chance of Fatal Error
+      "revive": 0, // revive (1 = once)
+      "difficulty": 0, // Difficulty: stronger enemies, which give more XP
+      "duration": 0, // duration of effects
+      "projSpeed": 0, // projectile speed
+      "knockback": 0, // knockback
+      "shield": 0, // shield (points)
+      "lifesteal": 0, // chance of recovering health on a hit
+      "evasion": 0, // evasion
+      "thorns": 0, // thorn damage (points)
+      "bits": 0, // Fichas gained
+      "chips": 0, // Ouro gained
+      "shock": 0, // chance of chain shock
+      "freeZip": 0, // chance of a free Zip
+      "doubleAttack": 0, // chance of repeating the attack
+      "eliteDamage": 0, // extra damage to elites
+      "maxLevel": 0, // more levels in the cap of the weapons
+      "killCooldown": 0, // seconds of cooldown taken off per kill
+      "ultCooldown": 0 // seconds taken off the cooldown of the ult
     },
-    "passive": { // passiva inata única do personagem
-      "name": "Bumerangue Duplo", // nome mostrado no jogo
-      "text": "Coleta mais longe e pode repetir o ataque.", // descrição mostrada no jogo
-      "effect": "double_attack", // mecânica própria da passiva
-      "trigger": "onAttack", // quando a mecânica dispara
-      "stat": "pickup", // 1º atributo que cresce com o nível
-      "perLevel": 0.02, // quanto soma por nível
-      "cap": 0.825, // teto da 1ª parte (0 = sem teto)
-      "stat2": "doubleAttack", // 2º atributo que cresce com o nível
-      "perLevel2": 0.016, // quanto soma por nível
-      "cap2": 0.6, // teto da 2ª parte (0 = sem teto)
-      "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
-      "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
-      "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    "passive": { // innate passive that only this character has
+      "name": "Bumerangue Duplo", // name shown in the game
+      "text": "Coleta mais longe e pode repetir o ataque.", // description shown in the game
+      "effect": "double_attack", // the passive's own mechanic
+      "trigger": "onAttack", // when the mechanic goes off
+      "stat": "pickup", // 1st attribute that grows with the level
+      "perLevel": 0.02, // how much it adds per level
+      "cap": 0.825, // cap of the 1st part (0 = no cap)
+      "stat2": "doubleAttack", // 2nd attribute that grows with the level
+      "perLevel2": 0.016, // how much it adds per level
+      "cap2": 0.6, // cap of the 2nd part (0 = no cap)
+      "speedToDamage": 0, // fraction of the extra speed that becomes damage (0 = none)
+      "poseSeconds": 0, // Pose: cooldown of the block at level 1 (0 = does not pose)
+      "coinSeconds": 0 // Heads or Tails: seconds between the tosses (0 = has no coin)
     },
-    "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
+    "branches": [ // evolutions: the first 2 are offered at the 1st evolution, the last 2 at the 2nd
       {
-        "name": "Glubão", // nome da forma evoluída
-        "text": "Bumerangue maior e mais vida.", // descrição mostrada no jogo
-        "stat": "area", // 1º atributo alterado: area = tamanho das áreas de ataque
-        "value": 0.35, // quanto soma no 1º atributo
-        "stat2": "maxHp", // 2º atributo alterado: maxHp = vida máxima (pontos)
-        "value2": 30 // quanto soma no 2º atributo
+        "name": "Glubão", // name of the evolved form
+        "text": "Bumerangue maior e mais vida.", // description shown in the game
+        "stat": "area", // 1st attribute changed: area = size of the attack areas
+        "value": 0.35, // how much it adds to the 1st attribute
+        "stat2": "maxHp", // 2nd attribute changed: maxHp = maximum health (points)
+        "value2": 30 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Glutex", // nome da forma evoluída
-        "text": "Coleta muito mais.", // descrição mostrada no jogo
-        "stat": "pickup", // 1º atributo alterado: pickup = alcance de coleta (1 = +100%)
-        "value": 0.8, // quanto soma no 1º atributo
-        "stat2": "xp", // 2º atributo alterado: xp = fragmentos ganhos
-        "value2": 0.15 // quanto soma no 2º atributo
+        "name": "Glutex", // name of the evolved form
+        "text": "Coleta muito mais.", // description shown in the game
+        "stat": "pickup", // 1st attribute changed: pickup = pickup reach (1 = +100%)
+        "value": 0.8, // how much it adds to the 1st attribute
+        "stat2": "xp", // 2nd attribute changed: xp = fragments gained
+        "value2": 0.15 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Abissal", // nome da forma evoluída
-        "text": "Bumerangues mais fortes, que vão mais longe.", // descrição mostrada no jogo
-        "stat": "damage", // 1º atributo alterado: damage = dano (0.1 = +10%)
-        "value": 0.5, // quanto soma no 1º atributo
-        "stat2": "duration", // 2º atributo alterado: duration = duração dos efeitos
-        "value2": 0.4 // quanto soma no 2º atributo
+        "name": "Abissal", // name of the evolved form
+        "text": "Bumerangues mais fortes, que vão mais longe.", // description shown in the game
+        "stat": "damage", // 1st attribute changed: damage = damage (0.1 = +10%)
+        "value": 0.5, // how much it adds to the 1st attribute
+        "stat2": "duration", // 2nd attribute changed: duration = duration of effects
+        "value2": 0.4 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Arquivora", // nome da forma evoluída
-        "text": "Um bumerangue a mais.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
-        "value": 1, // quanto soma no 1º atributo
-        "stat2": "area", // 2º atributo alterado: area = tamanho das áreas de ataque
-        "value2": 0.2 // quanto soma no 2º atributo
+        "name": "Arquivora", // name of the evolved form
+        "text": "Um bumerangue a mais.", // description shown in the game
+        "stat": "count", // 1st attribute changed: count = more quantity in every weapon
+        "value": 1, // how much it adds to the 1st attribute
+        "stat2": "area", // 2nd attribute changed: area = size of the attack areas
+        "value2": 0.2 // how much it adds to the 2nd attribute
       }
     ]
   },
   {
-    "id": "zunzo", // identificador usado pelo código; não mude
-    "name": "Zunzo", // nome mostrado no jogo
-    "text": "Guardião alado. Drone Espelho. Ataca cada vez mais rápido e cada abate acelera os disparos.", // descrição mostrada no jogo
-    "power": "drone", // poder inicial (id em powers.json)
-    "maxHp": 85, // vida máxima inicial
-    "unlock": "win1", // missão que libera o monstro (id em missions.json); vazio = liberado
-    "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
-      "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
-      "area": 0, // tamanho das áreas de ataque
-      "moveSpeed": 0, // velocidade de movimento (0.1 = +10%)
-      "maxHp": 0, // vida máxima (pontos)
-      "regen": 0, // vida por segundo
-      "armor": 0, // armadura
-      "pickup": 0, // alcance de coleta (1 = +100%)
-      "xp": 0, // fragmentos ganhos
-      "luck": 0, // sorte: melhora raridades
-      "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
-      "freeze": 0, // chance de congelar
-      "deathBlast": 0, // chance de o inimigo explodir ao morrer
-      "fatal": 0, // chance de Erro Fatal
-      "revive": 0, // reviver (1 = uma vez)
-      "difficulty": 0, // Dificuldade: inimigos mais fortes, que dão mais XP
-      "duration": 0, // duração dos efeitos
-      "projSpeed": 0, // velocidade dos projéteis
-      "knockback": 0, // empurrão
-      "shield": 0, // escudo (pontos)
-      "lifesteal": 0, // chance de recuperar vida ao acertar
-      "evasion": 0, // esquiva
-      "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Fichas ganhos
-      "chips": 0, // Ouro ganhos
-      "shock": 0, // chance de choque em cadeia
-      "freeZip": 0, // chance de Zip grátis
-      "doubleAttack": 0, // chance de repetir o ataque
-      "eliteDamage": 0, // dano extra em elites
-      "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0, // segundos de recarga reduzidos por abate
-      "ultCooldown": 0 // segundos a menos na recarga da ult
+    "id": "zunzo", // identifier used by the code; do not change it
+    "name": "Zunzo", // name shown in the game
+    "text": "Guardião alado. Drone Espelho. Ataca cada vez mais rápido e cada abate acelera os disparos.", // description shown in the game
+    "power": "drone", // starting weapon (id in powers.json)
+    "maxHp": 85, // starting maximum health
+    "unlock": "win1", // mission that opens the monster (id in missions.json); empty = open
+    "baseStats": { // starting attributes
+      "damage": 0, // damage (0.1 = +10%)
+      "attackSpeed": 0, // attack speed (0.1 = +10%)
+      "area": 0, // size of the attack areas
+      "moveSpeed": 0, // movement speed (0.1 = +10%)
+      "maxHp": 0, // maximum health (points)
+      "regen": 0, // health per second
+      "armor": 0, // armour
+      "pickup": 0, // pickup reach (1 = +100%)
+      "xp": 0, // fragments gained
+      "luck": 0, // luck: improves rarities
+      "crit": 0, // critical chance (1 = 100%)
+      "count": 0, // quantity: more shots, hits, orbs or targets
+      "freeze": 0, // chance of freezing
+      "deathBlast": 0, // chance of the enemy exploding on death
+      "fatal": 0, // chance of Fatal Error
+      "revive": 0, // revive (1 = once)
+      "difficulty": 0, // Difficulty: stronger enemies, which give more XP
+      "duration": 0, // duration of effects
+      "projSpeed": 0, // projectile speed
+      "knockback": 0, // knockback
+      "shield": 0, // shield (points)
+      "lifesteal": 0, // chance of recovering health on a hit
+      "evasion": 0, // evasion
+      "thorns": 0, // thorn damage (points)
+      "bits": 0, // Fichas gained
+      "chips": 0, // Ouro gained
+      "shock": 0, // chance of chain shock
+      "freeZip": 0, // chance of a free Zip
+      "doubleAttack": 0, // chance of repeating the attack
+      "eliteDamage": 0, // extra damage to elites
+      "maxLevel": 0, // more levels in the cap of the weapons
+      "killCooldown": 0, // seconds of cooldown taken off per kill
+      "ultCooldown": 0 // seconds taken off the cooldown of the ult
     },
-    "passive": { // passiva inata única do personagem
-      "name": "Abate Acelera", // nome mostrado no jogo
-      "text": "Ataca mais rápido; cada abate reduz recargas.", // descrição mostrada no jogo
-      "effect": "kill_cooldown", // mecânica própria da passiva
-      "trigger": "onKill", // quando a mecânica dispara
-      "stat": "attackSpeed", // 1º atributo que cresce com o nível
-      "perLevel": 0.024, // quanto soma por nível
-      "cap": 0.8, // teto da 1ª parte (0 = sem teto)
-      "stat2": "killCooldown", // 2º atributo que cresce com o nível
-      "perLevel2": 0.004, // quanto soma por nível
-      "cap2": 0.18, // teto da 2ª parte (0 = sem teto)
-      "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
-      "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
-      "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    "passive": { // innate passive that only this character has
+      "name": "Abate Acelera", // name shown in the game
+      "text": "Ataca mais rápido; cada abate reduz recargas.", // description shown in the game
+      "effect": "kill_cooldown", // the passive's own mechanic
+      "trigger": "onKill", // when the mechanic goes off
+      "stat": "attackSpeed", // 1st attribute that grows with the level
+      "perLevel": 0.024, // how much it adds per level
+      "cap": 0.8, // cap of the 1st part (0 = no cap)
+      "stat2": "killCooldown", // 2nd attribute that grows with the level
+      "perLevel2": 0.004, // how much it adds per level
+      "cap2": 0.18, // cap of the 2nd part (0 = no cap)
+      "speedToDamage": 0, // fraction of the extra speed that becomes damage (0 = none)
+      "poseSeconds": 0, // Pose: cooldown of the block at level 1 (0 = does not pose)
+      "coinSeconds": 0 // Heads or Tails: seconds between the tosses (0 = has no coin)
     },
-    "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
+    "branches": [ // evolutions: the first 2 are offered at the 1st evolution, the last 2 at the 2nd
       {
-        "name": "Zunzal", // nome da forma evoluída
-        "text": "Um drone a mais.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
-        "value": 1, // quanto soma no 1º atributo
-        "stat2": "moveSpeed", // 2º atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
-        "value2": 0.1 // quanto soma no 2º atributo
+        "name": "Zunzal", // name of the evolved form
+        "text": "Um drone a mais.", // description shown in the game
+        "stat": "count", // 1st attribute changed: count = more quantity in every weapon
+        "value": 1, // how much it adds to the 1st attribute
+        "stat2": "moveSpeed", // 2nd attribute changed: moveSpeed = movement speed (0.1 = +10%)
+        "value2": 0.1 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Alarion", // nome da forma evoluída
-        "text": "Tiros muito mais rápidos.", // descrição mostrada no jogo
-        "stat": "attackSpeed", // 1º atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
-        "value": 0.35, // quanto soma no 1º atributo
-        "stat2": "projSpeed", // 2º atributo alterado: projSpeed = velocidade dos projéteis
-        "value2": 0.3 // quanto soma no 2º atributo
+        "name": "Alarion", // name of the evolved form
+        "text": "Tiros muito mais rápidos.", // description shown in the game
+        "stat": "attackSpeed", // 1st attribute changed: attackSpeed = attack speed (0.1 = +10%)
+        "value": 0.35, // how much it adds to the 1st attribute
+        "stat2": "projSpeed", // 2nd attribute changed: projSpeed = projectile speed
+        "value2": 0.3 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Celestrix", // nome da forma evoluída
-        "text": "Dois drones a mais.", // descrição mostrada no jogo
-        "stat": "count", // 1º atributo alterado: count = quantidade a mais em todos os poderes
-        "value": 2, // quanto soma no 1º atributo
-        "stat2": "damage", // 2º atributo alterado: damage = dano (0.1 = +10%)
-        "value2": 0.2 // quanto soma no 2º atributo
+        "name": "Celestrix", // name of the evolved form
+        "text": "Dois drones a mais.", // description shown in the game
+        "stat": "count", // 1st attribute changed: count = more quantity in every weapon
+        "value": 2, // how much it adds to the 1st attribute
+        "stat2": "damage", // 2nd attribute changed: damage = damage (0.1 = +10%)
+        "value2": 0.2 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Serafix", // nome da forma evoluída
-        "text": "Muito mais dano.", // descrição mostrada no jogo
-        "stat": "damage", // 1º atributo alterado: damage = dano (0.1 = +10%)
-        "value": 0.6, // quanto soma no 1º atributo
-        "stat2": "crit", // 2º atributo alterado: crit = chance de crítico (1 = 100%)
-        "value2": 0.15 // quanto soma no 2º atributo
+        "name": "Serafix", // name of the evolved form
+        "text": "Muito mais dano.", // description shown in the game
+        "stat": "damage", // 1st attribute changed: damage = damage (0.1 = +10%)
+        "value": 0.6, // how much it adds to the 1st attribute
+        "stat2": "crit", // 2nd attribute changed: crit = critical chance (1 = 100%)
+        "value2": 0.15 // how much it adds to the 2nd attribute
       }
     ]
   },
   {
-    "id": "marombyte", // identificador usado pelo código; não mude
-    "name": "Marombyte", // nome mostrado no jogo
-    "text": "Ciborgue brigão. Machado Binário. Faz pose e bloqueia um golpe. A moeda sorteia o lado que manda.", // descrição mostrada no jogo
-    "power": "axe", // poder inicial (id em powers.json)
-    "maxHp": 100, // vida máxima inicial
-    "unlock": "win2", // missão que libera o monstro (id em missions.json); vazio = liberado
-    "baseStats": { // atributos iniciais
-      "damage": 0, // dano (0.1 = +10%)
-      "attackSpeed": 0, // velocidade de ataque (0.1 = +10%)
-      "area": 0, // tamanho das áreas de ataque
-      "moveSpeed": -0.06, // velocidade de movimento (0.1 = +10%)
-      "maxHp": 0, // vida máxima (pontos)
-      "regen": 0, // vida por segundo
-      "armor": 0, // armadura
-      "pickup": 0, // alcance de coleta (1 = +100%)
-      "xp": 0, // fragmentos ganhos
-      "luck": 0, // sorte: melhora raridades
-      "crit": 0, // chance de crítico (1 = 100%)
-      "count": 0, // quantidade: tiros, golpes, orbes ou alvos a mais
-      "freeze": 0, // chance de congelar
-      "deathBlast": 0, // chance de o inimigo explodir ao morrer
-      "fatal": 0, // chance de Erro Fatal
-      "revive": 0, // reviver (1 = uma vez)
-      "difficulty": 0, // Dificuldade: inimigos mais fortes, que dão mais XP
-      "duration": 0, // duração dos efeitos
-      "projSpeed": 0, // velocidade dos projéteis
-      "knockback": 0, // empurrão
-      "shield": 0, // escudo (pontos)
-      "lifesteal": 0, // chance de recuperar vida ao acertar
-      "evasion": 0, // esquiva
-      "thorns": 0, // dano de espinhos (pontos)
-      "bits": 0, // Fichas ganhos
-      "chips": 0, // Ouro ganhos
-      "shock": 0, // chance de choque em cadeia
-      "freeZip": 0, // chance de Zip grátis
-      "doubleAttack": 0, // chance de repetir o ataque
-      "eliteDamage": 0, // dano extra em elites
-      "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0, // segundos de recarga reduzidos por abate
-      "ultCooldown": 0 // segundos a menos na recarga da ult
+    "id": "marombyte", // identifier used by the code; do not change it
+    "name": "Marombyte", // name shown in the game
+    "text": "Ciborgue brigão. Machado Binário. Faz pose e bloqueia um golpe. A moeda sorteia o lado que manda.", // description shown in the game
+    "power": "axe", // starting weapon (id in powers.json)
+    "maxHp": 100, // starting maximum health
+    "unlock": "win2", // mission that opens the monster (id in missions.json); empty = open
+    "baseStats": { // starting attributes
+      "damage": 0, // damage (0.1 = +10%)
+      "attackSpeed": 0, // attack speed (0.1 = +10%)
+      "area": 0, // size of the attack areas
+      "moveSpeed": -0.06, // movement speed (0.1 = +10%)
+      "maxHp": 0, // maximum health (points)
+      "regen": 0, // health per second
+      "armor": 0, // armour
+      "pickup": 0, // pickup reach (1 = +100%)
+      "xp": 0, // fragments gained
+      "luck": 0, // luck: improves rarities
+      "crit": 0, // critical chance (1 = 100%)
+      "count": 0, // quantity: more shots, hits, orbs or targets
+      "freeze": 0, // chance of freezing
+      "deathBlast": 0, // chance of the enemy exploding on death
+      "fatal": 0, // chance of Fatal Error
+      "revive": 0, // revive (1 = once)
+      "difficulty": 0, // Difficulty: stronger enemies, which give more XP
+      "duration": 0, // duration of effects
+      "projSpeed": 0, // projectile speed
+      "knockback": 0, // knockback
+      "shield": 0, // shield (points)
+      "lifesteal": 0, // chance of recovering health on a hit
+      "evasion": 0, // evasion
+      "thorns": 0, // thorn damage (points)
+      "bits": 0, // Fichas gained
+      "chips": 0, // Ouro gained
+      "shock": 0, // chance of chain shock
+      "freeZip": 0, // chance of a free Zip
+      "doubleAttack": 0, // chance of repeating the attack
+      "eliteDamage": 0, // extra damage to elites
+      "maxLevel": 0, // more levels in the cap of the weapons
+      "killCooldown": 0, // seconds of cooldown taken off per kill
+      "ultCooldown": 0 // seconds taken off the cooldown of the ult
     },
-    "passive": { // passiva inata única do personagem
-      "name": "Pose de Guerra", // nome mostrado no jogo
-      "text": "Armadura, dano, pose que bloqueia golpes e moeda que sorteia o lado.", // descrição mostrada no jogo
-      "effect": "pose_coin", // mecânica própria da passiva
-      "trigger": "onHurt", // quando a mecânica dispara
-      "stat": "armor", // 1º atributo que cresce com o nível
-      "perLevel": 0.02, // quanto soma por nível
-      "cap": 0.8, // teto da 1ª parte (0 = sem teto)
-      "stat2": "damage", // 2º atributo que cresce com o nível
-      "perLevel2": 0.015, // quanto soma por nível
-      "cap2": 0.5, // teto da 2ª parte (0 = sem teto)
-      "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
-      "poseSeconds": 20, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
-      "coinSeconds": 12 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
+    "passive": { // innate passive that only this character has
+      "name": "Pose de Guerra", // name shown in the game
+      "text": "Armadura, dano, pose que bloqueia golpes e moeda que sorteia o lado.", // description shown in the game
+      "effect": "pose_coin", // the passive's own mechanic
+      "trigger": "onHurt", // when the mechanic goes off
+      "stat": "armor", // 1st attribute that grows with the level
+      "perLevel": 0.02, // how much it adds per level
+      "cap": 0.8, // cap of the 1st part (0 = no cap)
+      "stat2": "damage", // 2nd attribute that grows with the level
+      "perLevel2": 0.015, // how much it adds per level
+      "cap2": 0.5, // cap of the 2nd part (0 = no cap)
+      "speedToDamage": 0, // fraction of the extra speed that becomes damage (0 = none)
+      "poseSeconds": 20, // Pose: cooldown of the block at level 1 (0 = does not pose)
+      "coinSeconds": 12 // Heads or Tails: seconds between the tosses (0 = has no coin)
     },
-    "branches": [ // evoluções: as 2 primeiras são oferecidas na 1ª evolução, as 2 últimas na 2ª
+    "branches": [ // evolutions: the first 2 are offered at the 1st evolution, the last 2 at the 2nd
       {
-        "name": "Gigabraço", // nome da forma evoluída
-        "text": "Alcance maior e mais vida.", // descrição mostrada no jogo
-        "stat": "area", // 1º atributo alterado: area = tamanho das áreas de ataque
-        "value": 0.35, // quanto soma no 1º atributo
-        "stat2": "maxHp", // 2º atributo alterado: maxHp = vida máxima (pontos)
-        "value2": 30 // quanto soma no 2º atributo
+        "name": "Gigabraço", // name of the evolved form
+        "text": "Alcance maior e mais vida.", // description shown in the game
+        "stat": "area", // 1st attribute changed: area = size of the attack areas
+        "value": 0.35, // how much it adds to the 1st attribute
+        "stat2": "maxHp", // 2nd attribute changed: maxHp = maximum health (points)
+        "value2": 30 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Talhador", // nome da forma evoluída
-        "text": "Gira mais rápido e recupera vida.", // descrição mostrada no jogo
-        "stat": "attackSpeed", // 1º atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
-        "value": 0.25, // quanto soma no 1º atributo
-        "stat2": "lifesteal", // 2º atributo alterado: lifesteal = chance de recuperar vida ao acertar
-        "value2": 0.1 // quanto soma no 2º atributo
+        "name": "Talhador", // name of the evolved form
+        "text": "Gira mais rápido e recupera vida.", // description shown in the game
+        "stat": "attackSpeed", // 1st attribute changed: attackSpeed = attack speed (0.1 = +10%)
+        "value": 0.25, // how much it adds to the 1st attribute
+        "stat2": "lifesteal", // 2nd attribute changed: lifesteal = chance of recovering health on a hit
+        "value2": 0.1 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Carrascor", // nome da forma evoluída
-        "text": "Muito mais dano, ainda mais em elites.", // descrição mostrada no jogo
-        "stat": "damage", // 1º atributo alterado: damage = dano (0.1 = +10%)
-        "value": 0.55, // quanto soma no 1º atributo
-        "stat2": "eliteDamage", // 2º atributo alterado: eliteDamage = dano extra em elites
-        "value2": 0.3 // quanto soma no 2º atributo
+        "name": "Carrascor", // name of the evolved form
+        "text": "Muito mais dano, ainda mais em elites.", // description shown in the game
+        "stat": "damage", // 1st attribute changed: damage = damage (0.1 = +10%)
+        "value": 0.55, // how much it adds to the 1st attribute
+        "stat2": "eliteDamage", // 2nd attribute changed: eliteDamage = extra damage to elites
+        "value2": 0.3 // how much it adds to the 2nd attribute
       },
       {
-        "name": "Teratitã", // nome da forma evoluída
-        "text": "Muita vida e armadura.", // descrição mostrada no jogo
-        "stat": "maxHp", // 1º atributo alterado: maxHp = vida máxima (pontos)
-        "value": 80, // quanto soma no 1º atributo
-        "stat2": "armor", // 2º atributo alterado: armor = armadura
-        "value2": 0.3 // quanto soma no 2º atributo
+        "name": "Teratitã", // name of the evolved form
+        "text": "Muita vida e armadura.", // description shown in the game
+        "stat": "maxHp", // 1st attribute changed: maxHp = maximum health (points)
+        "value": 80, // how much it adds to the 1st attribute
+        "stat2": "armor", // 2nd attribute changed: armor = armour
+        "value2": 0.3 // how much it adds to the 2nd attribute
       }
     ]
   }

@@ -1,17 +1,17 @@
-// BATIDAS da música do mapa "deserto", para vibrar no ritmo dela na luta contra o chefe. Escrito por tools/SoundGen, da mesma partitura da música.
+// BEATS of the music of the map "deserto", to vibrate in its rhythm in the boss fight. Written by tools/SoundGen, from the same score as the music.
 {
-  "bpm": 116, // batidas por minuto da música; só mude junto com ela
-  "bars": 48, // compassos da música inteira, que se repete
-  "parts": [ // trechos em que o tambor grave toca
+  "bpm": 116, // beats per minute of the music; change it only together with the music
+  "bars": 48, // bars of the whole tune, which repeats
+  "parts": [ // stretches in which the bass drum plays
     {
-      "bar": 4, // compasso em que o trecho começa, a partir de 0
-      "bars": 24, // quantos compassos dura
-      "pattern": "X...X...X...X..." // 16 letras por compasso: x ou X onde bate, ponto onde não bate
+      "bar": 4, // bar where the stretch starts, from 0
+      "bars": 24, // how many bars it lasts
+      "pattern": "X...X...X...X..." // 16 letters per bar: x or X where it hits, a dot where it does not
     },
     {
-      "bar": 32, // compasso em que o trecho começa, a partir de 0
-      "bars": 16, // quantos compassos dura
-      "pattern": "X...X...X...X..." // 16 letras por compasso: x ou X onde bate, ponto onde não bate
+      "bar": 32, // bar where the stretch starts, from 0
+      "bars": 16, // how many bars it lasts
+      "pattern": "X...X...X...X..." // 16 letters per bar: x or X where it hits, a dot where it does not
     }
   ]
 }

@@ -100,7 +100,7 @@ public sealed partial class GameApp
         bool paged = !(local < _localSources.Count && _localSources[local] >= 0) && !ByTouchHere(h - 1 - head);
         int buttons = x + w - 1 - ((paged ? 1 : 0) + (local == 0 ? 0 : 1)) * (button + 2);
         _font.StartAt($"{_content.Text("player")} {local + 1}", x + 1 + CardMargin, y + (1 + head) / 2f, buttons - x - 3 - CardMargin, color);
-        Show(_monsters[kind][0], new(x + body / 2 + 1, y + h - 6), Math.Min(1f, (h - head - 4) / 46f), guest.Ready ? "walk" : "idle", 0.3f);
+        ShowHero(kind, new(x + body / 2 + 1, y + h - 6), Math.Min(1f, (h - head - 4) / 46f), guest.Ready ? "walk" : "idle", 0.3f, worn: Outfit.Read(_content, guest.Monster, guest.Outfit));
         int source = local < _localSources.Count ? _localSources[local] : -1;
         PadReader? pad = source >= 0 ? PadFor(source) : null;
         if (pad is not null) DrawPadLights(pad.State, x + body / 2f + 0.5f, y + head + 2);

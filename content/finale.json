@@ -1,22 +1,22 @@
-// FIM DO TEMPO: a vida dos chefes, o que acontece quando o relógio acaba e a força dos inimigos depois de uma viagem.
-// Vida do chefe = vida base × bossHpBase (valor do momento aos 7:00, sem escalada de tempo) × dificuldade (difficulties.json, bossHp) × viagem × jogadores × Torre Pirata.
-// Vida do mini-chefe = vida base × (momento / minibossMomentDivisor) × minibossHpBonus × dificuldade × viagem × jogadores.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// END OF THE TIME: the health of the bosses, what happens when the clock ends and the strength of the enemies after a travel.
+// Boss health = base health × bossHpBase (value of the moment at 7:00, no growth with time) × difficulty (difficulties.json, bossHp) × travel × players × Pirate Tower.
+// Miniboss health = base health × (moment / minibossMomentDivisor) × minibossHpBonus × difficulty × travel × players.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
-  "bossHpBase": 60, // vida base do chefe: o valor do momento aos 7:00; a vida do chefe não cresce com o tempo
-  "bossMomentStart": 40, // momento usado pela vida dos mini-chefes chamados em 0:00
-  "bossMomentEnd": 60, // momento usado pela vida dos mini-chefes quando a escalada chega ao máximo, 6:00
-  "bossMomentStep": 30, // o momento sobe um degrau a cada tantos segundos completos
-  "bossMomentRampSeconds": 360, // segundo da partida em que a escalada do momento termina (6:00); depois fica no valor máximo até o fim do relógio (7:30)
-  "minibossMomentDivisor": 6, // mini-chefes usam o momento dividido por isto
-  "minibossHpBonus": 1.1, // aumento de vida dos mini-chefes sobre a fórmula do momento (1.1 = +10%)
-  "siegeBossHp": 1.25, // o chefe que chega sozinho no fim do relógio vem fortalecido: vida multiplicada por isto
-  "siegeWarningSeconds": 2, // aviso antes do fim do relógio, em segundos
-  "siegeDistance": 140, // distância do jogador em que surgem os minichefes no fim do relógio, em pixels
-  "travelHp": [60, 200], // vida dos inimigos ao chegar, sobre o Fácil: na 1ª viagem e na 2ª
-  "travelHpEnd": [6, 20], // vida dos inimigos depois de travelFadeSeconds: na 1ª viagem e na 2ª
-  "travelDamage": [14, 25], // dano dos inimigos ao chegar, sobre o Fácil: na 1ª viagem e na 2ª
-  "travelDamageEnd": [2, 4], // dano dos inimigos depois de travelFadeSeconds: na 1ª viagem e na 2ª
-  "travelBossHp": [30, 400], // vida dos chefes no mapa de chegada: na 1ª viagem e na 2ª
-  "travelFadeSeconds": 240 // segundos para a força da viagem cair do valor de chegada ao final
+  "bossHpBase": 60, // base health of the boss: the value of the moment at 7:00; the boss's health does not grow with time
+  "bossMomentStart": 40, // moment used for the health of minibosses called at 0:00
+  "bossMomentEnd": 60, // moment used for the health of minibosses when the growth reaches its top, at 6:00
+  "bossMomentStep": 30, // the moment goes up a step every this many whole seconds
+  "bossMomentRampSeconds": 360, // second of the run at which the growth of the moment ends (6:00); then it stays at the top until the end of the clock (7:30)
+  "minibossMomentDivisor": 6, // minibosses use the moment divided by this
+  "minibossHpBonus": 1.1, // raise of the health of minibosses over the formula of the moment (1.1 = +10%)
+  "siegeBossHp": 1.25, // the boss that comes by itself at the end of the clock is stronger: health multiplied by this
+  "siegeWarningSeconds": 2, // warning before the end of the clock, in seconds
+  "siegeDistance": 140, // distance from the player at which the minibosses spawn at the end of the clock, in pixels
+  "travelHp": [60, 200], // enemy health on arrival, over Easy: on the 1st travel and on the 2nd
+  "travelHpEnd": [6, 20], // enemy health after travelFadeSeconds: on the 1st travel and on the 2nd
+  "travelDamage": [14, 25], // enemy damage on arrival, over Easy: on the 1st travel and on the 2nd
+  "travelDamageEnd": [2, 4], // enemy damage after travelFadeSeconds: on the 1st travel and on the 2nd
+  "travelBossHp": [30, 400], // boss health on the map of arrival: on the 1st travel and on the 2nd
+  "travelFadeSeconds": 240 // seconds for the strength of the travel to go from the value on arrival to the final one
 }

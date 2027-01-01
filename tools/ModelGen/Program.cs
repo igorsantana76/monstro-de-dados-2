@@ -13,6 +13,7 @@ var models = new SortedDictionary<string, Rig>(StringComparer.Ordinal);
 string[] monsters = ["brasito", "voltik", "nevi", "glub", "zunzo", "marombyte"];
 for (int kind = 0; kind < monsters.Length; kind++)
     for (int form = 0; form < 5; form++) models[$"{monsters[kind]}_{form}"] = Models.Monster(sheet, kind, form);
+Models.Cosmetics(sheet, models);
 foreach (string id in new[] { "e_skeleton", "e_swarm", "e_exploder", "e_splitter", "e_shooter", "e_popup", "e_tank", "e_bigtank", "e_charger", "e_thief", "e_rage", "e_zombie",
     "boss", "boss_thorn", "boss_pharaoh", "boss_worm", "boss_zero", "boss_cooler" }) models[id] = Models.Enemy(sheet, id);
 foreach (string id in Models.CaptainNames) models[id] = Models.Captain(sheet, id);
@@ -43,6 +44,8 @@ models["coin"] = Models.Coin(sheet);
 sheet.Material("glow:snow"); // plain light for effects
 
 Dictionary<string, Clip> clips = Clips.All();
+Models.PetClips(clips);
+Models.HeroClips(clips);
 foreach ((string name, Rig rig) in models)
     foreach (string clip in rig.Clips.Values)
         if (clip != "" && !clips.ContainsKey(clip)) throw new InvalidOperationException($"{name}: no clip {clip}");

@@ -56,7 +56,7 @@ public sealed partial class GameApp
     /// <summary>The run on the screen belongs to the co-op room.</summary>
     private bool InCoop => _coop is not null && _sim is not null && _sim == _coop.Sim;
 
-    private Guest Me(bool ready) => new(_profile.Name, _content.Monsters[_monster].Id, _profile.Rules(_content), ready, Builds.Resolve(_content, _profile.CoopBuild, _content.Monsters[_monster].Id), _profile.CoopWeapons);
+    private Guest Me(bool ready) => new(_profile.Name, _content.Monsters[_monster].Id, _profile.Rules(_content), ready, Builds.Resolve(_content, _profile.CoopBuild, _content.Monsters[_monster].Id), _profile.CoopWeapons, OutfitOf(_content.Monsters[_monster].Id));
 
     private void EnterRoom(string? room, string secret = "", string hostRoom = "", bool local = false)
     {
@@ -326,7 +326,7 @@ public sealed partial class GameApp
         string monster = _content.Monsters[Math.Clamp(_monster, 0, _content.Monsters.Length - 1)].Id;
         if (saved is { Monster.Length: > 0 } && _content.Monsters.FirstOrDefault(m => m.Id == saved.Monster) is { } found && _profile.MonsterOpen(_content, found))
             monster = saved.Monster;
-        return new Guest(name, monster, _profile.Rules(_content), true, Builds.Resolve(_content, SavedBuild(localIndex), monster), saved?.Weapons ?? (localIndex == 0 ? _profile.CoopWeapons : ""));
+        return new Guest(name, monster, _profile.Rules(_content), true, Builds.Resolve(_content, SavedBuild(localIndex), monster), saved?.Weapons ?? (localIndex == 0 ? _profile.CoopWeapons : ""), OutfitOf(monster));
     }
 
     /// <summary>Saves the name and character of every extra local position, matching what the room shows now.</summary>
@@ -354,7 +354,7 @@ public sealed partial class GameApp
         string nextMonster = monster ?? current.Monster;
         bool nextReady = ready ?? current.Ready;
         var guest = new Guest(nextName, nextMonster, _profile.Rules(_content), nextReady,
-            build ?? (nextMonster == current.Monster ? current.Build : Builds.Resolve(_content, SavedBuild(localIndex), nextMonster)), weapons ?? current.Weapons);
+            build ?? (nextMonster == current.Monster ? current.Build : Builds.Resolve(_content, SavedBuild(localIndex), nextMonster)), weapons ?? current.Weapons, OutfitOf(nextMonster));
         room.UpdateLocal(localIndex, guest);
         StoreLocalSeats(room);
     }
@@ -734,7 +734,7 @@ public sealed partial class GameApp
             }
             Guest guest = room.Members[i].Guest;
             int kind = Math.Max(0, Array.FindIndex(_content.Monsters, m => m.Id == guest.Monster));
-            if (!compact) Show(_monsters[kind][0], new(s.Left + body / 2, y + row - 5), row / 40f, guest.Ready ? "walk" : "idle", 0.3f);
+            if (!compact) ShowHero(kind, new(s.Left + body / 2, y + row - 5), row / 40f, guest.Ready ? "walk" : "idle", 0.3f, worn: Outfit.Read(_content, guest.Monster, guest.Outfit));
             string name = guest.Name + (i == room.Slot ? $" ({_content.Text("you")})" : "");
             int localAt = i - room.Slot;
             bool localSeat = room.Owns(i) && localAt >= 0 && localAt < room.LocalCount;
@@ -910,7 +910,7 @@ public sealed partial class GameApp
         int kind = Math.Max(0, Array.FindIndex(_content.Monsters, m => m.Id == guest.Monster));
         OpenSheet($"{_content.Text("player")} {room.Slot + local + 1}", PlayerColors[(room.Slot + local) % PlayerColors.Length], windows: window);
         Raylib.DrawRectangleLinesEx(window, 1, PauseLine);
-        Show(_monsters[kind][0], new(s.Left + stand / 2, s.Top + standH - 12), MathF.Min(2.4f, (standH - 20) / 44f), guest.Ready ? "walk" : "idle", 0.3f);
+        ShowHero(kind, new(s.Left + stand / 2, s.Top + standH - 12), MathF.Min(2.4f, (standH - 20) / 44f), guest.Ready ? "walk" : "idle", 0.3f, worn: Outfit.Read(_content, guest.Monster, guest.Outfit));
         int y = wide ? s.Top : s.Top + standH + 5;
         Ui.Box(from + 30, y, w - 60, 24, SlotFill with { A = 120 }, Ui.Border);
         _font.CenterIn(_content.Monsters[kind].Name, from + 30, y, w - 60, 24, Ui.Bright);

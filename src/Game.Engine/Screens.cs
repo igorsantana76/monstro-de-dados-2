@@ -49,13 +49,11 @@ public sealed partial class GameApp
     private int ColumnWidth => Workshop ? (_view.Width - 8 - 4 * Columns) / Columns : (_sheet.Width - 6 * (Columns - 1)) / Columns;
     private int ColumnX(int column) => Workshop ? 6 + column * (ColumnWidth + 4) : _sheet.Left + column * (ColumnWidth + 6);
 
-    private string AccountShort => _profile.LegacyUnlocked ? "" : _content.Text("accountLevelShort", _profile.AccountLevel(_content));
-
     /// <summary>The sheet of a menu with its title and, out of a run, the money.</summary>
     private Sheet Header(string title)
     {
         Backdrop(0);
-        return OpenSheet(_content.Text(title), note: MenuOverRun ? "" : $"${_profile.Gold}  {AccountShort}");
+        return OpenSheet(_content.Text(title), note: MenuOverRun ? "" : $"${_profile.Gold}");
     }
 
     private bool BackButton()
@@ -112,12 +110,9 @@ public sealed partial class GameApp
             int x = from + i * step;
             Raylib.DrawRectangle(x, s.Top, cell, cellH, SlotFill with { A = (byte)(i == _monster ? 40 : 110) });
             Raylib.DrawRectangleLines(x, s.Top, cell, cellH, i == _monster ? Ui.Gold : Dim);
-            Show(_monsters[i][0], new(x + cell / 2f, s.Top + cellH - 5), MathF.Min(0.95f, 23 / _monsters[i][0].Height), i == _monster ? "walk" : "idle", 0.3f, own);
+            ShowHero(i, new(x + cell / 2f, s.Top + cellH - 5), MathF.Min(0.95f, 23 / _monsters[i][0].Height), i == _monster ? "walk" : "idle", 0.3f, own);
             if (!own)
             {
-                string need = _content.Text("levelShort", Account.UnlockLevel(_content, "hero", _content.Monsters[i].Id));
-                Raylib.DrawRectangle(x + 1, s.Top + cellH - 10, cell - 2, 9, SlotFill);
-                _smallFont.Draw(need, x + (cell - SmallWidth(need)) / 2, s.Top + cellH - 9, Ui.Gold);
                 Padlock(x + cell / 2f, s.Top + 4);
             }
             if (_ui.Hit(x, s.Top, cell, cellH)) { PlayChoice(i); _monster = i; }
@@ -126,8 +121,9 @@ public sealed partial class GameApp
         int floor = (int)(stand.Y + stand.Height) - (wide ? 22 : 16);
         Vector3 pedestal = _stage.OnFloor(new(stand.X + stand.Width / 2, floor));
         float unit = _stage.UnitsPerPixel(_stage.Depth(pedestal)), big = MathF.Min(3, MathF.Min(stand.Height - 30, stand.Width) / 34f) * 1.3f * unit;
-        Model3D star = _monsters[_monster][0];
-        _stage.Add(star, Matrix4x4.CreateScale(big) * Matrix4x4.CreateRotationY(MathF.Sin((float)_now * 0.7f) * 0.7f) * Matrix4x4.CreateTranslation(pedestal),
+        Dressed hero = Dress(_monster, 0, WornBy(_monster));
+        Model3D star = hero.Body;
+        Add(hero, Matrix4x4.CreateScale(big) * Matrix4x4.CreateRotationY(MathF.Sin((float)_now * 0.7f) * 0.7f) * Matrix4x4.CreateTranslation(pedestal),
             [new Play(star.Clip("idle"), Held, 1), new Play(star.Clips.GetValueOrDefault("always"), Held, 1, true)], Look.Plain);
         pedestal.Y = 0.6f;
         unit *= MathF.Min(1.2f, stand.Width / 80);
@@ -140,7 +136,7 @@ public sealed partial class GameApp
         int y = wide ? s.Top + cellH + 5 : s.Bottom - factsH + 5;
         _font.Draw(chosen.Name, from, y, available ? Ui.Gold : Ui.Soft);
         string about = available ? chosen.Text
-            : _content.Text("unlockHeroLevel", Account.UnlockLevel(_content, "hero", chosen.Id));
+            : _content.Text("heroShut", chosen.Name).Replace("{1}", $"{Math.Max(1, _profile.NextCost(_content) - _profile.ComicXp.GetValueOrDefault(chosen.Id))}");
         y = Explain(about, from, y + 12, w, Ui.Bright, y + 12 + 4 * SmallLine);
         PowerDef? power = _content.Powers.FirstOrDefault(p => p.Id == chosen.Power);
         UltDef? ult = _content.Ults.FirstOrDefault(u => u.Id == chosen.Id);
@@ -162,12 +158,19 @@ public sealed partial class GameApp
 
         if (!available)
         {
-            // How far it is, and the way to see the rest.
-            int xp = _profile.XpOf(_content);
-            AccountBar((int)stand.X + 5, (int)(stand.Y + stand.Height) - 16, (int)stand.Width - 10, 11, xp, xp);
-            if (FootGo(_content.Text("accountSee"), Ui.Bright)) { OpenAccount(Scene.Select); return; }
+            // How far it is, and the way to get there.
+            int xp = _profile.ComicXp.GetValueOrDefault(chosen.Id);
+            XpBar((int)stand.X + 5, (int)(stand.Y + stand.Height) - 16, (int)stand.Width - 10, 11, xp, xp, _profile.NextCost(_content));
+            if (FootGo(_content.Text("seeComic"), Ui.Bright)) { OpenComic(chosen.Id, Scene.Select); return; }
         }
-        else if (FootGo(_content.Text("map") + " >>", Ui.Gold)) { Play("tap"); _scene = Scene.MapSelect; }
+        else
+        {
+            // What it wears is changed from here too.
+            string looks = _content.Text("looks");
+            int looksW = GameFont.Width(looks) + 14;
+            if (_ui.Button((int)(stand.X + stand.Width) - looksW - 3, (int)stand.Y + 3, looksW, 18, looks)) { OpenCollection(Scene.Select, null); (_collectionTab, _dressing) = (1, chosen.Id); return; }
+            if (FootGo(_content.Text("map") + " >>", Ui.Gold)) { Play("tap"); _scene = Scene.MapSelect; }
+        }
         BackButton();
     }
 
@@ -290,7 +293,7 @@ public sealed partial class GameApp
             {
                 string reason;
                 if (item.Id is "slot_power" or "slot_protocol")
-                    reason = _content.Text("slotNeedsAccount", Account.LevelOfSlot(_content, item.Id)).Replace("{1}", $"{SlotsOwned(item.Id)}");
+                    reason = _content.Text("slotNeedsPanels", Comics.SlotPanels(_content, item.Id)).Replace("{1}", $"{SlotsOwned(item.Id)}");
                 else
                 {
                     // What is missing, in one short line where the rows are low.
@@ -330,7 +333,7 @@ public sealed partial class GameApp
             Icon("mission_" + mission.Id, x + 3, y + (height - IconSize) / 2, done ? null : new Color(190, 196, 215, 255));
             int line = y + 2;
             foreach (string text in lines) { _font.Draw(text, x + 31, line, Ui.Bright); line += 10; }
-            _font.Draw(done ? _content.Text("done") : $"$+{mission.Reward}  +{mission.Xp} XP", x + 31, line, Ui.Gold);
+            _font.Draw(done ? _content.Text("done") : $"$+{mission.Reward}", x + 31, line, Ui.Gold);
         }
         BackButton();
     }
@@ -425,8 +428,10 @@ public sealed partial class GameApp
             {
                 _confirmReset = false;
                 var fresh = new Profile();
+                (_profile.Comic, _profile.Panels, _profile.ComicXp, _profile.SpareXp, _profile.FirstMiniboss, _profile.FirstWin, _profile.Worn) = ("", [], [], 0, false, false, []);
                 (_profile.Opened, _profile.Gold, _profile.GoldEarned, _profile.AccountXp, _profile.AccountVersion, _profile.LegacyUnlocked, _profile.Kills, _profile.Cleared, _profile.Bought, _profile.Missions) =
                     (fresh.Opened, fresh.Gold, fresh.GoldEarned, fresh.AccountXp, fresh.AccountVersion, fresh.LegacyUnlocked, fresh.Kills, fresh.Cleared, fresh.Bought, fresh.Missions);
+                _beginLater = false;
                 Persist();
             }
         }
@@ -626,7 +631,6 @@ public sealed partial class GameApp
         if (_sim is not { } sim) { _scene = Scene.Title; return; }
         CountXp(sim);
         Backdrop(0, sim.MapIndex);
-        if (DrawNewLevel()) return;
         Sheet s = Measure();
         bool won = sim.Victorious || sim.Outcome == Outcome.Won, wide = _view.Wide;
         int? nextStep = !InCoop ? NextStep(sim.MapIndex) : null;
@@ -634,18 +638,29 @@ public sealed partial class GameApp
         string titleText = !won && _ending != "" ? _ending : _content.Text(won ? "win" : "lose");
         string goal = sim.ObjectiveRequired ? $"{_content.Text("objective")} {sim.ObjectiveDone}/{sim.ObjectiveTotal}" : "";
         if (sim.Beaten.Count > 0 && sim.Difficulty.NextMap != 0) goal = $"{_content.Text("mapsBeaten")} {sim.Beaten.Count}";
-        int levelBefore = Account.Level(_content, (int)_xpBefore), levelNow = Account.Level(_content, (int)_xpShown);
-        bool opened = !_profile.LegacyUnlocked && levelNow > levelBefore;
-        const int cellH = 15, gap = 2, rowH = 15, rowGap = 1, openedH = SectionGap + 34;
-        // Wide: the hero in a window on the left. Tall: over what happened, in the room that the rest leaves.
-        int stand = wide ? s.Width * 3 / 10 : s.Width, innerX = wide ? s.Left + stand + 10 : s.Left, innerW = s.Right - innerX;
-        int nextHeight = showNext ? NextStepHeight(nextStep!.Value, innerW) : 0, nextY = s.Bottom - nextHeight, maxBottom = showNext ? nextY - 4 : s.Bottom;
-        int facts1 = cellH + gap + 2 + (goal != "" ? cellH + gap : 0), fixedH = facts1 + AccountHeight(true) + 4 + (opened ? openedH : 0);
-        int standH = wide ? s.Height : Math.Clamp(maxBottom - s.Top - 4 - fixedH - 2 * SectionGap - 3 * rowH, 44, 110);
+        bool opened = _xpOpened.Count > 0, choose = !InCoop && !Counting && _profile.NeedsComic(_content);
+        const int cellH = 15, gap = 2, rowH = 15, rowGap = 1;
+        // Wide: a window on the left. Tall: over what happened, in the room that the rest leaves. In it, the panels that the run opened, or the hero.
+        int stand = wide ? opened ? s.Width * (_xpOpened.Count > 1 ? 56 : 42) / 100 : s.Width * 3 / 10 : s.Width, innerX = wide ? s.Left + stand + 10 : s.Left, innerW = s.Right - innerX;
+        bool canSwitch = !InCoop && !_profile.AllComicsDone(_content) && !choose;
+        int extraH = canSwitch ? FootHeight + 4 : 0, nextHeight = showNext ? NextStepHeight(nextStep!.Value, innerW) : 0, low = s.Bottom - extraH, nextY = low - nextHeight, maxBottom = (showNext ? nextY - 4 : low) - (choose ? 42 : 0);
+        int facts1 = cellH + gap + 2 + (goal != "" ? cellH + gap : 0), fixedH = facts1 + EarnedHeight + 4;
+        int standH = wide ? s.Height : opened ? Math.Clamp(maxBottom - s.Top - 4 - fixedH, 60, 190) : Math.Clamp(maxBottom - s.Top - 4 - fixedH - 2 * SectionGap - 3 * rowH, 44, 110);
         var window = new Rectangle(s.Left, s.Top + 8, stand, standH - 8);
-        OpenSheet(titleText, won ? Ui.Gold : _ending != "" ? Danger : Ui.Bright, windows: window);
-        Raylib.DrawRectangleLinesEx(window, 1, PauseLine);
-        Show(_monsters[KindOf(sim)][FormOf(sim)], new(s.Left + stand / 2f, s.Top + standH - 12), MathF.Min(1.9f, (standH - 24) / 46f), won ? "win" : "lose", MathF.Sin((float)_now) * 0.4f);
+        int saidH = opened ? 10 : 0;
+        Rectangle[] cells = opened ? OpenedCells(new Rectangle(window.X, window.Y + saidH, window.Width, window.Height - saidH)) : [];
+        OpenSheet(titleText, won ? Ui.Gold : _ending != "" ? Danger : Ui.Bright, alpha: opened ? (byte)246 : (byte)232, windows: opened ? [.. cells.Where((_, i) => BodyOf(_xpComic, _xpOpened[_xpOpened.Count - cells.Length + i]) is not null).Select(Inside)] : [window]);
+        if (opened)
+        {
+            _smallFont.Draw(SmallClip(OpenedWords, stand), window.X, window.Y + 1, Ui.Gold);
+            DrawOpened(cells);
+            if (_scene != Scene.Result) return;
+        }
+        else
+        {
+            Raylib.DrawRectangleLinesEx(window, 1, PauseLine);
+            ShowHero(KindOf(sim), new(s.Left + stand / 2f, s.Top + standH - 12), MathF.Min(1.9f, (standH - 24) / 46f), won ? "win" : "lose", MathF.Sin((float)_now) * 0.4f, worn: sim.Player.Outfit, form: FormOf(sim));
+        }
         string place = SmallClip($"{sim.Area.Name} - {sim.Difficulty.Name} · {_content.Text("seed")} {sim.Seed}", s.Width);
         _smallFont.Draw(place, s.Middle - SmallWidth(place) / 2, s.Top - 1, Ui.Soft);
 
@@ -664,25 +679,22 @@ public sealed partial class GameApp
             cx += cw + gap;
         }
         y += cellH + gap;
-        bool full = y + AccountHeight(true) + (goal != "" ? cellH + gap : 0) + 2 <= maxBottom;
-        if (goal != "" && y + cellH + gap + AccountHeight(full) + 2 <= maxBottom)
+        if (goal != "" && y + cellH + gap + EarnedHeight + 2 <= maxBottom)
         {
             Cell(innerX, y, innerW, cellH, goal, sim.ObjectiveMet || sim.Beaten.Count > 0 ? Ui.Gold : Ui.Soft);
             y += cellH + gap;
         }
         y += 2;
-        // Then the account: the Ouro that came in and what it brings closer. A touch brings the bar to its end.
-        int accountH = AccountHeight(full);
-        if (y + accountH <= maxBottom)
+        // Then the comic: what the run brought it. A touch brings the bar to its end.
+        if (y + EarnedHeight <= maxBottom)
         {
-            DrawEarned(innerX, y, innerW, full);
-            if (Counting && _ui.Hit(innerX, y, innerW, accountH, _content.Text("account"))) FillTo(_xpAfter);
-            y += accountH + 4;
-        }
-        if (opened && y + openedH - 4 <= maxBottom)
-        {
-            DrawOpened(innerX, y, innerW, levelBefore, levelNow);
-            y += openedH;
+            DrawEarned(innerX, y, innerW);
+            if (_ui.Hit(innerX, y, innerW, EarnedHeight, _content.Text("comics")))
+            {
+                if (Counting) PourShown(_xpLeft);
+                else if (_xpComic != "") { OpenComic(_xpComic, Scene.Result); return; }
+            }
+            y += EarnedHeight + 4;
         }
         string listTitle = sim.Coop ? _content.Text("team") : _content.Text("damageBy");
         int rows = Math.Min(sim.Coop ? sim.Players.Length : sim.DamageBy.Count, Math.Max(0, (maxBottom - (y + 9) + 1) / (rowH + rowGap)));
@@ -747,6 +759,16 @@ public sealed partial class GameApp
             }
         }
         else if (showNext) NextStepCard(nextStep!.Value, innerX, nextY, innerW);
+        if (choose) DrawNextComic(innerX, maxBottom + 2, innerW);
+        if (canSwitch)
+        {
+            // A hero that has just been opened can play at once.
+            bool fresh = opened && _xpOpened.Contains(0) && KindOf(_xpComic) != _monster;
+            (int left1, int w1) = Part(innerX, innerW, 0, fresh ? 2 : 1, 4);
+            (int left2, int w2) = Part(innerX, innerW, 1, 2, 4);
+            if (_ui.Button(left1, low + 4, w1, FootHeight, _content.Text("comicTrade")) && DoneCounting()) { OpenComics(Scene.Result); return; }
+            if (fresh && _ui.Button(left2, low + 4, w2, FootHeight, _content.Text("playWith", HeroName(_xpComic)), Ui.Gold)) { Play("tap"); _monster = KindOf(_xpComic); _scene = Scene.Select; return; }
+        }
         bool alone = !InCoop || _coop!.Stage == CoopStage.Closed || _coop.Solo;
         // The same monster, map and difficulty once more, with what the run has just opened (asked for by Igor).
         if (!InCoop && FootGo(_content.Text("again"), Ui.Gold) && DoneCounting()) { Play("start"); StartRun(); return; }

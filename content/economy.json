@@ -1,14 +1,14 @@
-// OURO ($): quanto cada partida paga. As conquistas pagam à parte, fora do teto.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// OURO ($): how much each run pays. Missions pay apart, outside the cap.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
-  "lossMinutesPerGold": 2.5, // derrota: minutos jogados que valem 1 de Ouro
-  "lossMaxGold": 3, // derrota: no máximo este Ouro, antes da dificuldade
-  "winGold": 8, // vitória: Ouro base
-  "bonusKills": 3000, // abates a partir dos quais a vitória paga a mais
-  "killsPerGold": 1500, // abates acima disso que valem 1 de Ouro
-  "bonusLevel": 45, // nível a partir do qual a vitória paga a mais
-  "levelsPerGold": 5, // níveis acima disso que valem 1 de Ouro
-  "extraMapGold": 3, // Ouro por mapa vencido além do primeiro na mesma partida
-  "goldPerSurvivalMinute": 0.5, // Ouro por minuto de sobrevivência depois de vencer
-  "maxRunGold": 20 // teto de Ouro de uma partida, já com a dificuldade e o protocolo de Ouro
+  "lossMinutesPerGold": 2.5, // defeat: minutes played that are worth 1 Ouro
+  "lossMaxGold": 3, // defeat: at most this much Ouro, before the difficulty
+  "winGold": 8, // victory: base Ouro
+  "bonusKills": 3000, // kills from which the victory pays more
+  "killsPerGold": 1500, // kills above that which are worth 1 Ouro
+  "bonusLevel": 45, // level from which the victory pays more
+  "levelsPerGold": 5, // levels above that which are worth 1 Ouro
+  "extraMapGold": 3, // Ouro per map beaten beyond the first in the same run
+  "goldPerSurvivalMinute": 0.5, // Ouro per minute of survival after winning
+  "maxRunGold": 20 // cap of the Ouro of a run, with the difficulty and the Ouro improvement included
 }

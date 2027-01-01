@@ -1,0 +1,73 @@
+// PETS: they only follow the hero around and never touch the run. Distances in virtual pixels (a hero is about 25 tall), speeds in pixels per second.
+{
+  "radius": 48, // how far from the hero it wanders by itself
+  "near": 13, // it never stands closer to the hero than this
+  "leash": 74, // farther than this it stops what it was doing and runs back
+  "lost": 190, // farther than this it vanishes and appears again beside the hero
+  "restMin": 0.8, // shortest pause between two walks, in seconds
+  "restMax": 2.8, // longest pause between two walks, in seconds
+  "habitMin": 2.5, // shortest nap or search on the floor, in seconds
+  "habitMax": 6, // longest nap or search on the floor, in seconds
+  "turn": 9, // how fast it turns to where it goes (higher is faster)
+  "cheer": 2.2, // seconds that it celebrates a new level, a chest or a win
+  "crowd": 10, // enemies near the hero from which it turns see-through, so that it does not get in the way (0 = always)
+  "crowdRadius": 80, // how near those enemies have to be
+  "crowdOpacity": 0.4, // how much of it is left then (1 = all of it)
+  "size": 0.88, // size of every pet (1 = as it was modelled)
+  "kinds": [
+    {
+      "id": "lizard", // the pet (id in cosmetics.json)
+      "walk": 20, // speed of a stroll
+      "run": 64, // least speed when it goes back to the hero; it is never slower than the hero plus a little
+      "nap": 0.25, // chance of sleeping at each stop (0 to 1)
+      "sniff": 0.2, // chance of searching the floor at each stop (0 to 1)
+      "dash": 0.35, // chance that a stroll is a dash, at the speed of running (0 to 1)
+      "flies": 0 // 1 = flies: walls do not stop it
+    },
+    {
+      "id": "firefly", // the pet (id in cosmetics.json)
+      "walk": 18, // speed of a stroll
+      "run": 60, // least speed when it goes back to the hero; it is never slower than the hero plus a little
+      "nap": 0.1, // chance of sleeping at each stop (0 to 1)
+      "sniff": 0.3, // chance of searching the floor at each stop (0 to 1)
+      "dash": 0, // chance that a stroll is a dash, at the speed of running (0 to 1)
+      "flies": 1 // 1 = flies: walls do not stop it
+    },
+    {
+      "id": "penguin", // the pet (id in cosmetics.json)
+      "walk": 13, // speed of a stroll
+      "run": 62, // least speed when it goes back to the hero; it is never slower than the hero plus a little
+      "nap": 0.15, // chance of sleeping at each stop (0 to 1)
+      "sniff": 0.25, // chance of searching the floor at each stop (0 to 1)
+      "dash": 0.35, // chance that a stroll is a dash, at the speed of running (0 to 1)
+      "flies": 0 // 1 = flies: walls do not stop it
+    },
+    {
+      "id": "frog", // the pet (id in cosmetics.json)
+      "walk": 17, // speed of a stroll
+      "run": 60, // least speed when it goes back to the hero; it is never slower than the hero plus a little
+      "nap": 0.2, // chance of sleeping at each stop (0 to 1)
+      "sniff": 0.25, // chance of searching the floor at each stop (0 to 1)
+      "dash": 0, // chance that a stroll is a dash, at the speed of running (0 to 1)
+      "flies": 0 // 1 = flies: walls do not stop it
+    },
+    {
+      "id": "owl", // the pet (id in cosmetics.json)
+      "walk": 20, // speed of a stroll
+      "run": 66, // least speed when it goes back to the hero; it is never slower than the hero plus a little
+      "nap": 0.25, // chance of sleeping at each stop (0 to 1)
+      "sniff": 0.3, // chance of searching the floor at each stop (0 to 1)
+      "dash": 0, // chance that a stroll is a dash, at the speed of running (0 to 1)
+      "flies": 1 // 1 = flies: walls do not stop it
+    },
+    {
+      "id": "bull", // the pet (id in cosmetics.json)
+      "walk": 16, // speed of a stroll
+      "run": 60, // least speed when it goes back to the hero; it is never slower than the hero plus a little
+      "nap": 0.15, // chance of sleeping at each stop (0 to 1)
+      "sniff": 0.4, // chance of searching the floor at each stop (0 to 1)
+      "dash": 0, // chance that a stroll is a dash, at the speed of running (0 to 1)
+      "flies": 0 // 1 = flies: walls do not stop it
+    }
+  ]
+}

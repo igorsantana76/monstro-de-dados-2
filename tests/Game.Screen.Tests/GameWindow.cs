@@ -43,10 +43,14 @@ public sealed class GameWindow : IDisposable
         failure?.Throw();
     }
 
+    /// <summary>Somebody who has chosen the first hero and played nothing.</summary>
+    public const string Started = """{"version":2,"accountVersion":3,"comic":"brasito","panels":{"brasito":1}}""";
+
     /// <summary>Runs a test on a fresh game with a window of this size, in physical pixels.</summary>
     public void Play(int width, int height, Action<Player> test, string? save = null, bool touch = false, bool fits = false) => Do(() =>
     {
-        var store = new MemorySave(save);
+        // Without a save of its own, a test is played by somebody who has already chosen the first hero.
+        var store = new MemorySave(save ?? Started);
         var platform = new TestPlatform { Touch = touch, Fits = fits };
         using var app = new GameApp(1, store, platform) { PretendSize = (width, height), Probe = new ScreenProbe() };
         test(new Player(app, store, platform));
@@ -55,7 +59,7 @@ public sealed class GameWindow : IDisposable
     /// <summary>The same game with one thread, and with several.</summary>
     public void PlayTwice(int width, int height, int threads, bool ahead, Action<Player, Player> test) => Do(() =>
     {
-        MemorySave first = new(null), second = new(null);
+        MemorySave first = new(Started), second = new(Started);
         TestPlatform one = new(), many = new() { ForcedThreads = threads, Ahead = ahead };
         using var plain = new GameApp(1, first, one) { PretendSize = (width, height), Probe = new ScreenProbe() };
         using var busy = new GameApp(1, second, many) { PretendSize = (width, height), Probe = new ScreenProbe() };

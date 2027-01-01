@@ -265,7 +265,7 @@ public static class Offers
         int rarity = forced is { } f ? Math.Clamp(f, 0, 3) : ModuleRarity(sim);
         var pool = new List<int>();
         ModuleDef[] modules = sim.Content.Modules;
-        bool Open(int i) => !taken.Contains(i) && (modules[i].Stat != "revive" || sim.Stats["revive"] == 0) && Fits(sim, modules[i].Stat)
+        bool Open(int i) => !taken.Contains(i) && !sim.Banned.Contains(modules[i].Id) && (modules[i].Stat != "revive" || sim.Stats["revive"] == 0) && Fits(sim, modules[i].Stat)
             && (avoid is null || !avoid.Contains(modules[i].Stat));
         for (int i = 0; i < modules.Length; i++)
             if (modules[i].Rarity == rarity && Open(i)) pool.Add(i);

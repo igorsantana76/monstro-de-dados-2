@@ -7,7 +7,7 @@ using Raylib_cs;
 
 namespace Game.Engine;
 
-public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, FirstFit, Save, Keys, Graphics, Advanced, Lens, Tune, Sets, Others, Tools, MapSelect, Online, Room, Account }
+public enum Scene { Title, Select, Play, Pause, Result, Shop, Missions, Options, Controls, Setup, FirstFit, Save, Keys, Graphics, Advanced, Lens, Tune, Sets, Others, Tools, MapSelect, Online, Room, Begin, Comics, Comic, Collection }
 
 /// <summary>The whole app. The platform entry point owns the loop and calls <see cref="Frame"/>.</summary>
 public sealed partial class GameApp : IDisposable
@@ -233,7 +233,16 @@ public sealed partial class GameApp : IDisposable
     private float Held => AnimationClock.Hold((float)_now, AnimationStep);
 
     /// <summary>For automated checks: opens a menu screen.</summary>
-    public void Open(string scene) => (_optionsOverRun, _scene, _controlsWide) = (false, Enum.Parse<Scene>(scene, ignoreCase: true), HeldWide);
+    public void Open(string scene)
+    {
+        // "Comic:nevi", "Collection:looks" or "Collection:pet" say also what is open in it.
+        string[] parts = scene.Split(':');
+        (_optionsOverRun, _scene, _controlsWide) = (false, Enum.Parse<Scene>(parts[0], ignoreCase: true), HeldWide);
+        if (_scene == Scene.Comic && parts.Length > 1) _comic = parts[1];
+        if (_scene == Scene.Collection) (_dressing, _collectionTab) = (_content.Monsters[_monster].Id, Math.Max(0, Array.IndexOf(CollectionTabs, parts[^1])));
+        // The end of the run that is being played, as it is now.
+        if (_scene == Scene.Result && _sim is { } sim) FinishRun(sim);
+    }
 
     /// <summary>For automated checks: runs the simulation ahead, taking the first card each time.</summary>
     public void FastForward(float seconds, bool stopAtDecision = false)
@@ -499,7 +508,10 @@ public sealed partial class GameApp : IDisposable
             case Scene.MapSelect: DrawMapSelect(); break;
             case Scene.Online: DrawOnline(); break;
             case Scene.Room: DrawRoom(); break;
-            case Scene.Account: DrawAccount(); break;
+            case Scene.Begin: DrawBegin(); break;
+            case Scene.Comics: DrawComics(); break;
+            case Scene.Comic: DrawComic(); break;
+            case Scene.Collection: DrawCollection(); break;
         }
         if (_scene == Scene.Play && !Staged || _platform.ShowsFps) DrawFps();
         AnswerTap();

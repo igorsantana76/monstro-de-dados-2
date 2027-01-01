@@ -28,10 +28,11 @@ public class SimulationTests
         }
     }
 
-    /// <summary>Starts with two slots of each kind; the account unlocks the third and the shop sells the fourth after it.</summary>
+    /// <summary>Starts with two slots of each kind; the comics open the third and the shop sells the fourth after it.</summary>
     [Fact]
-    public void Slots_start_at_two_and_grow_with_account_level_and_shop()
+    public void Slots_start_at_two_and_grow_with_the_comics_and_the_shop()
     {
+        static void Open(Profile p, int panels) { p.Panels["brasito"] = panels; p.KeepOpened(Data); }
         var profile = new Profile();
         (int, int) Slots()
         {
@@ -40,10 +41,11 @@ public class SimulationTests
         }
         ShopDef power = Data.Shop.First(s => s.Id == "slot_power"), protocol = Data.Shop.First(s => s.Id == "slot_protocol");
         Assert.Equal((2, 2), Slots());
-        profile.AccountXp = Account.XpForLevel(Data, 2); // the 3rd weapon slot, and no Ouro for the 4th
+        Open(profile, Data.Account.SlotPowerPanels);
         Assert.Equal((3, 2), Slots());
         Assert.False(profile.Buy(power, Data));
-        (profile.AccountXp, profile.Gold) = (Account.XpForLevel(Data, 3), 80);
+        Open(profile, Data.Account.SlotProtocolPanels);
+        profile.Gold = 80;
         Assert.Equal((3, 3), Slots());
         Assert.True(profile.Buy(power, Data));
         Assert.Equal((4, 3), Slots());
@@ -207,7 +209,8 @@ public class ProgressTests
     public void A_profile_survives_a_round_trip()
     {
         var profile = new Profile { Gold = 100 };
-        profile.AccountXp = Account.XpForLevel(Data, 2);
+        profile.Panels["glub"] = 3;
+        profile.KeepOpened(Data);
         profile.Cleared.Add("cabos:2");
         Assert.True(profile.Buy(Data.Shop.First(s => s.Id == "slot_power"), Data));
         Profile again = Profile.Parse(profile.Serialize());
@@ -235,9 +238,7 @@ public class ProgressTests
         Assert.True(profile.MapOpen(Data, 1));
         Assert.True(profile.DifficultyOpen(Data, 0, 2));
         Assert.False(profile.MapOpen(Data, 2));
-        Assert.All(Data.Monsters, m => Assert.Equal(Data.Account.InitialHeroes.Contains(m.Id), profile.MonsterOpen(Data, m)));
-        profile.AccountXp = Account.XpForLevel(Data, Account.MaxLevel(Data));
-        Assert.All(Data.Monsters, m => Assert.True(profile.MonsterOpen(Data, m)));
+        Assert.All(Data.Monsters, m => Assert.False(profile.MonsterOpen(Data, m)));
     }
 
     [Theory]

@@ -8,6 +8,9 @@ internal static class Ramps
     /// <summary>While set, these ramps take the place of others: the same body in other colours.</summary>
     public static Dictionary<string, string>? Dye;
 
+    /// <summary>Tells the pictures (faces) painted with a dye from the others.</summary>
+    public static string Tag = "young";
+
     public static string Dyed(string ramp) => Dye?.GetValueOrDefault(ramp) ?? ramp;
 
     /// <summary>A material ("pattern:ramp") in the colours of now.</summary>
@@ -52,6 +55,13 @@ internal static class Ramps
         ["hull"] = [0x6C7490FF, 0x8A94ACFF, 0xA8B2C4FF, 0xC6CEDAFF, 0xE8EEF4FF],
         ["carbon"] = [0x343850FF, 0x464C68FF, 0x5C6480FF, 0x7A84A0FF, 0xA4AEC4FF],
         ["rust"] = [0x7C3428FF, 0xA04C30FF, 0xC06A3CFF, 0xDC9050FF, 0xF4BC7CFF],
+        ["ink"] = [0x0C0A18FF, 0x181428FF, 0x241E3CFF, 0x342C52FF, 0x5A5080FF],
+        ["tan"] = [0x7A3E20FF, 0xA85C2CFF, 0xD08440FF, 0xECAC5CFF, 0xFFD898FF],
+        ["scarlet"] = [0x6E0C24FF, 0xA81830FF, 0xE02C38FF, 0xFF5048FF, 0xFFA088FF],
+        ["cobalt"] = [0x14246CFF, 0x1C409CFF, 0x2A64D0FF, 0x4A8CF4FF, 0x9CCCFFFF],
+        ["lilac"] = [0x5C4C94FF, 0x8470C0FF, 0xAC98E4FF, 0xCCBCF8FF, 0xF0E8FFFF],
+        ["coral"] = [0x9C3014FF, 0xCC4C1CFF, 0xF47428FF, 0xFF9C48FF, 0xFFD49CFF],
+        ["oni"] = [0x5C0C1CFF, 0x901824FF, 0xC42C2CFF, 0xE8503CFF, 0xFF9870FF],
         ["frost"] = [0x26304EFF, 0x364464FF, 0x4A5C7EFF, 0x6C829EFF, 0xA0BCD0FF],
     };
 }

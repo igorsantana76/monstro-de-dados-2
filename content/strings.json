@@ -1,673 +1,719 @@
-// TEXTOS do jogo em português. A chave (esquerda) é usada pelo código; mude só o texto (direita).
-// {0} é trocado por um número ou nome. $ vira o desenho da moeda de Ouro e ¢ o do cristal de Fichas.
+// TEXTS of the game, in Portuguese, the language of the players. The key (left) is used by the code; change only the text (right).
+// {0} is replaced by a number or a name. $ becomes the drawing of the Ouro coin and ¢ that of the Fichas crystal.
 {
-  "play": "Jogar", // texto "play"
-  "choose": "Escolha seu monstro", // texto "choose"
-  "seed": "Seed", // texto "seed"
-  "newSeed": "Novo mapa", // texto "newSeed"
-  "back": "Voltar", // texto "back"
-  "pause": "PAUSA", // texto "pause"
-  "resume": "Continuar", // texto "resume"
-  "quit": "Sair da partida", // texto "quit"
-  "debug": "Debug", // texto "debug"
-  "levelUp": "NÍVEL {0}!", // texto "levelUp"
-  "evolve": "EVOLUÇÃO!", // texto "evolve"
-  "statue": "ESTÁTUA GREGA", // texto "statue"
-  "mining": "TORRE DE MINERAÇÃO", // texto "mining"
-  "download": "TORRE DE DOWNLOAD", // texto "download"
-  "zip": "ARQUIVO ZIP", // texto "zip"
-  "portal": "PORTAL", // texto "portal"
-  "zipGot": "ITEM EXTRAÍDO", // texto "zipGot"
-  "mine": "Minerar", // texto "mine"
-  "mineText": "¢+{0}", // Mineração: o que dá; o status sorteado vem na linha de baixo
-  "mineCost": "+{0}% de Dificuldade e +{0}% de sorte: a partida fica mais difícil", // Mineração: aviso em vermelho antes de aceitar
-  "open": "Extrair ({0})", // Arquivo Zip: {0} é o preço
-  "openText": "Um item aleatório", // texto "openText"
-  "leave": "Agora não", // texto "leave"
-  "call": "Chamar o chefe", // texto "call"
-  "callText": "O chefe do mapa vai surgir", // texto "callText"
-  "ok": "Pegar", // texto "ok"
-  "new": "NOVO", // texto "new"
-  "level": "Nv", // texto "level"
-  "chest": "BAÚ ABERTO", // texto "chest"
-  "bossChest": "BAÚ DO CHEFE", // texto "bossChest"
-  "chestBits": "Bolsa de Fichas", // texto "chestBits"
-  "chestBitsText": "¢+{0}", // texto "chestBitsText"
-  "chestTake": "Pegar tudo", // texto "chestTake"
-  "chestMsg": "Baú no chão!", // texto "chestMsg"
-  "cheatChest": "Baú", // texto "cheatChest"
-  "heal": "Reparo", // texto "heal"
-  "healText": "Recupera 40 de vida", // texto "healText"
-  "bitsCard": "Trocado", // texto "bitsCard"
-  "bitsText": "¢+25", // texto "bitsText"
-  "r0": "Comum", // texto "r0"
-  "r1": "Semi-raro", // texto "r1"
-  "r2": "Raro", // texto "r2"
-  "r3": "Épico", // texto "r3"
-  "r4": "Lendário", // texto "r4"
-  "st_damage": "+{0}% de dano", // texto "st_damage"
-  "st_attackSpeed": "+{0}% de velocidade de ataque", // texto "st_attackSpeed"
-  "st_area": "+{0}% de área", // texto "st_area"
-  "st_moveSpeed": "+{0}% de velocidade de movimento", // texto "st_moveSpeed"
-  "st_maxHp": "+{0} de vida máxima", // texto "st_maxHp"
-  "st_crit": "+{0}% de chance de crítico", // texto "st_crit"
-  "st_armor": "+{0}% de armadura", // texto "st_armor"
-  "st_luck": "+{0}% de sorte", // texto "st_luck"
-  "st_pickup": "+{0}% de coleta", // texto "st_pickup"
-  "format": "FORMATAÇÃO!", // texto "format"
-  "bossComing": "O CHEFE ACORDOU", // texto "bossComing"
-  "challenge": "Um desafio está surgindo!", // aviso de toda horda, nanochefe, minichefe e guardião; só o chefe do mapa tem o seu
-  "syncDone": "SINCRONIZADO", // texto "syncDone"
-  "revived": "RESTAURADO", // texto "revived"
-  "frozenMsg": "TELA CONGELADA", // texto "frozenMsg"
-  "turboMsg": "TURBO!", // texto "turboMsg"
-  "bombMsg": "BOMBA LÓGICA", // texto "bombMsg"
-  "magnetMsg": "ÍMÃ DE DADOS", // texto "magnetMsg"
-  "win": "MAPA VENCIDO!", // texto "win"
-  "lose": "DADOS PERDIDOS", // texto "lose"
-  "time": "Tempo", // texto "time"
-  "kills": "Abates", // texto "kills"
-  "levelLabel": "Nível", // texto "levelLabel"
-  "menu": "Menu", // texto "menu"
-  "hint": "Direcional para mover", // texto "hint"
-  "hint2": "Rolar: esquiva e atravessa", // texto "hint2"
-  "hint3": "Ult libera no nível 5", // texto "hint3"
-  "shop": "Loja", // texto "shop"
-  "missions": "Missões", // texto "missions"
-  "options": "Opções", // texto "options"
-  "optionsRun": "Som e partida", // opções: nome do primeiro grupo
-  "optionsMore": "Mais opções", // opções: nome do segundo grupo
-  "monsters": "Monstros", // texto "monsters"
-  "continue": "Continuar partida", // texto "continue"
-  "gold": "Ouro", // texto "gold"
-  "opened": "Liberou: {0}", // cena do mapa vencido: o que a vitória abriu
-  "waitCheer": "Esperando o grupo:", // cena do mapa vencido, no co-op: para quem já tocou em Continuar
-  "nextStep": "Vença no {0} para abrir {1}", // cartão dourado do resultado e do menu, para quem só venceu o mapa na primeira dificuldade
-  "achieved": "Conquista", // aviso no alto da tela quando uma conquista é concluída
-  "goldFrom": "Ouro ganho: ${0}", // tela final: o Ouro da partida, com o das conquistas
-  "goldMissions": " (${0} de conquistas)", // tela final: a parte do Ouro que veio das conquistas
-  "buy": "Comprar", // texto "buy"
-  "max": "MÁXIMO", // texto "max"
-  "done": "FEITA", // texto "done"
-  "sound": "Efeitos", // opções: volume dos efeitos
-  "on": "ligado", // texto "on"
-  "off": "desligado", // texto "off"
-  "numbers": "Números de dano", // texto "numbers"
-  "reset": "Apagar progresso", // texto "reset"
-  "resetConfirm": "Toque de novo para apagar", // texto "resetConfirm"
-  "locked": "Bloqueado", // texto "locked"
-  "reroll": "Recarregar ({0})", // texto "reroll"
-  "skip": "Pular", // texto "skip"
-  "ban": "Excluir", // texto "ban"
-  "banPick": "Toque na carta a excluir", // texto "banPick"
-  "leaveWin": "Vencer e encerrar", // texto "leaveWin"
-  "leaveWinText": "Guardar o Ouro", // texto "leaveWinText"
-  "stay": "Continuar sobrevivendo", // texto "stay"
-  "stayText": "Mais Ouro, mais perigo", // texto "stayText"
-  "pirate": "TORRE PIRATA", // texto "pirate"
-  "pirateDo": "Piratear", // texto "pirateDo"
-  "pirateText": "Um desafio agora, mais 1 chefe no final", // texto "pirateText"
-  "quarantine": "QUARENTENA", // texto "quarantine"
-  "quarantineDo": "Entrar", // texto "quarantineDo"
-  "quarantineText": "Vença a arena e ganhe um item", // texto "quarantineText"
-  "quarantineCost": "Depois, +{0}% de minichefes nas hordas", // Quarentena: aviso em vermelho
-  "cleared": "Arena limpa!", // texto "cleared"
-  "copier": "COPIADORA", // texto "copier"
-  "copyText": "Mais um {0}", // texto "copyText"
-  "copyWin": "Você ganha", // Copiadora: lado do ganho
-  "copyLose": "Você sacrifica", // Copiadora: lado do sacrifício
-  "seller": "VENDEDOR SUSPEITO", // vendedor suspeito: título das cartas e nome
-  "sellerHello": "Psiu... ninguém viu, hein?", // vendedor suspeito: o que ele diz quando você chega perto
-  "sellerThanks": "Eu nunca estive aqui.", // vendedor suspeito: depois da compra
-  "file_deals": "Vendedor", // texto "file_deals"
-  "curse": "MALDIÇÃO!", // Caixa Fechada: título quando vem a maldição
-  "curseTake": "Era uma cilada", // Caixa Fechada: título da carta da maldição
-  "price": "¢{0}", // texto "price"
-  "freeZip": "Grátis", // Arquivo Zip pago pela Chave Mestra
-  "noBits": "Faltam Fichas", // texto "noBits"
-  "overclockMsg": "OVERCLOCK!", // texto "overclockMsg"
-  "proxyMsg": "PROXY ATIVO", // texto "proxyMsg"
-  "stonksMsg": "BITS EM ALTA", // texto "stonksMsg"
-  "st_xp": "+{0}% de XP", // texto "st_xp"
-  "st_bits": "+{0}% de Fichas", // texto "st_bits"
-  "st_duration": "+{0}% de duração", // texto "st_duration"
-  "st_count": "+{0} de quantidade", // texto "st_count"
-  "st_ultCooldown": "-{0} s de recarga da ult", // texto "st_ultCooldown"
-  "tune": "Ajustes", // texto "tune"
-  "tools": "Ferramentas de teste", // texto "tools"
-  "test": "Teste", // texto "test"
-  "showHitbox": "Ver hitbox", // painel Teste: contorna no chão o que os golpes acertam e o que machuca ao encostar
-  "cheatLevel": "Subir nível", // texto "cheatLevel"
-  "cheatBits": "¢+100", // texto "cheatBits"
-  "cheatBoss": "Chefe", // texto "cheatBoss"
-  "cheatTime": "+1 minuto", // texto "cheatTime"
-  "cheatSkip": "Pular {0} min", // painel Teste: inicia o pulo acelerado pelos minutos configurados em tools.json
-  "skipping": "Pulando...", // aviso na tela de jogo enquanto o pulo acelerado corre
-  "cheatKill": "Matar tudo", // texto "cheatKill"
-  "immortal": "Imortal", // texto "immortal"
-  "speed": "Tempo", // texto "speed"
-  "restart": "Reiniciar", // texto "restart"
-  "edit": "Editar texto", // texto "edit"
-  "editInFile": "Edite no arquivo.", // texto "editInFile"
-  "undo": "Desfazer", // texto "undo"
-  "resetAll": "Tudo ao padrão", // texto "resetAll"
-  "resetSection": "Esta seção ao padrão", // texto "resetSection"
-  "resetSure": "Toque de novo", // texto "resetSure"
-  "allDefault": "Tudo aqui está no padrão", // texto "allDefault"
-  "changed": "Valores alterados:", // texto "changed"
-  "badValue": "Valor não aceito:", // texto "badValue"
-  "reloaded": "Arquivos recarregados", // texto "reloaded"
-  "others": "Outros", // texto "others"
-  "font": "Fonte", // texto "font"
-  "fontAudiowide": "Audiowide", // texto "fontAudiowide"
-  "fontAudiowidePixel": "Audiowide pixel", // texto "fontAudiowidePixel"
-  "fontOxanium": "Oxanium", // texto "fontOxanium"
-  "fontRussoOne": "Russo One", // texto "fontRussoOne"
-  "fontTektur": "Tektur", // texto "fontTektur"
-  "fontLilitaOne": "Lilita One", // texto "fontLilitaOne"
-  "debugHelp": "Mostra na partida o botão Teste e os números de desempenho.", // texto "debugHelp"
-  "tuneLong": "Ajustes de jogabilidade para desenvolvedores", // texto "tuneLong"
-  "tuneHelp": "Todos os valores do jogo, para testar. Mudar aqui altera a dificuldade e o equilíbrio.", // texto "tuneHelp"
-  "search": "Buscar", // texto "search"
-  "searchHint": "Buscar por nome ou descrição", // texto "searchHint"
-  "searchNone": "Nada encontrado. Tente outra palavra, como vida, dano ou o nome de um monstro.", // texto "searchNone"
-  "sets": "Conjuntos e JSON", // texto "sets"
-  "setsNow": "Mudanças em uso:", // texto "setsNow"
-  "setsBad": "Esses valores não funcionam nesta versão. Nada mudou.", // texto "setsBad"
-  "setKeep": "Guardar agora", // texto "setKeep"
-  "setName": "Nome do conjunto", // texto "setName"
-  "setNew": "Conjunto", // texto "setNew"
-  "setDefault": "Padrão do jogo", // texto "setDefault"
-  "setRemove": "Apagar? Toque no X", // texto "setRemove"
-  "setLoaded": "Em uso:", // texto "setLoaded"
-  "setKept": "Guardado:", // texto "setKept"
-  "jsonFile": "Baixar JSON", // texto "jsonFile"
-  "jsonCopy": "Copiar JSON", // texto "jsonCopy"
-  "jsonOpen": "Abrir JSON", // texto "jsonOpen"
-  "jsonPaste": "Colar JSON", // texto "jsonPaste"
-  "jsonChanges": "Só mudanças", // texto "jsonChanges"
-  "jsonHint": "Copie o texto inteiro. Ele traz as mudanças e todos os valores.", // texto "jsonHint"
-  "jsonChangesHint": "Copie e cole na conversa com o Claude para gravar nos arquivos.", // texto "jsonChangesHint"
-  "jsonPasteHint": "Cole aqui o JSON inteiro.", // texto "jsonPasteHint"
-  "jsonBad": "Esse JSON não é de ajustes deste jogo. Nada mudou.", // texto "jsonBad"
-  "fallPhrase1": "CORRUPTED DATA", // cena da morte: frase grande 1, em inglês e com até 4 palavras; uma é sorteada
-  "fallPhrase2": "GPU FAILED", // cena da morte: frase grande 2, em inglês e com até 4 palavras; uma é sorteada
-  "fallPhrase3": "CPU FAILURE", // cena da morte: frase grande 3, em inglês e com até 4 palavras; uma é sorteada
-  "fallPhrase4": "RAID 5: DISK FAILED", // cena da morte: frase grande 4, em inglês e com até 4 palavras; uma é sorteada
-  "fallPhrase5": "FATAL MEMORY ERROR", // cena da morte: frase grande 5, em inglês e com até 4 palavras; uma é sorteada
-  "fallPhrase6": "SEGMENTATION FAULT", // cena da morte: frase grande 6, em inglês e com até 4 palavras; uma é sorteada
-  "fallPhrase7": "BLUE SCREEN OF DEATH", // cena da morte: frase grande 7, em inglês e com até 4 palavras; uma é sorteada
-  "fallPhrase8": "KERNEL PANIC", // cena da morte: frase grande 8, em inglês e com até 4 palavras; uma é sorteada
-  "fallPhrase9": "NO BACKUP FOUND", // cena da morte: frase grande 9, em inglês e com até 4 palavras; uma é sorteada
-  "fallPhrase10": "SYSTEM32 DELETED", // cena da morte: frase grande 10, em inglês e com até 4 palavras; uma é sorteada
-  "fallJoke1": "Rapadura é doce, mas não é mole não.", // cena da morte: piada 1 do canto; uma é sorteada
-  "fallJoke2": "Vaso ruim não quebra. Você quebrou, parabéns!", // cena da morte: piada 2 do canto; uma é sorteada
-  "fallJoke3": "Devagar se vai ao longe. Você foi pro além.", // cena da morte: piada 3 do canto; uma é sorteada
-  "fallJoke4": "Foi sem querer querendo?", // cena da morte: piada 4 do canto; uma é sorteada
-  "fallJoke5": "E lá vamos nós... de novo!", // cena da morte: piada 5 do canto; uma é sorteada
-  "fallJoke6": "Esticou as canelas. Alongou antes?", // cena da morte: piada 6 do canto; uma é sorteada
-  "fallJoke7": "Abotoou o paletó. Ficou elegante!", // cena da morte: piada 7 do canto; uma é sorteada
-  "fallJoke8": "Foi comer capim pela raiz. Faltou tempero?", // cena da morte: piada 8 do canto; uma é sorteada
-  "fallJoke9": "Caixão não tem gaveta: gaste o seu Ouro!", // cena da morte: piada 9 do canto; uma é sorteada
-  "fallJoke10": "Descanse em paz. Cinco minutinhos e volta.", // cena da morte: piada 10 do canto; uma é sorteada
-  "fallJoke11": "Água mole em pedra dura... a pedra ganhou.", // cena da morte: piada 11 do canto; uma é sorteada
-  "fallJoke12": "Vestiu o pijama de madeira. Boa noite!", // cena da morte: piada 12 do canto; uma é sorteada
-  "fallJoke13": "Ninguém tem paciência com você, nem o chefe.", // cena da morte: piada 13 do canto; uma é sorteada
-  "fallJoke14": "Para morrer, basta estar jogando.", // cena da morte: piada 14 do canto; uma é sorteada
-  "fallJoke15": "Foi de base. E sem backup.", // cena da morte: piada 15 do canto; uma é sorteada
-  "fallJoke16": "Camarão que dorme a onda leva. Acorda!", // cena da morte: piada 16 do canto; uma é sorteada
-  "fallJoke17": "Bateu as botas. Tente bater nos monstros.", // cena da morte: piada 17 do canto; uma é sorteada
-  "fallJoke18": "Quem ri por último não foi você.", // cena da morte: piada 18 do canto; uma é sorteada
-  "writesFiles": "Cada mudança é gravada nos arquivos da pasta content/.", // texto "writesFiles"
-  "file_balance": "Partida", // texto "file_balance"
-  "file_combat": "Combate", // texto "file_combat"
-  "file_drops": "Drops", // texto "file_drops"
-  "file_world": "Mapa/torres", // texto "file_world"
-  "file_cards": "Cartas", // texto "file_cards"
-  "file_autopilot": "Autopiloto", // texto "file_autopilot"
-  "file_economy": "Ouro", // texto "file_economy"
-  "file_account": "Conta", // texto "file_account"
-  "file_statue": "Estátua", // texto "file_statue"
-  "file_monsters": "Monstros", // texto "file_monsters"
-  "file_powers": "Poderes", // texto "file_powers"
-  "file_enemies": "Inimigos", // texto "file_enemies"
-  "file_skeletons": "Esqueletos", // texto "file_skeletons"
-  "file_protocols": "Melhorias", // texto "file_protocols"
-  "file_modules": "Itens", // texto "file_modules"
-  "file_shop": "Loja", // texto "file_shop"
-  "file_missions": "Missões", // texto "file_missions"
-  "file_strings": "Textos", // texto "file_strings"
-  "ult": "Ult", // texto "ult"
-  "roll": "Rolar", // texto "roll"
-  "difficulty": "Dificuldade", // texto "difficulty"
-  "map": "Mapa", // texto "map"
-  "choose_map": "Escolha o mapa", // texto "choose_map"
-  "unlockMap": "Vença o Desafio do mapa anterior", // texto "unlockMap"
-  "unlockDiff": "Vença a dificuldade anterior", // texto "unlockDiff"
-  "objective": "Objetivo", // texto "objective"
-  "objectiveDone": "Objetivo cumprido!", // texto "objectiveDone"
-  "objectiveMissing": "Falta o objetivo!", // texto "objectiveMissing"
-  "goal": "Fique forte e derrote o chefe", // objetivo da partida: antes de o chefe aparecer (também na escolha do mapa)
-  "goalBoss": "Derrote o chefe!", // objetivo da partida: com o chefe em jogo
-  "goalAlso": "Chefe derrotado! Falta: {0}", // objetivo da partida: chefe morto e objetivo do mapa por cumprir; {0} é o objetivo
-  "goalWon": "Mapa vencido! Pegue o baú", // objetivo da partida: tudo cumprido e a partida segue
-  "goalThenNext": "Fique forte, derrote o chefe e siga para o próximo mapa", // objetivo na escolha do mapa, quando o chefe leva ao mapa seguinte
-  "goalNext": "Mapa vencido! Pegue o baú para ir ao próximo mapa", // objetivo da partida: chefe caído, a caminho do próximo mapa
-  "goalSurvive": "Sobreviva! Volte ao portal para vencer e sair", // objetivo da partida: na sobrevivência depois do chefe
-  "goalHow": "O portal chama o chefe", // objetivo da partida: linha menor, embaixo do objetivo, no começo
-  "alsoNeeds": "E também", // escolha do mapa: o que mais é preciso cumprir, além do chefe
-  "bossFell": "Chefe derrotado!", // texto "bossFell"
-  "ultReady": "Ult liberada!", // texto "ultReady"
-  "ultUp": "Ult subiu de grau!", // texto "ultUp"
-  "backup": "Relíquia recuperada", // texto "backup"
-  "node": "Marco religado", // texto "node"
-  "stolen": "Fichas roubadas!", // texto "stolen"
-  "music": "Música", // opções: volume da música
-  "shake": "Tremor de tela", // texto "shake"
-  "strongEntrance": "Escuro/clarões", // texto "strongEntrance"
-  "moveAway": "AFASTE-SE!", // texto "moveAway"
-  "view": "Câmera", // texto "view"
-  "viewTop": "de cima", // texto "viewTop"
-  "viewChase": "3a pessoa", // texto "viewChase"
-  "viewFirst": "1a pessoa (teste)", // câmera nos olhos do monstro, só por diversão
-  "lens": "Câmera", // menu Avançado: botão e título da página do campo de visão e do zoom
-  "lensFov": "FOV", // página Câmera: campo de visão da terceira pessoa
-  "lensZoom": "Zoom", // página Câmera: zoom da visão de cima
-  "lensTall": "em pé", // página Câmera: formato da tela
-  "lensWide": "16:9", // página Câmera: formato da tela
-  "lensUltra": "21:9", // página Câmera: formato da tela
-  "lensReset": "Restaurar padrão", // página Câmera: botão
-  "lensHelp": "FOV: 3a pessoa. Zoom: visão de cima. Em dourado, o formato da sua tela agora.", // página Câmera: ajuda
-  "hintLook": "Arraste à direita para olhar", // texto "hintLook"
-  "stick": "Direcional", // texto "stick"
-  "controls": "Controles", // texto "controls"
-  "gameplay": "Jogabilidade", // texto "gameplay" (o menu Opções > Jogabilidade)
-  "upright": "Vertical", // texto "upright"
-  "sideways": "Horizontal", // texto "sideways"
-  "setupTitle": "Como você quer jogar?", // texto "setupTitle"
-  "setupAbout": "Dá para mudar depois em Opções > Jogabilidade.", // texto "setupAbout"
-  "setupAll": "Usar o recomendado", // texto "setupAll"
-  "setupChoose": "Quero escolher", // texto "setupChoose"
-  "setupAgain": "Escolher com imagens", // texto "setupAgain"
-  "recommended": "Recomendado", // texto "recommended"
-  "setupTall": "Celular na vertical", // texto "setupTall"
-  "setupWide": "Celular na horizontal", // texto "setupWide"
-  "setupControls": "Como quer controlar?", // texto "setupControls"
-  "setupCamera": "Qual câmera prefere?", // texto "setupCamera"
-  "viewAbove": "De cima", // texto "viewAbove"
-  "viewBehind": "3a pessoa", // texto "viewBehind"
-  "oneHand": "Uma mão", // texto "oneHand"
-  "joystick": "Joystick", // texto "joystick"
-  "wallRoll": "Rolar na parede", // texto "wallRoll"
-  "autoUlt": "Ult sozinha", // texto "autoUlt"
-  "hintSlide": "Deslize e segure: anda", // texto "hintSlide"
-  "hintTap": "Solte o dedo: para", // texto "hintTap"
-  "hintTwice": "Dois toques: rola", // texto "hintTwice"
-  "hintPause": "Toque no relógio: pausa", // texto "hintPause"
-  "sidewaysHint": "Joystick sempre à esquerda", // texto "sidewaysHint"
-  "stickFixed": "Fixo", // texto "stickFixed"
-  "stickFree": "Dinâmico", // direcional que aparece onde o dedo toca
-  "typeSeed": "Digitar seed", // texto "typeSeed"
-  "unlockMonster": "Missão para liberar:", // texto "unlockMonster"
-  "unlockHeroLevel": "Libera no nível {0} da conta", // texto "unlockHeroLevel"
-  "kindPassive": "Passiva", // texto "kindPassive"
-  "accountLevel": "Conta nível {0}", // texto "accountLevel"
-  "accountLevelShort": "Conta {0}", // nível da conta ao lado do dinheiro e embaixo de um espaço bloqueado na pausa
-  "levelShort": "Nv {0}", // nível da conta que libera um monstro, poder ou melhoria
-  "account": "Conta", // tela da conta
-  "accountSee": "Ver a conta", // botão que abre a tela da conta
-  "accountAll": "Tudo liberado", // conta que não tem mais nada a liberar
-  "accountLeft": "falta {0} XP", // conta: quanto falta para um nível
-  "accountNewLevel": "CONTA NÍVEL {0}", // cartão de nível novo
-  "accountOpened": "{0} de {1}", // tela da conta: quantos prêmios já vieram
-  "accountWay": "Caminho", // tela da conta: a lista dos prêmios
-  "accountHow": "Toda partida dá XP, mesmo perdendo: tempo, abates, nível e mapas vencidos. O Ouro é só para a loja.", // tela da conta: como funciona
-  "unlockLevel": "{0}: libera no nível {1} da conta", // build: poder ou melhoria ainda bloqueado
-  "openedNow": "Liberado nesta partida", // fim da partida: o que os níveis novos trouxeram
-  "opened_slot_weapon": "ESPAÇO LIBERADO", // cartão de nível novo: 3º espaço de poder
-  "opened_slot_upgrade": "ESPAÇO LIBERADO", // cartão de nível novo: 3º espaço de melhoria
-  "opened_hero": "MONSTRO LIBERADO", // cartão de nível novo: monstro
-  "opened_weapon": "PODER LIBERADO", // cartão de nível novo: poder
-  "opened_upgrade": "MELHORIA LIBERADA", // cartão de nível novo: melhoria
-  "rewardSlot": "Espaço novo", // tipo de prêmio da conta
-  "rewardHero": "Monstro novo", // tipo de prêmio da conta
-  "rewardPower": "Poder novo", // tipo de prêmio da conta
-  "rewardProtocol": "Melhoria nova", // tipo de prêmio da conta
-  "slotPower": "{0}º espaço de poder", // espaço de poder, pelo número
-  "slotProtocol": "{0}º espaço de melhoria", // espaço de melhoria, pelo número
-  "slotPowerText": "Leve mais um poder em toda partida.", // conta: o que o espaço de poder faz
-  "slotProtocolText": "Leve mais uma melhoria em toda partida.", // conta: o que o espaço de melhoria faz
-  "slotCount": "{0} de 4", // loja: quantos espaços há
-  "slotOf": "{0} de {1}", // pausa: quantos espaços estão em uso
-  "slotFree": "Livre", // pausa: espaço vazio
-  "slotShop": "Loja", // pausa: espaço que se compra na loja
-  "slotNext": "Próxima", // pausa: espaço que já é da conta e vale a partir da próxima partida
-  "slotNeeds": "Libera no nível {0} da conta: falta {1} XP.", // pausa: como abrir o 3º espaço
-  "slotSold": "À venda na loja por ${0}.", // pausa: como abrir o 4º espaço
-  "slotLater": "Já é seu: vale a partir da próxima partida.", // pausa: espaço ganho durante a partida
-  "again": "Jogar de novo", // fim da partida: mesmo monstro, mapa e dificuldade
-  "quitShort": "Sair", // pausa: sair da partida
-  "slotNeedsAccount": "{1} de 4. O 3º vem no nível {0} da conta", // texto "slotNeedsAccount"
-  "damageBy": "Dano por poder", // texto "damageBy"
-  "file_maps": "Mapas", // texto "file_maps"
-  "file_difficulties": "Dificuldades", // texto "file_difficulties"
-  "file_bosses": "Chefes", // texto "file_bosses"
-  "file_ults": "Ults", // texto "file_ults"
-  "file_graphics": "Gráficos 3D", // texto "file_graphics"
-  "file_view": "Distância", // tela Ajustes: nome de view.json
-  "file_tools": "Ferramentas", // texto "file_tools": ajustes do painel Teste
-  "file_audio": "Volumes", // texto "file_audio"
-  "file_sounds": "Sons", // texto "file_sounds"
-  "file_themes": "Luz do mapa", // texto "file_themes"
-  "file_starts": "Tela inicial", // texto "file_starts"
-  "graphics": "Vídeo", // texto "graphics"
-  "sight": "Distância de visão", // Vídeo avançado: até onde o cenário aparece na terceira pessoa; os nomes dos níveis estão em view.json
-  "quality": "Qualidade geral", // texto "quality"
-  "shadows": "Sombras", // texto "shadows"
-  "lights": "Luzes", // texto "lights"
-  "glow": "Brilho", // texto "glow"
-  "outline": "Contorno", // texto "outline"
-  "inkSimple": "simples", // texto "inkSimple"
-  "inkFull": "completo", // texto "inkFull"
-  "particles": "Partículas", // texto "particles"
-  "details": "Enfeites", // texto "details"
-  "file_quality": "Qualidade", // texto "file_quality"
-  "someNone": "nenhum", // texto "someNone"
-  "someProps": "só objetos", // texto "someProps"
-  "someAll": "todos", // texto "someAll"
-  "showFps": "Ver FPS", // texto "showFps"
-  "slowStart": "Teste longo", // vídeo avançado: teste de lentidão de uns 3 minutos
-  "slowShort": "Teste curto", // vídeo avançado: teste de lentidão de uns 20 segundos
-  "slowTest": "Medindo", // texto "slowTest"
-  "slowTurn": "Agora vire o celular", // texto "slowTurn"
-  "slowEnough": "Encerrar aqui", // texto "slowEnough"
-  "slowDone": "Copie e mande para o Claude", // texto "slowDone"
-  "fpsSize": "Tamanho do FPS", // texto "fpsSize"
-  "sizeSmall": "pequeno", // texto "sizeSmall"
-  "sizeMedium": "médio", // texto "sizeMedium"
-  "sizeLarge": "grande", // texto "sizeLarge"
-  "fpsOpacity": "Opacidade do FPS", // texto "fpsOpacity"
-  "cornerTopLeft": "cima, esquerda", // texto "cornerTopLeft"
-  "cornerTopRight": "cima, direita", // texto "cornerTopRight"
-  "cornerBottomLeft": "baixo, esquerda", // texto "cornerBottomLeft"
-  "cornerBottomRight": "baixo, direita", // texto "cornerBottomRight"
-  "fps": "FPS máximo", // texto "fps"
-  "fpsReopen": "Neste navegador, 40 ou mais de 60 FPS só vale depois de fechar e abrir o jogo de novo.", // vídeo: ajuda quando a escolha espera a próxima abertura
-  "fpsFell": "O limite que você escolheu estava mais lento que o normal, então o jogo voltou para 60 FPS.", // vídeo: aviso de que o jogo desistiu da escolha sozinho
-  "fpsFree": "ilimitado", // texto "fpsFree"
-  "fpsAuto": "tela ({0})", // texto "fpsAuto", o máximo da tela; {0} é quantas vezes por segundo a tela atualiza
-  "scale": "Resolução 3D", // texto "scale"
-  "suggest": "Usar o vídeo ideal", // texto "suggest"
-  "suggestTest": "Testando gráficos", // texto "suggestTest"
-  "suggestSure": "Conferindo {fps} FPS", // texto "suggestSure"; {fps} vira o número
-  "suggestDone": "Aplicado:", // texto "suggestDone"
-  "suggestHolds": "Segura {fps} FPS.", // texto "suggestHolds"; {fps} vira o número
-  "suggestLess": "Só {fps} FPS na luta cheia.", // texto "suggestLess"; {fps} vira o número
-  "suggestHelp": "Vídeo ideal: testa uma luta cheia e escolhe o mais bonito que segura ao menos {fps} FPS.", // texto "suggestHelp"; {fps} vira o número
-  "fullDefault": "Tela cheia", // menu Vídeo: a tela cheia vem no primeiro toque de cada abertura
-  "fullAtStart": "ao abrir", // menu Vídeo: tela cheia sozinha
-  "fullByButton": "só no botão", // menu Vídeo: tela cheia só quando a pessoa pede
-  "advanced": "Avançado", // menu Vídeo: botão que abre os detalhes
-  "videoAdvanced": "Vídeo avançado", // título da página de detalhes do vídeo
-  "advancedHelp": "Borda dourada: mudado à mão. Trocar a qualidade geral volta tudo.", // ajuda da página de detalhes do vídeo
-  "cores": "Núcleos", // menu Vídeo avançado: usa os núcleos auxiliares para poses e empurrão
-  "coresAuto": "Automático", // menu Vídeo avançado: vários núcleos ligados pelo padrão do aparelho
-  "coresOff": "Desligado", // menu Vídeo avançado: só a thread principal
-  "loading": "Preparando o jogo para este aparelho", // primeira abertura: frase da tela de carregamento
-  "loading1": "Fique forte e derrote o chefe do mapa.", // primeira abertura: dica da imagem 1
-  "loading2": "Suba de nível e monte a sua combinação de poderes.", // primeira abertura: dica da imagem 2
-  "loading3": "Áreas vermelhas no chão avisam o golpe: saia delas.", // primeira abertura: dica da imagem 3
-  "loading4": "Cada monstro tem um poder e uma ult só dele.", // primeira abertura: dica da imagem 4
-  "loading5": "O portal do mapa chama o chefe quando você quiser.", // primeira abertura: dica da imagem 5
-  "save": "Salvar e carregar", // texto "save"
-  "saveHelp": "O jogo já salva sozinho neste aparelho. Aqui você leva opções, progresso e ajustes para outro.", // texto "saveHelp"
-  "saveFile": "Baixar arquivo", // texto "saveFile"
-  "saveOpen": "Abrir arquivo", // texto "saveOpen"
-  "saveCopy": "Copiar como texto", // texto "saveCopy"
-  "savePaste": "Colar texto", // texto "savePaste"
-  "saveCopyHint": "Copie e guarde este texto inteiro.", // texto "saveCopyHint"
-  "savePasteHint": "Cole aqui o texto inteiro.", // texto "savePasteHint"
-  "saveCopied": "Copiado.", // texto "saveCopied"
-  "saveBad": "Não é um salvamento válido deste jogo. Nada mudou.", // texto "saveBad"
-  "saveFound": "Encontrado:", // texto "saveFound"
-  "saveWins": "vitórias", // texto "saveWins"
-  "saveReplaces": "Carregar substitui as opções, o progresso e os ajustes deste aparelho.", // texto "saveReplaces"
-  "saveLoad": "Carregar", // texto "saveLoad"
-  "saveDone": "Carregado.", // texto "saveDone"
-  "saveUndo": "Desfazer carregamento", // texto "saveUndo"
-  "saveUndone": "O salvamento anterior voltou.", // texto "saveUndone"
-  "cancel": "Cancelar", // texto "cancel"
-  "fullscreen": "Tela cheia", // texto "fullscreen"
-  "fullscreenLeave": "Sair da tela cheia", // texto "fullscreenLeave"
-  "missing": "indisponível", // texto "missing"
-  "up_damage": "Dano", // carta de arma: nome do atributo
-  "up_attackSpeed": "Velocidade de ataque", // carta de arma: nome do atributo
-  "up_count": "Quantidade", // carta de arma: nome do atributo
-  "perLevel": "por nível", // texto "perLevel"
-  "st_difficulty": "+{0}% de Dificuldade", // texto "st_difficulty"
-  "shopNeeds": "Vença a fase {0} no {1}", // compra ainda fechada na loja
-  "shopNeedsShort": "Fase {0} no {1}", // o mesmo, onde há pouco espaço
-  "groupStatus": "Status", // título do grupo de atributos na pausa
-  "noneYet": "Nada ainda", // grupo vazio na pausa
-  "kindPower": "Poder", // pausa: tipo do item escolhido
-  "kindProtocol": "Melhoria", // pausa: tipo do item escolhido
-  "kindModule": "Item", // pausa: tipo do item escolhido
-  "st_random": "+{0}% aleatório", // texto "st_random"
-  "ultName": "Ult", // texto "ultName"
-  "cheatUlt": "Ult +1", // texto "cheatUlt"
-  "cheatGoal": "Objetivo", // texto "cheatGoal"
-  "cheatEvent": "Evento", // texto "cheatEvent"
-  "file_npcs": "Personagens", // texto "file_npcs"
-  "captains": "{0} desafiantes", // texto "captains"; {0} = quantos
-  "file_waves": "Hordas", // texto "file_waves"
-  "wave": "EVENTO!", // texto "wave"
-  "siegeSoon": "O TEMPO ESTÁ ACABANDO!", // texto "siegeSoon"
-  "siege": "AS PAREDES CAÍRAM!", // texto "siege"
-  "cheatWave": "Horda", // texto "cheatWave"
-  "file_events": "Eventos", // texto "file_events"
-  "ultCast": "Ult!", // texto "ultCast"
-  "file_survival": "Sobrevivência", // texto "file_survival"
-  "file_finale": "Fim do tempo", // texto "file_finale"
-  "survival": "SOBREVIVÊNCIA!", // texto "survival"
-  "survivalUp": "Mais um minuto! Eles estão mais fortes", // texto "survivalUp"
-  "survivalLabel": "Sobrevivência", // texto "survivalLabel"
-  "survivalHint": "Volte ao portal para vencer", // texto "survivalHint"
-  "travel": "Mapa vencido!", // texto "travel"
-  "arrived": "Novo mapa: derrote o chefe", // texto "arrived"
-  "travelTo": "{0} em", // texto "travelTo"
-  "waitGroup": "Todos juntos no portal para sair", // texto "waitGroup"
-  "mapsBeaten": "Mapas vencidos", // texto "mapsBeaten"
-  "cheatWin": "Vencer mapa", // texto "cheatWin"
-  "file_coop": "Co-op", // texto do co-op "file_coop"
-  "file_controls": "Controles", // texto do modo uma mão "file_controls"
-  "file_network": "Rede", // texto do co-op "file_network"
-  "online": "Jogar com amigos", // texto do co-op "online"
-  "onlineFar": "Pela internet", // co-op: nome do grupo de quem está longe
-  "onlineNear": "Neste aparelho", // co-op: nome do grupo de quem está junto
-  "onlineText": "Até 8 pessoas no mesmo mapa, em vários aparelhos ou várias no mesmo aparelho, em qualquer rede. Um cria a sala e manda o código.", // texto do co-op "onlineText"
-  "onlineOnlyWeb": "Por enquanto, jogar pela internet só na versão do navegador. Aqui dá para jogar com várias pessoas no mesmo aparelho.", // texto do co-op "onlineOnlyWeb", no PC e no Switch
-  "onlineBlocked": "Esta página não permite ligar um celular ao outro. Abra o jogo pelo link do GitHub Pages para jogar com amigos.", // texto do co-op "onlineBlocked"
-  "yourName": "Seu nome", // texto do co-op "yourName"
-  "guestName": "Jogador", // texto do co-op "guestName"
-  "createRoom": "Criar sala", // texto do co-op "createRoom"
-  "typeRoom": "Entrar com código", // texto do co-op "typeRoom"
-  "typeRoomHint": "Código da sala (5 letras)", // texto do co-op "typeRoomHint"
-  "enterRoom": "Entrar na sala", // texto do co-op "enterRoom"
-  "room": "SALA", // texto do co-op "room"
-  "opening": "Abrindo a sala", // texto do co-op "opening"
-  "searching": "Procurando a sala", // texto do co-op "searching"
-  "linking": "Achei! Ligando os celulares", // texto do co-op "linking"
-  "pathLocal": "rede local", // texto do co-op "pathLocal"
-  "pathInternet": "internet", // texto do co-op "pathInternet"
-  "pathRelay": "repasse", // texto do co-op "pathRelay"
-  "invite": "Convidar amigos", // texto do co-op "invite"
-  "inviteText": "Bora jogar Project Survivor: Data Leak? Entre na minha sala:", // texto do co-op "inviteText"
-  "inviteCopied": "Convite copiado", // texto do co-op "inviteCopied"
-  "freeSlot": "Vaga livre", // texto do co-op "freeSlot"
-  "you": "você", // texto do co-op "you"
-  "player": "Jogador", // texto do co-op "player"
-  "hostName": "Anfitrião", // texto do co-op "hostName"
-  "ready": "Pronto", // texto do co-op "ready"
-  "notReady": "Esperar", // texto do co-op "notReady"
-  "choosing": "Escolhendo", // texto do co-op "choosing"
-  "waitFriends": "Falta gente", // texto do co-op "waitFriends"
-  "waitReady": "Esperando todos", // texto do co-op "waitReady"
-  "waitHost": "Esperando anfitrião", // texto do co-op "waitHost"
-  "tapReady": "Toque em Pronto", // texto do co-op "tapReady"
-  "backToRoom": "Voltar à sala", // texto do co-op "backToRoom"
-  "pauseCoop": "PAUSADO POR {0}", // co-op: título da pausa, que para a partida de todos; {0} = nome de quem pausou
-  "stateAway": "sem sinal", // texto do co-op "stateAway"
-  "stateWaitPad": "sem controle", // texto do co-op "stateWaitPad"
-  "stateDown": "ajude!", // texto do co-op "stateDown"
-  "waitSignal": "Sem sinal do anfitrião", // texto do co-op "waitSignal"
-  "catchingUp": "Alcançando a partida", // texto do co-op "catchingUp"
-  "waitChoice": "Esperando escolher:", // texto do co-op "waitChoice"
-  "youFell": "Você caiu!", // texto do co-op "youFell"
-  "youFellText": "Um amigo pode te ajudar", // texto do co-op "youFellText"
-  "team": "Equipe", // texto do co-op "team"
-  "killsShort": "ab.", // texto do co-op "killsShort"
-  "fell": "Um amigo caiu!", // texto do co-op "fell"
-  "rescued": "De pé de novo!", // texto do co-op "rescued"
-  "net_solo": "Anfitrião saiu: siga só", // texto do co-op "net_solo"
-  "net_unreachable": "Achei a sala, mas não deu para ligar os celulares. Tente de novo ou troque de rede em um deles.", // texto do co-op "net_unreachable"
-  "net_noAnswer": "A sala não respondeu. Quem criou precisa estar com o jogo aberto na tela da sala.", // texto do co-op "net_noAnswer"
-  "net_noRoom": "Não achei essa sala. Confira o código e se quem criou ainda está com ela aberta.", // texto do co-op "net_noRoom"
-  "net_signal": "O serviço que junta as salas não respondeu. Tente de novo em um minuto.", // texto do co-op "net_signal"
-  "net_hostLeft": "Quem criou a sala saiu.", // texto do co-op "net_hostLeft"
-  "net_version": "As versões do jogo são diferentes. Recarreguem a página nos dois celulares.", // texto do co-op "net_version"
-  "net_rules": "As versões têm regras diferentes. Baixem a mesma versão mais nova nos dois aparelhos.", // texto do co-op "net_rules"
-  "net_full": "A sala já tem 8 pessoas.", // texto do co-op "net_full"
-  "net_channel": "Esta sala é de outro canal (QA ou produção) e não se mistura.", // texto do co-op "net_channel"
-  "net_denied": "O anfitrião não deixou entrar.", // texto do co-op "net_denied"
-  "net_removed": "Você foi removido da sala.", // texto do co-op "net_removed"
-  "net_waiting": "Esperando o anfitrião aceitar", // texto do co-op "net_waiting"
-  "net_youOutdated": "Sua versão é antiga: atualize o jogo e volte para a mesma sala.", // texto do co-op "net_youOutdated"
-  "net_hostOutdated": "Quem criou a sala está com uma versão antiga: avise para atualizar.", // texto do co-op "net_hostOutdated"
-  "net_newerGuest": "Quem tentou entrar está com uma versão mais nova: atualize o seu jogo e reabra o mesmo código.", // texto do co-op "net_newerGuest"
-  "net_pending": "Pedidos para entrar ({0})", // texto do co-op "net_pending"
-  "net_accept": "Aceitar", // texto do co-op "net_accept"
-  "net_reject": "Recusar", // texto do co-op "net_reject"
-  "net_kick": "X", // texto do co-op "net_kick"
-  "net_remove": "x", // texto do co-op "net_remove"
-  "seatEdit": "...", // texto do co-op "seatEdit"
-  "seatOwnerPad": "Use o controle deste jogador para escolher personagem, nome e pronto.", // texto do co-op "seatOwnerPad"
-  "seatOwnerKeys": "Use o teclado ou o toque para escolher personagem, nome e pronto.", // texto do co-op "seatOwnerKeys"
-  "net_qr": "QR", // texto do co-op "net_qr"
-  "net_update": "Atualizar", // texto do co-op "net_update"
-  "net_updateHint": "Há uma versão nova. Atualize fora da partida para jogar com todos.", // texto do co-op "net_updateHint"
-  "net_hostUpdateHint": "Há uma versão nova do jogo. Atualize e a sala reabre com o mesmo código.", // texto do co-op "net_hostUpdateHint"
-  "net_updatePc": "Há uma versão nova. Baixe o jogo de novo e abra outra vez; a sala e o código continuam os mesmos.", // texto do co-op "net_updatePc"
-  "net_scan": "Aponte o celular para o QR ou use o código.", // texto do co-op "net_scan"
-  "build": "Build", // build automática: seguido do nome da build
-  "buildSuggested": "(sugerida)", // build automática: a que combina com o personagem
-  "buildManual": "Normal", // builds, um jogador: o jogador escolhe cada carta
-  "buildManualText": "Você escolhe cada carta a cada nível.", // builds, um jogador: descrição da Normal
-  "buildAuto": "Automática", // builds, um jogador: a build escolhe sozinha
-  "buildCustom": "Personalizado", // build automática: a que o jogador montou
-  "buildCustomText": "Busca primeiro o que você escolheu.", // build automática: descrição do Personalizado
-  "buildMine": "Suas builds", // builds, um jogador: título da lista de builds guardadas
-  "buildNew": "Nova build", // builds, um jogador: monta mais uma
-  "buildEdit": "Mudar", // builds, um jogador: muda uma build guardada
-  "buildSave": "Salvar build", // montar build: guarda e usa
-  "buildDelete": "Apagar", // montar build: apaga uma build guardada
-  "buildName": "Nome", // montar build: nome da build, sugerido sozinho até a pessoa escrever outro
-  "buildImprovements": "Melhorias", // montar build: aba das melhorias
-  "buildFocus": "Status", // montar build: aba dos atributos
-  "buildHow0": "Toque nas armas que a build deve buscar primeiro. A do personagem já vem.", // montar build: ajuda da aba Armas
-  "buildHow1": "Toque nas melhorias que a build deve buscar primeiro.", // montar build: ajuda da aba Melhorias
-  "buildHow2": "Toque nos status que mais importam. A build prefere as cartas que os aumentam.", // montar build: ajuda da aba Status
-  "buildFocusOn": "{0}: a build prefere as cartas que aumentam este status.", // montar build: {0} = status tocado
-  "focus_damage": "Dano", // montar build: nome curto do status
-  "focus_attackSpeed": "Cadência", // montar build: nome curto do status
-  "focus_area": "Área", // montar build: nome curto do status
-  "focus_moveSpeed": "Movimento", // montar build: nome curto do status
-  "focus_maxHp": "Vida", // montar build: nome curto do status
-  "focus_crit": "Crítico", // montar build: nome curto do status
-  "focus_armor": "Armadura", // montar build: nome curto do status
-  "focus_luck": "Sorte", // montar build: nome curto do status
-  "focus_pickup": "Coleta", // montar build: nome curto do status
-  "focus_count": "Quantidade", // montar build: nome curto do status
-  "buildWeapons": "Armas", // builds: título das armas que a build busca primeiro
-  "coopSlots": "{0} armas e melhorias", // sala: {0} = quantas armas e quantas melhorias cada um pode ter
-  "coopSlotsShort": "{0} armas", // co-op: o mesmo, num botão estreito
-  "coopSlotsText": "Cada jogador pode ter {0} armas e {0} melhorias.", // sala: aviso depois de o dono mudar os espaços
-  "buildLocked": "Build: vença {0} dificuldades", // solo, seleção de mapa: {0} = quantas dificuldades deste mapa faltam vencer ao todo
-  "buildLockedShort": "Build após {0} vitórias", // o mesmo, onde o botão é estreito
-  "buildLevel": "Nv {0}", // aviso do que a build escolheu: {0} = nível do jogador
-  "localPlay": "Jogar no mesmo aparelho", // texto do co-op "localPlay"
-  "localTitle": "Quem vai jogar neste aparelho?", // sala no mesmo aparelho: título
-  "localHow": "Conecte os controles e aperte um botão em cada um.", // sala no mesmo aparelho: como cada pessoa entra
-  "localHowOne": "1 controle reconhecido. Aperte um botão nele.", // sala no mesmo aparelho: um controle à vista
-  "localHowFound": "{0} controles reconhecidos. Cada jogador aperta um botão no seu.", // sala no mesmo aparelho: {0} = controles à vista
-  "localHowKeys": "Alguém no teclado ou no toque? Segure Iniciar no controle.", // sala no mesmo aparelho: o jogador 1 sem controle e mais alguém com
-  "localHowMore": "Para mais gente, conecte outro controle e aperte um botão nele.", // sala no mesmo aparelho: todos os controles já entraram
-  "localFull": "Todos os lugares estão ocupados.", // sala no mesmo aparelho: ninguém mais cabe
-  "localFullTall": "4 jogadores no máximo com a tela em pé. Deitada, cabem 8.", // sala no mesmo aparelho: ninguém mais cabe em pé
-  "localTurn": "Com a tela em pé jogam até 4. Deite a tela para continuar.", // sala no mesmo aparelho: entraram mais de 4 com a tela deitada e ela foi levantada
-  "localTurnShort": "Deite a tela", // sala no mesmo aparelho: botão de jogar, no mesmo caso
-  "localPressAny": "Aperte um botão", // sala no mesmo aparelho: Joy-Con solto, cujas letras mudam de lugar
-  "localPick": "Escolher", // sala no mesmo aparelho: ao lado do botão que confirma o personagem
-  "localReady": "Pronto", // sala no mesmo aparelho: ao lado do botão que confirma a build e deixa o jogador pronto
-  "localIsReady": "OK: {0}", // sala no mesmo aparelho: quem já está pronto, {0} = build
-  "localHowPick": "Escolha o personagem, confirme, e depois a build.", // sala no mesmo aparelho: todos os controles já entraram e alguém ainda escolhe
-  "localHowWeapons": "No Personalizado, cada um escolhe as armas no próprio cartão.", // sala no mesmo aparelho: como escolher as armas
-  "localPress": "Aperte", // sala no mesmo aparelho: seguido do desenho do botão
-  "localJoin": "para entrar", // sala no mesmo aparelho: depois do desenho do botão
-  "localConnect": "Conecte um controle", // sala no mesmo aparelho: vaga livre
-  "localWait": "Falta outro jogador", // sala no mesmo aparelho: botão de jogar com uma pessoa só
-  "localMorePad": "Outro controle: aperte um botão para entrar", // sala: o jogador 1 já está com um controle
-  "localMore": "Controle: segure Iniciar para entrar", // texto do co-op "localMore"
-  "netUsage": "{0}: {1} KB envia, {2} KB recebe", // texto do co-op "netUsage"
-  "net_started": "A partida dessa sala já começou.", // texto do co-op "net_started"
-  "net_badCode": "O código tem 5 letras. Confira e tente de novo.", // texto do co-op "net_badCode"
-  "padLost": "Controle desconectado", // texto do controle e das teclas "padLost"
-  "keySpace": "Espaço", // texto do controle e das teclas "keySpace"
-  "keySpaceShort": "Esp.", // texto do controle e das teclas "keySpaceShort" (cabe em uma tecla pequena)
-  "keyBackspace": "Apagar", // texto do controle e das teclas "keyBackspace"
-  "typed": "Pronto", // texto do controle e das teclas "typed"
-  "keys": "Teclas e botões", // texto do controle e das teclas "keys"
-  "keysKeyboard": "Teclado/mouse", // texto do controle e das teclas "keysKeyboard"
-  "kindXbox": "Xbox", // texto do controle e das teclas "kindXbox"
-  "kindPlayStation": "PlayStation", // texto do controle e das teclas "kindPlayStation"
-  "kindNintendo": "Nintendo", // texto do controle e das teclas "kindNintendo"
-  "kindOther": "Outro controle", // texto do controle e das teclas "kindOther"
-  "actUp": "Cima", // texto do controle e das teclas "actUp"
-  "actDown": "Baixo", // texto do controle e das teclas "actDown"
-  "actLeft": "Esquerda", // texto do controle e das teclas "actLeft"
-  "actRight": "Direita", // texto do controle e das teclas "actRight"
-  "actRoll": "Rolar", // texto do controle e das teclas "actRoll"
-  "actUlt": "Ult", // texto do controle e das teclas "actUlt"
-  "actBoth": "Rolar/Ult", // texto do controle e das teclas "actBoth"
-  "actView": "Câmera", // texto do controle e das teclas "actView"
-  "actLookUp": "Olhar ^", // texto do controle e das teclas "actLookUp"
-  "actLookDown": "Olhar v", // texto do controle e das teclas "actLookDown"
-  "actLookLeft": "Olhar <", // texto do controle e das teclas "actLookLeft"
-  "actLookRight": "Olhar >", // texto do controle e das teclas "actLookRight"
-  "actPause": "Pausar", // texto do controle e das teclas "actPause"
-  "cameraSpeed": "Velocidade da câmera", // texto do controle e das teclas "cameraSpeed"
-  "cameraInvert": "Inverter vertical", // texto do controle e das teclas "cameraInvert"
-  "deadZone": "Zona morta", // texto do controle e das teclas "deadZone"
-  "keysReset": "Restaurar o padrão", // texto do controle e das teclas "keysReset"
-  "keysResetDone": "Padrão restaurado", // texto do controle e das teclas "keysResetDone"
-  "keysSwapped": "Já era usado: trocou de lugar com {0}", // texto do controle e das teclas "keysSwapped"
-  "keysPress": "{0}: aperte uma tecla ou botão do mouse", // texto do controle e das teclas "keysPress"
-  "keysPressPad": "{0}: aperte um botão ou incline o direcional", // texto do controle e das teclas "keysPressPad"
-  "keysPressHelp": "O mesmo de novo esvazia. Esc ou Start cancela.", // texto do controle e das teclas "keysPressHelp"
-  "phoneVibration": "Vibrar celular", // texto do controle e das teclas "phoneVibration"
-  "padVibration": "Vibrar controle", // texto do controle e das teclas "padVibration"
-  "bossRhythmShort": "Ritmo do chefe", // o mesmo com o celular em pé, onde há menos espaço
-  "bossBars": "Vida dos chefes", // Jogabilidade: onde fica a barra de vida dos chefes, minichefes e guardiões
-  "bossBarsTop": "em cima", // no alto da tela
-  "bossBarsLow": "embaixo", // perto da borda de baixo
-  "bossRhythm": "Vibrar no ritmo do chefe", // Jogabilidade: vibração a cada batida da música na luta contra o chefe
-  "vibrationNormal": "normal", // texto do controle e das teclas "vibrationNormal"
-  "vibrationLow": "baixa", // texto do controle e das teclas "vibrationLow"
-  "vibrationVeryLow": "muito baixa", // texto do controle e das teclas "vibrationVeryLow"
-  "vibrationOff": "desligada", // texto do controle e das teclas "vibrationOff"
-  "quitGame": "Fechar", // texto do controle e das teclas "quitGame"
-  "file_beats_cabos": "Batidas 1", // Ajustes: batidas da música do mapa 1
-  "file_beats_deserto": "Batidas 2", // Ajustes: batidas da música do mapa 2
-  "file_beats_nucleo": "Batidas 3", // Ajustes: batidas da música do mapa 3
-  "file_builds": "Builds", // Ajustes: arquivo das builds automáticas
-  "file_vibration": "Vibração" // texto do controle e das teclas "file_vibration"
+  "play": "Jogar", // text "play"
+  "choose": "Escolha seu monstro", // text "choose"
+  "seed": "Seed", // text "seed"
+  "newSeed": "Novo mapa", // text "newSeed"
+  "back": "Voltar", // text "back"
+  "pause": "PAUSA", // text "pause"
+  "resume": "Continuar", // text "resume"
+  "quit": "Sair da partida", // text "quit"
+  "debug": "Debug", // text "debug"
+  "levelUp": "NÍVEL {0}!", // text "levelUp"
+  "evolve": "EVOLUÇÃO!", // text "evolve"
+  "statue": "ESTÁTUA GREGA", // text "statue"
+  "mining": "TORRE DE MINERAÇÃO", // text "mining"
+  "download": "TORRE DE DOWNLOAD", // text "download"
+  "zip": "ARQUIVO ZIP", // text "zip"
+  "portal": "PORTAL", // text "portal"
+  "zipGot": "ITEM EXTRAÍDO", // text "zipGot"
+  "mine": "Minerar", // text "mine"
+  "mineText": "¢+{0}", // Mining: what it gives; the status drawn comes on the line below
+  "mineCost": "+{0}% de Dificuldade e +{0}% de sorte: a partida fica mais difícil", // Mining: warning in red before accepting
+  "open": "Extrair ({0})", // Zip File: {0} is the price
+  "openText": "Um item aleatório", // text "openText"
+  "leave": "Agora não", // text "leave"
+  "call": "Chamar o chefe", // text "call"
+  "callText": "O chefe do mapa vai surgir", // text "callText"
+  "ok": "Pegar", // text "ok"
+  "new": "NOVO", // text "new"
+  "level": "Nv", // text "level"
+  "chest": "BAÚ ABERTO", // text "chest"
+  "bossChest": "BAÚ DO CHEFE", // text "bossChest"
+  "chestBits": "Bolsa de Fichas", // text "chestBits"
+  "chestBitsText": "¢+{0}", // text "chestBitsText"
+  "chestTake": "Pegar tudo", // text "chestTake"
+  "chestMsg": "Baú no chão!", // text "chestMsg"
+  "cheatChest": "Baú", // text "cheatChest"
+  "heal": "Reparo", // text "heal"
+  "healText": "Recupera 40 de vida", // text "healText"
+  "bitsCard": "Trocado", // text "bitsCard"
+  "bitsText": "¢+25", // text "bitsText"
+  "r0": "Comum", // text "r0"
+  "r1": "Semi-raro", // text "r1"
+  "r2": "Raro", // text "r2"
+  "r3": "Épico", // text "r3"
+  "r4": "Lendário", // text "r4"
+  "st_damage": "+{0}% de dano", // text "st_damage"
+  "st_attackSpeed": "+{0}% de velocidade de ataque", // text "st_attackSpeed"
+  "st_area": "+{0}% de área", // text "st_area"
+  "st_moveSpeed": "+{0}% de velocidade de movimento", // text "st_moveSpeed"
+  "st_maxHp": "+{0} de vida máxima", // text "st_maxHp"
+  "st_crit": "+{0}% de chance de crítico", // text "st_crit"
+  "st_armor": "+{0}% de armadura", // text "st_armor"
+  "st_luck": "+{0}% de sorte", // text "st_luck"
+  "st_pickup": "+{0}% de coleta", // text "st_pickup"
+  "format": "FORMATAÇÃO!", // text "format"
+  "bossComing": "O CHEFE ACORDOU", // text "bossComing"
+  "challenge": "Um desafio está surgindo!", // notice of every horde, nanoboss, miniboss and guardian; only the boss of the map has its own
+  "syncDone": "SINCRONIZADO", // text "syncDone"
+  "revived": "RESTAURADO", // text "revived"
+  "frozenMsg": "TELA CONGELADA", // text "frozenMsg"
+  "turboMsg": "TURBO!", // text "turboMsg"
+  "bombMsg": "BOMBA LÓGICA", // text "bombMsg"
+  "magnetMsg": "ÍMÃ DE DADOS", // text "magnetMsg"
+  "win": "MAPA VENCIDO!", // text "win"
+  "lose": "DADOS PERDIDOS", // text "lose"
+  "time": "Tempo", // text "time"
+  "kills": "Abates", // text "kills"
+  "levelLabel": "Nível", // text "levelLabel"
+  "menu": "Menu", // text "menu"
+  "hint": "Direcional para mover", // text "hint"
+  "hint2": "Rolar: esquiva e atravessa", // text "hint2"
+  "hint3": "Ult libera no nível 5", // text "hint3"
+  "shop": "Loja", // text "shop"
+  "missions": "Missões", // text "missions"
+  "options": "Opções", // text "options"
+  "optionsRun": "Som e partida", // options: name of the first group
+  "optionsMore": "Mais opções", // options: name of the second group
+  "monsters": "Monstros", // text "monsters"
+  "continue": "Continuar partida", // text "continue"
+  "gold": "Ouro", // text "gold"
+  "opened": "Liberou: {0}", // scene of the beaten map: what the victory opened
+  "waitCheer": "Esperando o grupo:", // scene of the beaten map, in co-op: for whoever already touched Continue
+  "nextStep": "Vença no {0} para abrir {1}", // golden card of the result and of the menu, for whoever only beat the map on the first difficulty
+  "achieved": "Conquista", // notice at the top of the screen when a mission is completed
+  "goldFrom": "Ouro ganho: ${0}", // final screen: the Ouro of the run, with that of the missions
+  "goldMissions": " (${0} de conquistas)", // final screen: the part of the Ouro that came from missions
+  "buy": "Comprar", // text "buy"
+  "max": "MÁXIMO", // text "max"
+  "done": "FEITA", // text "done"
+  "sound": "Efeitos", // options: volume of the effects
+  "on": "ligado", // text "on"
+  "off": "desligado", // text "off"
+  "numbers": "Números de dano", // text "numbers"
+  "reset": "Apagar progresso", // text "reset"
+  "resetConfirm": "Toque de novo para apagar", // text "resetConfirm"
+  "locked": "Bloqueado", // text "locked"
+  "reroll": "Recarregar ({0})", // text "reroll"
+  "skip": "Pular", // text "skip"
+  "ban": "Excluir", // text "ban"
+  "banPick": "Toque na carta a excluir", // text "banPick"
+  "leaveWin": "Vencer e encerrar", // text "leaveWin"
+  "leaveWinText": "Guardar o Ouro", // text "leaveWinText"
+  "stay": "Continuar sobrevivendo", // text "stay"
+  "stayText": "Mais Ouro, mais perigo", // text "stayText"
+  "pirate": "TORRE PIRATA", // text "pirate"
+  "pirateDo": "Piratear", // text "pirateDo"
+  "pirateText": "Um desafio agora, mais 1 chefe no final", // text "pirateText"
+  "quarantine": "QUARENTENA", // text "quarantine"
+  "quarantineDo": "Entrar", // text "quarantineDo"
+  "quarantineText": "Vença a arena e ganhe um item", // text "quarantineText"
+  "quarantineCost": "Depois, +{0}% de minichefes nas hordas", // Quarantine: warning in red
+  "cleared": "Arena limpa!", // text "cleared"
+  "copier": "COPIADORA", // text "copier"
+  "copyText": "Mais um {0}", // text "copyText"
+  "copyWin": "Você ganha", // Copier: side of the gain
+  "copyLose": "Você sacrifica", // Copier: side of the sacrifice
+  "seller": "VENDEDOR SUSPEITO", // shady seller: title of the cards and name
+  "sellerHello": "Psiu... ninguém viu, hein?", // shady seller: what they say when you come near
+  "sellerThanks": "Eu nunca estive aqui.", // shady seller: after the purchase
+  "file_deals": "Vendedor", // text "file_deals"
+  "curse": "MALDIÇÃO!", // Sealed Box: title when the curse comes
+  "curseTake": "Era uma cilada", // Sealed Box: title of the card of the curse
+  "price": "¢{0}", // text "price"
+  "freeZip": "Grátis", // Zip File paid by the Master Key
+  "noBits": "Faltam Fichas", // text "noBits"
+  "overclockMsg": "OVERCLOCK!", // text "overclockMsg"
+  "proxyMsg": "PROXY ATIVO", // text "proxyMsg"
+  "stonksMsg": "BITS EM ALTA", // text "stonksMsg"
+  "st_xp": "+{0}% de XP", // text "st_xp"
+  "st_bits": "+{0}% de Fichas", // text "st_bits"
+  "st_duration": "+{0}% de duração", // text "st_duration"
+  "st_count": "+{0} de quantidade", // text "st_count"
+  "st_ultCooldown": "-{0} s de recarga da ult", // text "st_ultCooldown"
+  "tune": "Ajustes", // text "tune"
+  "tools": "Ferramentas de teste", // text "tools"
+  "test": "Teste", // text "test"
+  "showHitbox": "Ver hitbox", // Test panel: outlines on the floor what the hits reach and what hurts on touch
+  "cheatLevel": "Subir nível", // text "cheatLevel"
+  "cheatBits": "¢+100", // text "cheatBits"
+  "cheatBoss": "Chefe", // text "cheatBoss"
+  "cheatTime": "+1 minuto", // text "cheatTime"
+  "cheatSkip": "Pular {0} min", // Test panel: starts the fast jump by the minutes set in tools.json
+  "skipping": "Pulando...", // notice on the game screen while the fast jump runs
+  "cheatKill": "Matar tudo", // text "cheatKill"
+  "immortal": "Imortal", // text "immortal"
+  "speed": "Tempo", // text "speed"
+  "restart": "Reiniciar", // text "restart"
+  "edit": "Editar texto", // text "edit"
+  "editInFile": "Edite no arquivo.", // text "editInFile"
+  "undo": "Desfazer", // text "undo"
+  "resetAll": "Tudo ao padrão", // text "resetAll"
+  "resetSection": "Esta seção ao padrão", // text "resetSection"
+  "resetSure": "Toque de novo", // text "resetSure"
+  "allDefault": "Tudo aqui está no padrão", // text "allDefault"
+  "changed": "Valores alterados:", // text "changed"
+  "badValue": "Valor não aceito:", // text "badValue"
+  "reloaded": "Arquivos recarregados", // text "reloaded"
+  "others": "Outros", // text "others"
+  "font": "Fonte", // text "font"
+  "fontAudiowide": "Audiowide", // text "fontAudiowide"
+  "fontAudiowidePixel": "Audiowide pixel", // text "fontAudiowidePixel"
+  "fontOxanium": "Oxanium", // text "fontOxanium"
+  "fontRussoOne": "Russo One", // text "fontRussoOne"
+  "fontTektur": "Tektur", // text "fontTektur"
+  "fontLilitaOne": "Lilita One", // text "fontLilitaOne"
+  "debugHelp": "Mostra na partida o botão Teste e os números de desempenho.", // text "debugHelp"
+  "tuneLong": "Ajustes de jogabilidade para desenvolvedores", // text "tuneLong"
+  "tuneHelp": "Todos os valores do jogo, para testar. Mudar aqui altera a dificuldade e o equilíbrio.", // text "tuneHelp"
+  "search": "Buscar", // text "search"
+  "searchHint": "Buscar por nome ou descrição", // text "searchHint"
+  "searchNone": "Nada encontrado. Tente outra palavra, como vida, dano ou o nome de um monstro.", // text "searchNone"
+  "sets": "Conjuntos e JSON", // text "sets"
+  "setsNow": "Mudanças em uso:", // text "setsNow"
+  "setsBad": "Esses valores não funcionam nesta versão. Nada mudou.", // text "setsBad"
+  "setKeep": "Guardar agora", // text "setKeep"
+  "setName": "Nome do conjunto", // text "setName"
+  "setNew": "Conjunto", // text "setNew"
+  "setDefault": "Padrão do jogo", // text "setDefault"
+  "setRemove": "Apagar? Toque no X", // text "setRemove"
+  "setLoaded": "Em uso:", // text "setLoaded"
+  "setKept": "Guardado:", // text "setKept"
+  "jsonFile": "Baixar JSON", // text "jsonFile"
+  "jsonCopy": "Copiar JSON", // text "jsonCopy"
+  "jsonOpen": "Abrir JSON", // text "jsonOpen"
+  "jsonPaste": "Colar JSON", // text "jsonPaste"
+  "jsonChanges": "Só mudanças", // text "jsonChanges"
+  "jsonHint": "Copie o texto inteiro. Ele traz as mudanças e todos os valores.", // text "jsonHint"
+  "jsonChangesHint": "Copie e cole na conversa com o Claude para gravar nos arquivos.", // text "jsonChangesHint"
+  "jsonPasteHint": "Cole aqui o JSON inteiro.", // text "jsonPasteHint"
+  "jsonBad": "Esse JSON não é de ajustes deste jogo. Nada mudou.", // text "jsonBad"
+  "fallPhrase1": "CORRUPTED DATA", // death scene: big sentence 1, in English and with up to 4 words; one is drawn at random
+  "fallPhrase2": "GPU FAILED", // death scene: big sentence 2, in English and with up to 4 words; one is drawn at random
+  "fallPhrase3": "CPU FAILURE", // death scene: big sentence 3, in English and with up to 4 words; one is drawn at random
+  "fallPhrase4": "RAID 5: DISK FAILED", // death scene: big sentence 4, in English and with up to 4 words; one is drawn at random
+  "fallPhrase5": "FATAL MEMORY ERROR", // death scene: big sentence 5, in English and with up to 4 words; one is drawn at random
+  "fallPhrase6": "SEGMENTATION FAULT", // death scene: big sentence 6, in English and with up to 4 words; one is drawn at random
+  "fallPhrase7": "BLUE SCREEN OF DEATH", // death scene: big sentence 7, in English and with up to 4 words; one is drawn at random
+  "fallPhrase8": "KERNEL PANIC", // death scene: big sentence 8, in English and with up to 4 words; one is drawn at random
+  "fallPhrase9": "NO BACKUP FOUND", // death scene: big sentence 9, in English and with up to 4 words; one is drawn at random
+  "fallPhrase10": "SYSTEM32 DELETED", // death scene: big sentence 10, in English and with up to 4 words; one is drawn at random
+  "fallJoke1": "Rapadura é doce, mas não é mole não.", // death scene: joke 1 of the corner; one is drawn at random
+  "fallJoke2": "Vaso ruim não quebra. Você quebrou, parabéns!", // death scene: joke 2 of the corner; one is drawn at random
+  "fallJoke3": "Devagar se vai ao longe. Você foi pro além.", // death scene: joke 3 of the corner; one is drawn at random
+  "fallJoke4": "Foi sem querer querendo?", // death scene: joke 4 of the corner; one is drawn at random
+  "fallJoke5": "E lá vamos nós... de novo!", // death scene: joke 5 of the corner; one is drawn at random
+  "fallJoke6": "Esticou as canelas. Alongou antes?", // death scene: joke 6 of the corner; one is drawn at random
+  "fallJoke7": "Abotoou o paletó. Ficou elegante!", // death scene: joke 7 of the corner; one is drawn at random
+  "fallJoke8": "Foi comer capim pela raiz. Faltou tempero?", // death scene: joke 8 of the corner; one is drawn at random
+  "fallJoke9": "Caixão não tem gaveta: gaste o seu Ouro!", // death scene: joke 9 of the corner; one is drawn at random
+  "fallJoke10": "Descanse em paz. Cinco minutinhos e volta.", // death scene: joke 10 of the corner; one is drawn at random
+  "fallJoke11": "Água mole em pedra dura... a pedra ganhou.", // death scene: joke 11 of the corner; one is drawn at random
+  "fallJoke12": "Vestiu o pijama de madeira. Boa noite!", // death scene: joke 12 of the corner; one is drawn at random
+  "fallJoke13": "Ninguém tem paciência com você, nem o chefe.", // death scene: joke 13 of the corner; one is drawn at random
+  "fallJoke14": "Para morrer, basta estar jogando.", // death scene: joke 14 of the corner; one is drawn at random
+  "fallJoke15": "Foi de base. E sem backup.", // death scene: joke 15 of the corner; one is drawn at random
+  "fallJoke16": "Camarão que dorme a onda leva. Acorda!", // death scene: joke 16 of the corner; one is drawn at random
+  "fallJoke17": "Bateu as botas. Tente bater nos monstros.", // death scene: joke 17 of the corner; one is drawn at random
+  "fallJoke18": "Quem ri por último não foi você.", // death scene: joke 18 of the corner; one is drawn at random
+  "writesFiles": "Cada mudança é gravada nos arquivos da pasta content/.", // text "writesFiles"
+  "file_balance": "Partida", // text "file_balance"
+  "file_combat": "Combate", // text "file_combat"
+  "file_drops": "Drops", // text "file_drops"
+  "file_world": "Mapa/torres", // text "file_world"
+  "file_cards": "Cartas", // text "file_cards"
+  "file_autopilot": "Autopiloto", // text "file_autopilot"
+  "file_economy": "Ouro", // text "file_economy"
+  "file_statue": "Estátua", // text "file_statue"
+  "file_monsters": "Monstros", // text "file_monsters"
+  "file_powers": "Poderes", // text "file_powers"
+  "file_enemies": "Inimigos", // text "file_enemies"
+  "file_skeletons": "Esqueletos", // text "file_skeletons"
+  "file_protocols": "Melhorias", // text "file_protocols"
+  "file_modules": "Itens", // text "file_modules"
+  "file_shop": "Loja", // text "file_shop"
+  "file_missions": "Missões", // text "file_missions"
+  "file_strings": "Textos", // text "file_strings"
+  "ult": "Ult", // text "ult"
+  "roll": "Rolar", // text "roll"
+  "difficulty": "Dificuldade", // text "difficulty"
+  "map": "Mapa", // text "map"
+  "choose_map": "Escolha o mapa", // text "choose_map"
+  "unlockMap": "Vença o Desafio do mapa anterior", // text "unlockMap"
+  "unlockDiff": "Vença a dificuldade anterior", // text "unlockDiff"
+  "objective": "Objetivo", // text "objective"
+  "objectiveDone": "Objetivo cumprido!", // text "objectiveDone"
+  "objectiveMissing": "Falta o objetivo!", // text "objectiveMissing"
+  "goal": "Fique forte e derrote o chefe", // objective of the run: before the boss appears (also when choosing the map)
+  "goalBoss": "Derrote o chefe!", // objective of the run: with the boss in play
+  "goalAlso": "Chefe derrotado! Falta: {0}", // objective of the run: boss dead and the map's objective still to do; {0} is the objective
+  "goalWon": "Mapa vencido! Pegue o baú", // objective of the run: everything done and the run goes on
+  "goalThenNext": "Fique forte, derrote o chefe e siga para o próximo mapa", // objective when choosing the map, when the boss leads to the next map
+  "goalNext": "Mapa vencido! Pegue o baú para ir ao próximo mapa", // objective of the run: boss down, on the way to the next map
+  "goalSurvive": "Sobreviva! Volte ao portal para vencer e sair", // objective of the run: in the survival after the boss
+  "goalHow": "O portal chama o chefe", // objective of the run: smaller line, under the objective, at the start
+  "alsoNeeds": "E também", // choosing the map: what else must be done, besides the boss
+  "bossFell": "Chefe derrotado!", // text "bossFell"
+  "ultReady": "Ult liberada!", // text "ultReady"
+  "ultUp": "Ult subiu de grau!", // text "ultUp"
+  "backup": "Relíquia recuperada", // text "backup"
+  "node": "Marco religado", // text "node"
+  "stolen": "Fichas roubadas!", // text "stolen"
+  "music": "Música", // options: volume of the music
+  "shake": "Tremor de tela", // text "shake"
+  "strongEntrance": "Escuro/clarões", // text "strongEntrance"
+  "moveAway": "AFASTE-SE!", // text "moveAway"
+  "view": "Câmera", // text "view"
+  "viewTop": "de cima", // text "viewTop"
+  "viewChase": "3a pessoa", // text "viewChase"
+  "viewFirst": "1a pessoa (teste)", // camera in the eyes of the monster, only for fun
+  "lens": "Câmera", // Avançado menu: button and title of the page of the field of view and zoom
+  "lensFov": "FOV", // Camera page: field of view of the third person
+  "lensZoom": "Zoom", // Camera page: zoom of the view from above
+  "lensTall": "em pé", // Camera page: shape of the screen
+  "lensWide": "16:9", // Camera page: shape of the screen
+  "lensUltra": "21:9", // Camera page: shape of the screen
+  "lensReset": "Restaurar padrão", // Camera page: button
+  "lensHelp": "FOV: 3a pessoa. Zoom: visão de cima. Em dourado, o formato da sua tela agora.", // Camera page: help
+  "hintLook": "Arraste à direita para olhar", // text "hintLook"
+  "stick": "Direcional", // text "stick"
+  "controls": "Controles", // text "controls"
+  "gameplay": "Jogabilidade", // text "gameplay" (the menu Opções > Jogabilidade)
+  "upright": "Vertical", // text "upright"
+  "sideways": "Horizontal", // text "sideways"
+  "setupTitle": "Como você quer jogar?", // text "setupTitle"
+  "setupAbout": "Dá para mudar depois em Opções > Jogabilidade.", // text "setupAbout"
+  "setupAll": "Usar o recomendado", // text "setupAll"
+  "setupChoose": "Quero escolher", // text "setupChoose"
+  "setupAgain": "Escolher com imagens", // text "setupAgain"
+  "recommended": "Recomendado", // text "recommended"
+  "setupTall": "Celular na vertical", // text "setupTall"
+  "setupWide": "Celular na horizontal", // text "setupWide"
+  "setupControls": "Como quer controlar?", // text "setupControls"
+  "setupCamera": "Qual câmera prefere?", // text "setupCamera"
+  "viewAbove": "De cima", // text "viewAbove"
+  "viewBehind": "3a pessoa", // text "viewBehind"
+  "oneHand": "Uma mão", // text "oneHand"
+  "joystick": "Joystick", // text "joystick"
+  "wallRoll": "Rolar na parede", // text "wallRoll"
+  "autoUlt": "Ult sozinha", // text "autoUlt"
+  "hintSlide": "Deslize e segure: anda", // text "hintSlide"
+  "hintTap": "Solte o dedo: para", // text "hintTap"
+  "hintTwice": "Dois toques: rola", // text "hintTwice"
+  "hintPause": "Toque no relógio: pausa", // text "hintPause"
+  "sidewaysHint": "Joystick sempre à esquerda", // text "sidewaysHint"
+  "stickFixed": "Fixo", // text "stickFixed"
+  "stickFree": "Dinâmico", // stick that shows up where the finger touches
+  "typeSeed": "Digitar seed", // text "typeSeed"
+  "and": "e", // joins the last of several names
+  "comics": "Revistas", // title of the shelf, and its button
+  "collection": "Coleção", // title of the collection, and its button
+  "looks": "Visual", // button beside a hero that opens what it can wear
+  "comicNumber": "{0} nº 1", // name of a comic, by its hero
+  "comicsOpen": "{0} de {1} abertas", // shelf: comics whose hero is open
+  "comicsHow": "O XP das partidas vai para uma revista por vez. Toque em outra para trocar.", // shelf: how it works
+  "comicsSpare": "Você tem {0} XP livre: escolha uma revista.", // shelf and title: XP without a comic
+  "comicsAll": "Todas as revistas completas", // title: nothing left to open
+  "comicChoose": "Escolha a próxima revista", // title: the comic that got the XP is whole
+  "seeComics": "Ver as revistas", // title: under the line above
+  "seeComic": "Ver a revista", // button that opens the comic of a hero
+  "comicDone": "Completa", // state of a comic
+  "comicShut": "Fechada, faltam {0} XP", // state of a comic whose hero is shut
+  "comicGoing": "Ganhando XP, {0}", // state of the comic that gets the XP
+  "comicPaused": "Em pausa, {0}", // state of a comic that was begun and is not getting XP
+  "comicGoingHere": "Ganhando XP nesta revista", // one comic: it is the one in use
+  "comicFollow": "Ganhar XP aqui", // one comic: button that makes it the one in use
+  "comicWaits": "{0} fica em pausa com {1} de XP guardados.", // one comic: what happens to the one in use
+  "comicStart": "Você continua jogando com seus heróis até abrir {0}.", // one comic whose hero is shut
+  "comicSwitch": "O próximo XP vem para {0}.", // one comic, paused
+  "comicTrade": "Trocar revista", // end of a run: opens the shelf
+  "ofAll": "{0} de {1}", // how many of how many
+  "panelsOf": "{0} de {1} quadros", // panels of a comic that are open
+  "panelShort": "Quadro {0}", // collection: the panel that opens a look
+  "left": "Falta {0} XP", // the next panel
+  "openedBy": "Revista {0}, quadro {1}", // where something is opened
+  "surprise_look": "visual completo", // a whole look that is still shut
+  "surprise_pet": "pet surpresa", // a pet that is still shut
+  "beginTitle": "Quem começa a história?", // choice of the first hero
+  "beginText": "Escolha seu primeiro personagem. Os outros você abre jogando.", // choice of the first hero
+  "beginWith": "Você começa com", // choice of the first hero: what the run begins with
+  "beginGo": "Começar com {0}", // choice of the first hero: button
+  "xpFirstMiniboss": "1º mini chefe derrotado", // end of a run: bonus that an account gets once
+  "xpFirstWin": "1ª vitória", // end of a run: bonus that an account gets once
+  "xpSaved": "XP guardado", // end of a run: no comic got it
+  "panelOpened": "Quadro {0} aberto!", // end of a run
+  "panelsOpened": "{0} quadros abertos!", // end of a run
+  "newHero": "Novo personagem!", // end of a run
+  "nextXp": "O próximo XP vai para", // end of a run: the comic is whole
+  "playWith": "Jogar com {0}", // end of a run: a hero that was just opened
+  "heroShut": "{0} está na capa da revista dele. Faltam {1} XP.", // choice of the hero: it is shut
+  "kind_hero": "Personagem", // kind of a reward
+  "kind_weapon": "Arma", // kind of a reward
+  "kind_upgrade": "Melhoria", // kind of a reward
+  "kind_item": "Item", // kind of a reward
+  "kind_color": "Cor", // kind of a reward
+  "kind_hat": "Chapéu", // kind of a reward
+  "kind_effect": "Efeito da arma", // kind of a reward
+  "kind_look": "Visual completo", // kind of a reward
+  "kind_pet": "Pet", // kind of a reward
+  "tab_hero": "Heróis", // tab of the collection
+  "tab_looks": "Visuais", // tab of the collection
+  "tab_pet": "Pets", // tab of the collection
+  "tab_weapon": "Armas", // tab of the collection
+  "tab_upgrade": "Melhorias", // tab of the collection
+  "tab_item": "Itens", // tab of the collection
+  "looksBody": "Cor e visual", // collection: group of looks
+  "looksHat": "Chapéu", // collection: group of looks
+  "looksEffect": "Efeito da arma", // collection: group of looks
+  "plain": "Original", // collection: nothing worn
+  "hatNone": "Sem chapéu", // collection: nothing worn
+  "petNone": "Sem pet", // collection: no pet
+  "use": "Usar", // collection: put a pet on
+  "inUse": "Em uso", // collection: the pet that is on
+  "shutShort": "Fechado", // collection: still shut
+  "myPet": "Meu pet", // options: whether the pet of this person is drawn
+  "otherPets": "Pets dos outros", // options: whether the pets of friends are drawn
+  "slotPanels": "{0} quadros", // pause: what opens the 3rd place, under it
+  "slotNeeds": "Abre com {0} quadros de revistas, somando todas: falta {1}.", // pause: how the 3rd place opens
+  "slotNeedsPanels": "{1} de 4. O 3º vem com {0} quadros de revistas", // shop: how the 3rd place opens
+  "kindPassive": "Passiva", // text "kindPassive"
+  "slotPower": "{0}º espaço de poder", // weapon place, by its number
+  "slotProtocol": "{0}º espaço de melhoria", // improvement place, by its number
+  "slotCount": "{0} de 4", // shop: how many places there are
+  "slotOf": "{0} de {1}", // pause: how many places are in use
+  "slotFree": "Livre", // pause: empty place
+  "slotShop": "Loja", // pause: place that is bought in the shop
+  "slotNext": "Próxima", // pause: place that is already owned and counts from the next run on
+  "slotSold": "À venda na loja por ${0}.", // pause: how to open the 4th place
+  "slotLater": "Já é seu: vale a partir da próxima partida.", // pause: place gained during the run
+  "again": "Jogar de novo", // end of the run: same monster, map and difficulty
+  "quitShort": "Sair", // pause: leave the run
+  "damageBy": "Dano por poder", // text "damageBy"
+  "file_maps": "Mapas", // text "file_maps"
+  "file_difficulties": "Dificuldades", // text "file_difficulties"
+  "file_bosses": "Chefes", // text "file_bosses"
+  "file_ults": "Ults", // text "file_ults"
+  "file_graphics": "Gráficos 3D", // text "file_graphics"
+  "file_view": "Distância", // Ajustes screen: name of view.json
+  "file_tools": "Ferramentas", // text "file_tools": settings of the Test panel
+  "file_audio": "Volumes", // text "file_audio"
+  "file_sounds": "Sons", // text "file_sounds"
+  "file_themes": "Luz do mapa", // text "file_themes"
+  "file_starts": "Tela inicial", // text "file_starts"
+  "graphics": "Vídeo", // text "graphics"
+  "sight": "Distância de visão", // advanced video: how far the scenery is seen in third person; the names of the levels are in view.json
+  "quality": "Qualidade geral", // text "quality"
+  "shadows": "Sombras", // text "shadows"
+  "lights": "Luzes", // text "lights"
+  "glow": "Brilho", // text "glow"
+  "outline": "Contorno", // text "outline"
+  "inkSimple": "simples", // text "inkSimple"
+  "inkFull": "completo", // text "inkFull"
+  "particles": "Partículas", // text "particles"
+  "details": "Enfeites", // text "details"
+  "file_quality": "Qualidade", // text "file_quality"
+  "someNone": "nenhum", // text "someNone"
+  "someProps": "só objetos", // text "someProps"
+  "someAll": "todos", // text "someAll"
+  "showFps": "Ver FPS", // text "showFps"
+  "slowStart": "Teste longo", // advanced video: slowness test of some 3 minutes
+  "slowShort": "Teste curto", // advanced video: slowness test of some 20 seconds
+  "slowTest": "Medindo", // text "slowTest"
+  "slowTurn": "Agora vire o celular", // text "slowTurn"
+  "slowEnough": "Encerrar aqui", // text "slowEnough"
+  "slowDone": "Copie e mande para o Claude", // text "slowDone"
+  "fpsSize": "Tamanho do FPS", // text "fpsSize"
+  "sizeSmall": "pequeno", // text "sizeSmall"
+  "sizeMedium": "médio", // text "sizeMedium"
+  "sizeLarge": "grande", // text "sizeLarge"
+  "fpsOpacity": "Opacidade do FPS", // text "fpsOpacity"
+  "cornerTopLeft": "cima, esquerda", // text "cornerTopLeft"
+  "cornerTopRight": "cima, direita", // text "cornerTopRight"
+  "cornerBottomLeft": "baixo, esquerda", // text "cornerBottomLeft"
+  "cornerBottomRight": "baixo, direita", // text "cornerBottomRight"
+  "fps": "FPS máximo", // text "fps"
+  "fpsReopen": "Neste navegador, 40 ou mais de 60 FPS só vale depois de fechar e abrir o jogo de novo.", // video: help when the choice waits for the next opening
+  "fpsFell": "O limite que você escolheu estava mais lento que o normal, então o jogo voltou para 60 FPS.", // video: notice that the game gave up the choice by itself
+  "fpsFree": "ilimitado", // text "fpsFree"
+  "fpsAuto": "tela ({0})", // text "fpsAuto", the most the screen shows; {0} is how many times per second the screen refreshes
+  "scale": "Resolução 3D", // text "scale"
+  "suggest": "Usar o vídeo ideal", // text "suggest"
+  "suggestTest": "Testando gráficos", // text "suggestTest"
+  "suggestSure": "Conferindo {fps} FPS", // text "suggestSure"; {fps} becomes the number
+  "suggestDone": "Aplicado:", // text "suggestDone"
+  "suggestHolds": "Segura {fps} FPS.", // text "suggestHolds"; {fps} becomes the number
+  "suggestLess": "Só {fps} FPS na luta cheia.", // text "suggestLess"; {fps} becomes the number
+  "suggestHelp": "Vídeo ideal: testa uma luta cheia e escolhe o mais bonito que segura ao menos {fps} FPS.", // text "suggestHelp"; {fps} becomes the number
+  "fullDefault": "Tela cheia", // Video menu: full screen comes with the first touch of each opening
+  "fullAtStart": "ao abrir", // Video menu: full screen by itself
+  "fullByButton": "só no botão", // Video menu: full screen only when the person asks
+  "advanced": "Avançado", // Video menu: button that opens the details
+  "videoAdvanced": "Vídeo avançado", // title of the page of video details
+  "advancedHelp": "Borda dourada: mudado à mão. Trocar a qualidade geral volta tudo.", // help of the page of video details
+  "cores": "Núcleos", // advanced Video menu: uses the helper cores for poses and pushing apart
+  "coresAuto": "Automático", // advanced Video menu: several cores, on by the device's default
+  "coresOff": "Desligado", // advanced Video menu: only the main thread
+  "loading": "Preparando o jogo para este aparelho", // first opening: sentence of the loading screen
+  "loading1": "Fique forte e derrote o chefe do mapa.", // first opening: tip of picture 1
+  "loading2": "Suba de nível e monte a sua combinação de poderes.", // first opening: tip of picture 2
+  "loading3": "Áreas vermelhas no chão avisam o golpe: saia delas.", // first opening: tip of picture 3
+  "loading4": "Cada monstro tem um poder e uma ult só dele.", // first opening: tip of picture 4
+  "loading5": "O portal do mapa chama o chefe quando você quiser.", // first opening: tip of picture 5
+  "save": "Salvar e carregar", // text "save"
+  "saveHelp": "O jogo já salva sozinho neste aparelho. Aqui você leva opções, progresso e ajustes para outro.", // text "saveHelp"
+  "saveFile": "Baixar arquivo", // text "saveFile"
+  "saveOpen": "Abrir arquivo", // text "saveOpen"
+  "saveCopy": "Copiar como texto", // text "saveCopy"
+  "savePaste": "Colar texto", // text "savePaste"
+  "saveCopyHint": "Copie e guarde este texto inteiro.", // text "saveCopyHint"
+  "savePasteHint": "Cole aqui o texto inteiro.", // text "savePasteHint"
+  "saveCopied": "Copiado.", // text "saveCopied"
+  "saveBad": "Não é um salvamento válido deste jogo. Nada mudou.", // text "saveBad"
+  "saveFound": "Encontrado:", // text "saveFound"
+  "saveWins": "vitórias", // text "saveWins"
+  "saveReplaces": "Carregar substitui as opções, o progresso e os ajustes deste aparelho.", // text "saveReplaces"
+  "saveLoad": "Carregar", // text "saveLoad"
+  "saveDone": "Carregado.", // text "saveDone"
+  "saveUndo": "Desfazer carregamento", // text "saveUndo"
+  "saveUndone": "O salvamento anterior voltou.", // text "saveUndone"
+  "cancel": "Cancelar", // text "cancel"
+  "fullscreen": "Tela cheia", // text "fullscreen"
+  "fullscreenLeave": "Sair da tela cheia", // text "fullscreenLeave"
+  "missing": "indisponível", // text "missing"
+  "up_damage": "Dano", // weapon card: name of the attribute
+  "up_attackSpeed": "Velocidade de ataque", // weapon card: name of the attribute
+  "up_count": "Quantidade", // weapon card: name of the attribute
+  "perLevel": "por nível", // text "perLevel"
+  "st_difficulty": "+{0}% de Dificuldade", // text "st_difficulty"
+  "shopNeeds": "Vença a fase {0} no {1}", // purchase still shut in the shop
+  "shopNeedsShort": "Fase {0} no {1}", // the same, where there is little room
+  "groupStatus": "Status", // title of the group of attributes in the pause
+  "noneYet": "Nada ainda", // empty group in the pause
+  "kindPower": "Poder", // pause: kind of the chosen item
+  "kindProtocol": "Melhoria", // pause: kind of the chosen item
+  "kindModule": "Item", // pause: kind of the chosen item
+  "st_random": "+{0}% aleatório", // text "st_random"
+  "ultName": "Ult", // text "ultName"
+  "cheatUlt": "Ult +1", // text "cheatUlt"
+  "cheatGoal": "Objetivo", // text "cheatGoal"
+  "cheatEvent": "Evento", // text "cheatEvent"
+  "file_npcs": "Personagens", // text "file_npcs"
+  "captains": "{0} desafiantes", // text "captains"; {0} = how many
+  "file_waves": "Hordas", // text "file_waves"
+  "wave": "EVENTO!", // text "wave"
+  "siegeSoon": "O TEMPO ESTÁ ACABANDO!", // text "siegeSoon"
+  "siege": "AS PAREDES CAÍRAM!", // text "siege"
+  "cheatWave": "Horda", // text "cheatWave"
+  "file_events": "Eventos", // text "file_events"
+  "ultCast": "Ult!", // text "ultCast"
+  "file_survival": "Sobrevivência", // text "file_survival"
+  "file_finale": "Fim do tempo", // text "file_finale"
+  "survival": "SOBREVIVÊNCIA!", // text "survival"
+  "survivalUp": "Mais um minuto! Eles estão mais fortes", // text "survivalUp"
+  "survivalLabel": "Sobrevivência", // text "survivalLabel"
+  "survivalHint": "Volte ao portal para vencer", // text "survivalHint"
+  "travel": "Mapa vencido!", // text "travel"
+  "arrived": "Novo mapa: derrote o chefe", // text "arrived"
+  "travelTo": "{0} em", // text "travelTo"
+  "waitGroup": "Todos juntos no portal para sair", // text "waitGroup"
+  "mapsBeaten": "Mapas vencidos", // text "mapsBeaten"
+  "cheatWin": "Vencer mapa", // text "cheatWin"
+  "file_coop": "Co-op", // co-op text "file_coop"
+  "file_controls": "Controles", // text of the one-hand mode "file_controls"
+  "file_network": "Rede", // co-op text "file_network"
+  "online": "Jogar com amigos", // co-op text "online"
+  "onlineFar": "Pela internet", // co-op: name of the group of those far away
+  "onlineNear": "Neste aparelho", // co-op: name of the group of those together
+  "onlineText": "Até 8 pessoas no mesmo mapa, em vários aparelhos ou várias no mesmo aparelho, em qualquer rede. Um cria a sala e manda o código.", // co-op text "onlineText"
+  "onlineOnlyWeb": "Por enquanto, jogar pela internet só na versão do navegador. Aqui dá para jogar com várias pessoas no mesmo aparelho.", // co-op text "onlineOnlyWeb", on PC and Switch
+  "onlineBlocked": "Esta página não permite ligar um celular ao outro. Abra o jogo pelo link do GitHub Pages para jogar com amigos.", // co-op text "onlineBlocked"
+  "yourName": "Seu nome", // co-op text "yourName"
+  "guestName": "Jogador", // co-op text "guestName"
+  "createRoom": "Criar sala", // co-op text "createRoom"
+  "typeRoom": "Entrar com código", // co-op text "typeRoom"
+  "typeRoomHint": "Código da sala (5 letras)", // co-op text "typeRoomHint"
+  "enterRoom": "Entrar na sala", // co-op text "enterRoom"
+  "room": "SALA", // co-op text "room"
+  "opening": "Abrindo a sala", // co-op text "opening"
+  "searching": "Procurando a sala", // co-op text "searching"
+  "linking": "Achei! Ligando os celulares", // co-op text "linking"
+  "pathLocal": "rede local", // co-op text "pathLocal"
+  "pathInternet": "internet", // co-op text "pathInternet"
+  "pathRelay": "repasse", // co-op text "pathRelay"
+  "invite": "Convidar amigos", // co-op text "invite"
+  "inviteText": "Bora jogar Project Survivor: Data Leak? Entre na minha sala:", // co-op text "inviteText"
+  "inviteCopied": "Convite copiado", // co-op text "inviteCopied"
+  "freeSlot": "Vaga livre", // co-op text "freeSlot"
+  "you": "você", // co-op text "you"
+  "player": "Jogador", // co-op text "player"
+  "hostName": "Anfitrião", // co-op text "hostName"
+  "ready": "Pronto", // co-op text "ready"
+  "notReady": "Esperar", // co-op text "notReady"
+  "choosing": "Escolhendo", // co-op text "choosing"
+  "waitFriends": "Falta gente", // co-op text "waitFriends"
+  "waitReady": "Esperando todos", // co-op text "waitReady"
+  "waitHost": "Esperando anfitrião", // co-op text "waitHost"
+  "tapReady": "Toque em Pronto", // co-op text "tapReady"
+  "backToRoom": "Voltar à sala", // co-op text "backToRoom"
+  "pauseCoop": "PAUSADO POR {0}", // co-op: title of the pause, which stops the run for everybody; {0} = name of who paused
+  "stateAway": "sem sinal", // co-op text "stateAway"
+  "stateWaitPad": "sem controle", // co-op text "stateWaitPad"
+  "stateDown": "ajude!", // co-op text "stateDown"
+  "waitSignal": "Sem sinal do anfitrião", // co-op text "waitSignal"
+  "catchingUp": "Alcançando a partida", // co-op text "catchingUp"
+  "waitChoice": "Esperando escolher:", // co-op text "waitChoice"
+  "youFell": "Você caiu!", // co-op text "youFell"
+  "youFellText": "Um amigo pode te ajudar", // co-op text "youFellText"
+  "team": "Equipe", // co-op text "team"
+  "killsShort": "ab.", // co-op text "killsShort"
+  "fell": "Um amigo caiu!", // co-op text "fell"
+  "rescued": "De pé de novo!", // co-op text "rescued"
+  "net_solo": "Anfitrião saiu: siga só", // co-op text "net_solo"
+  "net_unreachable": "Achei a sala, mas não deu para ligar os celulares. Tente de novo ou troque de rede em um deles.", // co-op text "net_unreachable"
+  "net_noAnswer": "A sala não respondeu. Quem criou precisa estar com o jogo aberto na tela da sala.", // co-op text "net_noAnswer"
+  "net_noRoom": "Não achei essa sala. Confira o código e se quem criou ainda está com ela aberta.", // co-op text "net_noRoom"
+  "net_signal": "O serviço que junta as salas não respondeu. Tente de novo em um minuto.", // co-op text "net_signal"
+  "net_hostLeft": "Quem criou a sala saiu.", // co-op text "net_hostLeft"
+  "net_version": "As versões do jogo são diferentes. Recarreguem a página nos dois celulares.", // co-op text "net_version"
+  "net_rules": "As versões têm regras diferentes. Baixem a mesma versão mais nova nos dois aparelhos.", // co-op text "net_rules"
+  "net_full": "A sala já tem 8 pessoas.", // co-op text "net_full"
+  "net_channel": "Esta sala é de outro canal (QA ou produção) e não se mistura.", // co-op text "net_channel"
+  "net_denied": "O anfitrião não deixou entrar.", // co-op text "net_denied"
+  "net_removed": "Você foi removido da sala.", // co-op text "net_removed"
+  "net_waiting": "Esperando o anfitrião aceitar", // co-op text "net_waiting"
+  "net_youOutdated": "Sua versão é antiga: atualize o jogo e volte para a mesma sala.", // co-op text "net_youOutdated"
+  "net_hostOutdated": "Quem criou a sala está com uma versão antiga: avise para atualizar.", // co-op text "net_hostOutdated"
+  "net_newerGuest": "Quem tentou entrar está com uma versão mais nova: atualize o seu jogo e reabra o mesmo código.", // co-op text "net_newerGuest"
+  "net_pending": "Pedidos para entrar ({0})", // co-op text "net_pending"
+  "net_accept": "Aceitar", // co-op text "net_accept"
+  "net_reject": "Recusar", // co-op text "net_reject"
+  "net_kick": "X", // co-op text "net_kick"
+  "net_remove": "x", // co-op text "net_remove"
+  "seatEdit": "...", // co-op text "seatEdit"
+  "seatOwnerPad": "Use o controle deste jogador para escolher personagem, nome e pronto.", // co-op text "seatOwnerPad"
+  "seatOwnerKeys": "Use o teclado ou o toque para escolher personagem, nome e pronto.", // co-op text "seatOwnerKeys"
+  "net_qr": "QR", // co-op text "net_qr"
+  "net_update": "Atualizar", // co-op text "net_update"
+  "net_updateHint": "Há uma versão nova. Atualize fora da partida para jogar com todos.", // co-op text "net_updateHint"
+  "net_hostUpdateHint": "Há uma versão nova do jogo. Atualize e a sala reabre com o mesmo código.", // co-op text "net_hostUpdateHint"
+  "net_updatePc": "Há uma versão nova. Baixe o jogo de novo e abra outra vez; a sala e o código continuam os mesmos.", // co-op text "net_updatePc"
+  "net_scan": "Aponte o celular para o QR ou use o código.", // co-op text "net_scan"
+  "build": "Build", // automatic build: followed by the name of the build
+  "buildSuggested": "(sugerida)", // automatic build: the one that suits the character
+  "buildManual": "Normal", // builds, one player: the player picks every card
+  "buildManualText": "Você escolhe cada carta a cada nível.", // builds, one player: description of Normal
+  "buildAuto": "Automática", // builds, one player: the build picks by itself
+  "buildCustom": "Personalizado", // automatic build: the one the player put together
+  "buildCustomText": "Busca primeiro o que você escolheu.", // automatic build: description of Personalizado
+  "buildMine": "Suas builds", // builds, one player: title of the list of saved builds
+  "buildNew": "Nova build", // builds, one player: puts one more together
+  "buildEdit": "Mudar", // builds, one player: changes a saved build
+  "buildSave": "Salvar build", // making a build: saves and uses it
+  "buildDelete": "Apagar", // making a build: deletes a saved build
+  "buildName": "Nome", // making a build: name of the build, suggested until the person writes another
+  "buildImprovements": "Melhorias", // making a build: tab of the improvements
+  "buildFocus": "Status", // making a build: tab of the attributes
+  "buildHow0": "Toque nas armas que a build deve buscar primeiro. A do personagem já vem.", // making a build: help of the Armas tab
+  "buildHow1": "Toque nas melhorias que a build deve buscar primeiro.", // making a build: help of the Melhorias tab
+  "buildHow2": "Toque nos status que mais importam. A build prefere as cartas que os aumentam.", // making a build: help of the Status tab
+  "buildFocusOn": "{0}: a build prefere as cartas que aumentam este status.", // making a build: {0} = status touched
+  "focus_damage": "Dano", // making a build: short name of the status
+  "focus_attackSpeed": "Cadência", // making a build: short name of the status
+  "focus_area": "Área", // making a build: short name of the status
+  "focus_moveSpeed": "Movimento", // making a build: short name of the status
+  "focus_maxHp": "Vida", // making a build: short name of the status
+  "focus_crit": "Crítico", // making a build: short name of the status
+  "focus_armor": "Armadura", // making a build: short name of the status
+  "focus_luck": "Sorte", // making a build: short name of the status
+  "focus_pickup": "Coleta", // making a build: short name of the status
+  "focus_count": "Quantidade", // making a build: short name of the status
+  "buildWeapons": "Armas", // builds: title of the weapons the build looks for first
+  "coopSlots": "{0} armas e melhorias", // room: {0} = how many weapons and how many improvements each can have
+  "coopSlotsShort": "{0} armas", // co-op: the same, in a narrow button
+  "coopSlotsText": "Cada jogador pode ter {0} armas e {0} melhorias.", // room: notice after the owner changes the places
+  "buildLocked": "Build: vença {0} dificuldades", // solo, choosing the map: {0} = how many difficulties of this map are still to be beaten in all
+  "buildLockedShort": "Build após {0} vitórias", // the same, where the button is narrow
+  "buildLevel": "Nv {0}", // notice of what the build chose: {0} = level of the player
+  "localPlay": "Jogar no mesmo aparelho", // co-op text "localPlay"
+  "localTitle": "Quem vai jogar neste aparelho?", // room on one device: title
+  "localHow": "Conecte os controles e aperte um botão em cada um.", // room on one device: how each person joins
+  "localHowOne": "1 controle reconhecido. Aperte um botão nele.", // room on one device: one controller in sight
+  "localHowFound": "{0} controles reconhecidos. Cada jogador aperta um botão no seu.", // room on one device: {0} = controllers in sight
+  "localHowKeys": "Alguém no teclado ou no toque? Segure Iniciar no controle.", // room on one device: player 1 without a controller and someone else with one
+  "localHowMore": "Para mais gente, conecte outro controle e aperte um botão nele.", // room on one device: every controller has joined
+  "localFull": "Todos os lugares estão ocupados.", // room on one device: nobody else fits
+  "localFullTall": "4 jogadores no máximo com a tela em pé. Deitada, cabem 8.", // room on one device: nobody else fits upright
+  "localTurn": "Com a tela em pé jogam até 4. Deite a tela para continuar.", // room on one device: more than 4 joined with the screen sideways and it was turned upright
+  "localTurnShort": "Deite a tela", // room on one device: play button, in the same case
+  "localPressAny": "Aperte um botão", // room on one device: loose Joy-Con, whose letters change place
+  "localPick": "Escolher", // room on one device: beside the button that confirms the character
+  "localReady": "Pronto", // room on one device: beside the button that confirms the build and makes the player ready
+  "localIsReady": "OK: {0}", // room on one device: who is ready, {0} = build
+  "localHowPick": "Escolha o personagem, confirme, e depois a build.", // room on one device: every controller has joined and someone is still choosing
+  "localHowWeapons": "No Personalizado, cada um escolhe as armas no próprio cartão.", // room on one device: how to choose the weapons
+  "localPress": "Aperte", // room on one device: followed by the drawing of the button
+  "localJoin": "para entrar", // room on one device: after the drawing of the button
+  "localConnect": "Conecte um controle", // room on one device: free seat
+  "localWait": "Falta outro jogador", // room on one device: play button with a single person
+  "localMorePad": "Outro controle: aperte um botão para entrar", // room: player 1 already has a controller
+  "localMore": "Controle: segure Iniciar para entrar", // co-op text "localMore"
+  "netUsage": "{0}: {1} KB envia, {2} KB recebe", // co-op text "netUsage"
+  "net_started": "A partida dessa sala já começou.", // co-op text "net_started"
+  "net_badCode": "O código tem 5 letras. Confira e tente de novo.", // co-op text "net_badCode"
+  "padLost": "Controle desconectado", // text of the controller and the keys "padLost"
+  "keySpace": "Espaço", // text of the controller and the keys "keySpace"
+  "keySpaceShort": "Esp.", // text of the controller and the keys "keySpaceShort" (fits on a small key)
+  "keyBackspace": "Apagar", // text of the controller and the keys "keyBackspace"
+  "typed": "Pronto", // text of the controller and the keys "typed"
+  "keys": "Teclas e botões", // text of the controller and the keys "keys"
+  "keysKeyboard": "Teclado/mouse", // text of the controller and the keys "keysKeyboard"
+  "kindXbox": "Xbox", // text of the controller and the keys "kindXbox"
+  "kindPlayStation": "PlayStation", // text of the controller and the keys "kindPlayStation"
+  "kindNintendo": "Nintendo", // text of the controller and the keys "kindNintendo"
+  "kindOther": "Outro controle", // text of the controller and the keys "kindOther"
+  "actUp": "Cima", // text of the controller and the keys "actUp"
+  "actDown": "Baixo", // text of the controller and the keys "actDown"
+  "actLeft": "Esquerda", // text of the controller and the keys "actLeft"
+  "actRight": "Direita", // text of the controller and the keys "actRight"
+  "actRoll": "Rolar", // text of the controller and the keys "actRoll"
+  "actUlt": "Ult", // text of the controller and the keys "actUlt"
+  "actBoth": "Rolar/Ult", // text of the controller and the keys "actBoth"
+  "actView": "Câmera", // text of the controller and the keys "actView"
+  "actLookUp": "Olhar ^", // text of the controller and the keys "actLookUp"
+  "actLookDown": "Olhar v", // text of the controller and the keys "actLookDown"
+  "actLookLeft": "Olhar <", // text of the controller and the keys "actLookLeft"
+  "actLookRight": "Olhar >", // text of the controller and the keys "actLookRight"
+  "actPause": "Pausar", // text of the controller and the keys "actPause"
+  "cameraSpeed": "Velocidade da câmera", // text of the controller and the keys "cameraSpeed"
+  "cameraInvert": "Inverter vertical", // text of the controller and the keys "cameraInvert"
+  "deadZone": "Zona morta", // text of the controller and the keys "deadZone"
+  "keysReset": "Restaurar o padrão", // text of the controller and the keys "keysReset"
+  "keysResetDone": "Padrão restaurado", // text of the controller and the keys "keysResetDone"
+  "keysSwapped": "Já era usado: trocou de lugar com {0}", // text of the controller and the keys "keysSwapped"
+  "keysPress": "{0}: aperte uma tecla ou botão do mouse", // text of the controller and the keys "keysPress"
+  "keysPressPad": "{0}: aperte um botão ou incline o direcional", // text of the controller and the keys "keysPressPad"
+  "keysPressHelp": "O mesmo de novo esvazia. Esc ou Start cancela.", // text of the controller and the keys "keysPressHelp"
+  "phoneVibration": "Vibrar celular", // text of the controller and the keys "phoneVibration"
+  "padVibration": "Vibrar controle", // text of the controller and the keys "padVibration"
+  "bossRhythmShort": "Ritmo do chefe", // the same with the phone upright, where there is less room
+  "bossBars": "Vida dos chefes", // Gameplay: where the health bar of bosses, minibosses and guardians is
+  "bossBarsTop": "em cima", // at the top of the screen
+  "bossBarsLow": "embaixo", // near the bottom edge
+  "bossRhythm": "Vibrar no ritmo do chefe", // Gameplay: vibration at each beat of the music in the boss fight
+  "vibrationNormal": "normal", // text of the controller and the keys "vibrationNormal"
+  "vibrationLow": "baixa", // text of the controller and the keys "vibrationLow"
+  "vibrationVeryLow": "muito baixa", // text of the controller and the keys "vibrationVeryLow"
+  "vibrationOff": "desligada", // text of the controller and the keys "vibrationOff"
+  "quitGame": "Fechar", // text of the controller and the keys "quitGame"
+  "file_beats_cabos": "Batidas 1", // Ajustes: beats of the music of map 1
+  "file_beats_deserto": "Batidas 2", // Ajustes: beats of the music of map 2
+  "file_beats_nucleo": "Batidas 3", // Ajustes: beats of the music of map 3
+  "file_builds": "Builds", // Ajustes: file of the automatic builds
+  "file_account": "Conta e XP", // Ajustes: name of account.json
+  "file_comics": "Revistas", // Ajustes: name of comics.json
+  "file_cosmetics": "Visuais", // Ajustes: name of cosmetics.json
+  "file_pets": "Pets", // Ajustes: name of pets.json
+  "file_vibration": "Vibração" // text of the controller and the keys "file_vibration"
 }

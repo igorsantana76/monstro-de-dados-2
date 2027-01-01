@@ -1,134 +1,134 @@
-// VISUAL 3D: câmera, luz e efeitos. Nada aqui muda as regras do jogo.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// 3D LOOK: camera, light and effects. Nothing here changes the rules of the game.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
-  "cameraWidth": 198, // largura do mundo visível, em pixels virtuais (menor = mais perto)
-  "cameraWideHeight": 188, // na horizontal: altura do mundo visível, em pixels virtuais (menor = mais perto)
-  "cameraWideMax": 412, // na horizontal: largura máxima do mundo visível; telas muito largas aproximam a câmera
-  "cameraPitch": 54, // inclinação da câmera em graus (90 = vista de cima)
-  "cameraFov": 32, // abertura da lente em graus (menor = menos perspectiva)
-  "outline": 1, // força do contorno de tinta (0 = sem contorno, 1 = escuro); liga e desliga em Opções > Gráficos
-  "outlineDepth": 1.5, // diferença de profundidade que cria contorno (menor = mais linhas)
-  "outlineWidth": 1, // grossura do contorno, em pixels de uma tela com 720 de lado menor
-  "outlineFold": 0.2, // força das linhas finas nas dobras dos corpos (0 = só o contorno de fora, 1 = iguais)
-  "shadowDark": 1, // força do lado da sombra (0 = invisível, 1 = tom completo); a cor dele é "shade", na Luz do mapa
-  "lightEdge": 0.12, // onde a luz vira sombra em cada corpo (menor = mais luz, maior = mais sombra)
-  "rimLight": 1, // brilho duro na borda e no reflexo dos personagens (0 = nenhum)
-  "glow": 0.4, // força do brilho em volta das partes luminosas (0 = desligado); liga e desliga em Opções > Gráficos
-  "colorBoost": 1.14, // intensidade das cores (0 = cinza, 1 = normal, maior = mais vivas)
-  "vignette": 0, // escurecimento dos cantos da tela
-  "fogStart": 162, // distância onde a neblina começa, em pixels virtuais além do monstro
-  "fogEnd": 412, // distância onde a neblina cobre tudo
-  "animationStep": 66, // milissegundos entre um quadro de animação e outro (66 = cerca de 15 por segundo; 0 = contínua). O movimento segue o FPS do jogo
-  "blendSeconds": 0.16, // tempo de transição entre duas animações
-  "walkRate": 1, // velocidade da animação de andar do monstro
-  "enemyRate": 1, // velocidade das animações dos inimigos
-  "hitSquash": 0.22, // quanto um inimigo amassa ao levar um golpe
-  "spawnFade": 0.45, // segundos que um inimigo leva para se materializar
-  "treeFade": 0.25, // opacidade das paredes altas quando cobrem o monstro
-  "airAmount": 0.5, // ambientação (pássaros, pétalas, poeira de luz, vento, chuva e bichinhos): quantidade (0 = nada, 1 = tudo); os pássaros só somem no 0
-  "airOpacity": 0.5, // ambientação: opacidade do que voa (0 = invisível, 1 = opaco); nunca cobre o monstro nem os inimigos
-  "airSize": 0.7, // ambientação: tamanho do que o vento leva (1 = original)
-  "shakePower": 2.2, // força do tremor de tela, em pixels virtuais
-  "chaseDistance": 112, // terceira pessoa: distância da câmera até o monstro com a tela na horizontal, em pixels virtuais
-  "chaseDistanceTall": 165, // terceira pessoa: a mesma distância com a tela na vertical
-  "chaseHeight": 17, // terceira pessoa: altura do ponto para onde a câmera olha (maior = monstro mais embaixo na tela)
-  "chasePitch": 20, // terceira pessoa: inclinação inicial em graus (0 = rente ao chão, 90 = de cima)
-  "chasePitchMin": 6, // terceira pessoa: menor inclinação que o jogador consegue
-  "chasePitchMax": 62, // terceira pessoa: maior inclinação que o jogador consegue
-  "fovWide": 82, // terceira pessoa: campo de visão em telas 16:9, em graus na largura (o jogador muda em Avançado > Câmera)
-  "fovUltra": 97, // o mesmo em telas 21:9, também em graus na largura
-  "fovTall": 78, // o mesmo com a tela em pé, em graus na altura
-  "fovUltraFrom": 2, // largura dividida pela altura a partir da qual a tela conta como 21:9 (16:9 = 1.78, 21:9 = 2.33; um celular deitado passa de 2)
-  "fovMin": 60, // menor campo de visão que o jogador escolhe, em graus
-  "fovMax": 120, // maior campo de visão que o jogador escolhe, em graus (mais que isso entorta muito as bordas)
-  "fovStep": 5, // graus que cada toque muda
-  "zoomMin": 75, // visão de cima: menor zoom que o jogador escolhe, em % (100 = o normal; menor = mais longe)
-  "zoomMax": 150, // visão de cima: maior zoom que o jogador escolhe, em % (maior = mais perto)
-  "zoomStep": 5, // quanto cada toque muda o zoom, em %
-  "firstFov": 110, // primeira pessoa (só no QA e na horizontal): campo de visão fixo, em graus na largura da tela
-  "firstHeight": 15, // primeira pessoa: altura dos olhos, em pixels virtuais
-  "firstPitch": 4, // primeira pessoa: inclinação inicial em graus (negativo = olha para cima)
-  "firstPitchMin": -40, // primeira pessoa: até onde dá para olhar para cima, em graus
-  "firstPitchMax": 60, // primeira pessoa: até onde dá para olhar para baixo, em graus
-  "chaseTurn": 0.7, // terceira pessoa: graus que a câmera gira por pixel virtual arrastado (negativo inverte)
-  "chaseMouse": 0.12, // terceira pessoa: graus que a câmera gira por pixel do mouse (negativo inverte)
-  "chaseMouseDelay": 0.1, // terceira pessoa: atraso suave da câmera ao girar com o mouse, em segundos (0 = segue na hora; maior = mais macia)
-  "chaseFollow": 55, // terceira pessoa: graus por segundo que a câmera gira sozinha quando o monstro anda de lado (0 = nunca)
-  "chaseFollowDelay": 1.2, // terceira pessoa: segundos sem girar a câmera na mão até ela voltar a girar sozinha
-  "chaseWarn": 75, // terceira pessoa: distância em que um inimigo fora da vista ganha um aviso na borda da tela (0 = nenhum)
-  "startBlur": 0.45, // tela inicial: desfoque do que está atrás do personagem (0 = nítido)
-  "startDim": 0.3, // tela inicial: quanto o cenário escurece para o personagem saltar (0 = nada, 1 = preto)
-  "startRays": 0.34, // tela inicial: força dos raios de luz atrás do personagem (0 = sem raios)
-  "startSize": 1, // tela inicial: tamanho do personagem (1 = da base do nome até a borda de baixo)
-  "nightSeconds": 14, // sobrevivência: segundos para o dia virar noite
-  "nightTension": 0.5, // sobrevivência: quanto a luz avermelha com o passar dos minutos (0 = nada, 1 = muito)
-  "fallSeconds": 5, // cena da morte: segundos do movimento da câmera, que depois fica no personagem (0 = sem cena, vai direto ao resultado)
-  "fallGray": 2, // cena da morte: segundos até tudo ficar em preto e branco, menos o personagem
-  "fallZoom": 0.36, // cena da morte: distância final da câmera, em partes da distância da terceira pessoa (menor = mais perto)
-  "fallSkip": 1.5, // cenas da morte e da vitória: segundos até o botão Continuar aparecer (a cena nunca termina sozinha)
-  "feastBoss": 2.2, // cena da vitória: segundos mostrando o chefe explodir, antes de a câmera ir para o personagem (0 = vai direto)
-  "feastZoom": 0.55, // cena da vitória: distância da câmera ao personagem, em partes da distância da terceira pessoa (menor = mais perto)
-  "feastRays": 0.3, // cena da vitória: força dos raios de luz atrás do personagem (0 = sem raios)
-  "feastConfetti": 70, // cena da vitória: quantos papéis coloridos caem (0 = nenhum)
-  "portalSize": 1.5, // portal: tamanho (1 = o original); a área de uso fica em portalReach, em world.json
-  "trailFar": 0.2, // onda de luz no chão até o portal ou o chefe: força com o personagem longe (0 = invisível)
-  "trailOpacity": 0.8, // onda de luz: força com o personagem perto (0 = sem onda; voltam as marcas na borda da tela)
-  "trailFarAt": 620, // onda de luz: distância até o portal em que ela começa a ficar mais forte
-  "trailNearAt": 140, // onda de luz: distância até o portal em que ela chega à força máxima
-  "trailWidth": 7.5, // onda de luz: meia largura com o personagem perto; longe é um terço disso (0 = sem onda)
-  "trailSpeed": 55, // onda de luz: velocidade com que corre, em pixels por segundo
-  "trailGap": 95, // onda de luz: distância entre uma onda e a seguinte (maior = o chão fica limpo por mais tempo)
-  "trailStart": 12, // onda de luz: distância do personagem em que ela começa
-  "trailReach": 200, // onda de luz: até que distância do personagem ela é desenhada
-  "revealMin": 1, // momento cassino: segundos de antecipação quando o melhor que vem é Comum
-  "revealMax": 2, // momento cassino: segundos de antecipação quando vem algo Lendário (0 nos dois = sem antecipação)
-  "revealHold": 0.35, // momento cassino: parte final do tempo em que a cor da raridade máxima fica acesa (0.35 = 35%)
-  "revealTap": 0.3, // momento cassino: segundos até um toque poder acelerar
-  "revealSpeed": 6, // momento cassino: quantas vezes mais rápido fica depois do toque (1 não acelera)
-  "revealRays": 0.5, // momento cassino: força dos raios de luz (0 = sem raios)
-  "revealDim": 0.6, // momento cassino: quanto o mapa escurece em volta (0 = nada, 1 = preto)
-  "touchPixels": 1080, // celular: pontos do lado menor da imagem do jogo; telas com mais que isso recebem a imagem ampliada, o que deixa tudo mais leve, principalmente na vertical (0 = usa todos os pontos da tela)
-  "trialRoom": 1, // aplicar gráficos sugeridos: parte do tempo de um quadro que o jogo pode usar (1 = todo; menor = mais folga e gráficos mais leves)
-  "trialLate": 0.1, // aplicar gráficos sugeridos: parte dos quadros que pode atrasar sem reprovar os gráficos (0.1 = 10%; maior = mais otimista)
-  "trialSeconds": 2.5, // aplicar gráficos sugeridos: segundos de teste de cada opção
-  "trialConfirm": 5, // aplicar gráficos sugeridos: segundos do teste final, com a opção escolhida
-  "trialFps": 30, // aplicar gráficos sugeridos: FPS que a luta cheia precisa segurar para os gráficos serem escolhidos (15 a 240)
-  "trialLow": 50, // aplicar gráficos sugeridos: menor resolução 3D que o automático escolhe no computador, em % (na mão dá para passar disso)
-  "trialLowTouch": 33, // aplicar gráficos sugeridos: menor resolução 3D que o automático escolhe em celular e tablet, em %
-  "trialTopTouch": 67, // aplicar gráficos sugeridos: maior resolução 3D que o automático escolhe em celular e tablet, em % (na mão dá para passar disso)
-  "trialLevelTouch": 4, // aplicar gráficos sugeridos: melhor qualidade que o automático escolhe em celular e tablet (1 = Baixa, 4 = Ultra, 5 = Máxima)
-  "trialTopDesk": 200, // aplicar gráficos sugeridos: maior resolução 3D que o automático escolhe no computador, em %
-  "trialSightMap": 1, // aplicar gráficos sugeridos: mapa do teste na terceira pessoa, o que mais pesa com a distância de visão (1 = Campos da Aurora)
-  "trialTimes": 3, // aplicar gráficos sugeridos: quantas vezes o teste tenta quando cai no mínimo (a menor resolução com a qualidade Baixa), ficando com o melhor
-  "trialMost": 40, // primeira abertura: segundos até cada tentativa do teste parar e ficar com o melhor que já passou
-  "trialEnemies": 110, // aplicar gráficos sugeridos: inimigos em volta do monstro na cena de teste, além dos chefes (uma partida tem uns 85 por perto e, nos piores momentos, até 200)
-  "trialPowers": 6, // aplicar gráficos sugeridos: poderes que o monstro usa na cena de teste
-  "trialMap": 3, // aplicar gráficos sugeridos: mapa da cena de teste na vista de cima (1, 2 ou 3)
-  "accountFill": 1.4, // fim da partida: segundos que a barra da conta leva para encher um nível inteiro (0 = pula a animação)
-  "loadingSlide": 4, // primeira abertura: segundos de cada imagem que cobre o teste dos gráficos
-  "loadingFade": 0.7, // primeira abertura: segundos da passagem de uma imagem para a outra (0 = troca seca)
-  "loadingZoom": 0.06, // primeira abertura: quanto cada imagem se aproxima enquanto aparece (0 = parada)
-  "goalSeconds": 7, // partida: segundos que o objetivo fica escrito no começo e cada vez que muda (0 = só na pausa)
-  "balloonWidth": 66, // fala de um morador ou do vendedor: largura do balão antes de quebrar a linha
-  "pauseText": 0.6, // pausa e balões de fala: tamanho da letra (1 = igual ao resto do jogo)
-  "gearOpacity": 0.8, // partida: quanto a engrenagem aparece (0 = invisível, 1 = sólida)
-  "bossBarWide": 0.54, // vida dos chefes: largura da barra principal com a tela deitada, em partes da largura da tela
-  "bossBarTall": 0.93, // vida dos chefes: largura da barra principal com a tela em pé, em partes da largura da tela
-  "bossBarHeight": 10, // vida dos chefes: altura da barra principal, em pixels virtuais (o nome e a % ficam dentro)
-  "bossMiniWide": 56, // vida dos chefes: largura de cada barra pequena com a tela deitada, com o retrato; em pé elas dividem a largura da principal
-  "bossMiniHeight": 6, // vida dos chefes: altura das barras pequenas, em pixels virtuais
-  "bossBarLow": 6, // vida dos chefes embaixo: distância até a borda de baixo da tela, em pixels virtuais
-  "bossBarThumbs": 108, // vida dos chefes embaixo, no toque com a tela em pé: distância até a borda de baixo, acima de onde ficam os polegares
-  "bossBarOpacity": 0.95, // vida dos chefes: quanto as barras aparecem (0 = invisíveis, 1 = sólidas)
-  "seedOpacity": 0.3, // opções na pausa: quanto a seed do mapa aparece no canto de cima (0 = invisível, 1 = sólida)
-  "interfaceRoom": 1.2, // tamanho da interface no PC, na web com mouse e no Switch: 1 = igual ao celular, 1.2 = um quinto menor e com mais espaço (de 1 a 2)
-  "threads": 0, // núcleos: 0 = automático, 1 = desligado, 2 a 8 = número fixo de threads contando a principal
-  "threadsMinPoses": 200, // mínimo de corpos por quadro para usar os núcleos ao posar (0 = sempre)
-  "threadsMinEnemies": 400, // mínimo de inimigos por passo para calcular o empurrão em paralelo (0 = sempre)
-  "threadsPinCores": false, // núcleos: prende a principal e os workers em núcleos físicos diferentes (experimento; false = o sistema escolhe)
-  "splitDistance": 1.25, // tela dividida: distância da câmera de trás em relação à normal (maior = vê mais longe)
-  "splitFov": 62, // tela dividida: campo de visão de cada vista em graus
-  "splitDivider": 2, // tela dividida: espessura da linha entre as duas vistas, em pixels virtuais
-  "splitScale": 80, // tela dividida: limite da resolução 3D em % do ajuste normal (menor = mais leve; não muda o ajuste salvo)
-  "splitSwitch": false // tela dividida no Switch: false = câmera compartilhada de cima até medir 30 FPS na console (true liga a tela dividida)
+  "cameraWidth": 198, // width of the visible world, in virtual pixels (lower = closer)
+  "cameraWideHeight": 188, // sideways: height of the visible world, in virtual pixels (lower = closer)
+  "cameraWideMax": 412, // sideways: greatest width of the visible world; very wide screens bring the camera closer
+  "cameraPitch": 54, // tilt of the camera in degrees (90 = seen from above)
+  "cameraFov": 32, // opening of the lens in degrees (lower = less perspective)
+  "outline": 1, // strength of the ink outline (0 = no outline, 1 = dark); switched on and off in Opções > Gráficos
+  "outlineDepth": 1.5, // difference in depth that makes an outline (lower = more lines)
+  "outlineWidth": 1, // thickness of the outline, in pixels of a screen whose shorter side is 720
+  "outlineFold": 0.2, // strength of the thin lines in the folds of the bodies (0 = only the outer outline, 1 = the same)
+  "shadowDark": 1, // strength of the shaded side (0 = invisible, 1 = full tone); its colour is "shade", in the Light of the map
+  "lightEdge": 0.12, // where light turns into shade on each body (lower = more light, higher = more shade)
+  "rimLight": 1, // hard shine on the edge and in the reflection of the characters (0 = none)
+  "glow": 0.4, // strength of the glow around the lit parts (0 = off); switched on and off in Opções > Gráficos
+  "colorBoost": 1.14, // intensity of the colours (0 = grey, 1 = normal, higher = more vivid)
+  "vignette": 0, // darkening of the corners of the screen
+  "fogStart": 162, // distance where the fog starts, in virtual pixels beyond the monster
+  "fogEnd": 412, // distance where the fog covers everything
+  "animationStep": 66, // milliseconds between one animation frame and the next (66 = about 15 per second; 0 = continuous). Movement follows the FPS of the game
+  "blendSeconds": 0.16, // time of transition between two animations
+  "walkRate": 1, // speed of the monster's walking animation
+  "enemyRate": 1, // speed of the enemies' animations
+  "hitSquash": 0.22, // how much an enemy squashes when it is hit
+  "spawnFade": 0.45, // seconds an enemy takes to materialise
+  "treeFade": 0.25, // opacity of tall walls when they cover the monster
+  "airAmount": 0.5, // ambience (birds, petals, dust of light, wind, rain and small animals): quantity (0 = nothing, 1 = everything); birds only go away at 0
+  "airOpacity": 0.5, // ambience: opacity of what flies (0 = invisible, 1 = opaque); it never covers the monster nor the enemies
+  "airSize": 0.7, // ambience: size of what the wind carries (1 = original)
+  "shakePower": 2.2, // strength of the screen shake, in virtual pixels
+  "chaseDistance": 112, // third person: distance from the camera to the monster with the screen sideways, in virtual pixels
+  "chaseDistanceTall": 165, // third person: the same distance with the screen upright
+  "chaseHeight": 17, // third person: height of the point the camera looks at (higher = monster lower on the screen)
+  "chasePitch": 20, // third person: starting tilt in degrees (0 = level with the floor, 90 = from above)
+  "chasePitchMin": 6, // third person: lowest tilt the player can reach
+  "chasePitchMax": 62, // third person: highest tilt the player can reach
+  "fovWide": 82, // third person: field of view on 16:9 screens, in degrees of width (the player changes it in Avançado > Câmera)
+  "fovUltra": 97, // the same on 21:9 screens, also in degrees of width
+  "fovTall": 78, // the same with the screen upright, in degrees of height
+  "fovUltraFrom": 2, // width divided by height from which the screen counts as 21:9 (16:9 = 1.78, 21:9 = 2.33; a phone on its side is above 2)
+  "fovMin": 60, // smallest field of view the player can choose, in degrees
+  "fovMax": 120, // largest field of view the player can choose, in degrees (more than this bends the edges a lot)
+  "fovStep": 5, // degrees that each touch changes
+  "zoomMin": 75, // view from above: smallest zoom the player can choose, in % (100 = normal; lower = farther)
+  "zoomMax": 150, // view from above: largest zoom the player can choose, in % (higher = closer)
+  "zoomStep": 5, // how much each touch changes the zoom, in %
+  "firstFov": 110, // first person (only in QA and sideways): fixed field of view, in degrees of the width of the screen
+  "firstHeight": 15, // first person: height of the eyes, in virtual pixels
+  "firstPitch": 4, // first person: starting tilt in degrees (negative = looks up)
+  "firstPitchMin": -40, // first person: how far up it can look, in degrees
+  "firstPitchMax": 60, // first person: how far down it can look, in degrees
+  "chaseTurn": 0.7, // third person: degrees the camera turns per virtual pixel dragged (negative reverses)
+  "chaseMouse": 0.12, // third person: degrees the camera turns per pixel of the mouse (negative reverses)
+  "chaseMouseDelay": 0.1, // third person: soft delay of the camera when turned with the mouse, in seconds (0 = follows at once; higher = softer)
+  "chaseFollow": 55, // third person: degrees per second the camera turns by itself when the monster walks sideways (0 = never)
+  "chaseFollowDelay": 1.2, // third person: seconds without turning the camera by hand until it turns by itself again
+  "chaseWarn": 75, // third person: distance at which an enemy out of sight gets a warning at the edge of the screen (0 = none)
+  "startBlur": 0.45, // first screen: blur of what is behind the character (0 = sharp)
+  "startDim": 0.3, // first screen: how much the scenery darkens so that the character stands out (0 = nothing, 1 = black)
+  "startRays": 0.34, // first screen: strength of the rays of light behind the character (0 = no rays)
+  "startSize": 1, // first screen: size of the character (1 = from the base of the name to the bottom edge)
+  "nightSeconds": 14, // survival: seconds for day to become night
+  "nightTension": 0.5, // survival: how much the light reddens as the minutes pass (0 = nothing, 1 = a lot)
+  "fallSeconds": 5, // death scene: seconds of the camera movement, which then stays on the character (0 = no scene, straight to the result)
+  "fallGray": 2, // death scene: seconds until everything is in black and white, except the character
+  "fallZoom": 0.36, // death scene: final distance of the camera, in parts of the third person distance (lower = closer)
+  "fallSkip": 1.5, // death and victory scenes: seconds until the Continue button shows up (the scene never ends by itself)
+  "feastBoss": 2.2, // victory scene: seconds showing the boss explode, before the camera goes to the character (0 = goes straight)
+  "feastZoom": 0.55, // victory scene: distance from the camera to the character, in parts of the third person distance (lower = closer)
+  "feastRays": 0.3, // victory scene: strength of the rays of light behind the character (0 = no rays)
+  "feastConfetti": 70, // victory scene: how many pieces of confetti fall (0 = none)
+  "portalSize": 1.5, // portal: size (1 = the original); the area of use is portalReach, in world.json
+  "trailFar": 0.2, // wave of light on the floor to the portal or the boss: strength with the character far away (0 = invisible)
+  "trailOpacity": 0.8, // wave of light: strength with the character near (0 = no wave; the marks at the edge of the screen come back)
+  "trailFarAt": 620, // wave of light: distance to the portal at which it starts to get stronger
+  "trailNearAt": 140, // wave of light: distance to the portal at which it reaches full strength
+  "trailWidth": 7.5, // wave of light: half its width with the character near; far away it is a third of this (0 = no wave)
+  "trailSpeed": 55, // wave of light: speed at which it runs, in pixels per second
+  "trailGap": 95, // wave of light: distance between one wave and the next (higher = the floor stays clean for longer)
+  "trailStart": 12, // wave of light: distance from the character where it starts
+  "trailReach": 200, // wave of light: up to what distance from the character it is drawn
+  "revealMin": 1, // casino moment: seconds of suspense when the best that comes is Common
+  "revealMax": 2, // casino moment: seconds of suspense when something Legendary comes (0 in both = no suspense)
+  "revealHold": 0.35, // casino moment: final part of the time in which the colour of the highest rarity stays lit (0.35 = 35%)
+  "revealTap": 0.3, // casino moment: seconds until a touch can speed it up
+  "revealSpeed": 6, // casino moment: how many times faster it gets after the touch (1 does not speed it up)
+  "revealRays": 0.5, // casino moment: strength of the rays of light (0 = no rays)
+  "revealDim": 0.6, // casino moment: how much the map darkens around it (0 = nothing, 1 = black)
+  "touchPixels": 1080, // phone: dots of the shorter side of the game's picture; screens with more than this get the picture enlarged, which makes everything lighter, mostly upright (0 = uses every dot of the screen)
+  "trialRoom": 1, // apply suggested graphics: part of the time of a frame that the game may use (1 = all; lower = more slack and lighter graphics)
+  "trialLate": 0.1, // apply suggested graphics: part of the frames that may be late without failing the graphics (0.1 = 10%; higher = more optimistic)
+  "trialSeconds": 2.5, // apply suggested graphics: seconds of test of each option
+  "trialConfirm": 5, // apply suggested graphics: seconds of the final test, with the chosen option
+  "trialFps": 30, // apply suggested graphics: FPS that the full fight must hold for the graphics to be chosen (15 to 240)
+  "trialLow": 50, // apply suggested graphics: lowest 3D resolution the automatic test picks on a computer, in % (by hand it can go beyond this)
+  "trialLowTouch": 33, // apply suggested graphics: lowest 3D resolution the automatic test picks on a phone or tablet, in %
+  "trialTopTouch": 67, // apply suggested graphics: highest 3D resolution the automatic test picks on a phone or tablet, in % (by hand it can go beyond this)
+  "trialLevelTouch": 4, // apply suggested graphics: best quality the automatic test picks on a phone or tablet (1 = Baixa, 4 = Ultra, 5 = Máxima)
+  "trialTopDesk": 200, // apply suggested graphics: highest 3D resolution the automatic test picks on a computer, in %
+  "trialSightMap": 1, // apply suggested graphics: map of the test in third person, the heaviest one with the draw distance (1 = Campos da Aurora)
+  "trialTimes": 3, // apply suggested graphics: how many times the test tries when it falls to the least (the lowest resolution with Baixa quality), keeping the best
+  "trialMost": 40, // first opening: seconds until each try of the test stops and keeps the best that has passed
+  "trialEnemies": 110, // apply suggested graphics: enemies around the monster in the test scene, besides the bosses (a run has some 85 nearby and, at the worst moments, up to 200)
+  "trialPowers": 6, // apply suggested graphics: weapons the monster uses in the test scene
+  "trialMap": 3, // apply suggested graphics: map of the test scene in the view from above (1, 2 or 3)
+  "comicFill": 1.4, // end of a run: seconds that the bar of a comic takes to fill a whole panel (0 = no animation)
+  "loadingSlide": 4, // first opening: seconds of each picture that covers the graphics test
+  "loadingFade": 0.7, // first opening: seconds of the passage from one picture to the next (0 = plain cut)
+  "loadingZoom": 0.06, // first opening: how much each picture comes closer while it is shown (0 = still)
+  "goalSeconds": 7, // run: seconds the objective stays written at the start and each time it changes (0 = only in the pause)
+  "balloonWidth": 66, // speech of a resident or of the seller: width of the balloon before the line breaks
+  "pauseText": 0.6, // pause and speech balloons: size of the letters (1 = the same as the rest of the game)
+  "gearOpacity": 0.8, // run: how visible the gear is (0 = invisible, 1 = solid)
+  "bossBarWide": 0.54, // boss health: width of the main bar with the screen sideways, in parts of the width of the screen
+  "bossBarTall": 0.93, // boss health: width of the main bar with the screen upright, in parts of the width of the screen
+  "bossBarHeight": 10, // boss health: height of the main bar, in virtual pixels (the name and the % are inside)
+  "bossMiniWide": 56, // boss health: width of each small bar with the screen sideways, with the portrait; upright they share the width of the main one
+  "bossMiniHeight": 6, // boss health: height of the small bars, in virtual pixels
+  "bossBarLow": 6, // boss health at the bottom: distance to the bottom edge of the screen, in virtual pixels
+  "bossBarThumbs": 108, // boss health at the bottom, on touch with the screen upright: distance to the bottom edge, above where the thumbs are
+  "bossBarOpacity": 0.95, // boss health: how visible the bars are (0 = invisible, 1 = solid)
+  "seedOpacity": 0.3, // options in the pause: how visible the seed of the map is in the top corner (0 = invisible, 1 = solid)
+  "interfaceRoom": 1.2, // size of the interface on PC, on the web with a mouse and on the Switch: 1 = same as on a phone, 1.2 = a fifth smaller and with more room (from 1 to 2)
+  "threads": 0, // cores: 0 = automatic, 1 = off, 2 to 8 = fixed number of threads counting the main one
+  "threadsMinPoses": 200, // least bodies per frame to use the cores when posing (0 = always)
+  "threadsMinEnemies": 400, // least enemies per step to compute the pushing apart in parallel (0 = always)
+  "threadsPinCores": false, // cores: pins the main one and the workers to different physical cores (experiment; false = the system chooses)
+  "splitDistance": 1.25, // split screen: distance of the camera behind, relative to the normal one (higher = sees farther)
+  "splitFov": 62, // split screen: field of view of each view in degrees
+  "splitDivider": 2, // split screen: thickness of the line between the two views, in virtual pixels
+  "splitScale": 80, // split screen: limit of the 3D resolution in % of the normal setting (lower = lighter; does not change the saved setting)
+  "splitSwitch": false // split screen on the Switch: false = shared camera from above until 30 FPS are measured on the console (true turns the split screen on)
 }

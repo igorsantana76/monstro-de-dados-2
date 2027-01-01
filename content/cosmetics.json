@@ -1,0 +1,244 @@
+// LOOKS AND PETS: they only change what is seen, never the strength. They are opened in the comics (comics.json) and chosen in the Coleção screen.
+// Their 3D bodies are in tools/ModelGen, by the name of the id. How to add one: docs/CONTENT_GUIDE.md.
+[
+  {
+    "id": "brasito_blue", // id used by the code and the saves; never change it
+    "type": "color", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "brasito", // whose it is; a pet goes with any hero
+    "name": "Brasa azul", // name shown in the game
+    "text": "Escamas azuis de fogo gelado.", // description shown in the game
+    "color": "#4a8cff" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "brasito_leather", // id used by the code and the saves; never change it
+    "type": "hat", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "brasito", // whose it is; a pet goes with any hero
+    "name": "Chapéu de couro", // name shown in the game
+    "text": "Aba virada, do sertão.", // description shown in the game
+    "color": "#b06a34" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "brasito_bluefire", // id used by the code and the saves; never change it
+    "type": "effect", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "brasito", // whose it is; a pet goes with any hero
+    "name": "Fogo azul", // name shown in the game
+    "text": "O Arco de Fogo queima em azul.", // description shown in the game
+    "color": "#4ab4ff" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "brasito_cangaceiro", // id used by the code and the saves; never change it
+    "type": "look", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "brasito", // whose it is; a pet goes with any hero
+    "name": "Cangaceiro", // name shown in the game
+    "text": "Chapéu de estrelas, gibão e cartucheira.", // description shown in the game
+    "color": "#c8803c" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "lizard", // id used by the code and the saves; never change it
+    "type": "pet", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "brasito", // whose it is; a pet goes with any hero
+    "name": "Calango de brasa", // name shown in the game
+    "text": "Corre em disparadas e para para tomar sol.", // description shown in the game
+    "color": "#ff8a3c" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "voltik_pink", // id used by the code and the saves; never change it
+    "type": "color", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "voltik", // whose it is; a pet goes with any hero
+    "name": "Rosa neon", // name shown in the game
+    "text": "Pelo rosa que acende no escuro.", // description shown in the game
+    "color": "#ff5ac8" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "voltik_headphones", // id used by the code and the saves; never change it
+    "type": "hat", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "voltik", // whose it is; a pet goes with any hero
+    "name": "Fones de ouvido", // name shown in the game
+    "text": "O baixo dá choque.", // description shown in the game
+    "color": "#5adcff" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "voltik_pinkbolt", // id used by the code and the saves; never change it
+    "type": "effect", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "voltik", // whose it is; a pet goes with any hero
+    "name": "Raio rosa", // name shown in the game
+    "text": "O raio sai rosa neon.", // description shown in the game
+    "color": "#ff6ad2" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "voltik_rock", // id used by the code and the saves; never change it
+    "type": "look", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "voltik", // whose it is; a pet goes with any hero
+    "name": "Astro do rock", // name shown in the game
+    "text": "Jaqueta, topete e muito volume.", // description shown in the game
+    "color": "#b45aff" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "firefly", // id used by the code and the saves; never change it
+    "type": "pet", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "voltik", // whose it is; a pet goes with any hero
+    "name": "Vaga-lume de neon", // name shown in the game
+    "text": "Voa em curvas e pisca quando para.", // description shown in the game
+    "color": "#b4ff5a" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "nevi_lilac", // id used by the code and the saves; never change it
+    "type": "color", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "nevi", // whose it is; a pet goes with any hero
+    "name": "Neve lilás", // name shown in the game
+    "text": "Pelo lilás de fim de tarde.", // description shown in the game
+    "color": "#b48cff" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "nevi_beanie", // id used by the code and the saves; never change it
+    "type": "hat", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "nevi", // whose it is; a pet goes with any hero
+    "name": "Gorro de lã", // name shown in the game
+    "text": "Tricotado, com pompom.", // description shown in the game
+    "color": "#ff6a6a" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "nevi_lilacice", // id used by the code and the saves; never change it
+    "type": "effect", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "nevi", // whose it is; a pet goes with any hero
+    "name": "Cristais lilás", // name shown in the game
+    "text": "Os cristais de gelo ficam lilás.", // description shown in the game
+    "color": "#c08cff" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "nevi_viking", // id used by the code and the saves; never change it
+    "type": "look", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "nevi", // whose it is; a pet goes with any hero
+    "name": "Viking", // name shown in the game
+    "text": "Elmo, pele e coragem do norte.", // description shown in the game
+    "color": "#c8a05a" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "penguin", // id used by the code and the saves; never change it
+    "type": "pet", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "nevi", // whose it is; a pet goes with any hero
+    "name": "Pinguim", // name shown in the game
+    "text": "Anda balançando e desliza de barriga.", // description shown in the game
+    "color": "#5a8cdc" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "glub_orange", // id used by the code and the saves; never change it
+    "type": "color", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "glub", // whose it is; a pet goes with any hero
+    "name": "Laranja coral", // name shown in the game
+    "text": "Escamas de peixe palhaço.", // description shown in the game
+    "color": "#ff8a3c" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "glub_straw", // id used by the code and the saves; never change it
+    "type": "hat", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "glub", // whose it is; a pet goes with any hero
+    "name": "Chapéu de palha", // name shown in the game
+    "text": "Para pescar sem pressa.", // description shown in the game
+    "color": "#e6c864" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "glub_fish", // id used by the code and the saves; never change it
+    "type": "effect", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "glub", // whose it is; a pet goes with any hero
+    "name": "Peixe bumerangue", // name shown in the game
+    "text": "O bumerangue vira um peixe dourado.", // description shown in the game
+    "color": "#ffb43c" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "glub_sumo", // id used by the code and the saves; never change it
+    "type": "look", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "glub", // whose it is; a pet goes with any hero
+    "name": "Lutador de sumô", // name shown in the game
+    "text": "Mawashi e respeito.", // description shown in the game
+    "color": "#ff5a5a" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "frog", // id used by the code and the saves; never change it
+    "type": "pet", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "glub", // whose it is; a pet goes with any hero
+    "name": "Sapinho", // name shown in the game
+    "text": "Anda aos pulos e coaxa parado.", // description shown in the game
+    "color": "#6adc5a" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "zunzo_gold", // id used by the code and the saves; never change it
+    "type": "color", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "zunzo", // whose it is; a pet goes with any hero
+    "name": "Dourado", // name shown in the game
+    "text": "Listras de ouro polido.", // description shown in the game
+    "color": "#ffc83c" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "zunzo_cap", // id used by the code and the saves; never change it
+    "type": "hat", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "zunzo", // whose it is; a pet goes with any hero
+    "name": "Quepe", // name shown in the game
+    "text": "De capitão do enxame.", // description shown in the game
+    "color": "#3c5aa0" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "zunzo_paper", // id used by the code and the saves; never change it
+    "type": "effect", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "zunzo", // whose it is; a pet goes with any hero
+    "name": "Avião de papel", // name shown in the game
+    "text": "Os drones viram aviões de papel.", // description shown in the game
+    "color": "#f0f0ff" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "zunzo_ace", // id used by the code and the saves; never change it
+    "type": "look", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "zunzo", // whose it is; a pet goes with any hero
+    "name": "Ás da aviação", // name shown in the game
+    "text": "Touca, óculos e cachecol ao vento.", // description shown in the game
+    "color": "#b0703c" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "owl", // id used by the code and the saves; never change it
+    "type": "pet", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "zunzo", // whose it is; a pet goes with any hero
+    "name": "Coruja robô", // name shown in the game
+    "text": "Plana em volta e gira a cabeça.", // description shown in the game
+    "color": "#8cb4dc" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "marombyte_red", // id used by the code and the saves; never change it
+    "type": "color", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "marombyte", // whose it is; a pet goes with any hero
+    "name": "Vermelho fúria", // name shown in the game
+    "text": "Pele vermelha de dia de perna.", // description shown in the game
+    "color": "#ff4a3c" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "marombyte_bandana", // id used by the code and the saves; never change it
+    "type": "hat", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "marombyte", // whose it is; a pet goes with any hero
+    "name": "Bandana", // name shown in the game
+    "text": "Segura o suor do treino.", // description shown in the game
+    "color": "#dc3c3c" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "marombyte_gold", // id used by the code and the saves; never change it
+    "type": "effect", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "marombyte", // whose it is; a pet goes with any hero
+    "name": "Machado dourado", // name shown in the game
+    "text": "O machado vira ouro maciço.", // description shown in the game
+    "color": "#ffd24a" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "marombyte_gladiator", // id used by the code and the saves; never change it
+    "type": "look", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "marombyte", // whose it is; a pet goes with any hero
+    "name": "Gladiador", // name shown in the game
+    "text": "Elmo com crista e ombreira de bronze.", // description shown in the game
+    "color": "#dca046" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  },
+  {
+    "id": "bull", // id used by the code and the saves; never change it
+    "type": "pet", // color, hat, effect (of the own weapon), look (a whole other body) or pet
+    "hero": "marombyte", // whose it is; a pet goes with any hero
+    "name": "Touro de bolso", // name shown in the game
+    "text": "Cisca o chão e dá corridinhas.", // description shown in the game
+    "color": "#b06a46" // the colour that stands for it, used by icons and weapon effects, #rrggbb
+  }
+]

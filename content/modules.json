@@ -1,276 +1,276 @@
-// ITENS (antigos módulos; o nome do arquivo e os ids continuam iguais): saem dos Arquivos Zip, baús e torres, sem teto de cópias.
-// kind = stat, chance, proc, conditional, aura ou passive; stack = linear, hyperbolic ou unique.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// ITEMS (formerly modules; the name of the file and the ids are still the same): they come from Zip Files, chests and towers, with no cap of copies.
+// kind = stat, chance, proc, conditional, aura or passive; stack = linear, hyperbolic or unique.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 [
   {
-    "id": "ram", // identificador usado pelo código; não mude
-    "name": "Pente de Memória", // nome mostrado no jogo
-    "rarity": 0, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "stat", // tipo do item: atributo direto
-    "trigger": "", // sem gatilho: vale sempre
-    "effect": "maxHp", // o que o item faz
-    "stack": "linear", // cada cópia soma igual
-    "condition": "", // sem condição especial
-    "stat": "maxHp", // atributo alterado: maxHp = vida máxima (pontos)
-    "value": 20, // quanto soma por cópia
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+20 de vida máxima" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "ram", // identifier used by the code; do not change it
+    "name": "Pente de Memória", // name shown in the game
+    "rarity": 0, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "stat", // kind of item: direct attribute
+    "trigger": "", // no trigger: always counts
+    "effect": "maxHp", // what the item does
+    "stack": "linear", // each copy adds the same
+    "condition": "", // no special condition
+    "stat": "maxHp", // attribute changed: maxHp = maximum health (points)
+    "value": 20, // how much each copy adds
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "+20 de vida máxima" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "battery", // identificador usado pelo código; não mude
-    "name": "Pilha", // nome mostrado no jogo
-    "rarity": 0, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "stat", // tipo do item: atributo direto
-    "trigger": "", // sem gatilho: vale sempre
-    "effect": "attackSpeed", // o que o item faz
-    "stack": "linear", // cada cópia soma igual
-    "condition": "", // sem condição especial
-    "stat": "attackSpeed", // atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
-    "value": 0.08, // quanto soma por cópia
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+8% de velocidade de ataque" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "battery", // identifier used by the code; do not change it
+    "name": "Pilha", // name shown in the game
+    "rarity": 0, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "stat", // kind of item: direct attribute
+    "trigger": "", // no trigger: always counts
+    "effect": "attackSpeed", // what the item does
+    "stack": "linear", // each copy adds the same
+    "condition": "", // no special condition
+    "stat": "attackSpeed", // attribute changed: attackSpeed = attack speed (0.1 = +10%)
+    "value": 0.08, // how much each copy adds
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "+8% de velocidade de ataque" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "cooler", // identificador usado pelo código; não mude
-    "name": "Cooler", // nome mostrado no jogo
-    "rarity": 0, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "stat", // tipo do item: atributo direto
-    "trigger": "", // sem gatilho: vale sempre
-    "effect": "moveSpeed", // o que o item faz
-    "stack": "linear", // cada cópia soma igual
-    "condition": "", // sem condição especial
-    "stat": "moveSpeed", // atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
-    "value": 0.07, // quanto soma por cópia
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+7% de velocidade de movimento" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "cooler", // identifier used by the code; do not change it
+    "name": "Cooler", // name shown in the game
+    "rarity": 0, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "stat", // kind of item: direct attribute
+    "trigger": "", // no trigger: always counts
+    "effect": "moveSpeed", // what the item does
+    "stack": "linear", // each copy adds the same
+    "condition": "", // no special condition
+    "stat": "moveSpeed", // attribute changed: moveSpeed = movement speed (0.1 = +10%)
+    "value": 0.07, // how much each copy adds
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "+7% de velocidade de movimento" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "lucky", // identificador usado pelo código; não mude
-    "name": "Pixel da Sorte", // nome mostrado no jogo
-    "rarity": 0, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "stat", // tipo do item: atributo direto
-    "trigger": "", // sem gatilho: vale sempre
-    "effect": "luck", // o que o item faz
-    "stack": "linear", // cada cópia soma igual
-    "condition": "", // sem condição especial
-    "stat": "luck", // atributo alterado: luck = sorte: decide a raridade das cartas e itens
-    "value": 0.12, // quanto soma por cópia
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+12% de sorte" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "lucky", // identifier used by the code; do not change it
+    "name": "Pixel da Sorte", // name shown in the game
+    "rarity": 0, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "stat", // kind of item: direct attribute
+    "trigger": "", // no trigger: always counts
+    "effect": "luck", // what the item does
+    "stack": "linear", // each copy adds the same
+    "condition": "", // no special condition
+    "stat": "luck", // attribute changed: luck = luck: decides the rarity of cards and items
+    "value": 0.12, // how much each copy adds
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "+12% de sorte" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "coffee", // identificador usado pelo código; não mude
-    "name": "Café do Dev", // nome mostrado no jogo
-    "rarity": 1, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "stat", // tipo do item: atributo direto com troca
-    "trigger": "", // sem gatilho: vale sempre
-    "effect": "damage", // o que o item faz
-    "stack": "linear", // cada cópia soma igual
-    "condition": "", // sem condição especial
-    "stat": "damage", // atributo alterado: damage = dano (0.1 = +10%)
-    "value": 0.2, // quanto soma por cópia
-    "stat2": "maxHp", // 2º atributo alterado: maxHp = vida máxima (pontos)
-    "value2": -5, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+20% dano, -5 vida" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "coffee", // identifier used by the code; do not change it
+    "name": "Café do Dev", // name shown in the game
+    "rarity": 1, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "stat", // kind of item: direct attribute with a trade-off
+    "trigger": "", // no trigger: always counts
+    "effect": "damage", // what the item does
+    "stack": "linear", // each copy adds the same
+    "condition": "", // no special condition
+    "stat": "damage", // attribute changed: damage = damage (0.1 = +10%)
+    "value": 0.2, // how much each copy adds
+    "stat2": "maxHp", // 2nd attribute changed: maxHp = maximum health (points)
+    "value2": -5, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "+20% dano, -5 vida" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "cookie", // identificador usado pelo código; não mude
-    "name": "Cookie", // nome mostrado no jogo
-    "rarity": 1, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "stat", // tipo do item: atributo direto
-    "trigger": "", // sem gatilho: vale sempre
-    "effect": "regen", // o que o item faz
-    "stack": "linear", // cada cópia soma igual
-    "condition": "", // sem condição especial
-    "stat": "regen", // atributo alterado: regen = vida por segundo
-    "value": 1, // quanto soma por cópia
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "Recupera 1 de vida/s" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "cookie", // identifier used by the code; do not change it
+    "name": "Cookie", // name shown in the game
+    "rarity": 1, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "stat", // kind of item: direct attribute
+    "trigger": "", // no trigger: always counts
+    "effect": "regen", // what the item does
+    "stack": "linear", // each copy adds the same
+    "condition": "", // no special condition
+    "stat": "regen", // attribute changed: regen = health per second
+    "value": 1, // how much each copy adds
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "Recupera 1 de vida/s" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "cable", // identificador usado pelo código; não mude
-    "name": "Cabo Desencapado", // nome mostrado no jogo
-    "rarity": 1, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "proc", // tipo do item: gatilho
-    "trigger": "onHit", // dispara quando um golpe acerta
-    "effect": "shock", // choque em cadeia no alvo
-    "stack": "hyperbolic", // cada cópia soma com retorno decrescente
-    "condition": "", // sem condição especial
-    "stat": "shock", // atributo alterado: shock = chance de choque em cadeia
-    "value": 0.1, // chance base por cópia antes do retorno decrescente
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "10% base de choque em cadeia" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "cable", // identifier used by the code; do not change it
+    "name": "Cabo Desencapado", // name shown in the game
+    "rarity": 1, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "proc", // kind of item: trigger
+    "trigger": "onHit", // goes off when a hit lands
+    "effect": "shock", // chain shock on the target
+    "stack": "hyperbolic", // each copy adds with diminishing returns
+    "condition": "", // no special condition
+    "stat": "shock", // attribute changed: shock = chance of chain shock
+    "value": 0.1, // base chance per copy before the diminishing returns
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "10% base de choque em cadeia" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "key", // identificador usado pelo código; não mude
-    "name": "Chave de Acesso", // nome mostrado no jogo
-    "rarity": 1, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "proc", // tipo do item: gatilho
-    "trigger": "onChest", // dispara ao abrir baú ou Zip
-    "effect": "freeZip", // chance de Zip grátis
-    "stack": "hyperbolic", // cada cópia soma com retorno decrescente
-    "condition": "", // sem condição especial
-    "stat": "freeZip", // atributo alterado: freeZip = chance de Zip grátis
-    "value": 0.08, // chance base por cópia antes do retorno decrescente
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "8% base de Zip grátis" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "key", // identifier used by the code; do not change it
+    "name": "Chave de Acesso", // name shown in the game
+    "rarity": 1, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "proc", // kind of item: trigger
+    "trigger": "onChest", // goes off when a chest or Zip is opened
+    "effect": "freeZip", // chance of a free Zip
+    "stack": "hyperbolic", // each copy adds with diminishing returns
+    "condition": "", // no special condition
+    "stat": "freeZip", // attribute changed: freeZip = chance of a free Zip
+    "value": 0.08, // base chance per copy before the diminishing returns
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "8% base de Zip grátis" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "frozen", // identificador usado pelo código; não mude
-    "name": "Pasta Congelada", // nome mostrado no jogo
-    "rarity": 2, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "proc", // tipo do item: gatilho
-    "trigger": "onHit", // dispara quando um golpe acerta
-    "effect": "freeze", // chance de congelar o alvo
-    "stack": "hyperbolic", // cada cópia soma com retorno decrescente
-    "condition": "", // sem condição especial
-    "stat": "freeze", // atributo alterado: freeze = chance de congelar
-    "value": 0.08, // chance base por cópia antes do retorno decrescente
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "8% base de congelar" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "frozen", // identifier used by the code; do not change it
+    "name": "Pasta Congelada", // name shown in the game
+    "rarity": 2, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "proc", // kind of item: trigger
+    "trigger": "onHit", // goes off when a hit lands
+    "effect": "freeze", // chance of freezing the target
+    "stack": "hyperbolic", // each copy adds with diminishing returns
+    "condition": "", // no special condition
+    "stat": "freeze", // attribute changed: freeze = chance of freezing
+    "value": 0.08, // base chance per copy before the diminishing returns
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "8% base de congelar" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "junk", // identificador usado pelo código; não mude
-    "name": "Lixo Eletrônico", // nome mostrado no jogo
-    "rarity": 2, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "proc", // tipo do item: gatilho
-    "trigger": "onKill", // dispara quando um inimigo morre
-    "effect": "deathBlast", // chance de explosão no corpo
-    "stack": "hyperbolic", // cada cópia soma com retorno decrescente
-    "condition": "", // sem condição especial
-    "stat": "deathBlast", // atributo alterado: deathBlast = chance de o inimigo explodir ao morrer
-    "value": 0.2, // chance base por cópia antes do retorno decrescente
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "20% base de explodir ao morrer" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "junk", // identifier used by the code; do not change it
+    "name": "Lixo Eletrônico", // name shown in the game
+    "rarity": 2, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "proc", // kind of item: trigger
+    "trigger": "onKill", // goes off when an enemy dies
+    "effect": "deathBlast", // chance of an explosion on the body
+    "stack": "hyperbolic", // each copy adds with diminishing returns
+    "condition": "", // no special condition
+    "stat": "deathBlast", // attribute changed: deathBlast = chance of the enemy exploding on death
+    "value": 0.2, // base chance per copy before the diminishing returns
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "20% base de explodir ao morrer" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "dual", // identificador usado pelo código; não mude
-    "name": "Processador Duplo", // nome mostrado no jogo
-    "rarity": 2, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "proc", // tipo do item: gatilho
-    "trigger": "onAttack", // dispara ao atacar
-    "effect": "doubleAttack", // chance de repetir o ataque
-    "stack": "hyperbolic", // cada cópia soma com retorno decrescente
-    "condition": "", // sem condição especial
-    "stat": "doubleAttack", // atributo alterado: doubleAttack = chance de repetir o ataque
-    "value": 0.1, // chance base por cópia antes do retorno decrescente
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "10% base de repetir o ataque" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "dual", // identifier used by the code; do not change it
+    "name": "Processador Duplo", // name shown in the game
+    "rarity": 2, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "proc", // kind of item: trigger
+    "trigger": "onAttack", // goes off on attacking
+    "effect": "doubleAttack", // chance of repeating the attack
+    "stack": "hyperbolic", // each copy adds with diminishing returns
+    "condition": "", // no special condition
+    "stat": "doubleAttack", // attribute changed: doubleAttack = chance of repeating the attack
+    "value": 0.1, // base chance per copy before the diminishing returns
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "10% base de repetir o ataque" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "capture", // identificador usado pelo código; não mude
-    "name": "Placa de Captura", // nome mostrado no jogo
-    "rarity": 2, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "conditional", // tipo do item: só vale em certa condição
-    "trigger": "", // sem gatilho: é condicional
-    "effect": "damage", // dano extra em elites e minichefes (aplicado pelo gancho condicional)
-    "stack": "linear", // cada cópia soma igual
-    "condition": "elite", // condição: inimigos elite ou minichefe
-    "stat": "damage", // atributo mostrado para a nota da build; o dano condicional vem de effect/condition
-    "value": 0.25, // quanto soma por cópia
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+25% dano em elites" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "capture", // identifier used by the code; do not change it
+    "name": "Placa de Captura", // name shown in the game
+    "rarity": 2, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "conditional", // kind of item: only counts under a certain condition
+    "trigger": "", // no trigger: it is conditional
+    "effect": "damage", // extra damage to elites and minibosses (applied by the conditional hook)
+    "stack": "linear", // each copy adds the same
+    "condition": "elite", // condition: elite or miniboss enemies
+    "stat": "damage", // attribute shown for the score of the build; the conditional damage comes from effect/condition
+    "value": 0.25, // how much each copy adds
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "+25% dano em elites" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "paste", // identificador usado pelo código; não mude
-    "name": "Copiar e Colar", // nome mostrado no jogo
-    "rarity": 2, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "stat", // tipo do item: atributo direto
-    "trigger": "", // sem gatilho: vale sempre
-    "effect": "count", // quantidade de projéteis, golpes, orbes ou alvos
-    "stack": "linear", // cada cópia soma igual
-    "condition": "", // sem condição especial
-    "stat": "count", // atributo alterado: count = quantidade
-    "value": 1, // quanto soma por cópia
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+1 de quantidade" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "paste", // identifier used by the code; do not change it
+    "name": "Copiar e Colar", // name shown in the game
+    "rarity": 2, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "stat", // kind of item: direct attribute
+    "trigger": "", // no trigger: always counts
+    "effect": "count", // number of projectiles, hits, orbs or targets
+    "stack": "linear", // each copy adds the same
+    "condition": "", // no special condition
+    "stat": "count", // attribute changed: count = quantity
+    "value": 1, // how much each copy adds
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "+1 de quantidade" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "fatal", // identificador usado pelo código; não mude
-    "name": "Erro Fatal", // nome mostrado no jogo
-    "rarity": 3, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "proc", // tipo do item: gatilho
-    "trigger": "onHit", // dispara quando um golpe acerta
-    "effect": "fatal", // chance de golpe fatal
-    "stack": "hyperbolic", // cada cópia soma com retorno decrescente
-    "condition": "", // sem condição especial
-    "stat": "fatal", // atributo alterado: fatal = chance de Erro Fatal
-    "value": 0.02, // chance base por cópia antes do retorno decrescente
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "2% base de 20x o dano" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "fatal", // identifier used by the code; do not change it
+    "name": "Erro Fatal", // name shown in the game
+    "rarity": 3, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "proc", // kind of item: trigger
+    "trigger": "onHit", // goes off when a hit lands
+    "effect": "fatal", // chance of a fatal blow
+    "stack": "hyperbolic", // each copy adds with diminishing returns
+    "condition": "", // no special condition
+    "stat": "fatal", // attribute changed: fatal = chance of Fatal Error
+    "value": 0.02, // base chance per copy before the diminishing returns
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "2% base de 20x o dano" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "restore", // identificador usado pelo código; não mude
-    "name": "Ponto de Restauração", // nome mostrado no jogo
-    "rarity": 3, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "stat", // tipo do item: atributo direto especial
-    "trigger": "onHurt", // dispara ao receber dano fatal
-    "effect": "revive", // revive uma vez por partida
-    "stack": "unique", // cópias extras não aumentam o efeito
-    "condition": "", // sem condição especial
-    "stat": "revive", // atributo alterado: revive = reviver (1 = uma vez)
-    "value": 1, // quanto soma por cópia (só uma vez)
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "Revive uma vez" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "restore", // identifier used by the code; do not change it
+    "name": "Ponto de Restauração", // name shown in the game
+    "rarity": 3, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "stat", // kind of item: special direct attribute
+    "trigger": "onHurt", // goes off on taking fatal damage
+    "effect": "revive", // revives once per run
+    "stack": "unique", // extra copies do not raise the effect
+    "condition": "", // no special condition
+    "stat": "revive", // attribute changed: revive = revive (1 = once)
+    "value": 1, // how much each copy adds (only once)
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "Revive uma vez" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "kernel", // identificador usado pelo código; não mude
-    "name": "Kernel Aberto", // nome mostrado no jogo
-    "rarity": 3, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "passive", // tipo do item: passiva que cresce com o nível do personagem
-    "trigger": "onLevelUp", // quando o personagem sobe de nível
-    "effect": "damagePerLevel", // o que o item faz: dano a mais por nível acima do 1
-    "stack": "linear", // cada cópia soma igual
-    "condition": "", // sem condição especial
-    "stat": "damage", // atributo alterado: damage = dano
-    "value": 0.005, // quanto soma por nível acima do 1, por cópia (0.005 = +0,5%)
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "Ganha +0,5% de dano por nível do personagem" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "kernel", // identifier used by the code; do not change it
+    "name": "Kernel Aberto", // name shown in the game
+    "rarity": 3, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "passive", // kind of item: passive that grows with the character's level
+    "trigger": "onLevelUp", // when the character levels up
+    "effect": "damagePerLevel", // what the item does: extra damage per level above 1
+    "stack": "linear", // each copy adds the same
+    "condition": "", // no special condition
+    "stat": "damage", // attribute changed: damage = damage
+    "value": 0.005, // how much it adds per level above 1, per copy (0.005 = +0.5%)
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "Ganha +0,5% de dano por nível do personagem" // description shown in the game (update it if the value changes)
   },
   {
-    "id": "loop", // identificador usado pelo código; não mude
-    "name": "Loop Infinito", // nome mostrado no jogo
-    "rarity": 3, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "stat", // tipo do item: atributo direto
-    "trigger": "onKill", // dispara quando um inimigo morre
-    "effect": "killCooldown", // reduz recargas por abate
-    "stack": "linear", // cada cópia soma igual
-    "condition": "", // sem condição especial
-    "stat": "killCooldown", // atributo alterado: killCooldown = segundos de recarga reduzidos por abate
-    "value": 0.02, // quanto soma por cópia
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "Abates reduzem recargas" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "loop", // identifier used by the code; do not change it
+    "name": "Loop Infinito", // name shown in the game
+    "rarity": 3, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "stat", // kind of item: direct attribute
+    "trigger": "onKill", // goes off when an enemy dies
+    "effect": "killCooldown", // shortens cooldowns on kill
+    "stack": "linear", // each copy adds the same
+    "condition": "", // no special condition
+    "stat": "killCooldown", // attribute changed: killCooldown = seconds of cooldown taken off per kill
+    "value": 0.02, // how much each copy adds
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "Abates reduzem recargas" // description shown in the game (update it if the value changes)
     },
   {
-    "id": "turbo", // identificador usado pelo código; não mude
-    "name": "Botão Turbo", // nome mostrado no jogo
-    "rarity": 0, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "stat", // tipo do item: atributo direto
-    "trigger": "", // sem gatilho: vale sempre
-    "effect": "ultCooldown", // o que o item faz: reduz a recarga da ult
-    "stack": "linear", // cada cópia soma igual
-    "condition": "", // sem condição especial
-    "stat": "ultCooldown", // atributo alterado: ultCooldown = segundos a menos na recarga da ult
-    "value": 2, // quanto reduz por cópia, em segundos
-    "stat2": null, // 2º vazio = não altera atributo
-    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "-2 s de recarga da ult" // descrição mostrada no jogo (atualize se mudar o valor)
+    "id": "turbo", // identifier used by the code; do not change it
+    "name": "Botão Turbo", // name shown in the game
+    "rarity": 0, // 0 = Common, 1 = Rare, 2 = Epic, 3 = Legendary
+    "kind": "stat", // kind of item: direct attribute
+    "trigger": "", // no trigger: always counts
+    "effect": "ultCooldown", // what the item does: shortens the cooldown of the ult
+    "stack": "linear", // each copy adds the same
+    "condition": "", // no special condition
+    "stat": "ultCooldown", // attribute changed: ultCooldown = seconds taken off the cooldown of the ult
+    "value": 2, // how much each copy takes off, in seconds
+    "stat2": null, // empty 2nd = changes no attribute
+    "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
+    "text": "-2 s de recarga da ult" // description shown in the game (update it if the value changes)
   }
 
 ]

@@ -61,6 +61,9 @@ internal sealed class Rig(Sheet sheet, float scale = 1, bool light = false, bool
     /// <summary>Which animation plays for each action.</summary>
     [JsonPropertyName("clips")] public Dictionary<string, string> Clips { get; } = [];
 
+    /// <summary>Bones that the body wearing this goes without.</summary>
+    [JsonPropertyName("hides")] public string[]? Hides { get; set; }
+
     public Part Bone(string name, string? parent, float x, float y, float z)
     {
         int index = parent is null ? -1 : Parts.FindIndex(p => p.Name == parent);

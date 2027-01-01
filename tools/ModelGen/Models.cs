@@ -9,7 +9,7 @@ internal static partial class Models
     private static uint[] R(string ramp) => Ramps.All[Ramps.Dyed(ramp)];
     private static int Texels(float units) => Math.Max(4, (int)MathF.Round(units * 1.5f));
 
-    private static string Picture(Sheet s, string name, float w, float h, Func<int, int, Canvas> draw) => s.Add(Ramps.Dye is null ? name : name + "_young", draw(Texels(w), Texels(h)));
+    private static string Picture(Sheet s, string name, float w, float h, Func<int, int, Canvas> draw) => s.Add(Ramps.Dye is null ? name : name + "_" + Ramps.Tag, draw(Texels(w), Texels(h)));
 
     // ---- The player's monsters ----------------------------------------------------------------------------------
 

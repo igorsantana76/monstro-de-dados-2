@@ -1,159 +1,159 @@
-// COMBATE: regras de dano, comportamento das armas, inimigos e chefe.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// COMBAT: damage rules, behaviour of the weapons, enemies and boss.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
-  "armorConstant": 0.75, // armadura bloqueia A / (A + este valor); menor = armadura mais forte
-  "armorMax": 0.99, // teto do atributo armadura (0.99 = 99%; nunca chega a 100%)
-  "rangeScale": 0.75, // multiplicador geral do alcance dos ataques das armas (0.75 = 25% menor)
-  "areaRangeScale": 0.25, // parcela do bônus de área/tamanho que aumenta o alcance (0.25 = só 25%)
-  "armorAgainstBoss": 0.6, // fração da armadura que vale contra chefes
-  "evasionConstant": 1, // esquiva evita E / (E + este valor)
-  "critMultipliers": [2, 4, 6.25], // dano do crítico de nível 1, 2 e 3 (cada 100% de chance sobe um nível)
-  "fatalMultiplier": 20, // multiplicador do módulo Erro Fatal
-  "freezeSeconds": 1.5, // duração do congelamento causado por módulos
-  "slowSeconds": 1, // duração da lentidão dos Orbes de Gelo
-  "slowFactor": 0.5, // velocidade do inimigo lento (0.5 = metade)
-  "knockbackDistance": 6, // pixels de empurrão a cada 100% de Repulsão
-  "thornsInterval": 0.4, // intervalo entre danos de espinhos no mesmo inimigo
-  "shieldDelay": 15, // segundos sem levar dano para o escudo voltar
-  "shieldRefill": 1, // fração do escudo recuperada por segundo (1 = volta inteiro em 1 segundo)
-  "shockTileDamage": 2, // poças com raios: dano de cada choque (o intervalo é shockTick, em world.json)
-  "deathBlastRadius": 22, // raio da explosão do Lixo Eletrônico
-  "deathBlastDamage": 10, // dano da explosão do Lixo Eletrônico
-  "sparkRange": 34, // alcance do choque do Cabo Desencapado
-  "sparkDamage": 0.6, // fração do dano que o choque repete
-  "doubleAttackDelay": 0.12, // segundos até o ataque repetido do Processador Duplo
-  "arcAimRange": 70, // distância em que o Arco de Fogo mira um inimigo
-  "arcWidth": 0.3, // abertura do arco: 1 = linha reta, 0 = meio círculo
-  "chainJumpRange": 30, // alcance de cada salto do Raio em Cadeia
-  "chainReach": 90, // distância máxima do Raio em Cadeia a partir do herói (evita acertar inimigos fora da tela)
-  "homingSpawnSpeed": 90, // velocidade inicial do Pacote Teleguiado
-  "homingSpeed": 130, // velocidade do pacote perseguindo
-  "homingTurn": 0.12, // quão rápido o pacote vira (0 a 1)
-  "homingLife": 2.5, // segundos de vida do pacote
-  "zoneSeconds": 3, // duração da Zona de Glitch
-  "zoneTick": 0.5, // intervalo entre danos da zona
-  "zoneAimRange": 110, // distância em que a zona é jogada sobre um inimigo
-  "orbitSpeed": 3.2, // velocidade de giro dos orbes (radianos por segundo)
-  "orbSize": 6, // raio de acerto de cada orbe
-  "shooterRange": 130, // distância máxima em que a Mantícora dispara
-  "shooterKeepDistance": 60, // a Mantícora recua se o jogador chegar mais perto que isto
-  "shooterStopDistance": 90, // a Mantícora para de avançar a esta distância
-  "shooterCooldown": 2.6, // segundos entre tiros da Mantícora
-  "enemyShotSpeed": 58, // velocidade dos tiros inimigos
-  "enemyShotSeconds": 3.5, // segundos de vida dos tiros inimigos
-  "exploderTrigger": 22, // distância que arma a Fênix Instável
-  "exploderFuse": 0.55, // segundos entre armar e explodir
-  "exploderRadius": 30, // raio da explosão da Fênix Instável
-  "popupWarning": 0.8, // segundos de aviso antes da Lebre Pop-up surgir
-  "popupMinDistance": 40, // distância mínima em que a Lebre Pop-up surge
-  "popupMaxDistance": 70, // distância máxima em que a Lebre Pop-up surge
-  "bossRingCooldown": 2.2, // chefe, padrão 1: segundos até o anel de tiros
-  "bossRingShots": 16, // chefe: quantidade de tiros no anel
-  "bossRingDamage": 0.6, // chefe: fração do dano em cada tiro do anel
-  "bossChargeWarning": 1.4, // chefe, padrão 2: segundos de aviso antes da investida (a direção é a do começo do aviso)
-  "bossChargeNotice": 0.6, // investida de um chefe largo: segundos de aviso para perceber e virar, somados ao tempo de sair da frente dele
-  "bossChargeWalk": 40, // investida de um chefe largo: pixels por segundo contados para sair da frente (menor = aviso mais longo)
-  "bossChargeSeconds": 0.8, // chefe: duração da investida
-  "bossChargeSpeed": 130, // chefe: velocidade da investida
-  "bossStrikeCooldown": 2.4, // chefe, padrão 3: segundos até os golpes marcados
-  "bossStrikes": 6, // chefe: quantidade de golpes marcados
-  "bossStrikeSpread": 60, // chefe: espalhamento dos golpes em volta do jogador
-  "bossStrikeRadius": 16, // chefe: raio de cada golpe
-  "bossStrikeDelay": 1.1, // chefe: segundos entre a marca e o golpe
-  "bossHelpers": 4, // chefe: inimigos do tipo Morcego Voraz chamados junto com os golpes
-  "chargerTrigger": 95, // Cervo Espectral: distância em que prepara a investida
-  "chargerWindup": 0.7, // segundos de aviso antes da investida
-  "chargerSpeed": 140, // velocidade da investida
-  "chargerSeconds": 0.7, // duração da investida
-  "thiefSteal": 6, // Tanuki de Cache: Fichas roubados ao encostar
-  "thiefFleeSeconds": 4, // segundos fugindo depois de roubar
-  "rageBoost": 1.4, // Ouriço de Lava: velocidade extra com a vida no fim (1.4 = +140%)
-  "zombieReviveHp": 0.5, // Crocodilo Zumbi: fração da vida ao levantar
-  "zombieReviveSeconds": 1.5, // segundos caído antes de levantar
-  "bossSpiralShots": 5, // tiros por volta do ataque em espiral
-  "bossSpiralSeconds": 2.2, // duração do ataque em espiral
-  "bossCrossShots": 6, // tiros em cada braço do ataque em cruz
-  "bossSummonCount": 5, // inimigos chamados no ataque de invocar
-  "bossRest": 1.1, // chefe: segundos andando antes de cada ataque marcado no chão (cone, slam, halo, petals e a investida); enfurecido anda menos
-  "bossAreaDamage": 1, // chefe: fração do dano nos ataques marcados no chão
-  "bossConeWarning": 1.6, // cone: segundos de aviso antes do golpe (não encurta com o chefe enfurecido)
-  "bossConeReach": 90, // cone: alcance, em pixels
-  "bossConeAngle": 56, // cone: abertura, em graus
-  "bossEnragedCones": 2, // cone: golpes seguidos quando o chefe está enfurecido, cada um com o aviso inteiro
-  "bossSlamWarning": 1.7, // slam (círculo em volta do chefe): segundos de aviso
-  "bossSlamReach": 50, // slam: raio do círculo, em pixels
-  "bossHaloWarning": 1.7, // halo (anel; perto do chefe é seguro): segundos de aviso
-  "bossHaloInner": 40, // halo: raio do meio seguro, em pixels
-  "bossHaloReach": 95, // halo: raio de fora, em pixels
-  "bossPetalWarning": 1.6, // petals (cones em volta do chefe): segundos de aviso de cada rodada
-  "bossPetalReach": 95, // petals: alcance, em pixels
-  "bossPetalAngle": 44, // petals: abertura de cada cone, em graus
-  "bossPetals": 4, // petals: cones em cada rodada
-  "bossPetalVolleys": 2, // petals: rodadas; cada uma cai onde a anterior deixou livre
-  "bossEntranceSafe": 70, // entrada do chefe: raio do círculo vermelho, em pixels; quem ficar dentro é empurrado para fora, sem dano
-  "bossEntranceRoar": 1.2, // entrada do chefe: segundos rugindo ao chegar, sem andar, atacar nem ferir
-  "bossEntranceGap": 1.6, // entrada do chefe: segundos entre um chefe e o outro, quando vêm dois
-  "bossEntranceFlee": 62, // entrada do chefe: velocidade com que os inimigos comuns fogem do portal
-  "squareWarning": 1.7, // square (quadrado em volta do minichefe): segundos de aviso
-  "squareReach": 40, // square: metade do lado, em pixels
-  "plusWarning": 1.4, // plus (cruz com quatro braços): segundos de aviso
-  "plusReach": 105, // plus: comprimento de cada braço, em pixels
-  "plusWidth": 26, // plus: largura de cada braço, em pixels
-  "spearWarning": 1.3, // spears e fan (lanças): segundos de aviso antes de a lança sair
-  "spearReach": 170, // lanças: alcance, em pixels
-  "spearWidth": 20, // lanças: largura da faixa que machuca, em pixels
-  "spearVolleys": 2, // spears: lanças seguidas, cada uma com o seu aviso
-  "spearFanAngle": 27, // fan (três lanças juntas): graus entre uma lança e a outra
-  "captainFar": 190, // minichefe mais longe do que isto anda mais rápido, para não ficar para trás, em pixels
-  "captainFarSpeed": 3, // quantas vezes mais rápido ele anda quando está longe
-  "spreadSeconds": 0.5, // Vírus: segundos entre danos da infecção
-  "rainRadius": 18, // Chuva de Pixels: raio de cada pixel que cai
-  "mineTrigger": 10, // Minas de Bug: distância que arma a explosão
-  "novaPush": 16, // Pulso de Firewall: quanto empurra, em pixels
-  "compressBossFactor": 0.03, // Compressão: fração do efeito percentual em chefes e minichefes
-  "enemyTurnSpeed": 9, // velocidade com que os inimigos viram o corpo, em radianos por segundo (as caixas dos chefes viram junto)
-  "enemyLane": 10, // sem fila: até quantos pixels para o lado cada inimigo anda, sorteado ao nascer (0 = todos na mesma linha)
-  "enemySeparation": 0.25, // sem fila: força com que um corpo se afasta do vizinho, como fração da própria velocidade
-  "enemySpace": 1, // sem fila: a que distância o vizinho começa a afastar, em vezes o tamanho do corpo (maior = mais espalhados)
-  "enemyLookSteps": 6, // sem fila: de quantos em quantos passos ele olha o caminho de novo (60 por segundo; maior = mais leve para o aparelho)
-  "enemySight": 260, // sem fila: até que distância ele vê o jogador e anda em linha reta, em pixels, se não houver parede
-  "cleaveWindup": 0.18, // Machado Binário: segundos preparando o giro antes de cortar
-  "cleaveSpinSeconds": 0.34, // Machado Binário: segundos entre um giro e o giro extra seguinte
-  "cleaveExtraSpin": 1, // Machado Binário: fração do dano nos giros extras
-  "cleaveHandle": 0.55, // Machado Binário: parte do alcance que é cabo e não corta (0.55 = 55%)
-  "cleaveHandleDamage": 0.5, // Machado Binário: fração do dano de quem é atingido pelo cabo
-  "cutMax": 5, // cortes que um inimigo pode acumular
-  "cutTick": 0.5, // segundos entre danos do sangramento
-  "posePerLevel": 0.2, // Pose: segundos a menos de recarga por nível
-  "poseMinSeconds": 12, // Pose: menor recarga possível, em segundos
-  "poseRadius": 55, // Pose: distância em que atordoa, em pixels
-  "poseStun": 1, // Pose: segundos de atordoamento (chefes não são atordoados)
-  "poseDamage": 0.02, // Pose: dano a mais por pose até o fim da partida (0.02 = +2%)
-  "poseDamageMax": 0.4, // Pose: teto do dano a mais somado pelas poses (0.4 = +40%)
-  "coinRegen": 1, // Cara (lado humano): vida a mais por segundo
-  "coinArmor": 0.15, // Cara (lado humano): armadura a mais
-  "coinDamage": 0.25, // Coroa (lado máquina): dano a mais (0.25 = +25%)
-  "coinArea": 0.1, // Coroa (lado máquina): área a mais (0.1 = +10%)
-  "leapRange": 130, // Sentença Final: distância máxima de cada salto, em pixels
-  "leapSplash": 0.5, // Sentença Final: fração do dano em quem está em volta da queda
-  "leapPerCut": 0.2, // Sentença Final: dano a mais por corte aberto no alvo (0.2 = +20%)
-  "leapExtra": 3, // Sentença Final: máximo de saltos extras ganhos por abate em cada uso
-  "quantityMax": 5, // Quantidade: máximo que cartas, módulos e torres somam (as evoluções somam por cima); segura o FPS e o equilíbrio
-  "quantityDamage": 1, // Quantidade: fração do dano de cada ataque que ela acrescenta (1 = igual aos outros; 0.5 = metade)
-  "quantityUlt": 1, // Quantidade: quantos meteoros, raios, tiros ou saltos cada ponto soma na ULT (0 = não vale para a ULT)
-  "novaEcho": 0.3, // Pulso de Firewall: segundos entre uma onda e a seguinte, quando há mais de uma
-  "echoGrow": 0.25, // Firewall e Machado: cada onda ou giro a mais vai tanto mais longe que o anterior (0.25 = +25%), e só acerta quem ainda não foi atingido
-  "sawAimRange": 110, // Serra de Dados: distância em que ela mira um inimigo, em pixels
-  "boomerangOut": 0.4, // Bumerangue: parte do tempo de voo em que ele se afasta antes de voltar
-  "boomerangSize": 6, // Bumerangue: raio do corte, em pixels
-  "cleaveSpinFastest": 0.17, // Machado Binário: menor tempo de cada giro; com muitos giros eles aceleram até aqui
-  "knockbackPixels": 15, // empurrão: distância que o herói é jogado para longe de quem encosta e fere (0 = sem empurrão)
-  "knockbackMaxPixels": 40, // empurrão: maior distância a que o herói é jogado, por mais rápido que venha o inimigo
-  "knockbackSpeedFrom": 50, // empurrão: a partir de que velocidade do inimigo, em pixels por segundo, o empurrão cresce com ela
-  "knockbackSeconds": 0.18, // empurrão: em quantos segundos ele percorre essa distância
-  "knockbackShove": 90, // empurrão: velocidade com que os inimigos comuns no caminho são afastados, em pixels por segundo
-  "hitSlow": 0.95, // quem acerta o herói fica mais lento (0.95 = 95% mais lento)
-  "hitSlowSeconds": 0.25, // por quantos segundos fica assim
-  "hitRecoverSeconds": 0.25, // e em quantos segundos volta à velocidade de antes
-  "hitSlowBig": 0.5 // minichefes e chefes recebem esta fração da lentidão (0.5 = metade)
+  "armorConstant": 0.75, // armour blocks A / (A + this value); lower = stronger armour
+  "armorMax": 0.99, // cap of the armour attribute (0.99 = 99%; never reaches 100%)
+  "rangeScale": 0.75, // overall multiplier of the reach of weapon attacks (0.75 = 25% shorter)
+  "areaRangeScale": 0.25, // share of the area/size bonus that raises the reach (0.25 = only 25%)
+  "armorAgainstBoss": 0.6, // fraction of the armour that counts against bosses
+  "evasionConstant": 1, // evasion avoids E / (E + this value)
+  "critMultipliers": [2, 4, 6.25], // damage of a critical of level 1, 2 and 3 (each 100% of chance goes up a level)
+  "fatalMultiplier": 20, // multiplier of the module Fatal Error
+  "freezeSeconds": 1.5, // duration of the freeze caused by modules
+  "slowSeconds": 1, // duration of the slow of the Ice Orbs
+  "slowFactor": 0.5, // speed of a slowed enemy (0.5 = half)
+  "knockbackDistance": 6, // pixels of knockback for each 100% of Repulsion
+  "thornsInterval": 0.4, // interval between thorn damage on the same enemy
+  "shieldDelay": 15, // seconds without taking damage for the shield to come back
+  "shieldRefill": 1, // fraction of the shield recovered per second (1 = back in full in 1 second)
+  "shockTileDamage": 2, // puddles with lightning: damage of each shock (the interval is shockTick, in world.json)
+  "deathBlastRadius": 22, // radius of the explosion of the E-Waste
+  "deathBlastDamage": 10, // damage of the explosion of the E-Waste
+  "sparkRange": 34, // reach of the shock of the Bare Cable
+  "sparkDamage": 0.6, // fraction of the damage that the shock repeats
+  "doubleAttackDelay": 0.12, // seconds until the repeated attack of the Dual Processor
+  "arcAimRange": 70, // distance at which the Fire Arc aims at an enemy
+  "arcWidth": 0.3, // opening of the arc: 1 = straight line, 0 = half circle
+  "chainJumpRange": 30, // reach of each jump of the Chain Lightning
+  "chainReach": 90, // greatest distance of the Chain Lightning from the hero (avoids hitting enemies off the screen)
+  "homingSpawnSpeed": 90, // starting speed of the Homing Packet
+  "homingSpeed": 130, // speed of the packet while chasing
+  "homingTurn": 0.12, // how fast the packet turns (0 to 1)
+  "homingLife": 2.5, // seconds the packet lives
+  "zoneSeconds": 3, // duration of the Glitch Zone
+  "zoneTick": 0.5, // interval between damage of the zone
+  "zoneAimRange": 110, // distance at which the zone is thrown over an enemy
+  "orbitSpeed": 3.2, // turning speed of the orbs (radians per second)
+  "orbSize": 6, // hit radius of each orb
+  "shooterRange": 130, // greatest distance at which the Manticore shoots
+  "shooterKeepDistance": 60, // the Manticore backs off if the player gets closer than this
+  "shooterStopDistance": 90, // the Manticore stops advancing at this distance
+  "shooterCooldown": 2.6, // seconds between shots of the Manticore
+  "enemyShotSpeed": 58, // speed of enemy shots
+  "enemyShotSeconds": 3.5, // seconds enemy shots live
+  "exploderTrigger": 22, // distance that arms the Unstable Phoenix
+  "exploderFuse": 0.55, // seconds between arming and exploding
+  "exploderRadius": 30, // radius of the explosion of the Unstable Phoenix
+  "popupWarning": 0.8, // seconds of warning before the Pop-up Hare appears
+  "popupMinDistance": 40, // least distance at which the Pop-up Hare appears
+  "popupMaxDistance": 70, // greatest distance at which the Pop-up Hare appears
+  "bossRingCooldown": 2.2, // boss, pattern 1: seconds until the ring of shots
+  "bossRingShots": 16, // boss: number of shots in the ring
+  "bossRingDamage": 0.6, // boss: fraction of the damage in each shot of the ring
+  "bossChargeWarning": 1.4, // boss, pattern 2: seconds of warning before the charge (the direction is that of the start of the warning)
+  "bossChargeNotice": 0.6, // charge of a wide boss: seconds of warning to notice and turn, added to the time to get out of its way
+  "bossChargeWalk": 40, // charge of a wide boss: pixels per second assumed for getting out of its way (lower = longer warning)
+  "bossChargeSeconds": 0.8, // boss: duration of the charge
+  "bossChargeSpeed": 130, // boss: speed of the charge
+  "bossStrikeCooldown": 2.4, // boss, pattern 3: seconds until the marked strikes
+  "bossStrikes": 6, // boss: number of marked strikes
+  "bossStrikeSpread": 60, // boss: spread of the strikes around the player
+  "bossStrikeRadius": 16, // boss: radius of each strike
+  "bossStrikeDelay": 1.1, // boss: seconds between the mark and the strike
+  "bossHelpers": 4, // boss: enemies of the Voracious Bat type summoned with the strikes
+  "chargerTrigger": 95, // Spectral Deer: distance at which it prepares the charge
+  "chargerWindup": 0.7, // seconds of warning before the charge
+  "chargerSpeed": 140, // speed of the charge
+  "chargerSeconds": 0.7, // duration of the charge
+  "thiefSteal": 6, // Cache Tanuki: Fichas stolen on touch
+  "thiefFleeSeconds": 4, // seconds fleeing after stealing
+  "rageBoost": 1.4, // Lava Hedgehog: extra speed near the end of its health (1.4 = +140%)
+  "zombieReviveHp": 0.5, // Zombie Crocodile: fraction of its health when it gets up
+  "zombieReviveSeconds": 1.5, // seconds lying down before it gets up
+  "bossSpiralShots": 5, // shots per turn of the spiral attack
+  "bossSpiralSeconds": 2.2, // duration of the spiral attack
+  "bossCrossShots": 6, // shots in each arm of the cross attack
+  "bossSummonCount": 5, // enemies summoned by the summon attack
+  "bossRest": 1.1, // boss: seconds walking before each attack marked on the floor (cone, slam, halo, petals and the charge); walks less when enraged
+  "bossAreaDamage": 1, // boss: fraction of the damage in the attacks marked on the floor
+  "bossConeWarning": 1.6, // cone: seconds of warning before the strike (not shortened when the boss is enraged)
+  "bossConeReach": 90, // cone: reach, in pixels
+  "bossConeAngle": 56, // cone: opening, in degrees
+  "bossEnragedCones": 2, // cone: strikes in a row when the boss is enraged, each with the whole warning
+  "bossSlamWarning": 1.7, // slam (circle around the boss): seconds of warning
+  "bossSlamReach": 50, // slam: radius of the circle, in pixels
+  "bossHaloWarning": 1.7, // halo (ring; near the boss is safe): seconds of warning
+  "bossHaloInner": 40, // halo: radius of the safe middle, in pixels
+  "bossHaloReach": 95, // halo: outer radius, in pixels
+  "bossPetalWarning": 1.6, // petals (cones around the boss): seconds of warning of each round
+  "bossPetalReach": 95, // petals: reach, in pixels
+  "bossPetalAngle": 44, // petals: opening of each cone, in degrees
+  "bossPetals": 4, // petals: cones in each round
+  "bossPetalVolleys": 2, // petals: rounds; each falls where the one before left free
+  "bossEntranceSafe": 70, // boss entrance: radius of the red circle, in pixels; whoever stays inside is pushed out, without damage
+  "bossEntranceRoar": 1.2, // boss entrance: seconds roaring on arrival, without walking, attacking or hurting
+  "bossEntranceGap": 1.6, // boss entrance: seconds between one boss and the other, when two come
+  "bossEntranceFlee": 62, // boss entrance: speed at which common enemies flee from the portal
+  "squareWarning": 1.7, // square (square around the miniboss): seconds of warning
+  "squareReach": 40, // square: half the side, in pixels
+  "plusWarning": 1.4, // plus (cross with four arms): seconds of warning
+  "plusReach": 105, // plus: length of each arm, in pixels
+  "plusWidth": 26, // plus: width of each arm, in pixels
+  "spearWarning": 1.3, // spears and fan (lances): seconds of warning before the lance goes out
+  "spearReach": 170, // lances: reach, in pixels
+  "spearWidth": 20, // lances: width of the strip that hurts, in pixels
+  "spearVolleys": 2, // spears: lances in a row, each with its own warning
+  "spearFanAngle": 27, // fan (three lances together): degrees between one lance and the next
+  "captainFar": 190, // a miniboss farther than this walks faster, so that it is not left behind, in pixels
+  "captainFarSpeed": 3, // how many times faster it walks when it is far
+  "spreadSeconds": 0.5, // Virus: seconds between damage of the infection
+  "rainRadius": 18, // Pixel Rain: radius of each pixel that falls
+  "mineTrigger": 10, // Bug Mines: distance that arms the explosion
+  "novaPush": 16, // Firewall Pulse: how far it pushes, in pixels
+  "compressBossFactor": 0.03, // Compression: fraction of the percentage effect on bosses and minibosses
+  "enemyTurnSpeed": 9, // speed at which enemies turn their body, in radians per second (the boxes of the bosses turn with it)
+  "enemyLane": 10, // no queue: up to how many pixels to the side each enemy walks, drawn at birth (0 = all on the same line)
+  "enemySeparation": 0.25, // no queue: strength with which a body moves away from its neighbour, as a fraction of its own speed
+  "enemySpace": 1, // no queue: at what distance the neighbour starts to push away, in times the size of the body (higher = more spread out)
+  "enemyLookSteps": 6, // no queue: every how many steps it looks at the way again (60 per second; higher = lighter for the device)
+  "enemySight": 260, // no queue: how far it sees the player and walks in a straight line, in pixels, if there is no wall
+  "cleaveWindup": 0.18, // Binary Axe: seconds preparing the spin before cutting
+  "cleaveSpinSeconds": 0.34, // Binary Axe: seconds between one spin and the next extra spin
+  "cleaveExtraSpin": 1, // Binary Axe: fraction of the damage in the extra spins
+  "cleaveHandle": 0.55, // Binary Axe: part of the reach that is handle and does not cut (0.55 = 55%)
+  "cleaveHandleDamage": 0.5, // Binary Axe: fraction of the damage for whoever is hit by the handle
+  "cutMax": 5, // cuts that an enemy can gather
+  "cutTick": 0.5, // seconds between damage of the bleeding
+  "posePerLevel": 0.2, // Pose: seconds of cooldown taken off per level
+  "poseMinSeconds": 12, // Pose: shortest possible cooldown, in seconds
+  "poseRadius": 55, // Pose: distance at which it stuns, in pixels
+  "poseStun": 1, // Pose: seconds of stun (bosses are not stunned)
+  "poseDamage": 0.02, // Pose: extra damage per pose until the end of the run (0.02 = +2%)
+  "poseDamageMax": 0.4, // Pose: cap of the extra damage summed by the poses (0.4 = +40%)
+  "coinRegen": 1, // Heads (human side): extra health per second
+  "coinArmor": 0.15, // Heads (human side): extra armour
+  "coinDamage": 0.25, // Tails (machine side): extra damage (0.25 = +25%)
+  "coinArea": 0.1, // Tails (machine side): extra area (0.1 = +10%)
+  "leapRange": 130, // Final Sentence: greatest distance of each jump, in pixels
+  "leapSplash": 0.5, // Final Sentence: fraction of the damage for those around the landing
+  "leapPerCut": 0.2, // Final Sentence: extra damage per open cut on the target (0.2 = +20%)
+  "leapExtra": 3, // Final Sentence: most extra jumps gained by kills in each use
+  "quantityMax": 5, // Quantity: the most that cards, modules and towers add (evolutions add on top); holds FPS and balance
+  "quantityDamage": 1, // Quantity: fraction of the damage of each attack that it adds (1 = same as the others; 0.5 = half)
+  "quantityUlt": 1, // Quantity: how many meteors, lightnings, shots or jumps each point adds to the ULT (0 = does not count for the ULT)
+  "novaEcho": 0.3, // Firewall Pulse: seconds between one wave and the next, when there is more than one
+  "echoGrow": 0.25, // Firewall and Axe: each extra wave or spin goes this much farther than the one before (0.25 = +25%), and only hits who was not hit yet
+  "sawAimRange": 110, // Data Saw: distance at which it aims at an enemy, in pixels
+  "boomerangOut": 0.4, // Boomerang: part of the flight time in which it moves away before coming back
+  "boomerangSize": 6, // Boomerang: radius of the cut, in pixels
+  "cleaveSpinFastest": 0.17, // Binary Axe: shortest time of each spin; with many spins they speed up to this
+  "knockbackPixels": 15, // push: distance the hero is thrown away from whoever touches and hurts (0 = no push)
+  "knockbackMaxPixels": 40, // push: greatest distance the hero is thrown, however fast the enemy comes
+  "knockbackSpeedFrom": 50, // push: from what enemy speed, in pixels per second, the push grows with it
+  "knockbackSeconds": 0.18, // push: in how many seconds that distance is covered
+  "knockbackShove": 90, // push: speed at which common enemies in the way are moved aside, in pixels per second
+  "hitSlow": 0.95, // whoever hits the hero gets slower (0.95 = 95% slower)
+  "hitSlowSeconds": 0.25, // for how many seconds it stays so
+  "hitRecoverSeconds": 0.25, // and in how many seconds it goes back to its speed
+  "hitSlowBig": 0.5 // minibosses and bosses get this fraction of the slow (0.5 = half)
 }

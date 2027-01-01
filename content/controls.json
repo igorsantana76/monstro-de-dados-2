@@ -1,37 +1,37 @@
-// CONTROLES: o modo uma mão e o que vem ligado em cada posição do celular. O joystick fica sempre à esquerda (na horizontal, dinâmico até o jogador escolher fixo nas opções). Nada aqui muda as regras do jogo.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// CONTROLS: the one-hand mode and what is on at first in each position of the phone. The joystick is always on the left (sideways, dynamic until the player picks fixed in the options). Nothing here changes the rules of the game.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
-  "tallOneHand": 1, // celular na vertical, controle de quem nunca escolheu: 1 = uma mão, 0 = joystick
-  "tallAbove": 1, // celular na vertical, câmera de quem nunca escolheu: 1 = de cima, 0 = 3a pessoa
-  "wideAbove": 0, // celular na horizontal, câmera de quem nunca escolheu: 1 = de cima, 0 = 3a pessoa
-  "wideFreeAbove": 1, // horizontal e computador, joystick de quem nunca escolheu, vendo de cima: 1 = dinâmico (aparece onde o dedo toca), 0 = fixo
-  "wideFreeBehind": 1, // horizontal e computador, joystick de quem nunca escolheu, em 3a pessoa: 1 = dinâmico (aparece onde o dedo toca), 0 = fixo
-  "stickMargin": 12, // joystick fixo: folga a mais até o canto de baixo à esquerda, em pixels virtuais (maior = mais longe do canto)
-  "oneHandOpacity": 0.55, // uma mão: quanto aparecem os poderes no canto (0 = invisíveis, 1 = sólidos)
-  "oneHandMargin": 3, // uma mão: folga dos ícones até o canto de baixo à direita, em pixels virtuais (menor = mais no canto)
-  "slideStart": 6, // uma mão: pixels virtuais que o polegar desliza até valer como direção (maior = menos toques por engano)
-  "holdSeconds": 0.12, // uma mão: segundos com o dedo parado na tela até o monstro andar (deslizar anda na hora; menor = um toque curto já anda)
-  "slideLeash": 14, // uma mão: quanto o polegar precisa voltar para inverter a direção, em pixels virtuais (menor = mais nervoso)
-  "doubleTapSeconds": 0.3, // uma mão: tempo máximo entre dois toques para rolar
-  "wallSeconds": 1, // uma mão: segundos preso em uma parede até rolar sozinho
-  "wallRollMin": 30, // uma mão: o rolamento sozinho só sai se for andar pelo menos isto, em pixels
-  "ultHealth": 0.4, // uma mão: vida que pede a ult, com inimigo por perto (0.4 = abaixo de 40%)
-  "ultClose": 5, // uma mão: inimigos colados que pedem a ult
-  "ultCloseRange": 40, // uma mão: até que distância um inimigo está colado, em pixels
-  "ultCrowd": 12, // uma mão: inimigos em volta que pedem a ult
-  "ultCrowdRange": 110, // uma mão: até que distância conta em volta, também para chefes e minichefes, em pixels
-  "holdForUlt": 0.25, // teclado e controle: segundos segurando o botão "toque rola, segurar ulta" (Espaço) até sair a ult; soltar antes rola
-  "padEcho": 0.5, // controle: por quantos segundos depois de usá-lo as setas, Enter, Espaço, Esc, Apagar e o mouse não tomam o lugar dele, porque alguns aparelhos repetem o controle como teclado ou mouse (0 = tomam na hora)
-  "padTurn": 170, // controle: graus por segundo que a câmera gira com o direcional direito todo inclinado
-  "padDeadZone": 0.2, // controle: quanto o direcional precisa sair do centro para valer (0.2 = 20%); o jogador muda nas opções
-  "padRepeatFirst": 0.35, // controle nos menus: segundos segurando o direcional até o destaque andar de novo
-  "padRepeat": 0.12, // controle nos menus: segundos entre um passo e outro do destaque depois disso
-  "cornerIconSize": 12, // teclado e controle: tamanho dos ícones da ult e da rolagem no canto, em pixels virtuais (24 = tamanho dos outros ícones)
-  "cornerIconGap": 5, // teclado e controle: espaço entre um ícone e outro, em pixels virtuais
-  "cornerIconOpacity": 0.8, // teclado e controle: quanto os ícones do canto aparecem (0 = invisíveis, 1 = sólidos)
-  "vibrateNormal": 1, // vibração "normal": parte da força do vibration.json (de 0 a 1)
-  "vibrateLow": 0.6, // vibração "baixa"
-  "vibrateVeryLow": 0.3, // vibração "muito baixa"
-  "vibratePhoneMin": 0.012, // celular: pulso mais curto que ainda se sente, em segundos (o celular não regula a força, só a duração)
-  "vibrateLowLife": 0.3 // vida que dispara a vibração de alerta (0.3 = abaixo de 30%)
+  "tallOneHand": 1, // phone upright, controls of whoever never chose: 1 = one hand, 0 = joystick
+  "tallAbove": 1, // phone upright, camera of whoever never chose: 1 = from above, 0 = third person
+  "wideAbove": 0, // phone sideways, camera of whoever never chose: 1 = from above, 0 = third person
+  "wideFreeAbove": 1, // sideways and computer, joystick of whoever never chose, seen from above: 1 = dynamic (shows up where the finger touches), 0 = fixed
+  "wideFreeBehind": 1, // sideways and computer, joystick of whoever never chose, in third person: 1 = dynamic (shows up where the finger touches), 0 = fixed
+  "stickMargin": 12, // fixed joystick: extra gap to the bottom left corner, in virtual pixels (higher = farther from the corner)
+  "oneHandOpacity": 0.55, // one hand: how visible the powers in the corner are (0 = invisible, 1 = solid)
+  "oneHandMargin": 3, // one hand: gap of the icons to the bottom right corner, in virtual pixels (lower = closer to the corner)
+  "slideStart": 6, // one hand: virtual pixels the thumb slides until it counts as a direction (higher = fewer touches by mistake)
+  "holdSeconds": 0.12, // one hand: seconds with the finger still on the screen until the monster walks (sliding walks at once; lower = a short touch already walks)
+  "slideLeash": 14, // one hand: how far the thumb must come back to reverse the direction, in virtual pixels (lower = more nervous)
+  "doubleTapSeconds": 0.3, // one hand: longest time between two taps to roll
+  "wallSeconds": 1, // one hand: seconds stuck on a wall until it rolls by itself
+  "wallRollMin": 30, // one hand: the roll by itself only happens if it will move at least this, in pixels
+  "ultHealth": 0.4, // one hand: health that calls for the ult, with an enemy nearby (0.4 = below 40%)
+  "ultClose": 5, // one hand: enemies close by that call for the ult
+  "ultCloseRange": 40, // one hand: up to what distance an enemy is close by, in pixels
+  "ultCrowd": 12, // one hand: enemies around that call for the ult
+  "ultCrowdRange": 110, // one hand: up to what distance counts as around, also for bosses and minibosses, in pixels
+  "holdForUlt": 0.25, // keyboard and controller: seconds holding the "tap rolls, hold ults" button (Space) until the ult goes; letting go before that rolls
+  "padEcho": 0.5, // controller: for how many seconds after it is used the arrows, Enter, Space, Esc, Backspace and the mouse do not take its place, because some devices repeat the controller as keyboard or mouse (0 = they take it at once)
+  "padTurn": 170, // controller: degrees per second the camera turns with the right stick fully tilted
+  "padDeadZone": 0.2, // controller: how far the stick must leave the centre to count (0.2 = 20%); the player changes it in the options
+  "padRepeatFirst": 0.35, // controller in menus: seconds holding the stick until the highlight moves again
+  "padRepeat": 0.12, // controller in menus: seconds between one step and the next of the highlight after that
+  "cornerIconSize": 12, // keyboard and controller: size of the ult and roll icons in the corner, in virtual pixels (24 = size of the other icons)
+  "cornerIconGap": 5, // keyboard and controller: space between one icon and the next, in virtual pixels
+  "cornerIconOpacity": 0.8, // keyboard and controller: how visible the icons in the corner are (0 = invisible, 1 = solid)
+  "vibrateNormal": 1, // "normal" vibration: part of the strength in vibration.json (from 0 to 1)
+  "vibrateLow": 0.6, // "low" vibration
+  "vibrateVeryLow": 0.3, // "very low" vibration
+  "vibratePhoneMin": 0.012, // phone: shortest pulse that is still felt, in seconds (a phone does not control strength, only duration)
+  "vibrateLowLife": 0.3 // health that sets off the warning vibration (0.3 = below 30%)
 }

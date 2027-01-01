@@ -188,7 +188,8 @@ internal static partial class Models
             rig.Bone(side < 0 ? "legL" : "legR", "body", side * 1.6f, -1.6f, 0).Box(skin, 2.2f, 3, 2.2f, 0, -1.2f, 0, 0.4f).Box(plate, 2.6f, 3.8f, 2.6f, 0, -4, 0, 0.4f, 1.2f).Box(trim, 2.6f, 1.2f, 3.8f, 0, -6, 0.6f, 0.4f);
         }
         Feathers(rig, form == 4 ? "skin:gold" : "skin:snow", form is 1 or 3 ? glow : "skin:" + (form == 2 ? "steel" : "ice"), form == 0 ? 1.1f : form < 3 ? 1.3f : 1.5f, 1.6f, 5.6f, -2.2f, form < 3 ? 4 : 5);
-        if (form > 2) for (int i = 0; i < 8; i++) head.Box("glow:gold", 3.4f, 0.8f, 0.8f, MathF.Sin(i * 0.785f) * 4, 10, MathF.Cos(i * 0.785f) * 4, ry: i * 45);
+        Part halo = rig.Bone("halo", "head", 0, 0, 0); // apart from the head, for a hat to lift it
+        if (form > 2) for (int i = 0; i < 8; i++) halo.Box("glow:gold", 3.4f, 0.8f, 0.8f, MathF.Sin(i * 0.785f) * 4, 10, MathF.Cos(i * 0.785f) * 4, ry: i * 45);
     }
 
     private static Canvas Muzzle(string skin, int w, int h)

@@ -1,58 +1,58 @@
-// LOJA (compras permanentes com Ouro).
-// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// SHOP (permanent purchases with Ouro).
+// Edit and save. In debug mode the game reloads by itself, without a rebuild.
 [
   {
-    "id": "slot_power", // identificador usado pelo código; não mude
-    "name": "Slot de Poder", // nome mostrado no jogo
-    "text": "+1 espaço de poder (4º)", // descrição mostrada no jogo
-    "needs": "", // sem exigência de mapa: exige o 3º espaço liberado pelo nível da conta
-    "costs": [80], // preço do 4º espaço, em Ouro (o 3º vem pelo nível da conta)
-    "stat": "", // vazio = não altera atributo
-    "value": 0 // quanto soma por nível comprado
+    "id": "slot_power", // identifier used by the code; do not change it
+    "name": "Slot de Poder", // name shown in the game
+    "text": "+1 espaço de poder (4º)", // description shown in the game
+    "needs": "", // no map required: asks for the 3rd place, opened by the panels of the comics
+    "costs": [80], // price of the 4th place, in Ouro (the 3rd comes from the panels of the comics)
+    "stat": "", // empty = changes no attribute
+    "value": 0 // how much it adds per level bought
   },
   {
-    "id": "slot_protocol", // identificador usado pelo código; não mude
-    "name": "Slot de Melhoria", // nome mostrado no jogo
-    "text": "+1 espaço de melhoria (4º)", // descrição mostrada no jogo
-    "needs": "", // sem exigência de mapa: exige o 3º espaço liberado pelo nível da conta
-    "costs": [80], // preço do 4º espaço, em Ouro (o 3º vem pelo nível da conta)
-    "stat": "", // vazio = não altera atributo
-    "value": 0 // quanto soma por nível comprado
+    "id": "slot_protocol", // identifier used by the code; do not change it
+    "name": "Slot de Melhoria", // name shown in the game
+    "text": "+1 espaço de melhoria (4º)", // description shown in the game
+    "needs": "", // no map required: asks for the 3rd place, opened by the panels of the comics
+    "costs": [80], // price of the 4th place, in Ouro (the 3rd comes from the panels of the comics)
+    "stat": "", // empty = changes no attribute
+    "value": 0 // how much it adds per level bought
   },
   {
-    "id": "perm_damage", // identificador usado pelo código; não mude
-    "name": "Força", // nome mostrado no jogo
-    "text": "+5% de dano", // descrição mostrada no jogo
-    "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [4, 8, 14, 22, 32], // preço de cada nível; a quantidade de preços é o máximo de compras
-    "stat": "damage", // atributo alterado: damage = dano (0.1 = +10%)
-    "value": 0.05 // quanto soma por nível comprado
+    "id": "perm_damage", // identifier used by the code; do not change it
+    "name": "Força", // name shown in the game
+    "text": "+5% de dano", // description shown in the game
+    "needs": "", // what to beat before buying: map:difficulty (2 = Desafio); empty = nothing
+    "costs": [4, 8, 14, 22, 32], // price of each level; the number of prices is the most purchases
+    "stat": "damage", // attribute changed: damage = damage (0.1 = +10%)
+    "value": 0.05 // how much it adds per level bought
   },
   {
-    "id": "perm_hp", // identificador usado pelo código; não mude
-    "name": "Vitalidade", // nome mostrado no jogo
-    "text": "+10 de vida", // descrição mostrada no jogo
-    "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [4, 8, 14, 22, 32], // preço de cada nível; a quantidade de preços é o máximo de compras
-    "stat": "maxHp", // atributo alterado: maxHp = vida máxima (pontos)
-    "value": 10 // quanto soma por nível comprado
+    "id": "perm_hp", // identifier used by the code; do not change it
+    "name": "Vitalidade", // name shown in the game
+    "text": "+10 de vida", // description shown in the game
+    "needs": "", // what to beat before buying: map:difficulty (2 = Desafio); empty = nothing
+    "costs": [4, 8, 14, 22, 32], // price of each level; the number of prices is the most purchases
+    "stat": "maxHp", // attribute changed: maxHp = maximum health (points)
+    "value": 10 // how much it adds per level bought
   },
   {
-    "id": "perm_speed", // identificador usado pelo código; não mude
-    "name": "Agilidade", // nome mostrado no jogo
-    "text": "+3% de velocidade", // descrição mostrada no jogo
-    "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [5, 10, 18], // preço de cada nível; a quantidade de preços é o máximo de compras
-    "stat": "moveSpeed", // atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
-    "value": 0.03 // quanto soma por nível comprado
+    "id": "perm_speed", // identifier used by the code; do not change it
+    "name": "Agilidade", // name shown in the game
+    "text": "+3% de velocidade", // description shown in the game
+    "needs": "", // what to beat before buying: map:difficulty (2 = Desafio); empty = nothing
+    "costs": [5, 10, 18], // price of each level; the number of prices is the most purchases
+    "stat": "moveSpeed", // attribute changed: moveSpeed = movement speed (0.1 = +10%)
+    "value": 0.03 // how much it adds per level bought
   },
   {
-    "id": "perm_luck", // identificador usado pelo código; não mude
-    "name": "Fortuna", // nome mostrado no jogo
-    "text": "+6% de sorte", // descrição mostrada no jogo
-    "needs": "", // o que vencer antes de comprar: mapa:dificuldade (2 = Desafio); vazio = nada
-    "costs": [5, 10, 18], // preço de cada nível; a quantidade de preços é o máximo de compras
-    "stat": "luck", // atributo alterado: luck = sorte: melhora raridades
-    "value": 0.06 // quanto soma por nível comprado
+    "id": "perm_luck", // identifier used by the code; do not change it
+    "name": "Fortuna", // name shown in the game
+    "text": "+6% de sorte", // description shown in the game
+    "needs": "", // what to beat before buying: map:difficulty (2 = Desafio); empty = nothing
+    "costs": [5, 10, 18], // price of each level; the number of prices is the most purchases
+    "stat": "luck", // attribute changed: luck = luck: improves rarities
+    "value": 0.06 // how much it adds per level bought
   }
 ]

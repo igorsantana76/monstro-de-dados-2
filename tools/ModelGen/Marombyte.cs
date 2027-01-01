@@ -73,7 +73,7 @@ internal static partial class Models
     }
 
     private static string Fine(Sheet s, string name, float w, float h, Func<int, int, Canvas> draw, float density = 2.4f) =>
-        s.Add(name, draw(Math.Max(4, (int)MathF.Round(w * density)), Math.Max(4, (int)MathF.Round(h * density))));
+        s.Add(Ramps.Dye is null ? name : name + "_" + Ramps.Tag, draw(Math.Max(4, (int)MathF.Round(w * density)), Math.Max(4, (int)MathF.Round(h * density))));
 
     /// <summary>Two faces: a clean one and one scored by two crossing cuts.</summary>
     public static Rig Coin(Sheet s)

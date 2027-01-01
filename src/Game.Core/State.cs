@@ -35,6 +35,8 @@ public sealed class PlayerState
     public string Name { get; init; } = "";
     public required MonsterDef Monster;
     public required RunRules Rules { get; init; }
+    /// <summary>What the hero wears: only for the screen, the rules never look at it.</summary>
+    public Outfit Outfit { get; init; } = Outfit.None;
     /// <summary>The build that takes the cards by itself; none when the player chooses them.</summary>
     public BuildDef? Build { get; init; }
     /// <summary>The weapons that the build looks for first, by their ids.</summary>

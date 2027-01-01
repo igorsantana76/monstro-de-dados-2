@@ -1,14 +1,14 @@
-// FERRAMENTAS DE TESTE: atalhos do botão Teste, com Debug ligado em Opções > Outros.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// TEST TOOLS: shortcuts of the Teste button, with Debug on in Opções > Outros.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
   "speeds": [
-    1, // Tempo x1: velocidade normal do jogo
-    2, // Tempo x2: o dobro da velocidade normal
-    4, // Tempo x4: quatro vezes a velocidade normal
-    8, // Tempo x8: oito vezes a velocidade normal
-    16 // Tempo x16: dezesseis vezes a velocidade normal; o botão Tempo passa por esta lista em ordem
+    1, // Time x1: normal speed of the game
+    2, // Time x2: twice the normal speed
+    4, // Time x4: four times the normal speed
+    8, // Time x8: eight times the normal speed
+    16 // Time x16: sixteen times the normal speed; the Tempo button goes through this list in order
   ],
-  "skipMinutes": 1, // Pular: quantos minutos de jogo o atalho adianta correndo o tempo (1 a 60)
-  "skipSpeed": 75, // Pular: quantas vezes o tempo corre durante o pulo (sugerido de 50 a 100)
-  "skipFps": 15 // Pular: FPS máximo durante o pulo, para sobrar esforço para a simulação (5 a 60)
+  "skipMinutes": 1, // Jump: how many minutes of the game the shortcut goes ahead by running the time (1 to 60)
+  "skipSpeed": 75, // Jump: how many times faster the time runs during the jump (50 to 100 suggested)
+  "skipFps": 15 // Jump: highest FPS during the jump, to leave effort for the simulation (5 to 60)
 }

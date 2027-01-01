@@ -227,7 +227,7 @@ public sealed partial class GameApp
         _stressCpuStart = ProcessCpuTime();
     }
 
-    /// <summary>Tempo de CPU deste processo, ou null onde a plataforma não oferece essa medida (o Switch).</summary>
+    /// <summary>CPU time of this process, or null where the platform does not offer that measure (the Switch).</summary>
     private static TimeSpan? ProcessCpuTime()
     {
         try

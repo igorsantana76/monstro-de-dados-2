@@ -638,7 +638,7 @@ public sealed record Graphics(
     int TrialEnemies,
     int TrialPowers,
     int TrialMap,
-    float AccountFill,
+    float ComicFill,
     float LoadingSlide,
     float LoadingFade,
     float LoadingZoom,

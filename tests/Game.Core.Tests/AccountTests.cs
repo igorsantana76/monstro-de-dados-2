@@ -2,49 +2,139 @@ using Game.Core;
 
 namespace Game.Core.Tests;
 
+/// <summary>The comics of the heroes, which open the whole game (decision 162).</summary>
 public sealed class AccountTests
 {
     private static readonly Content Data = Content.Load(SimulationTests.FindContent());
+    private static int First => Data.Account.FirstPanelXp;
+    private static int Each => Data.Account.PanelXp;
 
-    [Fact]
-    public void Account_starts_with_initial_content_and_cycle_unlocks_one_thing_per_level()
+    private static Profile Started(string hero = "brasito")
     {
-        AccountDef def = Data.Account;
-        Assert.Equal(2, def.InitialHeroes.Length);
-        Assert.InRange(def.InitialWeapons.Length, Data.Powers.Length / 2 - 1, Data.Powers.Length / 2 + 1);
-        Assert.InRange(def.InitialUpgrades.Length, Data.Protocols.Length / 2 - 1, Data.Protocols.Length / 2 + 1);
-        IReadOnlyList<AccountReward> rewards = Account.Rewards(Data);
-        Assert.Equal("slot_weapon", rewards[0].Type);
-        Assert.Equal("slot_upgrade", rewards[1].Type);
-        Assert.Equal("hero", rewards[2].Type);
-        Assert.Equal("weapon", rewards[3].Type);
-        Assert.Equal("upgrade", rewards[4].Type);
-        Assert.Equal(1 + rewards.Count, Account.MaxLevel(Data));
-        Assert.Equal(Account.MaxLevel(Data), Account.Level(Data, Account.XpForLevel(Data, Account.MaxLevel(Data)) + 9999));
+        var p = new Profile();
+        p.Begin(Data, hero);
+        return p;
+    }
+
+    private static void Win(Profile p, int xp)
+    {
+        // By the way of any run: the free XP of who follows a comic.
+        p.SpareXp += xp;
+        p.Follow(Data, p.Comic);
     }
 
     [Fact]
-    public void Only_xp_raises_the_level()
+    public void Everything_starts_shut_but_the_first_hero_and_a_small_kit()
     {
-        var profile = new Profile();
-        Assert.Equal(1, profile.AccountLevel(Data));
-        profile.AccountXp = Account.XpForLevel(Data, 2);
-        Assert.Equal(2, profile.AccountLevel(Data));
-        profile.Gold = profile.GoldEarned = 5000;
-        Assert.Equal(2, profile.AccountLevel(Data));
-        Assert.All(Data.Monsters, m => Assert.Equal(Data.Account.InitialHeroes.Contains(m.Id) || Account.UnlockLevel(Data, "hero", m.Id) <= 2, profile.MonsterOpen(Data, m)));
+        var p = new Profile();
+        Assert.True(p.NeedsHero);
+        Assert.All(Data.Monsters, m => Assert.False(p.MonsterOpen(Data, m)));
+        p.Begin(Data, "glub");
+        Assert.False(p.NeedsHero);
+        Assert.Equal("glub", Assert.Single(Data.Monsters, m => p.MonsterOpen(Data, m)).Id);
+        Assert.Equal(["boomerang", "homing"], Data.Powers.Select(w => w.Id).Where(id => p.WeaponUnlocked(Data, id)).Order());
+        Assert.Equal(["memory", "potency"], Data.Protocols.Select(w => w.Id).Where(id => p.UpgradeUnlocked(Data, id)).Order());
+        Assert.Equal(["battery", "cooler", "ram"], Data.Modules.Select(w => w.Id).Where(id => p.Has(Data, "item", id)).Order());
+        RunRules rules = p.Rules(Data);
+        Assert.Equal((0, 0), (rules.ExtraPowerSlots, rules.ExtraProtocolSlots));
+        Assert.Contains("fire_arc", rules.LockedIds);
+        Assert.DoesNotContain("homing", rules.LockedIds);
     }
 
     [Fact]
-    public void Rules_hide_locked_weapons_and_improvements_from_offers()
+    public void A_run_only_offers_what_is_open()
     {
-        var profile = new Profile();
-        RunRules rules = profile.Rules(Data);
-        Assert.Equal((2, 2), (Data.Balance.PowerSlots + rules.ExtraPowerSlots, Data.Balance.ProtocolSlots + rules.ExtraProtocolSlots));
-        Assert.NotEmpty(rules.LockedIds);
-        using var sim = new Simulation(Data, Data.Monsters[0], 7, rules);
-        Assert.Contains(Data.Powers.First(p => !profile.WeaponUnlocked(Data, p.Id)).Id, sim.Banned);
-        Assert.DoesNotContain("fire_arc", sim.Banned);
+        RunRules rules = Started().Rules(Data);
+        for (ulong seed = 1; seed <= 30; seed++)
+        {
+            using var sim = new Simulation(Data, Data.Monsters[0], seed, rules);
+            for (int i = 0; i < 6; i++) Offers.FreeModule(sim);
+            Assert.All(sim.Player.Modules, m => Assert.DoesNotContain(m.Id, rules.LockedIds));
+        }
+    }
+
+    [Fact]
+    public void Every_comic_has_six_panels_with_the_hero_first_and_the_look_and_the_pet_last()
+    {
+        foreach (MonsterDef m in Data.Monsters)
+        {
+            ComicDef k = Comics.Of(Data, m.Id);
+            Assert.Equal(6, k.Panels.Length);
+            Assert.Equal(["hero:" + m.Id, "weapon:" + m.Power], k.Panels[0]);
+            string[] Types(int panel) => [.. Comics.Panel(Data, m.Id, panel).Select(r => r.Type)];
+            Assert.Contains("color", Types(2));
+            Assert.Contains("hat", Types(3));
+            Assert.Contains("effect", Types(4));
+            Assert.Equal(["look", "pet"], Types(5)[^2..]);
+        }
+    }
+
+    [Fact]
+    public void Xp_goes_to_one_comic_and_the_rest_of_it_to_the_next_panel()
+    {
+        Profile p = Started();
+        int gold = p.Gold;
+        Win(p, First + 40);
+        Assert.Equal((2, 40), (p.PanelsOf("brasito"), p.ComicXp["brasito"]));
+        Assert.True(p.WeaponUnlocked(Data, "firewall") && p.Has(Data, "item", "coffee"));
+        Assert.Equal(gold + 5, p.Gold);
+        // Another comic is a hero to open; the first one keeps its XP.
+        p.Follow(Data, "voltik");
+        Win(p, Each - 1);
+        Assert.False(p.Has(Data, "hero", "voltik"));
+        Win(p, 1);
+        Assert.True(p.Has(Data, "hero", "voltik") && p.WeaponUnlocked(Data, "chain"));
+        Assert.Equal(40, p.ComicXp["brasito"]);
+        Profile read = Profile.Parse(p.Serialize());
+        Assert.Equal((2, 1, "voltik", 40), (read.PanelsOf("brasito"), read.PanelsOf("voltik"), read.Comic, read.ComicXp["brasito"]));
+    }
+
+    [Fact]
+    public void A_whole_comic_asks_for_the_next_and_loses_no_xp()
+    {
+        Profile p = Started();
+        Win(p, First + 4 * Each + 90);
+        Assert.True(p.ComicDone(Data, "brasito") && p.NeedsComic(Data));
+        Assert.Equal(90, p.SpareXp);
+        Assert.Equal(0, p.Follow(Data, "nevi"));
+        Assert.Equal((90, 0), (p.ComicXp["nevi"], p.SpareXp));
+        Assert.False(p.NeedsComic(Data));
+        foreach (ComicDef k in Data.Comics) { p.Follow(Data, k.Id); Win(p, 6 * Each); }
+        Assert.True(p.AllComicsDone(Data));
+        Assert.False(p.NeedsComic(Data));
+        Assert.All(Comics.Everything(Data), key => Assert.True(p.Has(Data, Reward.Of(key).Type, Reward.Of(key).Id)));
+        Assert.Empty(p.Rules(Data).LockedIds);
+    }
+
+    [Theory]
+    [InlineData("""{"version":2,"gold":25,"cleared":["cabos:1"]}""", 200)]
+    [InlineData("""{"version":2,"gold":5000}""", 3500)]
+    public void A_save_from_before_the_unlocks_keeps_the_game_and_wins_the_looks(string json, int spare)
+    {
+        Profile p = Profile.Parse(json);
+        p.KeepOpened(Data);
+        Assert.False(p.NeedsHero);
+        Assert.True(p.NeedsComic(Data));
+        Assert.Equal(spare, p.SpareXp);
+        foreach (string key in Comics.Everything(Data))
+            Assert.Equal(!Content.CosmeticTypes.Contains(Reward.Of(key).Type), p.Has(Data, Reward.Of(key).Type, Reward.Of(key).Id));
+        Assert.Empty(p.Rules(Data).LockedIds);
+        string once = p.Serialize();
+        Profile again = Profile.Parse(once);
+        again.KeepOpened(Data);
+        Assert.Equal(once, again.Serialize());
+    }
+
+    [Fact]
+    public void A_save_from_the_levels_keeps_what_they_had_opened()
+    {
+        // 4 levels of XP: two slots, Brasito and a weapon.
+        Profile p = Profile.Parse("""{"version":2,"accountVersion":2,"accountXp":860}""");
+        p.KeepOpened(Data);
+        Assert.Equal(["brasito", "nevi", "voltik"], Data.Monsters.Where(m => p.MonsterOpen(Data, m)).Select(m => m.Id).Order());
+        Assert.True(p.HasThird(Data, "slot_power") && p.HasThird(Data, "slot_protocol") && p.WeaponUnlocked(Data, "glitch_zone") && p.WeaponUnlocked(Data, "mines"));
+        Assert.False(p.WeaponUnlocked(Data, "beam"));
+        Assert.Equal((860, 3), (p.SpareXp, p.TotalPanels));
     }
 
     private static Content With(Func<string, string, string> change)
@@ -56,70 +146,60 @@ public sealed class AccountTests
         finally { Directory.Delete(copy, true); }
     }
 
-    /// <summary>Asked for by Igor: what arrives later is opened after all the rest, and nobody loses a thing.</summary>
+    /// <summary>Asked for by Igor: what arrives or moves later never shuts a thing.</summary>
     [Fact]
-    public void New_content_goes_to_the_end_of_the_way()
+    public void What_was_opened_stays_open_when_the_comics_change()
     {
-        // As if the last two of the order had just been made, without a place in the file.
-        string[] fresh = Data.Account.Order[2..4];
-        Content later = With((name, text) => name == "account.json" ? fresh.Aggregate(text, (t, key) => t.Replace($"\"{key}\", ", "")) : text);
-        string[] before = [.. Account.Rewards(Data).Select(r => r.Key).Except(fresh)], after = [.. Account.Rewards(later).Select(r => r.Key)];
-        Assert.Equal(before, after[..^2]);
-        Assert.Equal(fresh.Order(), after[^2..].Order());
+        Profile p = Started();
+        Win(p, First);
+        Content moved = With((name, text) => name == "comics.json" ? text.Replace("\"weapon:firewall\", ", "").Replace("\"item:fatal\",", "\"item:fatal\", \"weapon:firewall\",") : text);
+        Profile read = Profile.Parse(p.Serialize());
+        read.KeepOpened(moved);
+        Assert.Equal(("brasito", 5), Comics.Place(moved, "weapon", "firewall"));
+        Assert.True(read.WeaponUnlocked(moved, "firewall"));
+        // And nothing can be left without a place.
+        Assert.Throws<InvalidDataException>(() => With((name, text) => name == "comics.json" ? text.Replace("\"weapon:firewall\", ", "") : text));
     }
 
     [Fact]
-    public void What_was_opened_stays_open_when_the_order_changes()
+    public void The_first_miniboss_and_the_first_win_pay_once()
     {
-        var profile = new Profile();
-        profile.AccountXp = Account.XpForLevel(Data, 4);
-        profile.KeepOpened(Data);
-        AccountReward third = Account.Rewards(Data)[2], last = Account.Rewards(Data)[^1];
-        // The last one comes first: the third is now of level 5.
-        Content moved = With((name, text) => name == "account.json" ? text.Replace($", \"{last.Key}\"", "").Replace("\"order\": [", $"\"order\": [\"{last.Key}\", ") : text);
-        Assert.Equal(5, Account.UnlockLevel(moved, third.Type, third.Id));
-        Profile read = Profile.Parse(profile.Serialize());
-        Assert.Equal(4, read.AccountLevel(moved));
-        Assert.True(read.Has(moved, third.Type, third.Id));
-        Assert.True(read.Has(moved, last.Type, last.Id));
-        Assert.False(new Profile { AccountXp = profile.AccountXp }.Has(moved, third.Type, third.Id));
-    }
-
-    /// <summary>Asked for by Igor: XP apart from Ouro. Who already played keeps the level, and the same part of the way to the next.</summary>
-    [Theory]
-    [InlineData(0, 1, 0)]
-    [InlineData(6, 1, 0.6f)]
-    [InlineData(10, 2, 0)]
-    [InlineData(51, 4, 0.24f)]
-    [InlineData(1885, 27, 0)]
-    [InlineData(5000, 27, 0)]
-    public void An_account_from_before_keeps_its_level(int gold, int level, float part)
-    {
-        Profile old = Profile.Parse($$"""{"version":2,"accountVersion":1,"gold":0,"goldEarned":{{gold}}}""");
-        Assert.Equal(level, old.AccountLevel(Data));
-        int from = Account.XpForLevel(Data, level), next = Account.XpForLevel(Data, level + 1);
-        if (level < 27) Assert.InRange((old.XpOf(Data) - from) / (float)(next - from), part - 0.01f, part + 0.01f);
-        old.GoldEarned += 1000; // Ouro no longer counts, now or when the save is read again
-        int xp = old.XpOf(Data);
-        Assert.Equal(xp, Profile.Parse(old.Serialize()).XpOf(Data));
-    }
-
-    [Fact]
-    public void A_defeat_gives_xp_and_a_harder_win_gives_more()
-    {
-        int Of(int difficulty, bool won)
+        int Of(Profile p, bool miniboss, bool won, int difficulty = 0)
         {
-            using var sim = new Simulation(Data, Data.Monsters[1], 7, new Profile().Rules(Data), 0, difficulty);
+            using var sim = new Simulation(Data, Data.Monsters[1], 7, p.Rules(Data), 0, difficulty);
             sim.Player.Kills = 1000;
             for (int i = 0; i < 60 * 30; i++) sim.Step(default);
+            if (miniboss) sim.MinibossesBeaten = 1;
             if (won) sim.Beaten.Add(0);
-            var profile = new Profile { Missions = [.. Data.Missions.Select(m => m.Id)] };
-            profile.Finish(sim, Data);
-            Assert.Equal(Profile.RunXp(sim, Data), profile.AccountXp);
-            Assert.Equal(profile.AccountXp, profile.XpGained);
-            return profile.AccountXp;
+            p.XpGained = 0;
+            p.Finish(sim, Data);
+            Assert.Equal(Profile.RunXp(sim, Data) + p.XpBonus.Sum(b => b.Xp), p.XpGained);
+            return p.XpGained;
         }
-        Assert.InRange(Of(0, false), 10, Of(0, true) - 1);
-        Assert.True(Of(0, true) < Of(1, true) && Of(1, true) < Of(2, true));
+        Profile p = Started("voltik");
+        int plain = Of(Started("voltik"), false, false), first = Of(p, true, false), second = Of(p, true, true), third = Of(p, true, true);
+        Assert.InRange(plain, 5, 60);
+        Assert.Equal(plain + Data.Account.FirstMinibossXp, first);
+        Assert.Equal(plain + Data.Account.XpPerMap + Data.Account.FirstWinXp, second);
+        Assert.Equal(second - Data.Account.FirstWinXp, third);
+        Assert.True(Of(p, true, true, 1) > third && Of(p, true, true, 2) > Of(p, true, true, 1));
+    }
+
+    [Fact]
+    public void Clothes_are_only_worn_by_their_owner_and_once_open()
+    {
+        Profile p = Started();
+        p.Wear("brasito", new Outfit(Hat: "brasito_leather", Pet: "owl"));
+        Assert.Equal(Outfit.None, p.Wears(Data, "brasito"));
+        p.Panels["brasito"] = p.Panels["zunzo"] = 6;
+        p.KeepOpened(Data);
+        Assert.Equal(new Outfit(Hat: "brasito_leather", Pet: "owl"), p.Wears(Data, "brasito"));
+        Assert.Equal(new Outfit(Pet: "owl"), Outfit.Read(Data, "glub", p.Worn["brasito"]));
+        Assert.Equal(Outfit.None, Outfit.Read(Data, "glub", "what,is,this"));
+        using var sim = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules(), Outfit: p.Worn["brasito"])], 3);
+        using var bare = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules())], 3);
+        Assert.Equal("owl", sim.Player.Outfit.Pet);
+        for (int i = 0; i < 300; i++) { sim.Step(default); bare.Step(default); }
+        Assert.Equal(bare.Checksum(), sim.Checksum());
     }
 }

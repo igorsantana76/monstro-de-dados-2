@@ -1,21 +1,21 @@
-// CARTAS: raridades, Sorte, cartas de arma e de reserva. Listas de raridade vão de Comum a Lendária.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// CARDS: rarities, Luck, weapon cards and fallback cards. Rarity lists go from Common to Legendary.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
-  "rarityScale": [1, 1.2, 1.4, 1.6, 2], // multiplicador do ganho da carta em cada raridade (Comum, Semi-raro, Raro, Épico, Lendário)
-  "luckTable": [ // chance de cada raridade pela Sorte; entre os pontos abaixo o jogo interpola e acima de 1000% fica no último
-    { "luck": 0, "common": 0.7568, "rare": 0.1622, "epic": 0.0649, "legendary": 0.0162 }, // Sorte 0%: 75,68% Comum, 16,22% Rara/Incomum, 6,49% Épica, 1,62% Lendária
-    { "luck": 100, "common": 0.6243, "rare": 0.2039, "epic": 0.1243, "legendary": 0.0474 }, // Sorte 100%
-    { "luck": 500, "common": 0.338, "rare": 0.2154, "epic": 0.2562, "legendary": 0.1904 }, // Sorte 500%
-    { "luck": 1000, "common": 0.192, "rare": 0.1769, "epic": 0.3042, "legendary": 0.3269 } // Sorte 1000% ou mais
+  "rarityScale": [1, 1.2, 1.4, 1.6, 2], // multiplier of what the card gives at each rarity (Common, Semi-rare, Rare, Epic, Legendary)
+  "luckTable": [ // chance of each rarity by Luck; the game interpolates between the points below, and above 1000% stays at the last
+    { "luck": 0, "common": 0.7568, "rare": 0.1622, "epic": 0.0649, "legendary": 0.0162 }, // Luck 0%: 75.68% Common, 16.22% Rare/Uncommon, 6.49% Epic, 1.62% Legendary
+    { "luck": 100, "common": 0.6243, "rare": 0.2039, "epic": 0.1243, "legendary": 0.0474 }, // Luck 100%
+    { "luck": 500, "common": 0.338, "rare": 0.2154, "epic": 0.2562, "legendary": 0.1904 }, // Luck 500%
+    { "luck": 1000, "common": 0.192, "rare": 0.1769, "epic": 0.3042, "legendary": 0.3269 } // Luck 1000% or more
   ],
-  "upgradeMin": 0.18, // carta de arma: ganho base de cada linha de atributo (a raridade multiplica pelo rarityScale)
-  "rangeUpgradeScale": 0.5, // carta de arma: escala do ganho dos atributos de alcance/raio (0.5 = metade)
-  "upgradeQuantityMax": 3, // quantas vezes por carta de arma o atributo quantidade pode ser ganho (3 = +3)
-  "newPowerRarity": 2, // cor da antecipação quando vem um poder novo (0 = Comum a 4 = Lendária)
-  "evolutionRarity": 4, // cor da antecipação de uma evolução (0 = Comum a 4 = Lendária)
-  "healCardValue": 40, // vida da carta Reparo, quando não há mais o que melhorar
-  "bitsCardValue": 25, // Fichas da carta Trocado
-  "rerollBaseCost": 10, // preço do primeiro Recarregar, em Fichas
-  "rerollStepCost": 10, // quanto o Recarregar encarece a cada uso
-  "skipBits": 10 // Fichas ganhos ao Pular
+  "upgradeMin": 0.18, // weapon card: base gain of each attribute line (the rarity multiplies it by rarityScale)
+  "rangeUpgradeScale": 0.5, // weapon card: scale of the gain of the reach/radius attributes (0.5 = half)
+  "upgradeQuantityMax": 3, // how many times per weapon card the quantity attribute can be gained (3 = +3)
+  "newPowerRarity": 2, // colour of the suspense when a new weapon comes (0 = Common to 4 = Legendary)
+  "evolutionRarity": 4, // colour of the suspense of an evolution (0 = Common to 4 = Legendary)
+  "healCardValue": 40, // health given by the Repair card, when there is nothing left to improve
+  "bitsCardValue": 25, // Fichas given by the Change card
+  "rerollBaseCost": 10, // price of the first Reroll, in Fichas
+  "rerollStepCost": 10, // how much dearer the Reroll gets with each use
+  "skipBits": 10 // Fichas gained by Skipping
 }

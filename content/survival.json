@@ -1,37 +1,37 @@
-// DEPOIS DO CHEFE: a sobrevivência e a viagem para o mapa seguinte.
-// No Normal, e no último mapa das outras dificuldades, o relógio zera e a sobrevivência começa. Nos outros casos o monstro viaja para o mapa seguinte com tudo o que tem.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// AFTER THE BOSS: the survival and the travel to the next map.
+// On Normal, and on the last map of the other difficulties, the clock goes back to zero and survival starts. Otherwise the monster travels to the next map with everything it has.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
-  "kinds": 3, // sobrevivência: quantos tipos de inimigo do mapa surgem, contando dos mais fortes
-  "stepSeconds": 60, // sobrevivência: de quantos em quantos segundos os multiplicadores sobem um nível (n = níveis completos)
-  "freezeSeconds": 120, // sobrevivência: segundos em que os multiplicadores ficam parados quando não há chefe vivo (2:00)
-  "bossFreezeSeconds": 180, // sobrevivência: máximo de segundos com os multiplicadores parados enquanto um chefe está vivo (3:00)
-  "hpStart": 1.3, // sobrevivência: vida dos inimigos no começo sem chefe vivo (1 = como antes); vida = começo × (1 + n / curva)³
-  "bossHpStart": 1.0, // sobrevivência: vida dos inimigos no começo com chefe vivo (multiplicador base)
-  "hpCurve": 6, // curva da vida: quanto menor, mais rápido cresce
-  "damageStart": 1.1, // sobrevivência: dano dos inimigos no começo sem chefe vivo
-  "bossDamageStart": 1.0, // sobrevivência: dano dos inimigos no começo com chefe vivo (multiplicador base)
-  "damageCurve": 6, // curva do dano (menor = sobe mais rápido; 6 dobra o ritmo do dano no fim)
-  "speedSecondsStart": 5, // sobrevivência: segundos que um inimigo leva da distância média do anel de nascimento até o herói parado no começo
-  "speedSecondsEnd": 0.25, // sobrevivência: os mesmos segundos no fim da rampa (o menor tempo); a velocidade fica nesse limite daí em diante
-  "speedStepSeconds": 60, // sobrevivência: de quantos em quantos segundos a velocidade dos inimigos sobe um degrau
-  "speedRampSeconds": 300, // sobrevivência: tempo, em segundos, para a velocidade ir do começo até o fim
-  "spawnStart": 8, // inimigos por segundo no primeiro minuto
-  "spawnPerMinute": 1.5, // inimigos por segundo a mais a cada minuto
-  "spawnMax": 22, // máximo de inimigos por segundo
-  "blockColumns": 5, // sobrevivência: os inimigos surgem em bloco, em fileiras de quantas colunas lado a lado
-  "blockGap": 12, // sobrevivência: distância entre as colunas do bloco, em pixels
-  "eliteStart": 0.05, // chance de um inimigo ser elite no primeiro minuto (0.05 = 5%)
-  "elitePerMinute": 0.03, // chance de elite a mais a cada minuto
-  "eliteMax": 0.4, // maior chance de elite
-  "minibossMinutes": 3, // a cada minuto vem um minichefe; vem mais um junto a cada tantos minutos
-  "minibossMax": 4, // máximo de minichefes de uma vez
-  "minibossRiseSeconds": 1.2, // sobrevivência: segundos que um minichefe leva para surgir do chão (não pode ser ferido nem fere nesse tempo)
-  "minibossRiseDistance": 60, // sobrevivência: distância do herói, em pixels, em que o minichefe surge do chão
-  "minibossRiseAngle": 50, // sobrevivência: graus para o lado da direção do herói em que o minichefe surge
-  "minibossRiseSpread": 20, // sobrevivência: graus entre um minichefe e outro quando vêm vários no mesmo minuto
-  "travelSeconds": 8, // segundos entre abrir o baú do chefe e ir para o mapa seguinte (ninguém se machuca nesse tempo)
-  "arriveSafety": 3, // segundos sem levar dano ao chegar ao mapa seguinte
-  "cheerSlow": 0.75, // cena do mapa vencido: velocidade com que o chefe se desfaz (1 = normal, 0.5 = metade)
-  "cheerSafety": 2 // segundos sem levar dano quando a partida continua depois da cena do mapa vencido
+  "kinds": 3, // survival: how many enemy types of the map spawn, counting from the strongest
+  "stepSeconds": 60, // survival: every how many seconds the multipliers go up a level (n = whole levels)
+  "freezeSeconds": 120, // survival: seconds the multipliers stand still when no boss is alive (2:00)
+  "bossFreezeSeconds": 180, // survival: most seconds the multipliers stand still while a boss is alive (3:00)
+  "hpStart": 1.3, // survival: enemy health at the start with no boss alive (1 = as before); health = start × (1 + n / curve)³
+  "bossHpStart": 1.0, // survival: enemy health at the start with a boss alive (base multiplier)
+  "hpCurve": 6, // curve of the health: the lower, the faster it grows
+  "damageStart": 1.1, // survival: enemy damage at the start with no boss alive
+  "bossDamageStart": 1.0, // survival: enemy damage at the start with a boss alive (base multiplier)
+  "damageCurve": 6, // curve of the damage (lower = goes up faster; 6 doubles the pace of the damage at the end)
+  "speedSecondsStart": 5, // survival: seconds an enemy takes from the middle of the spawn ring to a hero standing still, at the start
+  "speedSecondsEnd": 0.25, // survival: the same seconds at the end of the ramp (the shortest time); the speed stays at that limit from then on
+  "speedStepSeconds": 60, // survival: every how many seconds the speed of the enemies goes up a step
+  "speedRampSeconds": 300, // survival: time, in seconds, for the speed to go from the start to the end
+  "spawnStart": 8, // enemies per second in the first minute
+  "spawnPerMinute": 1.5, // more enemies per second with each minute
+  "spawnMax": 22, // most enemies per second
+  "blockColumns": 5, // survival: enemies spawn in a block, in rows of how many columns side by side
+  "blockGap": 12, // survival: distance between the columns of the block, in pixels
+  "eliteStart": 0.05, // chance of an enemy being an elite in the first minute (0.05 = 5%)
+  "elitePerMinute": 0.03, // more chance of an elite with each minute
+  "eliteMax": 0.4, // highest chance of an elite
+  "minibossMinutes": 3, // a miniboss comes every minute; one more comes with it every this many minutes
+  "minibossMax": 4, // most minibosses at once
+  "minibossRiseSeconds": 1.2, // survival: seconds a miniboss takes to rise from the floor (it cannot be hurt nor hurt in that time)
+  "minibossRiseDistance": 60, // survival: distance from the hero, in pixels, at which the miniboss rises from the floor
+  "minibossRiseAngle": 50, // survival: degrees to the side of the hero's direction at which the miniboss rises
+  "minibossRiseSpread": 20, // survival: degrees between one miniboss and the next when several come in the same minute
+  "travelSeconds": 8, // seconds between opening the boss's chest and going to the next map (nobody gets hurt in that time)
+  "arriveSafety": 3, // seconds without taking damage on arriving at the next map
+  "cheerSlow": 0.75, // scene of the beaten map: speed at which the boss falls apart (1 = normal, 0.5 = half)
+  "cheerSafety": 2 // seconds without taking damage when the run goes on after the scene of the beaten map
 }

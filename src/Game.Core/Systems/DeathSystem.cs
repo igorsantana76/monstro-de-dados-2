@@ -43,6 +43,7 @@ public static class DeathSystem
             e.State = -1; // counted once even if hit twice in a step
             sim.Commands.Destroy(entity);
             sim.Player.Kills++;
+            if (e.Miniboss) sim.MinibossesBeaten++;
             if (e.Elite && !e.NoLoot) Deals.Fell(sim);
             // The body the renderer lets fall apart: From is where, To.X the direction it faced, Value the kind of enemy.
             sim.Effect(EffectKind.Death, at, new Vector2(e.Yaw, e.Scale), e.Miniboss ? 2 : e.Elite ? 1 : 0, def.Behavior == "boss" ? 1.6f : 0.4f, e.Type, e.Frame);

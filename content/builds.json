@@ -1,104 +1,104 @@
-// BUILDS: como a build automática escolhe sozinha o que melhora a cada nível, baú e evolução, sem parar a partida (pedido do Igor).
-// Cada carta oferecida recebe uma nota e a maior é a escolhida. Nota = o que a carta melhora (somado) x (1 + rarityBonus x raridade).
+// BUILDS: how the automatic build chooses by itself what it improves at each level, chest and evolution, without stopping the run (asked for by Igor).
+// Each offered card gets a score and the highest is chosen. Score = what the card improves (summed) x (1 + rarityBonus x rarity).
 {
-  "suggested": { // build sugerida de cada personagem (id do monsters.json: id da build)
-    "brasito": "damage", // build sugerida de Brasito
-    "voltik": "agility", // build sugerida de Voltik
-    "nevi": "tank", // build sugerida de Nevi
-    "glub": "damage", // build sugerida de Glub
-    "zunzo": "agility", // build sugerida de Zunzo
-    "marombyte": "tank" // build sugerida de Marombyte
+  "suggested": { // suggested build of each character (id of monsters.json: id of the build)
+    "brasito": "damage", // suggested build of Brasito
+    "voltik": "agility", // suggested build of Voltik
+    "nevi": "tank", // suggested build of Nevi
+    "glub": "damage", // suggested build of Glub
+    "zunzo": "agility", // suggested build of Zunzo
+    "marombyte": "tank" // suggested build of Marombyte
   },
-  "soloDifficulties": 2, // no solo, quantas dificuldades do mapa precisam ser vencidas para a build automática abrir nele (0 = sempre aberta)
-  "noticeSeconds": 2.6, // por quantos segundos aparece o aviso do que a build escolheu
-  "noticeMost": 3, // quantos avisos aparecem ao mesmo tempo para cada jogador
-  "rarityBonus": 0.25, // quanto cada degrau de raridade aumenta a nota da carta
-  "custom": { // build personalizada: o que o jogador escolheu vem primeiro e o resto segue estas notas
-    "newPower": 5, // nota de uma arma nova que ele não pediu
-    "powerUp": 3, // nota de melhorar uma arma, somada à do que ela ganha
-    "focus": 8, // nota de um status que ele escolheu
-    "improvement": 4, // nota do atributo de uma melhoria que ele escolheu
-    "other": 0.5, // nota de qualquer outro atributo
-    "focusMost": 3, // quantos status podem ser escolhidos
-    "savedMost": 6 // quantas builds cada pessoa pode guardar
+  "soloDifficulties": 2, // in solo, how many difficulties of the map must be beaten for the automatic build to open on it (0 = always open)
+  "noticeSeconds": 2.6, // for how many seconds the notice of what the build chose is shown
+  "noticeMost": 3, // how many notices are shown at the same time for each player
+  "rarityBonus": 0.25, // how much each step of rarity raises the score of the card
+  "custom": { // custom build: what the player chose comes first and the rest follows these scores
+    "newPower": 5, // score of a new weapon they did not ask for
+    "powerUp": 3, // score of improving a weapon, added to that of what it gains
+    "focus": 8, // score of a status they chose
+    "improvement": 4, // score of the attribute of an improvement they chose
+    "other": 0.5, // score of any other attribute
+    "focusMost": 3, // how many statuses can be chosen
+    "savedMost": 6 // how many builds each person can keep
   },
   "builds": [
     {
-      "id": "damage", // id da build; não mude
-      "name": "Dano", // nome mostrado no jogo
-      "text": "Bate mais forte, com mais armas e críticos.", // descrição mostrada no jogo
-      "newPower": 7, // nota de uma arma nova
-      "powerUp": 3, // nota de melhorar uma arma, somada à do que ela ganha
-      "other": 0.5, // nota de um atributo que não está na lista abaixo
-      "stats": { // nota de cada atributo
-        "damage": 6, // nota de dano
-        "crit": 6, // nota de chance de crítico
-        "doubleAttack": 6, // nota de ataque duplo
-        "count": 6, // nota de quantidade de projéteis
-        "attackSpeed": 4, // nota de velocidade de ataque
-        "area": 3, // nota de área
-        "range": 3, // nota de alcance
-        "eliteDamage": 4, // nota de dano em elites e chefes
-        "fatal": 4, // nota de golpe fatal
-        "luck": 2, // nota de sorte
-        "lifesteal": 2, // nota de roubo de vida
-        "difficulty": 0 // nota de dificuldade
+      "id": "damage", // id of the build; do not change it
+      "name": "Dano", // name shown in the game
+      "text": "Bate mais forte, com mais armas e críticos.", // description shown in the game
+      "newPower": 7, // score of a new weapon
+      "powerUp": 3, // score of improving a weapon, added to that of what it gains
+      "other": 0.5, // score of an attribute that is not in the list below
+      "stats": { // score of each attribute
+        "damage": 6, // score of damage
+        "crit": 6, // score of critical chance
+        "doubleAttack": 6, // score of double attack
+        "count": 6, // score of number of projectiles
+        "attackSpeed": 4, // score of attack speed
+        "area": 3, // score of area
+        "range": 3, // score of reach
+        "eliteDamage": 4, // score of damage to elites and bosses
+        "fatal": 4, // score of fatal blow
+        "luck": 2, // score of luck
+        "lifesteal": 2, // score of life steal
+        "difficulty": 0 // score of difficulty
       }
     },
     {
-      "id": "tank", // id da build; não mude
-      "name": "Tanque", // nome mostrado no jogo
-      "text": "Aguenta mais: vida, armadura, escudo e cura.", // descrição mostrada no jogo
-      "newPower": 5, // nota de uma arma nova
-      "powerUp": 2, // nota de melhorar uma arma, somada à do que ela ganha
-      "other": 0.5, // nota de um atributo que não está na lista abaixo
-      "stats": { // nota de cada atributo
-        "maxHp": 6, // nota de vida máxima
-        "armor": 6, // nota de armadura
-        "shield": 6, // nota de escudo
-        "regen": 5, // nota de regeneração
-        "lifesteal": 5, // nota de roubo de vida
-        "thorns": 4, // nota de espinhos
-        "revive": 7, // nota de reviver
-        "evasion": 3, // nota de evasão
-        "knockback": 2, // nota de empurrão
-        "push": 2, // nota de empurrão de uma arma
-        "area": 2, // nota de área
-        "range": 2, // nota de alcance
-        "damage": 2, // nota de dano
-        "difficulty": 0 // nota de dificuldade
+      "id": "tank", // id of the build; do not change it
+      "name": "Tanque", // name shown in the game
+      "text": "Aguenta mais: vida, armadura, escudo e cura.", // description shown in the game
+      "newPower": 5, // score of a new weapon
+      "powerUp": 2, // score of improving a weapon, added to that of what it gains
+      "other": 0.5, // score of an attribute that is not in the list below
+      "stats": { // score of each attribute
+        "maxHp": 6, // score of maximum health
+        "armor": 6, // score of armour
+        "shield": 6, // score of shield
+        "regen": 5, // score of regeneration
+        "lifesteal": 5, // score of life steal
+        "thorns": 4, // score of thorns
+        "revive": 7, // score of revive
+        "evasion": 3, // score of evasion
+        "knockback": 2, // score of knockback
+        "push": 2, // score of the knockback of one weapon
+        "area": 2, // score of area
+        "range": 2, // score of reach
+        "damage": 2, // score of damage
+        "difficulty": 0 // score of difficulty
       }
     },
     {
-      "id": "agility", // id da build; não mude
-      "name": "Agilidade", // nome mostrado no jogo
-      "text": "Ataca e anda mais rápido, e desvia dos golpes.", // descrição mostrada no jogo
-      "newPower": 6, // nota de uma arma nova
-      "powerUp": 3, // nota de melhorar uma arma, somada à do que ela ganha
-      "other": 0.5, // nota de um atributo que não está na lista abaixo
-      "stats": { // nota de cada atributo
-        "attackSpeed": 6, // nota de velocidade de ataque
-        "moveSpeed": 6, // nota de velocidade de movimento
-        "evasion": 5, // nota de evasão
-        "projSpeed": 4, // nota de velocidade dos projéteis
-        "speed": 4, // nota de velocidade dos projéteis de uma arma
-        "killCooldown": 5, // nota de recarga ao derrotar
-        "count": 4, // nota de quantidade de projéteis
-        "pickup": 3, // nota de alcance de coleta
-        "xp": 2, // nota de experiência
-        "damage": 2, // nota de dano
-        "crit": 2, // nota de chance de crítico
-        "difficulty": 0 // nota de dificuldade
+      "id": "agility", // id of the build; do not change it
+      "name": "Agilidade", // name shown in the game
+      "text": "Ataca e anda mais rápido, e desvia dos golpes.", // description shown in the game
+      "newPower": 6, // score of a new weapon
+      "powerUp": 3, // score of improving a weapon, added to that of what it gains
+      "other": 0.5, // score of an attribute that is not in the list below
+      "stats": { // score of each attribute
+        "attackSpeed": 6, // score of attack speed
+        "moveSpeed": 6, // score of movement speed
+        "evasion": 5, // score of evasion
+        "projSpeed": 4, // score of projectile speed
+        "speed": 4, // score of the projectile speed of one weapon
+        "killCooldown": 5, // score of recharge on kill
+        "count": 4, // score of number of projectiles
+        "pickup": 3, // score of pickup reach
+        "xp": 2, // score of experience
+        "damage": 2, // score of damage
+        "crit": 2, // score of critical chance
+        "difficulty": 0 // score of difficulty
       }
     },
     {
-      "id": "random", // id da build; não mude. Esta sorteia a carta e não usa notas
-      "name": "Aleatório", // nome mostrado no jogo
-      "text": "Sorteia o que sobe a cada nível.", // descrição mostrada no jogo
-      "newPower": 1, // não usado nesta build
-      "powerUp": 1, // não usado nesta build
-      "other": 1, // não usado nesta build
-      "stats": {} // não usado nesta build
+      "id": "random", // id of the build; do not change it. This one draws the card at random and uses no scores
+      "name": "Aleatório", // name shown in the game
+      "text": "Sorteia o que sobe a cada nível.", // description shown in the game
+      "newPower": 1, // not used in this build
+      "powerUp": 1, // not used in this build
+      "other": 1, // not used in this build
+      "stats": {} // not used in this build
     }
   ]
 }

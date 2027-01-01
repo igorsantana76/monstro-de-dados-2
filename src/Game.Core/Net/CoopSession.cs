@@ -10,7 +10,7 @@ public enum CoopStage : byte { Connecting, Lobby, Running, Closed }
 
 /// <summary>What a person brings to the room.</summary>
 /// <param name="Build">The id in builds.json that takes the cards by itself; empty is the one suggested for the character.</param>
-public sealed record Guest(string Name, string Monster, RunRules Rules, bool Ready, string Build = Builds.Manual, string Weapons = "");
+public sealed record Guest(string Name, string Monster, RunRules Rules, bool Ready, string Build = Builds.Manual, string Weapons = "", string Outfit = "");
 
 /// <param name="Slots">Weapons and improvements that everybody may have, chosen by the host; 0 leaves to each one what was bought in the shop.</param>
 public sealed record RunSetup(ulong Seed, int Map, int Difficulty, int Slots = 0);
@@ -245,7 +245,7 @@ public sealed class CoopSession
             ? id : previous?.Monster is { Length: > 0 } oldMonster && MonsterIds.Contains(oldMonster) ? oldMonster : _files.Load().Monsters[0].Id;
         RunRules rules = ownerRules ?? sent.Rules;
         return new Guest(name, monster, rules, sent.Ready, Builds.Resolve(_files.Load(), sent.Build ?? "", monster),
-            string.Join(',', Builds.Weapons(_files.Load(), sent.Weapons ?? "", monster)));
+            string.Join(',', Builds.Weapons(_files.Load(), sent.Weapons ?? "", monster)), Game.Core.Outfit.Read(_files.Load(), monster, sent.Outfit).Text);
     }
 
     /// <summary>Changes this person's name, monster or readiness.</summary>
@@ -445,7 +445,7 @@ public sealed class CoopSession
             content.Monsters.FirstOrDefault(d => d.Id == m.Guest.Monster) ?? content.Monsters[0], Setup.Slots <= 0 ? m.Guest.Rules : m.Guest.Rules with
             {
                 ExtraPowerSlots = Math.Max(0, Setup.Slots - content.Balance.PowerSlots), ExtraProtocolSlots = Math.Max(0, Setup.Slots - content.Balance.ProtocolSlots),
-            }, m.Guest.Name, m.Guest.Build, m.Guest.Build == Builds.Custom ? m.Guest.Weapons : ""))];
+            }, m.Guest.Name, m.Guest.Build, m.Guest.Build == Builds.Custom ? m.Guest.Weapons : "", Outfit: m.Guest.Outfit))];
         int[] screens = [.. Members.Select(m => m.Screen)];
         bool[] splits = [.. Members.Select(m => m.Split)];
         Sim = new Simulation(content, entrants, Setup.Seed, Setup.Map, Setup.Difficulty, Slot, _workers, null, screens, splits) { Cheers = true };
@@ -1317,6 +1317,7 @@ public sealed class CoopSession
         w.Write(g.Ready);
         w.Write(g.Build);
         w.Write(g.Weapons);
+        w.Write(g.Outfit);
         w.Write((byte)g.Rules.ExtraPowerSlots);
         w.Write((byte)g.Rules.ExtraProtocolSlots);
         w.Write(g.Rules.CanReroll);
@@ -1332,7 +1333,7 @@ public sealed class CoopSession
     {
         string name = CleanName(r.ReadString()), monster = r.ReadString();
         bool ready = r.ReadBoolean();
-        string build = r.ReadString(), weapons = r.ReadString();
+        string build = r.ReadString(), weapons = r.ReadString(), outfit = r.ReadString();
         byte powers = r.ReadByte(), protocols = r.ReadByte();
         bool reroll = r.ReadBoolean(), skip = r.ReadBoolean(), ban = r.ReadBoolean();
         var bonus = new Dictionary<string, float>();
@@ -1343,7 +1344,7 @@ public sealed class CoopSession
             if (Stats.Exists(stat) && float.IsFinite(value)) bonus[stat] = value;
         }
         string[] locked = [.. Enumerable.Range(0, r.ReadByte()).Select(_ => r.ReadString())];
-        return new Guest(name, monster, new RunRules(powers, protocols, reroll, skip, ban, locked) { Bonus = bonus }, ready, build, weapons);
+        return new Guest(name, monster, new RunRules(powers, protocols, reroll, skip, ban, locked) { Bonus = bonus }, ready, build, weapons, outfit);
     }
 
     public static string CleanName(string name)

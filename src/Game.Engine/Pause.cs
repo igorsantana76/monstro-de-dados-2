@@ -236,17 +236,17 @@ public sealed partial class GameApp
         ];
     }
 
-    /// <summary>The places that are still shut, each with what opens it: a level of the account for the third, the shop for the fourth (asked for by Igor).</summary>
+    /// <summary>The places that are still shut, each with what opens it: panels of the comics for the third, the shop for the fourth (asked for by Igor).</summary>
     private List<Carried> ShutSlots(string shopId, int open, int start)
     {
         var shut = new List<Carried>();
-        int mine = SlotsOwned(shopId), level = Account.LevelOfSlot(_content, shopId);
+        int mine = SlotsOwned(shopId), panels = Comics.SlotPanels(_content, shopId);
         bool third = _profile.HasThird(_content, shopId);
         for (int number = open + 1; number <= start + 2; number++)
         {
             (string under, string text) =
                 number <= mine ? (_content.Text("slotNext"), _content.Text("slotLater"))
-                : number == start + 1 && !third ? (_content.Text("accountLevelShort", level), _content.Text("slotNeeds", level).Replace("{1}", $"{XpTo(level)}"))
+                : number == start + 1 && !third ? (_content.Text("slotPanels", panels), _content.Text("slotNeeds", panels).Replace("{1}", $"{Math.Max(0, panels - _profile.TotalPanels)}"))
                 : (_content.Text("slotShop"), _content.Text("slotSold", _content.Shop.First(i => i.Id == shopId).Costs[0]));
             shut.Add(new Carried($"{ShutIcon}{shopId}_{number}", under, _content.Text(shopId == "slot_power" ? "slotPower" : "slotProtocol", number), _content.Text("locked"), text, Dim));
         }
@@ -285,8 +285,7 @@ public sealed partial class GameApp
             Ui.Box(at, y, w, tall, lit && !shut ? Mix(SlotFill, Ui.Gold, 0.35f) with { A = 255 } : SlotFill with { A = (byte)(shut ? 110 : 235) }, lit && shut ? Ui.Gold : one?.Border ?? Dim);
             if (shut) Cross(at, y, w, tall, lit ? Ui.Gold : Dim);
             else if (one is { } thing) Icon(thing.Icon, at + (w - size) / 2, y + (tall - size) / 2, size: size);
-            string under = SmallClip(one?.Count ?? _content.Text("slotFree"), w + 2);
-            _smallFont.Draw(under, at + (w - SmallWidth(under)) / 2, y + tall + 1, one is null || shut ? Ui.Soft : Ui.Bright);
+            _smallFont.CenterWithin(one?.Count ?? _content.Text("slotFree"), at + w / 2f, y + tall + 1, w + 2, one is null || shut ? Ui.Soft : Ui.Bright);
             if (one is { } hit && _ui.Hit(at, y, w, tall + 1 + (int)SmallLine)) { Play("tap"); _pauseIcon = hit.Icon; }
         }
     }

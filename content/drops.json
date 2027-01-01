@@ -1,39 +1,39 @@
-// DROPS E POWER-UPS: o que cai dos inimigos e quanto dura. Chances: 0.01 = 1%.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// DROPS AND POWER-UPS: what falls from enemies and how long it lasts. Chances: 0.01 = 1%.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
-  "eliteXpMultiplier": 10, // elites e minichefes dão este múltiplo de fragmentos
-  "bitsChance": 0.14, // chance de um inimigo soltar Fichas
-  "bitsValue": 3, // Fichas soltos por um inimigo comum
-  "eliteBits": 25, // Fichas soltos por uma elite
-  "chestOptions": 3, // quantas opções cada baú mostra; o jogador escolhe uma
-  "chestBits": 60, // baú de minichefe, nanochefe ou horda: Fichas dentro (os montes no chão já caem à parte)
-  "bossChestBits": 300, // baú de chefe: Fichas dentro
-  "chestReach": 16, // distância para abrir um baú, em pixels
-  "bossChestWait": 20, // segundos que o fim da partida espera alguém abrir o baú do chefe
-  "minibossBitsPiles": 8, // montes de Fichas soltos por um minichefe ou nanochefe
-  "minibossBitsValue": 10, // Fichas em cada monte do minichefe ou nanochefe
-  "healChance": 0.004, // chance de cair um reparo
-  "healValue": 25, // vida recuperada pelo reparo
-  "magnetChance": 0.002, // chance de cair o Ímã de Dados (puxa todos os fragmentos)
-  "bombChance": 0.0015, // chance de cair a Bomba Lógica
-  "freezeChance": 0.0015, // chance de cair a Tela Congelada
-  "turboChance": 0.0015, // chance de cair o Turbo
-  "overclockChance": 0.0013, // chance de cair o Overclock
-  "proxyChance": 0.001, // chance de cair o Proxy
-  "stonksChance": 0.0012, // chance de cair Bits em Alta
-  "bombRadius": 140, // raio da Bomba Lógica
-  "bombDamage": 120, // dano da Bomba Lógica
-  "freezeSeconds": 6, // duração da Tela Congelada
-  "turboSeconds": 12, // duração do Turbo
-  "turboSpeed": 1.5, // multiplicador de velocidade do Turbo
-  "overclockSeconds": 15, // duração do Overclock
-  "overclockDamage": 1.5, // multiplicador de dano do Overclock
-  "proxySeconds": 10, // duração do Proxy (imune a dano)
-  "stonksSeconds": 20, // duração do Bits em Alta
-  "stonksMultiplier": 2, // multiplicador de Fichas durante Bits em Alta
-  "cacheBitsChance": 0.55, // Arquivos Temporários: chance de dar Fichas
-  "cacheXpChance": 0.3, // Arquivos Temporários: chance de dar fragmentos (o resto é reparo)
-  "cacheBits": 8, // Fichas de um Arquivo Temporário
-  "cacheXp": 6, // fragmentos de um Arquivo Temporário
-  "cacheHeal": 20 // reparo de um Arquivo Temporário
+  "eliteXpMultiplier": 10, // elites and minibosses give this multiple of fragments
+  "bitsChance": 0.14, // chance of an enemy dropping Fichas
+  "bitsValue": 3, // Fichas dropped by a common enemy
+  "eliteBits": 25, // Fichas dropped by an elite
+  "chestOptions": 3, // how many options each chest shows; the player picks one
+  "chestBits": 60, // chest of a miniboss, nanoboss or horde: Fichas inside (the piles on the floor already drop apart)
+  "bossChestBits": 300, // chest of a boss: Fichas inside
+  "chestReach": 16, // distance to open a chest, in pixels
+  "bossChestWait": 20, // seconds the end of the run waits for someone to open the boss's chest
+  "minibossBitsPiles": 8, // piles of Fichas dropped by a miniboss or nanoboss
+  "minibossBitsValue": 10, // Fichas in each pile of the miniboss or nanoboss
+  "healChance": 0.004, // chance of a repair dropping
+  "healValue": 25, // health recovered by the repair
+  "magnetChance": 0.002, // chance of the Data Magnet dropping (pulls every fragment)
+  "bombChance": 0.0015, // chance of the Logic Bomb dropping
+  "freezeChance": 0.0015, // chance of the Frozen Screen dropping
+  "turboChance": 0.0015, // chance of the Turbo dropping
+  "overclockChance": 0.0013, // chance of the Overclock dropping
+  "proxyChance": 0.001, // chance of the Proxy dropping
+  "stonksChance": 0.0012, // chance of the Bits Boom dropping
+  "bombRadius": 140, // radius of the Logic Bomb
+  "bombDamage": 120, // damage of the Logic Bomb
+  "freezeSeconds": 6, // duration of the Frozen Screen
+  "turboSeconds": 12, // duration of the Turbo
+  "turboSpeed": 1.5, // speed multiplier of the Turbo
+  "overclockSeconds": 15, // duration of the Overclock
+  "overclockDamage": 1.5, // damage multiplier of the Overclock
+  "proxySeconds": 10, // duration of the Proxy (immune to damage)
+  "stonksSeconds": 20, // duration of the Bits Boom
+  "stonksMultiplier": 2, // Fichas multiplier during the Bits Boom
+  "cacheBitsChance": 0.55, // Temporary Files: chance of giving Fichas
+  "cacheXpChance": 0.3, // Temporary Files: chance of giving fragments (the rest is a repair)
+  "cacheBits": 8, // Fichas of a Temporary File
+  "cacheXp": 6, // fragments of a Temporary File
+  "cacheHeal": 20 // repair of a Temporary File
 }

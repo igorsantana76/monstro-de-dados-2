@@ -1,202 +1,202 @@
-// MELHORIAS (antigos protocolos; o nome do arquivo e os ids continuam iguais): bônus que valem para todos os poderes.
-// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// IMPROVEMENTS (formerly protocols; the name of the file and the ids are still the same): bonuses that count for every weapon.
+// Edit and save. In debug mode the game reloads by itself, without a rebuild.
 [
   {
-    "id": "potency", // identificador usado pelo código; não mude
-    "name": "Potência", // nome mostrado no jogo
-    "stat": "damage", // atributo alterado: damage = dano (0.1 = +10%)
-    "value": 0.08, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de dano", // descrição; {0} vira o valor
-    "family": "ataque", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "potency", // identifier used by the code; do not change it
+    "name": "Potência", // name shown in the game
+    "stat": "damage", // attribute changed: damage = damage (0.1 = +10%)
+    "value": 0.08, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de dano", // description; {0} becomes the value
+    "family": "ataque", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "precision", // identificador usado pelo código; não mude
-    "name": "Precisão", // nome mostrado no jogo
-    "stat": "crit", // atributo alterado: crit = chance de crítico (1 = 100%)
-    "value": 0.07, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de crítico", // descrição; {0} vira o valor
-    "family": "ataque", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "precision", // identifier used by the code; do not change it
+    "name": "Precisão", // name shown in the game
+    "stat": "crit", // attribute changed: crit = critical chance (1 = 100%)
+    "value": 0.07, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de crítico", // description; {0} becomes the value
+    "family": "ataque", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "clock", // identificador usado pelo código; não mude
-    "name": "Clock", // nome mostrado no jogo
-    "stat": "attackSpeed", // atributo alterado: attackSpeed = velocidade de ataque (0.1 = +10%)
-    "value": 0.075, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% vel. de ataque", // descrição; {0} vira o valor
-    "family": "ataque", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "clock", // identifier used by the code; do not change it
+    "name": "Clock", // name shown in the game
+    "stat": "attackSpeed", // attribute changed: attackSpeed = attack speed (0.1 = +10%)
+    "value": 0.075, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% vel. de ataque", // description; {0} becomes the value
+    "family": "ataque", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "multitask", // identificador usado pelo código; não mude
-    "name": "Multitarefa", // nome mostrado no jogo
-    "stat": "count", // atributo alterado: count = quantidade: tiros, golpes, orbes ou alvos a mais em todos os poderes
-    "value": 1, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0} de quantidade", // descrição; {0} vira o valor
-    "family": "", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "multitask", // identifier used by the code; do not change it
+    "name": "Multitarefa", // name shown in the game
+    "stat": "count", // attribute changed: count = quantity: more shots, hits, orbs or targets in every weapon
+    "value": 1, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0} de quantidade", // description; {0} becomes the value
+    "family": "", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "resolution", // identificador usado pelo código; não mude
-    "name": "Resolução", // nome mostrado no jogo
-    "stat": "area", // atributo alterado: area = tamanho das áreas de ataque
-    "value": 0.1, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de área", // descrição; {0} vira o valor
-    "family": "alcance", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "resolution", // identifier used by the code; do not change it
+    "name": "Resolução", // name shown in the game
+    "stat": "area", // attribute changed: area = size of the attack areas
+    "value": 0.1, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de área", // description; {0} becomes the value
+    "family": "alcance", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "persistence", // identificador usado pelo código; não mude
-    "name": "Persistência", // nome mostrado no jogo
-    "stat": "duration", // atributo alterado: duration = duração dos efeitos
-    "value": 0.15, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de duração", // descrição; {0} vira o valor
-    "family": "alcance", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "persistence", // identifier used by the code; do not change it
+    "name": "Persistência", // name shown in the game
+    "stat": "duration", // attribute changed: duration = duration of effects
+    "value": 0.15, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de duração", // description; {0} becomes the value
+    "family": "alcance", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "broadband", // identificador usado pelo código; não mude
-    "name": "Banda Larga", // nome mostrado no jogo
-    "stat": "projSpeed", // atributo alterado: projSpeed = velocidade dos projéteis
-    "value": 0.15, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de velocidade do projétil", // descrição; {0} vira o valor
-    "family": "alcance", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "broadband", // identifier used by the code; do not change it
+    "name": "Banda Larga", // name shown in the game
+    "stat": "projSpeed", // attribute changed: projSpeed = projectile speed
+    "value": 0.15, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de velocidade do projétil", // description; {0} becomes the value
+    "family": "alcance", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "repulsion", // identificador usado pelo código; não mude
-    "name": "Repulsão", // nome mostrado no jogo
-    "stat": "knockback", // atributo alterado: knockback = empurrão
-    "value": 0.2, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de empurrão", // descrição; {0} vira o valor
-    "family": "alcance", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "repulsion", // identifier used by the code; do not change it
+    "name": "Repulsão", // name shown in the game
+    "stat": "knockback", // attribute changed: knockback = knockback
+    "value": 0.2, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de empurrão", // description; {0} becomes the value
+    "family": "alcance", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "memory", // identificador usado pelo código; não mude
-    "name": "Memória", // nome mostrado no jogo
-    "stat": "maxHp", // atributo alterado: maxHp = vida máxima (pontos)
-    "value": 25, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0} de vida máxima", // descrição; {0} vira o valor
-    "family": "defesa", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "memory", // identifier used by the code; do not change it
+    "name": "Memória", // name shown in the game
+    "stat": "maxHp", // attribute changed: maxHp = maximum health (points)
+    "value": 25, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0} de vida máxima", // description; {0} becomes the value
+    "family": "defesa", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "redundancy", // identificador usado pelo código; não mude
-    "name": "Redundância", // nome mostrado no jogo
-    "stat": "shield", // atributo alterado: shield = escudo (pontos)
-    "value": 25, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0} de escudo", // descrição; {0} vira o valor
-    "family": "defesa", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "redundancy", // identifier used by the code; do not change it
+    "name": "Redundância", // name shown in the game
+    "stat": "shield", // attribute changed: shield = shield (points)
+    "value": 25, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0} de escudo", // description; {0} becomes the value
+    "family": "defesa", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "repair", // identificador usado pelo código; não mude
-    "name": "Autorreparo", // nome mostrado no jogo
-    "stat": "regen", // atributo alterado: regen = vida por segundo
-    "value": 0.6667, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}/min de vida", // descrição; {0} vira o valor
-    "family": "defesa", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "repair", // identifier used by the code; do not change it
+    "name": "Autorreparo", // name shown in the game
+    "stat": "regen", // attribute changed: regen = health per second
+    "value": 0.6667, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}/min de vida", // description; {0} becomes the value
+    "family": "defesa", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "crypto", // identificador usado pelo código; não mude
-    "name": "Criptografia", // nome mostrado no jogo
-    "stat": "armor", // atributo alterado: armor = armadura
-    "value": 0.12, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de armadura", // descrição; {0} vira o valor
-    "family": "defesa", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "crypto", // identifier used by the code; do not change it
+    "name": "Criptografia", // name shown in the game
+    "stat": "armor", // attribute changed: armor = armour
+    "value": 0.12, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de armadura", // description; {0} becomes the value
+    "family": "defesa", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "anonymity", // identificador usado pelo código; não mude
-    "name": "Anonimato", // nome mostrado no jogo
-    "stat": "evasion", // atributo alterado: evasion = esquiva
-    "value": 0.1, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de esquiva", // descrição; {0} vira o valor
-    "family": "defesa", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "anonymity", // identifier used by the code; do not change it
+    "name": "Anonimato", // name shown in the game
+    "stat": "evasion", // attribute changed: evasion = evasion
+    "value": 0.1, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de esquiva", // description; {0} becomes the value
+    "family": "defesa", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "drain", // identificador usado pelo código; não mude
-    "name": "Drenagem", // nome mostrado no jogo
-    "stat": "lifesteal", // atributo alterado: lifesteal = chance de recuperar vida ao acertar
-    "value": 0.1, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de roubo de vida", // descrição; {0} vira o valor
-    "family": "defesa", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "drain", // identifier used by the code; do not change it
+    "name": "Drenagem", // name shown in the game
+    "stat": "lifesteal", // attribute changed: lifesteal = chance of recovering health on a hit
+    "value": 0.1, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de roubo de vida", // description; {0} becomes the value
+    "family": "defesa", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "retaliation", // identificador usado pelo código; não mude
-    "name": "Retaliação", // nome mostrado no jogo
-    "stat": "thorns", // atributo alterado: thorns = dano de espinhos (pontos)
-    "value": 15, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0} de espinhos", // descrição; {0} vira o valor
-    "family": "defesa", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "retaliation", // identifier used by the code; do not change it
+    "name": "Retaliação", // name shown in the game
+    "stat": "thorns", // attribute changed: thorns = thorn damage (points)
+    "value": 15, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0} de espinhos", // description; {0} becomes the value
+    "family": "defesa", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "learning", // identificador usado pelo código; não mude
-    "name": "Aprendizado", // nome mostrado no jogo
-    "stat": "xp", // atributo alterado: xp = fragmentos ganhos
-    "value": 0.07, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de fragmentos", // descrição; {0} vira o valor
-    "family": "ganhos", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "learning", // identifier used by the code; do not change it
+    "name": "Aprendizado", // name shown in the game
+    "stat": "xp", // attribute changed: xp = fragments gained
+    "value": 0.07, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de fragmentos", // description; {0} becomes the value
+    "family": "ganhos", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "monetize", // identificador usado pelo código; não mude
-    "name": "Monetização", // nome mostrado no jogo
-    "stat": "bits", // atributo alterado: bits = Fichas ganhos
-    "value": 0.12, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de Fichas", // descrição; {0} vira o valor
-    "family": "ganhos", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "monetize", // identifier used by the code; do not change it
+    "name": "Monetização", // name shown in the game
+    "stat": "bits", // attribute changed: bits = Fichas gained
+    "value": 0.12, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de Fichas", // description; {0} becomes the value
+    "family": "ganhos", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "dividends", // identificador usado pelo código; não mude
-    "name": "Dividendos", // nome mostrado no jogo
-    "stat": "chips", // atributo alterado: chips = Ouro ganhos
-    "value": 0.12, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de Ouro", // descrição; {0} vira o valor
-    "family": "ganhos", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "dividends", // identifier used by the code; do not change it
+    "name": "Dividendos", // name shown in the game
+    "stat": "chips", // attribute changed: chips = Ouro gained
+    "value": 0.12, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de Ouro", // description; {0} becomes the value
+    "family": "ganhos", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "latency", // identificador usado pelo código; não mude
-    "name": "Baixa Latência", // nome mostrado no jogo
-    "stat": "moveSpeed", // atributo alterado: moveSpeed = velocidade de movimento (0.1 = +10%)
-    "value": 0.15, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de velocidade", // descrição; {0} vira o valor
-    "family": "", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "latency", // identifier used by the code; do not change it
+    "name": "Baixa Latência", // name shown in the game
+    "stat": "moveSpeed", // attribute changed: moveSpeed = movement speed (0.1 = +10%)
+    "value": 0.15, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de velocidade", // description; {0} becomes the value
+    "family": "", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "signal", // identificador usado pelo código; não mude
-    "name": "Sinal Forte", // nome mostrado no jogo
-    "stat": "pickup", // atributo alterado: pickup = alcance de coleta (1 = +100%)
-    "value": 0.75, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "+{0}% de coleta", // descrição; {0} vira o valor
-    "family": "ganhos", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "signal", // identifier used by the code; do not change it
+    "name": "Sinal Forte", // name shown in the game
+    "stat": "pickup", // attribute changed: pickup = pickup reach (1 = +100%)
+    "value": 0.75, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "+{0}% de coleta", // description; {0} becomes the value
+    "family": "ganhos", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "random", // identificador usado pelo código; não mude
-    "name": "Número Aleatório", // nome mostrado no jogo
-    "stat": "random", // atributo alterado: random = um atributo de combate sorteado
-    "value": 0.1, // quanto soma na carta Comum de 1 atributo; as outras cartas seguem upgradeOne, upgradeTwo e upgradeThree, em cards.json
-    "text": "Atributo sorteado +{0}%", // descrição; {0} vira o valor
-    "family": "", // família: nas cartas de 2 ou 3 atributos, os outros saem dela (vazio = vem sempre sozinho)
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "random", // identifier used by the code; do not change it
+    "name": "Número Aleatório", // name shown in the game
+    "stat": "random", // attribute changed: random = a combat attribute drawn at random
+    "value": 0.1, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "text": "Atributo sorteado +{0}%", // description; {0} becomes the value
+    "family": "", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   },
   {
-    "id": "tigrinho", // identificador usado pelo código; não mude
-    "name": "Tenho a senha do Tigrinho", // nome mostrado no jogo
-    "stat": "luck", // atributo alterado: luck = sorte: decide a raridade das cartas e dos itens
-    "value": 0.08, // quanto soma na carta Comum de 1 atributo; a raridade multiplica (1,0 a 2,0)
-    "text": "+{0}% de sorte", // descrição; {0} vira o valor
-    "family": "", // família não usada: cada melhoria dá um atributo só
-    "weight": 1 // peso de aparição nas cartas de nível (1 = normal; menor = mais raro)
+    "id": "tigrinho", // identifier used by the code; do not change it
+    "name": "Tenho a senha do Tigrinho", // name shown in the game
+    "stat": "luck", // attribute changed: luck = luck: decides the rarity of cards and items
+    "value": 0.08, // how much it adds on the Common card of 1 attribute; the rarity multiplies it (1.0 to 2.0)
+    "text": "+{0}% de sorte", // description; {0} becomes the value
+    "family": "", // family not used: each improvement gives a single attribute
+    "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
   }
 ]

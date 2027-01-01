@@ -1,67 +1,67 @@
-// VENDEDOR SUSPEITO: o que só ele vende. Cada um mostra 3 e vende 1; cada item só pode ser comprado uma vez por partida.
-// "price" é quantas vezes o preço do próximo Arquivo Zip. "value", "value2" e "seconds" mudam de sentido em cada item: veja o comentário.
+// SHADY SELLER: what only they sell. Each shows 3 and sells 1; each item can be bought only once per run.
+// "price" is how many times the price of the next Zip File. "value", "value2" and "seconds" change meaning with each item: see the comment.
 [
   {
-    "id": "masterKey", // identificador usado pelo código; não mude
-    "name": "Chave Mestra", // nome mostrado no jogo
-    "text": "Os próximos 3 Arquivos Zip são grátis", // explicação da carta
-    "price": 2.2, // preço, em Arquivos Zip
-    "value": 3, // quantos Zips saem de graça
-    "value2": 0, // não usa
-    "seconds": 0 // não usa
+    "id": "masterKey", // identifier used by the code; do not change it
+    "name": "Chave Mestra", // name shown in the game
+    "text": "Os próximos 3 Arquivos Zip são grátis", // explanation of the card
+    "price": 2.2, // price, in Zip Files
+    "value": 3, // how many Zips are free
+    "value2": 0, // not used
+    "seconds": 0 // not used
   },
   {
-    "id": "loadedDie", // identificador usado pelo código; não mude
-    "name": "Dado Viciado", // nome mostrado no jogo
-    "text": "Cada nível mostra 4 cartas em vez de 3", // explicação da carta
-    "price": 2, // preço, em Arquivos Zip
-    "value": 1, // quantas cartas a mais por nível (no máximo 1)
-    "value2": 0, // não usa
-    "seconds": 0 // não usa
+    "id": "loadedDie", // identifier used by the code; do not change it
+    "name": "Dado Viciado", // name shown in the game
+    "text": "Cada nível mostra 4 cartas em vez de 3", // explanation of the card
+    "price": 2, // price, in Zip Files
+    "value": 1, // how many more cards per level (at most 1)
+    "value2": 0, // not used
+    "seconds": 0 // not used
   },
   {
-    "id": "brokenMirror", // identificador usado pelo código; não mude
-    "name": "Espelho Quebrado", // nome mostrado no jogo
-    "text": "O especial acontece duas vezes", // explicação da carta
-    "price": 3, // preço, em Arquivos Zip
-    "value": 0, // não usa
-    "value2": 0, // não usa
-    "seconds": 0 // não usa
+    "id": "brokenMirror", // identifier used by the code; do not change it
+    "name": "Espelho Quebrado", // name shown in the game
+    "text": "O especial acontece duas vezes", // explanation of the card
+    "price": 3, // price, in Zip Files
+    "value": 0, // not used
+    "value2": 0, // not used
+    "seconds": 0 // not used
   },
   {
-    "id": "ghostSteps", // identificador usado pelo código; não mude
-    "name": "Passos Fantasma", // nome mostrado no jogo
-    "text": "O rolamento solta uma explosão onde começou", // explicação da carta
-    "price": 1.5, // preço, em Arquivos Zip
-    "value": 45, // dano da explosão no nível 1 (sobe 10% por nível da partida, e com o dano do herói)
-    "value2": 46, // raio da explosão, em pixels
-    "seconds": 0 // não usa
+    "id": "ghostSteps", // identifier used by the code; do not change it
+    "name": "Passos Fantasma", // name shown in the game
+    "text": "O rolamento solta uma explosão onde começou", // explanation of the card
+    "price": 1.5, // price, in Zip Files
+    "value": 45, // damage of the explosion at level 1 (goes up 10% per level of the run, and with the hero's damage)
+    "value2": 46, // radius of the explosion, in pixels
+    "seconds": 0 // not used
   },
   {
-    "id": "forbiddenMagnet", // identificador usado pelo código; não mude
-    "name": "Ímã Proibido", // nome mostrado no jogo
-    "text": "A cada 30 s, puxa todos os fragmentos do mapa", // explicação da carta (atualize se mudar seconds)
-    "price": 2.5, // preço, em Arquivos Zip
-    "value": 0, // não usa
-    "value2": 0, // não usa
-    "seconds": 30 // de quantos em quantos segundos ele puxa
+    "id": "forbiddenMagnet", // identifier used by the code; do not change it
+    "name": "Ímã Proibido", // name shown in the game
+    "text": "A cada 30 s, puxa todos os fragmentos do mapa", // explanation of the card (update it if seconds changes)
+    "price": 2.5, // price, in Zip Files
+    "value": 0, // not used
+    "value2": 0, // not used
+    "seconds": 30 // every how many seconds it pulls
   },
   {
-    "id": "bloodPact", // identificador usado pelo código; não mude
-    "name": "Contrato de Sangue", // nome mostrado no jogo
-    "text": "Cada elite derrotada recupera 10% da vida", // explicação da carta (atualize se mudar value)
-    "price": 2, // preço, em Arquivos Zip
-    "value": 0.1, // fração da vida máxima recuperada
-    "value2": 0, // não usa
-    "seconds": 0 // não usa
+    "id": "bloodPact", // identifier used by the code; do not change it
+    "name": "Contrato de Sangue", // name shown in the game
+    "text": "Cada elite derrotada recupera 10% da vida", // explanation of the card (update it if value changes)
+    "price": 2, // price, in Zip Files
+    "value": 0.1, // fraction of the maximum health recovered
+    "value2": 0, // not used
+    "seconds": 0 // not used
   },
   {
-    "id": "closedBox", // identificador usado pelo código; não mude
-    "name": "Caixa Fechada", // nome mostrado no jogo
-    "text": "3 em 4 trazem um item Lendário. 1 em 4 traz uma maldição", // explicação da carta (atualize se mudar value)
-    "price": 1, // preço, em Arquivos Zip (metade do dos outros)
-    "value": 0.75, // chance de vir um item Lendário
-    "value2": 0.15, // tamanho da maldição: quanto perde de um status sorteado (0.15 = 15%)
-    "seconds": 0 // não usa
+    "id": "closedBox", // identifier used by the code; do not change it
+    "name": "Caixa Fechada", // name shown in the game
+    "text": "3 em 4 trazem um item Lendário. 1 em 4 traz uma maldição", // explanation of the card (update it if value changes)
+    "price": 1, // price, in Zip Files (half that of the others)
+    "value": 0.75, // chance of a Legendary item
+    "value2": 0.15, // size of the curse: how much is lost of a status drawn at random (0.15 = 15%)
+    "seconds": 0 // not used
   }
 ]

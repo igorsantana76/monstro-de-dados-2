@@ -37,6 +37,8 @@ public sealed partial class GameApp
         public Vector2 Shown, Dust, Drift, BarAt;
         public bool Ghost, Placed;
         public double DriftAt = -1, WalkAt = -1, HpAt = -1;
+        public CosmeticDef? Effect;
+        public PetLook? Pet;
     }
 
     /// <summary>False only while the second view of a split screen is drawn: what counts time in a frame counts it once.</summary>
@@ -387,7 +389,10 @@ public sealed partial class GameApp
         if (sim.Coop && !Seen(focus, 60)) return;
         Graphics g = _content.Graphics;
         int kind = KindOf(sim), form = FormOf(sim);
-        Model3D body = _monsters[kind][form];
+        Outfit worn = p.Outfit;
+        Dressed hero = Dress(kind, form, worn);
+        Model3D body = hero.Body;
+        float tall = hero.Height;
         Color aura = Auras[kind % Auras.Length];
         if (form != look.Form)
         {
@@ -396,18 +401,19 @@ public sealed partial class GameApp
             if (local) _shake = MathF.Max(_shake, 0.4f);
             _particles.Burst(At(focus, 10), 46, 130, aura, 2.6f, 1);
         }
-        if (local && _falling) { DrawFalling(p, body, focus, aura); return; }
-        if (_feasting && !p.Downed) { DrawFeasting(p, body, focus, aura); return; }
+        DrawPet(sim, p, look, worn.Pet, focus);
+        if (local && _falling) { DrawFalling(p, hero, focus, aura); return; }
+        if (_feasting && !p.Downed) { DrawFeasting(p, hero, focus, aura); return; }
         Color playerColor = PlayerColors[p.Index % PlayerColors.Length];
         if (sim.Coop)
         {
             Vector2 feet = Screen(focus, 0.5f);
             if (!_stressNoRender) _font.Center($"{p.Index + 1}", feet.X, feet.Y + 2, playerColor);
-            Vector2 tag = Screen(focus, body.Height + 5);
+            Vector2 tag = Screen(focus, tall + 5);
             if (!local && !_stressNoRender && !(InCoop && _coop!.Owns(p.Index))) _font.Center($"{p.Index + 1} {p.Name}", tag.X, tag.Y - 8, playerColor);
             _stage.Ring(At(focus, 0.7f), 9, playerColor, 1.2f, 0, 0.7f);
         }
-        if (!p.Downed) DrawBuildNotices(sim, p, Screen(focus, body.Height + (sim.Coop && !local ? 13 : 5)), sim.Coop ? playerColor : Ui.Bright);
+        if (!p.Downed) DrawBuildNotices(sim, p, Screen(focus, tall + (sim.Coop && !local ? 13 : 5)), sim.Coop ? playerColor : Ui.Bright);
         if (p.Choosing && !_stressNoRender)
         {
             Color mark = playerColor;
@@ -416,7 +422,7 @@ public sealed partial class GameApp
             _stage.Lamp(At(focus, 22), 48, mark, 0.4f + 0.25f * beat);
             if (!SplitActive || p.Index == sim.Local)
             {
-                Vector2 tag = Screen(focus, body.Height + 13);
+                Vector2 tag = Screen(focus, tall + 13);
                 _font.Center($"{p.Index + 1} {_content.Text("choosing")}", tag.X, tag.Y - 8, mark);
             }
         }
@@ -425,7 +431,7 @@ public sealed partial class GameApp
             // Lies on the floor; the circle fills while a friend helps.
             Coop rules = sim.Content.Coop;
             Matrix4x4 fallen = Matrix4x4.CreateRotationX(-MathF.PI * 0.42f) * Matrix4x4.CreateRotationY(p.Yaw) * Matrix4x4.CreateTranslation(At(focus, 3));
-            _stage.Add(body, fallen, [new Play(body.Clip("lose", "idle"), Held, 1)], new Look(Ash));
+            Add(hero, fallen, [new Play(body.Clip("lose", "idle"), Held, 1)], new Look(Ash));
             _stage.Ring(At(focus, 0.8f), rules.ReviveRadius, Danger, 1.6f, (float)_now * 0.5f);
             _stage.Disc(At(focus, 0.5f), rules.ReviveRadius * MathF.Min(1, p.Rescue / rules.ReviveSeconds), Ui.Bright, 0.35f);
             _stage.Lamp(At(focus, 14), 60, Danger, 0.6f + 0.2f * MathF.Sin((float)_now * 5));
@@ -465,7 +471,7 @@ public sealed partial class GameApp
         if (motion.RollTime > 0)
         {
             // A full forward somersault around the middle of the body.
-            float middle = body.Height * 0.42f;
+            float middle = tall * 0.42f;
             world = Matrix4x4.CreateTranslation(0, -middle, 0) * Matrix4x4.CreateRotationX(Ease(rolled) * MathF.Tau)
                 * Matrix4x4.CreateTranslation(0, middle + MathF.Sin(rolled * MathF.PI) * 5, 0);
         }
@@ -482,7 +488,7 @@ public sealed partial class GameApp
         float flash = MathF.Max(MathF.Max(0, p.Flash - ahead) / 0.15f * 0.8f, 1 - evolving);
         Color tint = p.Flash > 0 ? new Color(255, 150, 150, 255) : p.UltTime <= 0 && p.Invulnerable > 0.6f ? Cold : Color.White;
         bool eyes = local && FirstPerson; // nobody sees their own body
-        if (!eyes) _stage.Add(body, world, plays, new Look(tint, flash));
+        if (!eyes) Add(hero, world, plays, new Look(tint, flash));
 
         bool casting = p.UltTime > 0;
         _stage.Lamp(At(focus, 16), casting ? 150 : 74, aura, casting ? 1.1f : p.AttackAge < 0.2f ? 0.8f : 0.45f);
@@ -502,8 +508,8 @@ public sealed partial class GameApp
         if (bars && motion.RollCooldown > 0) Bar(at.X - 10, at.Y + 12, 20, 1 - (motion.RollCooldown - ahead) / sim.Balance.RollCooldown, Ui.Soft);
         if (!eyes && (p.Shield > 0 || p.Proxy > 0))
         {
-            _stage.Ball(At(focus, body.Height * 0.42f), body.Height * 0.72f, Cold, 0.16f + 0.05f * MathF.Sin((float)_now * 4));
-            _stage.Ring(At(focus, 1), body.Height * 0.72f, Cold, 1.2f, (float)_now);
+            _stage.Ball(At(focus, tall * 0.42f), tall * 0.72f, Cold, 0.16f + 0.05f * MathF.Sin((float)_now * 4));
+            _stage.Ring(At(focus, 1), tall * 0.72f, Cold, 1.2f, (float)_now);
         }
 
         if (bars && p.Monster.PoseSeconds > 0)
@@ -537,12 +543,12 @@ public sealed partial class GameApp
                 {
                     float a = t * 1.4f + k * MathF.Tau / count;
                     Vector3 spot = At(focus, 19 + MathF.Sin(t * 3 + k) * 1.5f) + new Vector3(MathF.Cos(a) * 20, 0, MathF.Sin(a) * 12 - 10);
-                    _stage.Add(_drone, spot, a, t, Look.Plain);
+                    _stage.Add(Armed(sim, p.Index, "drone", _drone), spot, a, t, Look.Plain);
                 }
                 else
                 {
                     float a = t * sim.Combat.OrbitSpeed + k * MathF.Tau / count;
-                    _stage.Add(_orb, At(focus, 8) + new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * WeaponSystem.OrbitRadius(sim, slot), a, t + k * 0.1f, Look.Plain, slot.Of("size"));
+                    _stage.Add(Armed(sim, p.Index, "ice_orbit", _orb), At(focus, 8) + new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * WeaponSystem.OrbitRadius(sim, slot), a, t + k * 0.1f, Look.Plain, slot.Of("size"));
                 }
         }
     }
@@ -716,6 +722,8 @@ public sealed partial class GameApp
                     ProjectileKind.EnemyShot => (_shotEnemy, Danger, 1f), ProjectileKind.Boomerang => (_boomerang, Ui.Gold, 0.19f * shots[i].Size),
                     ProjectileKind.Saw => (_saw, Fire, MathF.Max(1, shots[i].Size / 8)), ProjectileKind.Bolt => (_bolt, Cold, 1f), _ => (_shot, Ui.Gold, 1f),
                 };
+                if (shots[i].Kind == ProjectileKind.Boomerang && Armed(sim, shots[i].Owner, "boomerang", body) is var other && other != body)
+                    (body, color, size) = (other, Shade(EffectOf(sim, shots[i].Owner)!.Color), 0.85f);
                 float height = shots[i].Kind == ProjectileKind.Saw ? 4 : 8;
                 _stage.Add(body, At(at, height), MathF.Atan2(way.X, way.Y), time + i * 0.03f, Look.Plain, size);
                 // A tail that shows speed.
@@ -749,27 +757,29 @@ public sealed partial class GameApp
         {
             case EffectKind.Arc:
             {
+                (Color deep, Color light) = Dyed(sim, effect.Owner, "fire_arc", Fire, Spark);
                 float yaw = MathF.Atan2(way.X, way.Y), sweep = Ease(age);
                 Vector3 at = At(_looks[Math.Min(effect.Owner, _looks.Length - 1)].Shown, 8);
-                _stage.Slash(at, yaw + 0.55f - sweep * 1.1f, effect.Size * (0.8f + 0.2f * sweep), 0.12f, Mix(Spark, Fire, age), 1 - age * age);
-                _stage.Slash(at + new Vector3(0, 1.5f, 0), yaw + 0.75f - sweep * 1.3f, effect.Size * (0.62f + 0.2f * sweep), 0.12f, Fire, 0.7f * (1 - age));
-                _stage.Lamp(at + At(Vector2.Normalize(way)) * effect.Size * 0.6f, 70, Fire, 1 - age);
+                _stage.Slash(at, yaw + 0.55f - sweep * 1.1f, effect.Size * (0.8f + 0.2f * sweep), 0.12f, Mix(light, deep, age), 1 - age * age);
+                _stage.Slash(at + new Vector3(0, 1.5f, 0), yaw + 0.75f - sweep * 1.3f, effect.Size * (0.62f + 0.2f * sweep), 0.12f, deep, 0.7f * (1 - age));
+                _stage.Lamp(at + At(Vector2.Normalize(way)) * effect.Size * 0.6f, 70, deep, 1 - age);
                 if (fresh)
                     for (int i = 0; i < 7; i++)
                     {
                         float a = yaw + _particles.Random(-1.1f, 1.1f);
                         var dir = new Vector3(MathF.Sin(a), 0, MathF.Cos(a));
-                        _particles.Add(at + dir * effect.Size * 0.8f, dir * 40 + new Vector3(0, 30, 0), i % 2 == 0 ? Fire : Spark, 2, 0.45f, 60);
+                        _particles.Add(at + dir * effect.Size * 0.8f, dir * 40 + new Vector3(0, 30, 0), i % 2 == 0 ? deep : light, 2, 0.45f, 60);
                     }
                 break;
             }
             case EffectKind.Cleave:
             {
+                (Color deep, Color edge) = Dyed(sim, effect.Owner, "axe", Blood, Hot);
                 // A turn and a bit of red crescents, one behind the other.
                 Vector2 hero = _looks[Math.Min(effect.Owner, _looks.Length - 1)].Shown;
                 float turn = age * 1.35f, yaw = 0.9f + turn * MathF.Tau * 0.95f, fade = Math.Clamp((1.35f - turn) / 0.5f, 0, 1);
-                for (int i = 0; i < 5; i++) _stage.Slash(At(hero, 13 - i * 0.2f), yaw - i * 0.5f, effect.Size * (1 - i * 0.015f), 0.04f, i == 0 ? Hot : Blood, fade * (0.95f - i * 0.18f));
-                _stage.Lamp(At(hero, 14), 110, Blood, fade);
+                for (int i = 0; i < 5; i++) _stage.Slash(At(hero, 13 - i * 0.2f), yaw - i * 0.5f, effect.Size * (1 - i * 0.015f), 0.04f, i == 0 ? edge : deep, fade * (0.95f - i * 0.18f));
+                _stage.Lamp(At(hero, 14), 110, deep, fade);
                 break;
             }
             case EffectKind.Pose:
@@ -790,6 +800,7 @@ public sealed partial class GameApp
             case EffectKind.Bolt:
             {
                 // A strike from the sky is recorded as a point exactly 60 above its target.
+                (_, Color light) = Dyed(sim, effect.Owner, "chain", Spark, Spark);
                 bool sky = way.X == 0 && way.Y == 60;
                 Vector3 a = sky ? At(effect.To, 130) : At(effect.From, 10), b = At(effect.To, 7), last = a;
                 int parts = Math.Clamp((int)(Vector3.Distance(a, b) / 9), 3, 12);
@@ -798,11 +809,11 @@ public sealed partial class GameApp
                 {
                     float t = (float)i / parts, bend = i == parts ? 0 : MathF.Sin(i * 2.7f + (float)_now * 34) * 3.4f;
                     Vector3 next = Vector3.Lerp(a, b, t) + side * bend + new Vector3(0, MathF.Cos(i * 1.9f + (float)_now * 27) * (sky ? 0 : 2), 0);
-                    _stage.Rod(last, next, (sky ? 3 : 1.8f) * (1 - age * 0.7f), Spark);
+                    _stage.Rod(last, next, (sky ? 3 : 1.8f) * (1 - age * 0.7f), light);
                     last = next;
                 }
-                _stage.Lamp(b, 60, Spark, 1 - age);
-                if (fresh) _particles.Burst(b, 4, 60, Spark, 1.6f, 0.3f);
+                _stage.Lamp(b, 60, light, 1 - age);
+                if (fresh) _particles.Burst(b, 4, 60, light, 1.6f, 0.3f);
                 break;
             }
             case EffectKind.Beam:

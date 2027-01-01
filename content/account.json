@@ -1,14 +1,18 @@
-// CONTA: progressão automática por XP, que só serve para isso (o Ouro é da loja). Cada nível libera uma coisa só.
-// Order: o que cada nível libera, a partir do 2. O que não estiver aqui nem nos iniciais entra sozinho no fim, para nunca trancar de novo o que alguém já abriu.
+// ACCOUNT: the XP of the runs, which only opens panels of the comics (comics.json), and what is open from the start. Ouro belongs to the shop.
 {
-  "xpFirstLevel": 100, // XP para sair do nível 1 para o nível 2
-  "xpStep": 75, // quanto cada nível seguinte custa a mais que o anterior
-  "xpPerMinute": 10, // XP por minuto de partida, ganhando ou perdendo
-  "killsPerXp": 100, // abates que valem 1 de XP
-  "xpPerRunLevel": 1, // XP por nível alcançado na partida, a partir do 2
-  "xpPerMap": 100, // XP por mapa vencido na partida (chefe derrotado)
-  "initialHeroes": ["nevi", "voltik"], // heróis liberados ao criar a conta (os dois mais fracos no teste inicial)
-  "initialWeapons": ["fire_arc", "chain", "ice_orbit", "boomerang", "drone", "axe", "homing", "mines"], // armas liberadas ao criar a conta (metade aproximada)
-  "initialUpgrades": ["potency", "precision", "clock", "multitask", "resolution", "memory", "repair", "crypto", "anonymity", "drain", "tigrinho"], // melhorias liberadas ao criar a conta (metade aproximada)
-  "order": ["slot_weapon:slot_power", "slot_upgrade:slot_protocol", "hero:brasito", "weapon:glitch_zone", "upgrade:persistence", "hero:glub", "weapon:beam", "upgrade:broadband", "hero:zunzo", "weapon:saw", "upgrade:repulsion", "hero:marombyte", "weapon:firewall", "upgrade:redundancy", "weapon:trail", "upgrade:retaliation", "weapon:rain", "upgrade:learning", "weapon:cache_hole", "upgrade:monetize", "weapon:virus", "upgrade:dividends", "weapon:compress", "upgrade:latency", "upgrade:signal", "upgrade:random"] // ordem dos níveis, "tipo:id" (slot_weapon e slot_upgrade são o 3º espaço; o 4º é comprado na loja)
+  "firstPanelXp": 100, // XP of the first panel that an account opens, cheap so that the first run already opens something
+  "panelXp": 350, // XP of every other panel, covers of heroes included
+  "xpPerMinute": 10, // XP for each minute of a run, won or lost
+  "killsPerXp": 100, // kills worth 1 XP
+  "xpPerRunLevel": 1, // XP for each level reached in the run, from level 2 on
+  "xpPerMap": 100, // XP for each map beaten in the run (boss defeated)
+  "firstMinibossXp": 80, // extra XP for the first miniboss that the account defeats, once
+  "firstWinXp": 100, // extra XP for the first win of the account, once
+  "slotPowerPanels": 3, // panels opened, in all the comics together, that give the 3rd place for weapons (the shop sells the 4th)
+  "slotProtocolPanels": 6, // panels opened, in all the comics together, that give the 3rd place for improvements (the shop sells the 4th)
+  "oldSaveXpMax": 3500, // the most free XP that an account from before the comics brings (10 panels)
+  "oldGoldXp": 8, // XP that each Ouro already won is worth, for accounts from before there was XP
+  "starterWeapons": ["homing"], // weapons open from the start, besides the own weapon of the chosen hero
+  "starterUpgrades": ["potency", "memory"], // improvements open from the start
+  "starterItems": ["ram", "battery", "cooler"] // items open from the start (the game needs at least 3 common ones)
 }

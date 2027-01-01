@@ -1,81 +1,81 @@
-// EQUILÍBRIO GERAL: jogador, nível, partida e ritmo das ondas.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// GENERAL BALANCE: player, level, run and pace of the waves.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
-  "playerSpeed": 50.2, // velocidade base do monstro, em pixels virtuais por segundo
-  "playerRadius": 6, // raio do corpo do monstro para colisões, em pixels
-  "baseRegen": 1.6, // vida recuperada por segundo sem nenhum bônus
-  "hpPerLevel": 1, // vida máxima ganha por nível do personagem (acima do nível 1)
-  "baseCrit": 0.01, // chance de crítico inicial (0.01 = 1%)
-  "pickupRadius": 26, // distância em que fragmentos e Fichas são puxados
-  "pickupPullSpeed": 180, // velocidade do item sendo puxado
-  "hurtSafetySeconds": 0.7, // tempo sem levar dano depois de um golpe
-  "dodgeSafetySeconds": 0.3, // tempo sem levar dano depois de uma esquiva
-  "powerSlots": 2, // slots de poder sem compras na loja
-  "protocolSlots": 2, // slots de melhoria sem compras na loja
-  "maxPowerLevel": 15, // nível máximo de um poder
-  "maxProtocolLevel": 15, // nível máximo de uma melhoria
-  "maxLevel": 80, // teto de nível interno em cada mapa; ao viajar para outro mapa o interno volta ao 1 e o visual continua somando
+  "playerSpeed": 50.2, // base speed of the monster, in virtual pixels per second
+  "playerRadius": 6, // radius of the monster's body for collisions, in pixels
+  "baseRegen": 1.6, // health recovered per second with no bonus
+  "hpPerLevel": 1, // maximum health gained per character level (above level 1)
+  "baseCrit": 0.01, // starting critical chance (0.01 = 1%)
+  "pickupRadius": 26, // distance from which fragments and Fichas are pulled
+  "pickupPullSpeed": 180, // speed of an item being pulled
+  "hurtSafetySeconds": 0.7, // time without taking damage after a hit
+  "dodgeSafetySeconds": 0.3, // time without taking damage after a dodge
+  "powerSlots": 2, // weapon slots with nothing bought in the shop
+  "protocolSlots": 2, // improvement slots with nothing bought in the shop
+  "maxPowerLevel": 15, // highest level of a weapon
+  "maxProtocolLevel": 15, // highest level of an improvement
+  "maxLevel": 80, // cap of the internal level on each map; on travelling to another map the internal one goes back to 1 and the one shown keeps adding up
   "xpPerLevel": [
-    4, 4, 6, 8, 10, 14, 18, 24, 30, 36, // níveis 1 a 10
-    44, 52, 62, 72, 82, 94, 106, 120, 134, 148, // níveis 11 a 20
-    164, 180, 198, 216, 234, 254, 274, 296, 318, 340, // níveis 21 a 30
-    364, 388, 414, 440, 466, 494, 522, 552, 582, 612, // níveis 31 a 40
-    644, 676, 710, 744, 778, 814, 850, 888, 926, 964, // níveis 41 a 50
-    1004, 1044, 1086, 1128, 1170, 1214, 1258, 1304, 1350, 1396, // níveis 51 a 60
-    1444, 1492, 1542, 1592, 1642, 1694, 1746, 1800, 1854, 1908, // níveis 61 a 70
-    1964, 2020, 2078, 2136, 2194, 2254, 2314, 2376, 2438, 2500 // níveis 71 a 80
-  ], // fragmentos para subir de cada nível (índice 0 = nível 1 para 2); tabela fixa com curva quadrática, calibrada para o nível 40 aos 7:00
-  "evolutionLevels": [25, 35], // níveis visuais em que o monstro evolui (1ª e 2ª vez)
-  "enemyCap": 1000, // teto do surgimento normal de inimigos vivos; hordas clump chegam inteiras (milhares no bloco de 2000)
-  "pickupCap": 350, // com tantos itens no chão, XP e Fichas novos se juntam aos próximos (poupa o celular)
-  "spawnStart": 5, // inimigos por segundo no começo da partida
-  "spawnEnd": 11, // inimigos por segundo no fim do relógio
-  "formationSpawnMultiplier": 2, // multiplicador de surgimento durante a Formatação
-  "bossSpawnMultiplier": 0.25, // multiplicador de surgimento enquanto o chefe está vivo
-  "spawnMinDistance": 220, // distância mínima do jogador para um inimigo surgir
-  "spawnMaxDistance": 275, // distância máxima do jogador para um inimigo surgir
-  "normalHp": 1.1, // multiplicador de vida dos inimigos normais (1.1 = +10%)
-  "hpPerMinute": 0.24, // vida extra dos inimigos por minuto de partida (0.24 = +24%)
-  "formationHpGrowth": 4, // na Formatação, a vida dos inimigos multiplica por isto a cada minuto
-  "formationDamageGrowth": 2, // na Formatação, o dano multiplica por isto a cada minuto
-  "difficultySpeed": 0.2, // atributo Dificuldade: parte dele que vira velocidade dos inimigos (0.2 = um quinto: +10% de Dificuldade, +2% de velocidade); a vida e o dano sobem por inteiro
-  "difficultyXp": 1, // atributo Dificuldade: parte dele que vira XP a mais (1 = por inteiro)
-  "eliteFromSeconds": 90, // a partir de quantos segundos surgem elites
-  "eliteChance": 0.018, // chance de um inimigo ser elite
-  "eliteHp": 10, // multiplicador de vida das elites
-  "eliteDamage": 1.5, // multiplicador de dano das elites
-  "eliteSize": 1, // tamanho das elites (1 = médio); muda o corpo e o alcance dele, não o dano
-  "commonSize": 0.65, // tamanho dos inimigos comuns, do mesmo jeito
-  "minibossHp": 5, // multiplicador de vida do nanochefe (sobre o Javali Blindado)
-  "minibossDamage": 1.2, // multiplicador de dano do nanochefe
-  "minibossSize": 1.05, // multiplicador de tamanho do nanochefe
-  "hordeTimes": [120, 180, 300], // segundos em que começam as hordas normais, além dos eventos de waves.json; cada uma traz um nanochefe com um baú
-  "hordeSeconds": 25, // duração de uma horda
-  "hordeMultiplier": 2.2, // multiplicador de surgimento durante a horda
-  "styleFrom": 120, // hordas variadas: a partir de quantos segundos o jeito de os inimigos chegarem muda (0 = desligado)
-  "styleMinSeconds": 30, // cada jeito dura no mínimo isto
-  "styleMaxSeconds": 50, // e no máximo isto
-  "mixWeight": 3, // jeito Mistura: um tipo de inimigo do mapa vem tantas vezes mais que o normal
-  "sideShare": 0.75, // jeito Direção: fração dos inimigos que vem de um lado (ou de dois opostos)
-  "sideArc": 35, // jeito Direção: abertura do lado, em graus para cada lado
-  "rhythmSeconds": 8, // jeito Ritmo: duração da rajada e da pausa
-  "rhythmSwing": 0.8, // jeito Ritmo: a rajada vem 80% mais forte e a pausa 80% mais fraca (no total é o mesmo)
-  "captainDistance": 140, // distância do jogador em que surgem os minichefes dos eventos, em pixels
-  "clumpGap": 6.5, // distância entre os inimigos de uma horda grudada, em pixels
-  "zipPrices": [30, 72, 120, 180, 256, 320, 390, 450, 510, 569, 952], // preço do Arquivo Zip conforme quantos já foram abertos
-  "toughnessRampSeconds": 180, // segundos até a vida e o dano extras do mapa e da dificuldade valerem por inteiro
-  "runSeconds": 450, // duração do relógio de uma partida, em segundos (450 = 7:30); quando acaba, o chefe vem sozinho
-  "bossGraceSeconds": 90, // segundos depois do fim do relógio até a Formatação começar, se o chefe ainda estiver vivo
-  "rollDistance": 52, // distância do Rolar, em pixels
-  "rollSeconds": 0.3, // duração do Rolar, em segundos
-  "rollSafetySeconds": 0.34, // tempo sem levar dano ao rolar (invencibilidade)
-  "rollCooldown": 1.8, // recarga do Rolar, em segundos
-  "playerTurnSpeed": 13, // peso do giro: velocidade com que o monstro vira o corpo, em radianos por segundo (menor = mais pesado; 13 = meia-volta em 0,24 s)
-  "turnFreeAngle": 25, // peso do giro: até este ângulo entre o corpo e a direção pedida, em graus, ele anda sem perder velocidade (curvas suaves)
-  "turnStopAngle": 75, // peso do giro: deste ângulo em diante, em graus, ele quase para até o corpo virar (180 = quase sem atraso)
-  "turnPace": 0.1, // peso do giro: quanto da velocidade sobra enquanto vira (0 = gira parado, 1 = sem atraso nenhum)
-  "rollWallPixels": 18, // espessura máxima de parede que o Rolar atravessa (um bloco tem 16)
-  "unlockContent": 0, // 1 = monstros já começam liberados
-  "unlockMaps": 0, // 1 = todos os mapas e dificuldades liberados (para testar)
-  "ultLevels": [5, 15, 25, 35] // níveis da partida em que a ult libera e sobe de grau
+    4, 4, 6, 8, 10, 14, 18, 24, 30, 36, // levels 1 to 10
+    44, 52, 62, 72, 82, 94, 106, 120, 134, 148, // levels 11 to 20
+    164, 180, 198, 216, 234, 254, 274, 296, 318, 340, // levels 21 to 30
+    364, 388, 414, 440, 466, 494, 522, 552, 582, 612, // levels 31 to 40
+    644, 676, 710, 744, 778, 814, 850, 888, 926, 964, // levels 41 to 50
+    1004, 1044, 1086, 1128, 1170, 1214, 1258, 1304, 1350, 1396, // levels 51 to 60
+    1444, 1492, 1542, 1592, 1642, 1694, 1746, 1800, 1854, 1908, // levels 61 to 70
+    1964, 2020, 2078, 2136, 2194, 2254, 2314, 2376, 2438, 2500 // levels 71 to 80
+  ], // fragments to leave each level (index 0 = level 1 to 2); fixed table with a quadratic curve, calibrated for level 40 at 7:00
+  "evolutionLevels": [25, 35], // shown levels at which the monster evolves (1st and 2nd time)
+  "enemyCap": 1000, // cap of living enemies for normal spawning; clump hordes arrive whole (thousands in the block of 2000)
+  "pickupCap": 350, // with this many items on the floor, new XP and Fichas join the nearest ones (spares the phone)
+  "spawnStart": 5, // enemies per second at the start of the run
+  "spawnEnd": 11, // enemies per second at the end of the clock
+  "formationSpawnMultiplier": 2, // spawn multiplier during the Formatting
+  "bossSpawnMultiplier": 0.25, // spawn multiplier while the boss is alive
+  "spawnMinDistance": 220, // least distance from the player for an enemy to spawn
+  "spawnMaxDistance": 275, // greatest distance from the player for an enemy to spawn
+  "normalHp": 1.1, // health multiplier of normal enemies (1.1 = +10%)
+  "hpPerMinute": 0.24, // extra enemy health per minute of the run (0.24 = +24%)
+  "formationHpGrowth": 4, // in the Formatting, enemy health is multiplied by this every minute
+  "formationDamageGrowth": 2, // in the Formatting, damage is multiplied by this every minute
+  "difficultySpeed": 0.2, // Difficulty attribute: the part of it that becomes enemy speed (0.2 = a fifth: +10% Difficulty, +2% speed); health and damage rise by all of it
+  "difficultyXp": 1, // Difficulty attribute: the part of it that becomes extra XP (1 = all of it)
+  "eliteFromSeconds": 90, // from how many seconds on elites spawn
+  "eliteChance": 0.018, // chance of an enemy being an elite
+  "eliteHp": 10, // health multiplier of elites
+  "eliteDamage": 1.5, // damage multiplier of elites
+  "eliteSize": 1, // size of elites (1 = medium); changes its body and reach, not its damage
+  "commonSize": 0.65, // size of common enemies, in the same way
+  "minibossHp": 5, // health multiplier of the nanoboss (over the Armoured Boar)
+  "minibossDamage": 1.2, // damage multiplier of the nanoboss
+  "minibossSize": 1.05, // size multiplier of the nanoboss
+  "hordeTimes": [120, 180, 300], // seconds at which the normal hordes start, besides the events of waves.json; each brings a nanoboss with a chest
+  "hordeSeconds": 25, // duration of a horde
+  "hordeMultiplier": 2.2, // spawn multiplier during the horde
+  "styleFrom": 120, // varied hordes: from how many seconds on the way enemies arrive changes (0 = off)
+  "styleMinSeconds": 30, // each way lasts at least this
+  "styleMaxSeconds": 50, // and at most this
+  "mixWeight": 3, // Mixture way: one enemy type of the map comes this many times more than normal
+  "sideShare": 0.75, // Direction way: fraction of the enemies that comes from one side (or two opposite ones)
+  "sideArc": 35, // Direction way: opening of the side, in degrees to each side
+  "rhythmSeconds": 8, // Rhythm way: duration of the burst and of the break
+  "rhythmSwing": 0.8, // Rhythm way: the burst comes 80% stronger and the break 80% weaker (the total is the same)
+  "captainDistance": 140, // distance from the player at which the minibosses of the events spawn, in pixels
+  "clumpGap": 6.5, // distance between the enemies of a packed horde, in pixels
+  "zipPrices": [30, 72, 120, 180, 256, 320, 390, 450, 510, 569, 952], // price of the Zip File by how many were already opened
+  "toughnessRampSeconds": 180, // seconds until the extra health and damage of the map and difficulty count in full
+  "runSeconds": 450, // duration of the clock of a run, in seconds (450 = 7:30); when it ends, the boss comes by itself
+  "bossGraceSeconds": 90, // seconds after the end of the clock until the Formatting starts, if the boss is still alive
+  "rollDistance": 52, // distance of the Roll, in pixels
+  "rollSeconds": 0.3, // duration of the Roll, in seconds
+  "rollSafetySeconds": 0.34, // time without taking damage while rolling (invulnerability)
+  "rollCooldown": 1.8, // cooldown of the Roll, in seconds
+  "playerTurnSpeed": 13, // turn weight: speed at which the monster turns its body, in radians per second (lower = heavier; 13 = half a turn in 0.24 s)
+  "turnFreeAngle": 25, // turn weight: up to this angle between the body and the wanted direction, in degrees, it walks without losing speed (gentle curves)
+  "turnStopAngle": 75, // turn weight: from this angle on, in degrees, it almost stops until the body has turned (180 = almost no delay)
+  "turnPace": 0.1, // turn weight: how much speed is left while turning (0 = turns on the spot, 1 = no delay at all)
+  "rollWallPixels": 18, // greatest wall thickness that the Roll goes through (a block has 16)
+  "unlockContent": 0, // 1 = monsters start already open
+  "unlockMaps": 0, // 1 = every map and difficulty open (for testing)
+  "ultLevels": [5, 15, 25, 35] // levels of the run at which the ult opens and goes up a grade
 }

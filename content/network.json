@@ -1,30 +1,30 @@
-// REDE do co-op: como os celulares se encontram e se acompanham. Todos os caminhos são tentados juntos e o mais curto ganha:
-// rede local, depois internet direta, depois repasse.
-// Vale para a próxima sala que você criar ou em que entrar.
+// CO-OP NETWORK: how the phones find and follow each other. Every path is tried at once and the shortest wins:
+// local network, then direct internet, then relay.
+// Counts for the next room you create or join.
 {
-  "signalUrl": "wss://0.peerjs.com/", // serviço público que só apresenta um celular ao outro pelo código da sala
-  "signalKey": "peerjs", // chave desse serviço (a pública é "peerjs")
+  "signalUrl": "wss://0.peerjs.com/", // public service that only introduces one phone to the other by the code of the room
+  "signalKey": "peerjs", // key of that service (the public one is "peerjs")
   "iceServers": [
     {
-      "urls": "stun:stun.l.google.com:19302,stun:stun.cloudflare.com:3478", // ajudam cada celular a descobrir o próprio endereço na internet
-      "username": "", // usuário (só para repasse)
-      "credential": "" // senha (só para repasse)
+      "urls": "stun:stun.l.google.com:19302,stun:stun.cloudflare.com:3478", // they help each phone find its own address on the internet
+      "username": "", // user (relay only)
+      "credential": "" // password (relay only)
     },
     {
-      "urls": "", // seu próprio repasse (TURN), se um dia o público não bastar
-      "username": "", // usuário do seu repasse
-      "credential": "" // senha do seu repasse
+      "urls": "", // your own relay (TURN), if one day the public one is not enough
+      "username": "", // user of your relay
+      "credential": "" // password of your relay
     }
   ],
-  "relays": "wss://broker.hivemq.com:8884/mqtt,wss://test.mosquitto.org:8081/mqtt,wss://broker.emqx.io:8084/mqtt", // lista de repasses públicos por conexão de site, tentados todos juntos, os melhores primeiro (vírgula entre eles); também servem para achar a sala se o serviço acima cair
-  "relayAfterSeconds": 6, // segundos de chance para a ligação direta (rede local ou internet) antes de ir pelo primeiro da lista que respondeu
-  "bufferSteps": 3, // folga contra soluços da rede, em passos de 1/60 s (maior = mais suave e mais atrasado)
-  "awaySeconds": 2.5, // segundos sem sinal até o piloto automático assumir o monstro de quem caiu
-  "lostSeconds": 20, // segundos sem sinal de quem criou a sala até a partida seguir só no seu celular
-  "connectSeconds": 45, // segundos tentando entrar em uma sala antes de desistir
-  "hostRateDirect": 30, // pacotes por segundo que o anfitrião envia por conexão direta
-  "hostRateRelay": 30, // pacotes por segundo que o anfitrião envia por conexão repassada (TURN ou relay público)
-  "guestRateDirect": 60, // pacotes por segundo que um convidado envia por conexão direta
-  "guestRateRelay": 60, // pacotes por segundo que um convidado envia por conexão repassada
-  "turnEndpoint": "" // endereço do serviço que entrega credenciais curtas do TURN próprio (ex.: /turn); vazio = só os repasses públicos e os iceServers acima
+  "relays": "wss://broker.hivemq.com:8884/mqtt,wss://test.mosquitto.org:8081/mqtt,wss://broker.emqx.io:8084/mqtt", // list of public relays over a website connection, all tried at once, best first (commas between them); they also serve to find the room if the service above is down
+  "relayAfterSeconds": 6, // seconds of chance for the direct connection (local network or internet) before going through the first of the list that answered
+  "bufferSteps": 3, // slack against hiccups of the network, in steps of 1/60 s (higher = smoother and later)
+  "awaySeconds": 2.5, // seconds without signal until the autopilot takes over the monster of whoever dropped
+  "lostSeconds": 20, // seconds without signal from whoever created the room until the run goes on only on your phone
+  "connectSeconds": 45, // seconds trying to join a room before giving up
+  "hostRateDirect": 30, // packets per second that the host sends over a direct connection
+  "hostRateRelay": 30, // packets per second that the host sends over a relayed connection (TURN or public relay)
+  "guestRateDirect": 60, // packets per second that a guest sends over a direct connection
+  "guestRateRelay": 60, // packets per second that a guest sends over a relayed connection
+  "turnEndpoint": "" // address of the service that hands out short-lived credentials of your own TURN (e.g. /turn); empty = only the public relays and the iceServers above
 }

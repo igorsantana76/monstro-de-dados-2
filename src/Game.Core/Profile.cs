@@ -8,7 +8,7 @@ public sealed record RunRules(int ExtraPowerSlots = 0, int ExtraProtocolSlots = 
     bool CanReroll = false, bool CanSkip = false, bool CanBan = false, string[]? Locked = null)
 {
     public Dictionary<string, float> Bonus { get; init; } = [];
-    /// <summary>Content ids locked by the account level; the run never offers them.</summary>
+    /// <summary>Content ids that the comics have not opened yet; the run never offers them.</summary>
     public string[] LockedIds { get; init; } = Locked ?? [];
 }
 
@@ -81,16 +81,30 @@ public sealed class Profile
     public int Version { get; set; } = CurrentVersion;
     /// <summary>Ouro: the money kept between runs, spent in the shop. A "$" in a text is drawn as its coin.</summary>
     public int Gold { get; set; }
-    /// <summary>All Ouro ever earned, for the account level; spending in the shop does not lower it.</summary>
+    /// <summary>All Ouro ever earned; spending in the shop does not lower it.</summary>
     public int GoldEarned { get; set; }
     /// <summary>Old saves from before the account progression keep everything they had unlocked.</summary>
     public bool LegacyUnlocked { get; set; }
     /// <summary>Account progression data version; saves without it are migrated to LegacyUnlocked.</summary>
-    public int AccountVersion { get; set; } = XpVersion;
-    /// <summary>Raises the level of the account and nothing else; read it with <see cref="XpOf"/>.</summary>
+    public int AccountVersion { get; set; } = ComicsVersion;
+    /// <summary>All the XP ever won.</summary>
     public int AccountXp { get; set; }
-    /// <summary>What the levels have opened so far ("type:id"): it stays open even if a later version changes the order (decision 160).</summary>
+    /// <summary>What was opened ("type:id"): it stays open even if a later version puts it somewhere else (decision 162).</summary>
     public List<string> Opened { get; set; } = [];
+    /// <summary>The comic that gets the XP of the runs; empty while none was chosen.</summary>
+    public string Comic { get; set; } = "";
+    /// <summary>Panels opened in each comic, by hero, and the XP already in the next one.</summary>
+    public Dictionary<string, int> Panels { get; set; } = [];
+    public Dictionary<string, int> ComicXp { get; set; } = [];
+    /// <summary>XP without a comic: it goes to the next one that is chosen.</summary>
+    public int SpareXp { get; set; }
+    /// <summary>The bonuses that an account gets once.</summary>
+    public bool FirstMiniboss { get; set; }
+    public bool FirstWin { get; set; }
+    /// <summary>What each hero wears, as <see cref="Outfit.Text"/>.</summary>
+    public Dictionary<string, string> Worn { get; set; } = [];
+    public bool HideMyPet { get; set; }
+    public bool HideOtherPets { get; set; }
     public int Kills { get; set; }
     /// <summary>Beaten challenges, as "map:difficulty" with the difficulty counted from 1.</summary>
     public List<string> Cleared { get; set; } = [];
@@ -145,7 +159,7 @@ public sealed class Profile
     public const int NoFps = -2;
     /// <summary>Frames per second; 0 is as many as the device can draw, and -1 as many as the screen shows. A new name in the save, so that everybody starts from the new defaults once.</summary>
     public int MaxFps { get; set; } = NoFps;
-    /// <summary>Núcleos: -1 = nunca escolhido (segue graphics.json), 0 = automático, 1 = desligado.</summary>
+    /// <summary>Cores: -1 = never chosen (follows graphics.json), 0 = automatic, 1 = off.</summary>
     public int Threads { get; set; } = -1;
     /// <summary>The game went back to 60 by itself, because more was slower; said in the menu until something is chosen.</summary>
     public bool FpsFell { get; set; }
@@ -220,7 +234,8 @@ public sealed class Profile
     {
         (Version, Gold, GoldEarned, Kills, LastMonster, LastMap, LastDifficulty) = (CurrentVersion, 0, 0, 0, 0, 0, 0);
         (Cleared, Bought, Missions) = ([], [], []);
-        (LegacyUnlocked, AccountVersion, AccountXp, Opened) = (false, XpVersion, 0, []);
+        (LegacyUnlocked, AccountVersion, AccountXp, Opened) = (false, ComicsVersion, 0, []);
+        (Comic, Panels, ComicXp, SpareXp, FirstMiniboss, FirstWin, Worn) = ("", [], [], 0, false, false, []);
     }
 
     /// <summary>Whether a serialized save already has the account progression marker.</summary>
@@ -250,6 +265,11 @@ public sealed class Profile
         if (GoldEarned == 0) GoldEarned = Gold;
         Cleared ??= [];
         Opened ??= [];
+        Comic ??= "";
+        Panels ??= [];
+        ComicXp ??= [];
+        Worn ??= [];
+        SpareXp = Math.Max(0, SpareXp);
         Looks ??= [];
         Name ??= "";
         FitReport ??= "";
@@ -293,7 +313,7 @@ public sealed class Profile
         return true;
     }
 
-    /// <summary>Whether what the item asks for ("map:difficulty") was beaten, there or on a harder one; 4th slots also need the 3rd from the account.</summary>
+    /// <summary>Whether what the item asks for ("map:difficulty") was beaten, there or on a harder one; 4th slots also need the 3rd from the comics.</summary>
     public bool CanSell(ShopDef item, Content content)
     {
         if (item.Id is "slot_power" or "slot_protocol" && !LegacyUnlocked && !HasThird(content, item.Id)) return false;
@@ -311,59 +331,137 @@ public sealed class Profile
         return true;
     }
 
+    private const int ComicsVersion = 3;
+
     /// <summary>
-    /// The XP of the account. Until 0.8 the level came from all the Ouro ever won: the first time such a save is asked,
-    /// it gets the XP of the same level and of the same part of the way to the next.
+    /// Brings a save from before the comics to them, and writes down what the open panels give. Called whenever a save is put to use.
+    /// Nothing that was open is shut: each hero already open has the cover of its comic, and the XP becomes free, to open panels with.
     /// </summary>
-    public int XpOf(Content content)
+    public void KeepOpened(Content content)
     {
-        if (AccountVersion >= XpVersion) return AccountXp;
-        int gold = Math.Max(GoldEarned, Gold + content.Shop.Sum(item => item.Costs.Take(Owned(item.Id)).Sum()));
-        int level = 1, cost = OldFirstLevel;
-        for (; gold >= cost; cost += OldStep, level++) gold -= cost;
-        int from = Account.XpForLevel(content, level);
-        AccountXp = Math.Max(AccountXp, from + (int)((long)(Account.XpForLevel(content, level + 1) - from) * gold / cost));
-        AccountVersion = XpVersion;
-        return AccountXp;
+        if (AccountVersion < ComicsVersion)
+        {
+            int xp = AccountVersion == 2 ? AccountXp : Math.Max(AccountXp, (int)Math.Min(int.MaxValue, (long)Math.Max(GoldEarned, Gold + content.Shop.Sum(i => i.Costs.Take(Owned(i.Id)).Sum())) * content.Account.OldGoldXp));
+            if (!LegacyUnlocked) foreach (string key in BeforeComics(xp, AccountVersion)) Open(key);
+            foreach (MonsterDef m in content.Monsters)
+                if (Has(content, "hero", m.Id)) Panels[m.Id] = Math.Max(1, Panels.GetValueOrDefault(m.Id));
+            (AccountXp, SpareXp) = (xp, Math.Min(xp, content.Account.OldSaveXpMax));
+            FirstMiniboss = FirstWin = Cleared.Count > 0;
+            AccountVersion = ComicsVersion;
+        }
+        foreach (ComicDef k in content.Comics)
+            for (int i = 0; i < Math.Min(k.Panels.Length, Panels.GetValueOrDefault(k.Id)); i++)
+                foreach (string key in k.Panels[i]) Open(key);
+        foreach (string slot in (string[])["slot_power", "slot_protocol"])
+            if (TotalPanels >= Comics.SlotPanels(content, slot)) Open("slot:" + slot);
+        if (Comic != "" && !content.Comics.Any(k => k.Id == Comic)) Comic = "";
     }
 
-    private const int XpVersion = 2, OldFirstLevel = 10, OldStep = 5;
+    private void Open(string key)
+    {
+        if (!key.StartsWith("gold:", StringComparison.Ordinal) && !Opened.Contains(key)) Opened.Add(key);
+    }
+
+    /// <summary>What the levels of the account had opened, while there were levels (decisions 160 and 161): only the saves of that branch have them.</summary>
+    private static IEnumerable<string> BeforeComics(int xp, int version)
+    {
+        const string start = "hero:nevi hero:voltik weapon:fire_arc weapon:chain weapon:ice_orbit weapon:boomerang weapon:drone weapon:axe weapon:homing weapon:mines upgrade:potency upgrade:precision upgrade:clock upgrade:multitask upgrade:resolution upgrade:memory upgrade:repair upgrade:crypto upgrade:anonymity upgrade:drain upgrade:tigrinho",
+            order = "slot:slot_power slot:slot_protocol hero:brasito weapon:glitch_zone upgrade:persistence hero:glub weapon:beam upgrade:broadband hero:zunzo weapon:saw upgrade:repulsion hero:marombyte weapon:firewall upgrade:redundancy weapon:trail upgrade:retaliation weapon:rain upgrade:learning weapon:cache_hole upgrade:monetize weapon:virus upgrade:dividends weapon:compress upgrade:latency upgrade:signal upgrade:random";
+        // A save of the very first of those versions counted levels in Ouro: 10, and 5 more each time.
+        int levels = 0, left = version == 2 ? xp : xp / 8;
+        for (int cost = version == 2 ? 100 : 10; left >= cost; cost += version == 2 ? 75 : 5) { left -= cost; levels++; }
+        return start.Split(' ').Concat(order.Split(' ').Take(levels));
+    }
+
+    /// <summary>Nobody was chosen yet: the first thing that the game asks.</summary>
+    public bool NeedsHero => !LegacyUnlocked && Panels.Count == 0;
+    public int TotalPanels => Panels.Values.Sum();
+    public int PanelsOf(string hero) => Panels.GetValueOrDefault(hero);
+    public bool ComicDone(Content content, string hero) => PanelsOf(hero) >= Comics.Of(content, hero).Panels.Length;
+    public bool AllComicsDone(Content content) => content.Comics.All(k => ComicDone(content, k.Id));
+    /// <summary>XP is being won without a place to go: the game asks for a comic.</summary>
+    public bool NeedsComic(Content content) => !NeedsHero && (Comic == "" || ComicDone(content, Comic)) && !AllComicsDone(content);
+    public int NextCost(Content content) => Comics.Cost(content, TotalPanels);
+
+    /// <summary>The first hero, with the cover of its comic.</summary>
+    public void Begin(Content content, string hero)
+    {
+        Panels[hero] = 1;
+        KeepOpened(content);
+        Follow(content, hero);
+    }
+
+    /// <summary>The XP goes to this comic from now on; the others keep theirs. Returns how many panels the free XP opened at once.</summary>
+    public int Follow(Content content, string hero)
+    {
+        if (ComicDone(content, hero)) return 0;
+        Comic = hero;
+        (int xp, SpareXp) = (SpareXp, 0);
+        return Pour(content, xp);
+    }
+
+    private int Pour(Content content, int xp)
+    {
+        if (Comic == "" || ComicDone(content, Comic)) { SpareXp += xp; return 0; }
+        int have = ComicXp.GetValueOrDefault(Comic) + xp, opened = 0;
+        while (!ComicDone(content, Comic) && have >= NextCost(content))
+        {
+            have -= NextCost(content);
+            foreach (Reward r in Comics.Panel(content, Comic, PanelsOf(Comic))) { Gold += r.Gold; GoldEarned += r.Gold; }
+            Panels[Comic] = PanelsOf(Comic) + 1;
+            opened++;
+        }
+        if (ComicDone(content, Comic)) { SpareXp += have; have = 0; }
+        ComicXp[Comic] = have;
+        if (opened > 0) KeepOpened(content);
+        return opened;
+    }
 
     private void GainXp(Content content, int xp)
     {
-        AccountXp = XpOf(content) + xp;
+        AccountXp += xp;
+        XpFrom = (Comic, PanelsOf(Comic), ComicXp.GetValueOrDefault(Comic), TotalPanels);
         XpGained += xp;
+        Pour(content, xp);
     }
 
     /// <summary>The XP won since it was last set to zero: that of the run on the screen.</summary>
     [JsonIgnore]
     public int XpGained { get; set; }
+    /// <summary>Where the comic that got the XP of the last run was before it: the end of the run tells it again from there.</summary>
+    [JsonIgnore]
+    public (string Comic, int Panels, int Xp, int Total) XpFrom { get; private set; } = ("", 0, 0, 0);
+    /// <summary>The bonuses of the run on the screen, by their text in strings.json.</summary>
+    [JsonIgnore]
+    public List<(string Text, int Xp)> XpBonus { get; } = [];
 
-    /// <summary>The XP of a run, without missions. Every run gives some, won or lost: for the time, the kills, the level and the maps beaten.</summary>
+    /// <summary>The XP of a run, without the bonuses. Every run gives some, won or lost: for the time, the kills, the level and the maps beaten.</summary>
     public static int RunXp(Simulation sim, Content content)
     {
         AccountDef a = content.Account;
         return (int)((sim.TotalTime / 60 * a.XpPerMinute + sim.Player.Kills / a.KillsPerXp + (sim.Player.TotalLevel - 1) * a.XpPerRunLevel + sim.Beaten.Count * a.XpPerMap) * sim.Difficulty.Xp);
     }
 
-    /// <summary>Whether there is nothing left to open: an account with every level, or one from before the levels.</summary>
-    public bool AllUnlocked(Content content, int xp) => LegacyUnlocked || Account.Level(content, xp) >= Account.MaxLevel(content);
-
-    public int AccountLevel(Content content) => Account.Level(content, XpOf(content));
     public bool WeaponUnlocked(Content content, string id) => Has(content, "weapon", id);
     public bool UpgradeUnlocked(Content content, string id) => Has(content, "upgrade", id);
     /// <summary>The 3rd place of a kind, by its id in the shop, where the 4th is sold.</summary>
-    public bool HasThird(Content content, string shopId) => Has(content, shopId == "slot_power" ? "slot_weapon" : "slot_upgrade", shopId);
+    public bool HasThird(Content content, string shopId) => Has(content, "slot", shopId);
 
+    /// <summary>A save from before the unlocks keeps all of the game, but the looks are won by everybody.</summary>
     public bool Has(Content content, string type, string id) =>
-        LegacyUnlocked || Opened.Contains($"{type}:{id}") || Account.Unlocked(content, AccountLevel(content), type, id);
+        content.Balance.UnlockContent != 0 && type != "slot" || LegacyUnlocked && !Content.CosmeticTypes.Contains(type)
+        || Comics.FromStart(content, type, id) || Opened.Contains($"{type}:{id}");
 
-    /// <summary>Writes down what the level has opened. Called when the save is read and after each run.</summary>
-    public void KeepOpened(Content content)
+    /// <summary>What a hero wears, without what is not open.</summary>
+    public Outfit Wears(Content content, string hero)
     {
-        foreach (AccountReward r in Account.Rewards(content).Take(AccountLevel(content) - 1))
-            if (!Opened.Contains(r.Key)) Opened.Add(r.Key);
+        Outfit worn = Outfit.Read(content, hero, Worn.GetValueOrDefault(hero));
+        foreach (string type in Content.CosmeticTypes)
+            if (worn.Of(type) is { Length: > 0 } id && !Has(content, type, id)) worn = worn.With(type, "");
+        return worn;
     }
+
+    public void Wear(string hero, Outfit outfit) => Worn[hero] = outfit.Text;
 
     public bool IsCleared(string map, int difficulty) => Cleared.Contains($"{map}:{difficulty + 1}");
 
@@ -387,7 +485,7 @@ public sealed class Profile
         MapOpen(content, map) && (difficulty == 0 || AllMapsOpen || content.Balance.UnlockMaps != 0 || Enumerable.Range(difficulty - 1, content.Difficulties.Length - difficulty + 1).Any(d => IsCleared(content.Maps[map].Id, d)));
 
     public bool MonsterOpen(Content content, MonsterDef monster) =>
-        content.Balance.UnlockContent != 0 || Has(content, "hero", monster.Id);
+        Has(content, "hero", monster.Id);
 
     public RunRules Rules(Content content)
     {
@@ -397,7 +495,8 @@ public sealed class Profile
         int Slots(string id) => Math.Min(2, (HasThird(content, id) ? 1 : 0)
             + Math.Min(Owned(id), content.Shop.FirstOrDefault(s => s.Id == id)?.Costs.Length ?? 0));
         string[] locked = [.. content.Powers.Select(p => p.Id).Where(id => !WeaponUnlocked(content, id)),
-            .. content.Protocols.Select(p => p.Id).Where(id => !UpgradeUnlocked(content, id))];
+            .. content.Protocols.Select(p => p.Id).Where(id => !UpgradeUnlocked(content, id)),
+            .. content.Modules.Select(m => m.Id).Where(id => !Has(content, "item", id))];
         return new RunRules(Slots("slot_power"), Slots("slot_protocol"),
             CanReroll: true, CanSkip: true, CanBan: true, Locked: locked) { Bonus = bonus };
     }
@@ -417,7 +516,7 @@ public sealed class Profile
     /// <summary>Pays the missions met at this moment of the run, once each. Returns their Ouro.</summary>
     public int Achieve(Simulation sim, Content content)
     {
-        int monster = -1, gold = 0, xp = 0;
+        int monster = -1, gold = 0;
         bool won = sim.Beaten.Count > 0;
         foreach (MissionDef m in content.Missions)
         {
@@ -437,9 +536,7 @@ public sealed class Profile
             Missions.Add(m.Id);
             Fresh.Add(m);
             gold += m.Reward;
-            xp += m.Xp;
         }
-        GainXp(content, xp); // before the Ouro, which an older save still counts its level by
         Gold += gold;
         GoldEarned += gold;
         return gold;
@@ -466,10 +563,15 @@ public sealed class Profile
         // Before the kills join the total, or the missions would count them twice.
         int missions = Secure(sim, content), run = RunGold(sim, content);
         Kills += sim.Player.Kills;
-        GainXp(content, RunXp(sim, content));
+        int xp = RunXp(sim, content);
+        XpBonus.Clear();
+        void Once(bool had, bool now, string text, int more) { if (!had && now && more > 0) { XpBonus.Add((text, more)); xp += more; } }
+        Once(FirstMiniboss, sim.MinibossesBeaten > 0, "xpFirstMiniboss", content.Account.FirstMinibossXp);
+        Once(FirstWin, sim.Beaten.Count > 0, "xpFirstWin", content.Account.FirstWinXp);
+        (FirstMiniboss, FirstWin) = (FirstMiniboss || sim.MinibossesBeaten > 0, FirstWin || sim.Beaten.Count > 0);
+        GainXp(content, xp);
         Gold += run;
         GoldEarned += run;
-        KeepOpened(content);
         return run + missions;
     }
 }

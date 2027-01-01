@@ -1,106 +1,106 @@
-// CORES E CLIMA DE CADA MAPA na versão 3D, em hexadecimal (#vermelho-verde-azul). O id é o do maps.json.
-// O menu usa o tema do último mapa liberado.
+// COLOURS AND MOOD OF EACH MAP in the 3D version, in hexadecimal (#red-green-blue). The id is the one in maps.json.
+// The menu uses the theme of the last open map.
 [
   {
-    "id": "cabos", // mapa ao qual estas cores pertencem; não mude
-    "sun": "#fff0c8", // cor da luz principal
-    "sunPower": 0.78, // força da luz principal
-    "sky": "#a4c4f0", // luz ambiente que vem de cima
-    "ground": "#66784a", // luz ambiente que vem do chão
-    "ambientPower": 0.74, // força da luz ambiente
-    "shade": "#b8bdff", // cor para onde o lado da sombra puxa (#ffffff = só mais escuro)
-    "fog": "#c4e2ee", // cor da neblina e do horizonte
-    "sunAngle": 128, // direção da luz em graus
-    "sunHeight": 48, // altura da luz em graus (menor = sombras mais longas)
-    "motes": "#fffbe0", // cor das partículas que flutuam no ar
-    "air": "day", // céu: day (dia com nuvens), dusk (pôr do sol sobre as nuvens) ou space (estrelas)
-    "skyTop": "#3f8fe0", // cor do alto do céu
-    "patch": "#b4d2a0", // tom das manchas maiores do chão (#ffffff = sem manchas)
-    "path": "#d8bc84", // cor das trilhas que cruzam o chão
-    "pathWidth": 0.13, // largura das trilhas (0 = sem trilhas)
-    "clouds": 0.55, // sombra das nuvens que passam (0 = nenhuma, 1 = sem luz do sol)
-    "lamps": 0.35, // força das luzes coloridas dos monstros, torres e golpes (lugares claros pedem menos)
-    "wind": 1, // força do vento no mato (0 = parado)
-    "tufts": 0.42, // parte do chão com mato ou miudezas (0 a 1)
-    "panel": "#16343e", // cor do fundo dos botões e painéis
-    "border": "#c8b070", // cor da borda dos botões e painéis
-    "nightSun": "#b4c8ff", // sobrevivência, à noite: cor da luz principal
-    "nightSunPower": 0.62, // sobrevivência: força da luz principal
-    "nightSky": "#5c78c8", // sobrevivência: luz ambiente que vem de cima
-    "nightGround": "#34486a", // sobrevivência: luz ambiente que vem do chão
-    "nightAmbientPower": 0.86, // sobrevivência: força da luz ambiente (menor = mais escuro)
-    "nightShade": "#9096e8", // sobrevivência: cor para onde o lado da sombra puxa
-    "nightFog": "#33477c", // sobrevivência: cor da neblina e do horizonte
-    "nightSkyTop": "#0c1638", // sobrevivência: cor do alto do céu
-    "nightLamps": 0.85, // sobrevivência: força das luzes coloridas dos monstros, torres e golpes
-    "thunderEvery": 0 // sobrevivência: segundos entre os trovões no primeiro minuto; ficam mais frequentes (0 = sem trovões). Para o mapa que já é noturno
+    "id": "cabos", // map these colours belong to; do not change it
+    "sun": "#fff0c8", // colour of the main light
+    "sunPower": 0.78, // strength of the main light
+    "sky": "#a4c4f0", // ambient light that comes from above
+    "ground": "#66784a", // ambient light that comes from the floor
+    "ambientPower": 0.74, // strength of the ambient light
+    "shade": "#b8bdff", // colour the shaded side leans to (#ffffff = only darker)
+    "fog": "#c4e2ee", // colour of the fog and of the horizon
+    "sunAngle": 128, // direction of the light in degrees
+    "sunHeight": 48, // height of the light in degrees (lower = longer shadows)
+    "motes": "#fffbe0", // colour of the particles that float in the air
+    "air": "day", // sky: day (day with clouds), dusk (sunset over the clouds) or space (stars)
+    "skyTop": "#3f8fe0", // colour of the top of the sky
+    "patch": "#b4d2a0", // tone of the larger patches of the floor (#ffffff = no patches)
+    "path": "#d8bc84", // colour of the trails that cross the floor
+    "pathWidth": 0.13, // width of the trails (0 = no trails)
+    "clouds": 0.55, // shadow of the passing clouds (0 = none, 1 = no sunlight)
+    "lamps": 0.35, // strength of the coloured lights of monsters, towers and hits (bright places need less)
+    "wind": 1, // strength of the wind in the grass (0 = still)
+    "tufts": 0.42, // part of the floor with grass or small things (0 to 1)
+    "panel": "#16343e", // colour of the background of buttons and panels
+    "border": "#c8b070", // colour of the border of buttons and panels
+    "nightSun": "#b4c8ff", // survival, at night: colour of the main light
+    "nightSunPower": 0.62, // survival: strength of the main light
+    "nightSky": "#5c78c8", // survival: ambient light that comes from above
+    "nightGround": "#34486a", // survival: ambient light that comes from the floor
+    "nightAmbientPower": 0.86, // survival: strength of the ambient light (lower = darker)
+    "nightShade": "#9096e8", // survival: colour the shaded side leans to
+    "nightFog": "#33477c", // survival: colour of the fog and of the horizon
+    "nightSkyTop": "#0c1638", // survival: colour of the top of the sky
+    "nightLamps": 0.85, // survival: strength of the coloured lights of monsters, towers and hits
+    "thunderEvery": 0 // survival: seconds between the thunders in the first minute; they get more frequent (0 = no thunder). For the map that is already at night
   },
   {
-    "id": "deserto", // mapa ao qual estas cores pertencem; não mude
-    "sun": "#ffc890", // cor da luz principal
-    "sunPower": 0.8, // força da luz principal
-    "sky": "#9a90f4", // luz ambiente que vem de cima
-    "ground": "#7a5088", // luz ambiente que vem do chão
-    "ambientPower": 0.68, // força da luz ambiente
-    "shade": "#b0a0f0", // cor para onde o lado da sombra puxa (#ffffff = só mais escuro)
-    "fog": "#ec98ac", // cor da neblina e do horizonte
-    "sunAngle": 205, // direção da luz em graus
-    "sunHeight": 36, // altura da luz em graus (menor = sombras mais longas)
-    "motes": "#60f0f0", // cor das partículas que flutuam no ar
-    "air": "dusk", // céu: day (dia com nuvens), dusk (pôr do sol sobre as nuvens) ou space (estrelas)
-    "skyTop": "#402c98", // cor do alto do céu
-    "patch": "#b8a2d4", // tom das manchas maiores do chão (#ffffff = sem manchas)
-    "path": "#c89878", // cor das trilhas que cruzam o chão
-    "pathWidth": 0.1, // largura das trilhas (0 = sem trilhas)
-    "clouds": 0.3, // sombra das nuvens que passam (0 = nenhuma, 1 = sem luz do sol)
-    "lamps": 0.45, // força das luzes coloridas dos monstros, torres e golpes (lugares claros pedem menos)
-    "wind": 0.4, // força do vento no mato (0 = parado)
-    "tufts": 0.14, // parte do chão com mato ou miudezas (0 a 1)
-    "panel": "#2c1a48", // cor do fundo dos botões e painéis
-    "border": "#d88ab0", // cor da borda dos botões e painéis
-    "nightSun": "#c4b0ff", // sobrevivência, à noite: cor da luz principal
-    "nightSunPower": 0.62, // sobrevivência: força da luz principal
-    "nightSky": "#6a5cc4", // sobrevivência: luz ambiente que vem de cima
-    "nightGround": "#4a3470", // sobrevivência: luz ambiente que vem do chão
-    "nightAmbientPower": 0.84, // sobrevivência: força da luz ambiente (menor = mais escuro)
-    "nightShade": "#9484e0", // sobrevivência: cor para onde o lado da sombra puxa
-    "nightFog": "#4a3278", // sobrevivência: cor da neblina e do horizonte
-    "nightSkyTop": "#120c34", // sobrevivência: cor do alto do céu
-    "nightLamps": 0.9, // sobrevivência: força das luzes coloridas dos monstros, torres e golpes
-    "thunderEvery": 0 // sobrevivência: segundos entre os trovões no primeiro minuto; ficam mais frequentes (0 = sem trovões). Para o mapa que já é noturno
+    "id": "deserto", // map these colours belong to; do not change it
+    "sun": "#ffc890", // colour of the main light
+    "sunPower": 0.8, // strength of the main light
+    "sky": "#9a90f4", // ambient light that comes from above
+    "ground": "#7a5088", // ambient light that comes from the floor
+    "ambientPower": 0.68, // strength of the ambient light
+    "shade": "#b0a0f0", // colour the shaded side leans to (#ffffff = only darker)
+    "fog": "#ec98ac", // colour of the fog and of the horizon
+    "sunAngle": 205, // direction of the light in degrees
+    "sunHeight": 36, // height of the light in degrees (lower = longer shadows)
+    "motes": "#60f0f0", // colour of the particles that float in the air
+    "air": "dusk", // sky: day (day with clouds), dusk (sunset over the clouds) or space (stars)
+    "skyTop": "#402c98", // colour of the top of the sky
+    "patch": "#b8a2d4", // tone of the larger patches of the floor (#ffffff = no patches)
+    "path": "#c89878", // colour of the trails that cross the floor
+    "pathWidth": 0.1, // width of the trails (0 = no trails)
+    "clouds": 0.3, // shadow of the passing clouds (0 = none, 1 = no sunlight)
+    "lamps": 0.45, // strength of the coloured lights of monsters, towers and hits (bright places need less)
+    "wind": 0.4, // strength of the wind in the grass (0 = still)
+    "tufts": 0.14, // part of the floor with grass or small things (0 to 1)
+    "panel": "#2c1a48", // colour of the background of buttons and panels
+    "border": "#d88ab0", // colour of the border of buttons and panels
+    "nightSun": "#c4b0ff", // survival, at night: colour of the main light
+    "nightSunPower": 0.62, // survival: strength of the main light
+    "nightSky": "#6a5cc4", // survival: ambient light that comes from above
+    "nightGround": "#4a3470", // survival: ambient light that comes from the floor
+    "nightAmbientPower": 0.84, // survival: strength of the ambient light (lower = darker)
+    "nightShade": "#9484e0", // survival: colour the shaded side leans to
+    "nightFog": "#4a3278", // survival: colour of the fog and of the horizon
+    "nightSkyTop": "#120c34", // survival: colour of the top of the sky
+    "nightLamps": 0.9, // survival: strength of the coloured lights of monsters, towers and hits
+    "thunderEvery": 0 // survival: seconds between the thunders in the first minute; they get more frequent (0 = no thunder). For the map that is already at night
   },
   {
-    "id": "nucleo", // mapa ao qual estas cores pertencem; não mude
-    "sun": "#ffbc84", // cor da luz principal
-    "sunPower": 1.0, // força da luz principal
-    "sky": "#86a4dc", // luz ambiente que vem de cima
-    "ground": "#4a3c70", // luz ambiente que vem do chão
-    "ambientPower": 0.98, // força da luz ambiente
-    "shade": "#9ea6f0", // cor para onde o lado da sombra puxa (#ffffff = só mais escuro)
-    "fog": "#6a58a0", // cor da neblina e do horizonte
-    "sunAngle": 236, // direção da luz em graus
-    "sunHeight": 42, // altura da luz em graus (menor = sombras mais longas)
-    "motes": "#ffb060", // cor das partículas que flutuam no ar
-    "air": "space", // céu: day (dia com nuvens), dusk (pôr do sol sobre as nuvens) ou space (estrelas)
-    "skyTop": "#0c0a20", // cor do alto do céu
-    "patch": "#c4bccc", // tom das manchas maiores do chão (#ffffff = sem manchas)
-    "path": "#000000", // cor das trilhas que cruzam o chão
-    "pathWidth": 0, // largura das trilhas (0 = sem trilhas)
-    "clouds": 0, // sombra das nuvens que passam (0 = nenhuma, 1 = sem luz do sol)
-    "lamps": 0.75, // força das luzes coloridas dos monstros, torres e golpes (lugares claros pedem menos)
-    "wind": 0, // força do vento no mato (0 = parado)
-    "tufts": 0.12, // parte do chão com mato ou miudezas (0 a 1)
-    "panel": "#161a30", // cor do fundo dos botões e painéis
-    "border": "#e08848", // cor da borda dos botões e painéis
-    "nightSun": "#ffa890", // sobrevivência, à noite: cor da luz principal
-    "nightSunPower": 0.92, // sobrevivência: força da luz principal
-    "nightSky": "#8088d8", // sobrevivência: luz ambiente que vem de cima
-    "nightGround": "#4a3468", // sobrevivência: luz ambiente que vem do chão
-    "nightAmbientPower": 0.94, // sobrevivência: força da luz ambiente (menor = mais escuro)
-    "nightShade": "#9890e8", // sobrevivência: cor para onde o lado da sombra puxa
-    "nightFog": "#4c3a80", // sobrevivência: cor da neblina e do horizonte
-    "nightSkyTop": "#08061a", // sobrevivência: cor do alto do céu
-    "nightLamps": 0.9, // sobrevivência: força das luzes coloridas dos monstros, torres e golpes
-    "thunderEvery": 7 // sobrevivência: segundos entre os trovões no primeiro minuto; ficam mais frequentes (0 = sem trovões). Para o mapa que já é noturno
+    "id": "nucleo", // map these colours belong to; do not change it
+    "sun": "#ffbc84", // colour of the main light
+    "sunPower": 1.0, // strength of the main light
+    "sky": "#86a4dc", // ambient light that comes from above
+    "ground": "#4a3c70", // ambient light that comes from the floor
+    "ambientPower": 0.98, // strength of the ambient light
+    "shade": "#9ea6f0", // colour the shaded side leans to (#ffffff = only darker)
+    "fog": "#6a58a0", // colour of the fog and of the horizon
+    "sunAngle": 236, // direction of the light in degrees
+    "sunHeight": 42, // height of the light in degrees (lower = longer shadows)
+    "motes": "#ffb060", // colour of the particles that float in the air
+    "air": "space", // sky: day (day with clouds), dusk (sunset over the clouds) or space (stars)
+    "skyTop": "#0c0a20", // colour of the top of the sky
+    "patch": "#c4bccc", // tone of the larger patches of the floor (#ffffff = no patches)
+    "path": "#000000", // colour of the trails that cross the floor
+    "pathWidth": 0, // width of the trails (0 = no trails)
+    "clouds": 0, // shadow of the passing clouds (0 = none, 1 = no sunlight)
+    "lamps": 0.75, // strength of the coloured lights of monsters, towers and hits (bright places need less)
+    "wind": 0, // strength of the wind in the grass (0 = still)
+    "tufts": 0.12, // part of the floor with grass or small things (0 to 1)
+    "panel": "#161a30", // colour of the background of buttons and panels
+    "border": "#e08848", // colour of the border of buttons and panels
+    "nightSun": "#ffa890", // survival, at night: colour of the main light
+    "nightSunPower": 0.92, // survival: strength of the main light
+    "nightSky": "#8088d8", // survival: ambient light that comes from above
+    "nightGround": "#4a3468", // survival: ambient light that comes from the floor
+    "nightAmbientPower": 0.94, // survival: strength of the ambient light (lower = darker)
+    "nightShade": "#9890e8", // survival: colour the shaded side leans to
+    "nightFog": "#4c3a80", // survival: colour of the fog and of the horizon
+    "nightSkyTop": "#08061a", // survival: colour of the top of the sky
+    "nightLamps": 0.9, // survival: strength of the coloured lights of monsters, towers and hits
+    "thunderEvery": 7 // survival: seconds between the thunders in the first minute; they get more frequent (0 = no thunder). For the map that is already at night
   }
 ]

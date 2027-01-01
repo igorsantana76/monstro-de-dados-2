@@ -1,92 +1,92 @@
-// VIBRAÇÃO: todos os tipos, no celular e no controle. Força de 0 a 1: a escala de 0 a 10 do plano dividida por 10. Cada um é uma sequência de até 4 pulsos. As forças "normal", "baixa" e "muito baixa" ficam em controls.json.
-// O celular no navegador não regula a força: lá, pulso mais fraco vira pulso mais curto. Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// VIBRATION: every type, on the phone and on the controller. Strength from 0 to 1: the scale from 0 to 10 of the plan divided by 10. Each is a sequence of up to 4 pulses. The "normal", "low" and "very low" strengths are in controls.json.
+// The phone in the browser does not control strength: there, a weaker pulse becomes a shorter one. Edit and save. In debug mode the game reloads by itself, without a rebuild.
 [
   {
-    "id": "touch", // TOQUE: rolar e confirmar no menu; identificador usado pelo código, não mude
-    "seconds": [0.03], // duração de cada pulso, em segundos (até 1)
-    "heavy": [0.1], // motor pesado (grave) de cada pulso, de 0 a 1
-    "light": [0.5], // motor leve (agudo) de cada pulso, de 0 a 1
-    "rest": 0, // segundos parados entre um pulso e outro
-    "gap": 0.05 // segundos mínimos entre duas iguais
+    "id": "touch", // TOUCH: rolling and confirming in the menu; identifier used by the code, do not change it
+    "seconds": [0.03], // duration of each pulse, in seconds (up to 1)
+    "heavy": [0.1], // heavy motor (low) of each pulse, from 0 to 1
+    "light": [0.5], // light motor (high) of each pulse, from 0 to 1
+    "rest": 0, // seconds still between one pulse and the next
+    "gap": 0.05 // least seconds between two of the same
   },
   {
-    "id": "hit", // GOLPE: tomar dano; identificador usado pelo código, não mude
-    "seconds": [0.12], // duração de cada pulso, em segundos (até 1)
-    "heavy": [0.7], // motor pesado (grave) de cada pulso, de 0 a 1
-    "light": [0.4], // motor leve (agudo) de cada pulso, de 0 a 1
-    "rest": 0, // segundos parados entre um pulso e outro
-    "gap": 0.4 // segundos mínimos entre duas iguais (maior = cansa menos no meio de muitos inimigos)
+    "id": "hit", // HIT: taking damage; identifier used by the code, do not change it
+    "seconds": [0.12], // duration of each pulse, in seconds (up to 1)
+    "heavy": [0.7], // heavy motor (low) of each pulse, from 0 to 1
+    "light": [0.4], // light motor (high) of each pulse, from 0 to 1
+    "rest": 0, // seconds still between one pulse and the next
+    "gap": 0.4 // least seconds between two of the same (higher = less tiring among many enemies)
   },
   {
-    "id": "alert", // ALERTA: vida baixa e ataque de chefe marcado perto; identificador usado pelo código, não mude
-    "seconds": [0.08, 0.08], // duração de cada pulso, em segundos (até 1)
-    "heavy": [0.3, 0.3], // motor pesado (grave) de cada pulso, de 0 a 1
-    "light": [0.8, 0.8], // motor leve (agudo) de cada pulso, de 0 a 1
-    "rest": 0.08, // segundos parados entre um pulso e outro
-    "gap": 1.5 // segundos mínimos entre duas iguais
+    "id": "alert", // WARNING: low health and a marked boss attack nearby; identifier used by the code, do not change it
+    "seconds": [0.08, 0.08], // duration of each pulse, in seconds (up to 1)
+    "heavy": [0.3, 0.3], // heavy motor (low) of each pulse, from 0 to 1
+    "light": [0.8, 0.8], // light motor (high) of each pulse, from 0 to 1
+    "rest": 0.08, // seconds still between one pulse and the next
+    "gap": 1.5 // least seconds between two of the same
   },
   {
-    "id": "prize", // PRÊMIO: subir de nível, baú e evolução; identificador usado pelo código, não mude
-    "seconds": [0.06, 0.06, 0.14], // duração de cada pulso, em segundos (até 1)
-    "heavy": [0.1, 0.25, 0.5], // motor pesado (grave) de cada pulso, de 0 a 1
-    "light": [0.3, 0.6, 1], // motor leve (agudo) de cada pulso, de 0 a 1
-    "rest": 0.07, // segundos parados entre um pulso e outro
-    "gap": 0.5 // segundos mínimos entre duas iguais
+    "id": "prize", // PRIZE: levelling up, chest and evolution; identifier used by the code, do not change it
+    "seconds": [0.06, 0.06, 0.14], // duration of each pulse, in seconds (up to 1)
+    "heavy": [0.1, 0.25, 0.5], // heavy motor (low) of each pulse, from 0 to 1
+    "light": [0.3, 0.6, 1], // light motor (high) of each pulse, from 0 to 1
+    "rest": 0.07, // seconds still between one pulse and the next
+    "gap": 0.5 // least seconds between two of the same
   },
   {
-    "id": "blast", // EXPLOSÃO: ult, chegada do chefe e derrota; identificador usado pelo código, não mude
-    "seconds": [0.16, 0.14, 0.16, 0.2], // duração de cada pulso, em segundos (até 1)
-    "heavy": [1, 0.7, 0.4, 0.15], // motor pesado (grave) de cada pulso, de 0 a 1
-    "light": [0.8, 0.5, 0.3, 0.1], // motor leve (agudo) de cada pulso, de 0 a 1
-    "rest": 0, // segundos parados entre um pulso e outro
-    "gap": 0.6 // segundos mínimos entre duas iguais
+    "id": "blast", // EXPLOSION: ult, arrival of the boss and defeat; identifier used by the code, do not change it
+    "seconds": [0.16, 0.14, 0.16, 0.2], // duration of each pulse, in seconds (up to 1)
+    "heavy": [1, 0.7, 0.4, 0.15], // heavy motor (low) of each pulse, from 0 to 1
+    "light": [0.8, 0.5, 0.3, 0.1], // light motor (high) of each pulse, from 0 to 1
+    "rest": 0, // seconds still between one pulse and the next
+    "gap": 0.6 // least seconds between two of the same
   },
   {
-    "id": "done", // TORRE COMPLETA: para um instante e dá um pulso; identificador usado pelo código, não mude
-    "seconds": [0.1, 0.2], // duração de cada pulso, em segundos (até 1)
-    "heavy": [0, 0.4], // motor pesado (grave) de cada pulso, de 0 a 1
-    "light": [0, 0.4], // motor leve (agudo) de cada pulso, de 0 a 1
-    "rest": 0, // segundos parados entre um pulso e outro
-    "gap": 0.2 // segundos mínimos entre duas iguais
+    "id": "done", // TOWER COMPLETE: stops for an instant and gives one pulse; identifier used by the code, do not change it
+    "seconds": [0.1, 0.2], // duration of each pulse, in seconds (up to 1)
+    "heavy": [0, 0.4], // heavy motor (low) of each pulse, from 0 to 1
+    "light": [0, 0.4], // light motor (high) of each pulse, from 0 to 1
+    "rest": 0, // seconds still between one pulse and the next
+    "gap": 0.2 // least seconds between two of the same
   },
   {
-    "id": "miniboss", // MINICHEFE OU HORDA ANUNCIADA: o aviso de desafio; identificador usado pelo código, não mude
-    "seconds": [0.2, 0.2], // duração de cada pulso, em segundos (até 1)
-    "heavy": [0.6, 0.6], // motor pesado (grave) de cada pulso, de 0 a 1
-    "light": [0.6, 0.6], // motor leve (agudo) de cada pulso, de 0 a 1
-    "rest": 0.15, // segundos parados entre um pulso e outro
-    "gap": 1 // segundos mínimos entre duas iguais
+    "id": "miniboss", // MINIBOSS OR HORDE ANNOUNCED: the warning of a challenge; identifier used by the code, do not change it
+    "seconds": [0.2, 0.2], // duration of each pulse, in seconds (up to 1)
+    "heavy": [0.6, 0.6], // heavy motor (low) of each pulse, from 0 to 1
+    "light": [0.6, 0.6], // light motor (high) of each pulse, from 0 to 1
+    "rest": 0.15, // seconds still between one pulse and the next
+    "gap": 1 // least seconds between two of the same
   },
   {
-    "id": "fall", // CHEFE CAI NO CHÃO: o mais forte do jogo; nada interrompe; identificador usado pelo código, não mude
-    "seconds": [0.6], // duração de cada pulso, em segundos (até 1)
-    "heavy": [1], // motor pesado (grave) de cada pulso, de 0 a 1
-    "light": [1], // motor leve (agudo) de cada pulso, de 0 a 1
-    "rest": 0, // segundos parados entre um pulso e outro
-    "gap": 0.1 // segundos mínimos entre duas iguais
+    "id": "fall", // BOSS HITS THE FLOOR: the strongest in the game; nothing interrupts it; identifier used by the code, do not change it
+    "seconds": [0.6], // duration of each pulse, in seconds (up to 1)
+    "heavy": [1], // heavy motor (low) of each pulse, from 0 to 1
+    "light": [1], // light motor (high) of each pulse, from 0 to 1
+    "rest": 0, // seconds still between one pulse and the next
+    "gap": 0.1 // least seconds between two of the same
   },
   {
-    "id": "beat", // BATIDA DA MÚSICA: a cada batida grave, durante a luta contra o chefe; identificador usado pelo código, não mude
-    "seconds": [0.05], // duração de cada pulso, em segundos (até 1)
-    "heavy": [0.2], // motor pesado (grave) de cada pulso, de 0 a 1
-    "light": [0.2], // motor leve (agudo) de cada pulso, de 0 a 1
-    "rest": 0, // segundos parados entre um pulso e outro
-    "gap": 0.08 // segundos mínimos entre duas iguais
+    "id": "beat", // BEAT OF THE MUSIC: at each low beat, during the boss fight; identifier used by the code, do not change it
+    "seconds": [0.05], // duration of each pulse, in seconds (up to 1)
+    "heavy": [0.2], // heavy motor (low) of each pulse, from 0 to 1
+    "light": [0.2], // light motor (high) of each pulse, from 0 to 1
+    "rest": 0, // seconds still between one pulse and the next
+    "gap": 0.08 // least seconds between two of the same
   },
   {
-    "id": "tower", // TORRE CARREGANDO: contínua, cresce do começo ao fim da carga; identificador usado pelo código, não mude
-    "seconds": [0.4, 0.16], // celular: segundos entre um pulso e o seguinte, no começo e no fim da subida (menor = mais próximos)
-    "heavy": [0.1, 0.3], // motor pesado (grave), no começo e no fim, de 0 a 1
-    "light": [0.1, 0.3], // motor leve (agudo), no começo e no fim, de 0 a 1
-    "rest": 0, // não usa
-    "gap": 0 // não usa
+    "id": "tower", // TOWER CHARGING: continuous, grows from the start to the end of the charge; identifier used by the code, do not change it
+    "seconds": [0.4, 0.16], // phone: seconds between one pulse and the next, at the start and at the end of the rise (lower = closer together)
+    "heavy": [0.1, 0.3], // heavy motor (low), at the start and at the end, from 0 to 1
+    "light": [0.1, 0.3], // light motor (high), at the start and at the end, from 0 to 1
+    "rest": 0, // not used
+    "gap": 0 // not used
   },
   {
-    "id": "summon", // CHEFE SENDO INVOCADO: contínua, cresce até ele cair, mais forte a cada batida do coração; identificador usado pelo código, não mude
-    "seconds": [0.3, 0.12], // celular: segundos entre um pulso e o seguinte, no começo e no fim da subida (menor = mais próximos)
-    "heavy": [0.4, 0.8], // motor pesado (grave), no começo e no fim, de 0 a 1
-    "light": [0.4, 0.8], // motor leve (agudo), no começo e no fim, de 0 a 1
-    "rest": 0, // não usa
-    "gap": 0 // não usa
+    "id": "summon", // BOSS BEING SUMMONED: continuous, grows until it falls, stronger at each heartbeat; identifier used by the code, do not change it
+    "seconds": [0.3, 0.12], // phone: seconds between one pulse and the next, at the start and at the end of the rise (lower = closer together)
+    "heavy": [0.4, 0.8], // heavy motor (low), at the start and at the end, from 0 to 1
+    "light": [0.4, 0.8], // light motor (high), at the start and at the end, from 0 to 1
+    "rest": 0, // not used
+    "gap": 0 // not used
   }
 ]

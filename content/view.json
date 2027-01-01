@@ -1,72 +1,72 @@
-// DISTÂNCIA DE VISÃO: até onde o cenário aparece na terceira pessoa. A visão de cima nunca usa nada daqui.
-// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar. As regras do jogo não mudam com a distância.
-// Paredes, árvores e pedras têm três modelos: completo, simples (poucos polígonos) e imagem (um desenho 2D virado para a câmera). Inimigos, chefes, torres e estátuas são sempre completos.
+// DRAW DISTANCE: how far the scenery is seen in third person. The view from above never uses anything here.
+// Edit and save. In debug mode the game reloads by itself, without a rebuild. The rules of the game do not change with the distance.
+// Walls, trees and stones have three models: full, simple (few polygons) and picture (a 2D drawing facing the camera). Enemies, bosses, towers and statues are always full.
 {
-  "levels": [ // do mais leve ao mais pesado, na ordem da opção Gráficos > Distância de visão
+  "levels": [ // from the lightest to the heaviest, in the order of the option Gráficos > Distância de visão
     {
-      "id": "low", // identificador usado pelo código; não mude
-      "name": "Baixo", // nome mostrado no jogo
-      "sight": 215, // até onde o cenário é desenhado, em pixels virtuais a partir do monstro (0 = até a borda do mapa)
-      "fogStart": 120, // distância onde a neblina começa
-      "fogEnd": 215, // distância onde a neblina cobre tudo (0 = sem neblina)
-      "full": 0, // até esta distância o cenário usa o modelo completo (0 = sempre completo)
-      "simple": 0, // dali até esta distância usa o modelo simples, e mais longe a imagem 2D
-      "ground": 0, // a partir desta distância o chão é feito de blocos grandes, sem grama nem objetos (0 = nunca)
-      "rows": 0 // fileiras de floresta desenhadas além da borda, no mapa que tem floresta em volta (0 = todas as que a distância alcança)
+      "id": "low", // identifier used by the code; do not change it
+      "name": "Baixo", // name shown in the game
+      "sight": 215, // how far the scenery is drawn, in virtual pixels from the monster (0 = up to the edge of the map)
+      "fogStart": 120, // distance where the fog starts
+      "fogEnd": 215, // distance where the fog covers everything (0 = no fog)
+      "full": 0, // up to this distance the scenery uses the full model (0 = always full)
+      "simple": 0, // from there up to this distance it uses the simple model, and farther the 2D picture
+      "ground": 0, // from this distance on the floor is made of large blocks, without grass or objects (0 = never)
+      "rows": 0 // rows of forest drawn beyond the edge, on the map that has a forest around it (0 = all that the distance reaches)
     },
     {
-      "id": "normal", // identificador usado pelo código; não mude
-      "name": "Médio", // nome mostrado no jogo
-      "sight": 430, // até onde o cenário é desenhado, em pixels virtuais a partir do monstro (0 = até a borda do mapa)
-      "fogStart": 270, // distância onde a neblina começa
-      "fogEnd": 430, // distância onde a neblina cobre tudo (0 = sem neblina)
-      "full": 215, // até esta distância o cenário usa o modelo completo (0 = sempre completo)
-      "simple": 300, // dali até esta distância usa o modelo simples, e mais longe a imagem 2D
-      "ground": 250, // a partir desta distância o chão é feito de blocos grandes, sem grama nem objetos (0 = nunca)
-      "rows": 14 // fileiras de floresta depois da borda, no mapa que tem floresta em volta; as que a névoa da borda já cobriu não são desenhadas (0 = todas as que a distância alcança)
+      "id": "normal", // identifier used by the code; do not change it
+      "name": "Médio", // name shown in the game
+      "sight": 430, // how far the scenery is drawn, in virtual pixels from the monster (0 = up to the edge of the map)
+      "fogStart": 270, // distance where the fog starts
+      "fogEnd": 430, // distance where the fog covers everything (0 = no fog)
+      "full": 215, // up to this distance the scenery uses the full model (0 = always full)
+      "simple": 300, // from there up to this distance it uses the simple model, and farther the 2D picture
+      "ground": 250, // from this distance on the floor is made of large blocks, without grass or objects (0 = never)
+      "rows": 14 // rows of forest past the edge, on the map that has a forest around it; those the fog of the edge has already covered are not drawn (0 = all that the distance reaches)
     },
     {
-      "id": "high", // identificador usado pelo código; não mude
-      "name": "Alto", // nome mostrado no jogo
-      "sight": 0, // até onde o cenário é desenhado, em pixels virtuais a partir do monstro (0 = até a borda do mapa)
-      "fogStart": 0, // distância onde a neblina começa
-      "fogEnd": 0, // distância onde a neblina cobre tudo (0 = sem neblina)
-      "full": 215, // até esta distância o cenário usa o modelo completo (0 = sempre completo)
-      "simple": 330, // dali até esta distância usa o modelo simples, e mais longe a imagem 2D
-      "ground": 250, // a partir desta distância o chão é feito de blocos grandes, sem grama nem objetos (0 = nunca)
-      "rows": 14 // fileiras de floresta depois da borda, no mapa que tem floresta em volta; as que a névoa da borda já cobriu não são desenhadas (0 = todas as que a distância alcança)
+      "id": "high", // identifier used by the code; do not change it
+      "name": "Alto", // name shown in the game
+      "sight": 0, // how far the scenery is drawn, in virtual pixels from the monster (0 = up to the edge of the map)
+      "fogStart": 0, // distance where the fog starts
+      "fogEnd": 0, // distance where the fog covers everything (0 = no fog)
+      "full": 215, // up to this distance the scenery uses the full model (0 = always full)
+      "simple": 330, // from there up to this distance it uses the simple model, and farther the 2D picture
+      "ground": 250, // from this distance on the floor is made of large blocks, without grass or objects (0 = never)
+      "rows": 14 // rows of forest past the edge, on the map that has a forest around it; those the fog of the edge has already covered are not drawn (0 = all that the distance reaches)
     },
     {
-      "id": "ultra", // identificador usado pelo código; não mude
-      "name": "Ultra", // nome mostrado no jogo
-      "sight": 0, // até onde o cenário é desenhado, em pixels virtuais a partir do monstro (0 = até a borda do mapa)
-      "fogStart": 0, // distância onde a neblina começa
-      "fogEnd": 0, // distância onde a neblina cobre tudo (0 = sem neblina)
-      "full": 330, // até esta distância o cenário usa o modelo completo (0 = sempre completo)
-      "simple": 560, // dali até esta distância usa o modelo simples, e mais longe a imagem 2D
-      "ground": 400, // a partir desta distância o chão é feito de blocos grandes, sem grama nem objetos (0 = nunca)
-      "rows": 14 // fileiras de floresta depois da borda, no mapa que tem floresta em volta; as que a névoa da borda já cobriu não são desenhadas (0 = todas as que a distância alcança)
+      "id": "ultra", // identifier used by the code; do not change it
+      "name": "Ultra", // name shown in the game
+      "sight": 0, // how far the scenery is drawn, in virtual pixels from the monster (0 = up to the edge of the map)
+      "fogStart": 0, // distance where the fog starts
+      "fogEnd": 0, // distance where the fog covers everything (0 = no fog)
+      "full": 330, // up to this distance the scenery uses the full model (0 = always full)
+      "simple": 560, // from there up to this distance it uses the simple model, and farther the 2D picture
+      "ground": 400, // from this distance on the floor is made of large blocks, without grass or objects (0 = never)
+      "rows": 14 // rows of forest past the edge, on the map that has a forest around it; those the fog of the edge has already covered are not drawn (0 = all that the distance reaches)
     },
     {
-      "id": "max", // identificador usado pelo código; não mude
-      "name": "Máximo", // nome mostrado no jogo
-      "sight": 0, // até onde o cenário é desenhado, em pixels virtuais a partir do monstro (0 = até a borda do mapa)
-      "fogStart": 0, // distância onde a neblina começa
-      "fogEnd": 0, // distância onde a neblina cobre tudo (0 = sem neblina)
-      "full": 0, // até esta distância o cenário usa o modelo completo (0 = sempre completo)
-      "simple": 0, // dali até esta distância usa o modelo simples, e mais longe a imagem 2D
-      "ground": 0, // a partir desta distância o chão é feito de blocos grandes, sem grama nem objetos (0 = nunca)
-      "rows": 14 // fileiras de floresta depois da borda, no mapa que tem floresta em volta; as que a névoa da borda já cobriu não são desenhadas (0 = todas as que a distância alcança)
+      "id": "max", // identifier used by the code; do not change it
+      "name": "Máximo", // name shown in the game
+      "sight": 0, // how far the scenery is drawn, in virtual pixels from the monster (0 = up to the edge of the map)
+      "fogStart": 0, // distance where the fog starts
+      "fogEnd": 0, // distance where the fog covers everything (0 = no fog)
+      "full": 0, // up to this distance the scenery uses the full model (0 = always full)
+      "simple": 0, // from there up to this distance it uses the simple model, and farther the 2D picture
+      "ground": 0, // from this distance on the floor is made of large blocks, without grass or objects (0 = never)
+      "rows": 14 // rows of forest past the edge, on the map that has a forest around it; those the fog of the edge has already covered are not drawn (0 = all that the distance reaches)
     }
   ],
-  "swap": 24, // largura da faixa em que um modelo dá lugar ao outro aos poucos, sem pulo, em pixels virtuais (0 = troca seca)
-  "labels": 120, // até que distância aparecem os textos e barras das torres e baús na terceira pessoa
-  "lights": 215, // até que distância as torres, moradores e baús acendem luz própria; o jogo só tem 6 luzes ao mesmo tempo
-  "inkEnd": 620, // sem neblina: distância em que o contorno de tinta some, para o fundo não virar um rabisco
-  "riseSeconds": 0.7, // segundos que um inimigo leva para subir do chão ao surgir, quando a distância não é Baixo (0 = aparece aos poucos, como no Baixo)
-  "rimInside": 90, // névoa da borda do mapa, igual em todas as opções: quantos pixels antes do limite ela começa
-  "rimGrow": 0.35, // névoa da borda: para uma borda longe, ela começa antes, nesta parte da distância até ela (0.35 = 35%), senão viraria um risco no horizonte
-  "rimOutside": 70, // névoa da borda: quantos pixels depois do limite ela cobre tudo, no mapa que tem floresta em volta (nos outros ela fecha no próprio limite)
-  "rimNear": 120, // névoa da borda: distância do monstro onde ela começa a aparecer; mais perto que isso a borda é vista limpa
-  "rimFar": 215 // névoa da borda: distância do monstro onde ela aparece inteira
+  "swap": 24, // width of the strip in which one model gives way to the other little by little, without a jump, in virtual pixels (0 = plain cut)
+  "labels": 120, // up to what distance the texts and bars of towers and chests are seen in third person
+  "lights": 215, // up to what distance towers, residents and chests light up their own light; the game only has 6 lights at the same time
+  "inkEnd": 620, // without fog: distance at which the ink outline goes away, so that the background does not become a scribble
+  "riseSeconds": 0.7, // seconds an enemy takes to rise from the floor when it spawns, when the distance is not Baixo (0 = fades in little by little, as in Baixo)
+  "rimInside": 90, // fog of the edge of the map, the same in every option: how many pixels before the limit it starts
+  "rimGrow": 0.35, // fog of the edge: for a far edge, it starts earlier, at this part of the distance to it (0.35 = 35%), otherwise it would become a line on the horizon
+  "rimOutside": 70, // fog of the edge: how many pixels past the limit it covers everything, on the map that has a forest around it (on the others it closes at the limit itself)
+  "rimNear": 120, // fog of the edge: distance from the monster where it starts to show; nearer than this the edge is seen clean
+  "rimFar": 215 // fog of the edge: distance from the monster where it shows in full
 }

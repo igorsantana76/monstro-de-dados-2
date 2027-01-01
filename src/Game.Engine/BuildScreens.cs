@@ -37,7 +37,7 @@ public sealed partial class GameApp
     private Entrant Alone()
     {
         SavedBuild? mine = SoloBuild == Builds.Custom ? Mine : null;
-        return new Entrant(_content.Monsters[_monster], _profile.Rules(_content), "", SoloBuild, mine?.Weapons ?? "", mine?.Improvements ?? "", mine?.Focus ?? "");
+        return new Entrant(_content.Monsters[_monster], _profile.Rules(_content), "", SoloBuild, mine?.Weapons ?? "", mine?.Improvements ?? "", mine?.Focus ?? "", OutfitOf(_content.Monsters[_monster].Id));
     }
 
     /// <summary>Alone: the build of the next run, or what is missing for it to open on this map.</summary>
@@ -136,7 +136,7 @@ public sealed partial class GameApp
         string[] weapons = [.. Builds.Weapons(_content, guest!.Weapons, monster).Where(id => _profile.WeaponUnlocked(_content, id)).Take(most)];
         y = Section(_content.Text("buildWeapons"), from, y, w, count: $"{weapons.Length}/{most}");
         string own = _content.Monsters.First(m => m.Id == monster).Power;
-        if (Grid(s, y, s.Bottom, [.. _content.Powers.Where(p => p.Id != own).OrderBy(p => WeaponShut(p.Id)).Select(p => ("power_" + p.Id, p.Id))], weapons, WeaponShut) is { } picked)
+        if (Grid(s, y, s.Bottom, [.. _content.Powers.Where(p => p.Id != own).OrderBy(p => WeaponShut(p.Id) != "").Select(p => ("power_" + p.Id, p.Id))], weapons, WeaponShut) is { } picked)
             UpdateLocalSeat(room, local, weapons: string.Join(',', Toggle(weapons, picked, most)));
 
         void Choose(string id) { _profile.SoloBuild = id; Persist(); _ui.Relight(); }
@@ -161,9 +161,9 @@ public sealed partial class GameApp
     private static string[] Toggle(string[] chosen, string id, int most) =>
         chosen.Contains(id) ? [.. chosen.Where(c => c != id)] : [.. chosen.Take(most).TakeLast(Math.Max(0, most - 1)), id];
 
-    /// <param name="shut">The level of the account that opens each one, or 0 when it is open: the others are shown in the dark with that level, and a touch only tells.</param>
+    /// <param name="shut">Where each one is opened, or nothing when it is open: the others are shown in the dark under a padlock, and a touch only tells.</param>
     /// <summary>Icons to choose from, as many in each row as fit, in the middle of the sheet. Returns the one that was touched.</summary>
-    private string? Grid(Sheet s, int y, int bottom, (string Icon, string Id)[] choices, string[] chosen, Func<string, int>? shut = null)
+    private string? Grid(Sheet s, int y, int bottom, (string Icon, string Id)[] choices, string[] chosen, Func<string, string>? shut = null)
     {
         int perRow = Math.Min(choices.Length, Math.Max(1, (s.Width + 4) / (SlotSize + 4)));
         // Full rows look better than a last one with a single icon.
@@ -173,12 +173,10 @@ public sealed partial class GameApp
         for (int i = 0; i < choices.Length; i++)
         {
             int x = left + i % perRow * (SlotSize + 4), at = y + i / perRow * cell, place = Array.IndexOf(chosen, choices[i].Id);
-            int level = shut?.Invoke(choices[i].Id) ?? 0;
-            if (level > 0)
+            if (shut?.Invoke(choices[i].Id) is { Length: > 0 })
             {
                 IconSlot(choices[i].Icon, x, at, Dim, Shut);
-                string need = _content.Text("levelShort", level);
-                _smallFont.Draw(need, x + (SlotSize - SmallWidth(need)) / 2, at + SlotSize - 10, Ui.Gold, flat: true);
+                Padlock(x + SlotSize / 2f, at + SlotSize - 13);
                 if (_ui.Hit(x, at, SlotSize, SlotSize)) { Play("deny"); _shutSeen = choices[i].Id; }
                 continue;
             }
@@ -197,8 +195,8 @@ public sealed partial class GameApp
     private int _gridEnd;
     private string _shutSeen = ""; // the one still shut that was touched last
 
-    private int WeaponShut(string id) => _profile.WeaponUnlocked(_content, id) ? 0 : Account.UnlockLevel(_content, "weapon", id);
-    private int UpgradeShut(string id) => _profile.UpgradeUnlocked(_content, id) ? 0 : Account.UnlockLevel(_content, "upgrade", id);
+    private string WeaponShut(string id) => _profile.WeaponUnlocked(_content, id) ? "" : PlaceWords("weapon", id);
+    private string UpgradeShut(string id) => _profile.UpgradeUnlocked(_content, id) ? "" : PlaceWords("upgrade", id);
 
     // ---- Alone: the builds of the person, each with what it looks for and a name ----
 
@@ -314,7 +312,7 @@ public sealed partial class GameApp
             (_content.Text("buildImprovements"), _content.Balance.ProtocolSlots + rules.ExtraProtocolSlots, draft.Improvements, [.. _content.Protocols.Where(p => p.Stat != "random").OrderBy(p => UpgradeShut(p.Id)).Select(p => ("protocol_" + p.Id, p.Id))]),
             (_content.Text("buildFocus"), _content.Builds.Custom.FocusMost, draft.Focus, [.. _content.Statues.Select(u => ("stat_" + u.Stat, u.Stat))]),
         ];
-        string[] Valid(int i) => [.. Ids(parts[i].Chosen).Where(id => parts[i].All.Any(a => a.Id == id) && (i == 0 ? WeaponShut(id) : i == 1 ? UpgradeShut(id) : 0) == 0)];
+        string[] Valid(int i) => [.. Ids(parts[i].Chosen).Where(id => parts[i].All.Any(a => a.Id == id) && (i == 0 ? WeaponShut(id) : i == 1 ? UpgradeShut(id) : "") == "")];
         string Count(int i) => $"{Math.Min(parts[i].Most, Valid(i).Length)}/{parts[i].Most}";
         // How many were chosen goes in the button where all of them have room for it, and else in the text below.
         string[] labels = [.. parts.Select((p, i) => $"{p.Name} {Count(i)}")];
@@ -343,8 +341,7 @@ public sealed partial class GameApp
             if (_draftPart == 0) draft.Weapons = now; else if (_draftPart == 1) draft.Improvements = now; else draft.Focus = now;
         }
         string seen = _draftSeen != "" ? _draftSeen : chosen.LastOrDefault() ?? "";
-        string about = _shutSeen != "" ? _content.Text("unlockLevel", $"{(_draftPart == 0 ? Array.Find(_content.Powers, p => p.Id == _shutSeen)?.Name : Array.Find(_content.Protocols, p => p.Id == _shutSeen)?.Name)}")
-                .Replace("{1}", $"{(_draftPart == 0 ? WeaponShut(_shutSeen) : UpgradeShut(_shutSeen))}") : seen == "" ? _content.Text("buildHow" + _draftPart)
+        string about = _shutSeen != "" ? $"{(_draftPart == 0 ? Array.Find(_content.Powers, p => p.Id == _shutSeen)?.Name : Array.Find(_content.Protocols, p => p.Id == _shutSeen)?.Name)}: {(_draftPart == 0 ? WeaponShut(_shutSeen) : UpgradeShut(_shutSeen))}" : seen == "" ? _content.Text("buildHow" + _draftPart)
             : _draftPart == 0 && Array.Find(_content.Powers, p => p.Id == seen) is { } power ? $"{power.Name}: {power.Text}"
             : _draftPart == 1 && Array.Find(_content.Protocols, p => p.Id == seen) is { } improvement ? $"{improvement.Name}: {PerLevel(improvement)}"
             : _content.Text("buildFocusOn", _content.Text("focus_" + seen));

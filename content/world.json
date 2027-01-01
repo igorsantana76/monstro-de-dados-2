@@ -1,52 +1,52 @@
-// MAPA E TORRES: o que o gerador coloca em cada mundo e como cada estrutura funciona. Vale para a próxima partida.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// MAP AND TOWERS: what the generator puts in each world and how each structure works. Counts from the next run on.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
-  "clearStartTiles": 5, // blocos livres em volta do ponto inicial
-  // Contagens com dois números: o menor é garantido e cada unidade a mais, até o maior, é sorteada quando o mapa é criado. A Sorte do herói aumenta a chance.
-  "luckExtra": 0.35, // chance de cada unidade a mais sem nenhuma Sorte (com 100% de Sorte, dobra)
-  "statueCount": [4, 6], // Estátuas gregas por mapa
-  "miningCount": [2, 4], // Torres de Mineração por mapa
-  "downloadCount": [2, 4], // Torres de Download por mapa
-  "syncCount": [2, 4], // Torres de Sincronização por mapa
-  "pirateCount": [2, 3], // Torres Piratas por mapa
-  "quarantineCount": [3, 3], // Torres de Quarentena por mapa
-  "copierCount": 3, // Copiadoras por mapa
-  "sellerCount": [2, 4], // Vendedores suspeitos por mapa
-  "npcCount": [2, 3], // moradores por mapa; cada mapa tem dois, e o terceiro vem de visita de outro mapa
-  "pirateQuarantineFirst": [2, 2], // no primeiro mapa no Normal: quantas Torres Piratas e quantas de Quarentena, sem sorteio
-  "zipCount": 10, // Arquivos Zip por mapa
-  "cacheCount": 40, // Arquivos Temporários por mapa
-  "portalMinTiles": 20, // distância mínima do portal até o início, em blocos
-  "towerReach": 22, // distância para usar uma estrutura
-  "portalReach": 33, // distância para usar o portal (acompanha o tamanho dele, portalSize em graphics.json)
-  "towerArea": 34, // raio da área em volta de cada torre onde ela carrega
-  "cacheReach": 12, // distância para quebrar um Arquivo Temporário
-  "statueSeconds": 3, // segundos na área para carregar a estátua grega (a mais comum)
-  "miningSeconds": 3.4, // segundos na área para carregar a Torre de Mineração
-  "syncSeconds": 3.8, // segundos na área para carregar a Torre de Sincronização
-  "downloadSeconds": 4.2, // segundos na área para carregar a Torre de Download
-  "quarantineSeconds": 4.6, // segundos na área para carregar a Torre de Quarentena
-  "pirateSeconds": 5, // segundos na área para carregar a Torre Pirata (a mais rara)
-  "useSeconds": 0.5, // segundos parado para usar as outras estruturas
-  "miningBaseBits": 20, // Fichas fixos da Mineração
-  "miningZipFraction": 0.25, // Mineração também paga esta fração do preço do próximo Zip
-  "miningDifficulty": 0.03, // Dificuldade ganha em cada Mineração (0.03 = 3%)
-  "quarantineMinibosses": 0.5, // cada Quarentena vencida soma esta fração de minichefes nas hordas seguintes do mapa (0.5 = +50%; a parte quebrada vira chance)
-  "quarantineEnemies": 8, // inimigos na arena de Quarentena
-  "quarantineHp": 7, // multiplicador de vida dos inimigos da arena
-  "arenaRadius": 92, // raio da arena de Quarentena
-  "copierUses": 3, // usos de cada Copiadora
-  "downloadPrice": 1.3, // Download: preço de um módulo Comum, em Arquivos Zip (acima de 1, porque deixa escolher)
-  "downloadRarityPrice": 0.25, // Download: preço extra por nível de raridade (0.25 = +25%)
-  "sectorPrice": 0.25, // Download e vendedor suspeito: preço extra por mapa (segundo mapa = 1, terceiro = 2)
-  "sellerGoods": 3, // vendedor suspeito: quantos itens cada um mostra
-  "sandSpeed": 0.8, // canteiros de hera: velocidade de quem está lento (0.8 = 80%, ou seja, 20% de lentidão)
-  "sandTick": 1, // canteiros de hera: segundos entre uma aplicação da lentidão e a seguinte, para quem está em cima
-  "sandSlowSeconds": 1, // canteiros de hera: segundos que cada aplicação da lentidão dura, mesmo depois de sair
-  "shockTick": 1, // poças com raios: segundos entre um choque e o seguinte, para quem está em cima (o dano é shockTileDamage, em combat.json)
-  "iceGrip": 2.5, // aderência no gelo (menor = desliza mais)
-  "fanPush": 42, // força do empurrão da ventoinha
-  "guardsPerBackup": 3, // inimigos que defendem cada Backup
-  "guardianHp": 14, // multiplicador de vida de um Guardião
-  "guardianRange": 90 // distância em que o Guardião aparece
+  "clearStartTiles": 5, // free blocks around the starting point
+  // Counts with two numbers: the lower is guaranteed and each unit more, up to the higher, is drawn when the map is created. The hero's Luck raises the chance.
+  "luckExtra": 0.35, // chance of each extra unit with no Luck at all (with 100% of Luck, it doubles)
+  "statueCount": [4, 6], // Greek statues per map
+  "miningCount": [2, 4], // Mining Towers per map
+  "downloadCount": [2, 4], // Download Towers per map
+  "syncCount": [2, 4], // Sync Towers per map
+  "pirateCount": [2, 3], // Pirate Towers per map
+  "quarantineCount": [3, 3], // Quarantine Towers per map
+  "copierCount": 3, // Copiers per map
+  "sellerCount": [2, 4], // Shady sellers per map
+  "npcCount": [2, 3], // residents per map; each map has two, and the third visits from another map
+  "pirateQuarantineFirst": [2, 2], // on the first map on Normal: how many Pirate Towers and how many Quarantine ones, without a draw
+  "zipCount": 10, // Zip Files per map
+  "cacheCount": 40, // Temporary Files per map
+  "portalMinTiles": 20, // least distance from the portal to the start, in blocks
+  "towerReach": 22, // distance to use a structure
+  "portalReach": 33, // distance to use the portal (goes with its size, portalSize in graphics.json)
+  "towerArea": 34, // radius of the area around each tower where it charges
+  "cacheReach": 12, // distance to break a Temporary File
+  "statueSeconds": 3, // seconds in the area to charge the Greek statue (the most common)
+  "miningSeconds": 3.4, // seconds in the area to charge the Mining Tower
+  "syncSeconds": 3.8, // seconds in the area to charge the Sync Tower
+  "downloadSeconds": 4.2, // seconds in the area to charge the Download Tower
+  "quarantineSeconds": 4.6, // seconds in the area to charge the Quarantine Tower
+  "pirateSeconds": 5, // seconds in the area to charge the Pirate Tower (the rarest)
+  "useSeconds": 0.5, // seconds standing still to use the other structures
+  "miningBaseBits": 20, // fixed Fichas of the Mining
+  "miningZipFraction": 0.25, // the Mining also pays this fraction of the price of the next Zip
+  "miningDifficulty": 0.03, // Difficulty gained with each Mining (0.03 = 3%)
+  "quarantineMinibosses": 0.5, // each Quarantine beaten adds this fraction of minibosses to the next hordes of the map (0.5 = +50%; the broken part becomes a chance)
+  "quarantineEnemies": 8, // enemies in the arena of the Quarantine
+  "quarantineHp": 7, // health multiplier of the enemies of the arena
+  "arenaRadius": 92, // radius of the arena of the Quarantine
+  "copierUses": 3, // uses of each Copier
+  "downloadPrice": 1.3, // Download: price of a Common item, in Zip Files (above 1, because it lets you choose)
+  "downloadRarityPrice": 0.25, // Download: extra price per level of rarity (0.25 = +25%)
+  "sectorPrice": 0.25, // Download and shady seller: extra price per map (second map = 1, third = 2)
+  "sellerGoods": 3, // shady seller: how many items each one shows
+  "sandSpeed": 0.8, // beds of ivy: speed of whoever is slowed (0.8 = 80%, that is, 20% slower)
+  "sandTick": 1, // beds of ivy: seconds between one application of the slow and the next, for whoever is on it
+  "sandSlowSeconds": 1, // beds of ivy: seconds each application of the slow lasts, even after leaving
+  "shockTick": 1, // puddles with lightning: seconds between one shock and the next, for whoever is on it (the damage is shockTileDamage, in combat.json)
+  "iceGrip": 2.5, // grip on the ice (lower = slides more)
+  "fanPush": 42, // strength of the push of the fan
+  "guardsPerBackup": 3, // enemies that defend each Backup
+  "guardianHp": 14, // health multiplier of a Guardian
+  "guardianRange": 90 // distance at which the Guardian appears
 }

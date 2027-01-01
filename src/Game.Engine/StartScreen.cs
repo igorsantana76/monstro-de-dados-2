@@ -52,14 +52,15 @@ public sealed partial class GameApp
     private void DrawStar(StartDef start, float middle, float head, float feet, float floor)
     {
         Graphics g = _content.Graphics;
-        Model3D body = _monsters[_star][0];
-        float unit = _stage.UnitsPerPixel(ShowDepth), size = (feet - head) * g.StartSize * unit / body.Height, time = Held;
+        Dressed hero = Dress(_star, 0, WornBy(_star));
+        Model3D body = hero.Body;
+        float unit = _stage.UnitsPerPixel(ShowDepth), size = (feet - head) * g.StartSize * unit / hero.Height, time = Held;
         var at = new Vector2(middle, feet);
         Matrix4x4 world = Matrix4x4.CreateScale(size) * Matrix4x4.CreateRotationY(-0.3f);
         world.Translation = _stage.OnScreen(at, _stage.FocusDepth - ShowDepth);
-        _stage.Add(body, world, [new Play(body.Clips["stance"], time, 1), new Play(body.Clips.GetValueOrDefault("always"), time, 1, true)], Look.Plain);
+        Add(hero, world, [new Play(body.Clips["stance"], time, 1), new Play(body.Clips.GetValueOrDefault("always"), time, 1, true)], Look.Plain);
         // One lamp of its own colour from below on the dark side, and one of the light behind it on the other.
-        float side = start.LightAngle < 180 ? -1 : 1, tall = body.Height * size;
+        float side = start.LightAngle < 180 ? -1 : 1, tall = hero.Height * size;
         Vector3 chest = world.Translation + new Vector3(0, tall * 0.55f, 0);
         _stage.Lamp(chest + new Vector3(side * tall * 0.75f, -tall * 0.35f, tall * 0.35f), tall * 1.15f, Shade(start.Lamp), 1.1f);
         _stage.Lamp(chest + new Vector3(-side * tall * 0.7f, tall * 0.5f, -tall * 0.3f), tall * 1.1f, Shade(start.Rays), 1.1f);
@@ -78,6 +79,8 @@ public sealed partial class GameApp
 
     private void DrawTitle()
     {
+        // The first thing of all is who starts; going back from there shows the title, for who brings a save from another device.
+        if (_profile.NeedsHero && !_beginLater) { AskHero(); DrawBegin(); return; }
         if (_star < 0 || _star >= _content.Monsters.Length) ChooseStar();
         StartDef start = _content.Starts.First(s => s.Id == _content.Monsters[_star].Id);
         DrawVista(MenuMap, low: true, bare: start.Power != "none");
@@ -87,7 +90,9 @@ public sealed partial class GameApp
         bool wide = _view.Wide;
         int h = _view.Height, side = wide ? Math.Clamp(_view.Width * 2 / 5, 136, 160) : 0, left = _view.Width - side;
         float name = wide ? Math.Min(left - 12, h * 0.37f * LogoShape) : _view.Width - 8, top = wide ? 5 : 30, under = top + name / LogoShape;
-        const int block = 28 + 3 * 26, margin = 18;
+        bool low = h < 240;
+        int block = low ? 24 + 4 * 23 : 28 + 4 * 26;
+        const int margin = 18;
         int x = wide ? left - 6 : 14, w = wide ? side - 12 : _view.Width - 28, half = (w - 4) / 2, y = h - block - margin;
         DrawStar(start, left / 2f, under - (wide ? 6 : 2), wide ? h * 1.27f : y + 40, wide ? h * 0.25f : h - y + 20);
         DrawLogo(start, (left - name) / 2, top, name);
@@ -97,29 +102,35 @@ public sealed partial class GameApp
         FitSmall();
         int chipsY = y - 24;
         Ui.Box(x - 6, chipsY - 6, w + 12, h - 12 - (chipsY - 6), Ui.Panel, Ui.Border);
-        // The account on top: how far it is and what comes next. A touch opens its screen.
-        int xp = _profile.XpOf(_content);
-        bool all = _profile.AllUnlocked(_content, xp);
-        string coins = $"${_profile.Gold}";
-        _smallFont.Draw(SmallClip(_content.Text(all ? "accountAll" : "accountLevel", _profile.AccountLevel(_content)), w - SmallWidth(coins) - 4), x, chipsY - 2, Ui.Gold);
+        // The comic that gets the XP on top: how far it is and what comes next. A touch opens it.
+        string coins = $"${_profile.Gold}", active = _profile.Comic;
+        bool choose = _profile.NeedsComic(_content), all = _profile.AllComicsDone(_content);
+        string line = all ? _content.Text("comicsAll") : choose ? _content.Text("comicChoose") : active == "" ? _content.Text("comics")
+            : $"{ComicName(active)}: {_content.Text("panelsOf", _profile.PanelsOf(active)).Replace("{1}", $"{Comics.Of(_content, active).Panels.Length}")}";
+        _smallFont.Draw(SmallClip(line, w - SmallWidth(coins) - 4), x, chipsY - 2, Ui.Gold);
         _smallFont.Draw(coins, x + w - SmallWidth(coins), chipsY - 2, Ui.Gold);
-        if (all) { _smallFont.Draw(_content.Text("accountSee"), x, chipsY + 9, Ui.Soft); }
+        if (all || choose || active == "") _smallFont.Draw(SmallClip(choose ? _content.Text("comicsSpare", _profile.SpareXp) : _content.Text("seeComics"), w), x, chipsY + 9, Ui.Soft);
         else
         {
-            AccountBar(x, chipsY + 7, w - 20, 11, xp, xp);
-            Icon(RewardOf(Account.Rewards(_content)[_profile.AccountLevel(_content) - 1]).Icon, x + w - 17, chipsY + 5, size: 16);
+            int have = _profile.ComicXp.GetValueOrDefault(active);
+            XpBar(x, chipsY + 7, w - 20, 11, have, have, _profile.NextCost(_content));
+            Icon(Told(Comics.Panel(_content, active, _profile.PanelsOf(active))[0]).Icon, x + w - 17, chipsY + 5, size: 16);
         }
-        if (_ui.Hit(x, chipsY - 3, w, 24, _content.Text("account"))) OpenAccount(Scene.Title);
+        if (_ui.Hit(x, chipsY - 3, w, 24, line)) { if (active != "" && !choose && !all) OpenComic(active, Scene.Title); else OpenComics(Scene.Title); return; }
 
-        if (_ui.Button(x, y, w, 28, _content.Text("play"), Ui.Gold)) { Play("tap"); _scene = Scene.Select; }
-        if (_ui.Button(x, y + 32, w, 22, _content.Text("online"), Ui.Bright)) { Play("tap"); _scene = Scene.Online; }
-        if (_ui.Button(x, y + 58, half, 22, _content.Text("shop"))) { Play("tap"); (_scene, _shopOpened) = (Scene.Shop, true); }
-        if (_ui.Button(x + 4 + half, y + 58, half, 22, _content.Text("missions"))) { Play("tap"); _page = 0; _scene = Scene.Missions; }
+        // Every row below the first is as high as a finger asks, or lower where the window is.
+        int tall = low ? 19 : 22, row = tall + 4, first = low ? 24 : 28, under1 = y + first + 4;
+        if (_ui.Button(x, y, w, first, _content.Text("play"), Ui.Gold)) { Play("tap"); if (!AskHero()) _scene = Scene.Select; }
+        if (_ui.Button(x, under1, w, tall, _content.Text("online"), Ui.Bright)) { Play("tap"); if (!AskHero()) _scene = Scene.Online; }
+        if (_ui.Button(x, under1 + row, half, tall, _content.Text("comics"))) OpenComics(Scene.Title);
+        if (_ui.Button(x + 4 + half, under1 + row, half, tall, _content.Text("collection"))) OpenCollection(Scene.Title);
+        if (_ui.Button(x, under1 + 2 * row, half, tall, _content.Text("shop"))) { Play("tap"); (_scene, _shopOpened) = (Scene.Shop, true); }
+        if (_ui.Button(x + 4 + half, under1 + 2 * row, half, tall, _content.Text("missions"))) { Play("tap"); _page = 0; _scene = Scene.Missions; }
         // The newest map that still waits to be beaten on the second difficulty.
         if (Enumerable.Range(0, _content.Maps.Length).Reverse().Select(NextStep).FirstOrDefault(m => m is not null) is { } step)
             NextStepCard(step, x - 6, chipsY - 40, w + 12);
         bool closes = _platform.CanQuit;
-        if (closes && _ui.Button(x + 4 + half, y + 84, half, 22, _content.Text("quitGame"))) { Play("back"); Persist(); _platform.Quit(); }
-        if (_ui.Button(x, y + 84, closes ? half : w, 22, _content.Text("options"))) { Play("tap"); OpenOptions(overRun: false); }
+        if (closes && _ui.Button(x + 4 + half, under1 + 3 * row, half, tall, _content.Text("quitGame"))) { Play("back"); Persist(); _platform.Quit(); }
+        if (_ui.Button(x, under1 + 3 * row, closes ? half : w, tall, _content.Text("options"))) { Play("tap"); OpenOptions(overRun: false); }
     }
 }

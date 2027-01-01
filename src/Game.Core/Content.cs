@@ -71,7 +71,7 @@ public sealed record ShopDef(string Id, string Name, string Text, string Needs, 
     /// <summary>The map and the difficulty (1 to 3) to beat before it is sold.</summary>
     public (string Map, int Difficulty) Need => Needs.Split(':') is [var map, var level] && int.TryParse(level, out int difficulty) ? (map, difficulty) : ("", 0);
 }
-public sealed record MissionDef(string Id, string Name, string Type, int Target, int Reward, int Xp);
+public sealed record MissionDef(string Id, string Name, string Type, int Target, int Reward);
 /// <summary>One world. The order in the file is the order they unlock.</summary>
 public sealed record MapDef(string Id, string Name, string Text, int CableRuns, int WallMin, int WallMax, int ShockPatches, int ShockSize, int SandPatches, int SandSize, int IcePatches,
     int FanPatches, int ExtraZips, string[] Enemies, string Miniboss, string Boss1, string Boss2, string Objective, int ObjectiveCount,
@@ -114,10 +114,19 @@ public sealed record SoundDef(string Id, float Volume, float Pitch, float Gap)
 public sealed record AudioDef(float Music, float Sounds, float Low, float Fade);
 public sealed record UltDef(string Id, string Name, string Text, string Kind, float Damage, float DamagePerRank, float Radius, int Count,
     int CountPerRank, float Seconds, float Cooldown, float SecondsPerKill, float LeapInvulnerable = 0);
-/// <summary>Atalhos do painel Teste: velocidades do botão Tempo e o pulo acelerado de alguns minutos.</summary>
+/// <summary>Shortcuts of the Test panel: speeds of the time button and the fast jump of some minutes.</summary>
 public sealed record ToolsDef(int[] Speeds, int SkipMinutes, int SkipSpeed, int SkipFps);
-/// <summary>Account progression: gold curve, initial unlocks and the unlock cycle.</summary>
-public sealed record AccountDef(int XpFirstLevel, int XpStep, float XpPerMinute, float KillsPerXp, float XpPerRunLevel, float XpPerMap, string[] InitialHeroes, string[] InitialWeapons, string[] InitialUpgrades, string[] Order);
+/// <summary>The XP of a run, which only opens panels of the comics, and what is open from the start.</summary>
+public sealed record AccountDef(int FirstPanelXp, int PanelXp, float XpPerMinute, float KillsPerXp, float XpPerRunLevel, float XpPerMap, int FirstMinibossXp, int FirstWinXp,
+    int SlotPowerPanels, int SlotProtocolPanels, int OldSaveXpMax, int OldGoldXp, string[] StarterWeapons, string[] StarterUpgrades, string[] StarterItems);
+/// <summary>The comic of a hero: each panel is a list of rewards, "type:id", opened in order.</summary>
+public sealed record ComicDef(string Id, string[][] Panels);
+/// <summary>Something that only changes the looks: a colour, a hat, the effect of the weapon, a total look, or a pet.</summary>
+public sealed record CosmeticDef(string Id, string Type, string Hero, string Name, string Text, string Color);
+
+/// <summary>How the pets behave. They are only drawn: the run knows nothing about them.</summary>
+public sealed record PetRules(float Radius, float Near, float Leash, float Lost, float RestMin, float RestMax, float HabitMin, float HabitMax, float Turn, float Cheer, int Crowd, float CrowdRadius, float CrowdOpacity, float Size, PetKind[] Kinds);
+public sealed record PetKind(string Id, float Walk, float Run, float Nap, float Sniff, float Dash, int Flies);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, RespectRequiredConstructorParameters = true,
     // Comments document every value; an unknown field is a typo and is reported.
@@ -142,6 +151,9 @@ public sealed record AccountDef(int XpFirstLevel, int XpStep, float XpPerMinute,
 [JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSerializable(typeof(ShopDef[]))]
 [JsonSerializable(typeof(MissionDef[]))]
+[JsonSerializable(typeof(PetRules))]
+[JsonSerializable(typeof(ComicDef[]))]
+[JsonSerializable(typeof(CosmeticDef[]))]
 [JsonSerializable(typeof(MapDef[]))]
 [JsonSerializable(typeof(DifficultyDef[]))]
 [JsonSerializable(typeof(BossDef[]))]
@@ -200,6 +212,10 @@ public sealed class Content
     public required SkeletonRules Skeletons { get; init; }
     public required ProtocolDef[] Protocols { get; init; }
     public required ModuleDef[] Modules { get; init; }
+    public required ComicDef[] Comics { get; init; }
+    public required CosmeticDef[] Cosmetics { get; init; }
+    public required PetRules Pets { get; init; }
+    public static readonly string[] CosmeticTypes = ["color", "hat", "effect", "look", "pet"];
     public required Dictionary<string, string> Strings { get; init; }
     public required ShopDef[] Shop { get; init; }
     public required MissionDef[] Missions { get; init; }
@@ -251,7 +267,7 @@ public sealed class Content
     [
         "balance.json", "combat.json", "drops.json", "world.json", "cards.json", "autopilot.json", "economy.json", "statue.json",
         "maps.json", "difficulties.json", "bosses.json", "ults.json", "monsters.json", "powers.json", "enemies.json", "skeletons.json", "protocols.json", "modules.json", "shop.json", "missions.json", "strings.json",
-        "builds.json", "account.json", "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "view.json", "tools.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
+        "builds.json", "account.json", "comics.json", "cosmetics.json", "pets.json", "npcs.json", "deals.json", "events.json", "waves.json", "survival.json", "finale.json", "graphics.json", "view.json", "tools.json", "quality.json", "themes.json", "starts.json", "audio.json", "sounds.json", "coop.json", "network.json", "controls.json", "vibration.json",
         "beats_cabos.json", "beats_deserto.json", "beats_nucleo.json",
     ];
 
@@ -307,6 +323,9 @@ public sealed class Content
             View = Read("view.json", ContentJson.Default.ViewRules),
             Tools = Read("tools.json", ContentJson.Default.ToolsDef),
             Account = Read("account.json", ContentJson.Default.AccountDef),
+            Comics = Read("comics.json", ContentJson.Default.ComicDefArray),
+            Cosmetics = Read("cosmetics.json", ContentJson.Default.CosmeticDefArray),
+            Pets = Read("pets.json", ContentJson.Default.PetRules),
             Quality = Read("quality.json", ContentJson.Default.QualityDefArray),
             Themes = Read("themes.json", ContentJson.Default.ThemeDefArray),
             Starts = Read("starts.json", ContentJson.Default.StartDefArray),
@@ -343,7 +362,7 @@ public sealed class Content
         Check(g.TouchPixels is 0 or (>= 360 and <= 4320), "graphics.json: touchPixels must be 0 or from 360 to 4320");
         Check(g.TrialRoom is >= 0.2f and <= 1 && g.TrialLate is >= 0 and <= 0.5f && g.TrialSeconds is >= 0.3f and <= 10 && g.TrialConfirm is >= 0.3f and <= 30
             && g.TrialFps is >= 15 and <= 240 && g.TrialLow is >= 33 and <= 200 && g.TrialLowTouch is >= 33 and <= 200 && g.TrialTopTouch >= g.TrialLowTouch && g.TrialTopTouch <= 200 && g.TrialTopDesk >= g.TrialLow && g.TrialTopDesk <= 200 && g.TrialLevelTouch is >= 1 and <= 10 && g.TrialSightMap >= 1 && g.TrialSightMap <= Maps.Length && g.TrialTimes is >= 1 and <= 10 && g.TrialMost is >= 5 and <= 300 && g.TrialEnemies is >= 0 and <= 1000 && g.TrialPowers is >= 1 and <= 20 && g.TrialMap >= 1 && g.TrialMap <= Maps.Length, "graphics.json: trial values");
-        Check(g.AccountFill is >= 0 and <= 10, "graphics.json: accountFill must be from 0 to 10");
+        Check(g.ComicFill is >= 0 and <= 10, "graphics.json: comicFill must be from 0 to 10");
         Check(g.LightEdge is >= -1 and <= 1 && g.OutlineWidth is >= 0 and <= 6 && g.OutlineDepth > 0 && g.FogEnd > g.FogStart
             && g.BlendSeconds > 0 && g.SpawnFade > 0, "graphics.json: light values");
         Check(g.BossBarWide is >= 0.2f and <= 1 && g.BossBarTall is >= 0.3f and <= 1 && g.BossBarHeight is >= 9 and <= 24 && g.BossMiniWide is >= 24 and <= 200 && g.BossMiniHeight is >= 3 and <= 16
@@ -610,10 +629,23 @@ public sealed class Content
         Check(Powers.Length >= 1 && Enemies.Any(e => e.From <= 0 && e.Weight > 0), "enemies.json: one enemy must appear from second 0");
         foreach (string id in (string[])["chaser", "swarm", "tank"]) Check(EnemyIndex(id) >= 0, $"enemies.json: '{id}' is required");
         AccountDef ac = Account;
-        Check(ac is { XpFirstLevel: >= 1, XpStep: >= 0, XpPerMinute: >= 0, KillsPerXp: > 0, XpPerRunLevel: >= 0, XpPerMap: >= 0 } && ac.InitialHeroes.Length >= 2 && ac.InitialWeapons.Length > 0 && ac.InitialUpgrades.Length > 0, "account.json: XP values and initial unlocks");
-        Check(ac.InitialHeroes.All(id => Monsters.Any(m => m.Id == id)) && ac.InitialWeapons.All(id => Powers.Any(p => p.Id == id)) && ac.InitialUpgrades.All(id => Protocols.Any(p => p.Id == id)), "account.json: unknown initial unlock");
-        HashSet<string> rewards = [.. Game.Core.Account.Everything(this).Select(r => r.Key)];
-        foreach (string key in ac.Order) Check(rewards.Remove(key), $"account.json: order has '{key}' twice, or it is unknown or initial");
+        Check(ac is { FirstPanelXp: >= 1, PanelXp: >= 1, XpPerMinute: >= 0, KillsPerXp: > 0, XpPerRunLevel: >= 0, XpPerMap: >= 0, FirstMinibossXp: >= 0, FirstWinXp: >= 0, SlotPowerPanels: >= 1, SlotProtocolPanels: >= 1, OldSaveXpMax: >= 0, OldGoldXp: >= 0 }, "account.json: values");
+        Check(ac.StarterItems.Count(id => Modules.Any(m => m.Id == id && m.Rarity == 0)) >= 3, "account.json: at least 3 common items from the start");
+        foreach (CosmeticDef o in Cosmetics)
+            Check(CosmeticTypes.Contains(o.Type) && Monsters.Any(m => m.Id == o.Hero) && o.Color.Length == 7 && o.Color[0] == '#' && o.Color[1..].All(Uri.IsHexDigit) && Cosmetics.Count(x => x.Id == o.Id) == 1, $"cosmetics.json {o.Id}: type/hero/color, or twice");
+        PetRules pr = Pets;
+        Check(pr is { Near: >= 0, RestMin: >= 0, HabitMin: >= 0, Turn: > 0, Cheer: >= 0, CrowdOpacity: >= 0 and <= 1, Size: > 0 } && pr.Radius > pr.Near && pr.Leash >= pr.Radius && pr.Lost > pr.Leash && pr.RestMax >= pr.RestMin && pr.HabitMax >= pr.HabitMin, "pets.json: values");
+        foreach (CosmeticDef o in Cosmetics.Where(o => o.Type == "pet")) Check(pr.Kinds.Count(k => k.Id == o.Id) == 1, $"pets.json: '{o.Id}' has to be there once");
+        foreach (PetKind kind in pr.Kinds) Check(kind is { Walk: > 0, Run: > 0, Nap: >= 0, Sniff: >= 0, Dash: >= 0 } && Cosmetics.Any(o => o.Type == "pet" && o.Id == kind.Id), $"pets.json {kind.Id}: values, or no such pet in cosmetics.json");
+        foreach (ComicDef book in Comics)
+            Check(Comics.Count(x => x.Id == book.Id) == 1 && book.Panels.Length > 1 && book.Panels.All(p => p.Length > 0) && book.Panels[0].Contains("hero:" + book.Id), $"comics.json {book.Id}: twice, an empty panel, or the hero is not on the cover");
+        // Everything has exactly one place: open from the start, or in one panel.
+        HashSet<string> places = [.. Game.Core.Comics.Everything(this)];
+        foreach (string key in ac.StarterWeapons.Select(id => "weapon:" + id).Concat(ac.StarterUpgrades.Select(id => "upgrade:" + id)).Concat(ac.StarterItems.Select(id => "item:" + id)))
+            Check(places.Remove(key), $"account.json: '{key}' is unknown or twice");
+        foreach (string key in Comics.SelectMany(b => b.Panels).SelectMany(p => p))
+            Check(key.StartsWith("gold:", StringComparison.Ordinal) ? int.TryParse(key[5..], out int ouro) && ouro > 0 : places.Remove(key), $"comics.json: '{key}' is unknown, twice, or open from the start");
+        Check(places.Count == 0, $"comics.json: no panel opens {string.Join(", ", places)}");
         foreach (ShopDef s in Shop)
         {
             Check(s.Costs.Length > 0, $"shop.json {s.Id}: costs");

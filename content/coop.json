@@ -1,22 +1,22 @@
-// CO-OP: o que muda quando 2 a 8 pessoas jogam juntas. "Por jogador extra" vale para cada pessoa além da primeira.
-// Quem cria a sala manda os seus valores para os outros.
+// CO-OP: what changes when 2 to 8 people play together. "Per extra player" counts for each person beyond the first.
+// Whoever creates the room sends their values to the others.
 {
-  "slotChoices": [4], // quantas armas e melhorias cada jogador pode ter: no co-op é sempre 4 para simplificar
-  "spawnPerPlayer": 0.45, // inimigos a mais por jogador extra (0.45 = +45%)
-  "enemyCapPerPlayer": 0.2, // aumento do máximo de inimigos vivos por jogador extra (muito alto pesa no celular)
-  "enemyHpPerPlayer": 0.4, // vida a mais dos inimigos por jogador extra (0.4 = +40%)
-  "bossHpPerPlayer": 0.8, // vida a mais dos chefes por jogador extra (0.8 = +80%)
-  "xpPerPlayer": 0.4, // experiência a mais exigida para subir de nível por jogador extra (a experiência é de todos)
-  "towersPerPlayer": 0.35, // Statues, Downloads, Zips e arquivos a mais no mapa por jogador extra
-  "decisionSeconds": 20, // segundos para escolher uma carta antes de o jogo escolher sozinho
-  "idleDecisionSeconds": 1.5, // o mesmo para quem está no piloto automático (sem conexão)
-  "reviveRadius": 24, // distância para levantar um amigo caído, em pixels
-  "reviveSeconds": 3, // segundos ao lado do amigo para levantá-lo (dois ajudando = metade do tempo)
-  "reviveHealth": 0.5, // vida com que o amigo volta (0.5 = metade)
-  "reviveSafetySeconds": 2.5, // segundos sem levar dano depois de voltar
-  "cheerSeconds": 15, // cena do mapa vencido: segundos que o grupo espera por quem ainda não tocou em Continuar
-  "decisionSafetySeconds": 1.5, // segundos sem levar dano depois de fechar uma escolha
-  "teamMaxDistance": 170, // tela compartilhada: distância máxima de um jogador ativo ao centro do grupo do mesmo aparelho, em pixels
-  "teamSpawnClear": 260, // tela compartilhada: raio, em pixels, em volta do centro do grupo local onde inimigos não nascem
-  "joinHoldSeconds": 0.6 // segundos segurando Iniciar/Menu no controle para entrar como jogador extra na sala, para quem joga com teclado ou toque no jogador 1 (com o jogador 1 num controle, basta um botão no outro)
+  "slotChoices": [4], // how many weapons and improvements each player can have: in co-op always 4, to keep it simple
+  "spawnPerPlayer": 0.45, // more enemies per extra player (0.45 = +45%)
+  "enemyCapPerPlayer": 0.2, // raise of the most living enemies per extra player (too high is heavy on a phone)
+  "enemyHpPerPlayer": 0.4, // more enemy health per extra player (0.4 = +40%)
+  "bossHpPerPlayer": 0.8, // more boss health per extra player (0.8 = +80%)
+  "xpPerPlayer": 0.4, // more experience needed to level up per extra player (experience belongs to everybody)
+  "towersPerPlayer": 0.35, // more statues, downloads, Zips and files on the map per extra player
+  "decisionSeconds": 20, // seconds to choose a card before the game chooses by itself
+  "idleDecisionSeconds": 1.5, // the same for whoever is on autopilot (no connection)
+  "reviveRadius": 24, // distance to lift a fallen friend, in pixels
+  "reviveSeconds": 3, // seconds next to the friend to lift them (two helping = half the time)
+  "reviveHealth": 0.5, // health with which the friend comes back (0.5 = half)
+  "reviveSafetySeconds": 2.5, // seconds without taking damage after coming back
+  "cheerSeconds": 15, // scene of the beaten map: seconds the group waits for whoever has not touched Continue
+  "decisionSafetySeconds": 1.5, // seconds without taking damage after closing a choice
+  "teamMaxDistance": 170, // shared screen: greatest distance of an active player from the centre of the group of the same device, in pixels
+  "teamSpawnClear": 260, // shared screen: radius, in pixels, around the centre of the local group where enemies do not spawn
+  "joinHoldSeconds": 0.6 // seconds holding Start/Menu on the controller to join the room as an extra player, for those who play with keyboard or touch as player 1 (with player 1 on a controller, one button on the other is enough)
 }

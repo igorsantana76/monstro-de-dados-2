@@ -1,89 +1,89 @@
-// ULT: o poder especial de cada monstro (botão ULT). Níveis de liberação em balance.json (ultLevels).
-// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// ULT: the special power of each monster (ULT button). Levels at which it opens are in balance.json (ultLevels).
+// Edit and save. In debug mode the game reloads by itself, without a rebuild.
 [
   {
-    "id": "brasito", // monstro dono do poder (id em monsters.json)
-    "name": "Erupção", // nome mostrado no jogo
-    "text": "Meteoros caem nos inimigos.", // descrição mostrada no jogo
-    "kind": "meteor", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
-    "damage": 90, // dano no grau 1
-    "damagePerRank": 45, // dano a mais por grau
-    "radius": 34, // alcance ou raio, em pixels (guillotine: em volta da queda)
-    "count": 6, // meteoros, raios por pulso, drones ou saltos no grau 1
-    "countPerRank": 2, // quantos a mais por grau
-    "seconds": 0.8, // duração em segundos (guillotine: de cada salto)
-    "cooldown": 45, // segundos para recarregar
-    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+    "id": "brasito", // monster that owns the power (id in monsters.json)
+    "name": "Erupção", // name shown in the game
+    "text": "Meteoros caem nos inimigos.", // description shown in the game
+    "kind": "meteor", // type: meteor, storm, blizzard, singularity, swarm or guillotine
+    "damage": 90, // damage at grade 1
+    "damagePerRank": 45, // more damage per grade
+    "radius": 34, // reach or radius, in pixels (guillotine: around the landing)
+    "count": 6, // meteors, lightnings per pulse, drones or jumps at grade 1
+    "countPerRank": 2, // how many more per grade
+    "seconds": 0.8, // duration in seconds (guillotine: of each jump)
+    "cooldown": 45, // seconds to recharge
+    "secondsPerKill": 0.25 // seconds taken off the recharge per enemy defeated
   },
   {
-    "id": "voltik", // monstro dono do poder (id em monsters.json)
-    "name": "Tempestade", // nome mostrado no jogo
-    "text": "Raios sem parar.", // descrição mostrada no jogo
-    "kind": "storm", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
-    "damage": 28, // dano no grau 1
-    "damagePerRank": 14, // dano a mais por grau
-    "radius": 110, // alcance ou raio, em pixels (guillotine: em volta da queda)
-    "count": 3, // meteoros, raios por pulso, drones ou saltos no grau 1
-    "countPerRank": 1, // quantos a mais por grau
-    "seconds": 3.5, // duração em segundos (guillotine: de cada salto)
-    "cooldown": 45, // segundos para recarregar
-    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+    "id": "voltik", // monster that owns the power (id in monsters.json)
+    "name": "Tempestade", // name shown in the game
+    "text": "Raios sem parar.", // description shown in the game
+    "kind": "storm", // type: meteor, storm, blizzard, singularity, swarm or guillotine
+    "damage": 28, // damage at grade 1
+    "damagePerRank": 14, // more damage per grade
+    "radius": 110, // reach or radius, in pixels (guillotine: around the landing)
+    "count": 3, // meteors, lightnings per pulse, drones or jumps at grade 1
+    "countPerRank": 1, // how many more per grade
+    "seconds": 3.5, // duration in seconds (guillotine: of each jump)
+    "cooldown": 45, // seconds to recharge
+    "secondsPerKill": 0.25 // seconds taken off the recharge per enemy defeated
   },
   {
-    "id": "nevi", // monstro dono do poder (id em monsters.json)
-    "name": "Nevasca", // nome mostrado no jogo
-    "text": "Congela e fere tudo por perto.", // descrição mostrada no jogo
-    "kind": "blizzard", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
-    "damage": 16, // dano no grau 1
-    "damagePerRank": 9, // dano a mais por grau
-    "radius": 130, // alcance ou raio, em pixels (guillotine: em volta da queda)
-    "count": 1, // meteoros, raios por pulso, drones ou saltos no grau 1
-    "countPerRank": 0, // quantos a mais por grau
-    "seconds": 3.5, // duração em segundos (guillotine: de cada salto)
-    "cooldown": 50, // segundos para recarregar
-    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+    "id": "nevi", // monster that owns the power (id in monsters.json)
+    "name": "Nevasca", // name shown in the game
+    "text": "Congela e fere tudo por perto.", // description shown in the game
+    "kind": "blizzard", // type: meteor, storm, blizzard, singularity, swarm or guillotine
+    "damage": 16, // damage at grade 1
+    "damagePerRank": 9, // more damage per grade
+    "radius": 130, // reach or radius, in pixels (guillotine: around the landing)
+    "count": 1, // meteors, lightnings per pulse, drones or jumps at grade 1
+    "countPerRank": 0, // how many more per grade
+    "seconds": 3.5, // duration in seconds (guillotine: of each jump)
+    "cooldown": 50, // seconds to recharge
+    "secondsPerKill": 0.25 // seconds taken off the recharge per enemy defeated
   },
   {
-    "id": "glub", // monstro dono do poder (id em monsters.json)
-    "name": "Singularidade", // nome mostrado no jogo
-    "text": "Suga inimigos e fragmentos e explode.", // descrição mostrada no jogo
-    "kind": "singularity", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
-    "damage": 140, // dano no grau 1
-    "damagePerRank": 70, // dano a mais por grau
-    "radius": 80, // alcance ou raio, em pixels (guillotine: em volta da queda)
-    "count": 1, // meteoros, raios por pulso, drones ou saltos no grau 1
-    "countPerRank": 0, // quantos a mais por grau
-    "seconds": 2, // duração em segundos (guillotine: de cada salto)
-    "cooldown": 50, // segundos para recarregar
-    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+    "id": "glub", // monster that owns the power (id in monsters.json)
+    "name": "Singularidade", // name shown in the game
+    "text": "Suga inimigos e fragmentos e explode.", // description shown in the game
+    "kind": "singularity", // type: meteor, storm, blizzard, singularity, swarm or guillotine
+    "damage": 140, // damage at grade 1
+    "damagePerRank": 70, // more damage per grade
+    "radius": 80, // reach or radius, in pixels (guillotine: around the landing)
+    "count": 1, // meteors, lightnings per pulse, drones or jumps at grade 1
+    "countPerRank": 0, // how many more per grade
+    "seconds": 2, // duration in seconds (guillotine: of each jump)
+    "cooldown": 50, // seconds to recharge
+    "secondsPerKill": 0.25 // seconds taken off the recharge per enemy defeated
   },
   {
-    "id": "zunzo", // monstro dono do poder (id em monsters.json)
-    "name": "Enxame Espelho", // nome mostrado no jogo
-    "text": "Drones atiram em todas as direções.", // descrição mostrada no jogo
-    "kind": "swarm", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
-    "damage": 14, // dano no grau 1
-    "damagePerRank": 7, // dano a mais por grau
-    "radius": 120, // alcance ou raio, em pixels (guillotine: em volta da queda)
-    "count": 6, // meteoros, raios por pulso, drones ou saltos no grau 1
-    "countPerRank": 2, // quantos a mais por grau
-    "seconds": 5, // duração em segundos (guillotine: de cada salto)
-    "cooldown": 45, // segundos para recarregar
-    "secondsPerKill": 0.25 // segundos abatidos da recarga por inimigo derrotado
+    "id": "zunzo", // monster that owns the power (id in monsters.json)
+    "name": "Enxame Espelho", // name shown in the game
+    "text": "Drones atiram em todas as direções.", // description shown in the game
+    "kind": "swarm", // type: meteor, storm, blizzard, singularity, swarm or guillotine
+    "damage": 14, // damage at grade 1
+    "damagePerRank": 7, // more damage per grade
+    "radius": 120, // reach or radius, in pixels (guillotine: around the landing)
+    "count": 6, // meteors, lightnings per pulse, drones or jumps at grade 1
+    "countPerRank": 2, // how many more per grade
+    "seconds": 5, // duration in seconds (guillotine: of each jump)
+    "cooldown": 45, // seconds to recharge
+    "secondsPerKill": 0.25 // seconds taken off the recharge per enemy defeated
   },
   {
-    "id": "marombyte", // monstro dono do poder (id em monsters.json)
-    "name": "Sentença Final", // nome mostrado no jogo
-    "text": "Salta em quem mais sangra. Cada abate vale outro salto.", // descrição mostrada no jogo
-    "kind": "guillotine", // tipo: meteor, storm, blizzard, singularity, swarm ou guillotine
-    "damage": 150, // dano no grau 1
-    "damagePerRank": 75, // dano a mais por grau
-    "radius": 28, // alcance ou raio, em pixels (guillotine: em volta da queda)
-    "count": 3, // meteoros, raios por pulso, drones ou saltos no grau 1
-    "countPerRank": 1, // quantos a mais por grau
-    "seconds": 0.45, // duração em segundos (guillotine: de cada salto)
-    "cooldown": 60, // segundos para recarregar
-    "secondsPerKill": 0.05, // segundos abatidos da recarga por inimigo derrotado
-    "leapInvulnerable": 0.15 // segundos de invulnerabilidade por salto (curto: não dá para emendar saltos para ficar imortal)
+    "id": "marombyte", // monster that owns the power (id in monsters.json)
+    "name": "Sentença Final", // name shown in the game
+    "text": "Salta em quem mais sangra. Cada abate vale outro salto.", // description shown in the game
+    "kind": "guillotine", // type: meteor, storm, blizzard, singularity, swarm or guillotine
+    "damage": 150, // damage at grade 1
+    "damagePerRank": 75, // more damage per grade
+    "radius": 28, // reach or radius, in pixels (guillotine: around the landing)
+    "count": 3, // meteors, lightnings per pulse, drones or jumps at grade 1
+    "countPerRank": 1, // how many more per grade
+    "seconds": 0.45, // duration in seconds (guillotine: of each jump)
+    "cooldown": 60, // seconds to recharge
+    "secondsPerKill": 0.05, // seconds taken off the recharge per enemy defeated
+    "leapInvulnerable": 0.15 // seconds of invulnerability per jump (short: jumps cannot be chained to become immortal)
   }
 ]

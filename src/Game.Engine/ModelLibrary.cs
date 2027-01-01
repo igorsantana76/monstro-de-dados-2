@@ -9,7 +9,8 @@ namespace Game.Engine;
 public sealed record ShapeData(float[] Size, float[] At, float[] Rot, float Round, float Taper, int Seg, string Tex,
     string? Front = null, string? Back = null, string? Top = null, bool Flat = false);
 public sealed record PartData(string Name, int Parent, float[] Pivot, ShapeData[] Shapes);
-public sealed record ModelData(PartData[] Parts, Dictionary<string, string> Clips);
+/// <param name="Hides">For what is worn: the bones that the hero goes without while it is on.</param>
+public sealed record ModelData(PartData[] Parts, Dictionary<string, string> Clips, string[]? Hides = null);
 public sealed record TrackData(float[][]? Turn = null, float[][]? Move = null, float[][]? Size = null);
 public sealed record ClipData(float Seconds, bool Loop, Dictionary<string, TrackData> Tracks);
 public sealed record ModelFile(string Image, Dictionary<string, int[]> Textures, Dictionary<string, ModelData> Models, Dictionary<string, ClipData> Clips);
@@ -35,8 +36,13 @@ public sealed class Model3D
     public required MeshBatch?[] Meshes { get; init; }
     public required Dictionary<string, BoundClip> Clips { get; init; }
     public int Bones => Parents.Length;
+    /// <summary>Of something that a hero wears: the bones of the hero that it takes the place of.</summary>
+    public string[] Hides { get; init; } = [];
     /// <summary>The highest point at rest, for bars and labels.</summary>
     public float Height { get; init; }
+
+    /// <summary>Where the neck is at rest, 0 without a head: what bodies of other proportions are measured by.</summary>
+    public float Neck { get; init; }
 
     /// <summary>These bones as bits, for a body drawn without some of them.</summary>
     public uint Mask(params ReadOnlySpan<string> names)
@@ -140,7 +146,8 @@ public static class Poser
             Vector3 turn = Vector3.Zero, move = model.Pivots[b], size = Vector3.One;
             for (int k = 0; k < plays.Length; k++)
             {
-                if (plays[k].Clip?.Tracks[b] is not { } track) continue;
+                // What is worn is posed with the clips of the hero, and its own bones come after those.
+                if (plays[k].Clip is not { } clip || b >= clip.Tracks.Length || clip.Tracks[b] is not { } track) continue;
                 float w = plays[k].Extra ? plays[k].Weight : plays[k].Weight / total;
                 if (w <= 0) continue;
                 if (track.Turn is { } r) turn += r.Sample(at[k]) * w;
@@ -185,6 +192,9 @@ public sealed partial class ModelLibrary : IDisposable
 
     /// <summary>Looks a model up by name. Do this once at load, not per frame.</summary>
     public Model3D Get(string name) => _models.TryGetValue(name, out Model3D? model) ? model : throw new KeyNotFoundException($"no 3D model '{name}'");
+
+    /// <summary>The model of this name, or null when nobody made one. It is fast enough for a frame.</summary>
+    public Model3D? Find(string name) => _models.GetValueOrDefault(name);
 
     /// <summary>The same scenery for far away: one piece that does not move, made only of the shapes that give it its outline, with flat sides.</summary>
     public Model3D Simple(string name)
@@ -239,7 +249,7 @@ public sealed partial class ModelLibrary : IDisposable
         }
         var model = new Model3D
         {
-            Name = name, Names = [.. data.Parts.Select(p => p.Name)], Parents = [.. data.Parts.Select(p => p.Parent)], Pivots = [.. data.Parts.Select(p => Vec(p.Pivot))], Meshes = meshes, Height = height,
+            Name = name, Names = [.. data.Parts.Select(p => p.Name)], Parents = [.. data.Parts.Select(p => p.Parent)], Pivots = [.. data.Parts.Select(p => Vec(p.Pivot))], Meshes = meshes, Height = height, Hides = data.Hides ?? [], Neck = Array.FindIndex(data.Parts, p => p.Name == "head") is >= 0 and var head ? rest[head].Y : 0,
             Clips = data.Clips.Where(c => c.Value != "").ToDictionary(c => c.Key, c => Bind(_file.Clips[c.Value], data.Parts)),
         };
         model.Settle();

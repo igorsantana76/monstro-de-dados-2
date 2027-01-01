@@ -156,7 +156,7 @@ public sealed partial class GameApp
     }
 
     /// <summary>The hero staggers, drops to the floor and comes apart in data, the only thing left with colour.</summary>
-    private void DrawFalling(PlayerState p, Model3D body, Vector2 focus, Color aura)
+    private void DrawFalling(PlayerState p, Dressed hero, Vector2 focus, Color aura)
     {
         float t = _fallAge / _content.Graphics.FallSeconds, held = AnimationClock.Hold(_fallAge, AnimationStep);
         float drop = Math.Clamp((t - 0.2f) / 0.2f, 0, 1), bounce = t > 0.4f ? MathF.Max(0, MathF.Sin((t - 0.4f) * 34)) * MathF.Exp(-(t - 0.4f) * 26) : 0;
@@ -164,14 +164,14 @@ public sealed partial class GameApp
         // Backwards onto the floor, so the face stays in sight.
         Matrix4x4 world = Matrix4x4.CreateRotationX(-lean) * Matrix4x4.CreateRotationY(p.Yaw) * Matrix4x4.CreateTranslation(At(focus, 3 * drop + bounce * 5));
         _stage.InColour = true;
-        _stage.Add(body, world, [new Play(body.Clip("lose", "idle"), held, 1)], new Look(Color.White, MathF.Max(0, 0.9f - _fallAge * 3), 0, 1, Surface.Hero));
+        Add(hero, world, [new Play(hero.Body.Clip("lose", "idle"), held, 1)], new Look(Color.White, MathF.Max(0, 0.9f - _fallAge * 3), 0, 1, Surface.Hero));
         // Pieces of data rise from the body and go out.
         float loose = Part(t, 0.4f, 0.6f);
         if (loose > 0)
             for (int i = 0; i < 44; i++)
             {
                 float life = (_fallAge * (0.24f + 0.2f * Chance(i, 1, 5)) + Chance(i, 2, 5)) % 1, turn = Chance(i, 3, 5) * MathF.Tau + life * 1.6f;
-                float side = body.Height * (0.12f + 0.5f * Chance(i, 4, 5)) * (1 - life * 0.4f), size = (1.7f - 1.5f * life) * loose;
+                float side = hero.Height * (0.12f + 0.5f * Chance(i, 4, 5)) * (1 - life * 0.4f), size = (1.7f - 1.5f * life) * loose;
                 _stage.Cube(At(focus + new Vector2(MathF.Sin(turn), MathF.Cos(turn)) * side, 3 + life * 46), new Vector3(size), i % 3 == 0 ? Color.White : aura, 1, turn * 3, turn * 2);
             }
         _stage.InColour = false;

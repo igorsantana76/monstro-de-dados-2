@@ -1,125 +1,125 @@
-// MAPAS. A ordem é a ordem de desbloqueio: cada um abre ao vencer o anterior na dificuldade 2.
-// Mudanças no terreno valem na próxima partida.
+// MAPS. The order is the order in which they open: each one opens by beating the one before on difficulty 2.
+// Changes to the terrain count from the next run on.
 [
   {
-    "id": "cabos", // identificador usado pelo código; não mude
-    "name": "Campos da Aurora", // nome mostrado no jogo
-    "text": "Campos ao vento. As poças têm raios e dão choque.", // descrição mostrada no jogo
-    "cableRuns": 65, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
-    "wallMin": 2, // tamanho da menor fileira de parede, em blocos
-    "wallMax": 7, // tamanho da maior fileira de parede, em blocos
-    "shockPatches": 20, // quantidade de poças com raios (dão choque)
-    "shockSize": 1, // lado de cada poça com raios, em blocos
-    "sandPatches": 0, // quantidade de canteiros de hera (deixam lento)
-    "sandSize": 2, // lado de cada canteiro de hera, em blocos
-    "icePatches": 0, // placas sem gravidade (fazem deslizar)
-    "fanPatches": 0, // respiros de ar que empurram
-    "extraZips": 0, // Arquivos Zip a mais neste mapa
-    "enemies": [ // inimigos deste mapa (o tempo de entrada vem de enemies.json)
-      "chaser", // inimigo 1 (id em enemies.json)
-      "swarm", // inimigo 2 (id em enemies.json)
-      "exploder", // inimigo 3 (id em enemies.json)
-      "splitter", // inimigo 4 (id em enemies.json)
-      "popup", // inimigo 5 (id em enemies.json)
-      "tank" // inimigo 6 (id em enemies.json)
+    "id": "cabos", // identifier used by the code; do not change it
+    "name": "Campos da Aurora", // name shown in the game
+    "text": "Campos ao vento. As poças têm raios e dão choque.", // description shown in the game
+    "cableRuns": 65, // number of rows of wall (stones, ruins or wreckage)
+    "wallMin": 2, // size of the shortest row of wall, in blocks
+    "wallMax": 7, // size of the longest row of wall, in blocks
+    "shockPatches": 20, // number of puddles with lightning (they shock)
+    "shockSize": 1, // side of each puddle with lightning, in blocks
+    "sandPatches": 0, // number of beds of ivy (they slow down)
+    "sandSize": 2, // side of each bed of ivy, in blocks
+    "icePatches": 0, // plates without gravity (they make you slide)
+    "fanPatches": 0, // vents of air that push
+    "extraZips": 0, // more Zip Files on this map
+    "enemies": [ // enemies of this map (when they come in is in enemies.json)
+      "chaser", // enemy 1 (id in enemies.json)
+      "swarm", // enemy 2 (id in enemies.json)
+      "exploder", // enemy 3 (id in enemies.json)
+      "splitter", // enemy 4 (id in enemies.json)
+      "popup", // enemy 5 (id in enemies.json)
+      "tank" // enemy 6 (id in enemies.json)
     ],
-    "miniboss": "tank", // inimigo que vira nanochefe
-    "minibossNames": [ // nomes dos nanochefes das hordas, um para cada que chega
-      "Javalino Ferrado", // nome do 1º
-      "Porco Parafuso", // nome do 2º
-      "Seu Presuntão" // nome do 3º
+    "miniboss": "tank", // enemy that becomes a nanoboss
+    "minibossNames": [ // names of the nanobosses of the hordes, one for each that arrives
+      "Javalino Ferrado", // name of the 1st
+      "Porco Parafuso", // name of the 2nd
+      "Seu Presuntão" // name of the 3rd
     ],
-    "pawnName": "Esqueleto Andarilho", // nome do peão (o esqueleto) neste mapa
-    "pawnColor": [255, 255, 255], // cor que tinge os ossos do peão neste mapa (vermelho, verde, azul; 255, 255, 255 = sem tingir)
-    "boss1": "root", // chefe da dificuldade Normal
-    "boss2": "thorn", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
-    "objective": "charge", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
-    "objectiveCount": 3, // quantos alvos o objetivo pede
-    "objectiveSeconds": 6, // segundos para carregar cada alvo (só charge)
-    "objectiveName": "Religar os Marcos", // nome do objetivo mostrado no jogo
-    "enemyHp": 1, // multiplicador de vida dos inimigos neste mapa
-    "enemyDamage": 1, // multiplicador de dano neste mapa
-    "entrance": "fall", // como o chefe surge: fall (cai do céu), dig (rompe o chão) ou dark (apagão)
-    "entranceSeconds": 5 // segundos entre chamar o chefe e ele chegar (2 a 20; 0 = surge na hora)
+    "pawnName": "Esqueleto Andarilho", // name of the pawn (the skeleton) on this map
+    "pawnColor": [255, 255, 255], // colour that tints the bones of the pawn on this map (red, green, blue; 255, 255, 255 = no tint)
+    "boss1": "root", // boss of the Normal difficulty
+    "boss2": "thorn", // boss of the Desafio difficulty (on Hardcore both come)
+    "objective": "charge", // alternative objective: charge (stay beside it), collect (pick up) or hunt (defeat guardians)
+    "objectiveCount": 3, // how many targets the objective asks for
+    "objectiveSeconds": 6, // seconds to charge each target (charge only)
+    "objectiveName": "Religar os Marcos", // name of the objective shown in the game
+    "enemyHp": 1, // health multiplier of the enemies on this map
+    "enemyDamage": 1, // damage multiplier on this map
+    "entrance": "fall", // how the boss appears: fall (falls from the sky), dig (breaks the floor) or dark (blackout)
+    "entranceSeconds": 5 // seconds between calling the boss and its arrival (2 to 20; 0 = appears at once)
   },
   {
-    "id": "deserto", // identificador usado pelo código; não mude
-    "name": "Acrópole Neon", // nome mostrado no jogo
-    "text": "A hera deixa lento. Há mais Zips nas ruínas.", // descrição mostrada no jogo
-    "cableRuns": 35, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
-    "wallMin": 2, // tamanho da menor fileira de parede, em blocos
-    "wallMax": 7, // tamanho da maior fileira de parede, em blocos
-    "shockPatches": 0, // quantidade de poças com raios (dão choque)
-    "shockSize": 1, // lado de cada poça com raios, em blocos
-    "sandPatches": 45, // quantidade de canteiros de hera (deixam lento)
-    "sandSize": 2, // lado de cada canteiro de hera, em blocos
-    "icePatches": 0, // placas sem gravidade (fazem deslizar)
-    "fanPatches": 0, // respiros de ar que empurram
-    "extraZips": 0, // Arquivos Zip a mais neste mapa
-    "enemies": [ // inimigos deste mapa (o tempo de entrada vem de enemies.json)
-      "chaser", // inimigo 1 (id em enemies.json)
-      "swarm", // inimigo 2 (id em enemies.json)
-      "shooter", // inimigo 3 (id em enemies.json)
-      "charger", // inimigo 4 (id em enemies.json)
-      "thief" // inimigo 5 (id em enemies.json)
+    "id": "deserto", // identifier used by the code; do not change it
+    "name": "Acrópole Neon", // name shown in the game
+    "text": "A hera deixa lento. Há mais Zips nas ruínas.", // description shown in the game
+    "cableRuns": 35, // number of rows of wall (stones, ruins or wreckage)
+    "wallMin": 2, // size of the shortest row of wall, in blocks
+    "wallMax": 7, // size of the longest row of wall, in blocks
+    "shockPatches": 0, // number of puddles with lightning (they shock)
+    "shockSize": 1, // side of each puddle with lightning, in blocks
+    "sandPatches": 45, // number of beds of ivy (they slow down)
+    "sandSize": 2, // side of each bed of ivy, in blocks
+    "icePatches": 0, // plates without gravity (they make you slide)
+    "fanPatches": 0, // vents of air that push
+    "extraZips": 0, // more Zip Files on this map
+    "enemies": [ // enemies of this map (when they come in is in enemies.json)
+      "chaser", // enemy 1 (id in enemies.json)
+      "swarm", // enemy 2 (id in enemies.json)
+      "shooter", // enemy 3 (id in enemies.json)
+      "charger", // enemy 4 (id in enemies.json)
+      "thief" // enemy 5 (id in enemies.json)
     ],
-    "miniboss": "charger", // inimigo que vira nanochefe
-    "minibossNames": [ // nomes dos nanochefes das hordas, um para cada que chega
-      "Cervo do Boleto", // nome do 1º
-      "Chifrudo Neon", // nome do 2º
-      "Bambi do Mal" // nome do 3º
+    "miniboss": "charger", // enemy that becomes a nanoboss
+    "minibossNames": [ // names of the nanobosses of the hordes, one for each that arrives
+      "Cervo do Boleto", // name of the 1st
+      "Chifrudo Neon", // name of the 2nd
+      "Bambi do Mal" // name of the 3rd
     ],
-    "pawnName": "Esqueleto de Mármore", // nome do peão (o esqueleto) neste mapa
-    "pawnColor": [140, 235, 255], // cor que tinge os ossos do peão neste mapa (vermelho, verde, azul; 255, 255, 255 = sem tingir)
-    "boss1": "pharaoh", // chefe da dificuldade Normal
-    "boss2": "worm", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
-    "objective": "collect", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
-    "objectiveCount": 3, // quantos alvos o objetivo pede
-    "objectiveSeconds": 0, // segundos para carregar cada alvo (só charge)
-    "objectiveName": "Recuperar Relíquias", // nome do objetivo mostrado no jogo
-    "enemyHp": 1.12, // multiplicador de vida dos inimigos neste mapa
-    "enemyDamage": 1.05, // multiplicador de dano neste mapa
-    "entrance": "dig", // como o chefe surge: fall (cai do céu), dig (rompe o chão) ou dark (apagão)
-    "entranceSeconds": 6 // segundos entre chamar o chefe e ele chegar (2 a 20; 0 = surge na hora)
+    "pawnName": "Esqueleto de Mármore", // name of the pawn (the skeleton) on this map
+    "pawnColor": [140, 235, 255], // colour that tints the bones of the pawn on this map (red, green, blue; 255, 255, 255 = no tint)
+    "boss1": "pharaoh", // boss of the Normal difficulty
+    "boss2": "worm", // boss of the Desafio difficulty (on Hardcore both come)
+    "objective": "collect", // alternative objective: charge (stay beside it), collect (pick up) or hunt (defeat guardians)
+    "objectiveCount": 3, // how many targets the objective asks for
+    "objectiveSeconds": 0, // seconds to charge each target (charge only)
+    "objectiveName": "Recuperar Relíquias", // name of the objective shown in the game
+    "enemyHp": 1.12, // health multiplier of the enemies on this map
+    "enemyDamage": 1.05, // damage multiplier on this map
+    "entrance": "dig", // how the boss appears: fall (falls from the sky), dig (breaks the floor) or dark (blackout)
+    "entranceSeconds": 6 // seconds between calling the boss and its arrival (2 to 20; 0 = appears at once)
   },
   {
-    "id": "nucleo", // identificador usado pelo código; não mude
-    "name": "Órbita Partida", // nome mostrado no jogo
-    "text": "Sem gravidade você desliza. Os respiros empurram.", // descrição mostrada no jogo
-    "cableRuns": 45, // quantidade de fileiras de parede (pedras, ruínas ou destroços)
-    "wallMin": 2, // tamanho da menor fileira de parede, em blocos
-    "wallMax": 7, // tamanho da maior fileira de parede, em blocos
-    "shockPatches": 0, // quantidade de poças com raios (dão choque)
-    "shockSize": 1, // lado de cada poça com raios, em blocos
-    "sandPatches": 0, // quantidade de canteiros de hera (deixam lento)
-    "sandSize": 2, // lado de cada canteiro de hera, em blocos
-    "icePatches": 80, // placas sem gravidade (fazem deslizar)
-    "fanPatches": 30, // respiros de ar que empurram
-    "extraZips": 0, // Arquivos Zip a mais neste mapa
-    "enemies": [ // inimigos deste mapa (o tempo de entrada vem de enemies.json)
-      "chaser", // inimigo 1 (id em enemies.json)
-      "swarm", // inimigo 2 (id em enemies.json)
-      "tank", // inimigo 3 (id em enemies.json)
-      "rage", // inimigo 4 (id em enemies.json)
-      "zombie" // inimigo 5 (id em enemies.json)
+    "id": "nucleo", // identifier used by the code; do not change it
+    "name": "Órbita Partida", // name shown in the game
+    "text": "Sem gravidade você desliza. Os respiros empurram.", // description shown in the game
+    "cableRuns": 45, // number of rows of wall (stones, ruins or wreckage)
+    "wallMin": 2, // size of the shortest row of wall, in blocks
+    "wallMax": 7, // size of the longest row of wall, in blocks
+    "shockPatches": 0, // number of puddles with lightning (they shock)
+    "shockSize": 1, // side of each puddle with lightning, in blocks
+    "sandPatches": 0, // number of beds of ivy (they slow down)
+    "sandSize": 2, // side of each bed of ivy, in blocks
+    "icePatches": 80, // plates without gravity (they make you slide)
+    "fanPatches": 30, // vents of air that push
+    "extraZips": 0, // more Zip Files on this map
+    "enemies": [ // enemies of this map (when they come in is in enemies.json)
+      "chaser", // enemy 1 (id in enemies.json)
+      "swarm", // enemy 2 (id in enemies.json)
+      "tank", // enemy 3 (id in enemies.json)
+      "rage", // enemy 4 (id in enemies.json)
+      "zombie" // enemy 5 (id in enemies.json)
     ],
-    "miniboss": "tank", // inimigo que vira nanochefe
-    "minibossNames": [ // nomes dos nanochefes das hordas, um para cada que chega
-      "Leitão Orbital", // nome do 1º
-      "Capitão Bacon", // nome do 2º
-      "Javali 404" // nome do 3º
+    "miniboss": "tank", // enemy that becomes a nanoboss
+    "minibossNames": [ // names of the nanobosses of the hordes, one for each that arrives
+      "Leitão Orbital", // name of the 1st
+      "Capitão Bacon", // name of the 2nd
+      "Javali 404" // name of the 3rd
     ],
-    "pawnName": "Esqueleto Orbital", // nome do peão (o esqueleto) neste mapa
-    "pawnColor": [255, 160, 80], // cor que tinge os ossos do peão neste mapa (vermelho, verde, azul; 255, 255, 255 = sem tingir)
-    "boss1": "zero", // chefe da dificuldade Normal
-    "boss2": "cooler", // chefe da dificuldade Desafio (no Hardcore vêm os dois)
-    "objective": "hunt", // objetivo alternativo: charge (ficar ao lado), collect (pegar) ou hunt (derrotar guardiões)
-    "objectiveCount": 3, // quantos alvos o objetivo pede
-    "objectiveSeconds": 0, // segundos para carregar cada alvo (só charge)
-    "objectiveName": "Caçar os Guardiões", // nome do objetivo mostrado no jogo
-    "enemyHp": 1.25, // multiplicador de vida dos inimigos neste mapa
-    "enemyDamage": 1.1, // multiplicador de dano neste mapa
-    "entrance": "dark", // como o chefe surge: fall (cai do céu), dig (rompe o chão) ou dark (apagão)
-    "entranceSeconds": 7 // segundos entre chamar o chefe e ele chegar (2 a 20; 0 = surge na hora)
+    "pawnName": "Esqueleto Orbital", // name of the pawn (the skeleton) on this map
+    "pawnColor": [255, 160, 80], // colour that tints the bones of the pawn on this map (red, green, blue; 255, 255, 255 = no tint)
+    "boss1": "zero", // boss of the Normal difficulty
+    "boss2": "cooler", // boss of the Desafio difficulty (on Hardcore both come)
+    "objective": "hunt", // alternative objective: charge (stay beside it), collect (pick up) or hunt (defeat guardians)
+    "objectiveCount": 3, // how many targets the objective asks for
+    "objectiveSeconds": 0, // seconds to charge each target (charge only)
+    "objectiveName": "Caçar os Guardiões", // name of the objective shown in the game
+    "enemyHp": 1.25, // health multiplier of the enemies on this map
+    "enemyDamage": 1.1, // damage multiplier on this map
+    "entrance": "dark", // how the boss appears: fall (falls from the sky), dig (breaks the floor) or dark (blackout)
+    "entranceSeconds": 7 // seconds between calling the boss and its arrival (2 to 20; 0 = appears at once)
   }
 ]

@@ -451,6 +451,14 @@ public sealed unsafe class Stage : IDisposable
         _cube.Add(m, Bits(color), new Look(color, 0, 1, opacity, Plain).Bits);
     }
 
+    /// <summary>A flat wall that faces the camera, in one colour without light.</summary>
+    public void Board(Vector3 middle, Vector2 size, Color color)
+    {
+        Vector3 ahead = Vector3.Normalize(_focus - _eye), right = Vector3.Normalize(Vector3.Cross(ahead, Vector3.UnitY)), up = Vector3.Cross(right, ahead);
+        var m = new Matrix4x4(right.X * size.X, right.Y * size.X, right.Z * size.X, 0, up.X * size.Y, up.Y * size.Y, up.Z * size.Y, 0, -ahead.X, -ahead.Y, -ahead.Z, 0, middle.X, middle.Y, middle.Z, 1);
+        _cube.Add(m, Bits(color), new Look(color, 0, 1, 1, Plain).Bits);
+    }
+
     /// <summary>A thin glowing rod between two points.</summary>
     public void Rod(Vector3 a, Vector3 b, float thick, Color color, float opacity = 1)
     {

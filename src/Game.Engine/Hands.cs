@@ -110,7 +110,7 @@ public sealed partial class GameApp
             Divide(left, y + 24, full);
             y += 28;
         }
-        int wideStep = _platform.Compact ? 20 : 23, pitch = Math.Min(24, (s.Bottom - y) / 10); // up to ten rows over the button that goes back
+        int wideStep = _platform.Compact ? 20 : 23, pitch = Math.Min(24, (s.Bottom - y) / 12); // up to twelve rows over the button that goes back
         bool Row(string text)
         {
             int i = next++;
@@ -145,6 +145,9 @@ public sealed partial class GameApp
             Changed();
         }
         if (Option(_view.Wide ? "bossRhythm" : "bossRhythmShort", _profile.NoBossRhythm ? "off" : "on")) { _profile.NoBossRhythm = !_profile.NoBossRhythm; PlaySwitch(!_profile.NoBossRhythm); Persist(); }
+        // The pets never change the run: who finds them in the way hides them.
+        if (Option("myPet", _profile.HideMyPet ? "off" : "on")) { _profile.HideMyPet = !_profile.HideMyPet; PlaySwitch(!_profile.HideMyPet); Persist(); }
+        if (Option("otherPets", _profile.HideOtherPets ? "off" : "on")) { _profile.HideOtherPets = !_profile.HideOtherPets; PlaySwitch(!_profile.HideOtherPets); Persist(); }
         if (Row(_content.Text("keys") + " >>")) { Play("tap"); OpenKeys(); return; }
         if (_platform.Touch && !MenuOverRun && Row(_content.Text("setupAgain"))) { Play("tap"); OpenSetup(Scene.Controls); return; }
 

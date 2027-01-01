@@ -1,27 +1,27 @@
-// PILOTO AUTOMÁTICO: joga por quem perdeu a conexão no online e nos testes de equilíbrio. Estilos na ordem Cauteloso, Equilibrado, Ganancioso.
-// Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// AUTOPILOT: plays for whoever lost the connection online, and in the balance tests. Styles in the order Cautious, Balanced, Greedy.
+// Edit the values and save. In debug mode the game reloads by itself, without a rebuild.
 {
-  "fear": [1.6, 1, 0.65], // peso do perigo em cada estilo; maior = foge mais
-  "statueMinHealth": [0.6, 0.4, 0.2], // vida mínima (fração) para ir a uma estátua grega
-  "portalTime": [0.98, 0.96, 0.94], // fração do relógio em que decide ir ao portal
-  "statueValue": 10, // interesse na estátua grega (maior = vai mais)
-  "downloadValue": 11, // interesse na Torre de Download
-  "chestValue": 40, // interesse em um baú no chão
-  "zipValue": 14, // interesse em um Zip que os Fichas pagam
-  "cacheValue": 2, // interesse nos Arquivos Temporários
-  "syncValue": 9, // interesse na Sincronização quando há muitos fragmentos no chão
-  "syncMinPickups": 25, // itens no chão para a Sincronização valer a pena
-  "portalValue": 40, // interesse no portal depois da hora de ir
-  "quarantineValue": 6, // interesse na Quarentena (só com vida alta, não no cauteloso)
-  "pirateValue": 5, // interesse na Torre Pirata (só ganancioso)
-  "miningValue": 6, // interesse na Mineração (ganancioso; o equilibrado usa metade)
-  "sellerValue": 8, // interesse no vendedor suspeito quando há Fichas para o item mais barato
-  "npcValue": 7, // interesse nos personagens que moram no mapa
-  "huntHealth": 0.45, // acima desta fração de vida ele se aproxima dos inimigos
-  "huntDistance": 40, // distância que tenta manter ao caçar
-  "bossMinDistance": 55, // distância mínima que mantém do chefe
-  "bossMaxDistance": 90, // distância máxima que mantém do chefe
-  "smoothing": 0.2, // suavização do movimento (0 a 1; maior = reage mais rápido)
-  "dashDanger": 2.2, // perigo parado que faz usar o Impulso
-  "objectiveValue": 9 // vontade de ir até um alvo do objetivo
+  "fear": [1.6, 1, 0.65], // weight of danger in each style; higher = flees more
+  "statueMinHealth": [0.6, 0.4, 0.2], // least health (fraction) to go to a Greek statue
+  "portalTime": [0.98, 0.96, 0.94], // fraction of the clock at which it decides to go to the portal
+  "statueValue": 10, // interest in the Greek statue (higher = goes more often)
+  "downloadValue": 11, // interest in the Download Tower
+  "chestValue": 40, // interest in a chest on the floor
+  "zipValue": 14, // interest in a Zip that its Fichas can pay for
+  "cacheValue": 2, // interest in the Temporary Files
+  "syncValue": 9, // interest in the Sync when there are many fragments on the floor
+  "syncMinPickups": 25, // items on the floor for the Sync to be worth it
+  "portalValue": 40, // interest in the portal once it is time to go
+  "quarantineValue": 6, // interest in the Quarantine (only with high health, never the cautious one)
+  "pirateValue": 5, // interest in the Pirate Tower (greedy only)
+  "miningValue": 6, // interest in the Mining (greedy; the balanced one uses half)
+  "sellerValue": 8, // interest in the shady seller when it has the Fichas for the cheapest item
+  "npcValue": 7, // interest in the characters that live on the map
+  "huntHealth": 0.45, // above this fraction of health it gets closer to the enemies
+  "huntDistance": 40, // distance it tries to keep while hunting
+  "bossMinDistance": 55, // least distance it keeps from the boss
+  "bossMaxDistance": 90, // greatest distance it keeps from the boss
+  "smoothing": 0.2, // smoothing of the movement (0 to 1; higher = reacts faster)
+  "dashDanger": 2.2, // danger while standing still that makes it use the Impulse
+  "objectiveValue": 9 // will to go to a target of the objective
 }

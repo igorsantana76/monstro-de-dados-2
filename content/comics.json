@@ -1,0 +1,71 @@
+// COMICS: one for each hero. Each line is a panel, opened in order with the XP of the runs; the first is the cover, with the hero and its own weapon.
+// Rewards: "hero", "weapon" (powers.json), "upgrade" (protocols.json), "item" (modules.json), "gold" (Ouro) and, from cosmetics.json, "color", "hat", "effect", "look" and "pet".
+// What is opened serves every hero. New content goes in new panels at the end of a comic: nothing that somebody opened is ever shut. How: docs/CONTENT_GUIDE.md.
+[
+  {
+    "id": "brasito", // the hero of this comic (id in monsters.json)
+    "panels": [
+      ["hero:brasito", "weapon:fire_arc"], // cover
+      ["weapon:firewall", "upgrade:precision", "item:coffee", "gold:5"], // panel 2
+      ["upgrade:persistence", "item:junk", "color:brasito_blue"], // panel 3
+      ["gold:25", "hat:brasito_leather"], // panel 4
+      ["weapon:trail", "upgrade:drain", "effect:brasito_bluefire"], // panel 5
+      ["item:fatal", "look:brasito_cangaceiro", "pet:lizard"] // panel 6
+    ]
+  },
+  {
+    "id": "voltik", // the hero of this comic (id in monsters.json)
+    "panels": [
+      ["hero:voltik", "weapon:chain"], // cover
+      ["weapon:beam", "upgrade:clock", "item:cable", "gold:5"], // panel 2
+      ["upgrade:latency", "item:dual", "color:voltik_pink"], // panel 3
+      ["gold:25", "hat:voltik_headphones"], // panel 4
+      ["weapon:glitch_zone", "upgrade:resolution", "effect:voltik_pinkbolt"], // panel 5
+      ["item:loop", "look:voltik_rock", "pet:firefly"] // panel 6
+    ]
+  },
+  {
+    "id": "nevi", // the hero of this comic (id in monsters.json)
+    "panels": [
+      ["hero:nevi", "weapon:ice_orbit"], // cover
+      ["weapon:rain", "upgrade:repair", "item:cookie", "gold:5"], // panel 2
+      ["upgrade:redundancy", "item:frozen", "color:nevi_lilac"], // panel 3
+      ["gold:25", "hat:nevi_beanie"], // panel 4
+      ["upgrade:anonymity", "gold:10", "effect:nevi_lilacice"], // panel 5
+      ["item:restore", "look:nevi_viking", "pet:penguin"] // panel 6
+    ]
+  },
+  {
+    "id": "glub", // the hero of this comic (id in monsters.json)
+    "panels": [
+      ["hero:glub", "weapon:boomerang"], // cover
+      ["weapon:mines", "upgrade:signal", "item:key", "gold:5"], // panel 2
+      ["upgrade:monetize", "item:lucky", "color:glub_orange"], // panel 3
+      ["gold:25", "hat:glub_straw"], // panel 4
+      ["weapon:virus", "upgrade:dividends", "effect:glub_fish"], // panel 5
+      ["upgrade:tigrinho", "look:glub_sumo", "pet:frog"] // panel 6
+    ]
+  },
+  {
+    "id": "zunzo", // the hero of this comic (id in monsters.json)
+    "panels": [
+      ["hero:zunzo", "weapon:drone"], // cover
+      ["weapon:saw", "upgrade:broadband", "item:capture", "gold:5"], // panel 2
+      ["upgrade:multitask", "item:paste", "color:zunzo_gold"], // panel 3
+      ["gold:25", "hat:zunzo_cap"], // panel 4
+      ["weapon:cache_hole", "gold:10", "effect:zunzo_paper"], // panel 5
+      ["upgrade:learning", "look:zunzo_ace", "pet:owl"] // panel 6
+    ]
+  },
+  {
+    "id": "marombyte", // the hero of this comic (id in monsters.json)
+    "panels": [
+      ["hero:marombyte", "weapon:axe"], // cover
+      ["weapon:compress", "upgrade:crypto", "item:turbo", "gold:5"], // panel 2
+      ["upgrade:repulsion", "upgrade:retaliation", "color:marombyte_red"], // panel 3
+      ["gold:25", "hat:marombyte_bandana"], // panel 4
+      ["upgrade:random", "gold:10", "effect:marombyte_gold"], // panel 5
+      ["item:kernel", "look:marombyte_gladiator", "pet:bull"] // panel 6
+    ]
+  }
+]

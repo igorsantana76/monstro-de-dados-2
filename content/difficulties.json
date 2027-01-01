@@ -1,58 +1,58 @@
-// DIFICULDADES de cada mapa, na ordem 1, 2 e 3.
-// Edite e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
+// DIFFICULTIES of each map, in the order 1, 2 and 3.
+// Edit and save. In debug mode the game reloads by itself, without a rebuild.
 [
   {
-    "id": "d1", // identificador usado pelo código; não mude
-    "name": "Normal", // nome mostrado no jogo
-    "text": "Bom para aprender o mapa.", // descrição mostrada no jogo
-    "enemyHp": 1.25, // multiplicador de vida dos inimigos
-    "enemyDamage": 0.75, // multiplicador de dano dos inimigos no Fácil
-    "enemySpeed": 1, // multiplicador de velocidade dos inimigos
-    "spawnRate": 1, // multiplicador de inimigos por segundo
-    "bossHp": 1, // multiplicador de vida dos chefes (fórmula em finale.json)
-    "chips": 1, // multiplicador do Ouro da partida
-    "xp": 1, // multiplicador do XP da conta
-    "healDrops": 1, // multiplicador da chance de cair vida
-    "canRevive": 1, // 1 = Ponto de Restauração funciona; 0 = não
-    "objective": 0, // 1 = precisa cumprir o objetivo para vencer
-    "boss1": 1, // 1 = o portal chama o chefe 1 do mapa
-    "boss2": 0, // 1 = o portal chama o chefe 2 do mapa
-    "nextMap": 0 // 1 = vencer o chefe leva ao mapa seguinte; 0 = começa a sobrevivência (no último mapa é sempre a sobrevivência)
+    "id": "d1", // identifier used by the code; do not change it
+    "name": "Normal", // name shown in the game
+    "text": "Bom para aprender o mapa.", // description shown in the game
+    "enemyHp": 1.25, // health multiplier of the enemies
+    "enemyDamage": 0.75, // damage multiplier of the enemies on Easy
+    "enemySpeed": 1, // speed multiplier of the enemies
+    "spawnRate": 1, // multiplier of enemies per second
+    "bossHp": 1, // health multiplier of the bosses (formula in finale.json)
+    "chips": 1, // multiplier of the Ouro of the run
+    "xp": 1, // multiplier of the XP of the comics
+    "healDrops": 1, // multiplier of the chance of a health drop
+    "canRevive": 1, // 1 = the Restore Point works; 0 = it does not
+    "objective": 0, // 1 = the objective must be done to win
+    "boss1": 1, // 1 = the portal calls boss 1 of the map
+    "boss2": 0, // 1 = the portal calls boss 2 of the map
+    "nextMap": 0 // 1 = beating the boss leads to the next map; 0 = survival starts (on the last map it is always survival)
   },
   {
-    "id": "d2", // identificador usado pelo código; não mude
-    "name": "Desafio", // nome mostrado no jogo
-    "text": "Chefe mais forte e um objetivo.", // descrição mostrada no jogo
-    "enemyHp": 1.6, // multiplicador de vida dos inimigos
-    "enemyDamage": 1, // multiplicador de dano dos inimigos no Médio
-    "enemySpeed": 1.05, // multiplicador de velocidade dos inimigos
-    "spawnRate": 1.08, // multiplicador de inimigos por segundo
-    "bossHp": 1.25, // multiplicador de vida dos chefes (fórmula em finale.json)
-    "chips": 1.6, // multiplicador do Ouro da partida
-    "xp": 1.3, // multiplicador do XP da conta
-    "healDrops": 0.8, // multiplicador da chance de cair vida
-    "canRevive": 1, // 1 = Ponto de Restauração funciona; 0 = não
-    "objective": 1, // 1 = precisa cumprir o objetivo para vencer
-    "boss1": 0, // 1 = o portal chama o chefe 1 do mapa
-    "boss2": 1, // 1 = o portal chama o chefe 2 do mapa
-    "nextMap": 1 // 1 = vencer o chefe leva ao mapa seguinte; 0 = começa a sobrevivência (no último mapa é sempre a sobrevivência)
+    "id": "d2", // identifier used by the code; do not change it
+    "name": "Desafio", // name shown in the game
+    "text": "Chefe mais forte e um objetivo.", // description shown in the game
+    "enemyHp": 1.6, // health multiplier of the enemies
+    "enemyDamage": 1, // damage multiplier of the enemies on Medium
+    "enemySpeed": 1.05, // speed multiplier of the enemies
+    "spawnRate": 1.08, // multiplier of enemies per second
+    "bossHp": 1.25, // health multiplier of the bosses (formula in finale.json)
+    "chips": 1.6, // multiplier of the Ouro of the run
+    "xp": 1.3, // multiplier of the XP of the comics
+    "healDrops": 0.8, // multiplier of the chance of a health drop
+    "canRevive": 1, // 1 = the Restore Point works; 0 = it does not
+    "objective": 1, // 1 = the objective must be done to win
+    "boss1": 0, // 1 = the portal calls boss 1 of the map
+    "boss2": 1, // 1 = the portal calls boss 2 of the map
+    "nextMap": 1 // 1 = beating the boss leads to the next map; 0 = survival starts (on the last map it is always survival)
   },
   {
-    "id": "d3", // identificador usado pelo código; não mude
-    "name": "Hardcore", // nome mostrado no jogo
-    "text": "Dois chefes, objetivo, sem reviver.", // descrição mostrada no jogo
-    "enemyHp": 1.85, // multiplicador de vida dos inimigos
-    "enemyDamage": 1.25, // multiplicador de dano dos inimigos no Difícil
-    "enemySpeed": 1.1, // multiplicador de velocidade dos inimigos
-    "spawnRate": 1.18, // multiplicador de inimigos por segundo
-    "bossHp": 1.5, // multiplicador de vida dos chefes (fórmula em finale.json)
-    "chips": 2.5, // multiplicador do Ouro da partida
-    "xp": 1.6, // multiplicador do XP da conta
-    "healDrops": 0.5, // multiplicador da chance de cair vida
-    "canRevive": 0, // 1 = Ponto de Restauração funciona; 0 = não
-    "objective": 1, // 1 = precisa cumprir o objetivo para vencer
-    "boss1": 1, // 1 = o portal chama o chefe 1 do mapa
-    "boss2": 1, // 1 = o portal chama o chefe 2 do mapa
-    "nextMap": 1 // 1 = vencer o chefe leva ao mapa seguinte; 0 = começa a sobrevivência (no último mapa é sempre a sobrevivência)
+    "id": "d3", // identifier used by the code; do not change it
+    "name": "Hardcore", // name shown in the game
+    "text": "Dois chefes, objetivo, sem reviver.", // description shown in the game
+    "enemyHp": 1.85, // health multiplier of the enemies
+    "enemyDamage": 1.25, // damage multiplier of the enemies on Hard
+    "enemySpeed": 1.1, // speed multiplier of the enemies
+    "spawnRate": 1.18, // multiplier of enemies per second
+    "bossHp": 1.5, // health multiplier of the bosses (formula in finale.json)
+    "chips": 2.5, // multiplier of the Ouro of the run
+    "xp": 1.6, // multiplier of the XP of the comics
+    "healDrops": 0.5, // multiplier of the chance of a health drop
+    "canRevive": 0, // 1 = the Restore Point works; 0 = it does not
+    "objective": 1, // 1 = the objective must be done to win
+    "boss1": 1, // 1 = the portal calls boss 1 of the map
+    "boss2": 1, // 1 = the portal calls boss 2 of the map
+    "nextMap": 1 // 1 = beating the boss leads to the next map; 0 = survival starts (on the last map it is always survival)
   }
 ]

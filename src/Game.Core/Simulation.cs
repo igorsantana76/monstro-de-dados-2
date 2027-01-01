@@ -7,7 +7,7 @@ using Game.Core.Systems;
 namespace Game.Core;
 
 /// <summary>Who enters a run: a monster, what the shop allows and, in co-op, a name.</summary>
-public sealed record Entrant(MonsterDef Monster, RunRules Rules, string Name = "", string Build = Builds.Manual, string Weapons = "", string Improvements = "", string Focus = "");
+public sealed record Entrant(MonsterDef Monster, RunRules Rules, string Name = "", string Build = Builds.Manual, string Weapons = "", string Improvements = "", string Focus = "", string Outfit = "");
 
 /// <summary>
 /// One run: the world, its players and the pause-for-decision rule. Systems work on the player in use
@@ -238,6 +238,8 @@ public sealed partial class Simulation : IDisposable
     public float EventAge { get; set; }
     public bool Idle { get => Player.Idle; set => Player.Idle = value; }
     public long StepCount { get; private set; }
+    /// <summary>Only for the first bonus of an account: nothing in the run looks at it.</summary>
+    public int MinibossesBeaten { get; set; }
     /// <summary>Damage dealt, by power or ult id, for the result screen.</summary>
     public Dictionary<string, float> DamageBy => Player.DamageBy;
     public UltDef Ult => Content.Ults.First(u => u.Id == Monster.Id);
@@ -256,7 +258,7 @@ public sealed partial class Simulation : IDisposable
         Seed = seed;
         MapIndex = Math.Clamp(map, 0, content.Maps.Length - 1);
         DifficultyIndex = Math.Clamp(difficulty, 0, content.Difficulties.Length - 1);
-        Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules, Build = Builds.For(content, e), Weapons = Builds.Weapons(content, e.Weapons, e.Monster.Id), Improvements = Builds.Improvements(content, e.Improvements) })];
+        Players = [.. entrants.Select((e, i) => new PlayerState { Index = i, Name = e.Name, Monster = e.Monster, Rules = e.Rules, Build = Builds.For(content, e), Weapons = Builds.Weapons(content, e.Weapons, e.Monster.Id), Improvements = Builds.Improvements(content, e.Improvements), Outfit = Outfit.Read(content, e.Monster.Id, e.Outfit) })];
         foreach (PlayerState player in Players) foreach (string locked in player.Rules.LockedIds) player.Banned.Add(locked);
         Screens = new int[Players.Length];
         for (int i = 0; i < Screens.Length; i++) Screens[i] = screens is not null && i < screens.Count ? screens[i] : i;
