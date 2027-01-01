@@ -269,4 +269,25 @@ public sealed class RefactorFixTests
         Assert.True(sim.World.Get<Enemy>(enemy).Hp > 0);
     }
 
+    [Fact]
+    public void Lifesteal_heals_whole_points_and_rolls_the_fraction()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 7);
+        Assert.Equal(0, DamageSystem.LifestealPoints(sim, 0f));
+        Assert.Equal(1, DamageSystem.LifestealPoints(sim, 1f));
+        Assert.Equal(2, DamageSystem.LifestealPoints(sim, 2f));
+        int total = 0;
+        for (int i = 0; i < 1000; i++) total += DamageSystem.LifestealPoints(sim, 1.4f);
+        Assert.InRange(total, 1300, 1500);
+
+        sim.Bonus.Add("lifesteal", 1f);
+        sim.RecomputeStats();
+        sim.Player.Hp = 50;
+        Entity target = sim.World.Create(new Position { Value = sim.Player.Position + new Vector2(10, 0) },
+            new PreviousPosition { Value = sim.Player.Position }, Spawning.Make(sim, Data.EnemyIndex("chaser")));
+        sim.AddHit(target, 1f, false, false);
+        DamageSystem.Run(sim);
+        Assert.Equal(51, sim.Player.Hp, 3);
+    }
+
 }

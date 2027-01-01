@@ -150,3 +150,5 @@ These were tuned on 100-seed lab runs toward the 45% Desafio / 25% Hardcore targ
 - Boss HP = `def.Hp × bossHpBase (60) × mode bossHp × trip/players/towers (no time multiplier)`. Miniboss HP keeps the time moment / 6 and gets `minibossHpBonus` **1.1** (+10%). Normal enemies get `normalHp` **1.1** (+10%).
 - Every hero gains `hpPerLevel` (**1**) max HP for each level above 1. Armor is capped at `armorMax` (**0.99**, 99%) — 100% is impossible.
 - Item texts distinguish movement speed (`velocidade de movimento`) and attack speed (`velocidade de ataque`); chests/level-ups/downloads do not offer two options with the same stat; new common `turbo` item reduces ult cooldown by 2 s per copy.
+## 2027-01-01 — Lifesteal like Megabonk
+- Lifesteal is no longer a chance for one point only: each 100% guarantees 1 HP per hit and the fraction is a chance for one extra point (0.4 = 40% for 1 HP, 1.4 = 1 guaranteed + 40% for a second, 2.0 = 2 guaranteed). Every hit can trigger it, capped by Max HP.

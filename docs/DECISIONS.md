@@ -822,3 +822,6 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 - Vida dos chefes ficou fixa no valor do momento de 7:00 (`bossHpBase` 60, antigo máximo); sem multiplicador de tempo. Mini-chefes mantêm o momento do jogo dividido por 6, com +10% (`minibossHpBonus` 1,1). Inimigos normais +10% (`normalHp` 1,1).
 - Todo personagem ganha +1 de vida máxima (`hpPerLevel`) por nível acima do 1. Armadura limitada a `armorMax` 0,99 (nunca 100%).
 - Itens: texto diferencia velocidade de movimento e de ataque; ofertas de baú/nível/torre não repetem o mesmo atributo; novo item comum `turbo` reduz a recarga da ult em 2 s por cópia.
+
+**159. Roubo de vida em níveis como o Megabonk (2027-01-01).** Pedido por Igor.
+- Cada 100% de roubo de vida garante 1 de vida por acerto; a fração restante é a chance de curar mais 1 no mesmo acerto (1,4 = 1 garantido + 40% para um segundo; 2,0 = 2 garantidos). Cura limitada pela vida máxima.

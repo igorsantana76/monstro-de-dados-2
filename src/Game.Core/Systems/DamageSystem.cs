@@ -59,6 +59,15 @@ public static class DamageSystem
         if (!sim.Content.Enemies[e.Type].IsBig) e.Stun = MathF.Max(e.Stun, seconds);
     }
 
+    /// <summary>Megabonk lifesteal: 0.4 = 40% for 1 HP, 1.4 = 1 HP guaranteed + 40% for a second, 2.0 = 2 HP.</summary>
+    public static int LifestealPoints(Simulation sim, float lifesteal)
+    {
+        if (lifesteal <= 0) return 0;
+        int whole = (int)lifesteal;
+        float extra = lifesteal - whole;
+        return extra > 0 && sim.CombatRng.NextFloat() < extra ? whole + 1 : whole;
+    }
+
     public static void Run(Simulation sim)
     {
         foreach (Hit hit in sim.Hits)
@@ -79,12 +88,17 @@ public static class DamageSystem
                 if (crit) damage *= multipliers[Math.Min(tier, multipliers.Length) - 1];
                 if (sim.Stats["fatal"] > 0 && sim.CombatRng.NextFloat() < sim.Stats["fatal"]) { damage *= sim.Combat.FatalMultiplier; crit = true; }
                 if (e.Elite || e.Miniboss) damage *= 1 + sim.Stats["eliteDamage"] + sim.ConditionalBonus("elite");
-                // Lifesteal is a chance to recover one point per hit.
-                if (sim.Stats["lifesteal"] > 0 && sim.CombatRng.NextFloat() < sim.Stats["lifesteal"])
+                // Lifesteal: each 100% heals 1 HP guaranteed; the fraction is a chance of one more HP.
+                float lifesteal = sim.Stats["lifesteal"];
+                if (lifesteal > 0)
                 {
-                    float before = sim.Player.Hp;
-                    sim.Player.Hp = MathF.Min(sim.MaxHp, sim.Player.Hp + 1);
-                    sim.Player.LifestealHealed += sim.Player.Hp - before;
+                    int heal = LifestealPoints(sim, lifesteal);
+                    if (heal > 0)
+                    {
+                        float before = sim.Player.Hp;
+                        sim.Player.Hp = MathF.Min(sim.MaxHp, sim.Player.Hp + heal);
+                        sim.Player.LifestealHealed += sim.Player.Hp - before;
+                    }
                 }
                 e.Hp -= damage;
             if (hit.Source != "")
