@@ -6,7 +6,7 @@ public sealed class Stats
     private static readonly string[] Names =
         ["damage", "attackSpeed", "area", "moveSpeed", "maxHp", "regen", "armor", "pickup", "xp", "luck", "crit",
          "count", "freeze", "deathBlast", "fatal", "revive", "difficulty", "duration", "projSpeed", "knockback", "shield",
-         "lifesteal", "evasion", "thorns", "bits", "chips", "shock", "freeZip", "doubleAttack", "eliteDamage", "maxLevel", "killCooldown"];
+         "lifesteal", "evasion", "thorns", "bits", "chips", "shock", "freeZip", "doubleAttack", "eliteDamage", "maxLevel", "killCooldown", "ultCooldown"];
 
     public static ReadOnlySpan<string> All => Names;
 
@@ -17,6 +17,8 @@ public sealed class Stats
     public float this[string name] => _values[Array.IndexOf(Names, name)];
 
     public void Add(string name, float value) => _values[Array.IndexOf(Names, name)] += value;
+
+    public void Set(string name, float value) => _values[Array.IndexOf(Names, name)] = value;
 
     public float Damage => 1 + this["damage"];
     public float AttackSpeed => 1 + this["attackSpeed"];

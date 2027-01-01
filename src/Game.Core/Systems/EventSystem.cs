@@ -50,7 +50,7 @@ public static class EventSystem
                 sim.Strikes.Add(new Zone
                 {
                     Position = at, Radius = e.Radius, Life = e.Delay, Weather = true, Gifts = gifts,
-                    Damage = gifts > 0 ? 0 : e.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * sim.Foes.EnemyDamage,
+                    Damage = gifts > 0 ? 0 : e.Damage * sim.Foes.EnemyDamage,
                     EnemyDamage = e.EnemyDamage * (1 + sim.Balance.HpPerMinute * minutes),
                 });
                 return;

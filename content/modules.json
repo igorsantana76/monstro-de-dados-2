@@ -15,7 +15,7 @@
     "value": 20, // quanto soma por cópia
     "stat2": null, // 2º vazio = não altera atributo
     "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+20 de vida" // descrição mostrada no jogo (atualize se mudar o valor)
+    "text": "+20 de vida máxima" // descrição mostrada no jogo (atualize se mudar o valor)
   },
   {
     "id": "battery", // identificador usado pelo código; não mude
@@ -30,7 +30,7 @@
     "value": 0.08, // quanto soma por cópia
     "stat2": null, // 2º vazio = não altera atributo
     "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+8% vel. de ataque" // descrição mostrada no jogo (atualize se mudar o valor)
+    "text": "+8% de velocidade de ataque" // descrição mostrada no jogo (atualize se mudar o valor)
   },
   {
     "id": "cooler", // identificador usado pelo código; não mude
@@ -45,7 +45,7 @@
     "value": 0.07, // quanto soma por cópia
     "stat2": null, // 2º vazio = não altera atributo
     "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+7% de velocidade" // descrição mostrada no jogo (atualize se mudar o valor)
+    "text": "+7% de velocidade de movimento" // descrição mostrada no jogo (atualize se mudar o valor)
   },
   {
     "id": "lucky", // identificador usado pelo código; não mude
@@ -256,5 +256,21 @@
     "stat2": null, // 2º vazio = não altera atributo
     "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
     "text": "Abates reduzem recargas" // descrição mostrada no jogo (atualize se mudar o valor)
+    },
+  {
+    "id": "turbo", // identificador usado pelo código; não mude
+    "name": "Botão Turbo", // nome mostrado no jogo
+    "rarity": 0, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
+    "kind": "stat", // tipo do item: atributo direto
+    "trigger": "", // sem gatilho: vale sempre
+    "effect": "ultCooldown", // o que o item faz: reduz a recarga da ult
+    "stack": "linear", // cada cópia soma igual
+    "condition": "", // sem condição especial
+    "stat": "ultCooldown", // atributo alterado: ultCooldown = segundos a menos na recarga da ult
+    "value": 2, // quanto reduz por cópia, em segundos
+    "stat2": null, // 2º vazio = não altera atributo
+    "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
+    "text": "-2 s de recarga da ult" // descrição mostrada no jogo (atualize se mudar o valor)
   }
+
 ]

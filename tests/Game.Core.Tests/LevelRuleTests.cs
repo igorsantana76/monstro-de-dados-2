@@ -53,11 +53,11 @@ public sealed class LevelRuleTests
         Enemy one = Spawning.Make(sim, type, miniboss: true);
         Enemy another = Spawning.Make(sim, type, miniboss: true);
         float baseHp = Data.Enemies[type].Hp * Data.Balance.MinibossHp;
-        Assert.Equal(baseHp * moment / Data.Finale.MinibossMomentDivisor, one.MaxHp, 1f);
+        Assert.Equal(baseHp * moment / Data.Finale.MinibossMomentDivisor * Data.Finale.MinibossHpBonus, one.MaxHp, 1f);
         Assert.Equal(one.MaxHp, another.MaxHp, 1f);
         int captain = Data.EnemyIndex("titan_cabos");
         Enemy boss = Spawning.Make(sim, captain, miniboss: true);
-        Assert.Equal(Data.Enemies[captain].Hp * moment / Data.Finale.MinibossMomentDivisor, boss.MaxHp, 1f);
+        Assert.Equal(Data.Enemies[captain].Hp * moment / Data.Finale.MinibossMomentDivisor * Data.Finale.MinibossHpBonus, boss.MaxHp, 1f);
     }
 
     [Fact]

@@ -25,8 +25,9 @@ public sealed record Balance(
     float BossSpawnMultiplier,
     float SpawnMinDistance,
     float SpawnMaxDistance,
+    float HpPerLevel,
+    float NormalHp,
     float HpPerMinute,
-    float DamagePerMinute,
     float FormationHpGrowth,
     float FormationDamageGrowth,
     float DifficultySpeed,
@@ -100,6 +101,7 @@ public sealed record SkeletonRules(
 
 public sealed record Combat(
     float ArmorConstant,
+    float ArmorMax,
     float ArmorAgainstBoss,
     float EvasionConstant,
     float[] CritMultipliers,
@@ -248,11 +250,13 @@ public sealed record Combat(
 
 /// <summary>The life of the bosses, the end of the clock and the strength after a trip.</summary>
 public sealed record Finale(
+    float BossHpBase,
     float BossMomentStart,
     float BossMomentEnd,
     float BossMomentStep,
     float BossMomentRampSeconds,
     float MinibossMomentDivisor,
+    float MinibossHpBonus,
     float SiegeBossHp,
     float SiegeWarningSeconds,
     float SiegeDistance,

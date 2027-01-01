@@ -1,4 +1,5 @@
 using Game.Core;
+using Game.Core.Systems;
 
 namespace Game.Core.Tests;
 
@@ -134,4 +135,91 @@ public sealed class RefactorFixTests
         Assert.Equal(Account.Level(Data, 80), fresh.AccountLevel(Data));
         Assert.Equal("tigrinho,repair", Builds.MigrateImprovements("malware,algorithm,repair"));
     }
+    [Fact]
+    public void Enemy_damage_has_no_map_time_and_uses_the_new_mode_multipliers()
+    {
+        Assert.Equal([0.75f, 1f, 1.25f], Data.Difficulties.Select(d => d.EnemyDamage));
+        int chaser = Data.EnemyIndex("chaser");
+        float baseDamage = Data.Enemies[chaser].Damage;
+        for (int difficulty = 0; difficulty < Data.Difficulties.Length; difficulty++)
+        {
+            using var sim = new Simulation(Data, Data.Monsters[0], 7, difficulty: difficulty) { Immortal = true };
+            sim.CheatSkipTime(200);
+            float expected = baseDamage * Data.Difficulties[difficulty].EnemyDamage;
+            Assert.Equal(expected, Spawning.Make(sim, chaser).Damage, 3);
+            sim.CheatSkipTime(240);
+            Assert.Equal(expected, Spawning.Make(sim, chaser).Damage, 3);
+        }
+        using (var sim = new Simulation(Data, Data.Monsters[0], 7) { Immortal = true })
+        {
+            sim.Bonus.Add("difficulty", 0.05f);
+            sim.RecomputeStats();
+            sim.CheatSkipTime(200);
+            Assert.Equal(baseDamage * Data.Difficulties[0].EnemyDamage * 1.05f, Spawning.Make(sim, chaser).Damage, 3);
+        }
+    }
+
+    [Fact]
+    public void Boss_life_is_fixed_at_the_seven_minute_value_and_ignores_call_time()
+    {
+        Enemy Spawn(Simulation sim)
+        {
+            SpawnSystem.CallBoss(sim, sim.Map.Start, now: true);
+            return sim.World.Get<Enemy>(sim.Bosses[0]);
+        }
+        using var early = new Simulation(Data, Data.Monsters[0], 7) { Immortal = true };
+        early.CheatSkipTime(60);
+        Enemy first = Spawn(early);
+        using var late = new Simulation(Data, Data.Monsters[0], 7) { Immortal = true };
+        late.CheatSkipTime(400);
+        Enemy second = Spawn(late);
+        float expected = Data.Enemies[first.Type].Hp * Data.Finale.BossHpBase * Data.Difficulties[0].BossHp;
+        Assert.Equal(expected, first.MaxHp, 1f);
+        Assert.Equal(expected, second.MaxHp, 1f);
+    }
+
+    [Fact]
+    public void Normal_enemies_gain_ten_percent_life_and_minibosses_keep_the_moment_bonus()
+    {
+        int swarm = Data.EnemyIndex("swarm");
+        using var sim = new Simulation(Data, Data.Monsters[0], 7) { Immortal = true };
+        sim.CheatSkipTime(200);
+        Enemy normal = Spawning.Make(sim, swarm);
+        float expected = Data.Enemies[swarm].Hp * Data.Balance.NormalHp * (1 + Data.Balance.HpPerMinute * (200f / 60f)) * Data.Difficulties[0].EnemyHp;
+        Assert.Equal(expected, normal.MaxHp, 1f);
+
+        int tank = Data.EnemyIndex(sim.Area.Miniboss);
+        Enemy miniboss = Spawning.Make(sim, tank, miniboss: true);
+        float moment = FinaleSystem.Moment(sim, 200);
+        float minibossExpected = Data.Enemies[tank].Hp * (moment / Data.Finale.MinibossMomentDivisor)
+            * Data.Finale.MinibossHpBonus * Data.Difficulties[0].BossHp * Data.Balance.MinibossHp;
+        Assert.Equal(minibossExpected, miniboss.MaxHp, 1f);
+    }
+
+    [Fact]
+    public void Armor_is_capped_below_one_hundred_percent_and_every_level_gives_one_max_hp()
+    {
+        using var sim = new Simulation(Data, Data.Monsters.First(m => m.Id == "brasito"), 7);
+        sim.Bonus.Add("armor", 100);
+        sim.RecomputeStats();
+        Assert.Equal(Data.Combat.ArmorMax, sim.Stats["armor"], 4);
+        float levelOne = sim.MaxHp;
+        sim.Player.TotalLevel = 4;
+        sim.RecomputeStats();
+        Assert.Equal(levelOne + Data.Balance.HpPerLevel * 3, sim.MaxHp, 3);
+    }
+
+    [Fact]
+    public void Ult_cooldown_item_shortens_the_special_cooldown_in_seconds()
+    {
+        using var sim = new Simulation(Data, Data.Monsters.First(m => m.Id == "brasito"), 7);
+        sim.Player.UltRank = 1;
+        sim.Player.UltCooldown = 0;
+        sim.Player.Modules.Add(Item("turbo"));
+        sim.RecomputeStats();
+        Assert.Equal(2f, sim.Stats["ultCooldown"], 4);
+        UltSystem.Cast(sim);
+        Assert.Equal(Data.Ults.First(u => u.Id == "brasito").Cooldown - 2f, sim.Player.UltCooldown, 2);
+    }
+
 }

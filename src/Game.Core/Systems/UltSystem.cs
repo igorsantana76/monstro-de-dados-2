@@ -10,6 +10,9 @@ public static class UltSystem
     public static int Count(Simulation sim) => sim.Ult.Count + sim.Ult.CountPerRank * (sim.Player.UltRank - 1) + sim.Player.Quantity * sim.Combat.QuantityUlt;
     public static bool Ready(Simulation sim) => sim.Player.UltRank > 0 && sim.Player.UltCooldown <= 0 && sim.Player.UltTime <= 0;
 
+    /// <summary>Cooldown of the special after the ultCooldown items (seconds less, never below zero).</summary>
+    public static float CooldownSeconds(Simulation sim) => MathF.Max(0, sim.Ult.Cooldown - sim.Stats["ultCooldown"]);
+
     /// <param name="again">The second time, with the broken mirror.</param>
     public static void Cast(Simulation sim, bool again = false)
     {
@@ -20,13 +23,13 @@ public static class UltSystem
         {
             (p.Leaps, p.LeapsWon, p.UltReached) = (Count(sim), 0, new Volley());
             if (!Leap(sim)) return; // nobody to jump on: it stays charged
-            p.UltCooldown = ult.Cooldown;
+            p.UltCooldown = CooldownSeconds(sim);
             p.UltAgain = !again && Deals.Of(sim, "brokenMirror") is not null;
             p.RollTime = 0;
             sim.Tell("ultCast");
             return;
         }
-        p.UltCooldown = ult.Cooldown;
+        p.UltCooldown = CooldownSeconds(sim);
         p.UltAgain = !again && Deals.Of(sim, "brokenMirror") is not null;
         p.UltTime = ult.Seconds * (1 + sim.Stats["duration"]);
         p.UltTick = 0;

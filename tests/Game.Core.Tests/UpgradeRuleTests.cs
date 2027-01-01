@@ -68,7 +68,7 @@ public sealed class UpgradeRuleTests
         using var sim = new Simulation(Data, nevi, 7);
         sim.Player.TotalLevel = 80;
         sim.RecomputeStats();
-        Assert.Equal(nevi.PassiveCap, sim.Stats[nevi.PassiveStat], 3);
+        Assert.Equal(nevi.PassiveCap + Data.Balance.HpPerLevel * 79, sim.Stats[nevi.PassiveStat], 3); // passive cap plus the +1 HP per level
         Assert.Equal(nevi.PassiveCap2, sim.Stats[nevi.PassiveStat2], 4);
         Assert.True(nevi.PassiveCap > 0 && nevi.PassiveCap2 > 0);
     }

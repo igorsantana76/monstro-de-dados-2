@@ -169,6 +169,9 @@ internal static class Icons
         New_("module_restore").Part(Green, Arc(12, 12, 8.4f, 1.7f, -60, 230), 2).Part(Green, Poly(2, 7.4f, 11, 7.4f, 6, 0.8f), 2).Part(Red, Heart(12, 12.4f, 4.6f), 3).Dots(White, 10, 10);
         New_("module_kernel").Part(Green, Ball(12, 12, 10.4f), 3).Glow(Green, Ball(12, 12, 8), 9).Part(Gold, Gear(12, 12, 4.4f, 6, 1.5f), 2).Flat(Ink, Ball(12, 12, 1.8f)).Flat(Lit, Join(Box(12, 3.4f, 0.6f, 1.6f), Box(12, 20.6f, 0.6f, 1.6f), Box(3.4f, 12, 1.6f, 0.6f), Box(20.6f, 12, 1.6f, 0.6f)));
         New_("module_loop").Part(Purple, Arc(6.8f, 12, 4.4f, 1.7f), 2).Part(Teal, Arc(17.2f, 12, 4.4f, 1.7f), 2).Part(Purple, Line(10, 15, 14, 9, 1.6f), 2).Dots(White, 4, 7, 15, 7);
+        New_("module_turbo").Part(Steel, Ball(12, 12.6f, 8.8f), 2.4f).Part(Gold, Box(12, 3.6f, 4.4f, 2, 0.8f), 1.6f)
+            .Flat(Ink, Ball(12, 12.6f, 6.6f)).Flat(Lit, Join(Box(12, 9.8f, 0.9f, 3.4f), Box(14, 12.6f, 3.4f, 0.9f)))
+            .Part(Gold, Line(16.6f, 4.8f, 20.6f, 1.8f, 1.1f), 1.4f).Part(Gold, Join(Line(20.6f, 1.8f, 17.4f, 1.8f, 1.1f), Line(20.6f, 1.8f, 20.6f, 5, 1.1f)), 1.4f);
 
         New_("module_paste").Part(Blue, Box(9, 9, 6, 7.4f, 1), 2).Part(Paper, Box(14.6f, 14.4f, 6, 7.4f, 1), 2).Flat(Ink, Join(Box(14.6f, 14.4f, 3.4f, 0.7f), Box(14.6f, 14.4f, 0.7f, 3.4f)));
 

@@ -454,6 +454,8 @@ public sealed partial class Simulation : IDisposable
         foreach (string name in Stats.All)
             s.Add(name, Bonus[name]);
         foreach ((string stat, float value) in Monster.BaseStats) s.Add(stat, value);
+        // Every hero gains +hpPerLevel max HP for each level above 1.
+        s.Add("maxHp", Balance.HpPerLevel * (Player.TotalLevel - 1));
         PassiveDef passive = Monster.Passive;
         float first = passive.PerLevel * (Player.TotalLevel - 1);
         if (passive.Cap > 0) first = MathF.Min(first, passive.Cap);
@@ -490,6 +492,8 @@ public sealed partial class Simulation : IDisposable
         if (Player.Coin == CoinSide.Machine) { s.Add("damage", Combat.CoinDamage); s.Add("area", Combat.CoinArea); }
         // Voltik's extra speed turns into damage (the effect decides whether the passive uses speed at all).
         if (passive.Effect == "speed_to_damage" && passive.SpeedToDamage > 0) s.Add("damage", s["moveSpeed"] * passive.SpeedToDamage);
+        // Armor can never reach 100%: the cap lives in combat.json armorMax.
+        s.Set("armor", MathF.Min(s["armor"], Combat.ArmorMax));
         // Difficulty and Luck are independent stats.
         Player.Stats = s;
         if (s["maxHp"] > before) Player.Hp = MathF.Min(MaxHp, Player.Hp + s["maxHp"] - before);

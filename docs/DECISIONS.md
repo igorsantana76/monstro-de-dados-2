@@ -816,3 +816,9 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 - `ConditionalBonuses` é calculado em `RecomputeStats`, não a cada golpe.
 - Builds salvas não contam armas/melhorias bloqueadas como escolhidas.
 - Limite conhecido: o `trigger` das passivas heroicas é descritivo/validado; a mecânica vem de `effect` e dos atributos (ver `docs/MEGABONK_REFACTOR.md`).
+
+**158. Novas fórmulas de dano, vida e armadura (2027-01-01).** Pedido por Igor.
+- Dano dos inimigos perdeu o termo de tempo (`damagePerMinute` removido); multiplicador de dano dos modos passou a Normal 0,75 / Desafio 1,0 / Hardcore 1,25. O atributo Dificuldade continua entrando inteiro.
+- Vida dos chefes ficou fixa no valor do momento de 7:00 (`bossHpBase` 60, antigo máximo); sem multiplicador de tempo. Mini-chefes mantêm o momento do jogo dividido por 6, com +10% (`minibossHpBonus` 1,1). Inimigos normais +10% (`normalHp` 1,1).
+- Todo personagem ganha +1 de vida máxima (`hpPerLevel`) por nível acima do 1. Armadura limitada a `armorMax` 0,99 (nunca 100%).
+- Itens: texto diferencia velocidade de movimento e de ataque; ofertas de baú/nível/torre não repetem o mesmo atributo; novo item comum `turbo` reduz a recarga da ult em 2 s por cópia.

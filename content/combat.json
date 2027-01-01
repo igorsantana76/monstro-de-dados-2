@@ -2,6 +2,7 @@
 // Edite os valores e salve. No modo debug o jogo recarrega sozinho, sem recompilar.
 {
   "armorConstant": 0.75, // armadura bloqueia A / (A + este valor); menor = armadura mais forte
+  "armorMax": 0.99, // teto do atributo armadura (0.99 = 99%; nunca chega a 100%)
   "armorAgainstBoss": 0.6, // fração da armadura que vale contra chefes
   "evasionConstant": 1, // esquiva evita E / (E + este valor)
   "critMultipliers": [2, 4, 6.25], // dano do crítico de nível 1, 2 e 3 (cada 100% de chance sobe um nível)

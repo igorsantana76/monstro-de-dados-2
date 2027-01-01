@@ -132,8 +132,8 @@ public static class Offers
                 Card? extra = null;
                 if (cards.Count % 2 == 0)
                 {
-                    Card item = ModuleCard(sim, items);
-                    if (item.Kind == CardKind.Module) extra = item;
+                    Card item = ModuleCard(sim, items, avoid: taken);
+                    if (item.Kind == CardKind.Module) { extra = item; taken.Add(c.Modules.First(m => m.Id == item.Id).Stat); }
                 }
                 extra ??= StatCard(sim, taken);
                 if (extra is null) break;
@@ -231,7 +231,7 @@ public static class Offers
         stat == "regen" ? (value * 60f).ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',') : ((int)DetMath.Round(Plain(stat) ? value : value * 100)).ToString();
 
     /// <summary>Attributes counted in points, not in shares.</summary>
-    private static bool Plain(string stat) => stat is "maxHp" or "shield" or "thorns" or "count" or "regen";
+    private static bool Plain(string stat) => stat is "maxHp" or "shield" or "thorns" or "count" or "regen" or "ultCooldown";
 
     /// <summary>Branches 0 and 1 are offered at level 10, branches 2 and 3 at level 20.</summary>
     public static Decision Evolution(Simulation sim)
@@ -260,12 +260,13 @@ public static class Offers
     /// <summary>Modules have four rarities and cards five: modules have no Semi-raro.</summary>
     public static int RarityOf(ModuleDef module) => module.Rarity == 0 ? 0 : module.Rarity + 1;
 
-    private static Card ModuleCard(Simulation sim, List<int> taken, int? forced = null)
+    private static Card ModuleCard(Simulation sim, List<int> taken, int? forced = null, HashSet<string>? avoid = null)
     {
         int rarity = forced is { } f ? Math.Clamp(f, 0, 3) : ModuleRarity(sim);
         var pool = new List<int>();
         ModuleDef[] modules = sim.Content.Modules;
-        bool Open(int i) => !taken.Contains(i) && (modules[i].Stat != "revive" || sim.Stats["revive"] == 0) && Fits(sim, modules[i].Stat);
+        bool Open(int i) => !taken.Contains(i) && (modules[i].Stat != "revive" || sim.Stats["revive"] == 0) && Fits(sim, modules[i].Stat)
+            && (avoid is null || !avoid.Contains(modules[i].Stat));
         for (int i = 0; i < modules.Length; i++)
             if (modules[i].Rarity == rarity && Open(i)) pool.Add(i);
         if (pool.Count == 0)
@@ -285,11 +286,13 @@ public static class Offers
     public static Decision Download(Simulation sim, Structure source)
     {
         var taken = new List<int>();
+        var used = new HashSet<string>();
         var cards = new List<Card>();
         for (int i = 0; i < 3; i++)
         {
-            Card module = ModuleCard(sim, taken);
+            Card module = ModuleCard(sim, taken, avoid: used);
             if (module.Kind == CardKind.Bits) break; // every item already at its copy cap
+            used.Add(sim.Content.Modules[taken[^1]].Stat);
             cards.Add(module with { Kind = CardKind.Buy, Price = DownloadPrice(sim, sim.Content.Modules[taken[^1]].Rarity) });
         }
         cards.Add(Leave(sim));
@@ -319,14 +322,14 @@ public static class Offers
                 Card? added = null;
                 if (wantItem)
                 {
-                    Card module = ModuleCard(sim, taken);
-                    if (module.Kind == CardKind.Module) added = module;
+                    Card module = ModuleCard(sim, taken, avoid: stats);
+                    if (module.Kind == CardKind.Module) { added = module; stats.Add(sim.Content.Modules.First(m => m.Id == module.Id).Stat); }
                 }
                 added ??= StatCard(sim, stats);
                 if (added is null && !wantItem)
                 {
-                    Card module = ModuleCard(sim, taken);
-                    if (module.Kind == CardKind.Module) added = module;
+                    Card module = ModuleCard(sim, taken, avoid: stats);
+                    if (module.Kind == CardKind.Module) { added = module; stats.Add(sim.Content.Modules.First(m => m.Id == module.Id).Stat); }
                 }
                 if (added is null) break;
                 cards.Add(added);

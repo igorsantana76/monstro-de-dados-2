@@ -4,6 +4,7 @@
   "playerSpeed": 50.2, // velocidade base do monstro, em pixels virtuais por segundo
   "playerRadius": 6, // raio do corpo do monstro para colisões, em pixels
   "baseRegen": 1.6, // vida recuperada por segundo sem nenhum bônus
+  "hpPerLevel": 1, // vida máxima ganha por nível do personagem (acima do nível 1)
   "baseCrit": 0.01, // chance de crítico inicial (0.01 = 1%)
   "pickupRadius": 26, // distância em que fragmentos e Fichas são puxados
   "pickupPullSpeed": 180, // velocidade do item sendo puxado
@@ -33,8 +34,8 @@
   "bossSpawnMultiplier": 0.25, // multiplicador de surgimento enquanto o chefe está vivo
   "spawnMinDistance": 220, // distância mínima do jogador para um inimigo surgir
   "spawnMaxDistance": 275, // distância máxima do jogador para um inimigo surgir
+  "normalHp": 1.1, // multiplicador de vida dos inimigos normais (1.1 = +10%)
   "hpPerMinute": 0.24, // vida extra dos inimigos por minuto de partida (0.24 = +24%)
-  "damagePerMinute": 0.06, // dano extra dos inimigos por minuto de partida
   "formationHpGrowth": 4, // na Formatação, a vida dos inimigos multiplica por isto a cada minuto
   "formationDamageGrowth": 2, // na Formatação, o dano multiplica por isto a cada minuto
   "difficultySpeed": 0.2, // atributo Dificuldade: parte dele que vira velocidade dos inimigos (0.2 = um quinto: +10% de Dificuldade, +2% de velocidade); a vida e o dano sobem por inteiro

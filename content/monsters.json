@@ -40,7 +40,8 @@
       "doubleAttack": 0, // chance de repetir o ataque
       "eliteDamage": 0, // dano extra em elites
       "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0 // segundos de recarga reduzidos por abate
+      "killCooldown": 0, // segundos de recarga reduzidos por abate
+      "ultCooldown": 0 // segundos a menos na recarga da ult
     },
     "passive": { // passiva inata única do personagem
       "name": "Chama Crítica", // nome mostrado no jogo
@@ -131,7 +132,8 @@
       "doubleAttack": 0, // chance de repetir o ataque
       "eliteDamage": 0, // dano extra em elites
       "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0 // segundos de recarga reduzidos por abate
+      "killCooldown": 0, // segundos de recarga reduzidos por abate
+      "ultCooldown": 0 // segundos a menos na recarga da ult
     },
     "passive": { // passiva inata única do personagem
       "name": "Cadeia Condutora", // nome mostrado no jogo
@@ -222,7 +224,8 @@
       "doubleAttack": 0, // chance de repetir o ataque
       "eliteDamage": 0, // dano extra em elites
       "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0 // segundos de recarga reduzidos por abate
+      "killCooldown": 0, // segundos de recarga reduzidos por abate
+      "ultCooldown": 0 // segundos a menos na recarga da ult
     },
     "passive": { // passiva inata única do personagem
       "name": "Toque Congelante", // nome mostrado no jogo
@@ -313,7 +316,8 @@
       "doubleAttack": 0, // chance de repetir o ataque
       "eliteDamage": 0, // dano extra em elites
       "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0 // segundos de recarga reduzidos por abate
+      "killCooldown": 0, // segundos de recarga reduzidos por abate
+      "ultCooldown": 0 // segundos a menos na recarga da ult
     },
     "passive": { // passiva inata única do personagem
       "name": "Bumerangue Duplo", // nome mostrado no jogo
@@ -404,7 +408,8 @@
       "doubleAttack": 0, // chance de repetir o ataque
       "eliteDamage": 0, // dano extra em elites
       "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0 // segundos de recarga reduzidos por abate
+      "killCooldown": 0, // segundos de recarga reduzidos por abate
+      "ultCooldown": 0 // segundos a menos na recarga da ult
     },
     "passive": { // passiva inata única do personagem
       "name": "Abate Acelera", // nome mostrado no jogo
@@ -495,7 +500,8 @@
       "doubleAttack": 0, // chance de repetir o ataque
       "eliteDamage": 0, // dano extra em elites
       "maxLevel": 0, // níveis a mais no teto dos poderes
-      "killCooldown": 0 // segundos de recarga reduzidos por abate
+      "killCooldown": 0, // segundos de recarga reduzidos por abate
+      "ultCooldown": 0 // segundos a menos na recarga da ult
     },
     "passive": { // passiva inata única do personagem
       "name": "Pose de Guerra", // nome mostrado no jogo

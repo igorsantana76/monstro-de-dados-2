@@ -14,7 +14,7 @@ public static class DamageSystem
         Combat rules = sim.Combat;
         if (evasion > 0 && sim.CombatRng.NextFloat() < evasion / (evasion + rules.EvasionConstant)) { p.Invulnerable = sim.Balance.DodgeSafetySeconds; return false; }
         if (p.Monster.PoseSeconds > 0 && p.PoseCooldown <= 0) { Pose(sim); return false; }
-        float armor = sim.Stats["armor"] * (boss || sim.BossCalled ? rules.ArmorAgainstBoss : 1); // armour counts for less against bosses
+        float armor = MathF.Min(sim.Stats["armor"], rules.ArmorMax) * (boss || sim.BossCalled ? rules.ArmorAgainstBoss : 1); // armour counts for less against bosses and never reaches 100%
         damage *= 1 - armor / (armor + rules.ArmorConstant);
         p.ShieldDelay = rules.ShieldDelay;
         float absorbed = MathF.Min(p.Shield, damage);

@@ -281,7 +281,7 @@ public class JourneyTests
     [InlineData(0, 0, 1f, 1)]
     [InlineData(0, 1, 1.25f, 1)]
     [InlineData(0, 2, 1.5f, 2)]
-    public void The_life_of_a_boss_is_its_base_times_the_moment_and_the_difficulty(int map, int difficulty, float factor, int bosses)
+    public void The_life_of_a_boss_is_its_base_times_the_fixed_seven_minute_value_and_the_difficulty(int map, int difficulty, float factor, int bosses)
     {
         using var sim = new Simulation(Data, [new Entrant(Data.Monsters[0], new RunRules())], 5, map, difficulty) { Immortal = true };
         Assert.Equal(40, FinaleSystem.Moment(sim, 0));
@@ -295,7 +295,7 @@ public class JourneyTests
         foreach (Entity boss in sim.Bosses)
         {
             Enemy e = sim.World.Get<Enemy>(boss);
-            float expected = Data.Enemies[e.Type].Hp * (40 + 20f * 4 / 12) * factor;
+            float expected = Data.Enemies[e.Type].Hp * Data.Finale.BossHpBase * factor;
             Assert.InRange(e.MaxHp, expected * 0.999f, expected * 1.001f);
         }
     }

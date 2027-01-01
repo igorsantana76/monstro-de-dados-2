@@ -67,27 +67,27 @@ public static class Spawning
         float ramp = b.ToughnessRampSeconds <= 0 ? 1 : MathF.Min(1, sim.MapClock / b.ToughnessRampSeconds);
         float mapHp = 1 + (sim.Area.EnemyHp * sim.Foes.EnemyHp - 1) * ramp;
         float mapDamage = 1 + (sim.Area.EnemyDamage * sim.Foes.EnemyDamage - 1) * ramp;
-        float damage = def.Damage * (1 + sim.Balance.DamagePerMinute * minutes) * difficulty * DetMath.Pow(b.FormationDamageGrowth, over) * mapDamage;
+        // Enemy damage no longer grows with the map clock; the mode, map, difficulty stat and formation handle it.
+        float damage = def.Damage * difficulty * DetMath.Pow(b.FormationDamageGrowth, over) * mapDamage;
         float hp;
+        Finale finale = sim.Content.Finale;
         if (boss)
         {
-            // The life of a boss follows its own formula (finale.json): nothing of the map or of the minute.
-            float moment = sim.BossMoment > 0 ? sim.BossMoment : FinaleSystem.Moment(sim, sim.Time - sim.WaitedForBoss);
-            hp = def.Hp * moment * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, sim.Content.Finale.TravelBossHp) : 1)
+            // Boss life is fixed at the old 7:00 value (finale.json bossHpBase): no time multiplier, no map or minute factor.
+            hp = def.Hp * finale.BossHpBase * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, finale.TravelBossHp) : 1)
                 * difficulty * sim.PerPlayer(sim.Content.Coop.BossHpPerPlayer);
         }
         else if (miniboss && !sim.Surviving)
         {
-            // Minibosses use the boss moment divided by the divisor, each on its own.
-            Finale rules = sim.Content.Finale;
+            // Minibosses still use the boss moment divided by the divisor, with the +10% bonus.
             float moment = sim.BossMoment > 0 ? sim.BossMoment : FinaleSystem.Moment(sim, sim.Time - sim.WaitedForBoss);
-            hp = def.Hp * (moment / rules.MinibossMomentDivisor) * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, rules.TravelBossHp) : 1)
+            hp = def.Hp * (moment / finale.MinibossMomentDivisor) * finale.MinibossHpBonus * sim.Foes.BossHp * (sim.Travels > 0 ? FinaleSystem.Trip(sim, finale.TravelBossHp) : 1)
                 * difficulty * sim.PerPlayer(sim.Content.Coop.BossHpPerPlayer);
         }
         else
         {
-            hp = def.Hp * (1 + sim.Balance.HpPerMinute * minutes) * difficulty * DetMath.Pow(b.FormationHpGrowth, over) * mapHp
-                * sim.PerPlayer(sim.Content.Coop.EnemyHpPerPlayer) * SurvivalSystem.Hp(sim) * FinaleSystem.Fade(sim, sim.Content.Finale.TravelHp, sim.Content.Finale.TravelHpEnd);
+            hp = def.Hp * b.NormalHp * (1 + sim.Balance.HpPerMinute * minutes) * difficulty * DetMath.Pow(b.FormationHpGrowth, over) * mapHp
+                * sim.PerPlayer(sim.Content.Coop.EnemyHpPerPlayer) * SurvivalSystem.Hp(sim) * FinaleSystem.Fade(sim, finale.TravelHp, finale.TravelHpEnd);
             damage *= FinaleSystem.Fade(sim, sim.Content.Finale.TravelDamage, sim.Content.Finale.TravelDamageEnd);
         }
         damage *= SurvivalSystem.Damage(sim);

@@ -483,7 +483,9 @@ public sealed class Content
         Check(Balance.RollSeconds > 0 && Balance.RollDistance >= 0 && Balance.RollWallPixels is >= 0 and <= 64, "balance.json: roll values");
         Check(Balance.UltLevels.Length >= 1, "balance.json: ultLevels");
         Check(Balance.SpawnMaxDistance >= Balance.SpawnMinDistance, "balance.json: spawn distances");
+        Check(Balance.HpPerLevel >= 0 && Balance.NormalHp > 0 && Balance.HpPerMinute >= 0, "balance.json: hpPerLevel/normalHp/hpPerMinute");
         Check(Combat.CritMultipliers.Length >= 1, "combat.json: critMultipliers");
+        Check(Combat.ArmorMax > 0 && Combat.ArmorMax < 1, "combat.json: armorMax must be above 0 and below 1");
         Check(Combat.BossEntranceSafe >= 0 && Combat.BossEntranceRoar >= 0 && Combat.BossEntranceGap >= 0 && Combat.BossEntranceFlee >= 0, "combat.json: bossEntrance*");
         Check(Combat.BossRingShots >= 0 && Combat.ZoneTick > 0, "combat.json: bossRingShots/zoneTick");
         Check(Combat.BossRest >= 0 && Combat.BossChargeWarning > 0 && Combat.BossChargeNotice >= 0 && Combat.BossChargeWalk > 0 && Combat.BossConeWarning > 0 && Combat.BossSlamWarning > 0 && Combat.BossHaloWarning > 0 && Combat.BossPetalWarning > 0
@@ -567,7 +569,7 @@ public sealed class Content
                 && e.Gifts is >= 0 and <= 20 && e.EnemySpeed >= 0 && e.PlayerSpeed > 0 && e.Radius > 0, $"events.json {e.Id}: map/look/values");
         Survival v = Survival;
         Finale f = Finale;
-        Check(f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.BossMomentRampSeconds >= f.BossMomentStep && f.MinibossMomentDivisor > 0
+        Check(f.BossHpBase > 0 && f.BossMomentStart > 0 && f.BossMomentEnd >= f.BossMomentStart && f.BossMomentStep >= 1 && f.BossMomentRampSeconds >= f.BossMomentStep && f.MinibossMomentDivisor > 0 && f.MinibossHpBonus > 0
             && f.SiegeBossHp > 0 && f.SiegeWarningSeconds >= 0
             && f.SiegeDistance is >= 20 and <= 500 && f.TravelFadeSeconds >= 0
             && new[] { f.TravelHp, f.TravelHpEnd, f.TravelDamage, f.TravelDamageEnd, f.TravelBossHp }.All(l => l.Length >= 1 && l.All(x => x > 0)), "finale.json: values");
