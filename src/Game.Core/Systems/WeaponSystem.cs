@@ -173,14 +173,14 @@ public static class WeaponSystem
                     float sight = saw ? c.SawAimRange : range * area;
                     if (sim.Grid.Nearest(p.Position, sight, default) < 0) continue;
                     Vector2 aim = p.Facing;
-                    float speed = slot.Speed * faster, life = slot.Seconds * longer * slot.Of("range"); // a boomerang that flies for longer goes further
+                    float speed = slot.Speed * faster, life = slot.Seconds * longer; // base flight time; its size comes from the Tamanho upgrades
                     for (int k = 0; k < count; k++)
                     {
                         Vector2 dir = Toward(sim, volley, k, count, sight, ref aim);
                         Spawning.Projectile(sim, p.Position, dir * speed, new Projectile
                         {
                             Kind = saw ? ProjectileKind.Saw : ProjectileKind.Boomerang, Damage = Damage(k), Life = life, Source = def,
-                            Volley = volley, Shot = k, Speed = speed, Out = life * c.BoomerangOut, Size = saw ? def.Range * area + 2 : c.BoomerangSize * area,
+                            Volley = volley, Shot = k, Speed = speed, Out = life * c.BoomerangOut, Size = saw ? def.Range * area + 2 : c.BoomerangSize * area * slot.Of("size"),
                         });
                     }
                     break;

@@ -26,7 +26,7 @@ public sealed record StatueDef(string Stat, float Value);
 public sealed record PowerDef(string Id, string Name, string Text, string Behavior, float Damage,
     float Cooldown, float Range, int Count, float Seconds, float Speed, Dictionary<string, string> Upgrades, string[] UpgradeRank)
 {
-    public static readonly string[] Own = ["range", "seconds", "speed", "push", "count"];
+    public static readonly string[] Own = ["range", "seconds", "speed", "push", "count", "size"];
 }
 internal enum EnemyKind : byte { Walk, Rage, Shoot, Explode, Charger, Thief, Big }
 

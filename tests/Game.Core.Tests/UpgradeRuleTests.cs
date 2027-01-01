@@ -72,4 +72,17 @@ public sealed class UpgradeRuleTests
         Assert.Equal(nevi.PassiveCap2, sim.Stats[nevi.PassiveStat2], 4);
         Assert.True(nevi.PassiveCap > 0 && nevi.PassiveCap2 > 0);
     }
+    [Fact]
+    public void Boomerang_upgrades_are_size_and_quantity()
+    {
+        PowerDef boom = Data.Powers.First(p => p.Id == "boomerang");
+        Assert.Equal(["size", "count"], boom.UpgradeRank);
+        Assert.Equal("Tamanho", boom.Upgrades["size"]);
+        Assert.Equal("Quantidade", boom.Upgrades["count"]);
+        var slot = new PowerSlot { Def = boom };
+        slot.Gain("size", 1f);
+        Assert.Equal(2f, slot.Of("size"), 3);
+        slot.Gain("count", 2f);
+        Assert.Equal(2, slot.More);
+    }
 }
