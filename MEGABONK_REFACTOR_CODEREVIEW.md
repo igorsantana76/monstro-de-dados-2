@@ -1,8 +1,50 @@
 # Revisão de código: megabonk-refactor
 
-Last reviewed commit: ee80d4c
+Last reviewed commit: a2c250d
 Current branch checked: megabonk-refactor
 Review window: 2026-12-31 19:33 a 21:33 (America/Sao_Paulo)
+
+## Rodada 4 (e3de62e a a2c250d) e avaliação de UX/UI, 2027-01-01 (America/Sao_Paulo)
+
+Testes em `a2c250d`: `rules` 593/593, `menus` 101/101, `graphics` 50/50, `run` 101/101, `rest` 171/171 (1016, sem falhas).
+
+### Os 12 commits
+
+Arquivos: `content/*.json`, `Game.Core` (dano, armas, ofertas, roubo de vida, assassino na derrota), `Game.Engine`,
+testes, `docs/` e a skill `make-web-up-tunnel`. Veredito: **OK with notes**.
+
+- `43c77c7` fecha o R2-4.
+- **R4-1, Important** (`.claude/skills/make-web-up-tunnel/scripts/share.sh`): o script encerra qualquer `ssh` para
+  localhost.run, `cloudflared` e `ngrok` da máquina, mesmo de outro projeto, e cria o link com validade de 5256000
+  minutos (10 anos), contra a expiração de 10 minutos da skill `tunnel`. O acesso continua restrito ao Tailscale.
+- R4-2, Nit: a revisão desta rodada foi por leitura do diff e testes. Os números de equilíbrio não foram medidos.
+
+### UX/UI dos níveis de conta e desbloqueios
+
+Base: capturas do desktop em 390x844 e 844x390 com conta nova e conta nível 3, e leitura do código. Não vi em celular real.
+
+| # | Severidade | O que o jogador encontra |
+|---|---|---|
+| U1 | Important | A tela de resultado mostra o Ouro, mas não o nível da conta, o progresso nem o que foi liberado (`DrawResult` não consulta a conta). O desbloqueio passa sem aviso. |
+| U2 | Important | Missões ainda dizem "(libera Glub)", "(libera Zunzo)" e "(libera Marombyte)" (`missions.json:13,34,41`). Não libera mais: `MonsterOpen` ignora missões. |
+| U3 | Important | Armas e melhorias bloqueadas somem das telas. Não há onde ver o que existe, o que falta e em que nível vem. |
+| U4 | Important | Só aparece "Nv 1" no canto da Loja e das Missões. Sem Ouro para o próximo nível, sem próxima recompensa, e "Nv" se confunde com o nível da partida. |
+| U5 | Important | Na escolha de monstro, bloqueado e liberado quase não se distinguem: não há cadeado e todos os retratos não escolhidos ficam escurecidos. O nível exigido só aparece ao tocar. Nas salas local e online os bloqueados nem aparecem. |
+| U6 | Minor | Na Loja, "Slot de Poder: Libera o 3º espaço no nível 2" está no cartão que vende o 4º. Com o 3º liberado, o cartão mostra "0/1" e não diz quantos espaços a pessoa tem. |
+| U7 | Minor | Conta antiga tem tudo liberado, mas vê "Nv 1" e níveis que não significam nada para ela. |
+| U8 | Minor | Na partida, a pausa mostra 2/2 sem dizer que existem 3º e 4º espaços. |
+
+Ritmo: são 26 recompensas (nível 27), 1.885 de Ouro no total. Uma derrota paga até 3 antes da dificuldade e uma partida
+paga no máximo 20, ou seja, pelo menos 95 partidas no teto. Vale decidir se é o ritmo desejado.
+
+### Proposta de ordem (nada foi construído)
+
+1. Resultado da partida: barra de Ouro até o próximo nível e um cartão "Liberado" com ícone e nome.
+2. Corrigir os textos das missões.
+3. Uma tela "Conta": nível, barra, próxima recompensa e a trilha completa com cadeados. A loja e o cabeçalho levam a ela.
+4. Cadeado e nível exigido nos monstros, e armas e melhorias bloqueadas visíveis com cadeado nas telas de build.
+5. Loja: mostrar "Espaços: 2 de 4" e de onde vem cada um.
+6. Conta antiga: mostrar "tudo liberado" no lugar do nível.
 
 ## Rodada 3 (ee80d4c), 2026-12-31 por volta de 21:50 (America/Sao_Paulo), encerramento
 
