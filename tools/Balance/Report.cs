@@ -26,28 +26,28 @@ public static class Report
         List<Row> rows = ParseCsv(File.ReadAllLines(csvPath)).Select(c => new Row(c)).ToList();
         Dictionary<string, (int Offered, int Picked)> offers = ReadOffers(Path.ChangeExtension(csvPath, ".offers.csv"));
         var html = new StringBuilder();
-        html.AppendLine("<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'><title>Balance lab</title><style>");
+        html.AppendLine("<!doctype html><html lang='en'><head><meta charset='utf-8'><title>Balance lab</title><style>");
         html.AppendLine("body{font-family:system-ui,sans-serif;margin:24px;color:#1b1b1f;background:#fafafa}h1{margin:0 0 4px}h2{margin-top:28px}table{border-collapse:collapse;margin:8px 0 16px;font-size:14px}th,td{padding:5px 10px;border-bottom:1px solid #ddd;text-align:right;white-space:nowrap}th{background:#eee;position:sticky;top:0}td:first-child,th:first-child{text-align:left}.ok{background:#e4f5e4}.bad{background:#fbe6e6}.dim{color:#666;font-size:13px}code{background:#eee;padding:1px 4px;border-radius:3px}</style></head><body>");
-        string scenario = rows.Count > 0 ? rows[0].S(0) : "vazio";
+        string scenario = rows.Count > 0 ? rows[0].S(0) : "empty";
         html.AppendLine($"<h1>Balance lab — {Escape(scenario)}</h1>");
         int wins = rows.Count(r => r.B(6));
-        html.AppendLine($"<p class='dim'>{rows.Count} partidas, {wins} vitórias ({100f * wins / Math.Max(1, rows.Count):0.0}%). Vitória = chefe derrotado (e objetivo cumprido). Nível aos 4:00, 5:00 e 6:00 do relógio da partida.</p>");
+        html.AppendLine($"<p class='dim'>{rows.Count} runs, {wins} wins ({100f * wins / Math.Max(1, rows.Count):0.0}%). A win = boss defeated (and objective met). Level at 4:00, 5:00 and 6:00 of the run's clock.</p>");
 
-        html.AppendLine("<h2>Por herói</h2>");
-        Table(html, ["herói", "partidas", "vitórias", "taxa", "tempo médio (s)", "nv 4:00", "nv 5:00", "nv 6:00", "evo 1 (s)", "evo 2 (s)", "dano", "tomado", "cura roubo de vida"],
+        html.AppendLine("<h2>By hero</h2>");
+        Table(html, ["hero", "runs", "wins", "rate", "average time (s)", "lv 4:00", "lv 5:00", "lv 6:00", "evo 1 (s)", "evo 2 (s)", "damage", "taken", "lifesteal healing"],
         rows.GroupBy(r => r.S(1)).OrderBy(g => g.Key), g => g.Key, g => Aggregate(g), highlight: true);
 
-        html.AppendLine("<h2>Armas</h2>");
-        Table(html, ["arma", "partidas", "vitórias", "taxa", "nível final médio"], rows, 31);
-        html.AppendLine("<h2>Protocolos</h2>");
-        Table(html, ["protocolo", "partidas", "vitórias", "taxa", "nível final médio"], rows, 32);
-        html.AppendLine("<h2>Módulos</h2>");
-        Table(html, ["módulo", "partidas", "vitórias", "taxa", "cópias médias"], rows, 33);
+        html.AppendLine("<h2>Weapons</h2>");
+        Table(html, ["weapon", "runs", "wins", "rate", "average final level"], rows, 31);
+        html.AppendLine("<h2>Improvements</h2>");
+        Table(html, ["improvement", "runs", "wins", "rate", "average final level"], rows, 32);
+        html.AppendLine("<h2>Items</h2>");
+        Table(html, ["item", "runs", "wins", "rate", "average copies"], rows, 33);
 
         if (offers.Count > 0)
         {
-            html.AppendLine("<h2>Cartas oferecidas e escolhidas</h2>");
-            html.AppendLine("<table><tr><th>carta</th><th>oferecidas</th><th>escolhidas</th><th>taxa de escolha</th></tr>");
+            html.AppendLine("<h2>Cards offered and picked</h2>");
+            html.AppendLine("<table><tr><th>card</th><th>offered</th><th>picked</th><th>pick rate</th></tr>");
             foreach ((string key, (int offered, int picked)) in offers.OrderByDescending(kv => kv.Value.Offered).Take(80))
                 html.AppendLine($"<tr><td>{Escape(key)}</td><td>{offered}</td><td>{picked}</td><td>{100f * picked / Math.Max(1, offered):0.0}%</td></tr>");
             html.AppendLine("</table>");

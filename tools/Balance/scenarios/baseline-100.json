@@ -1,5 +1,5 @@
-// Linha de base confiável: todos os heróis, mapa 1 no Normal, piloto equilibrado, 100 sementes por herói.
-// Nenhuma build forçada: a política escolhe o que aparecer e a melhor opção de cada baú.
+// Reliable baseline: every hero, map 1 on Normal, balanced autopilot, 100 seeds per hero.
+// No forced build: the policy picks what appears and the best option of each chest.
 {
   "name": "baseline-100",
   "map": 0,

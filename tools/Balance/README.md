@@ -27,6 +27,7 @@ dotnet run -c Release --project tools/Balance -- report artifacts/balance/baseli
 - `map`, `difficulty`: indexes in `maps.json` and `difficulties.json` (0 = first).
 - `heroes`: ids from `monsters.json`; empty or `["all"]` = every hero.
 - `seeds` (list) or `seedStart` + `seedCount`: run seeds. Same seed + same scenario = same row.
+- `newAccount`: the first run of a new account, with only its starting kit; also prints the XP and the panels of the comic it opens (`first-run.json`).
 - `autopilot`: 0 cautious, 1 balanced, 2 greedy (`autopilot.json`).
 - `powers`, `protocols`: desired builds in priority order. Empty = the policy plays with what appears,
   preferring upgrades of the lowest-level owned items (powers slightly before improvements).

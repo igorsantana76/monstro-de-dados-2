@@ -1,5 +1,5 @@
-// Linha de base no Hardcore (dificuldade 2): todos os heróis, mapa 1, piloto equilibrado, 100 sementes por herói.
-// Mesmas condições do baseline-100, mudando só a dificuldade.
+// Baseline on Hardcore (difficulty 2): every hero, map 1, balanced autopilot, 100 seeds per hero.
+// Same conditions as baseline-100, only the difficulty changes.
 {
   "name": "baseline-100-hardcore",
   "map": 0,

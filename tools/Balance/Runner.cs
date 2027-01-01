@@ -19,6 +19,8 @@ public sealed class RunResult
     public int Kills, Bits, ZipsOpened;
     public float Damage, DamageTaken, LifestealHealed, HpMax, Xp;
     public string Powers = "", Protocols = "", Modules = "", Stats = "", DamageBy = "", PowersAtBoss = "";
+    public int AccountXp, Panels;
+    public bool Miniboss;
     public readonly Dictionary<string, int> Offered = [];
     public readonly Dictionary<string, int> Picked = [];
 }
@@ -26,7 +28,7 @@ public sealed class RunResult
 /// <summary>Plays one full run with no screen, the autopilot steering and a fixed policy answering every card.</summary>
 public static class Runner
 {
-    public const string CsvHeader = "scenario,hero,seed,map,difficulty,outcome,won,victorious,surviving,bossDefeated,time,mapClock,bossCalledAt,bossAt,bossWait,evo1At,evo1Level,evo2At,evo2Level,level,level240,level300,level360,kills,bits,zips,damage,damageTaken,lifestealHealed,hpMax,xp,powers,protocols,modules,stats,damageBy,powersAtBoss";
+    public const string CsvHeader = "scenario,hero,seed,map,difficulty,outcome,won,victorious,surviving,bossDefeated,time,mapClock,bossCalledAt,bossAt,bossWait,evo1At,evo1Level,evo2At,evo2Level,level,level240,level300,level360,kills,bits,zips,damage,damageTaken,lifestealHealed,hpMax,xp,powers,protocols,modules,stats,damageBy,powersAtBoss,accountXp,panelsOpened,miniboss";
 
     public static RunResult Run(Content content, Scenario scenario, MonsterDef hero, ulong seed)
     {
@@ -35,7 +37,10 @@ public static class Runner
             Scenario = scenario.Name, Hero = hero.Id, Seed = seed, Map = scenario.Map, Difficulty = scenario.Difficulty,
         };
         Policy policy = new(scenario, content);
-        using var sim = new Simulation(content, hero, seed, new RunRules(ExtraPowerSlots: scenario.ExtraPowerSlots, ExtraProtocolSlots: scenario.ExtraProtocolSlots),
+        Profile? account = scenario.NewAccount ? new Profile() : null;
+        account?.Begin(content, hero.Id);
+        RunRules rules = account?.Rules(content) ?? new RunRules(ExtraPowerSlots: scenario.ExtraPowerSlots, ExtraProtocolSlots: scenario.ExtraProtocolSlots);
+        using var sim = new Simulation(content, hero, seed, rules,
             scenario.Map, scenario.Difficulty, build: scenario.Build)
         {
             Idle = !scenario.StandStill,
@@ -120,6 +125,12 @@ public static class Runner
         foreach (string name in Stats.All) stats.Add($"{name}={p.Stats[name].ToString("0.###", CultureInfo.InvariantCulture)}");
         result.Stats = string.Join(';', stats);
         result.DamageBy = string.Join(';', p.DamageBy.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key}={kv.Value.ToString("0.#", CultureInfo.InvariantCulture)}"));
+        result.Miniboss = sim.MinibossesBeaten > 0;
+        if (account is not null)
+        {
+            account.Finish(sim, content);
+            (result.AccountXp, result.Panels) = (account.XpGained, account.TotalPanels - 1); // the cover was there from the start
+        }
         return result;
     }
 
@@ -136,6 +147,7 @@ public static class Runner
         r.Kills.ToString(CultureInfo.InvariantCulture), r.Bits.ToString(CultureInfo.InvariantCulture), r.ZipsOpened.ToString(CultureInfo.InvariantCulture),
         F(r.Damage), F(r.DamageTaken), F(r.LifestealHealed), F(r.HpMax), F(r.Xp),
         Escape(r.Powers), Escape(r.Protocols), Escape(r.Modules), Escape(r.Stats), Escape(r.DamageBy), Escape(r.PowersAtBoss),
+        r.AccountXp.ToString(CultureInfo.InvariantCulture), r.Panels.ToString(CultureInfo.InvariantCulture), r.Miniboss ? "1" : "0",
     });
 
     private static string F(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);

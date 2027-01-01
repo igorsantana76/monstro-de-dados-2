@@ -1,0 +1,13 @@
+// The first run of a new account with each hero: only the starting kit, and how many panels it opens.
+{
+  "name": "first-run",
+  "map": 0,
+  "difficulty": 0,
+  "heroes": [],
+  "seedStart": 1,
+  "seedCount": 20,
+  "autopilot": 1,
+  "newAccount": true,
+  "maxSeconds": 900,
+  "separateStreams": true
+}

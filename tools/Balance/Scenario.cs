@@ -34,6 +34,8 @@ public sealed class Scenario
     public int ExtraPowerSlots { get; set; }
     /// <summary>Extra improvement slots on top of balance.json protocolSlots.</summary>
     public int ExtraProtocolSlots { get; set; }
+    /// <summary>The first run of a new account: only the starting kit, and how many panels of the comic the run opens.</summary>
+    public bool NewAccount { get; set; }
     /// <summary>Keep playing after the map is won, choosing to stay in survival instead of leaving by the portal.</summary>
     public bool PlayOn { get; set; }
 
