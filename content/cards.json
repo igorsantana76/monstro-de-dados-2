@@ -9,6 +9,7 @@
     { "luck": 1000, "common": 0.192, "rare": 0.1769, "epic": 0.3042, "legendary": 0.3269 } // Sorte 1000% ou mais
   ],
   "upgradeMin": 0.18, // carta de arma: ganho base de cada linha de atributo (a raridade multiplica pelo rarityScale)
+  "rangeUpgradeScale": 0.5, // carta de arma: escala do ganho dos atributos de alcance/raio (0.5 = metade)
   "upgradeQuantityMax": 3, // quantas vezes por carta de arma o atributo quantidade pode ser ganho (3 = +3)
   "newPowerRarity": 2, // cor da antecipação quando vem um poder novo (0 = Comum a 4 = Lendária)
   "evolutionRarity": 4, // cor da antecipação de uma evolução (0 = Comum a 4 = Lendária)

@@ -6,7 +6,7 @@ namespace Game.Core.Systems;
 public static class DamageSystem
 {
     /// <summary>One hit, then a short moment of safety so a crowd does not delete the player at once.</summary>
-    public static bool HurtPlayer(Simulation sim, float damage, bool boss = false)
+    public static bool HurtPlayer(Simulation sim, float damage, bool boss = false, Entity source = default)
     {
         PlayerState p = sim.Player;
         if (sim.TravelLeft > 0 || p.Downed || p.Choosing || p.DecisionSafety > 0 || p.Invulnerable > 0 || p.Proxy > 0) return false;
@@ -19,8 +19,14 @@ public static class DamageSystem
         p.ShieldDelay = rules.ShieldDelay;
         float absorbed = MathF.Min(p.Shield, damage);
         p.Shield -= absorbed;
-        p.DamageTaken += damage - absorbed;
-        if (!sim.Immortal) p.Hp -= damage - absorbed; // immortal only keeps life from falling; the blow still lands
+        float taken = damage - absorbed;
+        p.DamageTaken += taken;
+        if (!sim.Immortal)
+        {
+            p.Hp -= taken; // immortal only keeps life from falling; the blow still lands
+            if (taken > 0.01f) sim.Effect(EffectKind.Number, p.Position, p.Position, 0, 0.45f, -(int)DetMath.Ceiling(taken));
+            if (p.Hp <= 0) sim.NoteLethalHit(source);
+        }
         p.Invulnerable = sim.Balance.HurtSafetySeconds;
         p.Flash = 0.15f;
         return true;
@@ -61,6 +67,7 @@ public static class DamageSystem
             if (!sim.World.IsAlive(hit.Target)) continue;
             if (sim.World.Get<Enemy>(hit.Target).State == EnemySystem.Down) continue;
             ref Enemy e = ref sim.World.Get<Enemy>(hit.Target);
+            if (e.Killer) continue;
             if (e.Hp > 0 && hit.Damage > 0)
             {
                 float damage = hit.Damage;

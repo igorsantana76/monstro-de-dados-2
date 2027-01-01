@@ -100,11 +100,14 @@ public sealed partial class GameApp
     {
         float t = _fallAge / g.FallSeconds, near = Part(t, 0.05f, 0.62f), into = Part(t, 0.02f, 0.34f);
         float face = sim.Player.Yaw * 180 / MathF.PI + 32, turn = MathF.IEEERemainder(face - _fallFrom.Yaw, 360);
-        float far = _view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, wide = ChaseLens;
+        // The killer stays in the picture beside the hero.
+        Vector2 shown = sim.KillerAt is { } killer ? Vector2.Lerp(focus, killer, 0.4f) : focus;
+        float apart = sim.KillerAt is { } at2 ? Vector2.Distance(focus, at2) : 0;
+        float far = MathF.Max(_view.Wide ? g.ChaseDistance : g.ChaseDistanceTall, apart * 0.55f), wide = ChaseLens;
         // The film itself...
         float distance = Mix(far * 0.85f, far * g.FallZoom, near), pitch = Mix(30, 17, near), height = Mix(g.ChaseHeight, _view.Wide ? 9 : 12, near), side = MathF.CopySign(60, turn) * (near - 1) + t * 7;
         // ...and the way into it.
-        _stage.Chase(At(focus, Mix(_fallFrom.Height, height, into)), Mix(_fallFrom.Distance, distance, into), Mix(_fallFrom.Pitch, pitch, into),
+        _stage.Chase(At(shown, Mix(_fallFrom.Height, height, into)), Mix(_fallFrom.Distance, distance, into), Mix(_fallFrom.Pitch, pitch, into),
             _fallFrom.Yaw + (turn + side) * into, Mix(_fallFrom.Fov, wide, into), Sight, _content.View.InkEnd);
 
         static float Mix(float a, float b, float t) => a + (b - a) * t;

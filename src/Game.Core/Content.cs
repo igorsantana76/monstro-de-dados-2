@@ -487,6 +487,8 @@ public sealed class Content
         Check(Balance.HpPerLevel >= 0 && Balance.NormalHp > 0 && Balance.HpPerMinute >= 0, "balance.json: hpPerLevel/normalHp/hpPerMinute");
         Check(Combat.CritMultipliers.Length >= 1, "combat.json: critMultipliers");
         Check(Combat.ArmorMax > 0 && Combat.ArmorMax < 1, "combat.json: armorMax must be above 0 and below 1");
+        Check(Combat.RangeScale > 0 && Combat.RangeScale <= 1 && Combat.AreaRangeScale is >= 0 and <= 1, "combat.json: rangeScale (0 to 1) and areaRangeScale (0 to 1)");
+        Check(Cards.RangeUpgradeScale > 0 && Cards.RangeUpgradeScale <= 1, "cards.json: rangeUpgradeScale must be above 0 and at most 1");
         Check(Combat.BossEntranceSafe >= 0 && Combat.BossEntranceRoar >= 0 && Combat.BossEntranceGap >= 0 && Combat.BossEntranceFlee >= 0, "combat.json: bossEntrance*");
         Check(Combat.BossRingShots >= 0 && Combat.ZoneTick > 0, "combat.json: bossRingShots/zoneTick");
         Check(Combat.BossRest >= 0 && Combat.BossChargeWarning > 0 && Combat.BossChargeNotice >= 0 && Combat.BossChargeWalk > 0 && Combat.BossConeWarning > 0 && Combat.BossSlamWarning > 0 && Combat.BossHaloWarning > 0 && Combat.BossPetalWarning > 0

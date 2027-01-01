@@ -193,6 +193,8 @@ public struct Zone
     public float EnemyDamage;
     public int Gifts;
     public bool Weather;
+    /// <summary>For a boss strike: the enemy that called it down.</summary>
+    public Entity Source;
 }
 
 /// <summary>Square: turned as its owner looks. Plus: four arms from the middle. Spear: a lane that something thrown runs along.</summary>

@@ -61,7 +61,7 @@ public static class ProjectileSystem
                     {
                         if (p.Downed || p.Choosing || DetMath.Distance(positions[i].Value, p.Position) >= sim.Balance.PlayerRadius + 2) continue;
                         sim.Use(p.Index);
-                        DamageSystem.HurtPlayer(sim, shot.Damage);
+                        DamageSystem.HurtPlayer(sim, shot.Damage, source: shot.SourceEnemy);
                         spent = true;
                         break;
                     }
@@ -106,7 +106,7 @@ public static class ProjectileSystem
             foreach (PlayerState p in sim.Players)
             {
                 sim.Use(p.Index);
-                if (strike.Damage > 0 && DetMath.Distance(strike.Position, p.Position) < strike.Radius) DamageSystem.HurtPlayer(sim, strike.Damage);
+                if (strike.Damage > 0 && DetMath.Distance(strike.Position, p.Position) < strike.Radius) DamageSystem.HurtPlayer(sim, strike.Damage, source: strike.Source);
             }
             if (strike.Weather) EventSystem.Land(sim, strike);
             sim.Strikes.RemoveAt(i);

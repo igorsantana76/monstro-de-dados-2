@@ -19,7 +19,8 @@ public sealed partial class GameApp
         _monster = Math.Clamp(_profile.LastMonster, 0, _content.Monsters.Length - 1);
         _map = Math.Clamp(_profile.LastMap, 0, _content.Maps.Length - 1);
         _difficulty = Math.Clamp(_profile.LastDifficulty, 0, _content.Difficulties.Length - 1);
-        if (!_profile.MonsterOpen(_content, _content.Monsters[_monster])) _monster = 0;
+        if (!_profile.MonsterOpen(_content, _content.Monsters[_monster]))
+            _monster = Math.Max(0, Array.FindIndex(_content.Monsters, m => _profile.MonsterOpen(_content, m)));
         if (!_profile.DifficultyOpen(_content, _map, _difficulty)) (_map, _difficulty) = (0, 0);
     }
 

@@ -134,6 +134,35 @@ public sealed partial class Simulation : IDisposable
 
     public Decision? Decision { get => Player.Decision; set => Player.Decision = value; }
     public Outcome Outcome { get; set; }
+    /// <summary>The enemy that landed the final blow of a lost run; kept alive for the defeat scene.</summary>
+    public Entity Killer { get; private set; }
+    private Entity _pendingKiller;
+    public bool HasKiller => Killer != Entity.Null && World.IsAlive(Killer);
+    public Vector2? KillerAt => HasKiller ? World.Get<Position>(Killer).Value : null;
+
+    internal void NoteLethalHit(Entity source)
+    {
+        if (_pendingKiller != Entity.Null && _pendingKiller != source && World.IsAlive(_pendingKiller)) World.Get<Enemy>(_pendingKiller).Killer = false;
+        _pendingKiller = source;
+        if (source != Entity.Null && World.IsAlive(source))
+        {
+            ref Enemy e = ref World.Get<Enemy>(source);
+            e.Killer = true;
+            if (e.Hp < 1) e.Hp = 1;
+        }
+    }
+
+    private void ClearKillerProtection()
+    {
+        if (_pendingKiller != Entity.Null && World.IsAlive(_pendingKiller)) World.Get<Enemy>(_pendingKiller).Killer = false;
+        _pendingKiller = Entity.Null;
+    }
+
+    private void CommitKiller()
+    {
+        Killer = _pendingKiller != Entity.Null && World.IsAlive(_pendingKiller) ? _pendingKiller : Entity.Null;
+        _pendingKiller = Entity.Null;
+    }
     public float Time { get; private set; }
     public float TotalTime { get; private set; }
     public int MapIndex { get; private set; }
@@ -744,6 +773,7 @@ public sealed partial class Simulation : IDisposable
             Player.Revived = true;
             Player.Hp = MaxHp / 2;
             Player.Invulnerable = 2;
+            ClearKillerProtection();
             Tell("revived");
             return;
         }
@@ -756,9 +786,11 @@ public sealed partial class Simulation : IDisposable
             Player.Trapped = false;
             Player.RollTime = Player.UltTime = Player.LeapTime = 0;
             Messages.Add("fell");
-            if (Players.Any(p => !p.Downed)) return;
+            if (Players.Any(p => !p.Downed)) { ClearKillerProtection(); return; }
         }
-        Outcome = Victorious ? Outcome.Won : Outcome.Lost;
+        if (Victorious) { ClearKillerProtection(); Outcome = Outcome.Won; return; }
+        CommitKiller();
+        Outcome = Outcome.Lost;
     }
 
     public void Choose(int index)

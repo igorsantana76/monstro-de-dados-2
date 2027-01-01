@@ -40,7 +40,7 @@ public sealed class UpgradeRuleTests
                 foreach ((string stat, float value) in gains)
                 {
                     if (stat == "count") Assert.InRange(value, 1, Data.Cards.UpgradeQuantityMax);
-                    else Assert.Equal(Data.Cards.UpgradeMin * Data.Cards.RarityScale[card.Rarity], value, 3);
+                    else Assert.Equal(Data.Cards.UpgradeMin * Data.Cards.RarityScale[card.Rarity] * (stat == "range" ? Data.Cards.RangeUpgradeScale : 1), value, 3);
                 }
                 Assert.All(gains.Keys, stat => Assert.True(stat is "damage" or "attackSpeed" || def.UpgradeRank.Contains(stat)));
             }
@@ -84,5 +84,8 @@ public sealed class UpgradeRuleTests
         Assert.Equal(2f, slot.Of("size"), 3);
         slot.Gain("count", 2f);
         Assert.Equal(2, slot.More);
+        PowerDef orbit = Data.Powers.First(p => p.Id == "ice_orbit");
+        Assert.Equal(["count", "size"], orbit.UpgradeRank);
+        Assert.Equal("Tamanho", orbit.Upgrades["size"]);
     }
 }

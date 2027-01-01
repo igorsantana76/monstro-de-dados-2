@@ -3,6 +3,8 @@
 {
   "armorConstant": 0.75, // armadura bloqueia A / (A + este valor); menor = armadura mais forte
   "armorMax": 0.99, // teto do atributo armadura (0.99 = 99%; nunca chega a 100%)
+  "rangeScale": 0.75, // multiplicador geral do alcance dos ataques das armas (0.75 = 25% menor)
+  "areaRangeScale": 0.25, // parcela do bônus de área/tamanho que aumenta o alcance (0.25 = só 25%)
   "armorAgainstBoss": 0.6, // fração da armadura que vale contra chefes
   "evasionConstant": 1, // esquiva evita E / (E + este valor)
   "critMultipliers": [2, 4, 6.25], // dano do crítico de nível 1, 2 e 3 (cada 100% de chance sobe um nível)
@@ -22,7 +24,7 @@
   "doubleAttackDelay": 0.12, // segundos até o ataque repetido do Processador Duplo
   "arcAimRange": 70, // distância em que o Arco de Fogo mira um inimigo
   "arcWidth": 0.3, // abertura do arco: 1 = linha reta, 0 = meio círculo
-  "chainJumpRange": 50, // alcance de cada salto do Raio em Cadeia
+  "chainJumpRange": 30, // alcance de cada salto do Raio em Cadeia
   "homingSpawnSpeed": 90, // velocidade inicial do Pacote Teleguiado
   "homingSpeed": 130, // velocidade do pacote perseguindo
   "homingTurn": 0.12, // quão rápido o pacote vira (0 a 1)

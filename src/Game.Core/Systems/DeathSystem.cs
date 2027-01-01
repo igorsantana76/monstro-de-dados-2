@@ -25,6 +25,7 @@ public static class DeathSystem
             sim.Use(sim.Hits[h].Owner);
             if (!sim.World.IsAlive(entity)) continue;
             ref Enemy e = ref sim.World.Get<Enemy>(entity);
+            if (e.Killer) { if (e.Hp <= 0) e.Hp = 1; continue; }
             if (e.Hp > 0 || e.State == -1) continue;
             EnemyDef def = sim.Content.Enemies[e.Type];
             Vector2 at = sim.World.Get<Position>(entity).Value;

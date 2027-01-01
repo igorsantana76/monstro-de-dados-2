@@ -167,7 +167,7 @@ public static class Offers
         float scale = rules.RarityScale[rarity];
         var gains = picks
             .OrderBy(p => Array.IndexOf(order, p))
-            .Select(stat => (Stat: stat, Value: stat == "count" ? Math.Min(1, rules.UpgradeQuantityMax - slot.More) : rules.UpgradeMin * scale))
+            .Select(stat => (Stat: stat, Value: stat == "count" ? Math.Min(1, rules.UpgradeQuantityMax - slot.More) : rules.UpgradeMin * scale * (stat == "range" ? rules.RangeUpgradeScale : 1)))
             .Where(g => g.Value > 0)
             .ToArray();
         return (gains, rarity);
@@ -184,7 +184,7 @@ public static class Offers
         string? change = stat switch
         {
             "damage" => Change(def.Damage * now, def.Damage * (now + value)),
-            "range" => Change(def.Range * now, def.Range * (now + value)),
+            "range" => Change(def.Range * c.Combat.RangeScale * now, def.Range * c.Combat.RangeScale * (now + value)),
             "seconds" => Change(def.Seconds * now, def.Seconds * (now + value)) + " s",
             _ => null,
         };

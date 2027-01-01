@@ -288,7 +288,7 @@ public static class EnemySystem
                     case "shoot":
                         if (distance < c.ShooterStopDistance) { heading = distance < c.ShooterKeepDistance ? -direct : Vector2.Zero; }
                         e.Timer += dt;
-                        if (e.Timer >= c.ShooterCooldown && distance < c.ShooterRange) { e.Timer = 0; Spawning.Shot(sim, position, direct, e.Damage); }
+                        if (e.Timer >= c.ShooterCooldown && distance < c.ShooterRange) { e.Timer = 0; Spawning.Shot(sim, position, direct, e.Damage, chunk.Entity(i)); }
                         break;
                     case "explode":
                         if (e.State == 0 && distance < c.ExploderTrigger) { e.State = 1; e.Timer = c.ExploderFuse; }
@@ -303,7 +303,7 @@ public static class EnemySystem
                                 foreach (PlayerState p in sim.Players)
                                 {
                                     sim.Use(p.Index);
-                                    if (DetMath.Distance(p.Position, position) < c.ExploderRadius) DamageSystem.HurtPlayer(sim, e.Damage);
+                                    if (DetMath.Distance(p.Position, position) < c.ExploderRadius) DamageSystem.HurtPlayer(sim, e.Damage, source: chunk.Entity(i));
                                 }
                                 e.Hp = 0;
                                 sim.AddHit(chunk.Entity(i), 0, false, false);
@@ -388,7 +388,7 @@ public static class EnemySystem
 
         void Touched(Entity self, ref Enemy e, Vector2 way, bool big, float speed)
         {
-            if (DamageSystem.HurtPlayer(sim, e.Damage, big))
+            if (DamageSystem.HurtPlayer(sim, e.Damage, big, self))
             {
                 sim.Player.Knock = way * KnockbackDistance(c, speed);
                 sim.Player.KnockLeft = c.KnockbackSeconds;
@@ -449,7 +449,7 @@ public static class EnemySystem
                 for (int k = 0; k < c.BossRingShots; k++)
                 {
                     float a = k * MathF.Tau / c.BossRingShots + e.State;
-                    Spawning.Shot(sim, position, new Vector2(DetMath.Cos(a), DetMath.Sin(a)), e.Damage * c.BossRingDamage);
+                    Spawning.Shot(sim, position, new Vector2(DetMath.Cos(a), DetMath.Sin(a)), e.Damage * c.BossRingDamage, self);
                 }
                 break;
             case "charge":
@@ -478,7 +478,7 @@ public static class EnemySystem
                 {
                     Vector2 at = sim.Player.Position + new Vector2(sim.CombatRng.Range(-c.BossStrikeSpread, c.BossStrikeSpread), sim.CombatRng.Range(-c.BossStrikeSpread, c.BossStrikeSpread));
                     if (k == 0) at = sim.Player.Position;
-                    sim.Strikes.Add(new Zone { Position = at, Radius = c.BossStrikeRadius, Life = c.BossStrikeDelay, Damage = e.Damage });
+                    sim.Strikes.Add(new Zone { Position = at, Radius = c.BossStrikeRadius, Life = c.BossStrikeDelay, Damage = e.Damage, Source = self });
                 }
                 if (boss.Attacks[e.State % boss.Attacks.Length] == "strikes") for (int k = 0; k < c.BossHelpers; k++) Spawning.Around(sim, sim.Content.EnemyIndex("swarm"), position, 30);
                 break;
@@ -492,7 +492,7 @@ public static class EnemySystem
                     for (int k = 0; k < c.BossSpiralShots; k++)
                     {
                         float a = k * MathF.Tau / c.BossSpiralShots + e.Timer * 1.7f;
-                        Spawning.Shot(sim, position, new Vector2(DetMath.Cos(a), DetMath.Sin(a)), e.Damage * c.BossRingDamage);
+                        Spawning.Shot(sim, position, new Vector2(DetMath.Cos(a), DetMath.Sin(a)), e.Damage * c.BossRingDamage, self);
                     }
                 if (e.Timer < c.BossSpiralSeconds) return;
                 break;
@@ -502,7 +502,7 @@ public static class EnemySystem
                 {
                     float a = arm * MathF.PI / 2 + (e.State % 2) * MathF.PI / 4;
                     var dir = new Vector2(DetMath.Cos(a), DetMath.Sin(a));
-                    for (int k = 0; k < c.BossCrossShots; k++) Spawning.Shot(sim, position + dir * (10 + k * 9), dir, e.Damage * c.BossRingDamage);
+                    for (int k = 0; k < c.BossCrossShots; k++) Spawning.Shot(sim, position + dir * (10 + k * 9), dir, e.Damage * c.BossRingDamage, self);
                 }
                 break;
         }

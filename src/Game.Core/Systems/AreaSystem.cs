@@ -31,7 +31,7 @@ public static class AreaSystem
                     foreach (PlayerState p in sim.Players)
                     {
                         sim.Use(p.Index);
-                        if (area.Covers(p.Position)) DamageSystem.HurtPlayer(sim, area.Damage, boss: true);
+                        if (area.Covers(p.Position)) DamageSystem.HurtPlayer(sim, area.Damage, boss: true, source: area.Boss);
                     }
                 }
             }

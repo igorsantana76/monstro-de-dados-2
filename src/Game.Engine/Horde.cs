@@ -81,7 +81,7 @@ public sealed partial class GameApp
                 opacity = 1;
             }
             if (!def.IsBig) lift += app._afloat * (5 + 2.5f * MathF.Sin((_sim.Time + _ahead) * 1.7f + OffsetOf(id)));
-            if (app.Staged) opacity *= app.FallOpacity(at, tall * size * 0.4f);
+            if (app.Staged) opacity *= e.Killer && app._falling ? 1 : app.FallOpacity(at, tall * size * 0.4f);
             return new Shape(size, tall, lift, opacity);
         }
 
@@ -138,7 +138,7 @@ public sealed partial class GameApp
                 * Matrix4x4.CreateRotationY(Angles.Lerp(e.PreviousYaw, e.Yaw, _alpha)) * Matrix4x4.CreateTranslation(At(at, shape.Lift));
             Color tint = e.State == EnemySystem.Down ? Ash : e.Poison > 0 ? new Color(160, 255, 120, 255) : e.Freeze > 0 || _sim.FreezeAll > 0 || e.Slow > 0 ? Cold
                 : def.Behavior == "rage" ? Mix(Color.White, new Color(255, 120, 90, 255), 1 - e.Hp / e.MaxHp) : skeleton ? _pawn : Color.White;
-            pose.Look = new Look(tint, blow * 0.75f, 0, shape.Opacity);
+            pose.Look = new Look(tint, blow * 0.75f, 0, shape.Opacity, e.Killer && app._falling ? Surface.Hero : Surface.Body);
             if (skeleton) { pose.Blend(new Play(model.Clip(Bones.Gait(e.Frame)), stride + offset, 1)); return; }
             float mix = Ease(Math.Clamp((e.StateAge + then) / g.BlendSeconds, 0, 1));
             // Bosses walk between attacks: the attack shows while its timer runs.

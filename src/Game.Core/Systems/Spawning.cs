@@ -10,9 +10,9 @@ public static class Spawning
     private static readonly ComponentType[] PickupTypes = [typeof(Position), typeof(PreviousPosition), typeof(Pickup)];
     private static readonly ComponentType[] EnemyTypes = [typeof(Position), typeof(PreviousPosition), typeof(Enemy)];
 
-    public static void Shot(Simulation sim, Vector2 from, Vector2 direction, float damage) =>
+    public static void Shot(Simulation sim, Vector2 from, Vector2 direction, float damage, Entity source = default) =>
         Projectile(sim, from, direction * sim.Combat.EnemyShotSpeed,
-            new Projectile { Kind = ProjectileKind.EnemyShot, Damage = damage, Life = sim.Combat.EnemyShotSeconds });
+            new Projectile { Kind = ProjectileKind.EnemyShot, Damage = damage, Life = sim.Combat.EnemyShotSeconds, SourceEnemy = source });
 
     public static void Projectile(Simulation sim, Vector2 from, Vector2 velocity, Projectile projectile)
     {

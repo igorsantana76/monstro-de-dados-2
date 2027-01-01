@@ -102,6 +102,8 @@ public sealed record SkeletonRules(
 public sealed record Combat(
     float ArmorConstant,
     float ArmorMax,
+    float RangeScale,
+    float AreaRangeScale,
     float ArmorAgainstBoss,
     float EvasionConstant,
     float[] CritMultipliers,
@@ -395,6 +397,7 @@ public sealed record Cards(
     float[] RarityScale,
     LuckChance[] LuckTable,
     float UpgradeMin,
+    float RangeUpgradeScale,
     int UpgradeQuantityMax,
     int NewPowerRarity,
     int EvolutionRarity,

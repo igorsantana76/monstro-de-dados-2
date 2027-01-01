@@ -7,7 +7,10 @@ namespace Game.Core.Systems;
 public static class WeaponSystem
 {
     public static float OrbitAngle(Simulation sim) => sim.Time * sim.Combat.OrbitSpeed;
-    public static float OrbitRadius(Simulation sim, PowerSlot slot) => slot.Range * sim.Stats.Area;
+    public static float OrbitRadius(Simulation sim, PowerSlot slot) => slot.Range * sim.Combat.RangeScale * RangeArea(sim);
+
+    /// <summary>How much the area/size bonus reaches the weapon's range; full size stays for hitboxes.</summary>
+    public static float RangeArea(Simulation sim) => 1 + (sim.Stats.Area - 1) * sim.Combat.AreaRangeScale;
 
     /// <summary>How many shots, blows, orbs or marks one attack has: the power's own, those of its cards and the hero's quantity.</summary>
     public static int Count(Simulation sim, PowerSlot slot) => slot.Def.Count + slot.More + (int)sim.Stats["count"];
@@ -22,7 +25,7 @@ public static class WeaponSystem
         {
             PowerDef def = slot.Def;
             float damage = slot.Damage * sim.Stats.Damage * (p.Overclock > 0 ? sim.Drops.OverclockDamage : 1);
-            float area = sim.Stats.Area, range = slot.Range, longer = 1 + sim.Stats["duration"], faster = 1 + sim.Stats["projSpeed"];
+            float area = sim.Stats.Area, range = slot.Range * c.RangeScale, spread = RangeArea(sim), longer = 1 + sim.Stats["duration"], faster = 1 + sim.Stats["projSpeed"];
             int count = Count(sim, slot);
             // Those that quantity added come after the power's own, and may hit for less.
             int own = count - p.Quantity;
@@ -36,7 +39,7 @@ public static class WeaponSystem
                 {
                     float a = OrbitAngle(sim) + k * MathF.Tau / count;
                     Vector2 orb = p.Position + new Vector2(DetMath.Cos(a), DetMath.Sin(a)) * OrbitRadius(sim, slot);
-                    int hits = sim.Grid.Query(orb, c.OrbSize, found);
+                    int hits = sim.Grid.Query(orb, c.OrbSize * slot.Of("size"), found);
                     for (int i = 0; i < hits; i++)
                     {
                         var item = sim.Grid[found[i]];
@@ -52,7 +55,7 @@ public static class WeaponSystem
             {
                 // Each turn or echo goes a little further than the one before, and only for whoever was not reached yet.
                 int turn = count - slot.Spins;
-                float weapon = Damage(turn), every = cooldown / count, reach = range * area * (1 + c.EchoGrow * turn);
+                float weapon = Damage(turn), every = cooldown / count, reach = range * spread * (1 + c.EchoGrow * turn);
                 if (def.Behavior == "nova")
                 {
                     Pulse(sim, slot, weapon, reach);
@@ -75,13 +78,13 @@ public static class WeaponSystem
             {
                 case "cleave":
                     // The swing waits for someone to cut, and for the one before it to end.
-                    if (slot.Spins > 0 || sim.Grid.Nearest(p.Position, range * area, default) < 0) continue;
+                    if (slot.Spins > 0 || sim.Grid.Nearest(p.Position, range * spread, default) < 0) continue;
                     (slot.Spins, slot.Spun, slot.Swing, slot.Reached) = (count, false, c.CleaveWindup, new Volley());
                     break;
                 case "arc":
                 {
                     Vector2 aim = p.Facing;
-                    float reach = range * area;
+                    float reach = range * spread;
                     for (int k = 0; k < count; k++)
                     {
                         Vector2 dir = Toward(sim, volley, k, count, MathF.Max(c.ArcAimRange, reach), ref aim);
@@ -103,7 +106,7 @@ public static class WeaponSystem
                     int jumps = 0;
                     for (; jumps < Math.Min(count, struck.Length); jumps++)
                     {
-                        int next = sim.Grid.Nearest(from, jumps == 0 ? range * area : c.ChainJumpRange * slot.Of("range") * area, struck[..jumps]);
+                        int next = sim.Grid.Nearest(from, jumps == 0 ? range * spread : c.ChainJumpRange * slot.Of("range") * spread, struck[..jumps]);
                         if (next < 0) break;
                         struck[jumps] = next;
                         var item = sim.Grid[next];
@@ -170,7 +173,7 @@ public static class WeaponSystem
                 case "boomerang" or "saw":
                 {
                     bool saw = def.Behavior == "saw";
-                    float sight = saw ? c.SawAimRange : range * area;
+                    float sight = saw ? c.SawAimRange : range * spread;
                     if (sim.Grid.Nearest(p.Position, sight, default) < 0) continue;
                     Vector2 aim = p.Facing;
                     float speed = slot.Speed * faster, life = slot.Seconds * longer; // base flight time; its size comes from the Tamanho upgrades
@@ -189,7 +192,7 @@ public static class WeaponSystem
                     // One wave now, and one echo for each of the others.
                     if (slot.Spins > 0) continue;
                     slot.Reached = new Volley();
-                    Pulse(sim, slot, damage, range * area);
+                    Pulse(sim, slot, damage, range * spread);
                     (slot.Spins, slot.Spun, slot.Swing) = (count - 1, true, MathF.Min(c.NovaEcho, cooldown / count));
                     break;
                 case "trail":
@@ -260,7 +263,7 @@ public static class WeaponSystem
                 case "compress":
                 {
                     // Takes the toughest in reach and crushes a share of their maximum health.
-                    int near = sim.Grid.Query(p.Position, range * area, found);
+                    int near = sim.Grid.Query(p.Position, range * spread, found);
                     if (near == 0) continue;
                     Span<bool> used = stackalloc bool[96];
                     for (int k = 0; k < count; k++)

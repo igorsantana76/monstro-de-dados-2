@@ -40,8 +40,8 @@
     "count": 4, // projéteis, saltos, orbes ou alvos, sem melhorias
     "seconds": 0, // quanto o efeito dura (virus: duração da infecção; drone: vida do tiro; cleave: duração dos cortes); 0 = não usa
     "speed": 0, // velocidade do projétil (vortex: força do puxão; virus: raio de contágio; compress: fração da vida máxima removida; cleave: fração do dano por segundo em cada corte)
-    "upgrades": {"count": "Orbes extras", "range": "Distância do giro"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
-    "upgradeRank": ["count", "range"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
+    "upgrades": {"count": "Orbes extras", "size": "Tamanho"}, // os 2 atributos próprios que as cartas de arma melhoram, com o nome que aparece na carta
+    "upgradeRank": ["count", "size"] // sinergia dos 2 atributos próprios: 1º = muita sinergia (raro), 2º = média sinergia (incomum); dano e velocidade de ataque são os outros 2 (comuns)
   },
   {
     "id": "homing", // identificador usado pelo código; não mude

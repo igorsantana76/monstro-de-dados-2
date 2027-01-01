@@ -527,7 +527,7 @@ public sealed partial class GameApp
             if (local && slot.Def.Behavior == "cleave")
             {
                 // Where the blade cuts and where only the handle hits.
-                float reach = slot.Range * sim.Stats.Area;
+                float reach = slot.Range * sim.Combat.RangeScale * WeaponSystem.RangeArea(sim);
                 _stage.Ring(At(focus, 0.7f), reach, Blood, 1, t * 0.2f, 0.4f);
                 _stage.Ring(At(focus, 0.7f), reach * sim.Combat.CleaveHandle, Ash, 0.8f, -t * 0.2f, 0.3f);
             }
@@ -542,7 +542,7 @@ public sealed partial class GameApp
                 else
                 {
                     float a = t * sim.Combat.OrbitSpeed + k * MathF.Tau / count;
-                    _stage.Add(_orb, At(focus, 8) + new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * WeaponSystem.OrbitRadius(sim, slot), a, t + k * 0.1f, Look.Plain);
+                    _stage.Add(_orb, At(focus, 8) + new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * WeaponSystem.OrbitRadius(sim, slot), a, t + k * 0.1f, Look.Plain, slot.Of("size"));
                 }
         }
     }
@@ -854,7 +854,7 @@ public sealed partial class GameApp
                 Span<char> digits = stackalloc char[11];
                 effect.Value.TryFormat(digits, out int length);
                 Vector2 at = Screen(effect.From, 16 + (1 - (1 - age) * (1 - age)) * 14);
-                if (!_stressNoRender) _font.Center(digits[..length], at.X, at.Y - 5, effect.Kind == EffectKind.Crit ? Ui.Gold : Color.White);
+                if (!_stressNoRender) _font.Center(digits[..length], at.X, at.Y - 5, effect.Value < 0 ? Danger : effect.Kind == EffectKind.Crit ? Ui.Gold : Color.White);
                 break;
             }
             case EffectKind.Death:

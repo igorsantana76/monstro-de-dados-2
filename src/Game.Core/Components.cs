@@ -77,6 +77,8 @@ public struct Enemy
     public int Volley;
     public int State;
     public bool Elite, Miniboss, FacingLeft, Arena;
+    /// <summary>This enemy landed the blow that ended the run; it cannot die and stays in the defeat scene.</summary>
+    public bool Killer;
     /// <summary>A miniboss that leaves neither chest nor Bits: only some of those that come together do.</summary>
     public bool Poor;
     /// <summary>Carries the chest of its horde.</summary>
@@ -114,6 +116,8 @@ public struct Projectile
     public Volley? Volley;
     public int Shot;
     public Entity Target;
+    /// <summary>For an enemy shot: the enemy that fired it, to be shown if it kills the hero.</summary>
+    public Entity SourceEnemy;
     public float Speed, Out, Size;
 }
 

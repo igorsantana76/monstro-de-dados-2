@@ -1,3 +1,5 @@
+using System.Numerics;
+using Arch.Core;
 using Game.Core;
 using Game.Core.Systems;
 
@@ -226,6 +228,45 @@ public sealed class RefactorFixTests
         Assert.Equal(2f, sim.Stats["ultCooldown"], 4);
         UltSystem.Cast(sim);
         Assert.Equal(Data.Ults.First(u => u.Id == "brasito").Cooldown - 2f, sim.Player.UltCooldown, 2);
+    }
+
+    [Fact]
+    public void Attack_range_is_nerfed_and_area_scales_it_less()
+    {
+        Assert.InRange(Data.Combat.RangeScale, 0.1f, 0.9f);
+        Assert.InRange(Data.Combat.AreaRangeScale, 0f, 0.5f);
+        Assert.InRange(Data.Cards.RangeUpgradeScale, 0.1f, 0.9f);
+        Assert.InRange(Data.Combat.ChainJumpRange, 1f, 40f);
+        using var sim = new Simulation(Data, Data.Monsters[0], 7);
+        Assert.Equal(1f, WeaponSystem.RangeArea(sim), 3);
+        sim.Bonus.Add("area", 1f);
+        sim.RecomputeStats();
+        Assert.Equal(1.25f, WeaponSystem.RangeArea(sim), 3);
+    }
+
+    [Fact]
+    public void Player_damage_shows_a_negative_number_and_the_killer_stays_exposed()
+    {
+        using var sim = new Simulation(Data, Data.Monsters[0], 7);
+        sim.Player.Hp = 10;
+        Assert.True(DamageSystem.HurtPlayer(sim, 5));
+        Assert.Contains(sim.Effects, e => e.Kind == EffectKind.Number && e.Value < 0);
+
+        sim.Player.Invulnerable = 0;
+        sim.Player.Hp = 1;
+        int type = Data.EnemyIndex("chaser");
+        Entity enemy = sim.World.Create(new Position { Value = sim.Player.Position + new Vector2(10, 0) }, new PreviousPosition { Value = sim.Player.Position }, Spawning.Make(sim, type));
+        Assert.True(DamageSystem.HurtPlayer(sim, 50, source: enemy));
+        sim.Step(default);
+        Assert.Equal(Outcome.Lost, sim.Outcome);
+        Assert.True(sim.HasKiller);
+        Assert.Equal(enemy, sim.Killer);
+        Assert.True(sim.World.Get<Enemy>(enemy).Killer);
+        sim.AddHit(enemy, 1e9f, false, false);
+        DamageSystem.Run(sim);
+        DeathSystem.Run(sim);
+        Assert.True(sim.World.IsAlive(enemy));
+        Assert.True(sim.World.Get<Enemy>(enemy).Hp > 0);
     }
 
 }
