@@ -87,5 +87,8 @@ public sealed class UpgradeRuleTests
         PowerDef orbit = Data.Powers.First(p => p.Id == "ice_orbit");
         Assert.Equal(["count", "size"], orbit.UpgradeRank);
         Assert.Equal("Tamanho", orbit.Upgrades["size"]);
+        PowerDef chain = Data.Powers.First(p => p.Id == "chain");
+        Assert.Equal(["count", "size"], chain.UpgradeRank);
+        Assert.Equal("Sobrecarga", chain.Upgrades["size"]);
     }
 }

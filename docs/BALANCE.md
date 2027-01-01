@@ -152,3 +152,5 @@ These were tuned on 100-seed lab runs toward the 45% Desafio / 25% Hardcore targ
 - Item texts distinguish movement speed (`velocidade de movimento`) and attack speed (`velocidade de ataque`); chests/level-ups/downloads do not offer two options with the same stat; new common `turbo` item reduces ult cooldown by 2 s per copy.
 ## 2027-01-01 — Lifesteal like Megabonk
 - Lifesteal is no longer a chance for one point only: each 100% guarantees 1 HP per hit and the fraction is a chance for one extra point (0.4 = 40% for 1 HP, 1.4 = 1 guaranteed + 40% for a second, 2.0 = 2 guaranteed). Every hit can trigger it, capped by Max HP.
+
+- Raio em Cadeia: own upgrades are Saltos extras and Sobrecarga (damage), no range upgrade; every jump is capped within chainReach (90 px from the hero) so it cannot hit off-screen enemies.

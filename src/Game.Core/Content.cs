@@ -488,6 +488,7 @@ public sealed class Content
         Check(Combat.CritMultipliers.Length >= 1, "combat.json: critMultipliers");
         Check(Combat.ArmorMax > 0 && Combat.ArmorMax < 1, "combat.json: armorMax must be above 0 and below 1");
         Check(Combat.RangeScale > 0 && Combat.RangeScale <= 1 && Combat.AreaRangeScale is >= 0 and <= 1, "combat.json: rangeScale (0 to 1) and areaRangeScale (0 to 1)");
+        Check(Combat.ChainJumpRange > 0 && Combat.ChainReach >= Combat.ChainJumpRange, "combat.json: chainJumpRange/chainReach");
         Check(Cards.RangeUpgradeScale > 0 && Cards.RangeUpgradeScale <= 1, "cards.json: rangeUpgradeScale must be above 0 and at most 1");
         Check(Combat.BossEntranceSafe >= 0 && Combat.BossEntranceRoar >= 0 && Combat.BossEntranceGap >= 0 && Combat.BossEntranceFlee >= 0, "combat.json: bossEntrance*");
         Check(Combat.BossRingShots >= 0 && Combat.ZoneTick > 0, "combat.json: bossRingShots/zoneTick");

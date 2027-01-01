@@ -25,6 +25,7 @@
   "arcAimRange": 70, // distância em que o Arco de Fogo mira um inimigo
   "arcWidth": 0.3, // abertura do arco: 1 = linha reta, 0 = meio círculo
   "chainJumpRange": 30, // alcance de cada salto do Raio em Cadeia
+  "chainReach": 90, // distância máxima do Raio em Cadeia a partir do herói (evita acertar inimigos fora da tela)
   "homingSpawnSpeed": 90, // velocidade inicial do Pacote Teleguiado
   "homingSpeed": 130, // velocidade do pacote perseguindo
   "homingTurn": 0.12, // quão rápido o pacote vira (0 a 1)

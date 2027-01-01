@@ -237,6 +237,7 @@ public sealed class RefactorFixTests
         Assert.InRange(Data.Combat.AreaRangeScale, 0f, 0.5f);
         Assert.InRange(Data.Cards.RangeUpgradeScale, 0.1f, 0.9f);
         Assert.InRange(Data.Combat.ChainJumpRange, 1f, 40f);
+        Assert.InRange(Data.Combat.ChainReach, Data.Combat.ChainJumpRange, 100f);
         using var sim = new Simulation(Data, Data.Monsters[0], 7);
         Assert.Equal(1f, WeaponSystem.RangeArea(sim), 3);
         sim.Bonus.Add("area", 1f);

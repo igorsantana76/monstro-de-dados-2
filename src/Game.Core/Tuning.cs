@@ -124,6 +124,7 @@ public sealed record Combat(
     float ArcAimRange,
     float ArcWidth,
     float ChainJumpRange,
+    float ChainReach,
     float HomingSpawnSpeed,
     float HomingSpeed,
     float HomingTurn,

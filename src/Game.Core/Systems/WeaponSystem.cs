@@ -104,14 +104,18 @@ public static class WeaponSystem
                 {
                     Vector2 from = p.Position;
                     int jumps = 0;
+                    float overload = slot.Of("size");
                     for (; jumps < Math.Min(count, struck.Length); jumps++)
                     {
-                        int next = sim.Grid.Nearest(from, jumps == 0 ? range * spread : c.ChainJumpRange * slot.Of("range") * spread, struck[..jumps]);
+                        float reach = jumps == 0 ? MathF.Min(range * spread, c.ChainReach) : c.ChainJumpRange;
+                        int next = sim.Grid.Nearest(from, reach, struck[..jumps]);
                         if (next < 0) break;
-                        struck[jumps] = next;
                         var item = sim.Grid[next];
+                        // A jump that would leave the hero's visible neighborhood is not taken.
+                        if (DetMath.Distance(item.Position, p.Position) > c.ChainReach) break;
+                        struck[jumps] = next;
                         sim.Effect(EffectKind.Bolt, from, item.Position, 1, 0.14f);
-                        Strike(sim, item.Entity, Damage(jumps), def.Id);
+                        Strike(sim, item.Entity, Damage(jumps) * overload, def.Id);
                         from = item.Position;
                     }
                     if (jumps == 0) continue; // hold the shot until something is in range
