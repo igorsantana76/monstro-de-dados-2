@@ -3,7 +3,7 @@
 {
   "goldFirstLevel": 10, // Ouro acumulado necessário para sair do nível 1 para o nível 2
   "goldStep": 5, // quanto cada nível seguinte custa a mais que o anterior (10, 15, 20, ...)
-  "initialHeroes": ["brasito", "voltik"], // heróis liberados ao criar a conta
+  "initialHeroes": ["nevi", "voltik"], // heróis liberados ao criar a conta (os dois mais fracos no teste inicial)
   "initialWeapons": ["fire_arc", "chain", "ice_orbit", "boomerang", "drone", "axe", "homing", "mines"], // armas liberadas ao criar a conta (metade aproximada)
   "initialUpgrades": ["potency", "precision", "clock", "multitask", "resolution", "memory", "repair", "crypto", "anonymity", "drain", "tigrinho"], // melhorias liberadas ao criar a conta (metade aproximada)
   "cycle": ["slot_weapon", "slot_upgrade", "hero", "weapon", "upgrade"] // ordem do ciclo de desbloqueios por nível

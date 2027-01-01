@@ -20,7 +20,7 @@ This pass supersedes older rules below where they conflict (see `docs/MEGABONK_R
 - **Slots:** start with 2 weapon + 2 tome slots; co-op uses fixed 4 + 4. Account levels unlock the 3rd weapon slot then the
   3rd tome slot; the 4th of each is bought in the shop (80 Ouro) only after the 3rd is unlocked.
 - **Account:** `content/account.json`; account level rises with permanent `GoldEarned`; old saves convert current Gold.
-  Initial unlocks: 2 heroes (`brasito`, `voltik`), 8/17 weapons, 11/22 upgrades. Cycle after the two 3rd slots:
+  Initial unlocks: 2 heroes (`nevi`, `voltik` — the two weakest in the initial test matrix), 8/17 weapons, 11/22 upgrades. Cycle after the two 3rd slots:
   hero -> new weapon -> new upgrade. Level stops when everything is unlocked.
 - **Draft:** equal weights for every eligible weapon/upgrade/tome; **no boost, no pity of any kind**; `Dry*` counters gone;
   rarity rolled after picking the card from the Luck table in `cards.json` (interpolated, clamped at 1000%); Light/Dark
