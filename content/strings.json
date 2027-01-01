@@ -50,7 +50,7 @@
   "st_area": "+{0}% de área", // texto "st_area"
   "st_moveSpeed": "+{0}% de velocidade de movimento", // texto "st_moveSpeed"
   "st_maxHp": "+{0} de vida máxima", // texto "st_maxHp"
-  "st_crit": "+{0}% de crítico", // texto "st_crit"
+  "st_crit": "+{0}% de chance de crítico", // texto "st_crit"
   "st_armor": "+{0}% de armadura", // texto "st_armor"
   "st_luck": "+{0}% de sorte", // texto "st_luck"
   "st_pickup": "+{0}% de coleta", // texto "st_pickup"
