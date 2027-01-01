@@ -1,8 +1,28 @@
 # Revisão de código: megabonk-refactor
 
-Last reviewed commit: 6e5b19f
+Last reviewed commit: ee80d4c
 Current branch checked: megabonk-refactor
 Review window: 2026-12-31 19:33 a 21:33 (America/Sao_Paulo)
+
+## Rodada 3 (ee80d4c), 2026-12-31 por volta de 21:50 (America/Sao_Paulo), encerramento
+
+### ee80d4c: Corrige achados da rodada 2
+
+- Arquivos: `docs/{DECISIONS,MEGABONK_REFACTOR}.md`, `Backup.cs`, `Profile.cs`, `Simulation.cs`, `State.cs`,
+  `BuildScreens.cs`, `RefactorFixTests.cs`, `ScreenTests.cs`.
+- Resumo: migração de save antigo unificada entre `Profile.Parse` e `Backup.Read`, save zerado não vira legado,
+  bônus condicional calculado em `RecomputeStats`, contagem de build sem itens bloqueados.
+- Achados da rodada 2: R2-1, R2-2, R2-3 e R2-6 corrigidos; R2-5 registrado como limite na especificação.
+  - R2-4, Minor, parcial: o editor solo foi corrigido, mas a página da sala local (`BuildScreens.cs:136-139`) ainda
+    conta armas bloqueadas que a grade não mostra.
+  - Nit: o save padrão dos testes de tela não tem `accountVersion`, então a maioria das telas é testada como conta
+    antiga (tudo liberado). Vale um teste de tela com conta nova.
+- Testes em `ee80d4c`: `rules` 584/584, `menus` 101/101, `graphics` 50/50, `run` 101/101, `rest` 171/171 (1007, sem falhas).
+- Veredito: **OK with notes**. Nenhum Blocker ou Important aberto desta revisão.
+
+Não verificado nesta revisão: build web e Switch, jogo na mão, co-op contra os serviços reais
+(`tools/net-check`, pedido pelo `CLAUDE.md` em mudança de conexão). A calibração de equilíbrio segue adiada e os
+números registrados estão fora dos alvos.
 
 ## Rodada 2 (4d2e1a9 e 6e5b19f), 2026-12-31 por volta de 20:50 (America/Sao_Paulo)
 
