@@ -83,7 +83,7 @@ public sealed class SoundTests(GameWindow window)
         Hears(content.Text("map"), "tap");
         Hears("-", "deny"); // a difficulty still closed
         Hears(content.Text("play"), "start");
-    }, new Profile { SetupSeen = Profile.SetupVersion }.Serialize(), touch: true);
+    }, new Profile { SetupSeen = Profile.SetupVersion, Comic = "brasito", Panels = new() { ["brasito"] = 1 } }.Serialize(), touch: true);
 
     [Fact]
     public void SilenceIsRespected() => window.Play(720, 1280, p =>
@@ -121,5 +121,5 @@ public sealed class SoundTests(GameWindow window)
         Touch("+", 0);
         Assert.Equal((1, 20, 20), (heard, p.App.Saved.SoundVolume, p.App.Saved.MusicVolume));
         Assert.Contains("\"soundVolume\":20", p.Save.Text);
-    }, new Profile { SetupSeen = Profile.SetupVersion }.Serialize());
+    }, new Profile { SetupSeen = Profile.SetupVersion, Comic = "brasito", Panels = new() { ["brasito"] = 1 } }.Serialize());
 }

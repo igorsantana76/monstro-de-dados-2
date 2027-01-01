@@ -1354,7 +1354,7 @@ public sealed class ScreenTests(GameWindow window)
             }, save);
             return end;
         }
-        Assert.Equal(Run("""{"version":1}"""), Run("""{"version":2,"accountVersion":1,"topView":true}"""));
+        Assert.Equal(Run(GameWindow.Started), Run("""{"version":2,"accountVersion":3,"comic":"brasito","panels":{"brasito":1},"topView":true}"""));
     }
 
     private static (Color[] Pixels, int Width) Pixels(Texture2D texture)

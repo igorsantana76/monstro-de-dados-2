@@ -835,7 +835,7 @@ public sealed class ControllerTests(GameWindow window)
             p.Frames(2);
             p.Tap("Jogar");
             Assert.Empty(p.Platform.Buzzes);
-        }, touch: true, save: """{"version":1,"setupSeen":9,"phoneVibration":3}""");
+        }, touch: true, save: """{"version":2,"accountVersion":3,"comic":"brasito","panels":{"brasito":1},"setupSeen":9,"phoneVibration":3}""");
     }
 
     private static List<string> Felt(Player p) { var all = new List<string>(); p.App.Vibrator.Played = all.Add; return all; }
@@ -935,7 +935,7 @@ public sealed class ControllerTests(GameWindow window)
         speaker.Position = -1;
         p.Frames(120);
         Assert.DoesNotContain("beat", felt);
-    }, save: $$"""{"version":1,"setupSeen":9,"noBossRhythm":{{(quiet ? "true" : "false")}},"padVibration":{{(level == 3 ? 3 : 0)}}}""");
+    }, save: $$"""{"version":2,"accountVersion":3,"comic":"brasito","panels":{"brasito":1},"setupSeen":9,"noBossRhythm":{{(quiet ? "true" : "false")}},"padVibration":{{(level == 3 ? 3 : 0)}}}""");
 
     /// <summary>A phone in a browser only chooses the time: the pulses get longer and closer together.</summary>
     [Fact]
@@ -1023,7 +1023,7 @@ public sealed class ControllerTests(GameWindow window)
 
     // Who plays with cards chosen by hand, in every place of the device.
     private const string Hands = """ "coopBuild":"manual","extraSeats":[{"build":"manual"},{"build":"manual"},{"build":"manual"},{"build":"manual"},{"build":"manual"},{"build":"manual"},{"build":"manual"}]""";
-    private const string ByHand = """{"version":1,"setupSeen":9,""" + Hands + "}";
+    private const string ByHand = """{"version":2,"accountVersion":3,"comic":"brasito","panels":{"brasito":1,"voltik":1},"setupSeen":9,""" + Hands + "}";
     private const string Friend = """{"version":2,"setupSeen":9,"name":"Ana",""" + Hands + "}";
     /// <summary>How many places of the room of this device are taken.</summary>
     private static int Seats(Player p) => p.App.SeatsTaken;

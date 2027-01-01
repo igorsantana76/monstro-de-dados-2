@@ -110,7 +110,7 @@ public sealed partial class GameApp
             Divide(left, y + 24, full);
             y += 28;
         }
-        int wideStep = _platform.Compact ? 20 : 23, pitch = Math.Min(24, (s.Bottom - y) / 12); // up to twelve rows over the button that goes back
+        int wideStep = Math.Min(_platform.Compact ? 20 : 23, (s.Bottom - y) / 6), pitch = Math.Min(24, (s.Bottom - y) / 12); // up to twelve rows over the button that goes back
         bool Row(string text)
         {
             int i = next++;

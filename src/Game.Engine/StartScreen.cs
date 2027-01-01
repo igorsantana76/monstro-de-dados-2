@@ -128,7 +128,11 @@ public sealed partial class GameApp
         if (_ui.Button(x + 4 + half, under1 + 2 * row, half, tall, _content.Text("missions"))) { Play("tap"); _page = 0; _scene = Scene.Missions; }
         // The newest map that still waits to be beaten on the second difficulty.
         if (Enumerable.Range(0, _content.Maps.Length).Reverse().Select(NextStep).FirstOrDefault(m => m is not null) is { } step)
-            NextStepCard(step, x - 6, chipsY - 40, w + 12);
+        {
+            // On its side the sheet reaches the button of the full screen: the card goes under the monster.
+            if (wide) NextStepCard(step, 12, h - 12 - NextStepHeight(step, left - 24), left - 24);
+            else NextStepCard(step, x - 6, chipsY - 40, w + 12);
+        }
         bool closes = _platform.CanQuit;
         if (closes && _ui.Button(x + 4 + half, under1 + 3 * row, half, tall, _content.Text("quitGame"))) { Play("back"); Persist(); _platform.Quit(); }
         if (_ui.Button(x, under1 + 3 * row, closes ? half : w, tall, _content.Text("options"))) { Play("tap"); OpenOptions(overRun: false); }

@@ -79,7 +79,7 @@ public sealed class SetupTests(GameWindow window)
         p.Tap("Voltar");
         Pick(p, 1);
         Pick(p, 1);
-        Assert.Equal("", p.Save.Text ?? ""); // nothing is kept until the end
+        Assert.Equal(GameWindow.Started, p.Save.Text); // nothing is kept until the end
         Pick(p, 0); // on its side, from above: the last question
         Assert.Equal(Scene.Title, p.Seen.Scene);
         Assert.Equal((ControlsChoice.Stick, CameraChoice.Behind), Of(Read(p, false)));

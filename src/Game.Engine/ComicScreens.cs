@@ -446,7 +446,7 @@ public sealed partial class GameApp
         return false;
     }
 
-    private int EarnedHeight => 46 + (_profile.XpBonus.Count > 1 ? (int)SmallLine : 0);
+    private int EarnedHeight => 46 + (int)MathF.Ceiling(_profile.XpBonus.Count * SmallLine);
 
     /// <summary>The comic, its bar with the XP of the run, and where that XP came from.</summary>
     private void DrawEarned(int x, int y, int w)
@@ -463,7 +463,7 @@ public sealed partial class GameApp
         float line = y + 32;
         foreach ((string text, int xp) in _profile.XpBonus) { _smallFont.Draw(SmallClip($"{_content.Text(text)}: +{xp} XP", w - 12), x + 6, line, Ui.Bright); line += SmallLine; }
         string gold = _content.Text("goldFrom", _earned) + (_earned > _runGold ? _content.Text("goldMissions", _earned - _runGold) : "");
-        if (_profile.XpBonus.Count < 2 || line + SmallLine <= y + h) _smallFont.Draw(SmallClip(gold, w - 12), x + 6, line, Ui.Soft);
+        _smallFont.Draw(SmallClip(gold, w - 12), x + 6, line, Ui.Soft);
     }
 
     /// <summary>The panels that the run opened, side by side; each one leads to the collection.</summary>
