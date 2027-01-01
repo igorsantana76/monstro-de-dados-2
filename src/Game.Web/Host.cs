@@ -339,10 +339,11 @@ public static partial class Host
 
     /// <summary>Opens the canvas at its size in physical pixels.</summary>
     [JSExport]
-    internal static void Start(int width, int height, int seed, bool touch, string preset)
+    internal static void Start(int width, int height, int seed, bool touch, int touchSide, string preset)
     {
         s_platform.Touch = touch;
         s_platform.Compact = !touch;
+        s_platform.TouchSide = touch ? touchSide : 0;
         Raylib.InitWindow(width, height, "Project Survivor: Data Leak");
         s_app = new GameApp((ulong)seed, new BrowserSaveStore(), s_platform);
         if (!string.IsNullOrWhiteSpace(preset)) s_app.StartTestPreset(preset);

@@ -16,7 +16,6 @@ internal sealed class SwitchPlatform : Platform
 
     public SwitchPlatform(int width, int height)
     {
-        Touch = Compact = true;
         _size = $"{width}x{height}";
     }
 
@@ -97,6 +96,9 @@ internal sealed class SwitchPlatform : Platform
     public override bool FitsGraphics => false;
     /// <summary>Média, 60 frames per second and 67% in the hands or 100% on the television (asked for by Igor). Asked for at every frame: the console goes in and out of the dock while the game runs.</summary>
     public override (int Level, int Percent, int Fps)? Preset => (2, Docked ? 100 : 67, 60);
+    /// <summary>In the hands the interface is that of a phone on its side; in the dock, that of a PC (asked for by Igor). Read at every use: it changes while the game runs.</summary>
+    public override bool Touch { get => !Docked; set { } }
+    public override bool Compact { get => Docked; set { } }
     private static bool Docked
     {
         get

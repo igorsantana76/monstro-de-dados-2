@@ -20,10 +20,16 @@ public class Platform
     public ISaveStore? Changes { get; init; }
 
     /// <summary>A touch screen.</summary>
-    public bool Touch { get; set; }
+    public virtual bool Touch { get; set; }
 
-    /// <summary>A monitor or a TV with a mouse, keys or a controller: the interface is smaller and has more room.</summary>
-    public bool Compact { get; set; }
+    /// <summary>A monitor or a TV with a mouse, keys or a controller, or a large tablet: the interface is smaller and has more room.</summary>
+    public virtual bool Compact { get; set; }
+
+    /// <summary>The short side of a touch screen in the units of the browser, which are about as large on every device; 0 where it is not known.</summary>
+    public int TouchSide { get; set; }
+
+    /// <summary>For automated checks: the size of the interface in place of interfaceRoom; 0 is that of the device.</summary>
+    public float PretendRoom { get; init; }
 
     /// <summary>Whether this is a test build, where every map and difficulty is open.</summary>
     public virtual bool AllMapsOpen => false;

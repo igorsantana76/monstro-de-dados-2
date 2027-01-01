@@ -36,6 +36,7 @@ var platform = new DesktopPlatform(pads)
 {
     Touch = args.Contains("--touch"), // controls and camera as on a phone; the mouse is the thumb
     Compact = !args.Contains("--touch"),
+    PretendRoom = float.Parse(Option("--room", "0"), CultureInfo.InvariantCulture), // the size of the interface, in place of interfaceRoom
     // Edits go to the repository's own files, so they are picked up at once and kept by git.
     ContentDirectory = FindContent(startDirectory) ?? FindContent(AppContext.BaseDirectory),
     PretendPad = Option("--pad", ""), // xbox, playstation, nintendo or other: draws as if one were in use

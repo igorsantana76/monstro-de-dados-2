@@ -423,7 +423,7 @@ async function start() {
     const openContext = canvas.getContext.bind(canvas);
     canvas.getContext = (kind, options) => openContext(kind, { ...options, powerPreference: 'high-performance' });
     const preset = new URLSearchParams(location.search).get('teste') ?? '';
-    host.Start(...physicalSize(), crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, matchMedia('(pointer: coarse)').matches, preset);
+    host.Start(...physicalSize(), crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, matchMedia('(pointer: coarse)').matches, Math.min(screen.width, screen.height), preset);
     mostPixels = host.MostPixels;
     loading.hidden = true;
     if (isQa) document.title = `QA - ${document.title}`; // opening the window has just set it

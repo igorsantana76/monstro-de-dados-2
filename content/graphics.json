@@ -121,7 +121,10 @@
   "bossBarThumbs": 108, // boss health at the bottom, on touch with the screen upright: distance to the bottom edge, above where the thumbs are
   "bossBarOpacity": 0.95, // boss health: how visible the bars are (0 = invisible, 1 = solid)
   "seedOpacity": 0.3, // options in the pause: how visible the seed of the map is in the top corner (0 = invisible, 1 = solid)
-  "interfaceRoom": 1.2, // size of the interface on PC, on the web with a mouse and on the Switch: 1 = same as on a phone, 1.2 = a fifth smaller and with more room (from 1 to 2)
+  "interfaceRoom": 1.75, // size of the interface on PC, on the web with a mouse, on a large tablet and on the Switch in the dock: 1 = same as on a phone, 1.2 = a fifth smaller, 1.75 = 3 screen pixels for each drawn one on a 1080p screen and with more room (from 1 to 3)
+  "largeTablet": 800, // a touch screen whose short side has at least this many browser pixels is a large tablet, with the interface of a PC (phones have 360 to 480, an iPad 810 to 1024)
+  "menuWidth": 480, // widest that a menu gets on a large screen without touch, in virtual pixels; the rest shows the map
+  "menuHeight": 320, // tallest that a menu gets on a large screen without touch, in virtual pixels
   "threads": 0, // cores: 0 = automatic, 1 = off, 2 to 8 = fixed number of threads counting the main one
   "threadsMinPoses": 200, // least bodies per frame to use the cores when posing (0 = always)
   "threadsMinEnemies": 400, // least enemies per step to compute the pushing apart in parallel (0 = always)

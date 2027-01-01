@@ -26,6 +26,14 @@ public sealed partial class GameApp
     private Sheet Measure()
     {
         int side = _view.Wide ? 16 : 14, title = _view.Wide ? 16 : _view.Height < 360 ? 14 : 30, foot = _view.Height - 20 - FootHeight;
+        // On a large screen the sheet stops growing and stays in the middle, so that nothing ends up far from the rest.
+        Graphics g = _content.Graphics;
+        if (_view.Wide && _platform.Compact)
+        {
+            side = Math.Max(side, (_view.Width - g.MenuWidth) / 2);
+            int spare = Math.Max(0, (_view.Height - g.MenuHeight) / 2);
+            (title, foot) = (title + spare, foot - spare);
+        }
         return _sheet = new Sheet(side, _view.Width - side, title + TitleGap, foot - 5, foot);
     }
 
@@ -35,8 +43,10 @@ public sealed partial class GameApp
         FitSmall();
         Sheet s = Measure();
         int top = s.Top - TitleGap - 8;
-        PanelAround(new Rectangle(8, top, _view.Width - 16, _view.Height - 14 - top), Ui.Panel with { A = alpha }, windows);
-        Raylib.DrawRectangleLinesEx(new Rectangle(8, top, _view.Width - 16, _view.Height - 14 - top), 1, Ui.Border);
+        int left = s.Left - (_view.Wide ? 8 : 6);
+        Rectangle frame = new(left, top, _view.Width - 2 * left, s.Foot + FootHeight + 6 - top);
+        PanelAround(frame, Ui.Panel with { A = alpha }, windows);
+        Raylib.DrawRectangleLinesEx(frame, 1, Ui.Border);
         if (note != "") keep = SmallWidth(note) + 6;
         // Beside what is at the right end, the title moves aside only when it would touch it.
         float half = MathF.Min(GameFont.Width(title), s.Width - keep) / 2, middle = MathF.Min(s.Middle, s.Right - keep - half);

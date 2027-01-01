@@ -136,8 +136,10 @@ public sealed partial class GameApp
         if (_now < _noticeUntil)
         {
             var lines = GameFont.Wrap(_notice, Math.Min(_view.Width - 24, 260));
-            int w = lines.Max(l => GameFont.Width(l)) + 14, x = (_view.Width - w) / 2, y = _view.Height / 3;
-            Ui.Box(x, y, w, lines.Count * 11 + 8, Ui.Panel with { A = 250 }, Ui.Gold);
+            int w = lines.Max(l => GameFont.Width(l)) + 14, x = (_view.Width - w) / 2, tall = lines.Count * 11 + 8, over = _sheet.Top - TitleGap - 8 - tall;
+            // Above the sheet where there is room, so that it covers nothing.
+            int y = _scene != Scene.Play && _view.Wide && over >= 4 ? over / 2 : _view.Height / 3;
+            Ui.Box(x, y, w, tall, Ui.Panel with { A = 250 }, Ui.Gold);
             for (int i = 0; i < lines.Count; i++) _font.Center(lines[i], _view.Width / 2f, y + 4 + i * 11, Ui.Gold);
         }
 

@@ -848,3 +848,7 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 - The save keeps what was opened (`Opened`), so content can move between comics without shutting anything.
 
 **163. English for everything that is not shown to the players (2027-01-01).** Asked for by Igor: documents, skills, comments of `content/` and of the code are written by AI for AI. Texts of the game and replies to Igor stay in Portuguese. Ajustes shows the comments of the files, so its explanations are in English too.
+
+**164. The Switch in the hands is a phone, in the dock a PC; a smaller interface on large screens (2027-01-01).** Asked for by Igor.
+- `SwitchPlatform.Touch` and `Compact` follow the dock at every use: in the hands the size, the touch and the choices of a phone on its side; in the dock those of a PC. A browser with a touch screen whose short side has `largeTablet` pixels or more has the size of a PC and keeps the touch.
+- `interfaceRoom` goes from 1.2 to 1.75 (3 screen pixels for each virtual one at 1080 lines, before 4), and the menus stay in the middle at most `menuWidth` x `menuHeight` large. The scale is always whole, so at 1080 lines there is nothing between 4, 3 and 2; Igor chooses among the three from pictures.

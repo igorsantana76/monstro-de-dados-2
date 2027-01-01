@@ -73,6 +73,7 @@ public sealed partial class GameApp : IDisposable
         if (_profile.MaxFps == Profile.NoFps) _profile.MaxFps = FramePacer.Default(_platform.Touch);
         _seed = seed % 1_000_000;
         OpenContent();
+        if (_platform.TouchSide >= _content.Graphics.LargeTablet) _platform.Compact = true;
         UseProfile();
         _pinCores = ResolvePinCores();
         if (_pinCores && _platform.Affinity is { } affinity)
@@ -638,7 +639,7 @@ public sealed partial class GameApp : IDisposable
     private PixelViewport Fit() => PretendSize is var (w, h) ? PixelViewport.Fit(w, h, InterfaceRoom) : PixelViewport.Fit(Raylib.GetRenderWidth(), Raylib.GetRenderHeight(), InterfaceRoom);
 
     /// <summary>A phone is held near and touched with a finger, so there everything is larger (asked for by Igor).</summary>
-    private float InterfaceRoom => _platform.Compact ? Math.Clamp(_content.Graphics.InterfaceRoom, 1, 2) : 1;
+    private float InterfaceRoom => _platform.PretendRoom > 0 ? _platform.PretendRoom : _platform.Compact ? Math.Clamp(_content.Graphics.InterfaceRoom, 1, 3) : 1;
 
     private void UpdateViewport()
     {

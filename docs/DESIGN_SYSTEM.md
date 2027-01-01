@@ -7,15 +7,16 @@ The 3D models are in `docs/MODELING_3D.md`, the comics and the collection in `do
 
 - Everything is measured in **virtual pixels**. `PixelViewport` chooses how many pixels of the screen each one takes, always a whole number, so that the drawing stays sharp.
 - Two shapes: **upright** (180 wide or more) and **sideways** (320x200 or more, `_view.Wide`). Every screen works in both.
-- **Size for each device** (asked for by Igor): on a phone the interface is larger, for the finger. On PC, on the web with a mouse and on the Switch it is smaller and more fits. `Platform.Compact` says which; how much smaller is `interfaceRoom` in `content/graphics.json` (1.2 = a fifth).
+- **Size for each device** (asked for by Igor): on a phone the interface is larger, for the finger. On PC, on the web with a mouse, on a large tablet (`largeTablet`) and on the Switch in the dock it is smaller and more fits. `Platform.Compact` says which; how much smaller is `interfaceRoom` in `content/graphics.json`. `--room 1.75` on desktop tries another size.
+- On those large screens a menu stops growing at `menuWidth` x `menuHeight` and stays in the middle. Place everything by the `Sheet`, never by the window.
 
-| | Phone | PC, web with a mouse and Switch |
+| | Phone, Switch in the hands | PC, web with a mouse, large tablet, Switch in the dock |
 |---|---|---|
 | Height of the buttons at the foot | 24 | 20 |
 | Distance between option rows | up to 23 sideways, 26 upright | 20 |
 | Back button, sideways | a third of the sheet | 80 |
 
-The Switch out of the dock keeps the scale of a phone, because its screen has 720 lines and the scale is whole.
+The Switch changes between the two while the game runs, as it goes in and out of the dock.
 
 ## 2. The sheet
 
