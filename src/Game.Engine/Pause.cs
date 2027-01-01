@@ -71,9 +71,11 @@ public sealed partial class GameApp
             float under = DrawObjective(sim, 12, top, room + 8);
             under = DrawChosen(all, 12, under, room + 8);
             // What the hero gained goes last, with the room it needs and at least a line.
-            float last = bottom - (Bare ? 29 : 3), lines = MathF.Min(MathF.Ceiling(Gained(sim.Player).Count / 2f), 5) + 1;
+            List<(string Text, bool Less)> listed = Gained(sim.Player);
+            int cols = FittingColumns(listed, room + 8, 2);
+            float last = bottom - (Bare ? 29 : 3), lines = MathF.Min(MathF.Ceiling(listed.Count / (float)cols), 8) + 1;
             under = DrawKinds(groups, all, 12, under, room + 8, last - lines * SmallLine - 2, beside: false);
-            DrawGained(sim, 12, under, room + 8, 2, last);
+            DrawGained(sim, 12, under, room + 8, cols, last);
         }
         // With one hand, what the run hides to stay clear of buttons.
         if (Bare) FullscreenButton(_view.Width - 16, bottom - 27, 24, true);
@@ -150,6 +152,13 @@ public sealed partial class GameApp
         return gained;
     }
 
+    private int FittingColumns(List<(string Text, bool Less)> gained, float width, int max)
+    {
+        if (max <= 1 || gained.Count == 0) return 1;
+        float widest = gained.Max(g => SmallWidth(g.Text));
+        return Math.Clamp((int)((width + 6) / (widest + 6)), 1, max);
+    }
+
     /// <summary>What the attributes gained in the run, as a list. A touch on it turns the page when it does not fit.</summary>
     private void DrawGained(Simulation sim, float x, float y, float width, int columns, float bottom)
     {
@@ -161,6 +170,7 @@ public sealed partial class GameApp
             _smallFont.Draw(_content.Text("noneYet"), x + SmallWidth(title) + 6, y, Ui.Soft);
             return;
         }
+        columns = FittingColumns(gained, width, columns);
         float list = y + SmallLine, step = (width + 6) / columns;
         int each = Math.Max(1, (int)((bottom - list) / SmallLine)) * columns, pages = (gained.Count + each - 1) / each, page = _pausePages.GetValueOrDefault(title) % pages;
         if (pages > 1)

@@ -426,9 +426,15 @@ public sealed partial class Simulation : IDisposable
     public float MaxHp => Monster.MaxHp + Stats["maxHp"];
 
     /// <summary>One item and all its copies: linear, hyperbolic chance or a single unique copy; conditional items are read in DamageSystem.</summary>
-    private static void ApplyItem(Stats s, ModuleDef m, int copies)
+    private void ApplyItem(Stats s, ModuleDef m, int copies)
     {
         if (m.Kind == "conditional") return;
+        if (m.Effect == "damagePerLevel")
+        {
+            float levelTimes = m.Stack == "unique" ? 1 : copies;
+            s.Add(m.Stat, m.Value * MathF.Max(0, Player.TotalLevel - 1) * levelTimes);
+            return;
+        }
         string stat = m.Effect != "" && Stats.Exists(m.Effect) ? m.Effect : m.Stat;
         if (m.Kind == "proc" && !ItemRules.TriggerMatches(stat, m.Trigger)) return;
         if (m.Stack == "hyperbolic")

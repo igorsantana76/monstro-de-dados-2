@@ -33,12 +33,18 @@ public sealed class RefactorFixTests
             Assert.Equal(0f, sim.Stats["damage"], 4); // conditional effect is not a plain stat
             Assert.Equal(0.5f, sim.ConditionalBonus("elite"), 4);
         }
-        using (var sim = new Simulation(Data, Data.Monsters[0], 7))
+        using (var sim = new Simulation(Data, Data.Monsters.First(m => m.Id == "nevi"), 7))
         {
-            sim.Player.Modules.AddRange(Enumerable.Repeat(Item("kernel"), 2));
+            sim.Player.Modules.Add(Item("kernel"));
             sim.RecomputeStats();
-            Assert.Equal(0.2f, sim.Stats["damage"], 4);
-            Assert.Contains(sim.Player.Modules, m => m.Effect == "damage" && m.Kind == "stat");
+            Assert.Equal(0f, sim.Stats["damage"], 4); // level 1 gives no level bonus
+            sim.Player.TotalLevel = 41;
+            sim.RecomputeStats();
+            Assert.Equal(0.005f * 40f, sim.Stats["damage"], 4);
+            sim.Player.Modules.Add(Item("kernel"));
+            sim.RecomputeStats();
+            Assert.Equal(0.005f * 40f * 2f, sim.Stats["damage"], 4);
+            Assert.Contains(sim.Player.Modules, m => m.Effect == "damagePerLevel" && m.Kind == "passive");
         }
     }
 

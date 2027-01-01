@@ -231,16 +231,16 @@
     "id": "kernel", // identificador usado pelo código; não mude
     "name": "Kernel Aberto", // nome mostrado no jogo
     "rarity": 3, // 0 = Comum, 1 = Rara, 2 = Épica, 3 = Lendária
-    "kind": "stat", // tipo do item: atributo direto
-    "trigger": "", // sem gatilho: vale sempre
-    "effect": "damage", // o que o item faz
+    "kind": "passive", // tipo do item: passiva que cresce com o nível do personagem
+    "trigger": "onLevelUp", // quando o personagem sobe de nível
+    "effect": "damagePerLevel", // o que o item faz: dano a mais por nível acima do 1
     "stack": "linear", // cada cópia soma igual
     "condition": "", // sem condição especial
-    "stat": "damage", // atributo alterado: damage = dano (0.1 = +10%)
-    "value": 0.1, // quanto soma por cópia
+    "stat": "damage", // atributo alterado: damage = dano
+    "value": 0.005, // quanto soma por nível acima do 1, por cópia (0.005 = +0,5%)
     "stat2": null, // 2º vazio = não altera atributo
     "value2": 0, // quanto soma no 2º atributo (negativo = penalidade)
-    "text": "+10% de dano" // descrição mostrada no jogo (atualize se mudar o valor)
+    "text": "Ganha +0,5% de dano por nível do personagem" // descrição mostrada no jogo (atualize se mudar o valor)
   },
   {
     "id": "loop", // identificador usado pelo código; não mude

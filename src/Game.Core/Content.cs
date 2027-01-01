@@ -466,6 +466,7 @@ public sealed class Content
             Check(m.Condition is "" or "elite", $"modules.json {m.Id}: condition");
             if (m.Stack == "hyperbolic") Check(Stats.Exists(m.Effect != "" ? m.Effect : m.Stat), $"modules.json {m.Id}: hyperbolic effect");
             if (m.Kind == "proc") Check(m.Trigger != "" && ItemRules.TriggerMatches(m.Effect, m.Trigger), $"modules.json {m.Id}: proc trigger does not match effect");
+            if (m.Effect == "damagePerLevel") Check(m.Kind == "passive" && m.Stat == "damage" && m.Value > 0 && m.Trigger == "onLevelUp", $"modules.json {m.Id}: damagePerLevel needs passive/onLevelUp/damage/value above 0");
         }
         Check(Balance.ZipPrices.Length > 0, "balance.json: zipPrices");
         Check(Balance.MaxPowerLevel >= 1 && Balance.MaxProtocolLevel >= 1, "balance.json: maxPowerLevel and maxProtocolLevel must be at least 1");
