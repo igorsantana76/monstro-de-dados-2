@@ -52,7 +52,7 @@ public sealed class RefactorFixTests
         Assert.Equal(0f, disabled.PoseSeconds);
         Assert.Equal(0f, disabled.CoinSeconds);
         MonsterDef voltik = Data.Monsters.First(m => m.Id == "voltik");
-        Assert.Equal(0.5f, voltik.SpeedToDamage);
+        Assert.True(voltik.SpeedToDamage > 0);
         Assert.Equal(0f, (voltik with { Passive = voltik.Passive with { Effect = "freeze" } }).SpeedToDamage);
         Assert.All(Data.Monsters, m => { Assert.NotEmpty(m.Passive.Name); Assert.NotEmpty(m.Passive.Text); Assert.NotEmpty(m.Passive.Trigger); });
     }

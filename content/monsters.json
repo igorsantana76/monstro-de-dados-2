@@ -139,12 +139,12 @@
       "effect": "speed_to_damage", // mecânica própria da passiva
       "trigger": "onHit", // quando a mecânica dispara
       "stat": "moveSpeed", // 1º atributo que cresce com o nível
-      "perLevel": 0.007, // quanto soma por nível
-      "cap": 0.3, // teto da 1ª parte (0 = sem teto)
+      "perLevel": 0.00714, // quanto soma por nível
+      "cap": 0.306, // teto da 1ª parte (0 = sem teto)
       "stat2": "shock", // 2º atributo que cresce com o nível
-      "perLevel2": 0.026, // quanto soma por nível
-      "cap2": 0.9, // teto da 2ª parte (0 = sem teto)
-      "speedToDamage": 0.5, // fração da velocidade extra que vira dano (0 = não vira)
+      "perLevel2": 0.02652, // quanto soma por nível
+      "cap2": 0.918, // teto da 2ª parte (0 = sem teto)
+      "speedToDamage": 0.51, // fração da velocidade extra que vira dano (0 = não vira)
       "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
       "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
     },
@@ -230,11 +230,11 @@
       "effect": "freeze", // mecânica própria da passiva
       "trigger": "onHit", // quando a mecânica dispara
       "stat": "maxHp", // 1º atributo que cresce com o nível
-      "perLevel": 0.6, // quanto soma por nível
-      "cap": 25, // teto da 1ª parte (0 = sem teto)
+      "perLevel": 0.612, // quanto soma por nível
+      "cap": 25.5, // teto da 1ª parte (0 = sem teto)
       "stat2": "freeze", // 2º atributo que cresce com o nível
-      "perLevel2": 0.00015, // quanto soma por nível
-      "cap2": 0.003, // teto da 2ª parte (0 = sem teto)
+      "perLevel2": 0.000153, // quanto soma por nível
+      "cap2": 0.00306, // teto da 2ª parte (0 = sem teto)
       "speedToDamage": 0, // fração da velocidade extra que vira dano (0 = não vira)
       "poseSeconds": 0, // Pose: recarga do bloqueio no nível 1 (0 = não faz pose)
       "coinSeconds": 0 // Cara ou Coroa: segundos entre os sorteios (0 = não tem moeda)
