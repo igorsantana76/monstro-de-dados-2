@@ -323,7 +323,7 @@
   "comicShut": "Fechada, faltam {0} XP", // state of a comic whose hero is shut
   "comicGoing": "Ganhando XP, {0}", // state of the comic that gets the XP
   "comicPaused": "Em pausa, {0}", // state of a comic that was begun and is not getting XP
-  "comicGoingHere": "Ganhando XP nesta revista", // one comic: it is the one in use
+  "comicGoingHere": "Ganhando XP", // one comic: it is the one in use
   "comicFollow": "Ganhar XP aqui", // one comic: button that makes it the one in use
   "comicWaits": "{0} fica em pausa com {1} de XP guardados.", // one comic: what happens to the one in use
   "comicStart": "Você continua jogando com seus heróis até abrir {0}.", // one comic whose hero is shut

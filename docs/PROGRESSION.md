@@ -35,6 +35,8 @@ To add a hero, a weapon or a look, see `docs/CONTENT_GUIDE.md`. Numbers here are
 
 The goal set by Igor: a first successful run opens about 2 panels, and one that passes the first miniboss and then loses opens about 1. Missions pay only Ouro.
 
+Measured with the autopilot on 2027-01-01, 30 first runs with only the starting kit: a win gives 521 XP and 2.0 panels, a defeat after the first miniboss 388 XP and 1.0 panel. Measure again after changing `account.json` or the starting kit: `dotnet run -c Release --project tools/Balance -- run tools/Balance/scenarios/first-run.json`.
+
 ### Places for weapons and improvements
 
 | Place | Opened by |
@@ -123,4 +125,5 @@ Fields of the save: `Comic` (the active one), `Panels` (how many of each comic a
 | Pause, turning the phone, graphics | Four places always shown, button that turns the screen, distance follows the quality | 160 |
 | XP apart from Ouro | XP opens, Ouro buys | 161 |
 | **Comics, collection, looks and pets** | This document; replaces the levels of 156, 160 and 161 | 162 |
+| Switch and large screens | In the hands the Switch is a phone, in the dock a PC; smaller interface and centred menus on PC, dock and large tablet | 164 |
 | English | Every document, skill, config comment and code comment is in English; texts for the players stay in Portuguese | 163 |
