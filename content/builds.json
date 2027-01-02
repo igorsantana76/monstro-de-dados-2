@@ -20,7 +20,9 @@
     "improvement": 4, // score of the attribute of an improvement they chose
     "other": 0.5, // score of any other attribute
     "focusMost": 3, // how many statuses can be chosen
-    "savedMost": 6 // how many builds each person can keep
+    "savedMost": 6, // how many builds each person can keep
+    "roomWeapons": 6, // in co-op, how many weapons must be chosen before the run starts (besides the one of the character)
+    "roomImprovements": 6 // in co-op, how many improvements must be chosen before the run starts
   },
   "builds": [
     {
@@ -71,7 +73,7 @@
     },
     {
       "id": "agility", // id of the build; do not change it
-      "name": "Agilidade", // name shown in the game
+      "name": "Velocidade", // name shown in the game
       "text": "Ataca e anda mais rápido, e desvia dos golpes.", // description shown in the game
       "newPower": 6, // score of a new weapon
       "powerUp": 3, // score of improving a weapon, added to that of what it gains

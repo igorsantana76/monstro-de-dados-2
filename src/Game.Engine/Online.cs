@@ -56,7 +56,7 @@ public sealed partial class GameApp
     /// <summary>The run on the screen belongs to the co-op room.</summary>
     private bool InCoop => _coop is not null && _sim is not null && _sim == _coop.Sim;
 
-    private Guest Me(bool ready) => new(_profile.Name, _content.Monsters[_monster].Id, _profile.Rules(_content), ready, Builds.Resolve(_content, _profile.CoopBuild, _content.Monsters[_monster].Id), _profile.CoopWeapons, OutfitOf(_content.Monsters[_monster].Id));
+    private Guest Me(bool ready) => new(_profile.Name, _content.Monsters[_monster].Id, _profile.Rules(_content), ready, Builds.Resolve(_content, _profile.CoopBuild, _content.Monsters[_monster].Id), _profile.CoopWeapons, OutfitOf(_content.Monsters[_monster].Id), _profile.CoopImprovements);
 
     private void EnterRoom(string? room, string secret = "", string hostRoom = "", bool local = false)
     {
@@ -80,7 +80,7 @@ public sealed partial class GameApp
         _padSwallow.Clear();
         _joinHeld.Clear();
         _joinSpent.Clear();
-        (_editLocal, _buildPage) = (-1, false);
+        (_editLocal, _buildPage, _draft) = (-1, false, null);
         _coop = new CoopSession(transport, _files, _content.Network, Me(false), _profile.DeviceId, local ? null : room, _workers, null,
             _platform.Version, _platform.Channel, secret, hostRoom);
         // Who opened the room with a controller is already player 1 with it, so the first button of another one joins.
@@ -89,7 +89,7 @@ public sealed partial class GameApp
         _localStable.Add(opener?.State.Stable ?? "");
         if (room is null)
         {
-            if (!_profile.DifficultyOpen(_content, _map, _difficulty)) (_map, _difficulty) = (0, 0);
+            if (!RoomDifficultyOpen(_map, _difficulty)) (_map, _difficulty) = (0, 0);
             _coop.Choose(new RunSetup(_seed, _map, _difficulty, CoopSlots));
         }
         if (!local) _platform.RememberRoom(_coop.Room, _coop.Secret, room is null);
@@ -112,10 +112,14 @@ public sealed partial class GameApp
         _padSwallow.Clear();
         _joinHeld.Clear();
         _joinSpent.Clear();
-        (_editLocal, _buildPage) = (-1, false);
+        (_editLocal, _buildPage, _draft) = (-1, false, null);
         _platform.ForgetRoom();
         _versionAsked = false;
         _content = _files.Load();
+        _draft = null;
+        // What was open only in the room is not taken to who plays alone.
+        if (!_profile.MonsterOpen(_content, _content.Monsters[_monster])) _monster = Math.Max(0, Array.FindIndex(_content.Monsters, m => _profile.MonsterOpen(_content, m)));
+        if (!_profile.DifficultyOpen(_content, _map, _difficulty)) (_map, _difficulty) = (0, 0);
     }
 
     private void AskUpdate()
@@ -161,7 +165,7 @@ public sealed partial class GameApp
             _simOfRoom = true;
             _coopDone = _toldSolo = _menuWas = _heldWas = _holdAsked = false;
             Array.Fill(_answeredSeat, -1);
-            (_editLocal, _buildPage) = (-1, false);
+            (_editLocal, _buildPage, _draft) = (-1, false, null);
             NoteBefore();
         }
         if (_coop.Members.Count > _roomSize && _scene == Scene.Room) Play("level");
@@ -314,7 +318,7 @@ public sealed partial class GameApp
         if (localIndex < 0) return;
         if (localIndex < _localSources.Count) _localSources.RemoveAt(localIndex);
         if (localIndex < _localStable.Count) _localStable.RemoveAt(localIndex);
-        if (_editLocal >= 0 && (_editLocal == localIndex || _editLocal >= (_coop?.LocalCount ?? 0))) (_editLocal, _buildPage) = (-1, false);
+        if (_editLocal >= 0 && (_editLocal == localIndex || _editLocal >= (_coop?.LocalCount ?? 0))) (_editLocal, _buildPage, _draft) = (-1, false, null);
     }
 
     /// <summary>A new extra local player: its remembered name and character for this local position when available and open.</summary>
@@ -324,9 +328,9 @@ public sealed partial class GameApp
         string name = CoopSession.CleanName(saved?.Name ?? "");
         if (name == "") name = $"{_content.Text("guestName")}{room.Slot + localIndex + 1}";
         string monster = _content.Monsters[Math.Clamp(_monster, 0, _content.Monsters.Length - 1)].Id;
-        if (saved is { Monster.Length: > 0 } && _content.Monsters.FirstOrDefault(m => m.Id == saved.Monster) is { } found && _profile.MonsterOpen(_content, found))
+        if (saved is { Monster.Length: > 0 } && _content.Monsters.FirstOrDefault(m => m.Id == saved.Monster) is { } found && RoomMonsterOpen(found))
             monster = saved.Monster;
-        return new Guest(name, monster, _profile.Rules(_content), true, Builds.Resolve(_content, SavedBuild(localIndex), monster), saved?.Weapons ?? (localIndex == 0 ? _profile.CoopWeapons : ""), OutfitOf(monster));
+        return new Guest(name, monster, _profile.Rules(_content), true, Builds.Resolve(_content, SavedBuild(localIndex), monster), saved?.Weapons ?? (localIndex == 0 ? _profile.CoopWeapons : ""), OutfitOf(monster), saved?.Improvements ?? (localIndex == 0 ? _profile.CoopImprovements : ""));
     }
 
     /// <summary>Saves the name and character of every extra local position, matching what the room shows now.</summary>
@@ -345,7 +349,7 @@ public sealed partial class GameApp
     }
 
     /// <summary>Edits one of this device's local seats with the owner's rules and remembers its name/character.</summary>
-    private void UpdateLocalSeat(CoopSession room, int localIndex, string? name = null, string? monster = null, bool? ready = null, string? build = null, string? weapons = null)
+    private void UpdateLocalSeat(CoopSession room, int localIndex, string? name = null, string? monster = null, bool? ready = null, string? build = null, string? weapons = null, string? improvements = null)
     {
         if (room.Stage != CoopStage.Lobby || localIndex < 0 || localIndex >= room.LocalCount || localIndex >= room.Locals.Count) return;
         Guest current = room.Locals[localIndex];
@@ -354,7 +358,10 @@ public sealed partial class GameApp
         string nextMonster = monster ?? current.Monster;
         bool nextReady = ready ?? current.Ready;
         var guest = new Guest(nextName, nextMonster, _profile.Rules(_content), nextReady,
-            build ?? (nextMonster == current.Monster ? current.Build : Builds.Resolve(_content, SavedBuild(localIndex), nextMonster)), weapons ?? current.Weapons, OutfitOf(nextMonster));
+            build ?? (nextMonster == current.Monster ? current.Build : Builds.Resolve(_content, SavedBuild(localIndex), nextMonster)), weapons ?? current.Weapons, OutfitOf(nextMonster), improvements ?? current.Improvements);
+        // A custom build still to be finished is not ready. Who has no button to say so is ready again as soon as it is.
+        bool noButton = _localMode ? LocalSeatSource(localIndex) < 0 : room.IsHost && localIndex == 0;
+        guest = guest with { Ready = Builds.Complete(_content, guest) && (nextReady || ready is null && noButton) };
         room.UpdateLocal(localIndex, guest);
         StoreLocalSeats(room);
     }
@@ -654,7 +661,7 @@ public sealed partial class GameApp
         SyncLocalRoom(room);
         if (room.Stage == CoopStage.Lobby && _editLocal >= 0)
         {
-            if (_editLocal >= room.LocalCount) (_editLocal, _buildPage) = (-1, false);
+            if (_editLocal >= room.LocalCount) (_editLocal, _buildPage, _draft) = (-1, false, null);
             else { Backdrop(0, room.Setup.Map < _content.Maps.Length ? room.Setup.Map : null); if (_buildPage) DrawBuildPage(room, _editLocal); else DrawSeatEditor(room, _editLocal); return; }
         }
         if (_localMode) { DrawLocalRoom(room); return; }
@@ -830,30 +837,31 @@ public sealed partial class GameApp
         if (change != 0)
         {
             do _monster = (_monster + change + _content.Monsters.Length) % _content.Monsters.Length;
-            while (!_profile.MonsterOpen(_content, _content.Monsters[_monster]));
+            while (!RoomMonsterOpen(_content.Monsters[_monster]));
             UpdateLocalSeat(room, 0, monster: _content.Monsters[_monster].Id);
         }
-        int buildW = host ? w * 3 / 5 - 2 : w;
-        if (_ui.Button(from, monsterY + 23, buildW, 21, BuildLabel(room.Locals[0].Build, room.Locals[0].Monster))) { OpenBuild(0); return; }
-        if (host) DrawSlotChoice(from + 4 + buildW, monsterY + 23, w - 4 - buildW, 21);
+        bool askSlots = host && _content.Coop.SlotChoices.Length > 1;
+        int buildW = askSlots ? w * 3 / 5 - 2 : w;
+        if (_ui.Button(from, monsterY + 23, buildW, 21, Builds.Complete(_content, room.Locals[0]) ? BuildLabel(room.Locals[0].Build, room.Locals[0].Monster) : SeatBuildName(room.Locals[0]), Builds.Complete(_content, room.Locals[0]) ? null : Ui.Gold)) { OpenBuild(0); return; }
+        if (askSlots) DrawSlotChoice(from + 4 + buildW, monsterY + 23, w - 4 - buildW, 21);
         if (host)
         {
             change = Picker(mapY, _content.Maps[_map].Name);
             if (change != 0)
             {
                 do _map = (_map + change + _content.Maps.Length) % _content.Maps.Length;
-                while (!_profile.MapOpen(_content, _map));
+                while (!RoomMapOpen(_map));
             }
-            if (!_profile.DifficultyOpen(_content, _map, _difficulty)) _difficulty = 0;
-            string[] names = [.. Enumerable.Range(0, 3).Select(d => _profile.DifficultyOpen(_content, _map, d) ? _content.Difficulties[d].Name : "-")];
+            if (!RoomDifficultyOpen(_map, _difficulty)) _difficulty = 0;
+            string[] names = [.. Enumerable.Range(0, 3).Select(d => RoomDifficultyOpen(_map, d) ? _content.Difficulties[d].Name : "-")];
             var places = PartsFor(from, w, 2, names);
             for (int d = 0; d < 3; d++)
             {
-                bool open = _profile.DifficultyOpen(_content, _map, d);
+                bool open = RoomDifficultyOpen(_map, d);
                 if (_ui.Button(places[d].X, diffY, places[d].Width, 20, names[d], d == _difficulty ? Ui.Gold : null) && open) { PlayChoice(d * 2); _difficulty = d; }
             }
             room.Choose(new RunSetup(_seed, _map, _difficulty, CoopSlots));
-            if (FootGo(_content.Text(room.CanStart ? "play" : room.Members.Count < 2 ? "waitFriends" : "waitReady"), room.CanStart ? Ui.Gold : null) && room.CanStart)
+            if (FootGo(_content.Text(room.CanStart ? "play" : room.Members.Count < 2 ? "waitFriends" : Builds.Complete(_content, room.Locals[0]) ? "waitReady" : "waitBuild"), room.CanStart ? Ui.Gold : null) && room.CanStart)
             {
                 Play("start");
                 room.Start();
@@ -868,6 +876,7 @@ public sealed partial class GameApp
             _smallFont.Draw(SmallClip(_content.Text(ready ? "waitHost" : "tapReady"), w), from, infoY + SmallLine + 1, Ui.Soft);
             if (FootGo(_content.Text(ready ? "notReady" : "ready"), ready ? null : Ui.Gold))
             {
+                if (!ready && !Builds.Complete(_content, room.Locals[0])) { OpenBuild(0); EditRoomBuild(room.Locals[0]); return; }
                 PlaySwitch(!ready);
                 UpdateLocalSeat(room, 0, ready: !ready);
             }
@@ -919,7 +928,7 @@ public sealed partial class GameApp
         if (step != 0)
         {
             var open = new List<MonsterDef>();
-            foreach (MonsterDef m in _content.Monsters) if (_profile.MonsterOpen(_content, m)) open.Add(m);
+            foreach (MonsterDef m in _content.Monsters) if (RoomMonsterOpen(m)) open.Add(m);
             if (open.Count > 0)
             {
                 int at = open.FindIndex(m => m.Id == guest.Monster);
@@ -931,7 +940,7 @@ public sealed partial class GameApp
             }
         }
         y += pitch;
-        if (_ui.Button(from, y, w, 24, BuildLabel(guest.Build, guest.Monster))) { Play("tap"); (_buildPage, _buildFromRoom) = (true, false); _ui.Relight(); return; }
+        if (_ui.Button(from, y, w, 24, Builds.Complete(_content, guest) ? BuildLabel(guest.Build, guest.Monster) : SeatBuildName(guest), Builds.Complete(_content, guest) ? null : Ui.Gold)) { Play("tap"); (_buildPage, _buildFromRoom) = (true, false); _ui.Relight(); return; }
         y += pitch;
         string nameText = GameFont.Clip($"{_content.Text("yourName")}: {guest.Name}", w - 8);
         if (_ui.Button(from, y, w, 24, nameText))
@@ -942,6 +951,7 @@ public sealed partial class GameApp
         y += pitch;
         if (_ui.Button(from, y, w, 24, _content.Text(guest.Ready ? "notReady" : "ready"), guest.Ready ? null : Ui.Gold))
         {
+            if (!guest.Ready && !Builds.Complete(_content, guest)) { Play("tap"); (_buildPage, _buildFromRoom) = (true, false); EditRoomBuild(guest); return; }
             PlaySwitch(!guest.Ready);
             UpdateLocalSeat(room, local, ready: !guest.Ready);
         }
@@ -952,7 +962,7 @@ public sealed partial class GameApp
         if (FootBack())
         {
             Play("back");
-            (_editLocal, _buildPage) = (-1, false);
+            (_editLocal, _buildPage, _draft) = (-1, false, null);
             _ui.Relight();
         }
     }

@@ -852,3 +852,11 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 **164. The Switch in the hands is a phone, in the dock a PC; a smaller interface on large screens (2027-01-01).** Asked for by Igor.
 - `SwitchPlatform.Touch` and `Compact` follow the dock at every use: in the hands the size, the touch and the choices of a phone on its side; in the dock those of a PC. A browser with a touch screen whose short side has `largeTablet` pixels or more has the size of a PC and keeps the touch.
 - `interfaceRoom` goes from 1.2 to 1.75 (3 screen pixels for each virtual one at 1080 lines, before 4), and the menus stay in the middle at most `menuWidth` x `menuHeight` large. The scale is always whole, so at 1080 lines there is nothing between 4, 3 and 2; Igor chose the middle one from pictures of the three.
+
+**165. Every way to build in a room, a custom build of 6 and 6, and everything open with friends (2027-01-02).** Asked for by Igor. Replaces "with friends every build goes by itself" and "up to 3 weapons, the rest is of the build" of decisions 146 and 152.
+- In a room, local or online, each one takes the cards by hand (`manual`, "Convencional"), or has an automatic build: Dano, Tanque, Velocidade (id still `agility`), Aleatório or Personalizada.
+- Personalizada asks for exactly `roomWeapons` and `roomImprovements` (`custom` in `builds.json`), besides the hero's own weapon. `Builds.Complete` says whether that is done; without it nobody is ready, checked by the host too. The run has fewer places than that: they are filled only with what was chosen, and the first ones weigh more when two are offered together (`Builds.Allows`, `Worth`).
+- `unlockAll` in `coop.json` opens every hero, map, difficulty, weapon, improvement and item inside a room (`CoopSession.Begin` clears `LockedIds`). Nothing is opened in the save. `slotChoices` is always 4, so its button only shows when there is more than one answer.
+- Choosing a build goes back to the screen that opened the page, alone too. The shoulders of a controller only walk through them.
+- Touch and keyboard choose on the page; each controller still chooses on its own card, one place after the other. On a narrow card (upright) the character is above and the names have the whole width (`Stacked`).
+- `RulesVersion` 7, `Protocol` 7.

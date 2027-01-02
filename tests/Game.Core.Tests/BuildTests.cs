@@ -79,7 +79,29 @@ public sealed class BuildTests
     {
         using Simulation sim = Run("tank", "fire_arc,nothing,saw,mines,rain,saw", levels: 25, rules: new RunRules(ExtraPowerSlots: 1));
         Assert.Equal(["saw", "mines", "rain"], sim.Player.Weapons);
-        Assert.Equal(["fire_arc", "mines", "saw"], sim.Player.Powers.Select(p => p.Def.Id).Order());
+        // More were asked for than there are places: all that came are among them.
+        Assert.Equal(3, sim.Player.Powers.Count);
+        Assert.All(sim.Player.Powers.Skip(1), p => Assert.Contains(p.Def.Id, sim.Player.Weapons));
+    }
+
+    /// <summary>With friends six of each are chosen for four places: what comes is always among them.</summary>
+    [Fact]
+    public void ACustomBuildWithMoreThanFitsFillsItsPlacesOnlyWithWhatWasChosen()
+    {
+        const string improvements = "repair,drain,potency,precision,clock,crypto";
+        string[] six = [.. Data.Powers.Select(p => p.Id).Where(id => id != Data.Monsters[0].Power).Take(6)], more = [.. improvements.Split(',')];
+        for (ulong seed = 1; seed <= 4; seed++)
+        {
+            using var sim = new Simulation(Data, Data.Monsters[0], seed, new RunRules(ExtraPowerSlots: 2, ExtraProtocolSlots: 2), build: Builds.Custom, weapons: string.Join(',', six), improvements: improvements) { Immortal = true, SpawnsPaused = true };
+            for (int s = 0; s < 1600; s++)
+            {
+                if (s % 40 == 0) sim.Player.PendingLevels++;
+                sim.Step(default);
+            }
+            Assert.Equal((4, 4), (sim.Player.Powers.Count, sim.Player.Protocols.Count));
+            Assert.All(sim.Player.Powers.Skip(1), p => Assert.Contains(p.Def.Id, six));
+            Assert.All(sim.Player.Protocols.Keys, d => Assert.Contains(d.Id, more));
+        }
     }
 
     [Fact]

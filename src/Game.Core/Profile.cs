@@ -58,6 +58,7 @@ public sealed class CoopSeat
     public string Build { get; set; } = "";
     /// <summary>The weapons that the build looks for first, by their ids with commas between.</summary>
     public string Weapons { get; set; } = "";
+    public string Improvements { get; set; } = "";
 }
 
 /// <summary>A build that a person put together: what it looks for, by ids with commas between.</summary>
@@ -206,6 +207,7 @@ public sealed class Profile
     public int MyBuild { get; set; }
     /// <summary>With friends, the weapons that a custom build looks for first, by their ids with commas between.</summary>
     public string CoopWeapons { get; set; } = "";
+    public string CoopImprovements { get; set; } = "";
     /// <summary>Weapons and improvements that each person may have in the rooms opened here; 0 is the first time.</summary>
     public int CoopSlots { get; set; }
     /// <summary>Sets of changes made in Ajustes, kept under a name.</summary>
@@ -281,6 +283,7 @@ public sealed class Profile
         // Until 0.7.4 this word was choosing by hand.
         if (SoloBuild == Builds.Custom && MyBuilds.Count == 0) SoloBuild = Builds.Manual;
         CoopWeapons ??= "";
+        CoopImprovements ??= "";
         FitVersion ??= "";
         ExtraSeats = [.. (ExtraSeats ?? []).Where(s => s is not null).Take(7)];
         foreach (CoopSeat seat in ExtraSeats)
@@ -289,6 +292,7 @@ public sealed class Profile
             seat.Monster ??= "";
             seat.Build ??= "";
             seat.Weapons ??= "";
+            seat.Improvements ??= "";
         }
         TuneSets = [.. (TuneSets ?? []).Where(s => s is { Name: not null, Changes: not null })];
         if (Quality <= 0) Quality = DefaultQuality;

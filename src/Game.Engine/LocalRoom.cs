@@ -17,7 +17,7 @@ public sealed partial class GameApp
         var found = _input.Pads.Where(p => p.Present).ToList();
         var waiting = found.Where(p => !_localSources.Contains(p.State.Id)).ToList();
         // Below, room for the marks of the controller's buttons.
-        int choicesY = wide ? s.Bottom - 21 : s.Bottom - 21 - 48;
+        int choicesY = wide ? s.Bottom - 21 : s.Bottom - 21 - (_content.Coop.SlotChoices.Length > 1 ? 48 : 24);
 
         // How to join, always in the same place. What the game has to say takes it for a moment.
         string how = _now < _messageUntil ? _message : room.LocalCount < places && (waiting.Count > 0 || found.Count == 0) || Enumerable.Range(0, room.LocalCount).Any(i => Picking(room, i) >= 0) ? _content.Text(waiting.Count == 0 && found.Count > 0 ? "localHowPick" : found.Count == 0 ? "localHow" : found.Count == 1 ? "localHowOne" : "localHowFound", found.Count) + "\n" + _content.Text(room.LocalCount > 1 || Picking(room, 0) >= 0 ? "localHowWeapons" : "localHowKeys") : _content.Text(room.LocalCount > LocalPlaces ? "localTurn" : room.LocalCount < places ? "localHowMore" : _view.Wide ? "localFull" : "localFullTall");
@@ -32,7 +32,7 @@ public sealed partial class GameApp
         for (int i = 0; i < room.LocalCount; i++) 
         {
             (int left, int cardW) = Part(s.Left, s.Width, i % columns, columns, 4);
-            bodies[i] = new Rectangle(left, top + i / columns * (cardH + 3) + CardHead(cardH), CardBody(cardW), cardH - CardHead(cardH));
+            bodies[i] = SeatWindow(room, i, left, top + i / columns * (cardH + 3), cardW, cardH);
         }
         Backdrop(0, room.Setup.Map < _content.Maps.Length ? room.Setup.Map : null);
         OpenSheet(low ? "" : _content.Text("localTitle"), windows: bodies[..room.LocalCount]);
@@ -50,7 +50,7 @@ public sealed partial class GameApp
         DrawLocalChoices(room, choicesY, wide);
 
         bool can = room.CanStart && room.LocalCount <= LocalPlaces;
-        if (FootGo(_content.Text(can ? "play" : room.LocalCount > LocalPlaces ? "localTurnShort" : room.Members.Count < 2 ? "localWait" : "waitReady"), can ? Ui.Gold : null) && can)
+        if (FootGo(_content.Text(can ? "play" : room.LocalCount > LocalPlaces ? "localTurnShort" : room.Members.Count < 2 ? "localWait" : room.Locals.All(g => Builds.Complete(_content, g)) ? "waitReady" : "waitBuild"), can ? Ui.Gold : null) && can)
         {
             Play("start");
             room.Start();
@@ -85,6 +85,19 @@ public sealed partial class GameApp
 
     private static int CardBody(int width) => width < 90 ? 27 : 38;
 
+    /// <summary>The rows of words under the character on a narrow card.</summary>
+    private const int StackedRows = 2 * CardMargin + WordTall + 2 + OwnRow;
+
+    /// <summary>On a narrow card, as with the screen upright, the character is above and the words below have the whole width: beside it they were too small to read (told by Igor).</summary>
+    private static bool Stacked(int w, int h) => w < 90 && h - 1 - CardHead(h) >= StackedRows + 24;
+
+    /// <summary>Where the character of a seat is seen.</summary>
+    private Rectangle SeatWindow(CoopSession room, int local, int x, int y, int w, int h)
+    {
+        int head = CardHead(h);
+        return Stacked(w, h) && Picking(room, local) < 2 ? new Rectangle(x + 1, y + head, w - 2, h - 1 - head - StackedRows) : new Rectangle(x, y + head, CardBody(w), h - head);
+    }
+
     /// <summary>Somebody who is in. True when the room changed and the rest of the frame no longer holds.</summary>
     private bool DrawSeatCard(CoopSession room, int local, int x, int y, int w, int h)
     {
@@ -95,41 +108,46 @@ public sealed partial class GameApp
         int button = 15, edge = (head - 1 - button) / 2, right = x + w - 1 - edge - button, buttonY = y + 1 + edge;
         // The character is part of the scene, which is below everything written: its corner has no panel.
         Raylib.DrawRectangle(x, y, w, head, color with { A = 60 });
-        Raylib.DrawRectangle(x + body, y + head, w - body, h - head, SlotFill with { A = 120 });
+        bool stacked = Stacked(w, h) && Picking(room, local) < 2;
+        Rectangle window = SeatWindow(room, local, x, y, w, h);
+        if (stacked) Raylib.DrawRectangle(x, (int)(window.Y + window.Height), w, (int)(y + h - window.Y - window.Height), SlotFill with { A = 120 });
+        else Raylib.DrawRectangle(x + body, y + head, w - body, h - head, SlotFill with { A = 120 });
         Raylib.DrawRectangleLinesEx(new Rectangle(x, y, w, h), 1, color);
         bool paged = !(local < _localSources.Count && _localSources[local] >= 0) && !ByTouchHere(h - 1 - head);
         int buttons = x + w - 1 - ((paged ? 1 : 0) + (local == 0 ? 0 : 1)) * (button + 2);
         _font.StartAt($"{_content.Text("player")} {local + 1}", x + 1 + CardMargin, y + (1 + head) / 2f, buttons - x - 3 - CardMargin, color);
-        ShowHero(kind, new(x + body / 2 + 1, y + h - 6), Math.Min(1f, (h - head - 4) / 46f), guest.Ready ? "walk" : "idle", 0.3f, worn: Outfit.Read(_content, guest.Monster, guest.Outfit));
+        bool told = stacked && window.Height >= PadH + 2 && Picking(room, local) < 0 && local < _localSources.Count && _localSources[local] >= 0; // who is ready shares the window with their controller
+        ShowHero(kind, stacked ? new(told ? x + 17 : x + w / 2, (int)(window.Y + window.Height) - 5) : new(x + body / 2 + 1, y + h - 6), Math.Min(1f, (window.Height - 4) / 46f), guest.Ready ? "walk" : "idle", 0.3f, worn: Outfit.Read(_content, guest.Monster, guest.Outfit));
         int source = local < _localSources.Count ? _localSources[local] : -1;
         PadReader? pad = source >= 0 ? PadFor(source) : null;
-        if (pad is not null) DrawPadLights(pad.State, x + body / 2f + 0.5f, y + head + 2);
+        if (pad is not null) DrawPadLights(pad.State, stacked ? x + w / 2f : x + body / 2f + 0.5f, y + head + 2);
         bool lost = room.IsLocalAway(local) || source >= 0 && pad is null;
         // What is left beside the character and inside the frame; everything in it has the same margin.
         int left = x + body, wide = w - 1 - body, inside = wide - 2 * CardMargin, from = y + head, tall = h - 1 - head;
         if (Picking(room, local) is var step && step >= 2 && pad is not null)
         {
-            DrawPickingWeapons(pad.State, guest.Monster, _padWeapons[pad.State.Id], step - 2, x + 1, from, w - 2, tall);
+            DrawPickingBuild(pad.State, _padWeapons[pad.State.Id], step - 2, Builds.Needed(_content, guest).Weapons, x + 1, from, w - 2, tall);
             return Buttons();
         }
+        if (stacked) return DrawStacked(step) || Buttons();
         if (step >= 0 && pad is not null)
         {
             int picture = tall >= PadH + 45 + 3 * CardMargin ? PadH + CardMargin : 0;
             if (picture > 0) DrawPadLook((int)pad.State.Shape, left + (wide - PadW) / 2, from + CardMargin);
-            DrawPicking(pad.State, step == 0 ? _content.Monsters[kind].Name : BuildName(guest.Build), _content.Text(step == 0 ? "localPick" : "localReady"), left, from + picture, wide, tall - picture);
+            DrawPicking(pad.State, step == 0 ? _content.Monsters[kind].Name : BuildName(guest.Build), _content.Text(step == 0 || guest.Build == Builds.Custom ? "localPick" : "localReady"), left, from + picture, wide, tall - picture);
             return Buttons();
         }
         if (source < 0 && ByTouchHere(tall)) return DrawOwnChoices() || Buttons();
         // Name, controller and build, in the middle of the room. A short card has no room for the name, and the character is there to be seen.
-        bool cells = !lost && guest.Build == Builds.Custom && tall >= WeaponCells(CoopPicks(room) + 1, inside).Height;
-        int foot = cells ? WeaponCells(CoopPicks(room) + 1, inside).Height : WordTall;
+        bool cells = !lost && guest.Build == Builds.Custom && Chosen().Length > 0 && tall >= WeaponCells(Chosen().Length, inside).Height;
+        int foot = cells ? WeaponCells(Chosen().Length, inside).Height : WordTall;
         bool named = tall >= PadH + WordTall + foot + 4 * CardMargin;
         // A very short one has no room for the controller either: what was chosen is what matters.
         int art = tall >= PadH + CardMargin + foot + 2 ? PadH + CardMargin : 0;
         int whole = art + foot + (named ? WordTall + CardMargin : 0), first = from + Math.Max(0, (tall - whole) / 2), art2 = first + (named ? WordTall + CardMargin : 0);
         if (named) Words(_content.Monsters[kind].Name, first, Ui.Bright);
         if (art > 0) DrawPadLook(pad is not null ? (int)pad.State.Shape : source >= 0 ? (int)PadLook.Other : _platform.Touch ? TouchPicture : KeyboardPicture, left + (wide - PadW) / 2, art2, lost ? Color.White with { A = 90 } : null);
-        if (cells) DrawWeapons(guest.Monster, Chosen(), -1, left + wide / 2f, art2 + art, inside);
+        if (cells) DrawWeapons("power_", Chosen(), -1, left + wide / 2f, art2 + art, inside);
         else Words(lost ? _content.Text("stateWaitPad") : source >= 0 ? _content.Text("localIsReady", BuildName(guest.Build)) : BuildName(guest.Build), art2 + art, lost ? Ui.Gold : Ui.Soft);
         return Buttons();
 
@@ -142,59 +160,59 @@ public sealed partial class GameApp
             return true;
         }
 
-        string[] Chosen() => [.. Builds.Weapons(_content, guest.Weapons, guest.Monster).Concat(Enumerable.Repeat("", CoopPicks(room))).Take(CoopPicks(room))];
+        string[] Chosen() => Builds.Weapons(_content, guest.Weapons, guest.Monster);
 
-        // Keyboard, mouse or touch: the character, the build and the weapons, each with its own buttons, without leaving the card.
+        // Keyboard, mouse or touch: the character between its buttons, and the build, which opens the page with all of them.
         bool DrawOwnChoices()
         {
-            int cellsH = WeaponCells(CoopPicks(room) + 1, inside).Height;
-            bool custom = guest.Build == Builds.Custom;
-            bool three = custom && tall >= 2 * OwnRow + cellsH + 2;
-            bool weaponsAndBuild = custom && !three && tall >= cellsH + OwnRow + 2;
-            int used = three ? 2 * OwnRow + cellsH : weaponsAndBuild ? cellsH + OwnRow : 2 * OwnRow;
-            int rows = three ? 3 : 2, gap = Math.Clamp((tall - used) / (rows + 1), 1, CardMargin);
-            int at = from + Math.Max(0, (tall - used - gap * (rows - 1)) / 2);
-            if (weaponsAndBuild)
-            {
-                if (Weapons(at)) return true;
-                at += cellsH + gap;
-            }
-            else
-            {
-                if (Row(_content.Monsters[kind].Name) is var step && step != 0)
-                {
-                    MonsterDef[] open = [.. _content.Monsters.Where(m => _profile.MonsterOpen(_content, m))];
-                    UpdateLocalSeat(room, local, monster: open[(Math.Max(0, Array.FindIndex(open, m => m.Id == guest.Monster)) + step + open.Length) % open.Length].Id);
-                    return true;
-                }
-            }
-            if (Row(BuildName(guest.Build)) is var turn && turn != 0)
-            {
-                string[] builds = AutoBuilds;
-                UpdateLocalSeat(room, local, build: builds[(Math.Max(0, Array.IndexOf(builds, guest.Build)) + turn + builds.Length) % builds.Length]);
-                return true;
-            }
-            return three && Weapons(at);
+            int gap = Math.Clamp((tall - 2 * OwnRow) / 3, 1, CardMargin), at = from + Math.Max(0, (tall - 2 * OwnRow - gap) / 2), l = left + 2, r = left + wide - 2 - OwnRow;
+            _font.CenterIn(_content.Monsters[kind].Name, l + OwnRow, at, r - l - OwnRow, OwnRow, Ui.Bright, 2);
+            return Turned(l, r, at) || OwnBuild(l, at + OwnRow + gap, r + OwnRow - l);
+        }
 
-            int Row(string label)
-            {
-                int l = left + 2, r = left + wide - 2 - OwnRow, now = at;
-                at += OwnRow + gap;
-                _font.CenterIn(label, l + OwnRow, now, r - l - OwnRow, OwnRow, Ui.Bright, 2);
-                int way = _ui.Button(l, now, OwnRow, OwnRow, "<") ? -1 : _ui.Button(r, now, OwnRow, OwnRow, ">") ? 1 : 0;
-                if (way != 0) Play("select", way * 2);
-                return way;
-            }
+        bool Turned(int l, int r, int at)
+        {
+            int way = _ui.Button(l, at, OwnRow, OwnRow, "<") ? -1 : _ui.Button(r, at, OwnRow, OwnRow, ">") ? 1 : 0;
+            if (way == 0) return false;
+            Play("select", way * 2);
+            TurnMonster(room, local, way);
+            return true;
+        }
 
-            bool Weapons(int top)
+        bool OwnBuild(int l, int at, int width)
+        {
+            if (!_ui.Button(l, at, width, OwnRow, SeatBuildName(guest), Builds.Complete(_content, guest) ? null : Ui.Gold)) return false;
+            OpenBuild(local);
+            return true;
+        }
+
+        // Upright: the character above with its buttons at the sides, and below the names with the whole width of the card.
+        bool DrawStacked(int step)
+        {
+            int nameY = (int)(window.Y + window.Height) + CardMargin, rowY = nameY + WordTall + 2, middle = (int)(window.Y + (window.Height - OwnRow) / 2), width = w - 2 * CardMargin;
+            void Line(string text, int at, int high, Color ink) => _font.CenterIn(text, x + CardMargin, at, width, high, ink, 0);
+            if (step < 0 && source < 0)
             {
-                string[] mine = Chosen();
-                if (DrawWeapons(guest.Monster, mine, -1, left + wide / 2f, top, inside, touch: true) is not (>= 0 and var place)) return false;
-                mine[place] = NextWeapon(guest.Monster, mine, place, 1);
-                UpdateLocalSeat(room, local, weapons: string.Join(',', mine));
-                Play("select");
-                return true;
+                Line(_content.Monsters[kind].Name, nameY, WordTall, Ui.Bright);
+                return Turned(x + CardMargin, x + w - CardMargin - OwnRow, middle) || OwnBuild(x + CardMargin, rowY + 1, width);
             }
+            if (step >= 0 && pad is not null)
+            {
+                bool alone = pad.State.Shape is PadLook.JoyConLeft or PadLook.JoyConRight;
+                int before = InputMap.Pad + (alone ? 14 : 4), after = InputMap.Pad + (alone ? 15 : 5);
+                DrawGlyph(before, pad.State.Kind, x + CardMargin + GlyphWidth(before, pad.State.Kind) / 2f, middle + OwnRow / 2f);
+                DrawGlyph(after, pad.State.Kind, x + w - CardMargin - GlyphWidth(after, pad.State.Kind) / 2f, middle + OwnRow / 2f);
+                Line(step == 0 ? _content.Monsters[kind].Name : BuildName(guest.Build), nameY, WordTall, Ui.Bright);
+                string confirm = _content.Text(step == 0 || guest.Build == Builds.Custom ? "localPick" : "localReady");
+                float ink = Math.Min(_font.InkWidth(confirm), width - GlyphTall - CardMargin), first = x + (w - ink - CardMargin - GlyphTall) / 2;
+                DrawGlyph(InputMap.Pad + PadState.Accept(pad.State.Kind), pad.State.Kind, first + GlyphTall / 2f, rowY + 1 + OwnRow / 2f);
+                _font.StartAt(confirm, first + GlyphTall + CardMargin, rowY + 1 + OwnRow / 2f, ink + 1, Ui.Gold);
+                return false;
+            }
+            if (told) DrawPadLook(pad is not null ? (int)pad.State.Shape : (int)PadLook.Other, x + w - 2 - PadW, (int)(window.Y + Math.Max(0, (window.Height - PadH) / 2)), lost ? Color.White with { A = 90 } : null);
+            Line(_content.Monsters[kind].Name, nameY, WordTall, Ui.Bright);
+            Line(lost ? _content.Text("stateWaitPad") : _content.Text("localIsReady", BuildName(guest.Build)), rowY + 1, OwnRow, Ui.Gold);
+            return false;
         }
 
         void Words(string text, int at, Color ink) => _font.CenterIn(text, left + CardMargin, at, inside, WordTall, ink, 0);
@@ -213,47 +231,67 @@ public sealed partial class GameApp
         return ((count + 1) / 2, 2, 2 * SmallCell + 2);
     }
 
-    /// <summary>The character's own weapon and those that were chosen, side by side as the abilities they are. Returns the one that was touched.</summary>
-    private int DrawWeapons(string monster, string[] chosen, int now, float middle, int top, int room, bool touch = false)
+    /// <summary>What was chosen for a build, side by side or in two rows.</summary>
+    /// <param name="group">Of the icons: "power_" or "protocol_".</param>
+    private void DrawWeapons(string group, string[] chosen, int now, float middle, int top, int room)
     {
-        var (columns, gap, _) = WeaponCells(chosen.Length + 1, room);
-        int whole = columns * (SmallCell + gap) - gap, left = (int)MathF.Round(middle - whole / 2f), touched = -1;
-        for (int i = -1; i < chosen.Length; i++)
+        var (columns, gap, _) = WeaponCells(chosen.Length, room);
+        int whole = columns * (SmallCell + gap) - gap, left = (int)MathF.Round(middle - whole / 2f);
+        float beat = 0.5f + 0.5f * MathF.Sin((float)_now * 6);
+        for (int i = 0; i < chosen.Length; i++)
         {
-            int x = left + (i + 1) % columns * (SmallCell + gap), y = top + (i + 1) / columns * (SmallCell + gap);
-            string id = i < 0 ? _content.Monsters.First(m => m.Id == monster).Power : chosen[i];
-            float beat = 0.5f + 0.5f * MathF.Sin((float)_now * 6);
-            Ui.Box(x, y, SmallCell, SmallCell, SlotFill, i == now && now >= 0 ? Ui.Gold with { A = (byte)(150 + 105 * beat) } : i < 0 ? Dim : Ui.Border);
-            if (id != "") Icon("power_" + id, x + 1, y + 1, size: SmallCell - 2);
+            int x = left + i % columns * (SmallCell + gap), y = top + i / columns * (SmallCell + gap);
+            Ui.Box(x, y, SmallCell, SmallCell, SlotFill, i == now ? Ui.Gold with { A = (byte)(150 + 105 * beat) } : Ui.Border);
+            if (chosen[i] != "") Icon(group + chosen[i], x + 1, y + 1, size: SmallCell - 2);
             else _font.CenterIn("?", x, y, SmallCell, SmallCell, Ui.Soft, 1);
-            if (touch && i >= 0 && _ui.Hit(x, y, SmallCell, SmallCell)) touched = i;
         }
-        return touched;
     }
 
-    /// <summary>One weapon after the other on the whole card, by their pictures alone: the one being chosen is large, between the buttons that change it (asked for by Igor).</summary>
-    private void DrawPickingWeapons(PadState pad, string monster, string[] chosen, int now, int x, int y, int w, int high)
+    /// <summary>One weapon after the other and then the improvements, on the whole card: the one being chosen is large, between the buttons that change it (asked for by Igor).</summary>
+    /// <param name="weapons">How many of <paramref name="all"/>, the first ones, are weapons.</param>
+    private void DrawPickingBuild(PadState pad, string[] all, int at, int weapons, int x, int y, int w, int high)
     {
         Raylib.DrawRectangle(x, y, w, high, Ui.Panel with { A = 255 });
         Raylib.DrawRectangle(x, y, w, high, SlotFill with { A = 120 });
-        bool alone = pad.Shape is PadLook.JoyConLeft or PadLook.JoyConRight;
+        bool weapon = at < weapons, alone = pad.Shape is PadLook.JoyConLeft or PadLook.JoyConRight;
+        string group = weapon ? "power_" : "protocol_";
+        string[] chosen = weapon ? all[..weapons] : all[weapons..];
+        int now = weapon ? at : at - weapons;
         int before = InputMap.Pad + (alone ? 14 : 4), after = InputMap.Pad + (alone ? 15 : 5), accept = InputMap.Pad + PadState.Accept(pad.Kind);
-        int sideA = GlyphWidth(before, pad.Kind), sideB = GlyphWidth(after, pad.Kind), cells = (chosen.Length + 1) * (SmallCell + 2) - 2;
-        float middle = x + w / 2f;
-        if (high < 2 * GlyphTall + 2) { DrawWeapons(monster, chosen, now, middle, y + (high - SmallCell) / 2, w); return; }
-        // On a narrow card the buttons have a row of their own, below the picture.
-        bool narrow = w < sideA + sideB + SlotSize + 2 * CardMargin + 4 || w < cells + GlyphTall + 3 * CardMargin;
-        int big = high >= SlotSize + SmallCell + (narrow ? GlyphTall + 8 : 6) ? SlotSize : SmallCell;
-        int used = big + SmallCell + (narrow ? GlyphTall : 0), gap = Math.Clamp((high - used) / (narrow ? 4 : 3), 0, CardMargin), top = y + (high - used - gap * (narrow ? 2 : 1)) / 2;
-        int at = (int)MathF.Round(middle - big / 2f), row = narrow ? top + big + gap + GlyphTall / 2 : top + big / 2, last = top + used - SmallCell + gap * (narrow ? 2 : 1);
-        Ui.Box(at, top, big, big, SlotFill, Ui.Gold);
-        if (chosen[now] != "") Icon("power_" + chosen[now], at + (big == SlotSize ? 2 : 1), top + (big == SlotSize ? 2 : 1), size: big - (big == SlotSize ? 4 : 2));
-        else _font.CenterIn("?", at, top, big, big, Ui.Soft, 1);
-        DrawGlyph(before, pad.Kind, x + CardMargin + sideA / 2f, row);
-        DrawGlyph(after, pad.Kind, x + w - CardMargin - sideB / 2f, row);
-        if (narrow) DrawGlyph(accept, pad.Kind, middle, row);
-        else DrawGlyph(accept, pad.Kind, x + w - CardMargin - sideB / 2f, last + SmallCell / 2f);
-        DrawWeapons(monster, chosen, now, narrow ? middle : x + CardMargin + cells / 2f, last, w);
+        float sideA = GlyphWidth(before, pad.Kind) / 2f, sideB = GlyphWidth(after, pad.Kind) / 2f, middle = x + w / 2f;
+        // From the top: which one it is, the picture between the buttons with the one that confirms, and all of them where there is room.
+        int cells = WeaponCells(chosen.Length, w - 2 * CardMargin).Height, big = high >= WordTall + SlotSize + 4 ? SlotSize : SmallCell;
+        bool under = w < 2 * (sideA + sideB) + SlotSize + GlyphTall + 2 * CardMargin + 6 && high >= WordTall + SmallCell + GlyphTall + 6; // the buttons have a row of their own on a narrow card, if it is tall enough
+        if (!under && w < 2 * (sideA + sideB) + big + GlyphTall + 11) big = SmallCell;
+        int used = WordTall + big + (under ? GlyphTall + 2 : 0);
+        bool listed = high >= used + cells + 3 * 2 + 2;
+        if (listed) used += cells;
+        int parts = listed ? 2 : 1, gap = Math.Clamp((high - used) / (parts + 2), 1, CardMargin), top = y + Math.Max(0, (high - used - gap * parts) / 2);
+        _font.CenterIn(_content.Text(weapon ? "buildWeaponAt" : "buildImprovementAt", $"{now + 1}/{chosen.Length}"), x + CardMargin, top, w - 2 * CardMargin, WordTall, Ui.Bright, 0);
+        top += WordTall + gap;
+        // Beside the picture the whole row is in the middle.
+        int left = (int)MathF.Round(under ? middle - big / 2f : middle - (2 * (sideA + sideB) + big + GlyphTall + 9) / 2 + 2 * sideA + 3);
+        float row = top + big / 2f;
+        Ui.Box(left, top, big, big, SlotFill, Ui.Gold);
+        int inset = big == SlotSize ? 2 : 1;
+        if (chosen[now] != "") Icon(group + chosen[now], left + inset, top + inset, size: big - 2 * inset);
+        if (under)
+        {
+            top += big + 2;
+            row = top + GlyphTall / 2f;
+            DrawGlyph(before, pad.Kind, x + CardMargin + sideA, row);
+            DrawGlyph(accept, pad.Kind, middle, row);
+            DrawGlyph(after, pad.Kind, x + w - CardMargin - sideB, row);
+            top += GlyphTall + gap;
+        }
+        else
+        {
+            DrawGlyph(before, pad.Kind, left - 3 - sideA, row);
+            DrawGlyph(after, pad.Kind, left + big + 3 + sideB, row);
+            DrawGlyph(accept, pad.Kind, left + big + 6 + 2 * sideB + GlyphTall / 2f, row);
+            top += big + gap;
+        }
+        if (listed) DrawWeapons(group, chosen, now, middle, top, w - 2 * CardMargin);
     }
 
     /// <summary>Around everything in a card, and the height of a line of words in it.</summary>
@@ -286,27 +324,54 @@ public sealed partial class GameApp
 
     // ---- Each one chooses on their own card: the character, then the build, and is ready (asked for by Igor) ----
 
-    /// <summary>What each controller is choosing: 0 the character, 1 the build, and from 2 on each weapon of a custom build, one after the other.</summary>
+    /// <summary>What each controller is choosing: 0 the character, 1 the build, and from 2 on each weapon and then each improvement of a custom build, one after the other.</summary>
     private readonly Dictionary<int, int> _padSteps = [];
-    /// <summary>The weapons that each controller is choosing; an empty one is left to the build.</summary>
+    /// <summary>The weapons and then the improvements that each controller is choosing; an empty one is still to come.</summary>
     private readonly Dictionary<int, string[]> _padWeapons = [];
 
     /// <summary>Whether the owner of this place is still choosing with its controller, and what, as in <see cref="_padSteps"/>; -1 is nothing.</summary>
     private int Picking(CoopSession room, int local) =>
         !_localMode || room.Stage != CoopStage.Lobby || local >= _localSources.Count || _localSources[local] < 0 || room.Locals[local].Ready ? -1 : _padSteps.GetValueOrDefault(_localSources[local]);
 
-    private void StartWeapons(int id, Guest guest, int most)
+    private void StartWeapons(int id, Guest guest)
     {
-        string[] had = Builds.Weapons(_content, guest.Weapons, guest.Monster);
-        _padWeapons[id] = [.. Enumerable.Range(0, most).Select(i => i < had.Length ? had[i] : "")];
+        (int weapons, int improvements) = Builds.Needed(_content, guest);
+        string[] had = Builds.Weapons(_content, guest.Weapons, guest.Monster), more = Builds.Improvements(_content, guest.Improvements);
+        _padWeapons[id] = [.. Enumerable.Range(0, weapons).Select(i => i < had.Length ? had[i] : ""), .. Enumerable.Range(0, improvements).Select(i => i < more.Length ? more[i] : "")];
     }
 
-    /// <summary>The weapon after this one that is in no other place of the build. Between the last and the first is none, for the build to decide.</summary>
-    private string NextWeapon(string monster, string[] chosen, int place, int turn)
+    /// <summary>The weapon, or the improvement, after this one that is in no other place of the build.</summary>
+    private string NextChoice(Guest guest, string[] chosen, int place, int turn)
     {
-        string own = _content.Monsters.First(m => m.Id == monster).Power;
-        string[] all = ["", .. _content.Powers.Select(p => p.Id).Where(id => id != own && _profile.WeaponUnlocked(_content, id) && !chosen.Where((_, i) => i != place).Contains(id))];
-        return all[(Math.Max(0, Array.IndexOf(all, chosen[place])) + turn + all.Length) % all.Length];
+        string own = _content.Monsters.First(m => m.Id == guest.Monster).Power;
+        string[] all = [.. (place < Builds.Needed(_content, guest).Weapons
+            ? _content.Powers.Select(p => p.Id).Where(id => id != own && WeaponShut(id) == "")
+            : _content.Protocols.Where(p => p.Stat != "random").Select(p => p.Id).Where(id => UpgradeShut(id) == "")).Where(id => !chosen.Where((_, i) => i != place).Contains(id))];
+        int at = Array.IndexOf(all, chosen[place]);
+        return all[at < 0 ? 0 : (at + turn + all.Length) % all.Length];
+    }
+
+    /// <summary>Goes to one of the places of the build. An empty one already shows something, so that confirming it is choosing it.</summary>
+    private void PickPlace(CoopSession room, int local, int id, int place)
+    {
+        _padSteps[id] = place + 2;
+        string[] mine = _padWeapons[id];
+        if (mine[place] == "") mine[place] = NextChoice(room.Locals[local], mine, place, 1);
+        KeepPicks(room, local, mine);
+    }
+
+    private void KeepPicks(CoopSession room, int local, string[] mine)
+    {
+        int weapons = Builds.Needed(_content, room.Locals[local]).Weapons;
+        UpdateLocalSeat(room, local, weapons: string.Join(',', mine.Take(weapons).Where(m => m != "")), improvements: string.Join(',', mine.Skip(weapons).Where(m => m != "")));
+    }
+
+    /// <summary>The next open character of a seat.</summary>
+    private void TurnMonster(CoopSession room, int local, int turn)
+    {
+        MonsterDef[] open = [.. _content.Monsters.Where(RoomMonsterOpen)];
+        int at = Math.Max(0, Array.FindIndex(open, m => m.Id == room.Locals[local].Monster));
+        UpdateLocalSeat(room, local, monster: open[(at + turn + open.Length) % open.Length].Id);
     }
 
     private void StartPicking(CoopSession room, int local)
@@ -332,8 +397,8 @@ public sealed partial class GameApp
                 if (!pad.Menu.Back) continue;
                 _padSwallow.Add(id);
                 // Back to the last thing that was chosen.
-                _padSteps[id] = guest.Build == Builds.Custom ? 1 + CoopPicks(room) : 1;
-                if (guest.Build == Builds.Custom) StartWeapons(id, guest, CoopPicks(room));
+                _padSteps[id] = 1;
+                if (guest.Build == Builds.Custom) { StartWeapons(id, guest); _padSteps[id] = 1 + _padWeapons[id].Length; }
                 Play("back");
                 UpdateLocalSeat(room, local, ready: false);
                 continue;
@@ -350,26 +415,26 @@ public sealed partial class GameApp
             {
                 Play(step == 0 ? "select" : "level");
                 bool custom = guest.Build == Builds.Custom;
-                if (step == 1 && custom) StartWeapons(id, guest, CoopPicks(room));
-                if (step == 0 || custom && step <= CoopPicks(room)) _padSteps[id] = step + 1; else UpdateLocalSeat(room, local, ready: true);
+                if (step == 1 && custom) StartWeapons(id, guest);
+                if (step == 0) _padSteps[id] = 1;
+                else if (custom && step - 1 < _padWeapons[id].Length) PickPlace(room, local, id, step - 1);
+                else UpdateLocalSeat(room, local, ready: true);
             }
             else if (turn != 0 && step == 0)
             {
-                MonsterDef[] open = [.. _content.Monsters.Where(m => _profile.MonsterOpen(_content, m))];
-                int at = Math.Max(0, Array.FindIndex(open, m => m.Id == guest.Monster));
-                UpdateLocalSeat(room, local, monster: open[(at + turn + open.Length) % open.Length].Id);
+                TurnMonster(room, local, turn);
                 Play("select", turn * 2);
             }
             else if (turn != 0 && step >= 2)
             {
                 string[] mine = _padWeapons[id];
-                mine[step - 2] = NextWeapon(guest.Monster, mine, step - 2, turn);
-                UpdateLocalSeat(room, local, weapons: string.Join(',', mine));
+                mine[step - 2] = NextChoice(guest, mine, step - 2, turn);
+                KeepPicks(room, local, mine);
                 Play("select", turn * 2);
             }
             else if (turn != 0)
             {
-                string[] all = AutoBuilds;
+                string[] all = RoomBuilds;
                 UpdateLocalSeat(room, local, build: all[(Math.Max(0, Array.IndexOf(all, guest.Build)) + turn + all.Length) % all.Length]);
                 Play("select", turn * 2);
             }
@@ -434,7 +499,12 @@ public sealed partial class GameApp
         int top = y + (h - (two ? both : art ? one : WordTall)) / 2, line = art ? top + PadH + CardMargin : top;
         if (art) DrawPadLook((int)PadLook.Other, x + (w - PadW) / 2, top, Color.White with { A = 150 });
         _font.CenterIn($"{_content.Text("player")} {place + 1}", x, line, w, WordTall, Ui.Soft, CardMargin);
-        if (two) _font.CenterIn(_content.Text("localConnect"), x, line + WordTall + CardMargin + 2, w, WordTall, Ui.Soft, CardMargin);
+        // In two lines where the card is narrow.
+        if (two)
+        {
+            List<string> words = SmallWrap(_content.Text("localConnect"), w - 2 * CardMargin);
+            for (int i = 0; i < words.Count; i++) _smallFont.Draw(words[i], x + (w - SmallWidth(words[i])) / 2, line + WordTall + CardMargin + i * SmallLine, Ui.Soft);
+        }
     }
 
     // In the order of PadLook, whose first one is never drawn, and then who has no controller.
@@ -451,25 +521,26 @@ public sealed partial class GameApp
     /// <summary>How many weapons and improvements for everybody, the map and the difficulty: in one line, or in three.</summary>
     private void DrawLocalChoices(CoopSession room, int y, bool wide)
     {
+        // How many weapons and improvements is only asked where the rules leave more than one answer.
+        bool slots = _content.Coop.SlotChoices.Length > 1;
         int step = wide ? 0 : 24;
         (int x, int each) = Place(0);
-        DrawSlotChoice(x, y, each, 21);
+        if (slots) { DrawSlotChoice(x, y, each, 21); y += step; }
         (x, each) = Place(1);
-        y += step;
         int change = Picker(x, y, _content.Maps[_map].Name);
         if (change != 0)
         {
             do _map = (_map + change + _content.Maps.Length) % _content.Maps.Length;
-            while (!_profile.MapOpen(_content, _map));
+            while (!RoomMapOpen(_map));
         }
-        if (!_profile.DifficultyOpen(_content, _map, _difficulty)) _difficulty = 0;
+        if (!RoomDifficultyOpen(_map, _difficulty)) _difficulty = 0;
         (x, each) = Place(2);
         y += step;
-        string[] names = [.. Enumerable.Range(0, 3).Select(d => _profile.DifficultyOpen(_content, _map, d) ? _content.Difficulties[d].Name : "-")];
+        string[] names = [.. Enumerable.Range(0, 3).Select(d => RoomDifficultyOpen(_map, d) ? _content.Difficulties[d].Name : "-")];
         var places = PartsFor(x, each, 2, names);
         for (int d = 0; d < 3; d++)
         {
-            bool open = _profile.DifficultyOpen(_content, _map, d);
+            bool open = RoomDifficultyOpen(_map, d);
             (int at, int wideOne) = places[d];
             if (_ui.Button(at, y, wideOne, 21, names[d], d == _difficulty ? Ui.Gold : null) && open) { PlayChoice(d * 2); _difficulty = d; }
         }
@@ -479,6 +550,7 @@ public sealed partial class GameApp
         (int X, int Width) Place(int part)
         {
             if (!wide) return (_sheet.Left, _sheet.Width);
+            if (!slots) return part == 1 ? (_sheet.Left, _sheet.Width / 2 - 2) : (_sheet.Left + _sheet.Width / 2 + 2, _sheet.Width - _sheet.Width / 2 - 2);
             int first = _sheet.Width * 25 / 100, second = _sheet.Width * 35 / 100;
             return part switch { 0 => (_sheet.Left, first), 1 => (_sheet.Left + first + 4, second), _ => (_sheet.Left + first + second + 8, _sheet.Width - first - second - 8) };
         }

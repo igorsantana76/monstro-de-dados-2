@@ -22,7 +22,7 @@ public sealed partial class GameApp
     private void SaveBuild(int local, Guest guest)
     {
         CoopSeat? seat = local > 0 && local - 1 < _profile.ExtraSeats.Count ? _profile.ExtraSeats[local - 1] : null;
-        if (local == 0) _profile.CoopWeapons = guest.Weapons; else if (seat is not null) seat.Weapons = guest.Weapons;
+        if (local == 0) (_profile.CoopWeapons, _profile.CoopImprovements) = (guest.Weapons, guest.Improvements); else if (seat is not null) (seat.Weapons, seat.Improvements) = (guest.Weapons, guest.Improvements);
         // Still the suggested one: it goes on following the character.
         if (guest.Build == Builds.Resolve(_content, SavedBuild(local), guest.Monster)) return;
         if (local == 0) _profile.CoopBuild = guest.Build; else if (seat is not null) seat.Build = guest.Build;
@@ -48,7 +48,7 @@ public sealed partial class GameApp
         if (!_ui.Button(x, y, w, h, label)) return;
         if (!open) { Play("deny"); return; }
         Play("tap");
-        _buildPage = true;
+        (_buildPage, _buildFromRoom) = (true, false);
         _ui.Relight();
     }
 
@@ -80,10 +80,10 @@ public sealed partial class GameApp
         _ui.Relight();
     }
 
-    /// <summary>The build of a seat of the room or, without a room, of who plays alone. With friends every build goes by itself; alone, taking each card is one more way.</summary>
+    /// <summary>The build of a seat of the room or, without a room, of who plays alone. </summary>
     private void DrawBuildPage(CoopSession? room, int local)
     {
-        if (room is null && _draft is { } draft) { DrawBuildEditor(draft); return; }
+        if (_draft is { } draft) { if (room is null) DrawBuildEditor(draft); else DrawRoomBuild(room, local, draft); return; }
         bool wide = _view.Wide;
         Guest? guest = room?.Locals[local];
         string monster = guest?.Monster ?? _content.Monsters[_monster].Id, build = guest?.Build ?? SoloBuild;
@@ -92,9 +92,7 @@ public sealed partial class GameApp
         if (FootBack())
         {
             Play("back");
-            _buildPage = false;
-            if (_buildFromRoom) _editLocal = -1;
-            _ui.Relight();
+            CloseBuild();
             return;
         }
 
@@ -104,58 +102,153 @@ public sealed partial class GameApp
             bool manual = build == Builds.Manual;
             (int left, int half) = Part(from, w, 0, 2, 4);
             (int right, int other) = Part(from, w, 1, 2, 4);
-            if (_ui.Button(left, y, half, 22, _content.Text("buildManual"), manual ? Ui.Gold : null) && !manual) { PlayChoice(0); Choose(Builds.Manual); return; }
+            if (_ui.Button(left, y, half, 22, _content.Text("buildManual"), manual ? Ui.Gold : null) && !manual) { PlayChoice(0); Choose(Builds.Manual); CloseBuild(); return; }
             if (_ui.Button(right, y, other, 22, _content.Text("buildAuto"), manual ? null : Ui.Gold) && manual) { PlayChoice(1); Choose(""); return; }
             if (manual && _ui.Tabs(new Rectangle(left, y, half, 22), new Rectangle(right, y, other, 22)) != 0) { PlayChoice(1); Choose(""); return; }
             y += 27;
             if (manual) { Explain(BuildAbout(build), from, y, w, Ui.Bright); return; }
             Divide(from, y - 2.5f, w);
         }
-        string[] all = AutoBuilds;
-        int columns = wide ? all.Length : 2;
+        string[] all = room is null ? AutoBuilds : RoomBuilds;
+        int columns = wide ? room is null ? all.Length : all.Length / 2 : 2;
         Rectangle Cell(int i)
         {
             // The last one, of the person, takes what is left of its row.
             (int x, int each) = Part(from, w, i % columns, columns, 3);
             return new Rectangle(x, y + i / columns * 25, i == all.Length - 1 ? from + w - x : each, 22);
         }
-        if (_ui.Tabs(Cell(0), Cell(all.Length - 1)) is var turn && turn != 0) { Take(all[(Math.Max(0, Array.IndexOf(all, build)) + turn + all.Length) % all.Length]); return; }
+        // The shoulders only walk through them; a touch or the button that confirms chooses and goes back to where it was (asked for by Igor).
+        if (_ui.Tabs(Cell(0), Cell(all.Length - 1)) is var turn && turn != 0)
+        {
+            int next = (Math.Max(0, Array.IndexOf(all, build)) + turn + all.Length) % all.Length;
+            // In a room the one of the person asks for everything first: the shoulders pass over it.
+            if (room is not null && all[next] == Builds.Custom) next = (next + turn + all.Length) % all.Length;
+            Take(all[next], false);
+            return;
+        }
         for (int i = 0; i < all.Length; i++)
         {
             Rectangle at = Cell(i);
-            if (_ui.Button((int)at.X, (int)at.Y, (int)at.Width, 22, BuildName(all[i]), all[i] == build ? Ui.Gold : null)) { Take(all[i]); return; }
+            if (_ui.Button((int)at.X, (int)at.Y, (int)at.Width, 22, BuildName(all[i]), all[i] == build ? Ui.Gold : null)) { Take(all[i], true); return; }
         }
         y += (all.Length + columns - 1) / columns * 25;
+        if (room is not null)
+        {
+            // There is room for what each one does.
+            y += 2;
+            (int Weapons, int Improvements) needed = Builds.Needed(_content, guest!);
+            foreach (string id in all)
+                y = Explain($"{BuildName(id)}: {(id == Builds.Custom ? _content.Text("buildRoomCustom", needed.Weapons).Replace("{1}", $"{needed.Improvements}") : BuildAbout(id))}{(id == _content.Builds.Suggested.GetValueOrDefault(monster) ? " " + _content.Text("buildSuggested") : "")}", from, y, w, id == build ? Ui.Gold : Ui.Bright, s.Bottom + 2) + 3;
+            return;
+        }
         y = Explain(BuildAbout(build) + (build == _content.Builds.Suggested.GetValueOrDefault(monster) ? " " + _content.Text("buildSuggested") : ""), from, y, w, Ui.Bright) + 2;
         if (build != Builds.Custom) return;
         Divide(from, y, w);
-        y += 4;
-        if (room is null) { DrawMyBuilds(s, y); return; }
-
-        int most = CoopPicks(room);
-        string[] weapons = [.. Builds.Weapons(_content, guest!.Weapons, monster).Where(id => _profile.WeaponUnlocked(_content, id)).Take(most)];
-        y = Section(_content.Text("buildWeapons"), from, y, w, count: $"{weapons.Length}/{most}");
-        string own = _content.Monsters.First(m => m.Id == monster).Power;
-        if (Grid(s, y, s.Bottom, [.. _content.Powers.Where(p => p.Id != own).OrderBy(p => WeaponShut(p.Id) != "").Select(p => ("power_" + p.Id, p.Id))], weapons, WeaponShut) is { } picked)
-            UpdateLocalSeat(room, local, weapons: string.Join(',', Toggle(weapons, picked, most)));
+        DrawMyBuilds(s, y + 4);
 
         void Choose(string id) { _profile.SoloBuild = id; Persist(); _ui.Relight(); }
 
-        void Take(string id)
+        void Take(string id, bool leave)
         {
             PlayChoice(Array.IndexOf(all, id));
-            if (room is not null) UpdateLocalSeat(room, local, build: id);
+            if (room is not null)
+            {
+                if (id == Builds.Custom) { EditRoomBuild(guest!); return; }
+                UpdateLocalSeat(room, local, build: id);
+            }
             // There is nothing kept yet: the first one is put together now.
-            else if (id == Builds.Custom && _profile.MyBuilds.Count == 0) EditBuild(-1);
-            else { _profile.SoloBuild = id; Persist(); }
+            else if (id == Builds.Custom && _profile.MyBuilds.Count == 0) { EditBuild(-1); return; }
+            else
+            {
+                _profile.SoloBuild = id;
+                Persist();
+                // Which of those that were kept is still to be said.
+                if (id == Builds.Custom) return;
+            }
+            if (leave) CloseBuild();
         }
+    }
+
+    /// <summary>Back to the screen that opened the page.</summary>
+    private void CloseBuild()
+    {
+        (_buildPage, _draft) = (false, null);
+        if (_buildFromRoom) _editLocal = -1;
+        _ui.Relight();
+    }
+
+    /// <summary>With friends, taking each card by hand is one more way.</summary>
+    private string[] RoomBuilds => [Builds.Manual, .. AutoBuilds];
+
+    private void EditRoomBuild(Guest guest)
+    {
+        _draft = new SavedBuild { Weapons = guest.Weapons, Improvements = guest.Improvements };
+        (_draftPart, _draftSeen, _shutSeen) = (0, "", "");
+        _ui.Relight();
+    }
+
+    /// <summary>How much of a custom build was chosen, as 7/12.</summary>
+    private string BuildCount(Guest guest)
+    {
+        (int weapons, int improvements) = Builds.Needed(_content, guest);
+        return $"{Builds.Weapons(_content, guest.Weapons, guest.Monster).Length + Builds.Improvements(_content, guest.Improvements).Length}/{weapons + improvements}";
+    }
+
+    /// <summary>The name of the build of somebody in the room, with how much was chosen while that is not all.</summary>
+    private string SeatBuildName(Guest guest) => Builds.Complete(_content, guest) ? BuildName(guest.Build) : $"{BuildName(guest.Build)} {BuildCount(guest)}";
+
+    /// <summary>With friends: all the weapons and improvements that a custom build must have, in two parts. Only what is complete can be used.</summary>
+    private void DrawRoomBuild(CoopSession room, int local, SavedBuild draft)
+    {
+        Guest guest = room.Locals[local] with { Build = Builds.Custom, Weapons = draft.Weapons, Improvements = draft.Improvements };
+        Sheet s = OpenSheet($"{_content.Text("player")} {room.Slot + local + 1}", PlayerColors[(room.Slot + local) % PlayerColors.Length]);
+        int w = s.Width, y = s.Top;
+        if (FootBack()) { Play("back"); _draft = null; _ui.Relight(); return; }
+        (int weapons, int improvements) = Builds.Needed(_content, guest);
+        string[][] chosen = [Builds.Weapons(_content, draft.Weapons, guest.Monster), Builds.Improvements(_content, draft.Improvements)];
+        int[] most = [weapons, improvements];
+        int missing = Math.Max(0, weapons - chosen[0].Length) + Math.Max(0, improvements - chosen[1].Length);
+        if (FootGo(missing == 0 ? _content.Text("buildUse") : _content.Text("buildMissing", missing), missing == 0 ? Ui.Gold : null))
+        {
+            if (missing > 0) { Play("deny"); if (chosen[_draftPart].Length >= most[_draftPart]) _draftPart = 1 - _draftPart; return; }
+            Play("start");
+            UpdateLocalSeat(room, local, build: Builds.Custom, weapons: string.Join(',', chosen[0]), improvements: string.Join(',', chosen[1]));
+            CloseBuild();
+            return;
+        }
+        string[] names = [$"{_content.Text("buildWeapons")} {chosen[0].Length}/{most[0]}", $"{_content.Text("buildImprovements")} {chosen[1].Length}/{most[1]}"];
+        var tabs = PartsFor(s.Left, w, 3, names);
+        Rectangle Tab(int i) => new(tabs[i].X, y, tabs[i].Width, 20);
+        int turn = _ui.Tabs(Tab(0), Tab(1));
+        for (int i = 0; i < 2; i++) if (_ui.Button(tabs[i].X, y, tabs[i].Width, 20, names[i], i == _draftPart ? Ui.Gold : null)) turn = i - _draftPart;
+        if (turn != 0) { _draftPart = 1 - _draftPart; _draftSeen = _shutSeen = ""; PlayChoice(_draftPart); return; }
+        y += 24;
+        string own = _content.Monsters.First(m => m.Id == guest.Monster).Power;
+        (string Icon, string Id)[] all = _draftPart == 0
+            ? [.. _content.Powers.Where(p => p.Id != own).OrderBy(p => WeaponShut(p.Id) != "").Select(p => ("power_" + p.Id, p.Id))]
+            : [.. _content.Protocols.Where(p => p.Stat != "random").OrderBy(p => UpgradeShut(p.Id) != "").Select(p => ("protocol_" + p.Id, p.Id))];
+        bool low = s.Bottom - y < 110;
+        if (Grid(s, y, s.Bottom - (low ? 1 : 3) * (int)SmallLine - 2, all, chosen[_draftPart], _draftPart == 0 ? WeaponShut : UpgradeShut) is { } id)
+        {
+            _draftSeen = id;
+            string now = string.Join(',', Toggle(chosen[_draftPart], id, most[_draftPart]));
+            if (_draftPart == 0) draft.Weapons = now; else draft.Improvements = now;
+        }
+        string seen = _shutSeen != "" ? _shutSeen : _draftSeen;
+        string about = seen == "" ? _content.Text(_draftPart == 0 ? "buildRoomHow0" : "buildRoomHow1", most[_draftPart]).Replace("{1}", $"{CoopSlots}")
+            : _draftPart == 0 && Array.Find(_content.Powers, p => p.Id == seen) is { } power ? $"{power.Name}: {(_shutSeen != "" ? WeaponShut(seen) : power.Text)}"
+            : Array.Find(_content.Protocols, p => p.Id == seen) is { } improvement ? $"{improvement.Name}: {(_shutSeen != "" ? UpgradeShut(seen) : PerLevel(improvement))}" : "";
+        Explain(about, s.Left, _gridEnd + 2, w, seen == "" ? Ui.Soft : Ui.Bright, s.Bottom + 1);
     }
 
     /// <summary>The builds that go by themselves, and the one of the person.</summary>
     private string[] AutoBuilds => [.. _content.Builds.Builds.Select(b => b.Id), Builds.Custom];
 
-    /// <summary>How many weapons can be chosen in this room: the first place is of the character's own.</summary>
-    private int CoopPicks(CoopSession room) => Math.Max(1, Math.Min(Builds.MostWeapons(_content), (room.Setup.Slots > 0 ? room.Setup.Slots : CoopSlots) - 1));
+    /// <summary>With friends everything is open to everybody (asked for by Igor).</summary>
+    private bool AllOpen => _coop is not null && _content.Coop.UnlockAll != 0;
+    private bool RoomMonsterOpen(MonsterDef monster) => AllOpen || _profile.MonsterOpen(_content, monster);
+    private bool RoomMapOpen(int map) => AllOpen || _profile.MapOpen(_content, map);
+    private bool RoomDifficultyOpen(int map, int difficulty) => AllOpen || _profile.DifficultyOpen(_content, map, difficulty);
 
     /// <summary>One more than what fits takes the place of the first that was chosen.</summary>
     private static string[] Toggle(string[] chosen, string id, int most) =>
@@ -195,8 +288,8 @@ public sealed partial class GameApp
     private int _gridEnd;
     private string _shutSeen = ""; // the one still shut that was touched last
 
-    private string WeaponShut(string id) => _profile.WeaponUnlocked(_content, id) ? "" : PlaceWords("weapon", id);
-    private string UpgradeShut(string id) => _profile.UpgradeUnlocked(_content, id) ? "" : PlaceWords("upgrade", id);
+    private string WeaponShut(string id) => AllOpen || _profile.WeaponUnlocked(_content, id) ? "" : PlaceWords("weapon", id);
+    private string UpgradeShut(string id) => AllOpen || _profile.UpgradeUnlocked(_content, id) ? "" : PlaceWords("upgrade", id);
 
     // ---- Alone: the builds of the person, each with what it looks for and a name ----
 
@@ -235,7 +328,7 @@ public sealed partial class GameApp
             int room = Math.Min(icons.Length, Math.Max(0, (w - change - 3 - 80) / 15)), right = x + w - change - 3 - 4;
             for (int k = 0; k < room; k++) Icon(icons[k], right - (room - k) * 15 + 1, at + (tall - 14) / 2, size: 14);
             _font.StartAt(GameFont.Clip(kept.Name, (w - change - 3 - 14 - room * 15) * 4 / 3), x + 7, at + tall / 2f, w - change - 3 - 14 - room * 15, used ? Ui.Gold : Ui.Bright);
-            if (_ui.Hit(x, at, w - change - 3, tall, kept.Name)) { PlayChoice(i); _profile.MyBuild = i; Persist(); }
+            if (_ui.Hit(x, at, w - change - 3, tall, kept.Name)) { PlayChoice(i); _profile.MyBuild = i; Persist(); CloseBuild(); return; }
             if (_ui.Button(x + w - change, at, change, tall, _content.Text("buildEdit"))) { Play("tap"); EditBuild(i); return; }
         }
     }
@@ -270,7 +363,7 @@ public sealed partial class GameApp
             if (kept) _profile.MyBuilds[_draftAt] = draft; else { _profile.MyBuilds.Add(draft); _draftAt = _profile.MyBuilds.Count - 1; }
             (_profile.MyBuild, _profile.SoloBuild, _draft) = (_draftAt, Builds.Custom, null);
             Persist();
-            _ui.Relight();
+            CloseBuild();
             return;
         }
         // In the middle of the foot lying down; standing up there is no middle, so it has a row of its own.

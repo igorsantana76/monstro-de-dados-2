@@ -102,7 +102,9 @@ public sealed class CoopTests
     {
         using var table = new Table(3);
         string[] builds = ["damage", Builds.Custom, "random"]; // only the custom one has weapons that were chosen
-        for (int i = 0; i < 3; i++) table.Phones[i].Update(table.Phones[i].Locals[0] with { Build = builds[i], Weapons = i == 1 ? "saw,mines" : "" });
+        string[] six = [.. Data.Powers.Select(p => p.Id).Where(id => Data.Monsters.All(m => m.Power != id)).Take(6)], more = [.. Data.Protocols.Where(p => p.Stat != "random").Select(p => p.Id).Take(6)];
+        for (int i = 0; i < 3; i++)
+            table.Phones[i].Update(table.Phones[i].Locals[0] with { Build = builds[i], Weapons = i == 1 ? string.Join(',', six) : "", Improvements = i == 1 ? string.Join(',', more) : "", Ready = true, Rules = new RunRules(Locked: ["saw", "repair"]) });
         table.Phones[0].Choose(new RunSetup(42, 0, 0, 4));
         table.Play(1);
         table.Phones[0].Start();
@@ -110,11 +112,34 @@ public sealed class CoopTests
         foreach (CoopSession phone in table.Phones)
         {
             Assert.Equal(builds, phone.Sim!.Players.Select(p => p.Build!.Id));
-            Assert.Equal(["saw", "mines"], phone.Sim.Players[1].Weapons);
+            Assert.Equal(six, phone.Sim.Players[1].Weapons);
+            Assert.Equal(more, phone.Sim.Players[1].Improvements);
+            Assert.All(phone.Sim.Players, p => Assert.Empty(p.Banned)); // with friends everything is open
             Assert.All(phone.Sim.Players, p => Assert.Equal((2, 2), (p.Rules.ExtraPowerSlots, p.Rules.ExtraProtocolSlots)));
         }
         Assert.Contains(table.Phones[0].Sim!.Players, p => p.Picks.Count > 0);
         AssertSame(table);
+    }
+
+    /// <summary>A custom build starts only with its six weapons and six improvements; taking the cards by hand asks for nothing.</summary>
+    [Fact]
+    public void An_unfinished_custom_build_is_not_ready()
+    {
+        using var table = new Table(2);
+        CoopSession host = table.Phones[0];
+        string six = string.Join(',', Data.Powers.Select(p => p.Id).Where(id => Data.Monsters.All(m => m.Power != id)).Take(6)), more = string.Join(',', Data.Protocols.Where(p => p.Stat != "random").Select(p => p.Id).Take(6));
+        void Ask(string build, string weapons, string improvements, bool can)
+        {
+            table.Phones[1].Update(table.Phones[1].Locals[0] with { Build = build, Weapons = weapons, Improvements = improvements, Ready = true });
+            table.Play(1);
+            Assert.Equal(can, host.CanStart);
+        }
+        Ask(Builds.Custom, six, "", false);
+        Ask(Builds.Custom, six[..six.LastIndexOf(',')], more, false);
+        Ask(Builds.Custom, six, more, true);
+        Ask(Builds.Manual, "", "", true);
+        host.Update(host.Locals[0] with { Build = Builds.Custom, Weapons = six, Ready = true });
+        Assert.False(host.CanStart);
     }
 
     /// <summary>The pause of one stops everybody at the same step, the time to choose included, and anybody lets the run go on.</summary>

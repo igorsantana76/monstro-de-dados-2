@@ -1,3 +1,5 @@
+using Game.Core.Net;
+
 namespace Game.Core;
 
 /// <summary>How one build judges the cards. <see cref="Stats"/> is what each attribute is worth to it.</summary>
@@ -7,7 +9,7 @@ public sealed record BuildDef(string Id, string Name, string Text, float NewPowe
 public sealed record BuildRules(Dictionary<string, string> Suggested, int SoloDifficulties, float NoticeSeconds, int NoticeMost, float RarityBonus, CustomRules Custom, BuildDef[] Builds);
 
 /// <summary>How a build that a person put together judges the cards: what was asked for, and the rest.</summary>
-public sealed record CustomRules(float NewPower, float PowerUp, float Focus, float Improvement, float Other, int FocusMost, int SavedMost);
+public sealed record CustomRules(float NewPower, float PowerUp, float Focus, float Improvement, float Other, int FocusMost, int SavedMost, int RoomWeapons, int RoomImprovements);
 
 /// <summary>What a build took by itself, for the notice on the screen.</summary>
 public readonly record struct AutoPick(Card Card, int Level, float At);
@@ -15,7 +17,7 @@ public readonly record struct AutoPick(Card Card, int Level, float At);
 /// <summary>Builds put together by themselves (decision 146): levels, evolutions and what comes out of chests are taken in the same step, so that the run never stops for them.</summary>
 public static class Builds
 {
-    /// <summary>Manual takes each card by hand, only for who plays alone. Custom goes by itself after what the person asked for.</summary>
+    /// <summary>Manual takes each card by hand. Custom goes by itself after what the person asked for.</summary>
     public const string Manual = "manual", Custom = "custom", Random = "random";
 
     public static BuildDef? Find(Content content, string id) => Array.Find(content.Builds.Builds, b => b.Id == id);
@@ -44,7 +46,7 @@ public static class Builds
     /// <summary>The improvements asked for, as many as anybody may have.</summary>
     public static string[] Improvements(Content content, string wanted) =>
         [.. wanted.Split(',').Select(id => id is "algorithm" or "malware" ? "tigrinho" : id)
-            .Where(id => Array.Exists(content.Protocols, d => d.Id == id)).Distinct().Take(content.Coop.SlotChoices.Max())];
+            .Where(id => Array.Exists(content.Protocols, d => d.Id == id)).Distinct().Take(Math.Max(content.Coop.SlotChoices.Max(), content.Builds.Custom.RoomImprovements))];
 
     /// <summary>The attributes to look for in everything, by their ids.</summary>
     public static string[] Focus(Content content, string wanted) =>
@@ -57,15 +59,32 @@ public static class Builds
         return [.. wanted.Split(',').Where(id => id != own && Array.Exists(content.Powers, p => p.Id == id)).Distinct().Take(MostWeapons(content))];
     }
 
-    /// <summary>How many weapons can be asked for: the character starts with its own in the first place.</summary>
-    public static int MostWeapons(Content content) => Math.Max(content.Balance.PowerSlots, content.Coop.SlotChoices.Max()) - 1;
+    /// <summary>How many weapons can be asked for, more than the places there are with friends: the run takes those that come.</summary>
+    public static int MostWeapons(Content content) => Math.Max(Math.Max(content.Balance.PowerSlots, content.Coop.SlotChoices.Max()) - 1, content.Builds.Custom.RoomWeapons);
+
+    /// <summary>How many weapons and improvements a custom build must have in a room: what the rules say, or everything that is open when that is less.</summary>
+    public static (int Weapons, int Improvements) Needed(Content content, Guest guest)
+    {
+        string own = Array.Find(content.Monsters, m => m.Id == guest.Monster)?.Power ?? "";
+        bool Open(string id) => content.Coop.UnlockAll != 0 || !guest.Rules.LockedIds.Contains(id);
+        return (Math.Min(content.Builds.Custom.RoomWeapons, content.Powers.Count(p => p.Id != own && Open(p.Id))),
+            Math.Min(content.Builds.Custom.RoomImprovements, content.Protocols.Count(p => p.Stat != "random" && Open(p.Id))));
+    }
+
+    /// <summary>Whether the build of this person may start a run with friends: a custom one only with everything chosen (asked for by Igor).</summary>
+    public static bool Complete(Content content, Guest guest)
+    {
+        if (guest.Build != Custom) return true;
+        (int weapons, int improvements) = Needed(content, guest);
+        return Weapons(content, guest.Weapons, guest.Monster).Length >= weapons && Improvements(content, guest.Improvements).Length >= improvements;
+    }
 
     /// <summary>Whether a new weapon may be offered: a build that was asked for some brings those first and only then looks for others.</summary>
     internal static bool Allows(Simulation sim, PlayerState p, PowerDef def)
     {
         if (p.Build is null || p.Weapons.Length == 0) return true;
         bool missing = false;
-        foreach (string id in p.Weapons.AsSpan(0, Math.Min(p.Weapons.Length, Math.Max(0, sim.PowerSlots - 1))))
+        foreach (string id in p.Weapons)
         {
             if (id == def.Id) return true;
             missing |= !sim.Banned.Contains(id) && !p.Powers.Exists(s => s.Def.Id == id);
@@ -78,7 +97,7 @@ public static class Builds
     {
         if (p.Build is null || p.Improvements.Length == 0) return true;
         bool missing = false;
-        foreach (string id in p.Improvements.AsSpan(0, Math.Min(p.Improvements.Length, sim.ProtocolSlots)))
+        foreach (string id in p.Improvements)
         {
             if (id == def.Id) return true;
             missing |= !sim.Banned.Contains(id) && !p.Protocols.Keys.Any(d => d.Id == id) && Offers.Fits(sim, Array.Find(sim.Content.Protocols, d => d.Id == id)!.Stat);
@@ -125,9 +144,9 @@ public static class Builds
         float Gains() => card.Gains.Sum(g => Of(g.Stat));
         float worth = card.Kind switch
         {
-            CardKind.NewPower => sim.Player.Weapons.Contains(card.Id) ? 1000 : build.NewPower, // asked for by name
+            CardKind.NewPower => Array.IndexOf(sim.Player.Weapons, card.Id) is >= 0 and var place ? 1000 - place : build.NewPower, // asked for by name, the first ones first
             CardKind.PowerUp => build.PowerUp + Gains(),
-            CardKind.Protocol when sim.Player.Improvements.Contains(card.Id) && !sim.Player.Protocols.Keys.Any(d => d.Id == card.Id) => 900,
+            CardKind.Protocol when sim.Player.Improvements.Contains(card.Id) && !sim.Player.Protocols.Keys.Any(d => d.Id == card.Id) => 900 - Array.IndexOf(sim.Player.Improvements, card.Id),
             CardKind.Protocol => card.Gains.Length > 0 ? Gains() : Of(card.Id[(card.Id.IndexOf('|') + 1)..]),
             CardKind.Stat => Of(card.Id),
             CardKind.Module => Array.Find(sim.Content.Modules, m => m.Id == card.Id) is { } module ? Of(module.Stat) : 0,

@@ -553,6 +553,7 @@
   "notReady": "Esperar", // co-op text "notReady"
   "choosing": "Escolhendo", // co-op text "choosing"
   "waitFriends": "Falta gente", // co-op text "waitFriends"
+  "waitBuild": "Falta a build", // co-op: a custom build is still to be finished
   "waitReady": "Esperando todos", // co-op text "waitReady"
   "waitHost": "Esperando anfitrião", // co-op text "waitHost"
   "tapReady": "Toque em Pronto", // co-op text "tapReady"
@@ -602,11 +603,18 @@
   "net_scan": "Aponte o celular para o QR ou use o código.", // co-op text "net_scan"
   "build": "Build", // automatic build: followed by the name of the build
   "buildSuggested": "(sugerida)", // automatic build: the one that suits the character
-  "buildManual": "Normal", // builds, one player: the player picks every card
-  "buildManualText": "Você escolhe cada carta a cada nível.", // builds, one player: description of Normal
+  "buildManual": "Convencional", // builds: the player picks every card
+  "buildManualText": "Você escolhe cada carta a cada nível.", // builds: description of Convencional
   "buildAuto": "Automática", // builds, one player: the build picks by itself
-  "buildCustom": "Personalizado", // automatic build: the one the player put together
-  "buildCustomText": "Busca primeiro o que você escolheu.", // automatic build: description of Personalizado
+  "buildCustom": "Personalizada", // automatic build: the one the player put together
+  "buildCustomText": "Busca primeiro o que você escolheu.", // automatic build: description of Personalizada
+  "buildUse": "Usar build", // co-op, putting a custom build together: everything was chosen
+  "buildMissing": "Faltam {0}", // the same: {0} = how many weapons and improvements are still to be chosen
+  "buildRoomCustom": "Você escolhe {0} armas e {1} melhorias antes, e ela sobe tudo sozinha.", // co-op: description of Personalizada, {0} and {1} = how many
+  "buildRoomHow0": "Escolha {0} armas. Cabem {1} na partida: a do personagem e as que vierem primeiro destas.", // co-op, custom build: help of the weapons, {0} = how many, {1} = places in the run
+  "buildRoomHow1": "Escolha {0} melhorias. Cabem {1} na partida: as que vierem primeiro destas.", // co-op, custom build: help of the improvements, {0} = how many, {1} = places in the run
+  "buildWeaponAt": "Arma {0}", // co-op, custom build with a controller: {0} = which one, as 3/6
+  "buildImprovementAt": "Melhoria {0}", // co-op, custom build with a controller: {0} = which one, as 3/6
   "buildMine": "Suas builds", // builds, one player: title of the list of saved builds
   "buildNew": "Nova build", // builds, one player: puts one more together
   "buildEdit": "Mudar", // builds, one player: changes a saved build
@@ -652,7 +660,7 @@
   "localReady": "Pronto", // room on one device: beside the button that confirms the build and makes the player ready
   "localIsReady": "OK: {0}", // room on one device: who is ready, {0} = build
   "localHowPick": "Escolha o personagem, confirme, e depois a build.", // room on one device: every controller has joined and someone is still choosing
-  "localHowWeapons": "No Personalizado, cada um escolhe as armas no próprio cartão.", // room on one device: how to choose the weapons
+  "localHowWeapons": "Na Personalizada, cada um escolhe 6 armas e 6 melhorias.", // room on one device: how to choose the weapons
   "localPress": "Aperte", // room on one device: followed by the drawing of the button
   "localJoin": "para entrar", // room on one device: after the drawing of the button
   "localConnect": "Conecte um controle", // room on one device: free seat
