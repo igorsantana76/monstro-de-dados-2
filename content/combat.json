@@ -33,7 +33,7 @@
   "zoneSeconds": 3, // duration of the Glitch Zone
   "zoneTick": 0.5, // interval between damage of the zone
   "zoneAimRange": 110, // distance at which the zone is thrown over an enemy
-  "orbitSpeed": 3.2, // turning speed of the orbs (radians per second)
+  "orbitSpeed": 1.6, // turning speed of the orbs (radians per second)
   "orbSize": 6, // hit radius of each orb
   "shooterRange": 130, // greatest distance at which the Manticore shoots
   "shooterKeepDistance": 60, // the Manticore backs off if the player gets closer than this

@@ -73,7 +73,8 @@ public sealed class QuantityTests
         float Alone(int quantity)
         {
             using Simulation sim = Start(power, quantity);
-            Put(sim, sim.Player.Position + new Vector2(24, 0));
+            // Mines are laid at the hero's feet; the others aim ahead of the walking hero.
+            Put(sim, sim.Player.Position + (power == "mines" ? new Vector2(0, 14) : new Vector2(24, 0)));
             for (int i = 0; i < 480; i++) sim.Step(new InputSnapshot { Move = new Vector2(i / 8 % 2 == 0 ? 1 : -1, 0) });
             // Only what the one enemy took: others arrive meanwhile, and may take their share.
             float taken = 0;

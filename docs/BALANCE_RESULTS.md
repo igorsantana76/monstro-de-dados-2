@@ -98,3 +98,59 @@ Conditions: current refactor content, lab `tools/Balance`, 4 weapon + 4 improvem
   tank 39.3% (56, 44, 20, 32, 60, 24); agility 14.7% (4, 4, 0, 16, 16, 48).
 - Marombyte tank 4 slots + `playOn` 1500 s (5 seeds after fix): 0/5 survived to 1500 s (3 losses before boss at ~700-722 s,
   1 win at 1143 s then death, 1 win at 1450 s then death); the old loop reached 1500 s in 4-5/5.
+
+## 2027-01-02 — early-game nerf with bat exception and recovery buffs (1st map, 25 seeds/hero/build)
+
+Rules: bat (`swarm`) may be killed in one hit; all other level-1 base hits leave at least 1 HP on the small chaser (10.56 HP); base weapon damage ×0.28; cooldowns ×1.5 (Ice Orbit 0.8 s); `orbitSpeed` 1.6 rad/s; `upgradeMin` 0.26; Potency 0.11; Clock 0.10; Coffee 0.3; Battery 0.12; map 1; 4 weapon + 4 improvement slots; automatic builds; balanced autopilot; separate streams.
+
+First early-game pass for comparison: damage ×0.22 (no bat exception), cooldowns ×1.5, `orbitSpeed` 2.133, no recovery buffs: Normal 26.7%, Desafio 3.8%, Hardcore 0.7%. Before any early-game nerf: Normal 93.3%, Desafio 63.6%, Hardcore 38.4%.
+
+### Standstill 60 s — 200 seeds per hero, Normal (survivors after 60 s)
+
+| Hero | Survivors/200 | Avg time |
+|---|---:|---:|
+| Brasito | 0 | 15.4 s |
+| Voltik | 0 | 16.0 s |
+| Nevi | 0 | 18.1 s |
+| Glub | 0 | 17.0 s |
+| Zunzo | 0 | 15.6 s |
+| Marombyte | 0 | 16.9 s |
+| **Total** | **0/1200** | — |
+
+### Win rate on the first map by hero and build
+
+**Fácil (Normal)**
+
+| Hero | damage | tank | agility | Total |
+|---|---:|---:|---:|---:|
+| Brasito | 15/25 (60%) | 12/25 (48%) | 12/25 (48%) | 39/75 (52.0%) |
+| Voltik | 19/25 (76%) | 16/25 (64%) | 16/25 (64%) | 51/75 (68.0%) |
+| Nevi | 21/25 (84%) | 13/25 (52%) | 10/25 (40%) | 44/75 (58.7%) |
+| Glub | 20/25 (80%) | 13/25 (52%) | 15/25 (60%) | 48/75 (64.0%) |
+| Zunzo | 8/25 (32%) | 7/25 (28%) | 8/25 (32%) | 23/75 (30.7%) |
+| Marombyte | 10/25 (40%) | 4/25 (16%) | 11/25 (44%) | 25/75 (33.3%) |
+| **Total** | **93/150 (62.0%)** | **65/150 (43.3%)** | **72/150 (48.0%)** | **230/450 (51.1%)** |
+
+**Desafio**
+
+| Hero | damage | tank | agility | Total |
+|---|---:|---:|---:|---:|
+| Brasito | 6/25 (24%) | 0/25 (0%) | 1/25 (4%) | 7/75 (9.3%) |
+| Voltik | 8/25 (32%) | 2/25 (8%) | 7/25 (28%) | 17/75 (22.7%) |
+| Nevi | 4/25 (16%) | 2/25 (8%) | 4/25 (16%) | 10/75 (13.3%) |
+| Glub | 8/25 (32%) | 2/25 (8%) | 3/25 (12%) | 13/75 (17.3%) |
+| Zunzo | 2/25 (8%) | 2/25 (8%) | 2/25 (8%) | 6/75 (8.0%) |
+| Marombyte | 2/25 (8%) | 0/25 (0%) | 0/25 (0%) | 2/75 (2.7%) |
+| **Total** | **30/150 (20.0%)** | **8/150 (5.3%)** | **17/150 (11.3%)** | **55/450 (12.2%)** |
+
+**Hardcore**
+
+| Hero | damage | tank | agility | Total |
+|---|---:|---:|---:|---:|
+| Brasito | 1/25 (4%) | 1/25 (4%) | 0/25 (0%) | 2/75 (2.7%) |
+| Voltik | 3/25 (12%) | 3/25 (12%) | 3/25 (12%) | 9/75 (12.0%) |
+| Nevi | 1/25 (4%) | 0/25 (0%) | 2/25 (8%) | 3/75 (4.0%) |
+| Glub | 3/25 (12%) | 0/25 (0%) | 2/25 (8%) | 5/75 (6.7%) |
+| Zunzo | 1/25 (4%) | 0/25 (0%) | 1/25 (4%) | 2/75 (2.7%) |
+| Marombyte | 0/25 (0%) | 0/25 (0%) | 3/25 (12%) | 3/75 (4.0%) |
+| **Total** | **9/150 (6.0%)** | **4/150 (2.7%)** | **11/150 (7.3%)** | **24/450 (5.3%)** |

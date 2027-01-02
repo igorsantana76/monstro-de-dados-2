@@ -731,6 +731,7 @@ public sealed class ScreenTests(GameWindow window)
     public void TheRunWaitsWhileGraphicsAreTested(int width, int height) => window.Play(width, height, p =>
     {
         StartRun(p);
+        p.App.Run!.Immortal = true; // the early game can kill a still hero before the first card
         p.App.FastForward(20, stopAtDecision: true);
         p.Tap("II");
         p.Tap("Opções");

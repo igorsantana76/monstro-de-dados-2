@@ -66,6 +66,8 @@ public class JourneyTests
     {
         using Simulation sim = Beaten(0, 1);
         PlayerState p = sim.Player;
+        // The carry-over test is not about towers: do not let a nearby one spend the Bits while travelling.
+        foreach (Structure s in sim.Map.Structures) s.Used = true;
         (p.Level, p.TotalLevel, p.Bits) = (22, 22, 345);
         p.Modules.Add(Data.Modules[0]);
         p.Powers[0].Level = 9;

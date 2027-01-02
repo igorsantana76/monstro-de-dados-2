@@ -6,8 +6,8 @@
     "name": "Arco de Fogo", // name shown in the game
     "text": "Corta à frente com fogo.", // description shown in the game
     "behavior": "arc", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 27, // damage without improvements
-    "cooldown": 0.95, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 7.56, // damage without improvements
+    "cooldown": 1.425, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 42, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 0, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -20,8 +20,8 @@
     "name": "Raio em Cadeia", // name shown in the game
     "text": "Salta entre inimigos.", // description shown in the game
     "behavior": "chain", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 27.54, // damage without improvements
-    "cooldown": 0.95, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 7.71, // damage without improvements
+    "cooldown": 1.425, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 95, // reach or radius, in pixels
     "count": 3, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 0, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -34,8 +34,8 @@
     "name": "Orbes de Gelo", // name shown in the game
     "text": "Giram ao redor e atrasam.", // description shown in the game
     "behavior": "orbit", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 13.77, // damage without improvements
-    "cooldown": 0.4, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 3.86, // damage without improvements
+    "cooldown": 0.8, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 30, // reach or radius, in pixels
     "count": 4, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 0, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -48,8 +48,8 @@
     "name": "Pacote Teleguiado", // name shown in the game
     "text": "Persegue o inimigo próximo.", // description shown in the game
     "behavior": "homing", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 13.2, // damage without improvements
-    "cooldown": 1.2, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 3.7, // damage without improvements
+    "cooldown": 1.8, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 140, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 0, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -62,8 +62,8 @@
     "name": "Zona de Glitch", // name shown in the game
     "text": "Área que fere quem pisa.", // description shown in the game
     "behavior": "zone", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 5.5, // damage without improvements
-    "cooldown": 3.2, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 1.54, // damage without improvements
+    "cooldown": 4.8, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 24, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 0, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -76,8 +76,8 @@
     "name": "Feixe Perfurante", // name shown in the game
     "text": "Atravessa uma linha inteira.", // description shown in the game
     "behavior": "beam", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 19.8, // damage without improvements
-    "cooldown": 2.2, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 5.54, // damage without improvements
+    "cooldown": 3.3, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 150, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 0, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -90,8 +90,8 @@
     "name": "Bumerangue de Bits", // name shown in the game
     "text": "Vai e volta cortando.", // description shown in the game
     "behavior": "boomerang", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 25, // damage without improvements
-    "cooldown": 1.2, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 7, // damage without improvements
+    "cooldown": 1.8, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 85, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 1.4, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -104,8 +104,8 @@
     "name": "Serra de Dados", // name shown in the game
     "text": "Serra lenta que ricocheteia.", // description shown in the game
     "behavior": "saw", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 9.9, // damage without improvements
-    "cooldown": 2.6, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 2.77, // damage without improvements
+    "cooldown": 3.9, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 6, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 3.5, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -118,8 +118,8 @@
     "name": "Pulso de Firewall", // name shown in the game
     "text": "Onda que empurra ao redor.", // description shown in the game
     "behavior": "nova", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 15.4, // damage without improvements
-    "cooldown": 2.8, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 4.31, // damage without improvements
+    "cooldown": 4.2, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 48, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 0, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -132,8 +132,8 @@
     "name": "Rastro Corrompido", // name shown in the game
     "text": "Deixa dano por onde passa.", // description shown in the game
     "behavior": "trail", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 5.5, // damage without improvements
-    "cooldown": 0.35, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 1.54, // damage without improvements
+    "cooldown": 0.525, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 11, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 2, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -146,8 +146,8 @@
     "name": "Chuva de Pixels", // name shown in the game
     "text": "Pixels caem em volta.", // description shown in the game
     "behavior": "rain", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 19.8, // damage without improvements
-    "cooldown": 1.8, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 5.54, // damage without improvements
+    "cooldown": 2.7, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 80, // reach or radius, in pixels
     "count": 3, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 0.5, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -160,8 +160,8 @@
     "name": "Buraco de Cache", // name shown in the game
     "text": "Puxa e fere inimigos.", // description shown in the game
     "behavior": "vortex", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 6.6, // damage without improvements
-    "cooldown": 3.6, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 1.85, // damage without improvements
+    "cooldown": 5.4, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 30, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 2.2, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -174,8 +174,8 @@
     "name": "Minas de Bug", // name shown in the game
     "text": "Armadilhas que explodem.", // description shown in the game
     "behavior": "mines", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 33, // damage without improvements
-    "cooldown": 1.7, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 9.24, // damage without improvements
+    "cooldown": 2.55, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 26, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 9, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -188,8 +188,8 @@
     "name": "Vírus Contagioso", // name shown in the game
     "text": "Infecta e se espalha.", // description shown in the game
     "behavior": "virus", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 6.6, // damage without improvements
-    "cooldown": 2.2, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 1.85, // damage without improvements
+    "cooldown": 3.3, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 110, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 4, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -202,8 +202,8 @@
     "name": "Drone Espelho", // name shown in the game
     "text": "Drone que atira por você.", // description shown in the game
     "behavior": "drone", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 14, // damage without improvements
-    "cooldown": 0.8, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 3.92, // damage without improvements
+    "cooldown": 1.2, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 120, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 1.2, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -216,8 +216,8 @@
     "name": "Compressão", // name shown in the game
     "text": "Esmaga os mais fortes.", // description shown in the game
     "behavior": "compress", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 22, // damage without improvements
-    "cooldown": 2.4, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 6.16, // damage without improvements
+    "cooldown": 3.6, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 100, // reach or radius, in pixels
     "count": 2, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 0, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used
@@ -230,8 +230,8 @@
     "name": "Machado Binário", // name shown in the game
     "text": "Gira o machado. A lâmina, na borda, faz sangrar.", // description shown in the game
     "behavior": "cleave", // behaviour: arc, chain, orbit, homing, zone, beam, boomerang, saw, nova, trail, rain, vortex, mines, virus, drone, compress or cleave
-    "damage": 11, // damage without improvements
-    "cooldown": 1.7, // seconds between attacks (orbit: between hits on the same enemy)
+    "damage": 3.08, // damage without improvements
+    "cooldown": 2.55, // seconds between attacks (orbit: between hits on the same enemy)
     "range": 42, // reach or radius, in pixels
     "count": 1, // projectiles, jumps, orbs or targets, without improvements
     "seconds": 4, // how long the effect lasts (virus: duration of the infection; drone: life of the shot; cleave: duration of the cuts); 0 = not used

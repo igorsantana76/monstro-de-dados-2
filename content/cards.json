@@ -8,7 +8,7 @@
     { "luck": 500, "common": 0.338, "rare": 0.2154, "epic": 0.2562, "legendary": 0.1904 }, // Luck 500%
     { "luck": 1000, "common": 0.192, "rare": 0.1769, "epic": 0.3042, "legendary": 0.3269 } // Luck 1000% or more
   ],
-  "upgradeMin": 0.18, // weapon card: base gain of each attribute line (the rarity multiplies it by rarityScale)
+  "upgradeMin": 0.26, // weapon card: base gain of each attribute line (the rarity multiplies it by rarityScale)
   "rangeUpgradeScale": 0.5, // weapon card: scale of the gain of the reach/radius attributes (0.5 = half)
   "upgradeQuantityMax": 3, // how many times per weapon card the quantity attribute can be gained (3 = +3)
   "newPowerRarity": 2, // colour of the suspense when a new weapon comes (0 = Common to 4 = Legendary)

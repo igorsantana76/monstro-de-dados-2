@@ -27,7 +27,7 @@
     "stack": "linear", // each copy adds the same
     "condition": "", // no special condition
     "stat": "attackSpeed", // attribute changed: attackSpeed = attack speed (0.1 = +10%)
-    "value": 0.08, // how much each copy adds
+    "value": 0.12, // how much each copy adds
     "stat2": null, // empty 2nd = changes no attribute
     "value2": 0, // how much it adds to the 2nd attribute (negative = penalty)
     "text": "+8% de velocidade de ataque" // description shown in the game (update it if the value changes)
@@ -72,7 +72,7 @@
     "stack": "linear", // each copy adds the same
     "condition": "", // no special condition
     "stat": "damage", // attribute changed: damage = damage (0.1 = +10%)
-    "value": 0.2, // how much each copy adds
+    "value": 0.3, // how much each copy adds
     "stat2": "maxHp", // 2nd attribute changed: maxHp = maximum health (points)
     "value2": -5, // how much it adds to the 2nd attribute (negative = penalty)
     "text": "+20% dano, -5 vida" // description shown in the game (update it if the value changes)

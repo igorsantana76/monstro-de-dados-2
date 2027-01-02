@@ -5,7 +5,7 @@
     "id": "potency", // identifier used by the code; do not change it
     "name": "Potência", // name shown in the game
     "stat": "damage", // attribute changed: damage = damage (0.1 = +10%)
-    "value": 0.08, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "value": 0.11, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
     "text": "+{0}% de dano", // description; {0} becomes the value
     "family": "ataque", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
     "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)
@@ -23,7 +23,7 @@
     "id": "clock", // identifier used by the code; do not change it
     "name": "Clock", // name shown in the game
     "stat": "attackSpeed", // attribute changed: attackSpeed = attack speed (0.1 = +10%)
-    "value": 0.075, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
+    "value": 0.10, // how much it adds on the Common card of 1 attribute; the other cards follow upgradeOne, upgradeTwo and upgradeThree, in cards.json
     "text": "+{0}% vel. de ataque", // description; {0} becomes the value
     "family": "ataque", // family: on cards of 2 or 3 attributes, the others come from it (empty = always comes alone)
     "weight": 1 // weight of showing up in level cards (1 = normal; lower = rarer)

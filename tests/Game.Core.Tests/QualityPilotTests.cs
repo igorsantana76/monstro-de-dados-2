@@ -155,7 +155,7 @@ public sealed class QualityPilotTests
                 Assert.Equal(Outcome.Running, scene.Sim.Outcome);
                 Assert.Null(scene.Sim.Decision);
                 if (i < 240) continue;
-                Assert.InRange(scene.Sim.World.CountEntities(in GridSystem.Enemies), content.Graphics.TrialEnemies * 0.9f, content.Graphics.TrialEnemies * 1.5f);
+                Assert.InRange(scene.Sim.World.CountEntities(in GridSystem.Enemies), content.Graphics.TrialEnemies * 0.9f, content.Graphics.TrialEnemies * 2f);
                 effects += scene.Sim.Effects.Count;
             }
             Assert.True(effects / (60 * 40 - 240) >= 18, $"{monster.Id}: few effects");

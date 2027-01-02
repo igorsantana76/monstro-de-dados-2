@@ -73,10 +73,22 @@ public sealed class MarombyteTests
         using Simulation sim = Start();
         Run(sim, Data.Monsters[^1].CoinSeconds - 0.5f);
         Assert.Equal(CoinSide.None, sim.Player.Coin);
-        var seen = new HashSet<CoinSide>();
-        for (int i = 0; i < 12; i++)
+        void RunRefusing(float seconds)
         {
-            Run(sim, 12);
+            for (int i = 0; i < seconds * 60; i++)
+            {
+                if (sim.Decision is { } decision)
+                {
+                    int leave = Array.FindIndex(decision.Cards, c => c.Kind is CardKind.Leave or CardKind.Stay);
+                    if (leave >= 0) sim.Choose(leave); else sim.Answer();
+                }
+                sim.Step(default);
+            }
+        }
+        var seen = new HashSet<CoinSide>();
+        for (int i = 0; i < 60 && seen.Count < 2; i++)
+        {
+            RunRefusing(12);
             seen.Add(sim.Player.Coin);
             Assert.Equal(sim.Player.Coin == CoinSide.Machine, sim.Stats["area"] > 0);
         }
