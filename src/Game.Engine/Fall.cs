@@ -75,11 +75,26 @@ public sealed partial class GameApp
     }
 
     /// <summary>The way on from a scene, which never ends by itself: a touch anywhere else does nothing, for whoever was still playing.</summary>
-    private bool GoesOn(float since)
+    /// <param name="beside">There is another way out, at its left or, upright, above it.</param>
+    private bool GoesOn(float since, bool beside = false)
     {
         if (since < _content.Graphics.FallSkip) return false;
-        int w = Math.Min(_view.Width - 40, 180), height = _view.Wide ? 24 : 30;
-        return _ui.Button((_view.Width - w) / 2, _view.Height - height - (_view.Wide ? 6 : 14), w, height, _content.Text("resume"), Ui.Gold) || Raylib.IsKeyPressed(KeyboardKey.Enter);
+        (int w, int height, int y) = SceneButton();
+        return _ui.Button(beside && _view.Wide ? _view.Width / 2 + 3 : (_view.Width - w) / 2, y, w, height, _content.Text("resume"), Ui.Gold) || Raylib.IsKeyPressed(KeyboardKey.Enter);
+    }
+
+    /// <summary>In the scene of a beaten map: leaving with the win, in place of going on.</summary>
+    private bool LeavesWon(float since)
+    {
+        if (since < _content.Graphics.FallSkip) return false;
+        (int w, int height, int y) = SceneButton();
+        return _ui.Button(_view.Wide ? _view.Width / 2 - 3 - w : (_view.Width - w) / 2, _view.Wide ? y : y - height - 5, w, height, _content.Text("quitWon"));
+    }
+
+    private (int Width, int Height, int Y) SceneButton()
+    {
+        int height = _view.Wide ? 24 : 30;
+        return (Math.Min(_view.Width / (_view.Wide ? 2 : 1) - (_view.Wide ? 12 : 40), _view.Wide ? 140 : 180), height, _view.Height - height - (_view.Wide ? 6 : 14));
     }
 
     private void ShowResult(Simulation sim)

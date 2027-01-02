@@ -860,3 +860,9 @@ What raises Dificuldade still raises luck by as much; the card of Malware and Mi
 - Choosing a build goes back to the screen that opened the page, alone too. The shoulders of a controller only walk through them.
 - Touch and keyboard choose on the page; each controller still chooses on its own card, one place after the other. On a narrow card (upright) the character is above and the names have the whole width (`Stacked`).
 - `RulesVersion` 7, `Protocol` 7.
+
+**166. With friends a beaten map is survival or leaving; leaving with the win; names on every part of a build (2027-01-02).** Asked for by Igor. Replaces, for co-op, the next map of decision 73.
+- In a room, local or online, no difficulty leads to the next map: `HasNextMap` reads `nextMap` of `coop.json` (0). Alone, Desafio and Hardcore still travel.
+- "Vencer e sair" (`quitWon`) is in the scene of a beaten map, beside "Continuar", and in the pause, where it takes the place of "Sair" once a map of the run was beaten (`sim.Beaten`). Both go through `LeaveRun`: the run is kept as won and the result is shown. In a room only the one who leaves goes. The portal of survival stays.
+- Every weapon and improvement of Personalizada says its name and description: when the mouse passes over it (`Ui.Pointer`, phase 3 of `GameApp.Pointer`, sent by `main.js`), when it is lit by a controller or the keys, and when it is touched. Who picks with a controller on the own card sees the name there and the description in the lines of the room (`PickWords`).
+- `RulesVersion` 8.

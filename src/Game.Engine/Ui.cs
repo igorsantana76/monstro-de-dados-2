@@ -65,6 +65,13 @@ public sealed class Ui(GameFont font)
     /// <summary>While something is open over a screen, what lies below is drawn but answers nobody.</summary>
     public bool Covered { get; set; }
 
+    /// <summary>Where the mouse is on the panel, when one is in use.</summary>
+    public Vector2? Pointer { get; set; }
+    /// <summary>Whether the mouse is over this place.</summary>
+    public bool Pointed(Rectangle at) => !Covered && Pointer is { } p && Raylib.CheckCollisionPointRec(p, at);
+    /// <summary>Whether a controller, or the keys, are on this place.</summary>
+    public bool IsLit(Rectangle at) => !Covered && _cur.Lights && _cur.Lit is { } lit && lit.Equals(at);
+
     public Vector2? Tap => _cur.Tap;
     /// <summary>A button took the tap of this frame.</summary>
     public bool Took => _cur.Took;

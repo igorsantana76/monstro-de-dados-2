@@ -177,11 +177,13 @@ public sealed partial class GameApp : IDisposable
     /// <summary>0 = Automático, 1 = Desligado, for the menu and the current setting.</summary>
     private int ThreadsChoice => _profile.Threads >= 0 ? _profile.Threads : (_content.Graphics.Threads == 1 ? 1 : 0);
 
-    /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up.</summary>
+    /// <summary>Pointer events from a host that does not rely on raylib for them. Phase: 0 down, 1 move, 2 up, 3 the mouse passing with no button down.</summary>
     /// <param name="mouse">It is the mouse and not a finger.</param>
     public void Pointer(int phase, float x, float y, double nowSeconds, int id = 0, bool mouse = false)
     {
         _input.External = true;
+        _input.Hover = mouse ? new Vector2(x, y) : null;
+        if (phase == 3) return;
         if (phase == 0) _input.Down(id, new Vector2(x, y), nowSeconds, mouse);
         else if (phase == 1) _input.Drag(id, new Vector2(x, y));
         else _input.Up(id, nowSeconds);

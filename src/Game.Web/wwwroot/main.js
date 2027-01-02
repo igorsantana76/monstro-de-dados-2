@@ -461,6 +461,7 @@ async function start() {
     });
     canvas.addEventListener('pointermove', event => {
         if (fingers.has(event.pointerId)) send(1, event);
+        else if (event.pointerType === 'mouse' && !mouseHeld()) send(3, event); // only passing over
         if (event.pointerType === 'mouse' && !mouseHeld()) host.MouseMoved(event.movementX, event.movementY);
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {

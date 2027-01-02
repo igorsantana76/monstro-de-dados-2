@@ -175,7 +175,10 @@ public sealed partial class GameApp
             _font.Center(left, mid, h - 29, Ui.Bright);
             return;
         }
-        if (!GoesOn(_feastAge - boss)) return;
+        // Going on is first: it is what a controller starts on.
+        bool on = GoesOn(_feastAge - boss, beside: !_leaving);
+        if (!_leaving && LeavesWon(_feastAge - boss)) { LeaveRun(sim); return; }
+        if (!on) return;
         Play("tap");
         if (_leaving) { ShowResult(sim); return; }
         Do(sim, CommandKind.GoOn);

@@ -48,6 +48,9 @@ public sealed class InputReader
     /// </summary>
     public bool External { get; set; }
 
+    /// <summary>Where the mouse is, in physical pixels, also with no button down; null after a touch.</summary>
+    public Vector2? Hover { get; set; }
+
     /// <summary>What was used last.</summary>
     public Device Device { get => _used ?? _likely; private set => _used = value; }
     private Device? _used;
@@ -233,6 +236,7 @@ public sealed class InputReader
     {
         Vector2 at = Raylib.GetMousePosition(), by = Raylib.GetMouseDelta();
         if (MouseHeld) Turn(by); else Moved(by);
+        Hover = touch || MouseHeld ? null : at;
         for (int b = 0; b < 5; b++)
         {
             bool down = Raylib.IsMouseButtonDown((MouseButton)b), was = (_mouseSeen >> b & 1) != 0;

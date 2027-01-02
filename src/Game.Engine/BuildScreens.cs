@@ -228,17 +228,17 @@ public sealed partial class GameApp
             ? [.. _content.Powers.Where(p => p.Id != own).OrderBy(p => WeaponShut(p.Id) != "").Select(p => ("power_" + p.Id, p.Id))]
             : [.. _content.Protocols.Where(p => p.Stat != "random").OrderBy(p => UpgradeShut(p.Id) != "").Select(p => ("protocol_" + p.Id, p.Id))];
         bool low = s.Bottom - y < 110;
-        if (Grid(s, y, s.Bottom - (low ? 1 : 3) * (int)SmallLine - 2, all, chosen[_draftPart], _draftPart == 0 ? WeaponShut : UpgradeShut) is { } id)
+        if (Grid(s, y, s.Bottom - (low ? (int)SmallLine : 11 + 2 * (int)SmallLine) - 2, all, chosen[_draftPart], _draftPart == 0 ? WeaponShut : UpgradeShut) is { } id)
         {
             _draftSeen = id;
             string now = string.Join(',', Toggle(chosen[_draftPart], id, most[_draftPart]));
             if (_draftPart == 0) draft.Weapons = now; else draft.Improvements = now;
         }
         string seen = _shutSeen != "" ? _shutSeen : _draftSeen;
-        string about = seen == "" ? _content.Text(_draftPart == 0 ? "buildRoomHow0" : "buildRoomHow1", most[_draftPart]).Replace("{1}", $"{CoopSlots}")
-            : _draftPart == 0 && Array.Find(_content.Powers, p => p.Id == seen) is { } power ? $"{power.Name}: {(_shutSeen != "" ? WeaponShut(seen) : power.Text)}"
-            : Array.Find(_content.Protocols, p => p.Id == seen) is { } improvement ? $"{improvement.Name}: {(_shutSeen != "" ? UpgradeShut(seen) : PerLevel(improvement))}" : "";
-        Explain(about, s.Left, _gridEnd + 2, w, seen == "" ? Ui.Soft : Ui.Bright, s.Bottom + 1);
+        (string name, string text) = AboutPick(_draftPart == 0, seen);
+        if (_shutSeen != "") text = _draftPart == 0 ? WeaponShut(seen) : UpgradeShut(seen);
+        if (name == "") text = _content.Text(_draftPart == 0 ? "buildRoomHow0" : "buildRoomHow1", most[_draftPart]).Replace("{1}", $"{CoopSlots}");
+        DrawAbout(name, text, s.Left, _gridEnd + 2, w, s.Bottom + 1, low);
     }
 
     /// <summary>The builds that go by themselves, and the one of the person.</summary>
@@ -263,9 +263,13 @@ public sealed partial class GameApp
         while (perRow > 4 && choices.Length % perRow is > 0 and var last && last < perRow / 2 && (choices.Length + perRow - 2) / (perRow - 1) * (SlotSize + 2) <= bottom - y) perRow--;
         int rows = (choices.Length + perRow - 1) / perRow, cell = Math.Clamp((bottom - y) / rows, SlotSize + 1, SlotSize + 4), left = s.Left + (s.Width - perRow * (SlotSize + 4) + 4) / 2;
         string? touched = null;
+        string over = "", lit = "";
         for (int i = 0; i < choices.Length; i++)
         {
             int x = left + i % perRow * (SlotSize + 4), at = y + i / perRow * cell, place = Array.IndexOf(chosen, choices[i].Id);
+            var here = new Rectangle(x, at, SlotSize, SlotSize);
+            if (_ui.Pointed(here)) over = choices[i].Id;
+            if (_ui.IsLit(here)) lit = choices[i].Id;
             if (shut?.Invoke(choices[i].Id) is { Length: > 0 })
             {
                 IconSlot(choices[i].Icon, x, at, Dim, Shut);
@@ -282,8 +286,27 @@ public sealed partial class GameApp
             (touched, _shutSeen) = (choices[i].Id, "");
         }
         _gridEnd = y + rows * cell;
+        // Passing over one with the mouse, or with a controller, already tells what it is (asked for by Igor).
+        if (touched is null && (over != "" && over != _gridOver ? over : lit != "" && lit != _gridLit ? lit : "") is { Length: > 0 } seen)
+            (_draftSeen, _shutSeen) = shut?.Invoke(seen) is { Length: > 0 } ? ("", seen) : (seen, "");
+        (_gridOver, _gridLit) = (over, lit);
         return touched;
     }
+
+    private string _gridOver = "", _gridLit = ""; // where the mouse and the controller were in the last frame
+
+    /// <summary>What the one in sight is: its name, and under it what it does. In one line where there is no room for more.</summary>
+    private void DrawAbout(string name, string text, float x, float y, float width, float bottom, bool low)
+    {
+        if (low || name == "") { Explain(name == "" ? text : $"{name}: {text}", x, y, width, name == "" ? Ui.Soft : Ui.Bright, bottom); return; }
+        _font.StartAt(name, x, y + 5, width, Ui.Gold);
+        Explain(text, x, y + 11, width, Ui.Bright, bottom);
+    }
+
+    /// <summary>The name of a weapon or an improvement and what it does.</summary>
+    private (string Name, string Text) AboutPick(bool weapon, string id) =>
+        weapon ? Array.Find(_content.Powers, p => p.Id == id) is { } power ? (power.Name, power.Text) : ("", "")
+        : Array.Find(_content.Protocols, p => p.Id == id) is { } improvement ? (improvement.Name, PerLevel(improvement)) : ("", "");
 
     private int _gridEnd;
     private string _shutSeen = ""; // the one still shut that was touched last
@@ -427,18 +450,24 @@ public sealed partial class GameApp
         var part = parts[_draftPart];
         string[] chosen = [.. Valid(_draftPart).Take(part.Most)];
         // Below, what the last one touched is and does.
-        if (Grid(s, y, bottom - (low ? 1 : 3) * (int)SmallLine - 2, part.All, chosen, _draftPart switch { 0 => WeaponShut, 1 => UpgradeShut, _ => null }) is { } id)
+        if (Grid(s, y, bottom - (low ? (int)SmallLine : 11 + 2 * (int)SmallLine) - 2, part.All, chosen, _draftPart switch { 0 => WeaponShut, 1 => UpgradeShut, _ => null }) is { } id)
         {
             _draftSeen = id;
             string now = string.Join(',', Toggle(chosen, id, part.Most));
             if (_draftPart == 0) draft.Weapons = now; else if (_draftPart == 1) draft.Improvements = now; else draft.Focus = now;
         }
-        string seen = _draftSeen != "" ? _draftSeen : chosen.LastOrDefault() ?? "";
-        string about = _shutSeen != "" ? $"{(_draftPart == 0 ? Array.Find(_content.Powers, p => p.Id == _shutSeen)?.Name : Array.Find(_content.Protocols, p => p.Id == _shutSeen)?.Name)}: {(_draftPart == 0 ? WeaponShut(_shutSeen) : UpgradeShut(_shutSeen))}" : seen == "" ? _content.Text("buildHow" + _draftPart)
-            : _draftPart == 0 && Array.Find(_content.Powers, p => p.Id == seen) is { } power ? $"{power.Name}: {power.Text}"
-            : _draftPart == 1 && Array.Find(_content.Protocols, p => p.Id == seen) is { } improvement ? $"{improvement.Name}: {PerLevel(improvement)}"
-            : _content.Text("buildFocusOn", _content.Text("focus_" + seen));
-        Explain(counted ? about : $"{Count(_draftPart)}  {about}", s.Left, _gridEnd + 2, w, seen == "" ? Ui.Soft : Ui.Bright, bottom);
+        string seen = _shutSeen != "" ? _shutSeen : _draftSeen != "" ? _draftSeen : chosen.LastOrDefault() ?? "";
+        (string name, string text) = seen == "" ? ("", _content.Text("buildHow" + _draftPart))
+            : _draftPart == 2 ? (_content.Text("focus_" + seen), _content.Text("buildFocusOn")) : AboutPick(_draftPart == 0, seen);
+        if (_shutSeen != "") text = _draftPart == 0 ? WeaponShut(seen) : UpgradeShut(seen);
+        float told = _gridEnd + 2;
+        if (!counted)
+        {
+            string count = Count(_draftPart);
+            _smallFont.Draw(count, s.Right - SmallWidth(count), told, Ui.Soft);
+            w -= (int)SmallWidth(count) + 4;
+        }
+        DrawAbout(name, text, s.Left, told, w, bottom, low);
     }
 
     private readonly float[] _noticeHeard = new float[CoopSession.MaxPlayers];

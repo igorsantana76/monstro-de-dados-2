@@ -37,8 +37,8 @@ public sealed partial class Simulation
     public int NanoBosses;
     private bool _settled;
 
-    /// <summary>Above Normal, a beaten map leads to the next one.</summary>
-    public bool HasNextMap => Difficulty.NextMap != 0 && MapIndex + 1 < Content.Maps.Length;
+    /// <summary>Above Normal, a beaten map leads to the next one. With friends it is survival or leaving (asked for by Igor).</summary>
+    public bool HasNextMap => (!Coop || Content.Coop.NextMap != 0) && Difficulty.NextMap != 0 && MapIndex + 1 < Content.Maps.Length;
 
     /// <summary>Sets the clock of a map to its beginning.</summary>
     private void StartClock() => (Time, WaitedForBoss, FormatStart) = (0, 0, RunLength + Balance.BossGraceSeconds);

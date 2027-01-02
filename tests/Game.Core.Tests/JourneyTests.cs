@@ -362,7 +362,7 @@ public class JourneyTests
     }
 
     [Fact]
-    public void In_a_group_everybody_leaves_together_and_the_fallen_get_up_on_the_next_map()
+    public void In_a_group_everybody_leaves_together_and_a_beaten_map_is_followed_by_survival()
     {
         using Simulation sim = Beaten(0, 0, players: 3);
         Structure portal = Portal(sim);
@@ -377,11 +377,11 @@ public class JourneyTests
         Run(sim, 4); // the first card is to win
         Assert.Equal(Outcome.Won, sim.Outcome);
 
+        // With friends no difficulty leads to the next map: survival, or leaving.
         using Simulation next = Beaten(0, 1, players: 3);
-        (next.Players[2].Downed, next.Players[2].Hp) = (true, 0);
+        Assert.False(next.HasNextMap);
         Run(next, Data.Survival.TravelSeconds + 0.2f);
-        Assert.Equal(1, next.MapIndex);
-        Assert.All(next.Players, p => Assert.True(!p.Downed && p.Hp > 0));
+        Assert.Equal((0, true), (next.MapIndex, next.Surviving));
     }
 
     [Fact]
@@ -402,7 +402,7 @@ public class JourneyTests
             again.CheatWin();
         }
         Assert.True(one.Surviving);
-        Assert.Equal([0, 1, 2], one.Beaten);
+        Assert.Equal([0], one.Beaten);
     }
 
     [Fact]

@@ -229,7 +229,7 @@ public sealed class Player(GameApp app, MemorySave save, TestPlatform platform)
 
     public void Turn(int width, int height) { app.PretendSize = (width, height); Frames(2); }
 
-    private Vector2 Physical(Vector2 at) => at * View.Scale + new Vector2(View.OffsetX, View.OffsetY);
+    public Vector2 Physical(Vector2 at) => at * View.Scale + new Vector2(View.OffsetX, View.OffsetY);
 
     public void Finger(int phase, Vector2 at, int id = 1) { Vector2 p = Physical(at); app.Pointer(phase, p.X, p.Y, _now, id); }
 

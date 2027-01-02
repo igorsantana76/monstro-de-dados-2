@@ -17,7 +17,7 @@ public sealed partial class Simulation : IDisposable
 {
     public const float StepSeconds = 1f / 60f;
     /// <summary>Bump whenever a rule changes the run, so builds of the same game version only play together when the rules match.</summary>
-    public const int RulesVersion = 7;
+    public const int RulesVersion = 8;
 
     /// <summary>Names of the slots of <see cref="StepProfileSeconds"/>, in the order of the systems in <see cref="StepAll"/>.</summary>
     public static readonly string[] StepProfileNames =

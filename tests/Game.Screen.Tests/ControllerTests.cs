@@ -1327,6 +1327,9 @@ public sealed class ControllerTests(GameWindow window)
         {
             Assert.Contains(p.Seen.Text, t => t.Text == (i < 6 ? $"Arma {i + 1}/6" : $"Melhoria {i - 5}/6"));
             if (i is 0 or 6) ScreenTests.Fits(p);
+            // Its name on the card, and what it does below.
+            Assert.Contains(p.Seen.Text, t => i < 6 ? p.App.Content.Powers.Any(w => w.Name == t.Text) : p.App.Content.Protocols.Any(w => w.Name == t.Text));
+            Assert.Contains(p.Seen.Text, t => t.Text.StartsWith("Jogador 2, ", StringComparison.Ordinal));
             PressPad(p, 6, 0, 5);
         }
         ScreenTests.Fits(p);
@@ -1401,6 +1404,35 @@ public sealed class ControllerTests(GameWindow window)
         Assert.Null(p.App.Run!.Players[0].Build);
         Assert.Empty(p.App.Run.Players[0].Banned);
     }, save: """{"version":2,"setupSeen":9,"name":"Ana","coopBuild":"custom","coopWeapons":"saw,mines"}""");
+
+    /// <summary>The mouse passing over a weapon or an improvement tells its name and what it does, without choosing it.</summary>
+    [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(1334, 750)]
+    [InlineData(1080, 2340)]
+    public void PassingOverAPartOfTheBuildTellsWhatItIs(int width, int height) => window.Play(width, height, p =>
+    {
+        void Pass(string icon)
+        {
+            Rectangle at = p.Seen.Icons.First(t => t.Name == icon).Area;
+            Vector2 to = p.Physical(new Vector2(at.X + at.Width / 2, at.Y + at.Height / 2));
+            p.App.Pointer(3, to.X, to.Y, 0, mouse: true); p.Frames(2);
+        }
+        bool Told(string words) => string.Join(' ', p.Seen.Text.Select(t => t.Text)).Contains(words, StringComparison.Ordinal);
+        EnterLocalRoom(p);
+        p.Tap("Dano"); p.Tap("Personalizada"); p.Frames(2);
+        PowerDef saw = p.App.Content.Powers.First(w => w.Id == "saw");
+        Assert.False(Told(saw.Name));
+        Pass("power_saw");
+        Assert.True(Told(saw.Name) && Told(saw.Text.Split(' ')[0]));
+        Assert.Contains(p.Seen.Touch, t => t.Label == "Faltam 12"); // nothing was chosen
+        ScreenTests.Fits(p);
+        p.Tap(p.Seen.Touch.First(t => t.Label.StartsWith("Melhorias", StringComparison.Ordinal)).Label); p.Frames(2);
+        ProtocolDef repair = p.App.Content.Protocols.First(w => w.Id == "repair");
+        TapIcon(p, "protocol_repair"); p.Frames(2); // and a touch tells it too
+        Assert.True(Told(repair.Name));
+        ScreenTests.Fits(p);
+    }, save: """{"version":2,"setupSeen":9,"name":"Ana"}""");
 
     /// <summary>Alone, a build takes the cards only on a map with two of its difficulties beaten.</summary>
     [Theory]

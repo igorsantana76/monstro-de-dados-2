@@ -24,7 +24,11 @@ public sealed partial class GameApp
         List<string> lines = [.. how.Split('\n').SelectMany(l => SmallWrap(l, s.Width))];
         // On a very low screen it takes the place of the title, to leave the cards their height.
         bool low = wide && _view.Height < 224;
-        int line = (int)SmallLine, top = s.Top, bottom = choicesY - 7 - (low ? 0 : line * Math.Max(lines.Count, wide ? 2 : 3));
+        // While somebody chooses the parts of a build with a controller, what each one in sight does is told here, in the same room.
+        List<string> picks = [.. Enumerable.Range(0, room.LocalCount).Where(i => Picking(room, i) >= 2).SelectMany(i => SmallWrap(PickWords(room, i), s.Width))];
+        int kept = lines.Count;
+        if (picks.Count > 0) lines = [.. picks.Take(Math.Max(kept, wide ? 2 : 3))];
+        int line = (int)SmallLine, top = s.Top, bottom = choicesY - 7 - (low ? 0 : line * Math.Max(kept, wide ? 2 : 3));
         if (low && lines.Count > 2) lines.RemoveRange(2, lines.Count - 2);
         int columns = wide ? 4 : 2, rows = (places + columns - 1) / columns, cardH = (bottom - top - 3 * (rows - 1)) / rows;
         cardH = Math.Min(cardH, 100);
@@ -56,6 +60,15 @@ public sealed partial class GameApp
             room.Start();
             NewSeed(); // another map next time
         }
+    }
+
+    /// <summary>"Jogador 2, Serra: ...", for the weapon or improvement that a controller is on.</summary>
+    private string PickWords(CoopSession room, int local)
+    {
+        int place = Picking(room, local) - 2;
+        string id = _padWeapons[_localSources[local]][place];
+        (string name, string text) = AboutPick(place < Builds.Needed(_content, room.Locals[local]).Weapons, id);
+        return $"{_content.Text("player")} {local + 1}, {name}: {text}";
     }
 
     /// <summary>The strip with the number, and the window where the character stands.</summary>
@@ -259,15 +272,16 @@ public sealed partial class GameApp
         int now = weapon ? at : at - weapons;
         int before = InputMap.Pad + (alone ? 14 : 4), after = InputMap.Pad + (alone ? 15 : 5), accept = InputMap.Pad + PadState.Accept(pad.Kind);
         float sideA = GlyphWidth(before, pad.Kind) / 2f, sideB = GlyphWidth(after, pad.Kind) / 2f, middle = x + w / 2f;
-        // From the top: which one it is, the picture between the buttons with the one that confirms, and all of them where there is room.
-        int cells = WeaponCells(chosen.Length, w - 2 * CardMargin).Height, big = high >= WordTall + SlotSize + 4 ? SlotSize : SmallCell;
-        bool under = w < 2 * (sideA + sideB) + SlotSize + GlyphTall + 2 * CardMargin + 6 && high >= WordTall + SmallCell + GlyphTall + 6; // the buttons have a row of their own on a narrow card, if it is tall enough
+        // From the top: which one it is, the picture between the buttons with the one that confirms, its name, and all of them where there is room.
+        int cells = WeaponCells(chosen.Length, w - 2 * CardMargin).Height, words = 2 * WordTall + 4;
+        bool under = w < 2 * (sideA + sideB) + SlotSize + GlyphTall + 2 * CardMargin + 6 && high >= words + SmallCell + GlyphTall + 4; // the buttons have a row of their own on a narrow card, if it is tall enough
+        int big = high >= words + SlotSize + (under ? GlyphTall + 4 : 0) ? SlotSize : SmallCell;
         if (!under && w < 2 * (sideA + sideB) + big + GlyphTall + 11) big = SmallCell;
-        int used = WordTall + big + (under ? GlyphTall + 2 : 0);
-        bool listed = high >= used + cells + 3 * 2 + 2;
+        int used = 2 * WordTall + big + (under ? GlyphTall + 2 : 0);
+        bool listed = high >= used + cells + 4 * 2 + 2;
         if (listed) used += cells;
-        int parts = listed ? 2 : 1, gap = Math.Clamp((high - used) / (parts + 2), 1, CardMargin), top = y + Math.Max(0, (high - used - gap * parts) / 2);
-        _font.CenterIn(_content.Text(weapon ? "buildWeaponAt" : "buildImprovementAt", $"{now + 1}/{chosen.Length}"), x + CardMargin, top, w - 2 * CardMargin, WordTall, Ui.Bright, 0);
+        int parts = listed ? 3 : 2, gap = Math.Clamp((high - used) / (parts + 2), 1, CardMargin), top = y + Math.Max(0, (high - used - gap * parts) / 2);
+        _font.CenterIn(_content.Text(weapon ? "buildWeaponAt" : "buildImprovementAt", $"{now + 1}/{chosen.Length}"), x + CardMargin, top, w - 2 * CardMargin, WordTall, Ui.Soft, 0);
         top += WordTall + gap;
         // Beside the picture the whole row is in the middle.
         int left = (int)MathF.Round(under ? middle - big / 2f : middle - (2 * (sideA + sideB) + big + GlyphTall + 9) / 2 + 2 * sideA + 3);
@@ -275,9 +289,12 @@ public sealed partial class GameApp
         Ui.Box(left, top, big, big, SlotFill, Ui.Gold);
         int inset = big == SlotSize ? 2 : 1;
         if (chosen[now] != "") Icon(group + chosen[now], left + inset, top + inset, size: big - 2 * inset);
+        void Name() => _font.CenterIn(AboutPick(weapon, chosen[now]).Name, x + CardMargin, top, w - 2 * CardMargin, WordTall, Ui.Gold, 0);
         if (under)
         {
-            top += big + 2;
+            top += big + gap;
+            Name();
+            top += WordTall + 2;
             row = top + GlyphTall / 2f;
             DrawGlyph(before, pad.Kind, x + CardMargin + sideA, row);
             DrawGlyph(accept, pad.Kind, middle, row);
@@ -290,6 +307,8 @@ public sealed partial class GameApp
             DrawGlyph(after, pad.Kind, left + big + 3 + sideB, row);
             DrawGlyph(accept, pad.Kind, left + big + 6 + 2 * sideB + GlyphTall / 2f, row);
             top += big + gap;
+            Name();
+            top += WordTall + gap;
         }
         if (listed) DrawWeapons(group, chosen, now, middle, top, w - 2 * CardMargin);
     }

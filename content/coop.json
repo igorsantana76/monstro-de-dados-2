@@ -3,6 +3,7 @@
 {
   "slotChoices": [4], // how many weapons and improvements each player can have: in co-op always 4, to keep it simple
   "unlockAll": 1, // in co-op every character, map, difficulty, weapon, improvement and item is open to everybody (1 = yes, 0 = only what each one opened)
+  "nextMap": 0, // in co-op, whether a beaten map above Normal leads to the next one (1 = yes, 0 = survival or leaving, in every difficulty)
   "spawnPerPlayer": 0.45, // more enemies per extra player (0.45 = +45%)
   "enemyCapPerPlayer": 0.2, // raise of the most living enemies per extra player (too high is heavy on a phone)
   "enemyHpPerPlayer": 0.4, // more enemy health per extra player (0.4 = +40%)

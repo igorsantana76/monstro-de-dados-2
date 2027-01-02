@@ -115,6 +115,7 @@ public sealed partial class GameApp
             RouteOwner(LocalSeatSource(_editLocal));
         }
         _ui.Begin(tap, screen, lights, press, backTap);
+        _ui.Pointer = _input.Device != Device.Pad && _input.Hover is { } over ? _view.ToVirtual(over) : null;
     }
 
     /// <summary>Over everything: the place that the controller is on, with the buttons that act on this screen.</summary>

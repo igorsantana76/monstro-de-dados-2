@@ -934,6 +934,38 @@ public sealed class ScreenTests(GameWindow window)
         Assert.True(bright > left / 2);
     });
 
+    /// <summary>Leaving with the win is offered in the scene of a beaten map and, from there on, in the pause; before it there is only leaving (asked for by Igor).</summary>
+    [Theory, MemberData(nameof(OneOfEach))]
+    [Trait("Group", "run")]
+    public void WhoBeatTheMapLeavesWithTheWin(int width, int height)
+    {
+        void Try(bool paused) => window.Play(width, height, p =>
+        {
+            StartRun(p);
+            p.App.Open("Pause"); p.Frames(2);
+            Assert.Contains(p.Seen.Touch, t => t.Label == "Sair");
+            Assert.DoesNotContain(p.Seen.Touch, t => t.Label == "Vencer e sair");
+            p.Tap("Continuar");
+            p.App.BeatBosses();
+            p.Frames(430);
+            Fits(p);
+            if (paused)
+            {
+                p.Tap("Continuar"); p.Frames(3);
+                p.App.Open("Pause"); p.Frames(2);
+                Fits(p);
+                Assert.DoesNotContain(p.Seen.Touch, t => t.Label == "Sair");
+            }
+            p.Tap("Vencer e sair"); p.Frames(3);
+            Assert.Equal(Scene.Result, p.Seen.Scene);
+            Assert.Contains(p.Seen.Text, t => t.Text == "MAPA VENCIDO!");
+            Assert.NotEmpty(p.App.Saved.Cleared);
+            Fits(p);
+        });
+        Try(false);
+        Try(true);
+    }
+
     /// <summary>A beaten map is a scene: the boss, the hero, what it opened, and the run goes on from the button only (asked for by Igor).</summary>
     [Theory, MemberData(nameof(OneOfEach))]
     [Trait("Group", "run")]

@@ -252,7 +252,7 @@
   "goalWon": "Mapa vencido! Pegue o baú", // objective of the run: everything done and the run goes on
   "goalThenNext": "Fique forte, derrote o chefe e siga para o próximo mapa", // objective when choosing the map, when the boss leads to the next map
   "goalNext": "Mapa vencido! Pegue o baú para ir ao próximo mapa", // objective of the run: boss down, on the way to the next map
-  "goalSurvive": "Sobreviva! Volte ao portal para vencer e sair", // objective of the run: in the survival after the boss
+  "goalSurvive": "Sobreviva! Para vencer e sair, use a pausa ou o portal", // objective of the run: in the survival after the boss
   "goalHow": "O portal chama o chefe", // objective of the run: smaller line, under the objective, at the start
   "alsoNeeds": "E também", // choosing the map: what else must be done, besides the boss
   "bossFell": "Chefe derrotado!", // text "bossFell"
@@ -389,6 +389,7 @@
   "slotSold": "À venda na loja por ${0}.", // pause: how to open the 4th place
   "slotLater": "Já é seu: vale a partir da próxima partida.", // pause: place gained during the run
   "again": "Jogar de novo", // end of the run: same monster, map and difficulty
+  "quitWon": "Vencer e sair", // pause and scene of the beaten map: leaves the run with the win, only once a map was beaten
   "quitShort": "Sair", // pause: leave the run
   "damageBy": "Dano por poder", // text "damageBy"
   "file_maps": "Mapas", // text "file_maps"
@@ -513,7 +514,7 @@
   "survival": "SOBREVIVÊNCIA!", // text "survival"
   "survivalUp": "Mais um minuto! Eles estão mais fortes", // text "survivalUp"
   "survivalLabel": "Sobrevivência", // text "survivalLabel"
-  "survivalHint": "Volte ao portal para vencer", // text "survivalHint"
+  "survivalHint": "Saia pela pausa ou pelo portal", // text "survivalHint"
   "travel": "Mapa vencido!", // text "travel"
   "arrived": "Novo mapa: derrote o chefe", // text "arrived"
   "travelTo": "{0} em", // text "travelTo"
@@ -626,7 +627,7 @@
   "buildHow0": "Toque nas armas que a build deve buscar primeiro. A do personagem já vem.", // making a build: help of the Armas tab
   "buildHow1": "Toque nas melhorias que a build deve buscar primeiro.", // making a build: help of the Melhorias tab
   "buildHow2": "Toque nos status que mais importam. A build prefere as cartas que os aumentam.", // making a build: help of the Status tab
-  "buildFocusOn": "{0}: a build prefere as cartas que aumentam este status.", // making a build: {0} = status touched
+  "buildFocusOn": "A build prefere as cartas que aumentam este status.", // making a build: under the name of the status touched
   "focus_damage": "Dano", // making a build: short name of the status
   "focus_attackSpeed": "Cadência", // making a build: short name of the status
   "focus_area": "Área", // making a build: short name of the status

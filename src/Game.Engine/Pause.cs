@@ -82,24 +82,33 @@ public sealed partial class GameApp
         }
 
         // The foot: one grid, lying down in a single row. The two squares are only where the host can do them.
+        bool won = sim.Beaten.Count > 0; // the way out with the win only shows once there is one (asked for by Igor)
         bool turns = _platform.CanTurn, fills = _platform.HasFullscreen;
-        int square = 30, squares = (turns ? square + 4 : 0) + (fills ? square + 4 : 0), part = wide ? (s.Width - squares - 8) / 3 : 52;
+        int square = 30, squares = (turns ? square + 4 : 0) + (fills ? square + 4 : 0), part = wide ? (s.Width - squares - 8) / 3 : won ? (s.Width - 4) / 2 : 52;
         (int X, int Y, int W) quit = (s.Left, s.Foot, part), options = wide ? (s.Left + part + 4, foot, part) : (s.Left, foot, s.Width - squares);
         int at = options.X + options.W + 4, resume = wide ? at + squares : s.Left + part + 4;
         if (PauseButton(options.X, options.Y, options.W, FootHeight, "options", Ui.Border)) { Play("tap"); OpenOptions(overRun: true); }
         if (turns) { TurnButton(at, foot, square); at += square + 4; }
         if (fills) FullscreenButton(at + square, foot, FootHeight, false, square);
-        if (_ui.Button(resume, s.Foot, s.Right - resume, FootHeight, _content.Text("resume"), Ui.Gold)) { Play("back"); _scene = Scene.Play; _clock.Reset(); }
-        if (PauseButton(quit.X, quit.Y, quit.W, FootHeight, "quitShort", Ui.Border))
-        {
-            int earlier = _missionGold, finished = _profile.Finish(sim, _content);
-            (_earned, _runGold) = (earlier + finished, Profile.RunGold(sim, _content));
-            Persist();
-            (_scene, _ending) = (Scene.Result, "");
-            _coopDone = true;
-            // Who goes away does not leave the others stopped.
-            if (InCoop) { _coop!.Do(new Command(CommandKind.Hold, 0)); _coop!.Leave(); }
-        }
+        if (_ui.Button(resume, s.Foot, s.Right - resume, FootHeight, _content.Text("resume"), won ? null : Ui.Gold)) { Play("back"); _scene = Scene.Play; _clock.Reset(); }
+        if (PauseButton(quit.X, quit.Y, quit.W, FootHeight, won ? "quitWon" : "quitShort", won ? Ui.Gold : Ui.Border)) LeaveRun(sim);
+    }
+
+    /// <summary>Ends the run for who plays here, and shows the numbers. Who already beat a map leaves with the win.</summary>
+    private void LeaveRun(Simulation sim)
+    {
+        int earlier = _missionGold, finished = _profile.Finish(sim, _content);
+        (_earned, _runGold) = (earlier + finished, Profile.RunGold(sim, _content));
+        Persist();
+        (_scene, _ending) = (Scene.Result, "");
+        _falling = _feasting = _leaving = false;
+        _coopDone = true;
+        // Who goes away does not leave the others stopped.
+        if (InCoop) { _coop!.Do(new Command(CommandKind.Hold, 0)); _coop!.Leave(); }
+        // Only for the numbers here: the others go on with theirs.
+        if (sim.Beaten.Count == 0) return;
+        sim.Outcome = Outcome.Won;
+        Play("win");
     }
 
     /// <summary>A phone upright and one on its side, with an arrow to the one it turns to (asked for by Igor).</summary>
